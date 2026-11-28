@@ -1109,6 +1109,14 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_position_user_id");
 
+                    b.HasIndex("RecordId", "CreatedAt")
+                        .HasDatabaseName("ix_position_record_id_created_at");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("RecordId", "CreatedAt"), new[] { "MemberSince" });
+
+                    b.HasIndex("RecordId", "Side", "MemberSince")
+                        .HasDatabaseName("ix_position_record_id_side_member_since");
+
                     b.ToTable("position", "appeals", t =>
                         {
                             t.HasCheckConstraint("ck_position_side", "side IN ('for', 'against')");

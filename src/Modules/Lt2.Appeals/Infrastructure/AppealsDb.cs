@@ -111,6 +111,9 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.HasKey(p => new { p.RecordId, p.UserId });
             e.Property(p => p.Side).HasMaxLength(10);
             e.HasIndex(p => p.UserId);
+            // The side counts and the surge note of a list of bills read only these indexes (design 9.5).
+            e.HasIndex(p => new { p.RecordId, p.Side, p.MemberSince }).HasDatabaseName("ix_position_record_id_side_member_since");
+            e.HasIndex(p => new { p.RecordId, p.CreatedAt }).IncludeProperties(p => p.MemberSince).HasDatabaseName("ix_position_record_id_created_at");
             e.HasOne<BillRecord>().WithMany().HasForeignKey(p => p.RecordId).OnDelete(DeleteBehavior.Cascade);
             e.ToTable(t => t.HasCheckConstraint("ck_position_side", "side IN ('for', 'against')"));
         });
