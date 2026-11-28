@@ -56,6 +56,7 @@ public static class ClientServices
     /// <summary>Services the interactive components need wherever they render (in the browser or prerendered).</summary>
     public static IServiceCollection AddLt2ClientComponents(this IServiceCollection services)
     {
+        services.AddScoped<Components.PageScope>();
         services.AddScoped<Passkeys>();
         services.AddScoped<BotCheckBrowser>();
         services.AddScoped<Appeals.MyBillState>();

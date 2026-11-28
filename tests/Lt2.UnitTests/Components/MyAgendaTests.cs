@@ -605,6 +605,52 @@ public sealed class MyAgendaTests : BunitContext
         _digests.Calls.Count(c => c == "GetRecordNextDigestAsync").ShouldBe(1);
     }
 
+    /// <summary>
+    /// Owner, 2026-11-28: a side taken on the bill's page, then Back to the list, showed the list's buttons as they were, and a
+    /// press there sent the old side. Enhanced navigation keeps the browser's app, and with it this state, from page to page:
+    /// another page reads the member's sides again; a fragment of the same page does not.
+    /// </summary>
+    [Fact]
+    public async Task Another_page_reads_the_members_sides_again_and_a_fragment_does_not()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/projektai");
+        Side(Sided, "XVP-0412").WaitForAssertion(() => _bills.Calls.ShouldBe(["GetAsync"]));
+
+        navigation.NavigateTo("/projektai#sort");
+        await Services.GetRequiredService<MyAgendaState>().MineAsync(Numbers);
+        _bills.Calls.ShouldBe(["GetAsync"], "the same page keeps its answer");
+
+        // On the bill's page the member changes to "prieš", then goes back to the list.
+        navigation.NavigateTo("/seimas/XVP-0412");
+        _bills.On("GetAsync", Answer(consent: true, new MyBillResponse(Sided, "against", true)));
+        navigation.NavigateTo("/projektai");
+
+        var back = Side(Sided, "XVP-0412-back");
+        back.WaitForAssertion(() => back.Find("#home-against-XVP-0412-back").GetAttribute("aria-pressed").ShouldBe("true"));
+        back.Find("#home-for-XVP-0412-back").GetAttribute("aria-pressed").ShouldBe("false");
+        _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
+    }
+
+    /// <summary>Owner, 2026-11-28: the bill's page, opened again after a side changed elsewhere, reads the person's side again.</summary>
+    [Fact]
+    public async Task The_bills_page_opened_again_reads_the_persons_side_again()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var state = Services.GetRequiredService<MyBillState>();
+        _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse("for", [], null, [], null, true)));
+        navigation.NavigateTo("/seimas/XVP-0412");
+        await state.MineAsync(Sided);
+        await state.MineAsync(Sided);
+        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "the page's islands share one answer");
+
+        navigation.NavigateTo("/projektai");
+        navigation.NavigateTo("/seimas/XVP-0412");
+        await state.MineAsync(Sided);
+        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(2);
+    }
+
     /// <summary>The text with every run of white space (the numbers' own spaces included) as one space.</summary>
     private static string Flat(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
 }

@@ -27,7 +27,7 @@ public sealed record MyAgendaAnswer(IReadOnlyDictionary<string, MyBillResponse> 
 /// HTML. A failed answer is not kept, so the next island asks again. After a member's own action in a row the answers are
 /// read again (<see cref="RefreshAsync"/>) and <see cref="Changed"/> tells every island.
 /// </summary>
-public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAccountState account, TimeProvider clock)
+public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAccountState account, TimeProvider clock, PageScope page)
 {
     /// <summary>"Voted on in the last week": the agenda's recent votes reach this far back (design 8.11.1).</summary>
     public const int RecentDays = 7;
@@ -36,6 +36,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     private string? _key;
     private Task<MyAgendaAnswer?>? _mine;
     private Task<IReadOnlyList<MyAgendaRow>?>? _panel;
+    private int _page;
 
     /// <summary>The member's own answer changed (a side taken, changed or withdrawn): read it again.</summary>
     public event Action? Changed;
@@ -44,6 +45,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     public Task<MyAgendaAnswer?> MineAsync(IReadOnlyList<string> numbers)
     {
         ArgumentNullException.ThrowIfNull(numbers);
+        ForgetEarlierPage();
         var key = string.Join(",", numbers);
         if (_mine is null || _key != key || _mine.IsFaulted || (_mine.IsCompletedSuccessfully && _mine.Result is null))
         {
@@ -61,6 +63,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     /// </summary>
     public async Task RefreshAsync()
     {
+        ForgetEarlierPage();
         if (_key is null)
         {
             return;
@@ -90,6 +93,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     /// </summary>
     public Task<IReadOnlyList<MyAgendaRow>?> PanelAsync(IReadOnlyList<string> shown)
     {
+        ForgetEarlierPage();
         if (_panel is null || _panel.IsFaulted || (_panel.IsCompletedSuccessfully && _panel.Result is null))
         {
             _panel = PanelFetchAsync(shown);
@@ -215,10 +219,29 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     /// <summary>Notes the consent as given, or as missing when the server refused a side without it.</summary>
     public void SetConsent(bool given)
     {
+        ForgetEarlierPage();
         if (_mine is { IsCompletedSuccessfully: true, Result: { } answer } && answer.HasPositionConsent != given)
         {
             _mine = Task.FromResult<MyAgendaAnswer?>(answer with { HasPositionConsent = given });
         }
+    }
+
+    /// <summary>
+    /// The answers were read for an earlier page of the tab (enhanced navigation keeps this state, <see cref="PageScope"/>):
+    /// forgotten, so this page reads the member's sides and consent as they are now.
+    /// </summary>
+    private void ForgetEarlierPage()
+    {
+        if (_page == page.Number)
+        {
+            return;
+        }
+
+        _page = page.Number;
+        _key = null;
+        _numbers = [];
+        _mine = null;
+        _panel = null;
     }
 
     private async Task<MyAgendaAnswer?> FetchAsync(IReadOnlyList<string> numbers)

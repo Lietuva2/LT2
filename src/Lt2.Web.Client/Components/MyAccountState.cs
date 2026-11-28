@@ -4,14 +4,15 @@ using Lt2.Api.Contracts.Mps;
 namespace Lt2.Web.Client.Components;
 
 /// <summary>
-/// The caller's own account (<c>GET /me</c>) as the browser reads it, asked once and shared by the islands that need to know
+/// The caller's own account (<c>GET /me</c>) as the browser reads it, asked once a page and shared by the islands that need to know
 /// whether it is an MP's own account (design 8.5.4, owner 2026-11-17: the MP's own account takes no part, so its forms are not
 /// shown). Never asked while the server prerenders: the server's own answer leaves the MP's link out (design 8.5.4), so the
 /// served HTML is the same for every member, and the islands hide their forms once they run. A failed answer is not kept.
 /// </summary>
-public sealed class MyAccountState(IMeApi me)
+public sealed class MyAccountState(IMeApi me, PageScope page)
 {
     private Task<MeResponse?>? _me;
+    private int _page;
 
     /// <summary>
     /// Whether the caller is an MP's own linked account (not an office member's); always false before the island runs
@@ -38,6 +39,13 @@ public sealed class MyAccountState(IMeApi me)
     /// <summary>The caller's own <c>GET /me</c>, asked once for the page; null when it failed. Only in the browser.</summary>
     public Task<MeResponse?> MeAsync()
     {
+        // Read for an earlier page of the tab (PageScope): the positions consent may have been given since.
+        if (_page != page.Number)
+        {
+            _page = page.Number;
+            _me = null;
+        }
+
         if (_me is null || _me.IsFaulted || (_me.IsCompletedSuccessfully && _me.Result is null))
         {
             _me = FetchAsync();
