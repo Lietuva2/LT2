@@ -52,7 +52,10 @@ Read before changing a page, a component or an island. The rules behind it are d
   `<CopyLink>`; "Atkurti" is `<RestoreForm>`; a queued argument is `<QueueReasonItem>`, a queued statement
   `<StatementQueueItem>`; the positions consent before a first side or a first "Man svarbu" is `<PositionConsentForm>` (`ForMark`; `ForAccount` on the account page, for a consent to an older text); the bill page's islands
   share the caller's answers through `MyBillState`, the timeline's (the front page's and `/darbotvarke`'s) through `MyAgendaState` (its `Changed` event tells
-  the others after a member's action). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
+  the others after a member's action). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
+  page only: in the browser a scoped service lives as long as the tab (enhanced navigation keeps the app), so each forgets them
+  when `PageScope.Number` moves on (another path or query; owner, 2026-11-28: Back to the list showed the old sides). A new
+  state that keeps the person's answers does the same. **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`); what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,
   with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the counts, the threshold's progress and the share line are islands on `LiveRecordBase` (`SideFigures`,
