@@ -122,6 +122,9 @@ internal sealed class BillRecord
     public DateTimeOffset? LastActivityAt { get; set; }
 
     public DateTimeOffset ChangedAt { get; set; }
+
+    /// <summary>A copy of the row's values, untracked: what <see cref="Application.RecordsOfRequest"/> gives each caller.</summary>
+    public BillRecord Copy() => (BillRecord)MemberwiseClone();
 }
 
 /// <summary>

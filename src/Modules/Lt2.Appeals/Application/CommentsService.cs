@@ -42,7 +42,7 @@ internal sealed class CommentsService(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        if (await TargetAsync(db, kind, targetId, cancellationToken) is not { } target
+        if (await CommentTargets.ReadOneAsync(db, kind, targetId, cancellationToken) is not { } target
             || await bills.BillAsync(db, target.BillNumber, cancellationToken) is not { } bill
             || !CommentRules.IsShown(CommentStatuses.Published, target.Shown, bill.Hidden))
         {
@@ -74,7 +74,7 @@ internal sealed class CommentsService(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var targets = await TargetsAsync(db, kind, ids, cancellationToken);
+        var targets = await CommentTargets.ReadAsync(db, kind, ids, cancellationToken);
 
         // Each bill is checked once, however many of its targets are asked for (a bill page asks for all its shown arguments).
         var onBills = new Dictionary<string, BillForStatements?>(StringComparer.Ordinal);
@@ -136,46 +136,12 @@ internal sealed class CommentsService(
         return threads;
     }
 
-    /// <summary>
-    /// <see cref="TargetAsync"/> for several targets of one kind: the arguments with their records in one query; a statement or
-    /// a response one at a time. An unknown target is missing.
-    /// </summary>
-    private static async Task<Dictionary<Guid, TargetState>> TargetsAsync(AppealsDb db, string kind, IReadOnlyCollection<Guid> ids, CancellationToken ct)
-    {
-        if (kind == CommentKinds.Reason)
-        {
-            var rows = await (from r in db.Reasons.AsNoTracking()
-                              join a in db.BillRecords.AsNoTracking() on r.RecordId equals a.Id
-                              where ids.Contains(r.Id)
-                              select new { r.Id, r.Status, r.Text, r.AuthorUserId, a.BillNumber, RecordStatus = a.Status })
-                .ToListAsync(ct);
-            return rows.ToDictionary(
-                r => r.Id,
-                r =>
-                {
-                    var shown = r.Status == ReasonStatuses.Published && r.RecordStatus is BillRecordStatuses.Open or BillRecordStatuses.Closed;
-                    return new TargetState(r.BillNumber, shown, shown, null, null, r.Text, r.AuthorUserId);
-                });
-        }
-
-        var found = new Dictionary<Guid, TargetState>();
-        foreach (var id in ids)
-        {
-            if (await TargetAsync(db, kind, id, ct) is { } target)
-            {
-                found[id] = target;
-            }
-        }
-
-        return found;
-    }
-
     public async Task<Result<CommentPlace>> PlaceAsync(Guid commentId, CancellationToken cancellationToken)
     {
         var notFound = Error.NotFound("comment.not-found");
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == commentId, cancellationToken) is not { Status: CommentStatuses.Published } comment
-            || await TargetAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is not { } target
+            || await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is not { } target
             || await bills.BillAsync(db, target.BillNumber, cancellationToken) is not { } bill
             || !CommentRules.IsShown(comment.Status, target.Shown, bill.Hidden))
         {
@@ -288,20 +254,12 @@ internal sealed class CommentsService(
             .GroupBy(a => a.CommentId).Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var editable = new List<Guid>();
-        var targets = new Dictionary<Guid, TargetState?>();
+        var unchanged = candidates.Where(c => CommentRules.CheckEdit(c.Status, isAuthor: true, agreements.GetValueOrDefault(c.Id)) is null).ToList();
+        var targets = await CommentTargets.ReadManyAsync(db, unchanged.Select(c => (c.TargetKind, c.TargetId)), ct);
         var switches = new Dictionary<string, bool>(StringComparer.Ordinal);
-        foreach (var c in candidates)
+        foreach (var c in unchanged)
         {
-            if (CommentRules.CheckEdit(c.Status, isAuthor: true, agreements.GetValueOrDefault(c.Id)) is not null)
-            {
-                continue;
-            }
-
-            if (!targets.TryGetValue(c.TargetId, out var target))
-            {
-                targets[c.TargetId] = target = await TargetAsync(db, c.TargetKind, c.TargetId, ct);
-            }
-
+            var target = targets.GetValueOrDefault((c.TargetKind, c.TargetId));
             if (!switches.TryGetValue(c.TargetKind, out var on))
             {
                 switches[c.TargetKind] = on = await SwitchAsync(c.TargetKind, ct);
@@ -348,7 +306,7 @@ internal sealed class CommentsService(
             return Error.Forbidden("writing.restricted");
         }
 
-        if (await TargetAsync(db, kind, targetId, cancellationToken) is not { Shown: true } target
+        if (await CommentTargets.ReadOneAsync(db, kind, targetId, cancellationToken) is not { Shown: true } target
             || await bills.BillAsync(db, target.BillNumber, cancellationToken) is not { Hidden: false } bill)
         {
             return Error.NotFound("comment.target-not-found");
@@ -491,7 +449,7 @@ internal sealed class CommentsService(
             return Error.Conflict(closed);
         }
 
-        if (await TargetAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is not { Shown: true, Writable: true } target)
+        if (await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is not { Shown: true, Writable: true } target)
         {
             return Error.Conflict("comment.read-only");
         }
@@ -534,7 +492,7 @@ internal sealed class CommentsService(
     /// The author still writes in the comment's voice (design 8.23.2), as writing it under its target now would decide: otherwise
     /// the refusal of writing (a former representative, an MP's account in a code session, a mandate ended).
     /// </summary>
-    private static async Task<Error?> VoiceRefusalAsync(AppealsDb db, Comment comment, TargetState target, ParticipantFacts participant, CommentSpeaker? speaker, CancellationToken ct)
+    private static async Task<Error?> VoiceRefusalAsync(AppealsDb db, Comment comment, CommentTarget target, ParticipantFacts participant, CommentSpeaker? speaker, CancellationToken ct)
     {
         var represents = target.OrganisationId is { } organisation && await OrganisationReads.IsRepresentativeAsync(db, organisation, comment.AuthorUserId!.Value, ct);
         var (voice, refusal) = CommentRules.Voice(comment.TargetKind, represents, target.SeimasPersonId, speaker?.SeimasPersonId, participant.IsMpAccount);
@@ -584,7 +542,7 @@ internal sealed class CommentsService(
             return Error.Conflict(closed);
         }
 
-        if (await TargetAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is { Writable: false })
+        if (await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is { Writable: false })
         {
             return Error.Conflict("comment.read-only");
         }
@@ -683,7 +641,7 @@ internal sealed class CommentsService(
             return Error.Conflict(closed);
         }
 
-        if (await TargetAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is { Writable: false })
+        if (await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, cancellationToken) is { Writable: false })
         {
             return Error.Conflict("comment.read-only");
         }
@@ -781,40 +739,37 @@ internal sealed class CommentsService(
     public Task<Result<Guid>> RestrictWriterAsync(Guid commentId, DateOnly? until, string statement, StaffActor moderator, string? contact, CancellationToken cancellationToken) =>
         moderation.RestrictAsync(db => db.Comments.Where(c => c.Id == commentId).Select(c => c.AuthorUserId), "comment.not-found", until, statement, moderator, contact, cancellationToken);
 
-    public async Task<IReadOnlyList<CommentedArgument>> CommentedArgumentsAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken)
-    {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var rows = await (from c in db.Comments.AsNoTracking()
-                          join r in db.Reasons.AsNoTracking() on c.TargetId equals r.Id
-                          join b in db.BillRecords.AsNoTracking() on r.RecordId equals b.Id
-                          where c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since && c.CreatedAt < until
-                              && r.Status == ReasonStatuses.Published && (b.Status == BillRecordStatuses.Open || b.Status == BillRecordStatuses.Closed)
-                              && (c.AuthorUserId == null || c.AuthorUserId != r.AuthorUserId)
-                          select new { r.AuthorUserId, ReasonId = r.Id, b.BillNumber })
+    public async Task<IReadOnlyList<CommentedArgument>> CommentedArgumentsAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken) =>
+        (await CommentTimesAsync(since, until, cancellationToken))
+            .Select(c => new CommentedArgument(c.AuthorUserId, c.ReasonId, c.BillNumber))
             .Distinct()
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new CommentedArgument(r.AuthorUserId, r.ReasonId, r.BillNumber)).ToList();
-    }
+            .ToList();
 
     public async Task<IReadOnlyList<CommentedArgumentAt>> CommentTimesAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var rows = await (from c in db.Comments.AsNoTracking()
-                          join r in db.Reasons.AsNoTracking() on c.TargetId equals r.Id
-                          join b in db.BillRecords.AsNoTracking() on r.RecordId equals b.Id
-                          where c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since && c.CreatedAt < until
-                              && r.Status == ReasonStatuses.Published && (b.Status == BillRecordStatuses.Open || b.Status == BillRecordStatuses.Closed)
-                              && (c.AuthorUserId == null || c.AuthorUserId != r.AuthorUserId)
-                          select new { r.AuthorUserId, ReasonId = r.Id, b.BillNumber, c.CreatedAt, CommentId = c.Id })
+        var comments = await db.Comments.AsNoTracking()
+            .Where(c => c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since && c.CreatedAt < until)
+            .Select(c => new { c.Id, c.TargetId, c.AuthorUserId, c.CreatedAt })
             .ToListAsync(cancellationToken);
-        return rows.Select(r => new CommentedArgumentAt(r.AuthorUserId, r.ReasonId, r.BillNumber, r.CreatedAt, r.CommentId)).ToList();
+        var arguments = await CommentTargets.ReadAsync(db, CommentKinds.Reason, comments.Select(c => c.TargetId).ToList(), cancellationToken);
+
+        // Shown under a shown argument (design 8.23.7), and written by someone other than the argument's author.
+        return comments
+            .Where(c => arguments.TryGetValue(c.TargetId, out var a) && a.Shown && (c.AuthorUserId is null || c.AuthorUserId != a.ReasonAuthorUserId))
+            .Select(c =>
+            {
+                var argument = arguments[c.TargetId];
+                return new CommentedArgumentAt(argument.ReasonAuthorUserId!.Value, c.TargetId, argument.BillNumber, c.CreatedAt, c.Id);
+            })
+            .ToList();
     }
 
     /// <summary>A comment that is published with its target shown, and its bill (not hidden); null otherwise.</summary>
-    private async Task<(Comment Comment, BillForStatements Bill, TargetState Target)?> ShownCommentAsync(AppealsDb db, Guid commentId, CancellationToken ct)
+    private async Task<(Comment Comment, BillForStatements Bill, CommentTarget Target)?> ShownCommentAsync(AppealsDb db, Guid commentId, CancellationToken ct)
     {
         if (await db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == commentId, ct) is not { } comment
-            || await TargetAsync(db, comment.TargetKind, comment.TargetId, ct) is not { } target
+            || await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, ct) is not { } target
             || await bills.BillAsync(db, comment.BillNumber, ct) is not { } bill
             || !CommentRules.IsShown(comment.Status, target.Shown, bill.Hidden))
         {
@@ -835,51 +790,9 @@ internal sealed class CommentsService(
             return false;
         }
 
-        var target = await TargetAsync(db, comment.TargetKind, comment.TargetId, ct);
+        var target = await CommentTargets.ReadOneAsync(db, comment.TargetKind, comment.TargetId, ct);
         var record = await AppealReads.FindRecordAsync(db, comment.BillNumber, tracking: false, ct);
         return CommentRules.IsShown(comment.Status, target?.Shown == true, record?.Status == BillRecordStatuses.Rejected);
-    }
-
-    /// <summary>
-    /// Where a target stands for its comments (design 8.23.3, 8.23.7): shown (its comments are), open to new ones, the bill it is
-    /// on, and for a statement or a response whose it is. Null for an unknown target.
-    /// </summary>
-    internal static async Task<TargetState?> TargetAsync(AppealsDb db, string kind, Guid targetId, CancellationToken ct)
-    {
-        switch (kind)
-        {
-            case CommentKinds.Reason:
-                var reason = await db.Reasons.AsNoTracking().FirstOrDefaultAsync(r => r.Id == targetId, ct);
-                if (reason is null)
-                {
-                    return null;
-                }
-
-                var record = await db.BillRecords.AsNoTracking().FirstAsync(a => a.Id == reason.RecordId, ct);
-                var reasonShown = reason.Status == ReasonStatuses.Published && record.Status is BillRecordStatuses.Open or BillRecordStatuses.Closed;
-                return new TargetState(record.BillNumber, reasonShown, reasonShown, null, null, reason.Text, reason.AuthorUserId);
-            case CommentKinds.Statement:
-                var statement = await db.OrganisationStatements.AsNoTracking().FirstOrDefaultAsync(s => s.Id == targetId, ct);
-                if (statement is null)
-                {
-                    return null;
-                }
-
-                var statementShown = await db.OrganisationStatements.AsNoTracking().Shown(db.Organisations).AnyAsync(s => s.Id == targetId, ct);
-                return new TargetState(statement.BillNumber, statementShown, statementShown, statement.OrganisationId, null, statement.Text, null);
-            case CommentKinds.Response:
-                var response = await db.MpResponses.AsNoTracking().FirstOrDefaultAsync(r => r.Id == targetId, ct);
-                if (response is null)
-                {
-                    return null;
-                }
-
-                // A withdrawn response stays shown with its discussion, read-only (design 8.23.7).
-                var responseShown = response.Status is ResponseStatuses.Published or ResponseStatuses.Withdrawn;
-                return new TargetState(response.BillNumber, responseShown, response.Status == ResponseStatuses.Published, null, response.SeimasPersonId, response.Status == ResponseStatuses.Published ? response.Text : null, null);
-            default:
-                return null;
-        }
     }
 
     private Task<bool> SwitchAsync(string kind, CancellationToken ct) => kind switch
@@ -961,12 +874,16 @@ internal sealed class CommentsService(
             .GroupBy(m => m.TargetId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.CreatedAt).First());
         var moderators = await reads.NamesAsync(hides.Values.Select(m => m.ModeratorUserId).Distinct(), ct);
+
+        // Every row's target, the arguments' authors' names and the organisations' names, read together.
+        var targets = await CommentTargets.ReadManyAsync(db, rows.Select(c => (c.TargetKind, c.TargetId)), ct);
+        var targetAuthors = await reads.NamesAsync(targets.Values.Where(t => t.ReasonAuthorUserId is not null).Select(t => t.ReasonAuthorUserId!.Value), ct);
         var result = new List<QueueComment>(rows.Count);
         foreach (var c in rows)
         {
-            var target = await TargetAsync(db, c.TargetKind, c.TargetId, ct);
-            var targetAuthor = target?.ReasonAuthorUserId is { } ra ? (await reads.NamesAsync([ra], ct)).GetValueOrDefault(ra) : null;
-            var organisationName = target?.OrganisationId is { } o ? await db.Organisations.AsNoTracking().Where(x => x.Id == o).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
+            var target = targets.GetValueOrDefault((c.TargetKind, c.TargetId));
+            var targetAuthor = target?.ReasonAuthorUserId is { } ra ? targetAuthors.GetValueOrDefault(ra) : null;
+            var organisationName = target?.OrganisationName;
             var hide = c.Status == CommentStatuses.Hidden ? hides.GetValueOrDefault(c.Id) : null;
             result.Add(new QueueComment(
                 c.Id,
@@ -1066,10 +983,6 @@ internal sealed class CommentsService(
             await outbox.EnqueueAsync(message, transaction.GetDbTransaction(), ct);
         }
     }
-
-    /// <param name="Shown">The target is shown, so its comments are.</param>
-    /// <param name="Writable">The target takes new comments (a withdrawn response does not).</param>
-    internal sealed record TargetState(string BillNumber, bool Shown, bool Writable, Guid? OrganisationId, long? SeimasPersonId, string? Text, Guid? ReasonAuthorUserId);
 }
 
 /// <summary>

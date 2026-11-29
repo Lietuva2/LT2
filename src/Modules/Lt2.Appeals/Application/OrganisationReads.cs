@@ -18,7 +18,7 @@ internal sealed record BillForStatements(BillFacts Bill, BillRecord? Record, boo
 }
 
 /// <summary>Reads shared by the organisation handlers. Nothing here returns who represents an organisation.</summary>
-internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads, BillRecords records, IParticipants participants)
+internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads, BillRecords records, RecordsOfRequest recordsOfRequest, IParticipants participants)
 {
     /// <summary>The order of organisations' names everywhere they are listed: the Lithuanian alphabet, without case.</summary>
     public static readonly StringComparer NameOrder = StringComparer.Create(new System.Globalization.CultureInfo("lt-LT"), ignoreCase: true);
@@ -51,7 +51,7 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
             return null;
         }
 
-        var record = await AppealReads.FindRecordAsync(db, number, tracking: false, ct);
+        var record = await recordsOfRequest.FindAsync(db, number, ct);
         return new BillForStatements(bill, record, await records.IsFinishedAsync(record, number, ct));
     }
 

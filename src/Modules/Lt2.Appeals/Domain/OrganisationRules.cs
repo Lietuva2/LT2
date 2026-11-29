@@ -346,6 +346,10 @@ internal static partial class OrganisationRules
     /// The statements shown anywhere public: published, of an active organisation. A blocked or closed organisation's
     /// statements are shown nowhere; lifting a block shows again exactly the published ones, nothing withdrawn or hidden.
     /// </summary>
+    public static bool IsStatementShown(string statementStatus, string? organisationStatus) =>
+        statementStatus == StatementStatuses.Published && organisationStatus == OrganisationStatuses.Active;
+
+    /// <summary><see cref="IsStatementShown"/> as a query, for the reads that list statements.</summary>
     public static IQueryable<OrganisationStatement> Shown(this IQueryable<OrganisationStatement> statements, IQueryable<Organisation> organisations) =>
         statements.Where(s => s.Status == StatementStatuses.Published
             && organisations.Any(o => o.Id == s.OrganisationId && o.Status == OrganisationStatuses.Active));
