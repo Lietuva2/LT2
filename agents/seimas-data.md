@@ -44,8 +44,12 @@ Read before touching the Parliament module's client or import. The design is [07
   them through it on every parse and never touches the correction columns; anything new that classifies votes goes
   through it too, and readers read `kind`/`stage` only.
 - The import (`ParliamentImporter.WalkAsync`) walks the chain once per run; each request has its own freshness rule
-  (terms, MPs and sessions daily; open sessions' sittings every run; agendas, proceedings and results of sittings within
-  `Seimas:RefetchDays`; a missing result on `ImportSchedule.IsMissingResultDue`; the TAIS projects hourly). `RunAsync(ImportParts force, …)`:
+  (terms, MPs and sessions daily; open sessions' sittings every run; agendas and proceedings of sittings within
+  `Seimas:RefetchDays`; a vote result by `ImportSchedule.IsResultDue`: a stored one within `Seimas:ResultRefetchDays`, a
+  missing one within `Seimas:RefetchDays`, then on `IsMissingResultDue`; the TAIS projects hourly). Agendas and
+  proceedings go oldest sitting first (`UpsertAgendaItems` gives a bill the last applied agenda's title and link), then
+  every result newest vote first. An unchanged answer only moves `raw_document.last_fetched_at` (`ExecuteUpdateAsync`,
+  the stored body is not loaded). `RunAsync(ImportParts force, …)`:
   the scheduled job passes `None`; the manual jobs (`ParliamentImportPartsJob` in `Lt2.Jobs`, ids `parliament-members`,
   `-sittings`, `-votes`, `-everything`, registered with `Cron.Never()`) force a part, which skips its rule
   (`ImportSchedule.IsForced`) and nothing else. The forced parts are written after the address in `import_run.source`

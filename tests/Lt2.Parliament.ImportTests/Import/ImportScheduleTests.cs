@@ -16,6 +16,19 @@ public sealed class ImportScheduleTests
         ImportSchedule.IsMissingResultDue(Now, Now.AddDays(-voteAgeDays), Now.AddHours(-hoursSinceAsked)).ShouldBe(due);
 
     [Theory]
+    [InlineData(true, 1, 0, true)]
+    [InlineData(true, 47, 0, true)]
+    [InlineData(true, 49, 0, false)]
+    [InlineData(true, 24 * 10, 24 * 9, false)]
+    [InlineData(false, 49, 0, true)]
+    [InlineData(false, 24 * 13, 0, true)]
+    [InlineData(false, 24 * 15, 23, false)]
+    [InlineData(false, 24 * 15, 24, true)]
+    public void A_stored_result_is_asked_for_again_for_two_days_and_a_missing_one_every_run_for_fourteen_then_on_the_back_off(
+        bool hasResult, int voteAgeHours, int hoursSinceAsked, bool due) =>
+        ImportSchedule.IsResultDue(Now, Now.AddHours(-voteAgeHours), hasResult, Now.AddHours(-hoursSinceAsked), refetchDays: 14, resultRefetchDays: 2).ShouldBe(due);
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(57, false)]
     [InlineData(58, true)]
