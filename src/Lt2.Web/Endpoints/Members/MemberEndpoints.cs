@@ -80,8 +80,8 @@ internal static class MemberEndpoints
             .WithValidation<MemberReportRequest>().RequireRateLimiting(RateLimitPolicies.Report)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(FollowRoutes.BillFollowers), async (string number, IFollowerCounts followers, CancellationToken ct) =>
-                TypedResults.Ok(new FollowersResponse(await followers.BillAsync(number, ct))))
+        api.MapGet(ApiEndpoints.Relative(FollowRoutes.BillFollowers), async (string number, FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.BillFollowersAsync(number, ct)))
             .WithName("GetBillFollowers").WithTags("Appeals").AllowAnonymous().Produces<FollowersResponse>();
 
         api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Moderation), async (IMemberProfiles profiles, CancellationToken ct) =>

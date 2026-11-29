@@ -51,30 +51,14 @@ internal static class FollowEndpoints
             .WithName("SetNotices").WithTags("Me").RequireAuthorization(Policies.Member).Produces(StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> MineAsync(ClaimsPrincipal user, IFollows follows, IBillNews news, Lt2.Appeals.IAppealsModule appeals, CancellationToken ct) =>
-        TypedResults.Ok(await FollowMapping.MineAsync(follows, news, appeals, user.UserId()!.Value, ct));
+    private static async Task<IResult> MineAsync(FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.MineAsync(ct));
 
-    private static async Task<IResult> GetFollowingAsync(string kind, string key, ClaimsPrincipal user, IFollows follows, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await FollowingAsync(follows, user.UserId()!.Value, kind, key, ct);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> GetFollowingAsync(string kind, string key, FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.FollowingAsync(kind, key, ct));
 
-    /// <summary>
-    /// Whether the caller follows one thing (the follow button, design 8.11.2): one read of their own follow, not the whole list;
-    /// also the server-side client's (<see cref="ServerFollowsApi"/>).
-    /// </summary>
-    internal static async Task<Result<FollowingResponse>> FollowingAsync(IFollows follows, Guid userId, string kind, string key, CancellationToken ct)
-    {
-        var result = await follows.IsFollowingAsync(userId, kind, key, ct);
-        return result.IsSuccess ? new FollowingResponse(result.Value) : result.Error!;
-    }
-
-    private static async Task<IResult> NoticesAsync(ClaimsPrincipal user, IFollows follows, CancellationToken ct)
-    {
-        var n = await follows.NoticesAsync(user.UserId()!.Value, ct);
-        return TypedResults.Ok(new NoticeSettingsResponse(n.Planned, n.Voted, n.Statements, n.Responses, n.Members, n.Comments, await follows.FrequencyAsync(user.UserId()!.Value, ct)));
-    }
+    private static async Task<IResult> NoticesAsync(FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.NoticesAsync(ct));
 
     private static async Task<IResult> RunAsync(ClaimsPrincipal user, ErrorMapper errors, Func<Guid, Task<Result<Unit>>> action)
     {
