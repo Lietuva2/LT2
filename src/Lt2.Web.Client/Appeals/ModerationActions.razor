@@ -1,14 +1,13 @@
 @using Lt2.Api.Contracts.Admin
 @using Lt2.Api.Contracts.Appeals
 @using Lt2.Api.Contracts.Parliament
-@inherits InteractiveBase<AppealUi>
+@inherits ModerationHostBase
 @inject IModerationApi Moderation
 @inject FluentValidation.IValidator<ModeratorDescriptionRequest> DescriptionValidator
 @inject FluentValidation.IValidator<CloseRecordRequest> CloseValidator
 @inject IAuthApi Auth
 @inject IMeApi MeApi
 @inject Passkeys PasskeyBrowser
-@inject MyAccountState Account
 
 @* The actions on one item (design 8.3, 8.12.3). Owner, 2026-11-17: one filled button for what the item needs most in its
    state ("Palikti" while a report or a date flag is open, "Patvirtinti aprašymą" while an AI summary nobody has read is
@@ -26,27 +25,27 @@
    same press, then the action is sent again, the form and its statement kept. Every element id carries IdPrefix, so the
    same item's actions in the panel and in the list beside it never share an id. *@
 <div class="stack stack--tight" id="actions-@Key">
-    @if (!_finished)
+    @if (!Finished)
     {
-        @if (_open is null)
+        @if (OpenAction is null)
         {
             <ModerationMenu Id="@($"mod-more-{Key}")" Choices="Choices" Primary="@Primary" Locked="Locked" OnChoose="OpenAsync" />
         }
-        else if (_open == "restrict" && Id is { } reasonId)
+        else if (OpenAction == "restrict" && Id is { } reasonId)
         {
             <RestrictAuthor Id="reasonId" IdPrefix="@IdPrefix" OnCancel="Close" OnDone="RestrictedAsync" />
         }
-        else if (_open == "lock" && Id is { } lockId)
+        else if (OpenAction == "lock" && Id is { } lockId)
         {
             <LockAuthor Kind="@LockTargets.Reason" Id="lockId" IdPrefix="@IdPrefix" OnCancel="Close" OnDone="LockedAsync" />
         }
         else
         {
             <form class="sheet sheet--quiet stack stack--tight" @onsubmit="SubmitAsync" novalidate aria-labelledby="action-title-@Key" id="action-form-@Key">
-                <ActionHeading Id="@($"action-title-{Key}")">@L[ActionLabel(_open)]</ActionHeading>
-                <p class="small" id="action-sentence-@Key">@L["Mod.Sentence." + SentenceKind + "." + _open]@if (_open == "merge" && Comments > 0) {@(" ")@L.Format("Mod.Sentence.reason.merge.Comments", Display.Number(Comments))}</p>
+                <ActionHeading Id="@($"action-title-{Key}")">@L[ActionLabel(OpenAction)]</ActionHeading>
+                <p class="small" id="action-sentence-@Key">@L["Mod.Sentence." + SentenceKind + "." + OpenAction]@if (OpenAction == "merge" && Comments > 0) {@(" ")@L.Format("Mod.Sentence.reason.merge.Comments", Display.Number(Comments))}</p>
 
-                @if (_open == "describe")
+                @if (OpenAction == "describe")
                 {
                     @if (_ai is { DraftAvailable: true })
                     {
@@ -112,7 +111,7 @@
                         <FieldError Errors="Errors" Field="descriptionUrl" For="@($"describe-url-{Key}")" />
                     </div>
                 }
-                @if (_open == "threshold")
+                @if (OpenAction == "threshold")
                 {
                     <div class="field @ErrorClass("threshold")">
                         <label for="threshold-@Key">@L["Mod.Threshold"]</label>
@@ -121,7 +120,7 @@
                         <FieldError Errors="Errors" Field="threshold" For="@($"threshold-{Key}")" />
                     </div>
                 }
-                @if (_open == "planned")
+                @if (OpenAction == "planned")
                 {
                     <div class="pair">
                         <div class="field @ErrorClass("date")">
@@ -143,7 +142,7 @@
                         </div>
                     </div>
                 }
-                @if (_open == "close")
+                @if (OpenAction == "close")
                 {
                     @* Design 8.1 step 6 (owner, 2026-11-19): what happened, the day of that decision (a typed date with a
                        calendar button, the field itself never the browser's control) and the source on lrs.lt, with the statement below. *@
@@ -178,7 +177,7 @@
                         <FieldError Errors="Errors" Field="sourceUrl" For="@($"close-url-{Key}")" />
                     </div>
                 }
-                @if (_open == "merge" && MergeCandidates is { Count: > 0 })
+                @if (OpenAction == "merge" && MergeCandidates is { Count: > 0 })
                 {
                     <fieldset class="stack stack--tight @ErrorClass("into")">
                         <legend class="label">@L["Mod.MergeInto"]</legend>
@@ -196,14 +195,14 @@
                 @* Design 8.3 (owner, 2026-11-22): the explanation says who reads it, the author by email, everyone on the
                    bill's page, or staff only; the note of "Palikti" goes to the members who reported, by email (2026-11-17). *@
                 @* A description's statement is public in its history and laid out as typed (design 8.13, owner 2026-11-25). *@
-                @{ var hint = StatementHint(_open); var typed = IsDescriptionAction(_open); }
+                @{ var hint = StatementHint(OpenAction); var typed = IsDescriptionAction(OpenAction); }
                 <div class="field @ErrorClass("statement")">
-                    <label for="statement-@Key">@StatementLabel(_open)</label>
+                    <label for="statement-@Key">@StatementLabel(OpenAction)</label>
                     @if (hint is not null)
                     {
                         <p class="field__hint" id="statement-hint-@Key">@hint</p>
                     }
-                    <textarea class="textarea" id="statement-@Key" rows="@(typed ? "5" : null)" maxlength="@AppealLimits.StatementMaxLength" @bind="_statement" @bind:event="oninput" disabled="@Locked"
+                    <textarea class="textarea" id="statement-@Key" rows="@(typed ? "5" : null)" maxlength="@AppealLimits.StatementMaxLength" @bind="StatementText" @bind:event="oninput" disabled="@Locked"
                               aria-invalid="@Invalid("statement")" aria-describedby="@DescribedBy("statement", $"statement-{Key}", hint is null ? "" : $"statement-hint-{Key}", typed ? $"statement-layout-{Key}" : "")"></textarea>
                     @if (typed)
                     {
@@ -211,7 +210,7 @@
                     }
                     <FieldError Errors="Errors" Field="statement" For="@($"statement-{Key}")" />
                 </div>
-                @if (_open == "describe")
+                @if (OpenAction == "describe")
                 {
                     @* Design 8.13 (owner, 2026-11-25): for an AI agent filling the form in the moderator's session, out of sight
                        and out of the tab order but in the page's text and accessibility tree, where agents read; ticked, the
@@ -224,26 +223,18 @@
                     </div>
                 }
                 <div class="row">
-                    <button type="submit" class="btn" id="action-submit-@Key" disabled="@Locked">@L[ActionLabel(_open)]</button>
+                    <button type="submit" class="btn" id="action-submit-@Key" disabled="@Locked">@L[ActionLabel(OpenAction)]</button>
                     <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
                 </div>
             </form>
         }
     }
     @* Outside the form, so the confirmation stays after it closes. *@
-    <Messages Message="@Message" Info="@(Info ?? _done)" />
+    <Messages Message="@Message" Info="@(Info ?? Done)" />
 </div>
 
 @code {
-    /// <summary>The moderators' tabs, told after an action so their counts are read again (design 8.3); null elsewhere.</summary>
-    [CascadingParameter] public QueueChanges? QueueChanges { get; set; }
-
-    private string? _open;
-    private string? _done;
-    private bool _administrator;
-    private bool _finished;
     private bool? _held;
-    private string _statement = "";
     private int? _threshold;
     private Guid? _mergeInto;
     private string? _planned;
@@ -383,7 +374,7 @@
     /// Design 8.3: an administrator also locks the author's account, wherever the author can be restricted from writing, last of all
     /// after hiding (the heaviest action, set apart with it). A moderator who is not an administrator is never offered it.
     /// </summary>
-    private bool OffersLock => _administrator && Offered.Contains("restrict");
+    private bool OffersLock => Administrator && Offered.Contains("restrict");
 
     private string? GroupOf(string action) => Kind != ReportTargets.Record ? null : action switch
     {
@@ -471,9 +462,9 @@
     /// <summary>Opens one action's fields; "describe" first asks whether the AI draft is available, with the controls locked.</summary>
     private Task OpenAsync(string action) => RunAsync(async () =>
     {
-        _open = action;
-        _statement = "";
-        _done = null;
+        OpenAction = action;
+        StatementText = "";
+        Done = null;
         _threshold = Threshold;
         _planned = Planned is { } p ? Display.Day(p.Date) : null;
         _stage = Planned?.Stage ?? BillStages.Consideration;
@@ -494,24 +485,7 @@
         }
     });
 
-    protected override async Task OnInitializedAsync() => _administrator = await Account.IsAdministratorAsync(RendererInfo.IsInteractive);
-
-    private void Close() => _open = null;
-
-    private async Task RestrictedAsync()
-    {
-        _open = null;
-        _done = L["Restrict.Done"];
-        await OnRestricted.InvokeAsync();
-        await (QueueChanges?.ChangedAsync() ?? Task.CompletedTask);
-    }
-
-    private async Task LockedAsync()
-    {
-        _open = null;
-        _done = L["Lock.Done"];
-        await (QueueChanges?.ChangedAsync() ?? Task.CompletedTask);
-    }
+    private Task RestrictedAsync() => RestrictedAsync(() => OnRestricted.InvokeAsync());
 
     private Task DraftAsync() => RunAsync(async () =>
     {
@@ -528,7 +502,7 @@
         _plainTitle = result.Value.PlainTitle ?? "";
         if (result.Value.Statement is { } statement)
         {
-            _statement = statement;
+            StatementText = statement;
         }
 
         if (result.Value.DescriptionUrl is { } address)
@@ -542,7 +516,7 @@
 
     private Task SubmitAsync() => RunAsync(async () =>
     {
-        var action = _open!;
+        var action = OpenAction!;
         if (!Checked(action))
         {
             return;
@@ -586,11 +560,8 @@
             "describe" => (_description.Trim(), DescribedSource(), OfficialTextAddress.Normalise(_descriptionUrl)),
             _ => (_descriptionNow, _sourceNow, _urlNow),
         };
-        _open = null;
-        _finished = Finishes(action);
-        _done = L["Mod.Done." + action];
-        await OnDone.InvokeAsync(_done);
-        await (QueueChanges?.ChangedAsync() ?? Task.CompletedTask);
+        var done = L["Mod.Done." + action].Value;
+        await ActedAsync(done, Finishes(action), () => OnDone.InvokeAsync(done));
     });
 
     /// <summary>The server's answer when the staff passkey must be confirmed again (design 6.2).</summary>
@@ -659,7 +630,7 @@
     private ModeratorDescriptionRequest DescribeRequest() =>
         new()
         {
-            Description = _description, PlainTitle = string.IsNullOrWhiteSpace(_plainTitle) ? null : _plainTitle, Statement = _statement, FromDraft = _fromDraft,
+            Description = _description, PlainTitle = string.IsNullOrWhiteSpace(_plainTitle) ? null : _plainTitle, Statement = StatementText, FromDraft = _fromDraft,
             DescriptionUrl = OfficialTextAddress.Normalise(_descriptionUrl), WrittenByAi = _writtenByAi,
         };
 
@@ -682,13 +653,13 @@
         Reason = _closeReason ?? "",
         DecidedOn = Display.TryReadDate(_decidedOn, out var day) ? day : default,
         SourceUrl = OfficialTextAddress.Normalise(_sourceUrl) ?? "",
-        Statement = _statement,
+        Statement = StatementText,
     };
 
     private async Task<ApiResult> SendAsync(string action)
     {
-        var statement = new StatementRequest { Statement = _statement };
-        var note = new ModerationRequest { Statement = string.IsNullOrWhiteSpace(_statement) ? null : _statement };
+        var statement = new StatementRequest { Statement = StatementText };
+        var note = new ModerationRequest { Statement = string.IsNullOrWhiteSpace(StatementText) ? null : StatementText };
         if (Kind == ReportTargets.Reason)
         {
             var reasonId = Id!.Value;
@@ -696,7 +667,7 @@
             {
                 "publish" or "keep" => await Moderation.PublishReasonAsync(reasonId, note),
                 "hide" => await Moderation.HideReasonAsync(reasonId, statement),
-                "merge" => await Moderation.MergeReasonAsync(reasonId, new MergeReasonRequest { IntoReasonId = _mergeInto!.Value, Statement = _statement }),
+                "merge" => await Moderation.MergeReasonAsync(reasonId, new MergeReasonRequest { IntoReasonId = _mergeInto!.Value, Statement = StatementText }),
                 _ => throw new InvalidOperationException($"No action {action} for a reason."),
             };
         }
@@ -730,11 +701,11 @@
             "hide" => await Moderation.HideRecordAsync(id.Value, statement),
             "close" => await Moderation.CloseRecordAsync(id.Value, CloseRequest()),
             "reopen" => await Moderation.ReopenRecordAsync(id.Value, statement),
-            "threshold" => await Moderation.SetThresholdAsync(id.Value, new ModeratorThresholdRequest { Threshold = _threshold ?? 0, Statement = _statement }),
-            "planned" => await Moderation.SetPlannedAsync(id.Value, new ModeratorPlannedRequest { Date = Display.TryReadDate(_planned, out var day) ? day : default, Stage = _stage, Statement = _statement }),
+            "threshold" => await Moderation.SetThresholdAsync(id.Value, new ModeratorThresholdRequest { Threshold = _threshold ?? 0, Statement = StatementText }),
+            "planned" => await Moderation.SetPlannedAsync(id.Value, new ModeratorPlannedRequest { Date = Display.TryReadDate(_planned, out var day) ? day : default, Stage = _stage, Statement = StatementText }),
             "hold" => await Moderation.HoldAsync(id.Value, statement),
             "release" => await Moderation.ReleaseAsync(id.Value, statement),
-            "urgent" => await Moderation.UrgentAsync(id.Value, new Lt2.Api.Contracts.Digests.UrgentDigestRequest { Statement = _statement }),
+            "urgent" => await Moderation.UrgentAsync(id.Value, new Lt2.Api.Contracts.Digests.UrgentDigestRequest { Statement = StatementText }),
             _ => throw new InvalidOperationException($"No action {action} for a bill."),
         };
     }
