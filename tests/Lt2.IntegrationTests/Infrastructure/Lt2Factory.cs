@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests.Infrastructure;
@@ -81,10 +82,17 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
-            app.Use((context, nextMiddleware) =>
+            var noted = 0;
+            app.Use(async (context, nextMiddleware) =>
             {
                 context.Connection.RemoteIpAddress ??= ClientAddress;
-                return nextMiddleware(context);
+                if (Interlocked.Exchange(ref noted, 1) == 0)
+                {
+                    RouteCoverage.NoteMapped(context.RequestServices.GetRequiredService<EndpointDataSource>());
+                }
+
+                await nextMiddleware(context);
+                RouteCoverage.NoteReached(context);
             });
             next(app);
         };
