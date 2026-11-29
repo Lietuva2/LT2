@@ -206,6 +206,179 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>
+    /// Design 6.8: each sent message is finished in its own transaction. A database error while finishing one (here a trigger that
+    /// refuses to delete its row) leaves that one claimed and sends none of the others again; it comes due when its claim runs out.
+    /// </summary>
+    [Fact]
+    public async Task A_failure_while_finishing_one_message_sends_none_of_the_others_again()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        var stuck = "uzstriges@streams.pavyzdys.test";
+        try
+        {
+            await database.ExecuteAsync(
+                $"""
+                CREATE FUNCTION notify.test_refuse_outbox_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF OLD.payload->>'to' = '{stuck}' THEN RAISE EXCEPTION 'refused by the test'; END IF;
+                    RETURN OLD;
+                END $$;
+                CREATE TRIGGER test_refuse_outbox_delete BEFORE DELETE ON notify.outbox FOR EACH ROW EXECUTE FUNCTION notify.test_refuse_outbox_delete();
+                """);
+            var transport = new RecordingTransport();
+            var others = new[] { "pirmas@streams.pavyzdys.test", "antras@streams.pavyzdys.test", "trecias@streams.pavyzdys.test" };
+            await using var provider = WorkerServices(transport);
+            await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail(others[0], "246810", 10), DateTimeOffset.UtcNow.AddMinutes(-3));
+            await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail(stuck, "246811", 10), DateTimeOffset.UtcNow.AddMinutes(-2));
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(others[1]), DateTimeOffset.UtcNow.AddMinutes(-1));
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(others[2]));
+            await DrainAsync(provider);
+            await DrainAsync(provider);
+
+            transport.Sent.Select(m => m.To).ShouldBe([.. others, stuck], ignoreOrder: true, "each once: the failed finish rolled back nobody else's");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(1);
+            (await database.ScalarAsync<bool>("SELECT claimed_until > now() AND attempts = 0 FROM notify.outbox WHERE payload->>'to' = @to", ("to", stuck)))
+                .ShouldBeTrue("the unfinished one keeps its claim and is not counted as a failed attempt");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.stream_send")).ShouldBe(3, "the three finished sends are counted");
+
+            // The claim runs out: the one message goes again (at least once), the others do not.
+            await database.ExecuteAsync("DROP TRIGGER test_refuse_outbox_delete ON notify.outbox; DROP FUNCTION notify.test_refuse_outbox_delete()");
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = now() - interval '1 second' WHERE payload->>'to' = @to", ("to", stuck));
+            await DrainAsync(provider);
+            transport.Sent.Count(m => m.To == stuck).ShouldBe(2);
+            transport.Sent.Count.ShouldBe(5);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await database.ExecuteAsync("DROP TRIGGER IF EXISTS test_refuse_outbox_delete ON notify.outbox; DROP FUNCTION IF EXISTS notify.test_refuse_outbox_delete()");
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 6.8: a worker that claimed a batch and stopped before sending it (simulated by a claim with no send) holds its rows only
+    /// until the claim runs out; meanwhile no other worker sends them, and after it they go, each once.
+    /// </summary>
+    [Fact]
+    public async Task Messages_claimed_by_a_worker_that_stopped_come_due_again_when_the_claim_runs_out()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        var claimedIds = Array.Empty<Guid>();
+        try
+        {
+            var transport = new RecordingTransport();
+            var addresses = new[] { "pirmas@streams.pavyzdys.test", "antras@streams.pavyzdys.test" };
+            await using var stopped = WorkerServices(transport);
+            foreach (var to in addresses)
+            {
+                await EnqueueAsync(stopped, MessageKinds.SignInCodeEmail, new SignInCodeEmail(to, "246810", 10));
+            }
+
+            var claim = await ((Lt2.Notifications.Outbox.OutboxDispatcher)stopped.GetRequiredService<INotificationsDispatcher>()).ClaimAsync(CancellationToken.None);
+            claimedIds = [.. claim.Rows.Select(r => r.Id)];
+            claim.Rows.Count.ShouldBe(2);
+            (claim.Lease - DateTimeOffset.UtcNow).ShouldBeGreaterThan(TimeSpan.FromMinutes(14));
+
+            await using var other = WorkerServices(transport);
+            await DrainAsync(other);
+            transport.Sent.ShouldBeEmpty("claimed rows are due to nobody else while the claim lasts");
+
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = now() - interval '1 second' WHERE id = ANY(@ids)", ("ids", claimedIds));
+            await DrainAsync(other);
+            transport.Sent.Select(m => m.To).ShouldBe(addresses, ignoreOrder: true);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE id = ANY(@ids)", ("ids", claimedIds))).ShouldBe(0);
+        }
+        finally
+        {
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = NULL WHERE id = ANY(@ids)", ("ids", claimedIds));
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.3: a claim takes its share of the ceiling, so a second worker cannot spend it while the first is still sending;
+    /// a claim that ran out gives its share back.
+    /// </summary>
+    [Fact]
+    public async Task Rows_claimed_and_not_yet_sent_count_against_the_ceiling()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        var claimedIds = Array.Empty<Guid>();
+        try
+        {
+            await SetCeilingAsync("Email:CeilingNoticesPerDay", 2);
+            var transport = new RecordingTransport();
+            await using var first = WorkerServices(transport);
+            for (var i = 0; i < 3; i++)
+            {
+                await EnqueueAsync(first, MessageKinds.FollowPlannedEmail, Planned($"pranesimas{i}@streams.pavyzdys.test"));
+            }
+
+            var claim = await ((Lt2.Notifications.Outbox.OutboxDispatcher)first.GetRequiredService<INotificationsDispatcher>()).ClaimAsync(CancellationToken.None);
+            claimedIds = [.. claim.Rows.Select(r => r.Id)];
+            claim.Rows.Count.ShouldBe(2, "the ceiling");
+
+            await using var second = WorkerServices(transport);
+            await DrainAsync(second);
+            transport.Sent.ShouldBeEmpty("the two claimed take what the ceiling has left; the third waits");
+
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = now() - interval '1 second' WHERE id = ANY(@ids)", ("ids", claimedIds));
+            await DrainAsync(second);
+            transport.Sent.Count.ShouldBe(2, "the ceiling holds over the two workers");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'pranesimas%@streams.pavyzdys.test' AND claimed_until IS NULL AND attempts = 0")).ShouldBe(1);
+        }
+        finally
+        {
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = NULL WHERE id = ANY(@ids)", ("ids", claimedIds));
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 6.8: no row is locked while its email is being sent, so deleting an account forgets its unsent mail at once, even a
+    /// message being sent at that moment; the send's finish then finds nothing to delete and still counts the send.
+    /// </summary>
+    [Fact]
+    public async Task An_account_forgotten_while_its_email_is_being_sent_neither_waits_nor_breaks_the_send()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var to = "pamirstas@streams.pavyzdys.test";
+            var forgotten = -1;
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            transport.During = async _ =>
+            {
+                await using var connection = await provider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+                await using var transaction = await connection.BeginTransactionAsync();
+                forgotten = await provider.GetRequiredService<IOutbox>().ForgetAsync([to], transaction).WaitAsync(TimeSpan.FromSeconds(30));
+                await transaction.CommitAsync();
+            };
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(to));
+            await DrainAsync(provider);
+
+            forgotten.ShouldBe(1, "the row was not locked by the send");
+            transport.Sent.ShouldHaveSingleItem().To.ShouldBe(to);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' = @to", ("to", to))).ShouldBe(0);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.stream_send WHERE stream = 'notices'")).ShouldBe(1, "the finish went through");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
     private static FollowPlannedEmail Planned(string to) =>
         new(to, "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", null, new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra");
 
@@ -264,6 +437,9 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
 
         public Func<EmailMessage, Exception?>? Refuse { get; set; }
 
+        /// <summary>Runs while a message is being sent, before the server takes it.</summary>
+        public Func<EmailMessage, Task>? During { get; set; }
+
         public int Tried => _tried;
 
         public List<EmailMessage> Sent
@@ -277,14 +453,19 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
             }
         }
 
-        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+        public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
         {
             if (!message.To.EndsWith("@streams.pavyzdys.test", StringComparison.Ordinal))
             {
-                return Task.CompletedTask; // another test's mail that came due meanwhile
+                return; // another test's mail that came due meanwhile
             }
 
             Interlocked.Increment(ref _tried);
+            if (During is { } during)
+            {
+                await during(message);
+            }
+
             if (Refuse?.Invoke(message) is { } error)
             {
                 throw error;
@@ -294,8 +475,6 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
             {
                 _sent.Add(message);
             }
-
-            return Task.CompletedTask;
         }
     }
 }

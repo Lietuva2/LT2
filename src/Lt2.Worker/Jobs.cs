@@ -15,7 +15,7 @@ internal sealed class OutboxLoopOptions
 
 /// <summary>
 /// Sends outbox messages continuously. A loop rather than a Hangfire job: Hangfire's smallest schedule is a minute,
-/// too slow for sign-in codes. Several worker instances are safe because rows are taken with SKIP LOCKED.
+/// too slow for sign-in codes. Several worker instances are safe because each row is claimed for one of them (SKIP LOCKED and a lease).
 /// </summary>
 internal sealed class OutboxDispatchLoop(
     INotificationsDispatcher dispatcher,

@@ -44,8 +44,13 @@ Voting with delegation is not designed; do not build towards it.
   invitation, digest-review). **`mp`**: the three `email.mp-*` kinds (`Email:Mp`). Each stream has a daily ceiling, the
   settings `Email:CeilingCodesPerDay`, `Email:CeilingNoticesPerDay`, `Email:CeilingMpPerDay` (0 = none, group "Laiškų siuntimo
   ribos" on the settings screen), the rule `StreamCeilings.Remaining`; the dispatcher counts `notify.stream_send` (one row
-  per email sent, purged after two days by the daily clean-up) under an advisory lock and leaves a stream at its ceiling out
-  of the batch (`kind <> ALL(held)`), its rows untouched. `SmtpRefusals.Classify` (Notifications/Transports) says whether a
+  per email sent, purged after two days by the daily clean-up) and the rows under an unexpired claim, in one statement under an
+  advisory lock, and leaves a stream at its ceiling out of the batch (`kind <> ALL(held)`), its rows untouched. The dispatcher
+  (`OutboxDispatcher`, design 6.8) claims (`ClaimAsync`: `FOR UPDATE SKIP LOCKED`, then `notify.outbox.claimed_until` = now + `Lease`,
+  15 minutes, each stream's share cut to its ceiling), sends with no transaction open, and finishes each row in its own
+  transaction matched on its lease (`SentAsync`, `FailedAsync`, `SuppressAsync`, `ReleaseAsync`); a finish that fails is logged and
+  leaves the row claimed until the lease runs out; rows not started within `StartWithin` (10 minutes), of a stream paused
+  mid-batch, or left when the worker stops go back untried. `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
   due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others

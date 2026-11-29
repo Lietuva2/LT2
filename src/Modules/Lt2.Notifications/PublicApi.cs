@@ -6,8 +6,8 @@ namespace Lt2.Notifications;
 public interface INotificationsDispatcher
 {
     /// <summary>
-    /// Dispatches one batch of due messages, sign-in and confirmation codes first (design 6.8), over one connection, and
-    /// returns how many were handled (sent or failed).
+    /// Claims one batch of due messages, sign-in and confirmation codes first (design 6.8), sends them over one connection
+    /// with no transaction open, finishes each in its own, and returns how many were handled (sent or failed).
     /// </summary>
     Task<int> DispatchDueAsync(CancellationToken cancellationToken);
 
