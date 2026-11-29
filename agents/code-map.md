@@ -64,7 +64,16 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            Europe/Vilnius zone and its days), the signed-in account (ClaimsPrincipal.UserId()), the
                            staff actor (StaffActor) and staff statements (StaffStatements), the outbound allowlist
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
-                           it); no clock of its own (TimeProvider is used)
+                           it); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
+                           DbTransaction (AGENTS.md "Modules"; owner, then caller): IOutbox (Notifications; any module:
+                           EnqueueAsync, EnqueueManyAsync, ForgetAsync), IAuditLog.WriteAsync (Audit; any module, the
+                           transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account
+                           taken over), IAccountData.EraseAsync (Appeals, Notifications; Identity: account deleted),
+                           IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd
+                           (Notifications; Identity: an office link ends), IOrganisationCodeSwitch (Identity; Appeals: an
+                           organisation blocked, unblocked or closed), IDigestSource.MarkSummarisedAsync (Appeals;
+                           Notifications: a summary sent), IPlannedAgenda.CorrectAsync (Parliament; Appeals: a
+                           moderator's planned date). The other ports do not join the caller's transaction.
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
                            import, statistics (Statistics/: FactionRule, MpStatisticsRule, and FactionMembershipRule,
                            an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,

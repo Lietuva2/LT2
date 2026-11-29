@@ -96,7 +96,11 @@ measurements, timing) is deleted, not patched again.
 ## Code rules
 
 - **Modules.** Everything in a module is `internal` except its interface, DTOs and events. No module reads another
-  module's tables; effects across modules go through outbox events in the same transaction.
+  module's tables. An effect in another module goes one of two ways, both in the caller's transaction: an outbox event
+  (`IOutbox`) when it may follow after the commit (emails, notices, anything retried); or a write port in SharedKernel that
+  takes the caller's `DbTransaction`, implemented by the owning module, when it must commit or roll back with the change
+  and hold at once (an erasure, a withdrawn consent, a summary marked sent, a moderator's correction). The ports are listed
+  in `agents/code-map.md`; a new one is added there.
 - **The API is complete.** The UI uses only `/api/v1`, through client interfaces in `Lt2.Api.Contracts`: HTTP in the
   browser; on the server the clients only read, in-process. A write runs on the server only for a server-rendered form
   (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; every other server write throws
