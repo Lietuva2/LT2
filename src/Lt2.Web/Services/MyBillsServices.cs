@@ -79,7 +79,7 @@ internal sealed class ServerMyBillsApi(MyBillsReads reads, IHttpContextAccessor 
             : ApiResult<MyBillsResponse>.Fail(new ApiProblem { Status = 401, Code = "auth.required" });
     }
 
-    /// <summary>Never sent while the server prerenders (design 8.11.8): a component that asks here by mistake gets the refusal.</summary>
+    /// <summary>Never sent while the server prerenders (design 8.11.8): the browser tells the server the page was opened.</summary>
     public Task<ApiResult<BillSeenResponse>> SeenAsync(string number, CancellationToken cancellationToken = default) =>
-        Task.FromResult(ApiResult<BillSeenResponse>.Fail(new ApiProblem { Status = 400, Code = "seen.browser-only" }));
+        throw ServerWrites.BrowserOnly<IMyBillsApi>();
 }

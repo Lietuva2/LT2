@@ -15,63 +15,100 @@ namespace Lt2.Identity.Application.Account;
 /// <see cref="UserManager{TUser}"/>.
 /// </summary>
 internal sealed class AccountHandlers(
-    IDbContextFactory<IdentityDb> contexts, StaffAccess staff, Politicians.PoliticianHandlers politicians, Politicians.PoliticianAccess sessions, TimeProvider clock)
+    IDbContextFactory<IdentityDb> contexts, SessionFactsReader sessionFacts, Politicians.PoliticianHandlers politicians, TimeProvider clock)
 {
-    public async Task<Result<AccountSummary>> GetAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    /// <summary>
+    /// The account for <c>GET /me</c>: one statement for the account and one for this session's staff and MP state (shared with
+    /// the request's other checks); with <paramref name="withMp"/> also the MP offer or link (design 8.5.1, 8.5.4), which only
+    /// the browser's own answer carries.
+    /// </summary>
+    public async Task<Result<AccountSummary>> GetAsync(ClaimsPrincipal principal, bool withMp, CancellationToken cancellationToken)
     {
         if (principal.UserId() is not { } userId)
         {
             return Error.Unauthorized("auth.required");
         }
 
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
-        if (user is null)
+        var now = clock.GetUtcNow();
+        var account = await ReadAsync(userId, now, cancellationToken);
+        if (account is null)
         {
             return Error.Unauthorized("auth.required");
         }
 
-        var profile = await db.Profiles.AsNoTracking().FirstAsync(p => p.UserId == user.Id, cancellationToken);
-        var roles = await (from ur in db.UserRoles.AsNoTracking()
-                           join r in db.Roles.AsNoTracking() on ur.RoleId equals r.Id
-                           where ur.UserId == user.Id
-                           select r.Name!).ToListAsync(cancellationToken);
-        var passkeys = await db.Set<IdentityUserPasskey<Guid>>().CountAsync(p => p.UserId == user.Id, cancellationToken);
-        var state = await staff.ForAsync(principal, cancellationToken);
+        var profile = account.Profile;
+        var facts = await sessionFacts.ForAsync(principal, cancellationToken);
+        var state = facts is null ? null : StaffAccess.From(facts, now);
         var session = state?.ToSession() ?? StaffSession.None;
-        var now = clock.GetUtcNow();
-        var awaitingActivation = await db.RoleActivations.AnyAsync(
-            a => a.UserId == user.Id && a.UsedAt == null && a.ExpiresAt > now,
-            cancellationToken);
+        var politician = facts is null ? null : Politicians.PoliticianAccess.From(facts);
 
         // Design 8.5.1, 8.5.4: the offer to take over a profile, or the link, only in the account's own answer.
-        var (offer, link) = profile.IsPending ? (null, null) : await politicians.MineAsync(principal, user, cancellationToken);
-
-        // Design 6.5 (owner, 2026-11-19): the consent in force, and whether a consent to an older text is all the person has.
-        var positionConsent = await CurrentPositionConsent.Of(db.Consents, user.Id).AnyAsync(cancellationToken);
-        var olderPositionConsent = !positionConsent && await CurrentPositionConsent.Live(db.Consents, user.Id).AnyAsync(cancellationToken);
-
-        // Design 8.25.1 (owner, 2026-11-19): a profile on under an earlier consent text stays on; its person is asked on the account page.
-        var olderProfileConsent = profile.PublicProfileId is not null && !await Profiles.PublicProfileConsents.CurrentAsync(db, user.Id, cancellationToken);
+        var (offer, link) = !withMp || profile.IsPending || politician is null
+            ? (null, null)
+            : await politicians.MineAsync(politician, account.Email, cancellationToken);
         return new AccountSummary(
-            user.Id,
-            user.Email!,
+            userId,
+            account.Email,
             profile.DisplayName,
             profile.VerificationLevel,
-            roles.Order(StringComparer.Ordinal).ToList(),
-            passkeys,
+            account.Roles.Order(StringComparer.Ordinal).ToList(),
+            account.Passkeys,
             profile.CreatedAt,
             !profile.IsPending,
             session.ActiveRoles,
-            awaitingActivation,
-            positionConsent,
+            account.AwaitingActivation,
+            account.PositionConsent,
             state?.AccountHasActiveStaffRole == true,
             offer,
             link,
-            !profile.IsPending && await Consents.TermsHandlers.RequiredAsync(db, user.Id, cancellationToken),
-            (await sessions.ForAsync(principal, cancellationToken))?.PasskeySession == true,
-            olderPositionConsent,
-            olderProfileConsent);
+            !profile.IsPending && TermsOfUse.NeedsAcceptance(account.TermsVersion),
+            politician?.PasskeySession == true,
+
+            // Design 6.5 (owner, 2026-11-19): the consent in force, and whether a consent to an older text is all the person has.
+            !account.PositionConsent && account.LivePositionConsent,
+
+            // Design 8.25.1 (owner, 2026-11-19): a profile on under an earlier consent text stays on; its person is asked on the account page.
+            profile.PublicProfileId is not null && !account.PublicProfileConsent);
+    }
+
+    private sealed record AccountRow(
+        string Email,
+        Profile Profile,
+        List<string> Roles,
+        int Passkeys,
+        bool AwaitingActivation,
+        bool PositionConsent,
+        bool LivePositionConsent,
+        string? TermsVersion,
+        bool PublicProfileConsent);
+
+    /// <summary>The account, its profile, roles, passkeys and consents in one statement.</summary>
+    private async Task<AccountRow?> ReadAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+
+        // Queries kept in locals are inlined into the one statement (written inside the projection, EF would run each apart).
+        var positionConsent = CurrentPositionConsent.Of(db.Consents, userId);
+        var livePositionConsent = CurrentPositionConsent.Live(db.Consents, userId);
+        var termsVersion = Consents.TermsHandlers.AcceptedVersion(db.Consents, userId);
+        var profileConsent = Profiles.PublicProfileConsents.Current(db.Consents, userId);
+        return await (from p in db.Profiles.AsNoTracking()
+                      join u in db.Users.AsNoTracking() on p.UserId equals u.Id
+                      where p.UserId == userId
+                      select new AccountRow(
+                          u.Email!,
+                          p,
+                          (from ur in db.UserRoles
+                           join r in db.Roles on ur.RoleId equals r.Id
+                           where ur.UserId == userId
+                           select r.Name!).ToList(),
+                          db.Set<IdentityUserPasskey<Guid>>().Count(k => k.UserId == userId),
+                          db.RoleActivations.Any(a => a.UserId == userId && a.UsedAt == null && a.ExpiresAt > now),
+                          positionConsent.Any(),
+                          livePositionConsent.Any(),
+                          termsVersion.FirstOrDefault(),
+                          profileConsent.Any()))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<SessionSummary>> SessionsAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)

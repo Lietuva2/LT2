@@ -32,7 +32,7 @@ The product is a client application over a full API, in Blazor. The options weig
 |---|---|---|---|
 | Public pages indexable, with share previews | Yes, server-rendered | No: empty shell until WASM loads | Yes, with a Node SSR server |
 | First load from a social link on a phone | Fast: HTML first, WASM only where needed | Slow: several MB before anything shows | Fast |
-| Uses the API for everything | Yes in the browser; in-process on the server (same handlers) | Yes | Yes |
+| Uses the API for everything | Yes in the browser; reads in-process on the server | Yes | Yes |
 | One language, shared DTOs and validators | Yes | Yes | No |
 | Team familiarity | Yes | Yes | No |
 | Extra moving parts | None | None | Node runtime, second build, token or BFF layer |
@@ -51,7 +51,10 @@ client factory's line per request stays out of the browser's console.
 
 How the full API holds with server rendering: every component depends on a typed client interface from
 `Lt2.Api.Contracts` (`IParliamentApi`, `IAppealsApi`, …). In the browser the implementation is an `HttpClient` call; on the
-server it calls the same application handler the endpoint calls. Integration tests exercise the HTTP path for every
+server it reads in-process, for the pages the server renders and the islands it prerenders. Every write is sent by the
+browser over HTTP, so its endpoint's policy, rate limit and validator always apply; on the server a write refuses to run,
+except for the few server-rendered forms that work without JavaScript (feedback, signing out, the MP mail pages, a member's
+stop page), which share their endpoint's handler and apply its checks. Integration tests exercise the HTTP path for every
 operation, so the API cannot fall behind the UI.
 
 React would be the choice if a large front-end team or a native mobile app were planned. Neither is, and the cost is a

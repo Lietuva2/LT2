@@ -44,8 +44,13 @@ Voting with delegation is not designed; do not build towards it.
   invitation, digest-review). **`mp`**: the three `email.mp-*` kinds (`Email:Mp`). Each stream has a daily ceiling, the
   settings `Email:CeilingCodesPerDay`, `Email:CeilingNoticesPerDay`, `Email:CeilingMpPerDay` (0 = none, group "Laiškų siuntimo
   ribos" on the settings screen), the rule `StreamCeilings.Remaining`; the dispatcher counts `notify.stream_send` (one row
-  per email sent, purged after two days by the daily clean-up) under an advisory lock and leaves a stream at its ceiling out
-  of the batch (`kind <> ALL(held)`), its rows untouched. `SmtpRefusals.Classify` (Notifications/Transports) says whether a
+  per email sent, purged after two days by the daily clean-up) and the rows under an unexpired claim, in one statement under an
+  advisory lock, and leaves a stream at its ceiling out of the batch (`kind <> ALL(held)`), its rows untouched. The dispatcher
+  (`OutboxDispatcher`, design 6.8) claims (`ClaimAsync`: `FOR UPDATE SKIP LOCKED`, then `notify.outbox.claimed_until` = now + `Lease`,
+  15 minutes, each stream's share cut to its ceiling), sends with no transaction open, and finishes each row in its own
+  transaction matched on its lease (`SentAsync`, `FailedAsync`, `SuppressAsync`, `ReleaseAsync`); a finish that fails is logged and
+  leaves the row claimed until the lease runs out; rows not started within `StartWithin` (10 minutes), of a stream paused
+  mid-batch, or left when the worker stops go back untried. `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
   due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
@@ -80,7 +85,8 @@ only the current menu item and its breadcrumb. The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
 `js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
 staff account whose session is not a staff session, "Prisijungti darbuotojo prieigos raktu" to `StaffSessionPage` with the
-page to come back to after the `#`) from `GET /me` when it opens and closes it on Escape, a press outside and focus
+page to come back to after the `#`) from `GET /me` when it opens (the page's one answer, shared with the notices under the
+header and read again after an enhanced navigation) and closes it on Escape, a press outside and focus
 leaving. **No served page holds a member's name or role links**: the header is the same for every member apart from the antiforgery token (`NavigationTests`). The footer, on
 every page (token pages from emails included), holds "Naršyti" (the menu's sections in its order, `MenuSections.Browse`, ids `foot-tab-…`, `foot-mps`, `foot-statistics`,
 nothing marked current; owner, 2026-11-19: no scrolling back to the top; the heading awaits a native read), "Apie"
@@ -175,17 +181,24 @@ to `/prisijungti`). Tests: `EmailChangeTests` (integration, E2E), `EmailChangeRu
 
 **A full lock of an account (design 8.3; the owner, 2026-11-19: administrators lock, the recommendations as written).**
 `POST /admin/accounts/lock` and `/unlock` (`AccountLockEndpoints`, `Policies.Administrator`, `FreshConfirmation`,
-`AccountLockRequest`: `email`, `statement`, validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`; the in-process `ServerAdminApi`
-checks the same) call `IIdentityAdministration.LockAccountAsync|UnlockAccountAsync` (`RoleAdministration.SetLockAsync`,
+`AccountLockRequest`: `email`, `statement`, validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`) call `IIdentityAdministration.LockAccountAsync|UnlockAccountAsync` (`RoleAdministration.SetLockAsync`,
 Identity): `StaffStatements.Check`, the account by address (`account.not-found`), not oneself (`account.lock-self`), no active
 staff role by `StaffAccess.ActiveRolesAsync` (`account.lock-staff`: reset it first), then in one transaction `identity.profile.locked_at`
 set by a conditional update (`account.locked` / `account.not-locked` when it changed nothing), the account's sessions deleted and
 its open codes used up, audit `account.locked` (`statement`, `sessionsEnded`) or `account.unlocked` (target the id, no address),
 and an `AccountNoticeEmail` (`AccountNotices.AccountLocked|AccountUnlocked` with `Statement` and `Contact` = `Moderation:ContactAddress`;
 `AccountNoticeTemplate`: the lock's text says to write to the team and that erasure is asked for by writing, no "was it you"
-line). The lock is read where the account would sign in or be sent a code: `AccountLocks.IsLockedAsync` in `SignInCodeIssuer.IssueAsync`
-(code request, registration of an existing address, email-change code: nothing sent, same answer), `CodeSignInHandler` (`auth.code-invalid`)
-and `PasskeyHandlers.SignInAsync` (`passkey.invalid`); public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
+line). The lock is read where the account would sign in or be sent a code. Every sign-in asks `SignInManager.CanSignInAsync`, which is
+`LockAwareSignInManager` (registered in place of Identity's own) and refuses a locked account; every passkey ceremony goes through
+`PasskeyCeremony` (Application/Passkeys: `VerifyAssertionAsync` checks the assertion, `CanSignInAsync`, the expected account and passkey,
+then stores the signature counter; `VerifyAttestationAsync` checks the attestation, the account and `CanSignInAsync`, and the flow stores
+the passkey with `StoreAsync` in its own transaction), so passkey sign-in (`passkey.invalid`), the passkey and staff sessions started in
+place (`passkey.invalid`, `passkey.staff-required`), the fresh confirmation (`passkey.staff-required`), adding a passkey, the MP's
+take-over and the office acceptance (`passkey.not-added` for a passkey made now, `passkey.invalid` for one the account has) all refuse it,
+each with its own answer for any failure (`AccountLockTests`). Where the decision comes before that check, `AccountLocks` is read
+directly: `IsLockedAsync` in `SignInCodeIssuer.IssueAsync` (code request, registration of an existing address, email-change code:
+nothing sent, same answer) and `RegistrationTakeoverLinks`, `IsLocked(profile)` in `CodeSignInHandler` before the code is used up
+(`auth.code-invalid`) and in `RegisterHandler`'s trial sign-in; public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
 query, `FindAsync` answers `Retired` so the page and `GET /members/{id}` say 410) and `ProfileModerationHandlers.ReportAsync`;
 follow emails by `ParticipantFacts.IsLocked` (`ParticipantDirectory`), skipped in `NoticeDelivery.WriteAsync`. Statements of reasons
 and report notices still reach a locked account (they use `IParticipants.FindAsync`, not the follow path). The screen is
@@ -203,7 +216,7 @@ again). Tests: `AccountLockTests` (integration), `EmailRhythmTests.A_locked_acco
 **The lock from an item and the list of locked accounts (design 8.3; the owner, 2026-11-19: administrators cannot find an address to type).**
 Same file `AccountLockEndpoints` (`Policies.Administrator`, `FreshConfirmation` through the one `ActAsync`): `POST /admin/accounts/lock-author`
 (`AuthorLockRequest`: `targetKind` of `LockTargets` = `reason`, `comment`, `statement`, `profile` (`Lt2.SharedKernel/LockTargets.cs`, linked
-into the contracts); `targetId`; `statement`; validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`) goes through `AuthorLock.LockAsync`, shared with the in-process `ServerAdminApi`: for the first three
+into the contracts); `targetId`; `statement`; validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`) goes through `AuthorLock.LockAsync`: for the first three
 kinds `IAuthorLookup.AuthorOfAsync` (Appeals, `AuthorLookup`: `reasons.author_user_id`, `comments.author_user_id`,
 `organisation_statements.written_by_user_id`, the same columns the writing restriction reads; `reason.not-found`, `comment.not-found`,
 `statement.not-found`), for `profile` the id is the moderation id `ProfileModerationResponse.Id` (the account id the profile queue already
@@ -339,7 +352,11 @@ Four manual jobs, `ParliamentImportPartsJob` (`MembersAsync`, `SittingsAsync`, `
 `parliament-members`, `parliament-sittings`, `parliament-votes`, `parliament-everything`), are registered with
 `Cron.Never()` (listed with "Trigger now", never scheduled) and English `[JobDisplayName]`s, as the dashboard's own text is
 English; each calls `RunAsync(ImportParts.…)`, sets the parameter `Outcome`, and fails the job when the run was skipped
-(another import holds the lock) or failed. Their triggers are audited as `jobs.dashboard-action` like any other. Tests:
+(another import holds the lock) or failed. Both kinds refresh the bills' search copy (`IBillCards.RefreshAsync`, design 8.12.5)
+only after a run with `Changes > 0` (`BillCardRefresh.AfterImportAsync`; a failed refresh is logged, never fails the run);
+`BillCardsJob` (`bill-cards`, `Cron.Never()`) refreshes it once when the worker starts (`RecurringJobs` triggers it) and by
+"Trigger now". The search itself never writes: whatever else adds bills (the integration tests' `ParliamentSeed` and SQL
+inserts) calls `RefreshBillCardsAsync`. The jobs' triggers are audited as `jobs.dashboard-action` like any other. Tests:
 `ImportTests.Forcing_*`, `Only_one_import_runs_at_a_time_a_forced_one_included`, `ImportScheduleTests`,
 `ParliamentImportJobTests`, `JobsDashboardTests.The_imports_manual_jobs_are_listed_never_scheduled_and_an_administrator_triggers_one_audited`.
 
@@ -832,7 +849,8 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `FrontPageAgenda.CacheKey` instead of waiting). A side taken, changed or withdrawn marks the copy out of date
   (`FrontPageFreshness`, marked by `TakingSides` for every API client): the first request once the copy is 2 s old reads
   the agenda again; other changes wait for the minute. The agenda page reads the same copy (`ServerAgendaApi`; a side marks
-  it out of date there too, `FrontPageFreshnessTests`); the bill's page and `GET /api/v1/agenda` stay live.
+  it out of date there too, `FrontPageFreshnessTests`); the bill's page and `GET /api/v1/agenda` read afresh. A visitor's
+  HTML of either page is kept 10 s on top (design 9.5, `VisitorCache`), not when built from a copy already marked out of date.
   **The lists' lengths (owner, 2026-11-18, real-sized parliament).** `AgendaReads` orders each day by
   `Lt2.Web.Client/Agenda/AgendaRules` (pure, `AgendaRulesTests`): activity (`BillRecordState.Activity`, which the Appeals
   module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then stage (adoption, consideration, presentation; the parser reads a combined stage as its
@@ -889,7 +907,9 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   orders a day's agenda, the front page and "Projektai be aprašymo"; owner, 2026-11-25: followers count, a bill without a
   record too, and no row shows their number; the default), planned date or the latest activity (owner, 2026-11-17: the page offers these
   three, `rikiuoti` = `aktyvumas`, `data`, `naujausia`; another value falls back to the default; the API's `sort` has
-  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
+  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
+  read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
+  indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
   so the tab row of `SeimasHead` is its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
@@ -899,7 +919,9 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   changed; never who acted. The page shows 20 and grows in place by `?rodyti=` (`Lt2.Web.Client/Appeals/BillListPaging`:
   +50, up to 200, then "Tolesni projektai" `?nuo=`); the API's
   `limit` (`BillListLimits`, 20, 1–200). The list is composed in memory (`AppealsService.ListAsync`): the bills are the
-  Parliament module's, the activity the Appeals module's. An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`) are by day,
+  Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
+  and only the requested page becomes rows. With a search, the answer's `OtherTotal` is the same search's count in the other
+  tab (no planned filter), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`) are by day,
   50 then +50 by `?rodyti=` (rows `#vote-{n}`), at most 300, then `?nuo=`; `GET /mps/{slug}/votes` takes `limit`
   (`MpVoteLimits`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,
   `ListPagingTests`). Every moderators' list keeps its hundred
@@ -1146,8 +1168,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   A bill's page links to it as `/suvestines/{day}?projektas={number}` (`DigestRoutes.PageAt`; owner, 2026-11-17): the summaries
   holding the bill first, its item first, no fragment; a day with one summary has one title, its kind and date.
 - Timing is corrected by a moderator when people flag a wrong date: correct, hold, or approve one urgent summary. The
-  urgent one needs a fresh staff-passkey confirmation (design 6.2, `FreshConfirmation` in `UrgentDigestEndpoint` and
-  `ServerModerationApi.UrgentAsync`); `ModerationActions` asks for the passkey on the same press when refused with
+  urgent one needs a fresh staff-passkey confirmation (design 6.2, `FreshConfirmation` in `UrgentDigestEndpoint`); `ModerationActions` asks for the passkey on the same press when refused with
   `passkey.confirmation-required` and sends it again with the statement typed.
 - **Sending (design 8.19, built 2026-11-16; owner 2026-11-17).** `Digest:Sending` `off` (default: prepared and reviewed the
   same way, then dry runs, nothing for MPs in the outbox) or `automatic` (sent at its time; an urgent one at once). Two locks keep it off whatever

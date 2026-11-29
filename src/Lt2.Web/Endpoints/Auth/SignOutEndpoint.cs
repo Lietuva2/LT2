@@ -14,13 +14,19 @@ internal static class SignOutEndpoint
 
     private static async Task<NoContent> HandleAsync(IIdentityModule identity, HttpContext http, Lt2.Web.Services.AnalyticsCopies analytics)
     {
+        await SignOutAsync(identity, http.User, analytics);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>The handler, shared with the server-rendered "Atsijungti" (<c>ServerAuthApi</c>, <c>SignOutForm</c>).</summary>
+    internal static async Task SignOutAsync(IIdentityModule identity, System.Security.Claims.ClaimsPrincipal? user, Lt2.Web.Services.AnalyticsCopies analytics)
+    {
         // The member's kept analytics comparison ends with the session (design 8.26.6).
-        if (Lt2.SharedKernel.ClaimsPrincipalExtensions.UserId(http.User) is { } id)
+        if (user is not null && Lt2.SharedKernel.ClaimsPrincipalExtensions.UserId(user) is { } id)
         {
             analytics.Forget(id);
         }
 
         await identity.SignOutAsync();
-        return TypedResults.NoContent();
     }
 }

@@ -9,8 +9,9 @@ namespace Lt2.Appeals.Application;
 
 /// <summary>
 /// The search of bills (design 8.12.5) and the copy it reads, <c>appeals.bill_card</c>. The Parliament module owns the bills and
-/// no module reads another's tables, so this module keeps a card per bill: refreshed from <see cref="IBillCatalogue"/> after every
-/// import, and holding the readable title as the record's writers write it (<see cref="WriteAsync(AppealsDb, IBillCatalogue, string, string?, CancellationToken)"/>,
+/// no module reads another's tables, so this module keeps a card per bill: refreshed from <see cref="IBillCatalogue"/> after an
+/// import that changed something, after an agenda entry and when the worker starts (<see cref="RefreshAsync"/>; the search itself
+/// never writes), and holding the readable title as the record's writers write it (<see cref="WriteAsync(AppealsDb, IBillCatalogue, string, string?, CancellationToken)"/>,
 /// in the writer's transaction).
 /// </summary>
 internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCatalogue bills) : IBillCards
@@ -31,14 +32,16 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
         WHERE appeals.bill_card.title IS DISTINCT FROM excluded.title OR appeals.bill_card.title_folded IS DISTINCT FROM excluded.title_folded
         """;
 
-    private const string SearchSql = """
-        SELECT c.bill_number AS "Value" FROM appeals.bill_card c
-        WHERE NOT EXISTS (
-            SELECT 1 FROM unnest(@words, @folded, @patterns) AS w(word, folded, pattern)
-            WHERE NOT (c.search_vector @@ plainto_tsquery('lithuanian'::regconfig, w.word)
-                OR c.search_vector_folded @@ plainto_tsquery('lithuanian'::regconfig, w.folded)
-                OR c.search_folded LIKE w.pattern ESCAPE '\'))
-        """;
+    /// <summary>
+    /// The search's SQL for one to <see cref="SearchText.MaxWords"/> words, by count: a clause per word, ANDed, each finding the word
+    /// by its stem as typed (<c>@wN</c>), by its stem folded (<c>@fN</c>) or as part of the folded text (<c>@pN</c>). Each query is a
+    /// parameter, so it is made once per search and the planner can read each branch from its GIN index (a bitmap OR per word, a
+    /// bitmap AND across them); the words' text only ever travels as parameters.
+    /// </summary>
+    private static readonly string[] SearchSql = Enumerable.Range(1, SearchText.MaxWords).Select(count =>
+        "SELECT c.bill_number AS \"Value\" FROM appeals.bill_card c WHERE " + string.Join(" AND ", Enumerable.Range(0, count).Select(i => string.Create(
+            CultureInfo.InvariantCulture,
+            $"(c.search_vector @@ plainto_tsquery('lithuanian'::regconfig, @w{i}) OR c.search_vector_folded @@ plainto_tsquery('lithuanian'::regconfig, @f{i}) OR c.search_folded LIKE @p{i} ESCAPE '\\')")))).ToArray();
 
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
@@ -67,7 +70,7 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
                 cancellationToken);
         }
 
-        // A card of a bill the catalogue no longer holds goes, so the count that tells whether the copy is complete stays true.
+        // A card of a bill the catalogue no longer holds goes.
         await db.Database.ExecuteSqlRawAsync(
             "DELETE FROM appeals.bill_card WHERE NOT (bill_number = ANY(@numbers))",
             [new NpgsqlParameter("numbers", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = all.Select(b => b.Number).ToArray() }],
@@ -110,25 +113,19 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
             return null;
         }
 
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-
-        // Bills added outside the import (a fresh database) have no card yet: the counts tell, and the refresh makes them.
-        if (await bills.CountAsync(cancellationToken) != await db.BillCards.AsNoTracking().CountAsync(cancellationToken))
+        // Every word is found by its stem (the text search, as typed or with Lithuanian letters left out on both sides) or as part
+        // of the folded text. Nothing is written here: the copy is kept by the import, the agenda entry and the worker's start.
+        var parameters = new List<object>(words.Count * 3);
+        for (var i = 0; i < words.Count; i++)
         {
-            await RefreshAsync(cancellationToken);
+            var folded = SearchText.Fold(words[i]);
+            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"w{i}"), NpgsqlDbType.Text) { Value = words[i] });
+            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"f{i}"), NpgsqlDbType.Text) { Value = folded });
+            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"p{i}"), NpgsqlDbType.Text) { Value = "%" + EscapeLike(folded) + "%" });
         }
 
-        // Every word is found by its stem (the text search, as typed or with Lithuanian letters left out on both sides) or as part
-        // of the folded text; the words go in as parameter arrays.
-        var folded = words.Select(SearchText.Fold).ToArray();
-        var patterns = folded.Select(w => "%" + EscapeLike(w) + "%").ToArray();
-        return await db.Database
-            .SqlQueryRaw<string>(
-                SearchSql,
-                new NpgsqlParameter("words", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = words.ToArray() },
-                new NpgsqlParameter("folded", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = folded },
-                new NpgsqlParameter("patterns", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = patterns })
-            .ToListAsync(cancellationToken);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Database.SqlQueryRaw<string>(SearchSql[words.Count - 1], [.. parameters]).ToListAsync(cancellationToken);
     }
 
     private static string TitleFolded(string number, string title) => SearchText.Fold(number + " " + title);

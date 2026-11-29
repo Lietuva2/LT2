@@ -91,7 +91,7 @@ public static class IdentityModule
             })
             .AddRoles<Role>()
             .AddEntityFrameworkStores<IdentityDb>()
-            .AddSignInManager();
+            .AddSignInManager<Application.Staff.LockAwareSignInManager>();
         services.Configure<IdentityPasskeyOptions>(configuration.GetSection("Passkeys"));
 
         services.AddDataProtection()
@@ -116,6 +116,7 @@ public static class IdentityModule
         services.AddScoped<CompleteRegistrationHandler>();
         services.AddScoped<RequestCodeHandler>();
         services.AddScoped<CodeSignInHandler>();
+        services.AddScoped<PasskeyCeremony>();
         services.AddScoped<PasskeyHandlers>();
         services.AddScoped<AccountHandlers>();
 
@@ -206,12 +207,20 @@ public static class IdentityModule
     /// scoped context: the components of a page render at the same time in one scope, so the module's services take a context
     /// of their own per operation. The scoped context is for ASP.NET Core Identity's stores and the flows that write through
     /// them in one transaction (registration, sign-in, passkeys, staff sessions, an MP's link changes, deleting the account).
+    /// Every context forgets the request's staff and MP session state when it writes (<see cref="SessionStateWrites"/>).
     /// </summary>
     private static void AddIdentityDb(this IServiceCollection services)
     {
         services.Configure<IdentityOptions>(o => o.Stores.SchemaVersion = IdentitySchemaVersions.Version3);
+        services.AddScoped<SessionStateMemo>();
+        services.AddScoped<Application.SessionFactsReader>();
         services.AddDbContextFactory<IdentityDb>(
-            (sp, options) => IdentityDb.Configure(options, sp.GetRequiredService<NpgsqlDataSource>()), ServiceLifetime.Scoped);
+            (sp, options) =>
+            {
+                IdentityDb.Configure(options, sp.GetRequiredService<NpgsqlDataSource>());
+                options.AddInterceptors(SessionStateWrites.For(sp));
+            },
+            ServiceLifetime.Scoped);
     }
 
     private static void ConfigureCookie(CookieBuilder cookie, string name)
@@ -315,8 +324,8 @@ internal sealed class IdentityModuleFacade(
     public Task<Result<Unit>> StartPasskeySessionAsync(ClaimsPrincipal user, string credentialJson, string? ipHash, CancellationToken cancellationToken) =>
         staff.StartPasskeySessionAsync(user, credentialJson, ipHash, cancellationToken);
 
-    public Task<Result<AccountSummary>> GetAccountAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
-        account.GetAsync(user, cancellationToken);
+    public Task<Result<AccountSummary>> GetAccountAsync(ClaimsPrincipal user, bool withMp, CancellationToken cancellationToken) =>
+        account.GetAsync(user, withMp, cancellationToken);
 
     public Task<IReadOnlyList<SessionSummary>> GetSessionsAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
         account.SessionsAsync(user, cancellationToken);

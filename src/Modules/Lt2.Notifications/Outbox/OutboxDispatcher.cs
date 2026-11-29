@@ -10,11 +10,14 @@ using NpgsqlTypes;
 namespace Lt2.Notifications.Outbox;
 
 /// <summary>
-/// Takes due rows with <c>FOR UPDATE SKIP LOCKED</c>, so several workers never send the same message, renders each with
-/// its kind's template and sends the batch over one connection; deletes a row on success and reschedules it with backoff
-/// on failure. Delivery is at least once. Codes go first (design 6.8), so bulk mail cannot hold one past its lifetime.
-/// A stream (design 8.19.3) that has sent its daily ceiling, or whose sender or account the mail server refused, is left out
-/// of the batch: its messages wait untouched while the other streams go on.
+/// Sends due outbox messages in three steps, so no transaction is open while the mail server is talking (design 6.8). A short
+/// transaction claims a batch (<c>FOR UPDATE SKIP LOCKED</c>, then <c>claimed_until</c> set to a lease), so several workers never
+/// send the same message; each claimed row is rendered with its kind's template and sent outside any transaction, over one
+/// connection for the batch; each is then finished in its own short transaction: deleted on success, rescheduled with backoff on
+/// failure. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
+/// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
+/// its lifetime. A stream (design 8.19.3) that has sent its daily ceiling, or whose sender or account the mail server refused,
+/// is left out of the batch: its messages wait untouched while the other streams go on.
 /// </summary>
 internal sealed class OutboxDispatcher(
     NpgsqlDataSource dataSource,
@@ -35,6 +38,15 @@ internal sealed class OutboxDispatcher(
     /// <summary>How long the count of sends is kept: the ceiling counts 24 hours, and a day's margin is plenty.</summary>
     internal static readonly TimeSpan KeepSends = TimeSpan.FromDays(2);
 
+    /// <summary>How long a claimed row belongs to the worker that claimed it; after that it is due again to anyone.</summary>
+    internal static readonly TimeSpan Lease = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// How long after the claim a row may still be started. A row not started by then is given back untried, so the send of the
+    /// last one started (MailKit's own timeout is two minutes a command) ends well inside the lease and no other worker takes it meanwhile.
+    /// </summary>
+    internal static readonly TimeSpan StartWithin = TimeSpan.FromMinutes(10);
+
     private readonly Dictionary<string, IEmailRenderer> _renderers = renderers.ToDictionary(h => h.Kind, StringComparer.Ordinal);
 
     /// <summary>Until when each stream is paused because its sender or account was refused; this worker's memory, so a restart tries again.</summary>
@@ -42,67 +54,53 @@ internal sealed class OutboxDispatcher(
 
     public async Task<int> DispatchDueAsync(CancellationToken cancellationToken)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        var now = clock.GetUtcNow();
-
-        var remaining = await RemainingAsync(connection, transaction, now, cancellationToken);
-        var held = EmailStreams.All.Where(s => remaining[s] <= 0 || IsPaused(s, now)).ToList();
-        var heldKinds = held.SelectMany(EmailStreams.KindsOf).ToArray();
-
-        var rows = new List<(Guid Id, string Kind, string Payload, int Attempts)>();
-        await using (var select = new NpgsqlCommand(
-            """
-            SELECT id, kind, payload::text, attempts
-            FROM notify.outbox
-            WHERE failed_at IS NULL AND due_at <= @now AND kind <> ALL(@held)
-            ORDER BY kind = ANY(@first) DESC, due_at
-            LIMIT @batch
-            FOR UPDATE SKIP LOCKED
-            """,
-            connection,
-            transaction))
+        var claimed = await ClaimAsync(cancellationToken);
+        if (claimed.Rows.Count == 0)
         {
-            select.Parameters.AddWithValue("now", now);
-            select.Parameters.AddWithValue("first", NpgsqlDbType.Array | NpgsqlDbType.Text, FirstKinds);
-            select.Parameters.AddWithValue("held", NpgsqlDbType.Array | NpgsqlDbType.Text, heldKinds);
-            select.Parameters.AddWithValue("batch", options.Value.BatchSize);
-            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                rows.Add((reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3)));
-            }
+            return 0;
         }
 
         var handled = 0;
-        if (rows.Count > 0)
+        var next = 0;
+        var sending = false;
+        try
         {
             await using var mail = await transport.ConnectAsync(cancellationToken);
-            foreach (var row in rows)
+            for (; next < claimed.Rows.Count; next++)
             {
+                var row = claimed.Rows[next];
                 var stream = StreamOf(row.Kind);
-                if (stream is not null && (remaining[stream] <= 0 || IsPaused(stream, clock.GetUtcNow())))
+                if (clock.GetUtcNow() >= claimed.StartBefore || (stream is not null && IsPaused(stream, clock.GetUtcNow())))
                 {
-                    // The ceiling was reached, or the server refused the stream's sender, earlier in this batch: the row waits as it is.
+                    // The batch ran long, or the server refused the stream's sender earlier in this batch: the row goes back as it was.
+                    await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, cancellationToken), cancellationToken);
                     continue;
                 }
 
                 handled++;
-                switch (await SendAsync(connection, transaction, mail, row, stream, cancellationToken))
+                sending = true;
+                var outcome = await SendAsync(mail, row, claimed.Lease, stream, cancellationToken);
+                sending = false;
+                if (outcome == Outcome.SenderRefused && stream is not null)
                 {
-                    case Outcome.Sent when stream is not null:
-                        remaining[stream] = remaining[stream] == int.MaxValue ? int.MaxValue : remaining[stream] - 1;
-                        break;
-                    case Outcome.SenderRefused when stream is not null:
-                        // Not the recipient's fault and not a failed attempt: the stream stops for a while and the row stays due.
-                        _pausedUntil[stream] = clock.GetUtcNow() + SmtpRefusals.StreamPause;
-                        remaining[stream] = 0;
-                        break;
+                    // Not the recipient's fault and not a failed attempt: the stream stops for a while and the row stays due.
+                    _pausedUntil[stream] = clock.GetUtcNow() + SmtpRefusals.StreamPause;
                 }
             }
         }
+        catch (OperationCanceledException)
+        {
+            // The worker is stopping: the rows not yet started go back at once rather than when their lease runs out. The one being
+            // sent keeps its lease, since it may have gone.
+            for (next += sending ? 1 : 0; next < claimed.Rows.Count; next++)
+            {
+                var row = claimed.Rows[next];
+                await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, CancellationToken.None), CancellationToken.None);
+            }
 
-        await transaction.CommitAsync(cancellationToken);
+            throw;
+        }
+
         return handled;
     }
 
@@ -123,23 +121,96 @@ internal sealed class OutboxDispatcher(
     private bool IsPaused(string stream, DateTimeOffset now) => _pausedUntil.TryGetValue(stream, out var until) && now < until;
 
     /// <summary>
-    /// How many more emails each stream may send now under its daily ceiling (design 8.19.3). With any ceiling set, the count is
-    /// taken under an advisory lock held to the commit, so two workers cannot both spend the last of it; with none set no lock is taken.
+    /// The claim (design 6.8): in one short transaction, the due rows of a batch are taken with <c>FOR UPDATE SKIP LOCKED</c>, codes
+    /// first, the streams that are held or paused left out and each stream's share cut to what its ceiling has left, and given a
+    /// lease. A row under an unexpired lease is due to nobody else.
     /// </summary>
-    private async Task<Dictionary<string, int>> RemainingAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, DateTimeOffset now, CancellationToken cancellationToken)
+    internal async Task<Claim> ClaimAsync(CancellationToken cancellationToken)
     {
-        var ceilings = new Dictionary<string, int>();
-        await using (var scope = scopes.CreateAsyncScope())
+        var ceilings = await CeilingsAsync(cancellationToken);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+
+        // PostgreSQL keeps microseconds: the lease is cut to them, so the finish can match the row's lease exactly.
+        var lease = now + Lease;
+        lease = lease.AddTicks(-(lease.Ticks % 10));
+
+        var remaining = await RemainingAsync(connection, transaction, ceilings, now, cancellationToken);
+        var heldKinds = EmailStreams.All.Where(s => remaining[s] <= 0 || IsPaused(s, now)).SelectMany(EmailStreams.KindsOf).ToArray();
+
+        var rows = new List<ClaimedRow>();
+        await using (var select = new NpgsqlCommand(
+            """
+            SELECT id, kind, payload::text, attempts
+            FROM notify.outbox
+            WHERE failed_at IS NULL AND due_at <= @now AND (claimed_until IS NULL OR claimed_until <= @now) AND kind <> ALL(@held)
+            ORDER BY kind = ANY(@first) DESC, due_at
+            LIMIT @batch
+            FOR UPDATE SKIP LOCKED
+            """,
+            connection,
+            transaction))
         {
-            var settings = scope.ServiceProvider.GetRequiredService<ISettings>();
-            foreach (var stream in EmailStreams.All)
+            select.Parameters.AddWithValue("now", now);
+            select.Parameters.AddWithValue("first", NpgsqlDbType.Array | NpgsqlDbType.Text, FirstKinds);
+            select.Parameters.AddWithValue("held", NpgsqlDbType.Array | NpgsqlDbType.Text, heldKinds);
+            select.Parameters.AddWithValue("batch", options.Value.BatchSize);
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
-                ceilings[stream] = await settings.GetAsync(StreamCeilings.KeyOf(stream), cancellationToken);
+                var row = new ClaimedRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3));
+                if (StreamOf(row.Kind) is { } stream)
+                {
+                    if (remaining[stream] <= 0)
+                    {
+                        // What is left of the ceiling went to rows earlier in the batch: this one waits as it is.
+                        continue;
+                    }
+
+                    remaining[stream] = remaining[stream] == int.MaxValue ? int.MaxValue : remaining[stream] - 1;
+                }
+
+                rows.Add(row);
             }
         }
 
-        var sent = new Dictionary<string, int>();
+        if (rows.Count > 0)
+        {
+            await using var claim = new NpgsqlCommand("UPDATE notify.outbox SET claimed_until = @lease WHERE id = ANY(@ids)", connection, transaction);
+            claim.Parameters.AddWithValue("lease", lease);
+            claim.Parameters.AddWithValue("ids", rows.Select(r => r.Id).ToArray());
+            await claim.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return new Claim(rows, lease, now + StartWithin);
+    }
+
+    /// <summary>Each stream's daily ceiling (design 8.19.3), read from the settings.</summary>
+    private async Task<Dictionary<string, int>> CeilingsAsync(CancellationToken cancellationToken)
+    {
+        var ceilings = new Dictionary<string, int>();
+        await using var scope = scopes.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<ISettings>();
+        foreach (var stream in EmailStreams.All)
+        {
+            ceilings[stream] = await settings.GetAsync(StreamCeilings.KeyOf(stream), cancellationToken);
+        }
+
+        return ceilings;
+    }
+
+    /// <summary>
+    /// How many more emails each stream may claim now under its daily ceiling (design 8.19.3): the ceiling less the sends of the
+    /// last 24 hours and the rows other claims hold. A row's finish turns its claim into a send in one transaction and the two are
+    /// counted in one statement, so a row is counted once. With any ceiling set the count is taken under an advisory lock held to
+    /// the claim's commit, so two workers cannot both claim the last of it; with none set no lock is taken.
+    /// </summary>
+    private static async Task<Dictionary<string, int>> RemainingAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, Dictionary<string, int> ceilings, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var used = new Dictionary<string, long>();
         if (ceilings.Values.Any(c => c > 0))
         {
             await using (var gate = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended('lt2.notify.stream-ceilings', 0))", connection, transaction))
@@ -148,16 +219,27 @@ internal sealed class OutboxDispatcher(
             }
 
             await using var count = new NpgsqlCommand(
-                "SELECT stream, count(*) FROM notify.stream_send WHERE sent_at > @since GROUP BY stream", connection, transaction);
+                """
+                SELECT false, stream, count(*) FROM notify.stream_send WHERE sent_at > @since GROUP BY stream
+                UNION ALL
+                SELECT true, kind, count(*) FROM notify.outbox WHERE claimed_until > @now GROUP BY kind
+                """,
+                connection,
+                transaction);
             count.Parameters.AddWithValue("since", now - StreamCeilings.Window);
+            count.Parameters.AddWithValue("now", now);
             await using var reader = await count.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                sent[reader.GetString(0)] = (int)Math.Min(int.MaxValue, reader.GetInt64(1));
+                var stream = reader.GetBoolean(0) ? StreamOf(reader.GetString(1)) : reader.GetString(1);
+                if (stream is not null)
+                {
+                    used[stream] = used.GetValueOrDefault(stream) + reader.GetInt64(2);
+                }
             }
         }
 
-        return EmailStreams.All.ToDictionary(s => s, s => StreamCeilings.Remaining(ceilings[s], sent.GetValueOrDefault(s)));
+        return EmailStreams.All.ToDictionary(s => s, s => StreamCeilings.Remaining(ceilings[s], (int)Math.Min(int.MaxValue, used.GetValueOrDefault(s))));
     }
 
     /// <summary>10 s, 20 s, 40 s … capped at one hour.</summary>
@@ -184,7 +266,7 @@ internal sealed class OutboxDispatcher(
     internal static bool PermanentRefusal(Exception error) => SmtpRefusals.Classify(error) == SendFailure.Mailbox;
 
     /// <summary>The delivery row an MP email stands for, read from its payload; null for any other email.</summary>
-    private static (Guid RunId, string MpSlug, string Recipient, Guid OfficeUserId)? DeliveryOf((Guid Id, string Kind, string Payload, int Attempts) row)
+    private static (Guid RunId, string MpSlug, string Recipient, Guid OfficeUserId)? DeliveryOf(ClaimedRow row)
     {
         if (!MpMail.MpMailKinds.All.Contains(row.Kind))
         {
@@ -203,7 +285,7 @@ internal sealed class OutboxDispatcher(
     }
 
     private static async Task MarkDeliveryAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, (Guid Id, string Kind, string Payload, int Attempts) row, string status, CancellationToken cancellationToken)
+        NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, string status, CancellationToken cancellationToken)
     {
         if (DeliveryOf(row) is not { } delivery)
         {
@@ -222,8 +304,30 @@ internal sealed class OutboxDispatcher(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// A sent row's finish: the row gone, the delivery sent, the send counted on its stream. The row may already be gone (forgotten
+    /// with an account while it was being sent); the email went all the same, so it is still marked and counted.
+    /// </summary>
+    private async Task SentAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, DateTimeOffset lease, string stream, CancellationToken cancellationToken)
+    {
+        await ExecuteAsync(connection, transaction, "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease", row.Id, c => c.Parameters.AddWithValue("lease", lease), cancellationToken);
+        await MarkDeliveryAsync(connection, transaction, row, Digests.DeliveryStatuses.Sent, cancellationToken);
+        await ExecuteAsync(
+            connection,
+            transaction,
+            "INSERT INTO notify.stream_send (id, stream, sent_at) VALUES (@id, @stream, @now)",
+            Ids.New(clock),
+            command =>
+            {
+                command.Parameters.AddWithValue("stream", stream);
+                command.Parameters.AddWithValue("now", clock.GetUtcNow());
+            },
+            cancellationToken);
+    }
+
     /// <summary>The refused address on the suppression list (its keyed hash, reason <c>bounced</c>), the delivery bounced, the row gone.</summary>
-    private async Task SuppressAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, (Guid Id, string Kind, string Payload, int Attempts) row, CancellationToken cancellationToken)
+    private async Task SuppressAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, CancellationToken cancellationToken)
     {
         string to;
         using (var payload = System.Text.Json.JsonDocument.Parse(row.Payload))
@@ -250,6 +354,70 @@ internal sealed class OutboxDispatcher(
         await ExecuteAsync(connection, transaction, "DELETE FROM notify.outbox WHERE id = @id", row.Id, null, cancellationToken);
     }
 
+    /// <summary>A failed attempt's finish: counted, the error kept, due again after the backoff or given up; the claim cleared.</summary>
+    private async Task FailedAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, DateTimeOffset lease, int attempts, bool giveUp, string error, CancellationToken cancellationToken)
+    {
+        var changed = await ExecuteAsync(
+            connection,
+            transaction,
+            """
+            UPDATE notify.outbox
+            SET attempts = @attempts, last_attempt_at = @now, last_error = @error,
+                due_at = @due, failed_at = CASE WHEN @giveUp THEN @now ELSE NULL END, claimed_until = NULL
+            WHERE id = @id AND claimed_until = @lease
+            """,
+            row.Id,
+            command =>
+            {
+                var now = clock.GetUtcNow();
+                command.Parameters.AddWithValue("attempts", attempts);
+                command.Parameters.AddWithValue("now", now);
+                command.Parameters.AddWithValue("error", error);
+                command.Parameters.AddWithValue("due", now + Backoff(attempts));
+                command.Parameters.AddWithValue("giveUp", giveUp);
+                command.Parameters.AddWithValue("lease", lease);
+            },
+            cancellationToken);
+        if (changed > 0 && giveUp)
+        {
+            await MarkDeliveryAsync(connection, transaction, row, Digests.DeliveryStatuses.Failed, cancellationToken);
+        }
+    }
+
+    /// <summary>A row given back untried: due again at once to any worker, nothing counted.</summary>
+    private static Task<int> ReleaseAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken) =>
+        ExecuteAsync(
+            connection,
+            transaction,
+            "UPDATE notify.outbox SET claimed_until = NULL WHERE id = @id AND claimed_until = @lease",
+            row.Id,
+            c => c.Parameters.AddWithValue("lease", lease),
+            cancellationToken);
+
+    /// <summary>
+    /// Runs one row's finish in its own short transaction. If it fails, the row keeps its claim and comes due again when the lease
+    /// runs out; the other rows of the batch are not touched. Only the error's type and SQL state are logged.
+    /// </summary>
+    private async Task FinishAsync(ClaimedRow row, Func<NpgsqlConnection, NpgsqlTransaction, Task> finish, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            await finish(connection, transaction);
+            await transaction.CommitAsync(cancellationToken);
+        }
+#pragma warning disable CA1031 // One row's bookkeeping must not stop the others; the row comes back when its lease runs out.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            logger.LogError(
+                "Outbox message {MessageId} of kind {Kind} could not be finished ({Error} {SqlState}); it is due again when its claim runs out",
+                row.Id, row.Kind, ex.GetType().Name, (ex as PostgresException)?.SqlState);
+        }
+    }
+
     private enum Outcome
     {
         Sent,
@@ -258,9 +426,10 @@ internal sealed class OutboxDispatcher(
         SenderRefused,
     }
 
-    private async Task<Outcome> SendAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, IEmailConnection mail, (Guid Id, string Kind, string Payload, int Attempts) row, string? stream, CancellationToken cancellationToken)
+    /// <summary>Sends one claimed row outside any transaction, then finishes it in its own.</summary>
+    private async Task<Outcome> SendAsync(IEmailConnection mail, ClaimedRow row, DateTimeOffset lease, string? stream, CancellationToken cancellationToken)
     {
+        Exception? failure;
         try
         {
             if (!_renderers.TryGetValue(row.Kind, out var renderer))
@@ -268,82 +437,60 @@ internal sealed class OutboxDispatcher(
                 throw new InvalidOperationException($"No template for outbox kind '{row.Kind}'.");
             }
 
-            using var payload = System.Text.Json.JsonDocument.Parse(row.Payload);
-            await mail.SendAsync(renderer.Render(payload.RootElement) with { Stream = EmailStreams.Of(row.Kind) }, cancellationToken);
-            await ExecuteAsync(connection, transaction, "DELETE FROM notify.outbox WHERE id = @id", row.Id, null, cancellationToken);
-            await MarkDeliveryAsync(connection, transaction, row, Digests.DeliveryStatuses.Sent, cancellationToken);
-            await ExecuteAsync(
-                connection,
-                transaction,
-                "INSERT INTO notify.stream_send (id, stream, sent_at) VALUES (@id, @stream, @now)",
-                Ids.New(clock),
-                command =>
-                {
-                    command.Parameters.AddWithValue("stream", stream!);
-                    command.Parameters.AddWithValue("now", clock.GetUtcNow());
-                },
-                cancellationToken);
-            logger.LogInformation("Outbox message {MessageId} of kind {Kind} sent", row.Id, row.Kind);
-            return Outcome.Sent;
+            EmailMessage message;
+            using (var payload = System.Text.Json.JsonDocument.Parse(row.Payload))
+            {
+                message = renderer.Render(payload.RootElement) with { Stream = EmailStreams.Of(row.Kind) };
+            }
+
+            await mail.SendAsync(message, cancellationToken);
+            failure = null;
         }
 #pragma warning disable CA1031 // One failing message must not stop the others; the error is recorded on the row.
         catch (Exception ex) when (ex is not OperationCanceledException)
 #pragma warning restore CA1031
         {
-            var attempts = row.Attempts + 1;
-            var giveUp = attempts >= options.Value.MaxAttempts;
-            var error = Describe(ex);
-            var failure = SmtpRefusals.Classify(ex);
-            if (failure == SendFailure.Sender && stream is not null)
-            {
-                // Design 8.19.6: the mail server refused our sender or account (a limit, a quota, the login), which says nothing
-                // about the recipient. The message stays due and untried, the stream pauses, and no address is logged.
-                logger.LogWarning(
-                    "Email stream {Stream} paused for {Minutes} minutes: the mail server refused the sender or the account ({Error}); message {MessageId} waits",
-                    stream, (int)SmtpRefusals.StreamPause.TotalMinutes, error, row.Id);
-                return Outcome.SenderRefused;
-            }
-
-            if (MpMail.MpMailKinds.All.Contains(row.Kind) && failure == SendFailure.Mailbox)
-            {
-                // Design 8.19.3, 8.19.6: the receiving server refused this MP email for good. The address goes on the
-                // suppression list (as a keyed hash only) and the delivery is marked bounced; nothing is retried.
-                await SuppressAsync(connection, transaction, row, cancellationToken);
-                logger.LogWarning("Outbox message {MessageId} of kind {Kind} refused for good ({Error}); the address is suppressed", row.Id, row.Kind, error);
-                return Outcome.Suppressed;
-            }
-
-            logger.LogWarning("Outbox message {MessageId} of kind {Kind} failed (attempt {Attempt}): {Error}", row.Id, row.Kind, attempts, error);
-            if (giveUp)
-            {
-                await MarkDeliveryAsync(connection, transaction, row, Digests.DeliveryStatuses.Failed, cancellationToken);
-            }
-
-            await ExecuteAsync(
-                connection,
-                transaction,
-                """
-                UPDATE notify.outbox
-                SET attempts = @attempts, last_attempt_at = @now, last_error = @error,
-                    due_at = @due, failed_at = CASE WHEN @giveUp THEN @now ELSE NULL END
-                WHERE id = @id
-                """,
-                row.Id,
-                command =>
-                {
-                    var now = clock.GetUtcNow();
-                    command.Parameters.AddWithValue("attempts", attempts);
-                    command.Parameters.AddWithValue("now", now);
-                    command.Parameters.AddWithValue("error", error);
-                    command.Parameters.AddWithValue("due", now + Backoff(attempts));
-                    command.Parameters.AddWithValue("giveUp", giveUp);
-                },
-                cancellationToken);
-            return Outcome.Failed;
+            failure = ex;
         }
+
+        if (failure is null)
+        {
+            // A rendered message always has a stream (EmailStreams.Of above threw otherwise).
+            await FinishAsync(row, (c, t) => SentAsync(c, t, row, lease, stream!, cancellationToken), cancellationToken);
+            logger.LogInformation("Outbox message {MessageId} of kind {Kind} sent", row.Id, row.Kind);
+            return Outcome.Sent;
+        }
+
+        var attempts = row.Attempts + 1;
+        var giveUp = attempts >= options.Value.MaxAttempts;
+        var error = Describe(failure);
+        var kind = SmtpRefusals.Classify(failure);
+        if (kind == SendFailure.Sender && stream is not null)
+        {
+            // Design 8.19.6: the mail server refused our sender or account (a limit, a quota, the login), which says nothing
+            // about the recipient. The message goes back due and untried, the stream pauses, and no address is logged.
+            logger.LogWarning(
+                "Email stream {Stream} paused for {Minutes} minutes: the mail server refused the sender or the account ({Error}); message {MessageId} waits",
+                stream, (int)SmtpRefusals.StreamPause.TotalMinutes, error, row.Id);
+            await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, lease, cancellationToken), cancellationToken);
+            return Outcome.SenderRefused;
+        }
+
+        if (MpMail.MpMailKinds.All.Contains(row.Kind) && kind == SendFailure.Mailbox)
+        {
+            // Design 8.19.3, 8.19.6: the receiving server refused this MP email for good. The address goes on the
+            // suppression list (as a keyed hash only) and the delivery is marked bounced; nothing is retried.
+            await FinishAsync(row, (c, t) => SuppressAsync(c, t, row, cancellationToken), cancellationToken);
+            logger.LogWarning("Outbox message {MessageId} of kind {Kind} refused for good ({Error}); the address is suppressed", row.Id, row.Kind, error);
+            return Outcome.Suppressed;
+        }
+
+        logger.LogWarning("Outbox message {MessageId} of kind {Kind} failed (attempt {Attempt}): {Error}", row.Id, row.Kind, attempts, error);
+        await FinishAsync(row, (c, t) => FailedAsync(c, t, row, lease, attempts, giveUp, error, cancellationToken), cancellationToken);
+        return Outcome.Failed;
     }
 
-    private static async Task ExecuteAsync(
+    private static async Task<int> ExecuteAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         string sql,
@@ -354,6 +501,12 @@ internal sealed class OutboxDispatcher(
         await using var command = new NpgsqlCommand(sql, connection, transaction);
         command.Parameters.AddWithValue("id", id);
         configure?.Invoke(command);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    /// <summary>A row a claim took: what the send and the finish need.</summary>
+    internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts);
+
+    /// <summary>A claimed batch, in the order to send it; its lease, and until when a row of it may still be started.</summary>
+    internal sealed record Claim(IReadOnlyList<ClaimedRow> Rows, DateTimeOffset Lease, DateTimeOffset StartBefore);
 }

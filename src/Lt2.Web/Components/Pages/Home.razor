@@ -139,7 +139,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _invented = await Lt2.Web.Components.Layout.InventedDataNotice.ReadAsync(HttpContext, Meta);
-        _agenda = await Agenda.ReadAsync(CancellationToken.None);
+        _agenda = await Lt2.Web.Services.RequestCancellation.ReadAsync(HttpContext, Agenda.ReadAsync);
         _sending = (await Digests.GetRulesAsync()).Value?.Sending ?? "off";
         var planned = AgendaPaging.Read(Planned);
         var voted = AgendaPaging.Read(Voted);

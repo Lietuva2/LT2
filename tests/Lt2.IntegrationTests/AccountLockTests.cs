@@ -4,6 +4,7 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Auth;
 using Lt2.Api.Contracts.Me;
+using Lt2.Api.Contracts.Mps;
 using Lt2.IntegrationTests.Infrastructure;
 
 namespace Lt2.IntegrationTests;
@@ -28,6 +29,15 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
         Database.ScalarAsync<long>(
             "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
             ("a", action), ("e", email));
+
+    /// <summary>
+    /// Sets the lock straight in the database, leaving the account's sessions as they are: the administrator's lock ends them
+    /// (above), so only this shows that a step taken in a session the account still holds refuses a locked account by itself.
+    /// </summary>
+    private Task MarkLockedAsync(string email, bool locked) =>
+        Database.ExecuteAsync(
+            "UPDATE identity.profile SET locked_at = CASE WHEN @l THEN now() ELSE NULL END WHERE user_id = (SELECT id FROM identity.\"user\" WHERE lower(email) = lower(@e))",
+            ("l", locked), ("e", email));
 
     private async Task<HttpResponseMessage> SignInWithCodeAsync(TestBrowser browser, string email, string? code = null)
     {
@@ -250,5 +260,117 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
 
         (await UnlockAsync(admin, email)).Dispose();
         (await visitor.Client.GetAsync(ProfileRoutes.MemberOf(id), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_locked_staff_account_starts_no_staff_or_passkey_session_and_confirms_nothing_in_a_session_it_still_holds()
+    {
+        using var admin = await StaffMembers.ActiveAsync(Factory, Database, "administrator");
+        using var code = await Factory.CodeSessionAsync(admin.Email);
+        await MarkLockedAsync(admin.Email, true);
+        try
+        {
+            await (await code.StartStaffSessionAsync(admin.Authenticator)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.staff-required");
+            await (await code.PasskeySessionAsync(admin.Authenticator)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "passkey.invalid");
+            await (await admin.Browser.ConfirmPasskeyAsync(admin.Authenticator)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.staff-required");
+            (await code.MeAsync()).PasskeySession.ShouldBeFalse("the code session stays as it was");
+            (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM audit.event WHERE action IN ('staff.session-started', 'passkey.session-started') AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
+                ("e", admin.Email))).ShouldBe(0);
+        }
+        finally
+        {
+            await MarkLockedAsync(admin.Email, false);
+        }
+
+        // Unlocked, the same steps work: the refusals above were the lock's.
+        using (var started = await code.StartStaffSessionAsync(admin.Authenticator))
+        {
+            started.StatusCode.ShouldBe(HttpStatusCode.NoContent, await started.Content.ReadAsStringAsync());
+        }
+
+        (await admin.Browser.ConfirmPasskeyAsync(admin.Authenticator)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task A_locked_official_member_takes_no_profile_over_and_gets_no_passkey()
+    {
+        var mp = MpSteps.Pusinskiene;
+        using var member = await Factory.OfficialMemberAsync(mp);
+        using var key = new SoftwareAuthenticator();
+        try
+        {
+            using (var claimed = await member.ClaimAsync((await Database.SlugAsync(mp))!))
+            {
+                claimed.StatusCode.ShouldBe(HttpStatusCode.Accepted, await claimed.Content.ReadAsStringAsync());
+            }
+
+            var token = await Database.TakeoverTokenAsync(mp.Address);
+            await MarkLockedAsync(mp.Address, true);
+            await (await member.TakeOverAsync(key, token)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "passkey.not-added");
+            (await Database.OpenLinksAsync(mp.SeimasPersonId, "mp")).ShouldBe(0, "nothing linked");
+            (await member.MeAsync()).PasskeyCount.ShouldBe(0, "no passkey stored");
+            await MarkLockedAsync(mp.Address, false);
+
+            // Unlocked, the same link takes the profile over: the refusal was the lock's.
+            using (var taken = await member.TakeOverAsync(key, token))
+            {
+                taken.StatusCode.ShouldBe(HttpStatusCode.OK, await taken.Content.ReadAsStringAsync());
+            }
+        }
+        finally
+        {
+            await MarkLockedAsync(mp.Address, false);
+            await member.DeleteAccountAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_locked_member_accepts_no_office_invitation_with_a_passkey_it_has_or_one_made_now()
+    {
+        using var mp = await Factory.MpAccountAsync(MpSteps.Liepaitis);
+        var (passkeyBrowser, key, email) = await Factory.PasskeyMemberAsync("Užrakintas Biuro Narys");
+        using var _p = passkeyBrowser;
+        using var _k = key;
+        using var member = await Factory.CodeSessionAsync(email);
+        using var made = new SoftwareAuthenticator();
+        try
+        {
+            var invitation = await mp.Browser.PostJsonAsync<MpOfficeInvitationResponse>(MpRoutes.OfficeInvitations, new { });
+            var token = Uri.UnescapeDataString(invitation.Path[(invitation.Path.IndexOf('#', StringComparison.Ordinal) + 1)..]);
+            await MarkLockedAsync(email, true);
+
+            using (var request = await member.PostAsync(ApiRoutes.Auth.PasskeyRequestOptions))
+            {
+                await (await member.PostAsync(MpRoutes.OfficeAcceptance, new MpOfficeAcceptanceRequest { Token = token, Passkey = key.Get(await request.Content.ReadAsStringAsync()) }))
+                    .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "passkey.invalid");
+            }
+
+            using (var creation = await member.PostAsync(ApiRoutes.Auth.PasskeyCreationOptions))
+            {
+                creation.StatusCode.ShouldBe(HttpStatusCode.OK, await creation.Content.ReadAsStringAsync());
+                await (await member.PostAsync(MpRoutes.OfficeAcceptance, new MpOfficeAcceptanceRequest { Token = token, NewPasskey = made.Create(await creation.Content.ReadAsStringAsync()) }))
+                    .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "passkey.not-added");
+            }
+
+            (await Database.OpenLinksAsync(MpSteps.Liepaitis.SeimasPersonId, "office")).ShouldBe(0, "nobody joined the office");
+            var me = await member.MeAsync();
+            (me.PasskeySession, me.PasskeyCount).ShouldBe((false, 1), "the session stays a code session and no passkey was added");
+            await MarkLockedAsync(email, false);
+
+            // Unlocked, the account's own passkey accepts the same invitation: the refusals were the lock's.
+            using (var request = await member.PostAsync(ApiRoutes.Auth.PasskeyRequestOptions))
+            {
+                var joined = await member.PostJsonAsync<MpLinkResponse>(
+                    MpRoutes.OfficeAcceptance, new MpOfficeAcceptanceRequest { Token = token, Passkey = key.Get(await request.Content.ReadAsStringAsync()) });
+                joined.Part.ShouldBe("office");
+            }
+        }
+        finally
+        {
+            await MarkLockedAsync(email, false);
+            await member.DeleteAccountAsync();
+            await mp.Browser.DeleteAccountAsync();
+        }
     }
 }

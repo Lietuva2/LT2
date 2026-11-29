@@ -34,4 +34,12 @@ public sealed class SearchTextTests
     [Fact]
     public void The_words_of_a_query_are_split_on_white_space_with_no_empty_ones() =>
         SearchText.Words("  pajamų   XVP-0412\tmokesčio ").ShouldBe(["pajamų", "XVP-0412", "mokesčio"]);
+
+    [Fact]
+    public void A_query_searches_by_its_first_eight_words_and_ignores_the_rest()
+    {
+        SearchText.MaxWords.ShouldBe(8);
+        SearchText.Words("a b c d e f g h i j").ShouldBe(["a", "b", "c", "d", "e", "f", "g", "h"]);
+        SearchText.Words("a b c d e f g h").Count.ShouldBe(8, "eight words are all kept");
+    }
 }

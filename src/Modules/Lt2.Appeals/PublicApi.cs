@@ -158,7 +158,15 @@ public sealed record BillListItem(
     Guid? Id, BillFacts Bill, string Status, SideCounts Counts, ThresholdInfo Threshold, PlannedDate? Planned, int Arguments, DateTimeOffset? LastActivityAt = null,
     string? PlainTitle = null);
 
-public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor);
+/// <summary>
+/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search,
+/// <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose rasta: {n}"),
+/// without the filter "Planuojami per 14 dienų"; null without a search.
+/// </summary>
+public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
+{
+    public int? OtherTotal { get; init; }
+}
 
 /// <summary>
 /// What <c>/projektai</c> asks for (design 8.12.5): active bills (or, with <paramref name="Closed"/>, closed records), a
@@ -716,13 +724,15 @@ public interface IBillCards
 {
     /// <summary>
     /// Makes the copy match the Parliament module's catalogue: a card for every bill, the official title current. Called after
-    /// every import and when the worker starts; the readable titles are never touched here.
+    /// an import that changed something, after an agenda entry is saved, when the worker starts, and by whatever else adds bills
+    /// (the tests' seeding); the search never calls it. The readable titles are never touched here.
     /// </summary>
     Task RefreshAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// The numbers of the bills that match: every word of the query found in the number, the official title or the readable
-    /// title, by stem or as part of a word with case and Lithuanian letters ignored. Null when the query has no words: no filter.
+    /// title, by stem or as part of a word with case and Lithuanian letters ignored; words after the first
+    /// <see cref="SearchText.MaxWords"/> are ignored. Null when the query has no words: no filter. Reads only; writes nothing.
     /// </summary>
     Task<IReadOnlyCollection<string>?> SearchAsync(string? query, CancellationToken cancellationToken);
 }

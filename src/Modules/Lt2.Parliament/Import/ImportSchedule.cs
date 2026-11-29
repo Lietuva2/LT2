@@ -22,6 +22,17 @@ internal static class ImportSchedule
     }
 
     /// <summary>
+    /// Whether the per-MP result of a recorded vote is asked for again. A stored result only while the vote is under
+    /// <paramref name="resultRefetchDays"/> old (the sitting day and the next, when lrs.lt may still correct it); a missing
+    /// one on every run while the vote is under <paramref name="refetchDays"/> old, then on
+    /// <see cref="IsMissingResultDue"/>'s back-off, however old the vote: it may come late.
+    /// </summary>
+    public static bool IsResultDue(DateTimeOffset now, DateTimeOffset heldAt, bool hasResult, DateTimeOffset lastFetchedAt, int refetchDays, int resultRefetchDays) =>
+        hasResult
+            ? now - heldAt < TimeSpan.FromDays(resultRefetchDays)
+            : now - heldAt < TimeSpan.FromDays(refetchDays) || IsMissingResultDue(now, heldAt, lastFetchedAt);
+
+    /// <summary>
     /// The per-MP result of a recorded vote that open data did not have yet, asked for again after the refetch window:
     /// daily while the vote is less than 60 days old, weekly after that.
     /// </summary>

@@ -103,8 +103,11 @@ internal static class ProfileMapping
             .ToList();
 }
 
-/// <summary>Server-side <see cref="IProfilesApi"/> for the server-rendered page and prerendered islands, as the request's person.</summary>
-internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms forms, MemberReads reads, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors) : IProfilesApi
+/// <summary>
+/// Server-side <see cref="IProfilesApi"/> for the server-rendered page and prerendered islands, as the request's person: reads only;
+/// every write is sent by the browser over HTTP (<see cref="ServerWrites"/>).
+/// </summary>
+internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms forms, MemberReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IProfilesApi
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -133,27 +136,11 @@ internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms
     private async Task<ApiResult<MyProfileResponse>> ReadMineAsync(HttpContext http, CancellationToken cancellationToken) =>
         errors.ToApiResult(await forms.MineAsync(http.User, cancellationToken), x => x);
 
-    public async Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default)
-    {
-        if (Http is not { } http)
-        {
-            return ApiResult.Fail(errors.ToProblem(SignInRequired));
-        }
+    public Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 
-        http.Items.Remove(typeof(ServerProfilesApi));
-        return errors.ToApiResult(await profiles.AcceptConsentAsync(http.User, request.TextVersion, ipHasher.Hash(http), cancellationToken));
-    }
-
-    public async Task<ApiResult<MyProfileResponse>> SaveAsync(ProfileRequest request, CancellationToken cancellationToken = default)
-    {
-        if (Http is not { } http)
-        {
-            return ApiResult<MyProfileResponse>.Fail(errors.ToProblem(SignInRequired));
-        }
-
-        http.Items.Remove(typeof(ServerProfilesApi));
-        return errors.ToApiResult(await forms.SaveAsync(http.User, request, ipHasher.Hash(http), cancellationToken), x => x);
-    }
+    public Task<ApiResult<MyProfileResponse>> SaveAsync(ProfileRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 
     public async Task<ApiResult<MemberProfileResponse>> GetMemberAsync(string id, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MemberAsync(id, cancellationToken), x => x);
@@ -161,23 +148,21 @@ internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms
     public async Task<ApiResult<MemberTextsResponse>> GetTextsAsync(string id, int shown, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.TextsAsync(id, shown, cancellationToken), x => x);
 
-    public async Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default) =>
-        Http?.User.UserId() is { } userId
-            ? errors.ToApiResult(await profiles.ReportAsync(userId, id, request.Ground, request.Text, cancellationToken))
-            : ApiResult.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 
-    // The moderators' list only to a moderator or an administrator in a staff-passkey session; their actions go over HTTP only
-    // (the islands that use them run in the browser, design 3.1).
+    // The moderators' list only to a moderator or an administrator in a staff-passkey session.
     public async Task<ApiResult<IReadOnlyList<ProfileModerationResponse>>> GetModerationAsync(CancellationToken cancellationToken = default) =>
         Http is { } http && (await http.RequestServices.GetRequiredService<IIdentityModule>().GetStaffSessionAsync(http.User, cancellationToken)).Has(Roles.Moderator, Roles.Administrator)
             ? ApiResult<IReadOnlyList<ProfileModerationResponse>>.Ok(ProfileMapping.Map(await profiles.QueueAsync(cancellationToken)))
             : ApiResult<IReadOnlyList<ProfileModerationResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) => NotHere();
+    public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 
-    public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) => NotHere();
+    public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 
-    public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) => NotHere();
-
-    private Task<ApiResult> NotHere() => Task.FromResult(ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden"))));
+    public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProfilesApi>();
 }

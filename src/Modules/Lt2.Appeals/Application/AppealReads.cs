@@ -58,12 +58,13 @@ internal sealed class AppealReads(
             .GroupBy(p => new { p.RecordId, p.Side })
             .Select(g => new { g.Key.RecordId, g.Key.Side, Total = g.Count(), Older = g.Count(p => p.MemberSince <= cutoff) })
             .ToListAsync(ct);
+        var byKey = rows.ToDictionary(r => (r.RecordId, r.Side));
         return recordIds.Distinct().ToDictionary(
             id => id,
             id =>
             {
-                var forRow = rows.FirstOrDefault(r => r.RecordId == id && r.Side == Sides.For);
-                var againstRow = rows.FirstOrDefault(r => r.RecordId == id && r.Side == Sides.Against);
+                var forRow = byKey.GetValueOrDefault((id, Sides.For));
+                var againstRow = byKey.GetValueOrDefault((id, Sides.Against));
                 return CountRules.Publish(forRow?.Total ?? 0, forRow?.Older ?? 0, againstRow?.Total ?? 0, againstRow?.Older ?? 0);
             });
     }

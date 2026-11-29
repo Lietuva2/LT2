@@ -170,6 +170,7 @@ internal sealed class ParliamentImporter(
             await ImportAsync(SeimasRequest.Sittings(session.Id), ImportParts.Sittings, _ => open, body => ApplySittings(session.Id, body, ct), ct);
         }
 
+        // Agendas and proceedings oldest first: an agenda gives its bills their title and link, so the latest one stands.
         var sessionIds = sessions.Select(s => s.Id).ToList();
         var sittings = await db.Sittings.AsNoTracking().Where(s => sessionIds.Contains(s.SessionId)).OrderBy(s => s.StartsAt).ToListAsync(ct);
         foreach (var sitting in sittings)
@@ -177,23 +178,23 @@ internal sealed class ParliamentImporter(
             var changing = sitting.StartsAt >= recent;
             await ImportAsync(SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyAgenda(sitting.Id, body, ct), ct);
             await ImportAsync(SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyProceedings(sitting.Id, body, ct), ct);
+        }
 
-            var votes = await (from v in db.Votes.AsNoTracking()
-                               join i in db.AgendaItems on v.AgendaItemId equals i.Id
-                               where i.SittingId == sitting.Id && !v.IsConsensus
-                               orderby v.HeldAt
-                               select new { v.Id, v.HeldAt, v.HasResult }).ToListAsync(ct);
-            foreach (var vote in votes)
-            {
-                // A result still missing is asked for again on a slow back-off, however old the vote: it may come late.
-                var fresh = vote.HeldAt >= recent;
-                await ImportAsync(
-                    SeimasRequest.VoteResults(vote.Id),
-                    ImportParts.Votes,
-                    s => fresh || (!vote.HasResult && ImportSchedule.IsMissingResultDue(now, vote.HeldAt, s.FetchedAt)),
-                    body => ApplyVoteResult(termId, vote.Id, body, ct),
-                    ct);
-            }
+        // Then the per-MP results, newest vote first, so a sitting day's results do not wait behind older ones.
+        var sittingIds = sittings.Select(s => s.Id).ToList();
+        var votes = await (from v in db.Votes.AsNoTracking()
+                           join i in db.AgendaItems on v.AgendaItemId equals i.Id
+                           where sittingIds.Contains(i.SittingId) && !v.IsConsensus
+                           orderby v.HeldAt descending, v.Id descending
+                           select new { v.Id, v.HeldAt, v.HasResult }).ToListAsync(ct);
+        foreach (var vote in votes)
+        {
+            await ImportAsync(
+                SeimasRequest.VoteResults(vote.Id),
+                ImportParts.Votes,
+                s => ImportSchedule.IsResultDue(now, vote.HeldAt, vote.HasResult, s.FetchedAt, settings.RefetchDays, settings.ResultRefetchDays),
+                body => ApplyVoteResult(termId, vote.Id, body, ct),
+                ct);
         }
 
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
@@ -230,12 +231,19 @@ internal sealed class ParliamentImporter(
 
         var now = clock.GetUtcNow();
         var hash = Convert.ToHexStringLower(SHA256.HashData(response.Body));
-        var raw = await db.RawDocuments.FirstOrDefaultAsync(r => r.Request == key && r.Sha256 == hash, ct);
-        if (raw is null)
+
+        // A body already stored is only marked as seen again, without loading it: most answers are unchanged.
+        var rawId = await db.RawDocuments.Where(r => r.Request == key && r.Sha256 == hash).Select(r => (Guid?)r.Id).FirstOrDefaultAsync(ct);
+        if (rawId is not null)
         {
-            raw = new RawDocument
+            await db.RawDocuments.Where(r => r.Request == key && r.Sha256 == hash).ExecuteUpdateAsync(u => u.SetProperty(r => r.LastFetchedAt, now), ct);
+        }
+        else
+        {
+            rawId = Ids.New(clock);
+            db.RawDocuments.Add(new RawDocument
             {
-                Id = Ids.New(clock),
+                Id = rawId.Value,
                 Request = key,
                 Service = request.Service,
                 Url = response.Url.ToString(),
@@ -245,15 +253,10 @@ internal sealed class ParliamentImporter(
                 ImportRunId = _run.Id,
                 FirstFetchedAt = now,
                 LastFetchedAt = now,
-            };
-            db.RawDocuments.Add(raw);
-        }
-        else
-        {
-            raw.LastFetchedAt = now;
+            });
         }
 
-        var unchanged = applied && state!.RawDocumentId == raw.Id;
+        var unchanged = applied && state!.RawDocumentId == rawId.Value;
         var tracked = await db.FetchStates.FindAsync([key], ct);
         if (tracked is null)
         {
@@ -261,7 +264,7 @@ internal sealed class ParliamentImporter(
             db.FetchStates.Add(tracked);
         }
 
-        tracked.RawDocumentId = raw.Id;
+        tracked.RawDocumentId = rawId.Value;
         tracked.FetchedAt = now;
         if (!unchanged)
         {
@@ -273,7 +276,8 @@ internal sealed class ParliamentImporter(
         _states[key] = tracked;
         if (!unchanged)
         {
-            await ApplyStoredAsync(key, Decompress(raw.Body), apply, ct);
+            // The stored body is this one, byte for byte (the same SHA-256).
+            await ApplyStoredAsync(key, response.Body, apply, ct);
         }
     }
 

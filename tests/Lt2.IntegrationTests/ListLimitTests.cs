@@ -40,6 +40,10 @@ public sealed partial class ListLimitTests(DatabaseFixture database) : ApiTest(d
         var next = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, "2", limit: 1));
         next.Items.Single().Bill.Number.ShouldBe(all.Items[2].Bill.Number);
 
+        // A page's rows are the longer page's rows, whole: only the requested page is made into rows, the same way.
+        System.Text.Json.JsonSerializer.Serialize(next.Items.Single()).ShouldBe(System.Text.Json.JsonSerializer.Serialize(all.Items[2]));
+        (two.Total, next.Total).ShouldBe((all.Total, all.Total), "every page says how many in all");
+
         foreach (var (asked, items) in new[] { ("0", Math.Min(all.Total, BillListLimits.Default)), ("abc", Math.Min(all.Total, BillListLimits.Default)), ("100000", Math.Min(all.Total, BillListLimits.Max)) })
         {
             var answer = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.Appeals + "?limit=" + asked);

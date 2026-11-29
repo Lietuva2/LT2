@@ -51,11 +51,12 @@ internal sealed class AppealsMaintenance(
                 NewYoung = g.Count(p => p.CreatedAt >= start && p.MemberSince > established),
             })
             .ToListAsync(cancellationToken);
+        var byRecord = rows.ToLookup(r => r.RecordId);
         foreach (var recordId in due)
         {
-            var forRow = rows.FirstOrDefault(r => r.RecordId == recordId && r.Side == Sides.For);
-            var againstRow = rows.FirstOrDefault(r => r.RecordId == recordId && r.Side == Sides.Against);
-            var mine = rows.Where(r => r.RecordId == recordId).ToList();
+            var mine = byRecord[recordId].ToList();
+            var forRow = mine.FirstOrDefault(r => r.Side == Sides.For);
+            var againstRow = mine.FirstOrDefault(r => r.Side == Sides.Against);
             var share = SurgeRules.NewAccountShare(mine.Sum(r => r.New), mine.Sum(r => r.NewYoung));
             await db.Database.ExecuteSqlRawAsync(
                 """

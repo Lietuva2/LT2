@@ -242,7 +242,14 @@ public sealed record BillListItemResponse(
     public Digests.RecordSummaryResponse? Summary { get; init; }
 }
 
-public sealed record BillListResponse(IReadOnlyList<BillListItemResponse> Items, int Total, string? NextCursor);
+/// <summary>
+/// One page of a tab of <c>/projektai</c> and the tab's <paramref name="Total"/>. With a search, <see cref="OtherTotal"/> is
+/// how many bills the same search keeps in the other tab, without the planned filter (design 8.12.5); null without a search.
+/// </summary>
+public sealed record BillListResponse(IReadOnlyList<BillListItemResponse> Items, int Total, string? NextCursor)
+{
+    public int? OtherTotal { get; init; }
+}
 
 /// <summary>The caller's own part on a bill. Never cached, never shown to anyone else.</summary>
 public sealed record MyBillRecordResponse(

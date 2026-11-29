@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -127,44 +125,5 @@ public sealed class ConnectionUseTests(DatabaseFixture database) : ApiTest(datab
             builder.UseSetting("Database:MaxPoolSize", pool.ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.UseSetting("Database:ApplicationName", application);
         }
-    }
-
-    /// <summary>
-    /// Counts the database commands run while answering one request: each request carries its own trace id, and Npgsql
-    /// reports every command as an activity in the trace of the request that ran it.
-    /// </summary>
-    private sealed class CommandCounter : IDisposable
-    {
-        private readonly ConcurrentDictionary<ActivityTraceId, int> _counts = new();
-        private readonly ActivityListener _listener;
-
-        public CommandCounter()
-        {
-            _listener = new ActivityListener
-            {
-                ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore",
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-                ActivityStopped = activity =>
-                {
-                    if (activity.Source.Name == "Npgsql")
-                    {
-                        _counts.AddOrUpdate(activity.TraceId, 1, (_, n) => n + 1);
-                    }
-                },
-            };
-            ActivitySource.AddActivityListener(_listener);
-        }
-
-        public async Task<(HttpResponseMessage Response, int Commands)> GetAsync(HttpClient client, string path)
-        {
-            var trace = ActivityTraceId.CreateRandom();
-            using var request = new HttpRequestMessage(HttpMethod.Get, path);
-            request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
-            var response = await client.SendAsync(request);
-            await response.Content.LoadIntoBufferAsync();
-            return (response, _counts.GetValueOrDefault(trace));
-        }
-
-        public void Dispose() => _listener.Dispose();
     }
 }

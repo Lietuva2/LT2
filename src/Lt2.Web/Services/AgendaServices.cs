@@ -102,9 +102,10 @@ internal sealed class AgendaReads(
 /// but never within <see cref="FrontPageFreshness.MinimumAge"/> of the copy being made. It is built only by
 /// <see cref="AgendaReads"/>, which takes no caller, and holds only <see cref="AgendaResponse"/>, which has no field about
 /// anyone; nothing of a member's own can enter it. The agenda page reads the same copy (owner, 2026-11-18: with a real
-/// week it is as long a read as the front page's); the bill's page and <c>GET /api/v1/agenda</c> stay live.
+/// week it is as long a read as the front page's); the bill's page and <c>GET /api/v1/agenda</c> read afresh (a visitor's copy of any
+/// page is kept seconds only, <see cref="VisitorCache"/>).
 /// </summary>
-internal sealed class FrontPageAgenda(AgendaReads reads, IMemoryCache cache, FrontPageFreshness freshness)
+internal sealed class FrontPageAgenda(AgendaReads reads, IMemoryCache cache, FrontPageFreshness freshness, IHttpContextAccessor accessor)
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(60);
 
@@ -118,12 +119,21 @@ internal sealed class FrontPageAgenda(AgendaReads reads, IMemoryCache cache, Fro
             cache.Remove(CacheKey);
         }
 
-        return (await cache.GetOrCreateAsync(CacheKey, entry =>
+        var agenda = (await cache.GetOrCreateAsync(CacheKey, entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = Lifetime;
             freshness.Built();
             return reads.ReadAsync(ct);
         }))!;
+
+        // A copy already out of date (a side came after it, and it is under two seconds old) is shown, but the visitors' copy of
+        // the page made from it is not kept (design 9.5), so a side shows on a visitor's page within the copy's seconds.
+        if (freshness.IsStale)
+        {
+            VisitorCache.DoNotKeep(accessor.HttpContext);
+        }
+
+        return agenda;
     }
 }
 

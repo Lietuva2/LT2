@@ -111,6 +111,41 @@ public sealed partial class MpMailTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Design 3.1: the page's forms post back to the page, so they have the token routes' validators themselves; an address the
+    /// validator refuses gets its answer (which names the length, unlike the module's) and nothing is asked of anyone.
+    /// </summary>
+    [Fact]
+    public async Task The_pages_forms_are_validated_as_the_token_routes_are()
+    {
+        await IntroducedAsync();
+        try
+        {
+            var token = await Database.PreferencesTokenAsync(MpSteps.Uosyte.Address);
+            using var office = NewBrowser();
+            var path = MpMailRoutes.PreferencesPageOf(token);
+            var html = await office.Client.GetStringAsync(path);
+            var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value;
+            antiforgery.ShouldNotBeEmpty();
+            var before = (await NoticesAsync(MpSteps.Uosyte.Address)).Count;
+            using var posted = await office.Client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["_handler"] = "mp-mail-extra",
+                ["__RequestVerificationToken"] = antiforgery,
+                ["Extra.Address"] = "be-etos.pavyzdys.test",
+            }));
+            var answer = WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync());
+            posted.StatusCode.ShouldBe(HttpStatusCode.OK, answer[..Math.Min(500, answer.Length)]);
+            answer.ShouldContain("Įveskite vieną el. pašto adresą (ne daugiau kaip 254 ženklai).", customMessage: "the validator's answer, as PUT …/extra gives it");
+            (await NoticesAsync(MpSteps.Uosyte.Address)).Count.ShouldBe(before, "nothing was asked");
+            (await office.GetJsonAsync<MpMailChoiceResponse>(MpMailRoutes.TokenOf(token))).ExtraAddress.ShouldBeNull();
+        }
+        finally
+        {
+            await Database.ResetMpMailAsync();
+        }
+    }
+
     [Fact]
     public async Task The_one_click_stop_needs_no_origin_or_antiforgery_token_and_every_other_token_route_still_does()
     {
