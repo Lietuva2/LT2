@@ -24,7 +24,8 @@ src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, agg
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
                            jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'
                            search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list" and
-                           "jobs trigger {id}" (design 6.3), run in the worker's container without a server
+                           "jobs trigger {id}" (design 6.3), run in the worker's container without a server; SingleRun.cs:
+                           JobQueues (the import's jobs carry [Queue(JobQueues.Import)]), [SingleRun] and SingleRunFilter
 src/Lt2.Hosting            what the web host and the worker set up the same way: Serilog and OpenTelemetry
                            (Observability.AddLt2Observability), with SecretPaths replacing an MP link's or a member's stop
                            link's token in every log line and trace; no module references it
@@ -106,8 +107,9 @@ src/Modules/Lt2.Usage      the site's own usage statistics (design 8.27): UsageR
                            UsageCounter in the web host's memory, written every minute; the host feeds it from
                            Services/UsageServices.cs; the screen /administravimas/lankomumas (UsageAdmin; its day bars are
                            DayBars, own CSS size, a label per column on hover and focus, no chart library)
-src/Lt2.Worker             Hangfire server (RecurringJobs registers the jobs of Lt2.Jobs; a sliding invisibility timeout, so a
-                           long job is not fetched twice): outbox dispatch loop, the parliament import (and its manual
+src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of Lt2.Jobs; a sliding invisibility timeout, so a
+                           long job is not fetched twice; design 9.1: two workers on the default queue, two on the import's,
+                           JobQueues; SingleRunFilter skips a [SingleRun] job's run while an earlier one holds its advisory lock): outbox dispatch loop, the parliament import (and its manual
                            jobs, run only by "Trigger now"), the agenda watcher (lrs.lt
                            pages; off unless Agenda:BaseAddress is set), the daily aggregates and closing of the bills' records, summaries
                            (every 15 minutes: prepared Digest:ReviewHours before their time, moderators emailed, then
