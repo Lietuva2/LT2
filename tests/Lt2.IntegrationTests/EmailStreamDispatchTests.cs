@@ -379,6 +379,129 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>
+    /// Design 6.8: the dispatcher keeps one SMTP connection from batch to batch while messages are due (here three batches of at
+    /// most 20) and closes it when nothing is left.
+    /// </summary>
+    [Fact]
+    public async Task One_smtp_connection_carries_many_batches_and_is_closed_when_the_outbox_is_empty()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            await using var server = new FakeSmtpServer();
+            var notices = Enumerable.Range(0, 45).Select(i => $"daug{i}@streams.pavyzdys.test").ToList();
+            await using (var provider = WorkerServices(server))
+            {
+                foreach (var to in notices)
+                {
+                    await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(to), DateTimeOffset.UtcNow.AddHours(-1));
+                }
+
+                await DrainAsync(provider);
+                server.Recipients.Order(StringComparer.Ordinal).ShouldBe(notices.Order(StringComparer.Ordinal));
+                server.Opened.ShouldBe(1, "one connection for every batch");
+                await WaitForAsync(() => server.Closed == 1);
+                server.Closed.ShouldBe(1, "closed once the outbox had nothing due");
+            }
+
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// A server that drops a kept connection (an idle timeout, a cap on messages per connection) costs no attempt: the transport
+    /// connects again once and the message goes, each message exactly once.
+    /// </summary>
+    [Fact]
+    public async Task A_dropped_smtp_connection_is_made_again_and_no_message_fails_or_goes_twice()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            await using var server = new FakeSmtpServer { DropAfter = 5 };
+            var notices = Enumerable.Range(0, 12).Select(i => $"nutrukes{i}@streams.pavyzdys.test").ToList();
+            await using (var provider = WorkerServices(server))
+            {
+                foreach (var to in notices)
+                {
+                    await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(to), DateTimeOffset.UtcNow.AddHours(-1));
+                }
+
+                await DrainAsync(provider);
+            }
+
+            server.Recipients.Order(StringComparer.Ordinal).ShouldBe(notices.Order(StringComparer.Ordinal), "each once");
+            server.Opened.ShouldBe(2, "the dropped connection, then one more");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0, "none failed");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.stream_send WHERE stream = 'notices'")).ShouldBe(12);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 6.8: a sign-in code that comes due while a batch of notices is going out goes next, before the rest of the batch.</summary>
+    [Fact]
+    public async Task A_code_that_comes_due_during_a_notices_batch_goes_before_the_rest_of_it()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var code = "kodas-viduryje@streams.pavyzdys.test";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            for (var i = 0; i < 5; i++)
+            {
+                await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned($"partija{i}@streams.pavyzdys.test"), DateTimeOffset.UtcNow.AddHours(-1));
+            }
+
+            var queued = 0;
+            transport.During = async message =>
+            {
+                if (message.Stream == "notices" && Interlocked.Exchange(ref queued, 1) == 0)
+                {
+                    await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail(code, "135790", 10));
+                }
+            };
+
+            var dispatcher = provider.GetRequiredService<INotificationsDispatcher>();
+            (await dispatcher.DispatchDueAsync(CancellationToken.None)).ShouldBe(1, "the batch stops after the notice being sent");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'partija%@streams.pavyzdys.test' AND claimed_until IS NULL AND attempts = 0"))
+                .ShouldBe(4, "the rest of the batch went back untried");
+            await DrainAsync(provider);
+
+            var sent = transport.Sent;
+            sent.Count.ShouldBe(6);
+            sent[0].Stream.ShouldBe("notices");
+            sent[1].To.ShouldBe(code);
+            sent.Skip(2).ShouldAllBe(m => m.Stream == "notices");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+        {
+            await Task.Delay(50);
+        }
+    }
+
     private static FollowPlannedEmail Planned(string to) =>
         new(to, "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", null, new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra");
 
@@ -405,11 +528,21 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
-    private ServiceProvider WorkerServices(RecordingTransport transport)
+    private ServiceProvider WorkerServices(RecordingTransport transport) => WorkerServices(transport, null);
+
+    /// <summary>A worker whose mail goes over real SMTP (MailKit) to the given server, the notices on the common account.</summary>
+    private ServiceProvider WorkerServices(FakeSmtpServer server) => WorkerServices(null, server);
+
+    private ServiceProvider WorkerServices(RecordingTransport? transport, FakeSmtpServer? server)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key" })
-            .Build();
+        var settings = new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key" };
+        if (server is not null)
+        {
+            settings["Email:Smtp:Host"] = "127.0.0.1";
+            settings["Email:Smtp:Port"] = server.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
@@ -417,7 +550,11 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
-        services.AddSingleton<IEmailTransport>(transport);
+        if (transport is not null)
+        {
+            services.AddSingleton<IEmailTransport>(transport);
+        }
+
         return services.BuildServiceProvider();
     }
 

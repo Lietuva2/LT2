@@ -30,9 +30,10 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
 
         known.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         unknown.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        var written = knownSql.Except(unknownSql).Where(s => !Savepoint(s)).ToList();
+        var written = knownSql.Except(unknownSql).Where(s => !Savepoint(s) && !SettingRead(s)).ToList();
         written.Select(Inserted).ShouldBe(["identity.sign_in_code", "notify.outbox"], Show(knownSql, unknownSql));
-        knownSql.Where(s => !written.Contains(s) && !Savepoint(s)).ShouldBe(unknownSql, Show(knownSql, unknownSql));
+        knownSql.Where(s => !written.Contains(s) && !Savepoint(s) && !SettingRead(s))
+            .ShouldBe(unknownSql.Where(s => !SettingRead(s)), Show(knownSql, unknownSql));
         unknownSql.ShouldNotBeEmpty();
     }
 
@@ -71,8 +72,8 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
         }
 
         answers[0].Sql.ShouldNotBeEmpty();
-        answers[1].Sql.ShouldBe(answers[0].Sql, Show(answers[0].Sql, answers[1].Sql));
-        answers[2].Sql.ShouldBe(answers[0].Sql, Show(answers[0].Sql, answers[2].Sql));
+        answers[1].Sql.Where(s => !SettingRead(s)).ShouldBe(answers[0].Sql.Where(s => !SettingRead(s)), Show(answers[0].Sql, answers[1].Sql));
+        answers[2].Sql.Where(s => !SettingRead(s)).ShouldBe(answers[0].Sql.Where(s => !SettingRead(s)), Show(answers[0].Sql, answers[2].Sql));
         (await Database.ScalarAsync<int>(
             """
             SELECT max(c.failed_attempts) FROM identity.sign_in_code c JOIN identity."user" u ON u.id = c.user_id
@@ -114,7 +115,7 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
         freshSql.Where(s => Inserted(s) is not null && !Savepoint(s)).Select(Inserted)
             .ShouldBe(["identity.bot_check_use", "identity.user", "identity.profile", "identity.sign_in_code", "notify.outbox"]);
         knownSql.Count(s => s.Contains("FROM identity.\"user\"", StringComparison.Ordinal)).ShouldBe(1);
-        knownSql.Where(s => !Account(s)).ShouldBe(freshSql.Where(s => !Account(s)), Show(knownSql, freshSql));
+        knownSql.Where(s => !Account(s) && !SettingRead(s)).ShouldBe(freshSql.Where(s => !Account(s) && !SettingRead(s)), Show(knownSql, freshSql));
         (await Factory.OutboxCountAsync(member)).ShouldBe(2, "the member's address got its code as before");
     }
 
@@ -127,6 +128,12 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
 
     private static bool Savepoint(string sql) => sql.TrimStart().StartsWith("SAVEPOINT", StringComparison.Ordinal)
         || sql.TrimStart().StartsWith("RELEASE SAVEPOINT", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A runtime setting's read: the settings are cached for the process (<c>SettingsReader.CacheDuration</c>) and the cache
+    /// is emptied when any test sets one, so whether a request reads one depends on what ran before it, not on the address.
+    /// </summary>
+    private static bool SettingRead(string sql) => sql.Contains("FROM config.setting AS s", StringComparison.Ordinal);
 
     /// <summary>The table an INSERT writes to, without quotes, or null for another statement.</summary>
     private static string? Inserted(string sql) => sql.TrimStart().StartsWith("INSERT INTO ", StringComparison.Ordinal)

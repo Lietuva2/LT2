@@ -12,12 +12,13 @@ namespace Lt2.Notifications.Outbox;
 /// <summary>
 /// Sends due outbox messages in three steps, so no transaction is open while the mail server is talking (design 6.8). A short
 /// transaction claims a batch (<c>FOR UPDATE SKIP LOCKED</c>, then <c>claimed_until</c> set to a lease), so several workers never
-/// send the same message; each claimed row is rendered with its kind's template and sent outside any transaction, over one
-/// connection for the batch; each is then finished in its own short transaction: deleted on success, rescheduled with backoff on
-/// failure. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
+/// send the same message; each claimed row is rendered with its kind's template and sent outside any transaction, over a
+/// connection kept from batch to batch while messages are due and closed when none are; each is then finished in its own short
+/// transaction: deleted on success, rescheduled with backoff on failure. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
 /// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
-/// its lifetime. A stream (design 8.19.3) that has sent its daily ceiling, or whose sender or account the mail server refused,
-/// is left out of the batch: its messages wait untouched while the other streams go on.
+/// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the message
+/// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, or whose sender or account
+/// the mail server refused, is left out of the batch: its messages wait untouched while the other streams go on.
 /// </summary>
 internal sealed class OutboxDispatcher(
     NpgsqlDataSource dataSource,
@@ -27,7 +28,7 @@ internal sealed class OutboxDispatcher(
     MpMail.MailKeys keys,
     IServiceScopeFactory scopes,
     TimeProvider clock,
-    ILogger<OutboxDispatcher> logger) : INotificationsDispatcher
+    ILogger<OutboxDispatcher> logger) : INotificationsDispatcher, IAsyncDisposable, IDisposable
 {
     /// <summary>Kinds on the codes stream: sent before any other due message, so bulk mail cannot hold a code past its lifetime.</summary>
     internal static readonly string[] FirstKinds = EmailStreams.KindsOf(EmailStreams.Codes);
@@ -52,20 +53,28 @@ internal sealed class OutboxDispatcher(
     /// <summary>Until when each stream is paused because its sender or account was refused; this worker's memory, so a restart tries again.</summary>
     private readonly ConcurrentDictionary<string, DateTimeOffset> _pausedUntil = new(StringComparer.Ordinal);
 
+    /// <summary>The mail connection kept from one batch to the next while the outbox has due messages; closed when it has none.</summary>
+    private IEmailConnection? _held;
+
     public async Task<int> DispatchDueAsync(CancellationToken cancellationToken)
     {
         var claimed = await ClaimAsync(cancellationToken);
         if (claimed.Rows.Count == 0)
         {
+            // Nothing due: the mail server is not kept waiting on an idle connection.
+            await CloseAsync();
             return 0;
         }
 
+        IEmailConnection? mail = null;
+        var keep = false;
         var handled = 0;
         var next = 0;
         var sending = false;
         try
         {
-            await using var mail = await transport.ConnectAsync(cancellationToken);
+            // The connection of the run so far, if this worker has one; another call at the same time makes its own.
+            mail = Interlocked.Exchange(ref _held, null) ?? await transport.ConnectAsync(cancellationToken);
             for (; next < claimed.Rows.Count; next++)
             {
                 var row = claimed.Rows[next];
@@ -75,6 +84,18 @@ internal sealed class OutboxDispatcher(
                     // The batch ran long, or the server refused the stream's sender earlier in this batch: the row goes back as it was.
                     await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, cancellationToken), cancellationToken);
                     continue;
+                }
+
+                if (handled > 0 && stream != EmailStreams.Codes && await CodesWaitingAsync(claimed, cancellationToken))
+                {
+                    // A code came due while this batch was going out: the rest goes back untried and the next claim takes the code first.
+                    for (; next < claimed.Rows.Count; next++)
+                    {
+                        var rest = claimed.Rows[next];
+                        await FinishAsync(rest, (c, t) => ReleaseAsync(c, t, rest, claimed.Lease, cancellationToken), cancellationToken);
+                    }
+
+                    break;
                 }
 
                 handled++;
@@ -87,6 +108,9 @@ internal sealed class OutboxDispatcher(
                     _pausedUntil[stream] = clock.GetUtcNow() + SmtpRefusals.StreamPause;
                 }
             }
+
+            // A batch that sent nothing (its rows all went back) leaves the connection idle as well.
+            keep = handled > 0;
         }
         catch (OperationCanceledException)
         {
@@ -100,8 +124,53 @@ internal sealed class OutboxDispatcher(
 
             throw;
         }
+        finally
+        {
+            // Kept for the next batch of the run; closed if the batch broke off, or if another call kept its own meanwhile.
+            if (mail is not null && (!keep || Interlocked.CompareExchange(ref _held, mail, null) is not null))
+            {
+                await mail.DisposeAsync();
+            }
+        }
 
         return handled;
+    }
+
+    /// <summary>Closes the connection kept between batches when the worker stops.</summary>
+    public ValueTask DisposeAsync() => CloseAsync();
+
+    /// <inheritdoc cref="DisposeAsync"/>
+    public void Dispose() => CloseAsync().AsTask().GetAwaiter().GetResult();
+
+    private async ValueTask CloseAsync()
+    {
+        if (Interlocked.Exchange(ref _held, null) is { } held)
+        {
+            await held.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// Whether a code is due and unclaimed while a batch is going out (design 6.8: codes go first). Not asked while the codes stream
+    /// is held or paused, since such a code would not be claimed and the batch would only stop for nothing.
+    /// </summary>
+    private async Task<bool> CodesWaitingAsync(Claim claimed, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (claimed.CodesHeld || IsPaused(EmailStreams.Codes, now))
+        {
+            return false;
+        }
+
+        await using var command = dataSource.CreateCommand(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM notify.outbox
+                WHERE failed_at IS NULL AND due_at <= @now AND (claimed_until IS NULL OR claimed_until <= @now) AND kind = ANY(@first))
+            """);
+        command.Parameters.AddWithValue("now", now);
+        command.Parameters.AddWithValue("first", NpgsqlDbType.Array | NpgsqlDbType.Text, FirstKinds);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     public async Task<int> PurgeFailedAsync(CancellationToken cancellationToken)
@@ -184,7 +253,7 @@ internal sealed class OutboxDispatcher(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new Claim(rows, lease, now + StartWithin);
+        return new Claim(rows, lease, now + StartWithin, remaining[EmailStreams.Codes] <= 0 || IsPaused(EmailStreams.Codes, now));
     }
 
     /// <summary>Each stream's daily ceiling (design 8.19.3), read from the settings.</summary>
@@ -507,6 +576,9 @@ internal sealed class OutboxDispatcher(
     /// <summary>A row a claim took: what the send and the finish need.</summary>
     internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts);
 
-    /// <summary>A claimed batch, in the order to send it; its lease, and until when a row of it may still be started.</summary>
-    internal sealed record Claim(IReadOnlyList<ClaimedRow> Rows, DateTimeOffset Lease, DateTimeOffset StartBefore);
+    /// <summary>
+    /// A claimed batch, in the order to send it; its lease, until when a row of it may still be started, and whether the codes
+    /// stream was left out of it (at its ceiling or paused).
+    /// </summary>
+    internal sealed record Claim(IReadOnlyList<ClaimedRow> Rows, DateTimeOffset Lease, DateTimeOffset StartBefore, bool CodesHeld);
 }
