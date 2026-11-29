@@ -13,10 +13,12 @@ public static class BillListLimits
     /// <summary>The most one answer holds: as many as <c>/projektai</c> shows on one page (owner, 2026-11-18).</summary>
     public const int Max = 200;
 
+    /// <summary>The parameter as the API reads it: its digits from 1 up, at most <see cref="Max"/>; <see cref="Default"/> for anything else.</summary>
     public static int Of(string? limit) =>
-        int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= 1
-            ? Math.Min(n, Max)
-            : Default;
+        Of(int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null);
+
+    /// <summary>As above, for a number already read (the server's client passes one).</summary>
+    public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : Default;
 }
 
 /// <summary>Design 8.8, 8.12: bills as people take part on them, positions, arguments, endorsements and reports.</summary>
