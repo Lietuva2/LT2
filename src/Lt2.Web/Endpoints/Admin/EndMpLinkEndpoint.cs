@@ -26,8 +26,8 @@ internal static class EndMpLinkEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         // The list the administrators' screen ends links from: the MPs whose profile is taken over, never the accounts.
-        api.MapGet(ApiEndpoints.Relative(MpRoutes.AdminLinks), async (IPoliticians politicians, IMpDirectory mps, CancellationToken cancellationToken) =>
-                TypedResults.Ok(await MpLinkList.ReadAsync(politicians, mps, cancellationToken)))
+        api.MapGet(ApiEndpoints.Relative(MpRoutes.AdminLinks), async (AdminReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.MpLinksAsync(cancellationToken)))
             .WithName("GetMpLinks")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)

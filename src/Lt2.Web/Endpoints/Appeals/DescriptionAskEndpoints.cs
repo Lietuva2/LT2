@@ -32,11 +32,8 @@ internal static class DescriptionAskEndpoints
             .Produces(StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> GetAsync(string number, ClaimsPrincipal user, IDescriptionAsks asks, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await asks.StateAsync(number, user.UserId(), ct);
-        return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> GetAsync(string number, AppealsReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.DescriptionAskAsync(number, ct));
 
     private static async Task<IResult> RunAsync(ErrorMapper errors, Task<Result<Unit>> action)
     {

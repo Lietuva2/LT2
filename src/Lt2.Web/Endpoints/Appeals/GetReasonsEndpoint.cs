@@ -24,13 +24,10 @@ internal static class GetReasonsEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<IResult> HandleAsync(
-        HttpContext http, IAppealsModule appeals, ErrorMapper errors, string number, string? side, string? cursor, string? limit, CancellationToken cancellationToken)
+        HttpContext http, AppealsReads reads, ErrorMapper errors, string number, string? side, string? cursor, string? limit, CancellationToken cancellationToken)
     {
         // A limit the API would not take falls back to the default or the nearest one allowed (ReasonLimits), never to an error.
         var asked = int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : (int?)null;
-        var result = await appeals.ReasonsAsync(number, side ?? "", cursor, asked, cancellationToken);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Lt2.SharedKernel.Result<ReasonPageResponse>.Success(AppealMapping.Map(result.Value)), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
+        return PublicJson.From(http, errors, await reads.ReasonsAsync(number, side, cursor, asked, cancellationToken), maxAgeSeconds: 0);
     }
 }

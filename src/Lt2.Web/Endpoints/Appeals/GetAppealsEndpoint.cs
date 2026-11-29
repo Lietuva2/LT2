@@ -26,11 +26,10 @@ internal static class GetAppealsEndpoint
             .Produces(StatusCodes.Status304NotModified);
 
     private static async Task<IResult> HandleAsync(
-        HttpContext http, BillListReads list, ErrorMapper errors, string? q, bool? planned, string? tab, string? sort, string? cursor, string? limit, CancellationToken cancellationToken) =>
+        HttpContext http, AppealsReads reads, ErrorMapper errors, string? q, bool? planned, string? tab, string? sort, string? cursor, string? limit, CancellationToken cancellationToken) =>
         PublicJson.From(
             http,
             errors,
-            Lt2.SharedKernel.Result<BillListResponse>.Success(await list.ListAsync(
-                new BillListQuery(q, planned == true, tab == "closed", cursor, sort, BillListLimits.Of(limit)), cancellationToken)),
+            await reads.AppealsAsync(q, planned == true, tab == "closed", cursor, sort, BillListLimits.Of(limit), cancellationToken),
             maxAgeSeconds: 0);
 }

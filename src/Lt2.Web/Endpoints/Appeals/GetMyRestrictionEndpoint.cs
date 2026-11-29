@@ -21,6 +21,6 @@ internal static class GetMyRestrictionEndpoint
             .RequireAuthorization(Policies.Member)
             .Produces<MyRestrictionResponse>();
 
-    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, IAppealsModule appeals, CancellationToken cancellationToken) =>
-        TypedResults.Ok(AppealMapping.Map(await appeals.MyRestrictionAsync(user.UserId()!.Value, cancellationToken)));
+    private static async Task<IResult> HandleAsync(AppealsReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.MyRestrictionAsync(cancellationToken));
 }

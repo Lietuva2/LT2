@@ -208,13 +208,15 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   (the same rule); a moderator's action endpoint runs through
   `ModeratorEndpoint.ActAsync` (`src/Lt2.Web/Endpoints/Moderation`).
 - **One handler per operation** (done for Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
-  entry, agenda, analytics; the other areas follow it area by area). Each `/api/v1` operation's logic is written once, in a
+  entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; the other
+  areas follow it area by area). Each `/api/v1` operation's logic is written once, in a
   host handler class in `src/Lt2.Web/Services` named `<Area>Reads` or `<Area>Writes` (`ParliamentReads`,
   `VoteClassificationReads`, `AgendaEntryWrites`, `AgendaReads`, `AnalyticsReads`): it takes typed parameters and reads
   them as the API does (the contract's helpers, e.g. `VoteListQuery.Limit(int?)`, `MpVoteLimits.Of(int?)`,
   `AnalyticsBillQuery.Normalised()`), calls the modules, maps to the contract through `<Area>Mapping` (one `ToResponse`
   per module record, `ParliamentMapping`), and answers `Result<T>`; a staff read checks its policy itself
-  (`ServerStaff.IsAllowedAsync`, `forbidden`). The endpoint only binds (text parameters to the handler's types, e.g.
+  (`ServerStaff.IsAllowedAsync`, `forbidden`), and so does a member's read of their own (`AppealsReads.MineAsync`:
+  `auth.required` without a session). The endpoint only binds (text parameters to the handler's types, e.g.
   `VoteListQuery.Number`), calls the handler and turns its `Result` into HTTP (`PublicJson.From` for cached public reads,
   `ErrorMapper.ToResult(Result<T>)` otherwise), keeping its policy, rate limit and validator on the route. The server
   client (`Server<Area>Api`) calls the same handler and returns `ErrorMapper.ToApiResult(Result<T>)`; it adds only what a

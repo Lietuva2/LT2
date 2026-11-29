@@ -18,8 +18,8 @@ internal static class InvitationEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.Invitations), async (int? days, string? code, IInvitations invitations, Lt2.Appeals.IOrganisations organisations, CancellationToken cancellationToken) =>
-                TypedResults.Ok(await InvitationMapping.MapAsync(await invitations.StatsAsync(days ?? 60, code, cancellationToken), organisations, cancellationToken)))
+        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.Invitations), async (int? days, string? code, AdminReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.InvitationStatsAsync(days, code, cancellationToken)))
             .WithName("GetInvitationStats")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)
