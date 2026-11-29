@@ -243,8 +243,6 @@ a:hover { text-decoration-thickness: 3px; }
   background: linear-gradient(225deg, transparent var(--cut), var(--sheet) calc(var(--cut) + 0.5px));
 }
 .sheet--quiet { background: var(--sheet-2); }
-.sheet--brand { background: var(--brand-deep); color: #ffffff; }
-.sheet--brand a { color: #ffffff; }
 
 .portrait {
   flex: none; width: 5.5rem; aspect-ratio: 4 / 5;
