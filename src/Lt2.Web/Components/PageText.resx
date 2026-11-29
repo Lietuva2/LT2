@@ -81,6 +81,9 @@
   <data name="Agenda.Votes.One" xml:space="preserve"><value>{0} balsavimas</value></data>
   <data name="Agenda.Votes.Few" xml:space="preserve"><value>{0} balsavimai</value></data>
   <data name="Agenda.Votes.Many" xml:space="preserve"><value>{0} balsavimų</value></data>
+  <data name="Agenda.Changes" xml:space="preserve"><value>Seimas patvirtino darbotvarkę. Palyginti su projektu: įtraukta {0}, išbraukta {1}</value></data>
+  <data name="Agenda.Changes.Added" xml:space="preserve"><value>Įtraukta:</value></data>
+  <data name="Agenda.Changes.Dropped" xml:space="preserve"><value>Išbraukta:</value></data>
   <data name="Agenda.Unknown.One" xml:space="preserve"><value>Dar {0} projektas, kurio atviruosiuose Seimo duomenyse dar nėra</value></data>
   <data name="Agenda.Unknown.Few" xml:space="preserve"><value>Dar {0} projektai, kurių atviruosiuose Seimo duomenyse dar nėra</value></data>
   <data name="Agenda.Unknown.Many" xml:space="preserve"><value>Dar {0} projektų, kurių atviruosiuose Seimo duomenyse dar nėra</value></data>

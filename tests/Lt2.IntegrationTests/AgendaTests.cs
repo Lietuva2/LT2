@@ -430,6 +430,50 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         }
     }
     [Fact]
+    public async Task An_approved_day_lists_what_the_approval_added_and_left_out_against_the_draft_on_the_agenda_page_only()
+    {
+        // Design 8.11.1, 8.4 (owner, 2026-11-29). The draft held the second and third bills; the approval kept the second,
+        // left out the third and added a bill the site does not know by title.
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(5);
+        const string added = "XVP-9861";
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source_url, source, first_seen, last_seen, gone_at) VALUES
+              (gen_random_uuid(), @kept, @d, 'consideration', 'https://e-seimas.lrs.lt/pavyzdys', 'entry', now() - interval '1 day', now() - interval '1 day', now()),
+              (gen_random_uuid(), @dropped, @d, 'presentation', 'https://e-seimas.lrs.lt/pavyzdys', 'entry', now() - interval '1 day', now() - interval '1 day', now()),
+              (gen_random_uuid(), @kept, @d, 'consideration', NULL, 'approved', now(), now(), NULL),
+              (gen_random_uuid(), @added, @d, 'presentation', NULL, 'approved', now(), now(), NULL)
+            """,
+            ("kept", AppealSteps.SecondBill), ("dropped", AppealSteps.ThirdBill), ("added", added), ("d", day));
+        try
+        {
+            ForgetAgenda();
+            using var visitor = NewBrowser();
+            var agenda = await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda);
+            var changes = agenda.Days.Single(d => d.Date == day).Approved;
+            changes.ShouldNotBeNull();
+            changes.Added.Select(b => (b.Number, b.Title)).ShouldBe([(added, (string?)null)]);
+            changes.Dropped.Single().Number.ShouldBe(AppealSteps.ThirdBill);
+            changes.Dropped.Single().Title.ShouldNotBeNullOrEmpty();
+
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
+            var block = DayBlock(html, $"day-{day:yyyy-MM-dd}");
+            block.ShouldContain($"<details class=\"more stack stack--tight tl-changes\" id=\"day-{day:yyyy-MM-dd}-changes\">");
+            block.ShouldContain("Seimas patvirtino darbotvarkę. Palyginti su projektu: įtraukta 1, išbraukta 1");
+            block[block.IndexOf($"id=\"day-{day:yyyy-MM-dd}-changes-dropped\"", StringComparison.Ordinal)..].ShouldContain($"href=\"/seimas/{AppealSteps.ThirdBill}\"");
+            block.ShouldContain($"data-bill=\"{added}\"");
+
+            // The front page's days never show it.
+            (await visitor.Client.GetStringAsync("/")).ShouldNotContain("tl-changes");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE planned_date = @d", ("d", day));
+            ForgetAgenda();
+        }
+    }
+
+    [Fact]
     public async Task A_bill_whose_moderator_date_has_passed_is_on_the_agenda_at_its_newer_date()
     {
         await Database.FreeBillAsync(AppealSteps.SecondBill);

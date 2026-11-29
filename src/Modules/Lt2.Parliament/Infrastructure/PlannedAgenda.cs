@@ -36,6 +36,37 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        // The draft is the day's entered and watched rows in force when the approved agenda first came: those it took off
+        // then (gone_at at or after its first row) and any still in force; the approved bills are its rows in force.
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await db.PlannedItems.AsNoTracking()
+            .Where(p => p.PlannedDate >= from && p.PlannedDate <= to && p.Source != PlannedSources.Moderator)
+            .Select(p => new { p.BillNumber, p.PlannedDate, p.Source, p.FirstSeen, p.GoneAt })
+            .ToListAsync(cancellationToken);
+        var changes = new List<ApprovedDayChanges>();
+        foreach (var day in rows.GroupBy(r => r.PlannedDate).OrderBy(g => g.Key))
+        {
+            var approvedRows = day.Where(r => r.Source == PlannedSources.Approved).ToList();
+            if (approvedRows.Count == 0)
+            {
+                continue;
+            }
+
+            var since = approvedRows.Min(r => r.FirstSeen);
+            var draft = day.Where(r => r.Source is PlannedSources.Entry or PlannedSources.Agenda && (r.GoneAt is null || r.GoneAt >= since))
+                .Select(r => r.BillNumber).Distinct().ToList();
+            var approved = approvedRows.Where(r => r.GoneAt is null).Select(r => r.BillNumber).Distinct().ToList();
+            if (ApprovedAgendaRules.Changes(draft, approved) is { } change)
+            {
+                changes.Add(new ApprovedDayChanges(day.Key, change.Added, change.Dropped));
+            }
+        }
+
+        return changes;
+    }
+
     public async Task CorrectAsync(string number, DateOnly date, string? stage, Guid moderatorUserId, string note, DbTransaction transaction, CancellationToken cancellationToken)
     {
         if (transaction is not NpgsqlTransaction { Connection: { } connection } npgsql)

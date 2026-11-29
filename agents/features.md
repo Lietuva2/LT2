@@ -424,6 +424,11 @@ follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get `gone_at`; mod
 so `ParliamentReads.BillAsync` links no agenda page and the bill page's hint answers `Planned.Answer.approved`.
 `FollowRules.PlannedIsSendable` sends no date first seen on its own sitting day. Tests: unit `ApprovedAgendaRulesTests`,
 `FollowRuleTests`; import `ApprovedAgendaTests`; integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
+The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAgendaRules.Changes`,
+`IPlannedAgenda.ApprovedChangesAsync` (the draft: the day's `entry`/`agenda` rows in force when the first `approved` row came),
+`AgendaDayResponse.Approved` (`AgendaDayChangesResponse`, `AgendaBillResponse`), component `Agenda/DayChanges.razor` in
+`PlannedDay` with `ShowChanges` (the agenda page only), ids `#day-{date}-changes`, `-added`, `-dropped`, keys
+`Agenda.Changes*`. Integration `AgendaTests.An_approved_day_lists_what_the_approval_added_and_left_out_…`.
 
 **MPs on the platform (design 8.5, built 2026-11-15: the link 8.5.1–8.5.4, then the response 8.5.5–8.5.7).**
 - The official address: an "El. p." contact of open data on `lrs.lt` (not a sub-domain), compared ignoring case, of an MP

@@ -223,6 +223,12 @@ public sealed record BillRejection(long VoteId, DateTimeOffset HeldAt, string So
 /// <param name="Approved">The Seimas approved the sitting's agenda with the bill on it, as the open data lists it (design 8.4).</param>
 public sealed record PlannedDate(string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false);
 
+/// <summary>
+/// A sitting day whose agenda the Seimas approved, against the draft the site held for it (design 8.4, 8.11.1): the bills the
+/// approved agenda added and those it left out, each in number order. Only for a day that had a draft.
+/// </summary>
+public sealed record ApprovedDayChanges(DateOnly Day, IReadOnlyList<string> Added, IReadOnlyList<string> Dropped);
+
 /// <summary>Planned dates of bills. Implemented by the Parliament module.</summary>
 public interface IPlannedAgenda
 {
@@ -231,6 +237,12 @@ public interface IPlannedAgenda
 
     /// <summary>Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>].</summary>
     Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The days in [<paramref name="from"/>, <paramref name="to"/>] whose approved agenda the open data lists and that had a
+    /// draft (entered or watched) when it came, with what the approval added and left out (design 8.4, "The approved agenda").
+    /// </summary>
+    Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// A moderator's correction (design 8.4), written in the caller's transaction: it replaces the bill's moderator row
