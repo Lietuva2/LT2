@@ -130,6 +130,40 @@ public sealed class CommentRuleTests
     public void A_comment_is_shown_while_it_is_published_its_target_shown_and_the_record_not_hidden(string status, bool targetShown, bool recordHidden, bool expected) =>
         CommentRules.IsShown(status, targetShown, recordHidden).ShouldBe(expected);
 
+    [Theory]
+    [InlineData("published", "open", true)]
+    [InlineData("published", "closed", true)]
+    [InlineData("published", "rejected", false)]
+    [InlineData("pending", "open", false)]
+    [InlineData("hidden", "open", false)]
+    [InlineData("merged", "closed", false)]
+    public void An_argument_is_shown_and_takes_comments_while_published_on_a_record_that_is_open_or_closed(string status, string recordStatus, bool expected) =>
+        CommentRules.Target("reason", status, recordStatus).ShouldBe(new TargetVisibility(expected, expected));
+
+    [Theory]
+    [InlineData("published", "active", true)]
+    [InlineData("published", "blocked", false)]
+    [InlineData("published", "closed", false)]
+    [InlineData("pending", "active", false)]
+    [InlineData("withdrawn", "active", false)]
+    [InlineData("hidden", "active", false)]
+    public void A_statement_is_shown_and_takes_comments_while_published_by_an_active_organisation(string status, string organisationStatus, bool expected)
+    {
+        CommentRules.Target("statement", status, organisationStatus).ShouldBe(new TargetVisibility(expected, expected));
+        OrganisationRules.IsStatementShown(status, organisationStatus).ShouldBe(expected, "the same rule as the statements shown anywhere public");
+    }
+
+    [Theory]
+    [InlineData("published", true, true)]
+    [InlineData("withdrawn", true, false)]
+    [InlineData("hidden", false, false)]
+    public void A_response_is_shown_while_published_or_withdrawn_and_takes_comments_only_while_published(string status, bool shown, bool writable) =>
+        CommentRules.Target("response", status, null).ShouldBe(new TargetVisibility(shown, writable));
+
+    [Fact]
+    public void A_target_of_an_unknown_kind_is_not_shown() =>
+        CommentRules.Target("vote", "published", "open").ShouldBe(new TargetVisibility(false, false));
+
     [Fact]
     public void A_moderator_hides_and_keeps_a_shown_comment_and_restores_a_hidden_one()
     {
