@@ -28,6 +28,7 @@ internal sealed class AppealsService(
     IMpLinks links,
     ReportNotices notices,
     IFollowerCounts followers,
+    RecordsOfRequest recordsOfRequest,
     TimeProvider clock) : IAppealsModule
 {
     private const int PageSize = 20;
@@ -151,7 +152,7 @@ internal sealed class AppealsService(
     public async Task<Result<BillRecordInfo>> GetAsync(string billNumber, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        if (await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken) is { } record)
+        if (await recordsOfRequest.FindAsync(db, billNumber, cancellationToken) is { } record)
         {
             return await InfoAsync(db, record, cancellationToken);
         }
@@ -173,7 +174,7 @@ internal sealed class AppealsService(
     public async Task<Result<IReadOnlyList<DescriptionRevision>>> HistoryAsync(string billNumber, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
+        var record = await recordsOfRequest.FindAsync(db, billNumber, cancellationToken);
         if (record is null)
         {
             var bill = await bills.FindAsync(AppealReads.NormaliseBillNumber(billNumber), cancellationToken);
@@ -228,7 +229,7 @@ internal sealed class AppealsService(
     public async Task<Result<MyBillRecord>> MineAsync(string billNumber, Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
+        var record = await recordsOfRequest.FindAsync(db, billNumber, cancellationToken);
         var facts = await participants.FindAsync(userId, cancellationToken);
         var reasonLimit = await settings.GetAsync(SettingKeys.AppealsReasonsPerPerson, cancellationToken);
         var endorsementLimit = await settings.GetAsync(SettingKeys.AppealsEndorsementsPerPerson, cancellationToken);
@@ -438,7 +439,7 @@ internal sealed class AppealsService(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
+        var record = await recordsOfRequest.FindAsync(db, billNumber, cancellationToken);
         if (record is null)
         {
             // An active bill nobody wrote on has nothing similar yet.
@@ -1084,7 +1085,7 @@ internal sealed class AppealsService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
 
         // Only a shown record's arguments (a hidden one shows nothing of itself, design 8.12.3); a bill nobody took part in has none.
-        if (await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken) is not { } record || record.Status == BillRecordStatuses.Rejected)
+        if (await recordsOfRequest.FindAsync(db, billNumber, cancellationToken) is not { } record || record.Status == BillRecordStatuses.Rejected)
         {
             return Error.NotFound("record.not-found");
         }

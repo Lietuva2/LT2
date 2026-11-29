@@ -115,9 +115,13 @@ A host that does not set a size gets 10, never Npgsql's default of 100. Each poo
 (`lt2-web`, `lt2-worker`, `lt2-hangfire`, `lt2-migrator`) so `pg_stat_activity` shows who holds what. A burst larger
 than a pool waits for a free connection (up to Npgsql's 15-second timeout) instead of opening more.
 
-A bill's page is built from a few reads, however many arguments and marks it has: the record is read once per request
-and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, one request's); the arguments' order
-counts the bill's marks once, over that bill's positions only; the discussions of a list come in one request (8.23). The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
+A bill's page is built from a few reads, however many arguments and marks it has: the record, the bill's catalogue entry,
+its final vote, its rejection and its planned date are each read once per GET or HEAD request and shared by the page, its
+islands, the summaries' lines and every module that asks (`RecordOfRequest` and the Appeals module's `RecordsOfRequest`,
+the web host's `CatalogueOfRequest` and `AgendaOfRequest`; one request's, nothing kept after it; any other request reads
+afresh); the arguments' order counts the bill's marks once, over that bill's positions only; the discussions of a list
+come in one request, their targets read in one query per kind (8.23). `BillPageReadTests` holds the page's count of
+database commands where it was measured. The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
 once per request, and shared by every check in it; a change to them in the request makes the next check read again.
 
 **The visitors' copy.** A signed-out visitor's public page is the same for every visitor (6.8), so the web host keeps its

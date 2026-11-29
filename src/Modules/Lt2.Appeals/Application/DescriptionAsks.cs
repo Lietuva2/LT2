@@ -11,7 +11,7 @@ namespace Lt2.Appeals.Application;
 /// nobody, administrators included. Asks are written under the bill's lock, which a moderator's description takes too, so
 /// an ask never lands after the description that clears them (<see cref="ClearAsync"/>).
 /// </summary>
-internal sealed class DescriptionAsks(IDbContextFactory<AppealsDb> contexts, IBillCatalogue bills, TimeProvider clock) : IDescriptionAsks
+internal sealed class DescriptionAsks(IDbContextFactory<AppealsDb> contexts, IBillCatalogue bills, RecordsOfRequest recordsOfRequest, TimeProvider clock) : IDescriptionAsks
 {
     public async Task<Result<DescriptionAskState>> StateAsync(string billNumber, Guid? userId, CancellationToken cancellationToken)
     {
@@ -22,7 +22,7 @@ internal sealed class DescriptionAsks(IDbContextFactory<AppealsDb> contexts, IBi
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var record = await AppealReads.FindRecordAsync(db, number, tracking: false, cancellationToken);
+        var record = await recordsOfRequest.FindAsync(db, number, cancellationToken);
         var count = await db.DescriptionAsks.CountAsync(a => a.BillNumber == number, cancellationToken);
         bool? asked = userId is { } id ? await db.DescriptionAsks.AnyAsync(a => a.BillNumber == number && a.UserId == id, cancellationToken) : null;
         return new DescriptionAskState(count, asked, UndescribedRules.CheckAsk(record?.Status, record?.Description) is null);
