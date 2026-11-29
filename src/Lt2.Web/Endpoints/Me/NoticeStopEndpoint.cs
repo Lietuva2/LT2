@@ -22,8 +22,12 @@ internal static class NoticeStopEndpoint
 
     private static async Task<IResult> HandleAsync(string token, HttpContext context, IpHasher ipHasher, IFollows follows, CancellationToken ct)
     {
-        await follows.StopByLinkAsync(token, ipHasher.Hash(context), ct);
+        await StopAsync(follows, token, ipHasher.Hash(context), ct);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();
     }
+
+    /// <summary>The handler, shared with the page's button (<c>ServerNoticeStopApi</c>, <c>NoticeStopPage</c>).</summary>
+    internal static Task StopAsync(IFollows follows, string token, string? ipHash, CancellationToken ct) =>
+        follows.StopByLinkAsync(token, ipHash, ct);
 }

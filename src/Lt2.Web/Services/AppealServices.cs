@@ -96,7 +96,6 @@ internal static class AppealMapping
 
     public static RecordClosure ToModule(CloseRecordRequest r) => new(r.Reason, r.DecidedOn, r.SourceUrl, r.Statement);
 
-
     public static MyRestrictionResponse Map(MyRestriction? r) => r is null ? new(false, null, null) : new(true, r.Until, r.Statement);
 
     public static RestrictionResponse Map(RestrictionInfo r) => new(r.Id, r.DisplayName, r.Until, r.Statement, r.SetAt, r.Holds, r.LiftedAt, r.LiftStatement);
@@ -122,10 +121,11 @@ internal static class AppealMapping
 
 /// <summary>
 /// Server-side <see cref="IAppealsApi"/> (design 3.1): the server-rendered pages and the prerendered interactive
-/// components call the module in-process, as the signed-in person of the current request.
+/// components read through the module in-process, as the signed-in person of the current request; every write is sent by
+/// the browser over HTTP (<see cref="ServerWrites"/>).
 /// </summary>
 internal sealed class ServerAppealsApi(
-    IAppealsModule appeals, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, TakingSides sides, IHttpContextAccessor accessor, ErrorMapper errors) : IAppealsApi
+    IAppealsModule appeals, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, IHttpContextAccessor accessor, ErrorMapper errors) : IAppealsApi
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -154,76 +154,64 @@ internal sealed class ServerAppealsApi(
             ? errors.ToApiResult(await appeals.MineAsync(number, id, cancellationToken), AppealMapping.Map)
             : ApiResult<MyBillRecordResponse>.Fail(errors.ToProblem(SignInRequired));
 
-    public async Task<ApiResult> TakePositionAsync(string number, PositionRequest request, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => sides.TakeAsync(number, id, request.Side, cancellationToken));
+    public Task<ApiResult> TakePositionAsync(string number, PositionRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> ClearPositionAsync(string number, PositionRequest? request = null, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => sides.ClearAsync(number, id, request?.Side, cancellationToken));
+    public Task<ApiResult> ClearPositionAsync(string number, PositionRequest? request = null, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult<IReadOnlyList<ReasonResponse>>> FindSimilarAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(
-            await appeals.FindSimilarAsync(number, AppealMapping.ToModule(request), cancellationToken),
-            list => (IReadOnlyList<ReasonResponse>)list.Select(AppealMapping.Map).ToList());
+    public Task<ApiResult<IReadOnlyList<ReasonResponse>>> FindSimilarAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult<ReasonCreatedResponse>> WriteReasonAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await appeals.WriteReasonAsync(number, id, AppealMapping.ToModule(request), cancellationToken), r => new ReasonCreatedResponse(r.Id, r.Status))
-            : ApiResult<ReasonCreatedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<ReasonCreatedResponse>> WriteReasonAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult<ReasonCreatedResponse>> EditReasonAsync(Guid reasonId, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await appeals.EditReasonAsync(reasonId, id, AppealMapping.ToModule(request), cancellationToken), r => new ReasonCreatedResponse(r.Id, r.Status))
-            : ApiResult<ReasonCreatedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<ReasonCreatedResponse>> EditReasonAsync(Guid reasonId, ReasonRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> EndorseAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => appeals.EndorseAsync(reasonId, id, cancellationToken));
+    public Task<ApiResult> EndorseAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
     public async Task<ApiResult<DescriptionAskResponse>> GetDescriptionAskAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await asks.StateAsync(number, UserId, cancellationToken), AppealMapping.Map);
 
-    public async Task<ApiResult> AskDescriptionAsync(string number, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => asks.AskAsync(number, id, cancellationToken));
+    public Task<ApiResult> AskDescriptionAsync(string number, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> WithdrawDescriptionAskAsync(string number, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => asks.WithdrawAsync(number, id, cancellationToken));
+    public Task<ApiResult> WithdrawDescriptionAskAsync(string number, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> RemoveEndorsementAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => appeals.RemoveEndorsementAsync(reasonId, id, cancellationToken));
+    public Task<ApiResult> RemoveEndorsementAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> WithdrawReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => appeals.WithdrawReasonAsync(reasonId, id, cancellationToken));
+    public Task<ApiResult> WithdrawReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
     public async Task<ApiResult<MyRestrictionResponse>> GetMyRestrictionAsync(CancellationToken cancellationToken = default) =>
         UserId is { } id
             ? ApiResult<MyRestrictionResponse>.Ok(AppealMapping.Map(await appeals.MyRestrictionAsync(id, cancellationToken)))
             : ApiResult<MyRestrictionResponse>.Fail(errors.ToProblem(SignInRequired));
 
-    public async Task<ApiResult> ReportAsync(ReportRequest request, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => appeals.ReportAsync(id, AppealMapping.ToModule(request), cancellationToken));
+    public Task<ApiResult> ReportAsync(ReportRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
-    public async Task<ApiResult> FlagDateAsync(string number, FlagRequest request, CancellationToken cancellationToken = default) =>
-        await AsMemberAsync(id => appeals.FlagDateAsync(number, id, new NewFlag(request.Kind, request.Link, request.Note, request.Date), cancellationToken));
+    public Task<ApiResult> FlagDateAsync(string number, FlagRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAppealsApi>();
 
     private Guid? UserId => accessor.HttpContext?.User.UserId();
-
-    private async Task<ApiResult> AsMemberAsync(Func<Guid, Task<Result<Unit>>> action) =>
-        UserId is { } id ? errors.ToApiResult(await action(id)) : ApiResult.Fail(errors.ToProblem(SignInRequired));
 }
 
 /// <summary>Server-side <see cref="IModerationApi"/>, for the prerendered moderation page.</summary>
 internal sealed class ServerModerationApi(
-    IAppealsModeration moderation, Lt2.Notifications.IDigests digests, IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors,
-    IConfiguration configuration, ModerationCountReads counts) : IModerationApi
+    IAppealsModeration moderation, IHttpContextAccessor accessor, ErrorMapper errors, ModerationCountReads counts) : IModerationApi
 {
     public async Task<ApiResult<AuthorViewResponse>> GetAuthorOfReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
             ? errors.ToApiResult(await moderation.AuthorOfReasonAsync(reasonId, cancellationToken), AppealMapping.Map)
             : ApiResult<AuthorViewResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-
     public Task<ApiResult<RestrictionCreatedResponse>> RestrictAuthorOfReasonAsync(Guid reasonId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
-        RestrictAsync(m => moderation.RestrictAuthorOfReasonAsync(reasonId, request.Until, request.Statement, m, AppealMapping.Contact(configuration), cancellationToken));
-
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<IReadOnlyList<RestrictionResponse>>> GetRestrictionsAsync(CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
@@ -231,18 +219,7 @@ internal sealed class ServerModerationApi(
             : ApiResult<IReadOnlyList<RestrictionResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> LiftRestrictionAsync(Guid restrictionId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.LiftRestrictionAsync(restrictionId, request.Statement, m, AppealMapping.Contact(configuration), cancellationToken));
-
-    private async Task<ApiResult<RestrictionCreatedResponse>> RestrictAsync(Func<StaffActor, Task<Result<Guid>>> action)
-    {
-        if (!await IsModeratorAsync())
-        {
-            return ApiResult<RestrictionCreatedResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        return errors.ToApiResult(await action(await AppealMapping.ModeratorAsync(identity, http.User, ipHasher.Hash(http), http.RequestAborted)), id => new RestrictionCreatedResponse(id));
-    }
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<ModerationQueueResponse>> GetQueueAsync(string? list = null, CancellationToken cancellationToken = default)
     {
@@ -268,7 +245,7 @@ internal sealed class ServerModerationApi(
             : ApiResult<UndescribedBillsResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> KeepRecordAsync(Guid recordId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.KeepRecordAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<HiddenItemsResponse>> GetHiddenAsync(CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
@@ -276,94 +253,70 @@ internal sealed class ServerModerationApi(
             : ApiResult<HiddenItemsResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> RestoreRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.RestoreRecordAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> RestoreReasonAsync(Guid reasonId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.RestoreReasonAsync(reasonId, request.Statement, m, cancellationToken));
-
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> HideRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.HideRecordAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> CloseRecordAsync(Guid recordId, CloseRecordRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.CloseRecordAsync(recordId, AppealMapping.ToModule(request), m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> ReopenRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.ReopenRecordAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<ModerationBillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
             ? errors.ToApiResult(await moderation.BillStateAsync(number, cancellationToken), AppealMapping.Map)
             : ApiResult<ModerationBillResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult<BillRecordIdResponse>> EnsureRecordAsync(string number, CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? errors.ToApiResult(await moderation.EnsureRecordAsync(number, cancellationToken), id => new BillRecordIdResponse(id))
-            : ApiResult<BillRecordIdResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult<BillRecordIdResponse>> EnsureRecordAsync(string number, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> WriteDescriptionAsync(string number, ModeratorDescriptionRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.WriteDescriptionAsync(number, AppealMapping.ToModule(request), m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> ConfirmDescriptionAsync(string number, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.ConfirmDescriptionAsync(number, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.RemoveDescriptionAsync(number, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> SetThresholdAsync(Guid recordId, ModeratorThresholdRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.SetThresholdAsync(recordId, request.Threshold, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> PublishReasonAsync(Guid reasonId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.PublishReasonAsync(reasonId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> HideReasonAsync(Guid reasonId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.HideReasonAsync(reasonId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> MergeReasonAsync(Guid reasonId, MergeReasonRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.MergeReasonAsync(reasonId, request.IntoReasonId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> SetPlannedAsync(Guid recordId, ModeratorPlannedRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.SetPlannedAsync(recordId, request.Date, request.Stage, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> HoldAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.HoldAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> ReleaseAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.ReleaseAsync(recordId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> UrgentAsync(Guid recordId, Lt2.Api.Contracts.Digests.UrgentDigestRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(async m =>
-        {
-            // Design 6.2: the staff passkey confirmed in the last ten minutes, the same check as the endpoint's.
-            if (await FreshConfirmation.MissingAsync(identity, accessor.HttpContext!.User, cancellationToken) is { } missing)
-            {
-                return missing;
-            }
-
-            var made = await digests.UrgentAsync(recordId, request.Statement, m, cancellationToken);
-            return made.IsSuccess ? Result.Ok() : made.Error!;
-        });
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<AiStatusResponse>> GetAiAsync(CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
             ? ApiResult<AiStatusResponse>.Ok(new AiStatusResponse(moderation.DraftAvailable, moderation.ReadsOfficialTexts))
             : ApiResult<AiStatusResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult<DescriptionDraftResponse>> DraftDescriptionAsync(string number, DescriptionDraftRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await IsModeratorAsync())
-        {
-            return ApiResult<DescriptionDraftResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        var moderator = await AppealMapping.ModeratorAsync(identity, http.User, ipHasher.Hash(http), cancellationToken);
-        return errors.ToApiResult(await moderation.DraftDescriptionAsync(number, request.SourceText, moderator, cancellationToken), d => new DescriptionDraftResponse(d.Draft, d.PlainTitle, d.Statement, d.DescriptionUrl));
-    }
+    public Task<ApiResult<DescriptionDraftResponse>> DraftDescriptionAsync(string number, DescriptionDraftRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
-
-    private Task<ApiResult> ActAsync(Func<StaffActor, Task<Result<Unit>>> action) => ServerStaff.ActAsync(accessor, identity, ipHasher, errors, action);
 }
 
 /// <summary>
@@ -416,86 +369,41 @@ internal static class ServerStaff
 
 /// <summary>Server-side <see cref="IAdminApi"/>, for the prerendered settings page.</summary>
 internal sealed class ServerAdminApi(
-    ISettingsAdministration settings, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors, IInvitations invitations, IOrganisations organisations,
-    IIdentityAdministration administration, IConfiguration configuration, IPoliticians politicians, IMpDirectory mps, Lt2.Appeals.IAuthorLookup authors) : IAdminApi
+    ISettingsAdministration settings, IHttpContextAccessor accessor, ErrorMapper errors, IInvitations invitations, IOrganisations organisations,
+    IIdentityAdministration administration, IPoliticians politicians, IMpDirectory mps) : IAdminApi
 {
     public async Task<ApiResult<IReadOnlyList<SettingResponse>>> GetSettingsAsync(CancellationToken cancellationToken = default) =>
         await IsAdministratorAsync()
             ? ApiResult<IReadOnlyList<SettingResponse>>.Ok((await settings.ListAsync(cancellationToken)).Select(SettingMapping.ToResponse).ToList())
             : ApiResult<IReadOnlyList<SettingResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult<SettingResponse>> UpdateSettingAsync(string key, UpdateSettingRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await IsAdministratorAsync())
-        {
-            return ApiResult<SettingResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        if (await Endpoints.Admin.FreshConfirmation.MissingAsync(http.RequestServices.GetRequiredService<IIdentityModule>(), http.User, cancellationToken) is { } missing)
-        {
-            return ApiResult<SettingResponse>.Fail(errors.ToProblem(missing));
-        }
-
-        var result = await settings.UpdateAsync(key, request.Value, http.User.UserId()!.Value, Roles.Administrator, ipHasher.Hash(http), cancellationToken);
-        return errors.ToApiResult(result, SettingMapping.ToResponse);
-    }
+    public Task<ApiResult<SettingResponse>> UpdateSettingAsync(string key, UpdateSettingRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public async Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> GetInvitationStatsAsync(string? code = null, CancellationToken cancellationToken = default) =>
         await IsAdministratorAsync()
             ? ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>.Ok(await InvitationMapping.MapAsync(await invitations.StatsAsync(60, code, cancellationToken), organisations, cancellationToken))
             : ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult> SwitchInvitationAsync(Guid invitationId, bool on, StatementRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await IsAdministratorAsync())
-        {
-            return ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        return errors.ToApiResult(await invitations.SwitchAsync(invitationId, on, request.Statement, http.User.UserId()!.Value, Roles.Administrator, ipHasher.Hash(http), cancellationToken));
-    }
+    public Task<ApiResult> SwitchInvitationAsync(Guid invitationId, bool on, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public async Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Mps.AdminMpLinkResponse>>> GetMpLinksAsync(CancellationToken cancellationToken = default) =>
         await IsAdministratorAsync()
             ? ApiResult<IReadOnlyList<Lt2.Api.Contracts.Mps.AdminMpLinkResponse>>.Ok(await MpLinkList.ReadAsync(politicians, mps, cancellationToken))
             : ApiResult<IReadOnlyList<Lt2.Api.Contracts.Mps.AdminMpLinkResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult> EndMpLinkAsync(string slug, StatementRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await IsAdministratorAsync())
-        {
-            return ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        if (await Endpoints.Admin.FreshConfirmation.MissingAsync(http.RequestServices.GetRequiredService<IIdentityModule>(), http.User, cancellationToken) is { } missing)
-        {
-            return ApiResult.Fail(errors.ToProblem(missing));
-        }
-
-        return errors.ToApiResult(await politicians.EndByAdministratorAsync(
-            slug, request.Statement, new StaffActor(http.User.UserId()!.Value, Roles.Administrator, ipHasher.Hash(http)), cancellationToken));
-    }
+    public Task<ApiResult> EndMpLinkAsync(string slug, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> LockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
-        SetLockAsync(request, locked: true, cancellationToken);
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> UnlockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
-        SetLockAsync(request, locked: false, cancellationToken);
-
-    private async Task<ApiResult> SetLockAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, bool locked, CancellationToken cancellationToken)
-    {
-        var contact = AppealMapping.Contact(configuration);
-        return await ActAsLockAdministratorAsync(administrator => locked
-            ? administration.LockAccountAsync(request.Email, request.Statement, administrator, contact, cancellationToken)
-            : administration.UnlockAccountAsync(request.Email, request.Statement, administrator, contact, cancellationToken), cancellationToken);
-    }
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>
-        ActAsLockAdministratorAsync(
-            administrator => Endpoints.Admin.AuthorLock.LockAsync(request, administrator, AppealMapping.Contact(configuration), authors, administration, cancellationToken), cancellationToken);
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public async Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Admin.LockedAccountResponse>>> GetLockedAccountsAsync(CancellationToken cancellationToken = default) =>
         await IsAdministratorAsync()
@@ -503,25 +411,7 @@ internal sealed class ServerAdminApi(
             : ApiResult<IReadOnlyList<Lt2.Api.Contracts.Admin.LockedAccountResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> UnlockAccountByIdAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsLockAdministratorAsync(
-            administrator => administration.UnlockAccountByIdAsync(id, request.Statement, administrator, AppealMapping.Contact(configuration), cancellationToken), cancellationToken);
-
-    /// <summary>An administrator only, with a fresh passkey confirmation (design 8.3, 6.2), then the action as them.</summary>
-    private async Task<ApiResult> ActAsLockAdministratorAsync(Func<StaffActor, Task<Result<Unit>>> action, CancellationToken cancellationToken)
-    {
-        if (!await IsAdministratorAsync())
-        {
-            return ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        if (await Endpoints.Admin.FreshConfirmation.MissingAsync(http.RequestServices.GetRequiredService<IIdentityModule>(), http.User, cancellationToken) is { } missing)
-        {
-            return ApiResult.Fail(errors.ToProblem(missing));
-        }
-
-        return errors.ToApiResult(await action(new StaffActor(http.User.UserId()!.Value, Roles.Administrator, ipHasher.Hash(http))));
-    }
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     private Task<bool> IsAdministratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Administrator);
 }
