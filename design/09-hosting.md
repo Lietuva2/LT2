@@ -113,7 +113,10 @@ and every part fails at once. So the pools have a budget, set explicitly and che
 
 A host that does not set a size gets 10, never Npgsql's default of 100. Each pool names its connections
 (`lt2-web`, `lt2-worker`, `lt2-hangfire`, `lt2-migrator`) so `pg_stat_activity` shows who holds what. A burst larger
-than a pool waits for a free connection (up to Npgsql's 15-second timeout) instead of opening more.
+than a pool waits for a free connection (up to Npgsql's 15-second timeout) instead of opening more. The web host's
+connections go back to its pool as they are, without the reset (`Database:NoResetOnClose`), because nothing there keeps
+state in a session: its advisory locks are transaction-level and it sets nothing on a connection. The worker and the
+migrator reset theirs, because the import, the jobs' single runs and the migrations take session-level advisory locks.
 
 A bill's page is built from a few reads, however many arguments and marks it has: the record, the bill's catalogue entry,
 its final vote, its rejection and its planned date are each read once per GET or HEAD request and shared by the page, its

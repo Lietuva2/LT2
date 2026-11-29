@@ -54,6 +54,21 @@ public sealed partial class ConnectionBudgetTests
         compose.ShouldNotContain("Pool Size", Case.Insensitive);
     }
 
+    [Fact]
+    public void Only_the_web_host_keeps_its_connections_unreset_because_only_it_takes_no_session_level_lock()
+    {
+        static bool? NoReset(string host)
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "src", host, "appsettings.json")));
+            return document.RootElement.GetProperty("Database").TryGetProperty("NoResetOnClose", out var value) ? value.GetBoolean() : null;
+        }
+
+        NoReset("Lt2.Web").ShouldBe(true);
+        NoReset("Lt2.Worker").ShouldBeNull("the import and the jobs take session-level advisory locks");
+        NoReset("Lt2.Migrator").ShouldBeNull("the migrator takes a session-level advisory lock");
+        File.ReadAllText(Path.Combine(Root, "deploy", "compose.yaml")).ShouldNotContain("NoResetOnClose", Case.Insensitive);
+    }
+
     [GeneratedRegex(@"Database__(Hangfire)?MaxPoolSize")]
     private static partial Regex PoolOverride();
 

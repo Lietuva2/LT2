@@ -34,4 +34,11 @@ public sealed class ConnectionStringTests
         Built().MaxPoolSize.ShouldBe(ConnectionStrings.DefaultMaxPoolSize);
         ConnectionStrings.DefaultMaxPoolSize.ShouldBeLessThan(100);
     }
+
+    [Fact]
+    public void A_connection_is_reset_on_return_to_the_pool_unless_the_host_says_it_keeps_no_session_state()
+    {
+        Built().NoResetOnClose.ShouldBeFalse();
+        Built(("Database:NoResetOnClose", "true")).NoResetOnClose.ShouldBeTrue();
+    }
 }
