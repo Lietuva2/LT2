@@ -296,6 +296,9 @@ internal sealed class HttpFollowsApi(ApiHttp http) : Lt2.Api.Contracts.Follows.I
     public Task<ApiResult<Lt2.Api.Contracts.Follows.MyFollowsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Follows.MyFollowsResponse>(HttpMethod.Get, Lt2.Api.Contracts.Follows.FollowRoutes.Mine, null, cancellationToken);
 
+    public Task<ApiResult<Lt2.Api.Contracts.Follows.FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Follows.FollowingResponse>(HttpMethod.Get, Lt2.Api.Contracts.Follows.FollowRoutes.MineOneOf(kind, key), null, cancellationToken);
+
     public Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Follows.FollowRoutes.BillOf(number), null, cancellationToken);
 

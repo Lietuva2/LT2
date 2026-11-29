@@ -689,8 +689,7 @@ internal sealed class ParliamentImporter(
         public Dictionary<string, Person> ByName { get; } = byName;
 
         /// <summary>
-        /// Each person's faction body on a day, from the memberships with dates. On the day of a change both the old and the
-        /// new membership cover the day: the one that began last counts.
+        /// Each person's faction body on a day, from the memberships with dates, by <see cref="FactionMembershipRule.On"/>.
         /// </summary>
         public Dictionary<Guid, Guid?> FactionsOn(DateOnly day)
         {
@@ -698,7 +697,7 @@ internal sealed class ParliamentImporter(
             {
                 of = factions.Where(m => m.From <= day && (m.To == null || m.To >= day))
                     .GroupBy(m => m.PersonId)
-                    .ToDictionary(g => g.Key, g => (Guid?)g.OrderByDescending(m => m.From).ThenBy(m => m.BodyId).First().BodyId);
+                    .ToDictionary(g => g.Key, g => FactionMembershipRule.On(g.Select(m => new FactionSpan(m.BodyId, m.From, m.To)), day));
                 _factionsByDay[day] = of;
             }
 

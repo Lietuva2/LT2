@@ -111,6 +111,24 @@ internal static class CommentRules
     public static bool IsShown(string status, bool targetShown, bool recordHidden) =>
         status == CommentStatuses.Published && targetShown && !recordHidden;
 
+    /// <summary>
+    /// Where a comment's target stands (design 8.23.7), the one statement of the rule for every read of comments: shown (so its
+    /// comments are) and open to new comments. An argument is both while it is published on a record that is open or closed; an
+    /// organisation's statement while it is shown on the page (<see cref="OrganisationRules.IsStatementShown"/>); an MP's response
+    /// is shown while published or withdrawn (a withdrawn one keeps its discussion, read-only) and open only while published. An
+    /// unknown kind is neither.
+    /// </summary>
+    /// <param name="kind">The target's kind (<see cref="CommentKinds"/>).</param>
+    /// <param name="status">The target's own status.</param>
+    /// <param name="holderStatus">For an argument its record's status, for a statement its organisation's; unused for a response.</param>
+    public static TargetVisibility Target(string kind, string status, string? holderStatus) => kind switch
+    {
+        CommentKinds.Reason => TargetVisibility.Both(status == ReasonStatuses.Published && holderStatus is BillRecordStatuses.Open or BillRecordStatuses.Closed),
+        CommentKinds.Statement => TargetVisibility.Both(OrganisationRules.IsStatementShown(status, holderStatus)),
+        CommentKinds.Response => new TargetVisibility(status is ResponseStatuses.Published or ResponseStatuses.Withdrawn, status == ResponseStatuses.Published),
+        _ => default,
+    };
+
     /// <summary>A moderator hides a published comment and restores a hidden one; "Palikti" answers reports on a published one.</summary>
     public static bool MayHide(string status) => status == CommentStatuses.Published;
 
@@ -139,4 +157,12 @@ internal static class CommentRules
 
     /// <summary>The comments "Rodyti daugiau komentarų" adds (owner, 2026-11-19: a list of texts, 20 a press).</summary>
     public const int Step = Lt2.SharedKernel.ListPaging.TextStep;
+}
+
+/// <summary>Where a comment's target stands (<see cref="CommentRules.Target"/>).</summary>
+/// <param name="Shown">The target is shown, so its comments are.</param>
+/// <param name="Writable">The target takes new comments.</param>
+internal readonly record struct TargetVisibility(bool Shown, bool Writable)
+{
+    public static TargetVisibility Both(bool value) => new(value, value);
 }

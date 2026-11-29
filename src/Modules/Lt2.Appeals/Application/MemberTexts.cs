@@ -85,27 +85,8 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
             return rows;
         }
 
-        var reasonIds = rows.Where(c => c.TargetKind == CommentKinds.Reason).Select(c => c.TargetId).Distinct().ToList();
-        var statementIds = rows.Where(c => c.TargetKind == CommentKinds.Statement).Select(c => c.TargetId).Distinct().ToList();
-        var responseIds = rows.Where(c => c.TargetKind == CommentKinds.Response).Select(c => c.TargetId).Distinct().ToList();
-        var shownTargets = new HashSet<Guid>();
-        if (reasonIds.Count > 0)
-        {
-            shownTargets.UnionWith(await Shown(db).Where(x => reasonIds.Contains(x.Reason.Id)).Select(x => x.Reason.Id).ToListAsync(ct));
-        }
-
-        if (statementIds.Count > 0)
-        {
-            shownTargets.UnionWith(await db.OrganisationStatements.AsNoTracking().Shown(db.Organisations).Where(s => statementIds.Contains(s.Id)).Select(s => s.Id).ToListAsync(ct));
-        }
-
-        if (responseIds.Count > 0)
-        {
-            shownTargets.UnionWith(await db.MpResponses.AsNoTracking()
-                .Where(r => responseIds.Contains(r.Id) && (r.Status == ResponseStatuses.Published || r.Status == ResponseStatuses.Withdrawn))
-                .Select(r => r.Id).ToListAsync(ct));
-        }
-
+        var shownTargets = (await CommentTargets.ReadManyAsync(db, rows.Select(c => (c.TargetKind, c.TargetId)), ct))
+            .Where(t => t.Value.Shown).Select(t => t.Key.Id).ToHashSet();
         var numbers = rows.Select(c => c.BillNumber).Distinct().ToList();
         var hiddenBills = (await db.BillRecords.AsNoTracking()
                 .Where(a => numbers.Contains(a.BillNumber) && a.Status == BillRecordStatuses.Rejected)

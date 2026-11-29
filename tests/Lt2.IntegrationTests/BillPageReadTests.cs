@@ -1,0 +1,121 @@
+using System.Net;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Web.Services;
+using Microsoft.AspNetCore.Http;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 9.5: a bill's page reads the bill's record, its catalogue entry, its final vote, its rejection and its planned date
+/// once per request, however many of the page's parts, islands and modules ask for them (the Appeals module's
+/// <c>RecordsOfRequest</c>, the web host's <c>CatalogueOfRequest</c> and <c>AgendaOfRequest</c>), and its whole count of
+/// database commands stays where it was measured, so a new caller that reads again shows here.
+/// </summary>
+public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(database)
+{
+    /// <summary>A visitor's page of a bill with an argument, a statement and a comment under each (55 before the reads were shared).</summary>
+    private const int VisitorPageCommands = 40;
+
+    /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
+    private const int MemberPageCommands = 65;
+
+    /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the rejection, the planned date.</summary>
+    private static readonly (string Name, Func<string, bool> Is)[] SharedReads =
+    [
+        ("the bill's record", sql => sql.Contains("FROM appeals.bill_record AS b", StringComparison.Ordinal) && sql.Contains("b.bill_number = @number", StringComparison.Ordinal)),
+        ("the catalogue entry", sql => sql.Contains("FROM parliament.bill AS b", StringComparison.Ordinal) && sql.Contains("SELECT b.number, b.title", StringComparison.Ordinal)),
+        ("the final vote", sql => sql.Contains("v.stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("@normalised", StringComparison.Ordinal)),
+        ("the rejection", sql => sql.Contains("komiteto siūlymo atmesti", StringComparison.Ordinal)),
+        ("the planned date", sql => sql.Contains("FROM parliament.planned_item", StringComparison.Ordinal)),
+    ];
+
+    /// <summary>The second of two requests, so the count is the page's own (the first warms the settings' cache and the session).</summary>
+    private static async Task<IReadOnlyList<string>> CommandsAsync(CommandCounter counter, TestBrowser browser, string path)
+    {
+        (await counter.GetAsync(browser.Client, path)).Response.Dispose();
+        var (response, commands) = await counter.GetWithCommandsAsync(browser.Client, path);
+        using (response)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        }
+
+        return commands;
+    }
+
+    private static void ShouldReadOnceEach(IReadOnlyList<string> commands, int bound)
+    {
+        var all = string.Join("\n----\n", commands);
+        foreach (var (name, isRead) in SharedReads)
+        {
+            commands.Count(isRead).ShouldBe(1, $"{name} is read once in the request:\n{all}");
+        }
+
+        commands.Count.ShouldBeLessThanOrEqualTo(bound, all);
+    }
+
+    [Fact]
+    public async Task A_bills_page_reads_its_record_and_catalogue_entry_once_and_no_more_commands_than_measured()
+    {
+        using var counter = new CommandCounter();
+        var moderator = await ModeratorAsync();
+        var bill = await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, AppealSteps.TaxBill);
+        await bill.ArgumentAuthor.CommentOkAsync("reason", bill.ReasonId, "Ar tai tikrai paliestų šeimos verslą?");
+        await bill.ArgumentAuthor.CommentOkAsync("statement", bill.StatementId, "Kokias šeimas asociacija turi omenyje?");
+        var path = "/seimas/" + AppealSteps.TaxBill;
+
+        using var visitor = NewBrowser();
+        ShouldReadOnceEach(await CommandsAsync(counter, visitor, path), VisitorPageCommands);
+        ShouldReadOnceEach(await CommandsAsync(counter, bill.ArgumentAuthor, path), MemberPageCommands);
+    }
+
+    private static HttpContextAccessor Request(string method) =>
+        new HttpContextAccessor { HttpContext = new DefaultHttpContext { Request = { Method = method } } };
+
+    [Fact]
+    public async Task A_GET_reads_each_key_once_whether_one_or_many_are_asked_for()
+    {
+        var reads = new KeyedReads<string>(Request("GET"));
+        var asked = new List<string>();
+        Task<string?> One(string key, CancellationToken _)
+        {
+            asked.Add(key);
+            return Task.FromResult<string?>(key == "XVP-0412" ? "found" : null);
+        }
+
+        Task<IReadOnlyDictionary<string, string>> Many(List<string> keys, CancellationToken _)
+        {
+            asked.AddRange(keys);
+            return Task.FromResult<IReadOnlyDictionary<string, string>>(keys.Where(k => k != "XVP-9999").ToDictionary(k => k, k => "found"));
+        }
+
+        (await reads.OneAsync("XVP-0412", One, CancellationToken.None)).ShouldBe("found");
+        (await reads.OneAsync("XVP-0412", One, CancellationToken.None)).ShouldBe("found");
+        (await reads.OneAsync("XVP-0001", One, CancellationToken.None)).ShouldBeNull();
+        (await reads.ManyAsync(["XVP-0412", "XVP-0001", "XVP-0533", "XVP-9999"], Many, CancellationToken.None))
+            .Keys.ShouldBe(["XVP-0412", "XVP-0533"], ignoreOrder: true, "a key without a value is kept as missing, not read again");
+        (await reads.OneAsync("XVP-0533", One, CancellationToken.None)).ShouldBe("found");
+        asked.ShouldBe(["XVP-0412", "XVP-0001", "XVP-0533", "XVP-9999"]);
+    }
+
+    [Fact]
+    public async Task Any_other_request_reads_afresh_and_a_failed_read_is_read_again()
+    {
+        var calls = 0;
+        Task<string?> Read(string key, CancellationToken _)
+        {
+            calls++;
+            return Task.FromResult<string?>(key);
+        }
+
+        var write = new KeyedReads<string>(Request("POST"));
+        write.Shares.ShouldBeFalse();
+        await write.OneAsync("XVP-0412", Read, CancellationToken.None);
+        await write.OneAsync("XVP-0412", Read, CancellationToken.None);
+        calls.ShouldBe(2, "a write's request never shares a read");
+
+        var page = new KeyedReads<string>(Request("GET"));
+        await Should.ThrowAsync<InvalidOperationException>(() => page.OneAsync("XVP-0412", (_, _) => Task.FromException<string?>(new InvalidOperationException()), CancellationToken.None));
+        (await page.OneAsync("XVP-0412", Read, CancellationToken.None)).ShouldBe("XVP-0412");
+        calls.ShouldBe(3);
+    }
+}

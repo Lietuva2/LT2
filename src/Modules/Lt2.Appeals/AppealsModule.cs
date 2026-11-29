@@ -40,6 +40,7 @@ public static class AppealsModule
         services.AddSingleton<SummaryJobNotices>();
         services.AddScoped<IDescriptionSummaries, DescriptionSummaries>();
         services.AddScoped<AppealReads>();
+        services.AddScoped(sp => new RecordsOfRequest(sp.GetRequiredService<IDbContextFactory<AppealsDb>>(), sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
 
         // Design 8.12.5: the search copy of the bill catalogue and the one search of bills.
         services.AddScoped<IBillCards, BillCards>();

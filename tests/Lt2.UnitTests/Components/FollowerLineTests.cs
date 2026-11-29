@@ -38,7 +38,7 @@ public sealed class FollowerLineTests : BunitContext
     {
         Services.AddLt2ClientComponents();
         var follows = DispatchProxy.Create<IFollowsApi, ApiFake>();
-        ((ApiFake)(object)follows).On("GetMineAsync", ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([], [], [])));
+        ((ApiFake)(object)follows).On("GetFollowingAsync", ApiResult<FollowingResponse>.Ok(new FollowingResponse(false)));
         ((ApiFake)(object)follows).On("FollowBillAsync", ApiResult.Ok());
         ((ApiFake)(object)follows).On("UnfollowBillAsync", ApiResult.Ok());
         Services.AddSingleton(follows);
@@ -70,7 +70,7 @@ public sealed class FollowerLineTests : BunitContext
     {
         Services.AddLt2ClientComponents();
         var follows = DispatchProxy.Create<IFollowsApi, ApiFake>();
-        ((ApiFake)(object)follows).On("GetMineAsync", ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([], [], [])));
+        ((ApiFake)(object)follows).On("GetFollowingAsync", ApiResult<FollowingResponse>.Ok(new FollowingResponse(false)));
         Services.AddSingleton(follows);
         var profiles = DispatchProxy.Create<IProfilesApi, ApiFake>();
         ((ApiFake)(object)profiles).On("GetMineAsync", ApiResult<MyProfileResponse>.Fail(new ApiProblem { Status = 404, Code = "profile.not-found" }));
