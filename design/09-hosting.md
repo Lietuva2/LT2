@@ -118,7 +118,8 @@ than a pool waits for a free connection (up to Npgsql's 15-second timeout) inste
 A bill's page is built from a few reads, however many arguments and marks it has: the record is read once per request
 and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, never kept between requests, so the
 page stays live); the arguments' order counts the bill's marks once, over that bill's positions only; the discussions
-of a list come in one request (8.23).
+of a list come in one request (8.23). The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
+once per request, and shared by every check in it; a change to them in the request makes the next check read again.
 
 Side counts and surge notes are counted live, for a list of bills at once, from two indexes on `appeals.position`
 (`record_id, side, member_since` and `record_id, created_at` including `member_since`), so a count reads only the index

@@ -337,7 +337,11 @@ public interface IIdentityModule
     /// </summary>
     Task<Result<Unit>> StartPasskeySessionAsync(ClaimsPrincipal user, string credentialJson, string? ipHash, CancellationToken cancellationToken);
 
-    Task<Result<AccountSummary>> GetAccountAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+    /// <summary>
+    /// The signed-in account. <paramref name="withMp"/>: also the MP offer or link (design 8.5.4), for the browser's own
+    /// <c>GET /me</c> only; a page rendered on the server never shows them, so it does not ask.
+    /// </summary>
+    Task<Result<AccountSummary>> GetAccountAsync(ClaimsPrincipal user, bool withMp, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SessionSummary>> GetSessionsAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
 

@@ -81,7 +81,7 @@ internal sealed class ServerMeApi(IIdentityModule identity, IHttpContextAccessor
     /// shows them asks <c>GET /me</c> from the browser.
     /// </summary>
     public async Task<ApiResult<MeResponse>> GetAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.GetAccountAsync(User, cancellationToken), account => Mapping.ToResponse(account) with { MpOffer = null, Mp = null, DigestReview = null });
+        errors.ToApiResult(await identity.GetAccountAsync(User, withMp: false, cancellationToken), account => Mapping.ToResponse(account) with { DigestReview = null });
 
     public async Task<ApiResult<IReadOnlyList<SessionResponse>>> GetSessionsAsync(CancellationToken cancellationToken = default)
     {

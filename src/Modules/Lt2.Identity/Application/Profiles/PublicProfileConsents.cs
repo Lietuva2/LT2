@@ -1,3 +1,4 @@
+using Lt2.Identity.Domain;
 using Lt2.Identity.Infrastructure;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,9 @@ namespace Lt2.Identity.Application.Profiles;
 internal static class PublicProfileConsents
 {
     public static Task<bool> CurrentAsync(IdentityDb db, Guid userId, CancellationToken cancellationToken) =>
-        db.Consents.AsNoTracking().AnyAsync(
-            c => c.UserId == userId && c.Kind == PublicProfileConsent.Kind && c.TextVersion == PublicProfileConsent.TextVersion && c.WithdrawnAt == null,
-            cancellationToken);
+        Current(db.Consents.AsNoTracking(), userId).AnyAsync(cancellationToken);
+
+    /// <summary>The account's consent to the public profile's text in force, not withdrawn, as a query.</summary>
+    internal static IQueryable<Consent> Current(IQueryable<Consent> consents, Guid userId) =>
+        consents.Where(c => c.UserId == userId && c.Kind == PublicProfileConsent.Kind && c.TextVersion == PublicProfileConsent.TextVersion && c.WithdrawnAt == null);
 }

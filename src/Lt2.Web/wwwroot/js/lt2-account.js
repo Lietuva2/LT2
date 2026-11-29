@@ -3,7 +3,7 @@
 // <details>, inside the item (.drop), which counts as inside. Where the device can hover, "Projektai" is a link whose panel
 // shows on hover and focus (CSS); Escape closes it here until the pointer and focus have left the item (owner, 2026-11-19). With it: when the person opens the account item, the name and
 // the links their account has (the acceptance of changed terms, staff screens or the staff passkey, an MP's projects) are
-// read from GET /api/v1/me and shown; the page as served holds nothing about the person. Each closes on Escape (focus back to
+// read from GET /api/v1/me and shown (the answer this page already read, if any); the page as served holds nothing about the person. Each closes on Escape (focus back to
 // its toggle), on a press outside it and when focus leaves it.
 // Design 8.5.1 (owner, 2026-11-17): on a member's page the account's own GET /api/v1/me is read once per page load and, when
 // it offers to take over an MP's profile (mpOffer), the hidden notice under the header is shown with the MP's name; the answer
@@ -14,9 +14,24 @@
   const ACCOUNT = "details[data-account-menu]";
   const MENU = "details[data-account-menu], details[data-nav-menu]";
 
-  const readMe = async () => {
+  const fetchMe = async () => {
     const response = await fetch("/api/v1/me", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
     return response.ok ? response.json() : null;
+  };
+
+  // This page's answer: the notices and every opening of the account item share one GET /api/v1/me until Blazor's enhanced
+  // navigation shows another page (or the same page again), which reads afresh when the item is next opened. The actions that
+  // change what the item shows (a passkey or staff session, the terms, signing in) load the page anew. A refusal or a failure
+  // is not kept, so the next opening asks again.
+  let mine;
+  const readMe = () => {
+    if (!mine) {
+      const read = fetchMe().then(
+        (me) => { if (!me && mine === read) mine = undefined; return me; },
+        (error) => { if (mine === read) mine = undefined; throw error; });
+      mine = read;
+    }
+    return mine;
   };
 
   // What counts as inside a disclosure: the whole item for "Projektai", whose panel stands beside its <details>.
@@ -133,7 +148,10 @@
 
   readNotices();
   if (window.Blazor && typeof window.Blazor.addEventListener === "function") {
-    window.Blazor.addEventListener("enhancedload", () => (offer === undefined ? readNotices() : (applyOffer(), applyReview())));
+    window.Blazor.addEventListener("enhancedload", () => {
+      mine = undefined;
+      return offer === undefined ? readNotices() : (applyOffer(), applyReview());
+    });
   }
 
   // "toggle" does not bubble: listen in the capture phase.

@@ -18,7 +18,7 @@ internal static class GetMeEndpoint
 
     private static async Task<IResult> HandleAsync(ClaimsPrincipal user, IIdentityModule identity, Lt2.Notifications.IDigests digests, ErrorMapper errors, CancellationToken cancellationToken)
     {
-        var result = await identity.GetAccountAsync(user, cancellationToken);
+        var result = await identity.GetAccountAsync(user, withMp: true, cancellationToken);
         if (!result.IsSuccess)
         {
             return errors.ToResult(result.Error!);

@@ -9,10 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Lt2.Identity.Application.Staff;
 
 /// <summary>The current session as the staff rules see it.</summary>
+/// <param name="HasProfile">The account exists.</param>
 internal sealed record StaffState(
     Guid UserId,
-    Session? Session,
-    Profile? Profile,
+    SessionKeys? Session,
+    bool HasProfile,
+    byte[]? StaffPasskeyId,
     IReadOnlyList<string> AccountActiveRoles,
     bool StaffPasskeySession,
     bool RecentlyConfirmed)
@@ -25,39 +27,29 @@ internal sealed record StaffState(
 }
 
 /// <summary>
-/// Reads the staff rules from the database on every call (design 6.2), so a reset or a removed passkey takes effect at
-/// once: a staff role is active only if it was granted, its activation code was used, the account has a staff passkey,
-/// and this session was signed in with that passkey. A context of its own per call: the moderators' panels of a page ask
-/// while other components of the same page read the scoped context.
+/// The staff rules as the database holds them for every request (design 6.2), so a reset or a removed passkey takes
+/// effect at once: a staff role is active only if it was granted, its activation code was used, the account has a staff
+/// passkey, and this session was signed in with that passkey. Read once per request, shared by every check in it
+/// (<see cref="SessionFactsReader"/>); a write to the Identity schema in the request makes the next check read again.
 /// </summary>
-internal sealed class StaffAccess(IDbContextFactory<IdentityDb> contexts, TimeProvider clock)
+internal sealed class StaffAccess(SessionFactsReader facts, TimeProvider clock)
 {
-    public async Task<StaffState?> ForAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    public async Task<StaffState?> ForAsync(ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+        await facts.ForAsync(principal, cancellationToken) is { } read ? From(read, clock.GetUtcNow()) : null;
+
+    /// <summary>The staff rules applied to what was read.</summary>
+    internal static StaffState From(SessionFacts facts, DateTimeOffset now)
     {
-        if (principal.UserId() is not { } userId)
-        {
-            return null;
-        }
-
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var now = clock.GetUtcNow();
-        Session? session = null;
-        if (Guid.TryParse(principal.FindFirstValue(SessionTicketStore.SessionIdClaim), out var sessionId))
-        {
-            session = await db.Sessions.AsNoTracking()
-                .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId && s.ExpiresAt > now, cancellationToken);
-        }
-
-        var profile = await db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
-        var active = await ActiveRolesAsync(db, userId, profile, cancellationToken);
-        var staffSession = profile?.StaffPasskeyId is { } staff && session?.PasskeyId is { } used && staff.AsSpan().SequenceEqual(used);
+        IReadOnlyList<string> active = facts.StaffPasskeyId is null ? [] : Roles.Staff.Where(facts.ActivatedRoles.Contains).ToList();
+        var staffSession = facts.StaffPasskeyId is { } staff && facts.Session?.PasskeyId is { } used && staff.AsSpan().SequenceEqual(used);
         return new StaffState(
-            userId,
-            session,
-            profile,
+            facts.UserId,
+            facts.Session,
+            facts.HasProfile,
+            facts.StaffPasskeyId,
             active,
             staffSession,
-            staffSession && StaffRules.IsFresh(session!.PasskeyConfirmedAt, now));
+            staffSession && StaffRules.IsFresh(facts.Session!.PasskeyConfirmedAt, now));
     }
 
     /// <summary>Granted staff roles whose activation code was used, on an account that has a staff passkey.</summary>

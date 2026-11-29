@@ -69,7 +69,7 @@ internal sealed class MpMailHost(IMpMail mail, IPoliticians politicians, IIdenti
     /// <summary>The test copy goes to the signed-in administrator's own address (design 8.19.5).</summary>
     public async Task<Result<Unit>> TestAsync(ClaimsPrincipal user, StaffActor administrator, CancellationToken ct)
     {
-        var account = await identity.GetAccountAsync(user, ct);
+        var account = await identity.GetAccountAsync(user, withMp: false, ct);
         return account.IsSuccess ? await admin.SendIntroductionTestAsync(account.Value.Email, administrator, ct) : account.Error!;
     }
 
