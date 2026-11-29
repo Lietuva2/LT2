@@ -203,7 +203,7 @@ public static class DemoAppeal
             "Pavyzdinė mokesčių aiškumo asociacija",
             "Išgalvota organizacija demonstraciniams duomenims: aiškina, kaip mokesčiai paliečia skirtingas pajamų grupes.",
             "https://mokesciai.pavyzdys.test",
-            "domain",
+            ConfirmationKinds.Domain,
             OrganisationMember(1),
             new InventedStatement(
                 Bill,
@@ -229,7 +229,7 @@ public static class DemoAppeal
             "Pavyzdinė viešųjų finansų stebėsena",
             "Išgalvota organizacija demonstraciniams duomenims: stebi, kaip rengiami biudžeto pakeitimai.",
             null,
-            "moderator",
+            ConfirmationKinds.Moderator,
             OrganisationMember(3),
             new InventedStatement(
                 Bill,

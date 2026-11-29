@@ -164,7 +164,7 @@ public static class DemoActivityBills
             "Pavyzdinė gyvūnų globos draugija",
             "Išgalvota organizacija bandomiesiems duomenims: rūpinasi beglobiais ir laukiniais gyvūnais.",
             "https://gyvunai.pavyzdys.test",
-            "domain",
+            ConfirmationKinds.Domain,
             representative(1),
             new InventedStatement(
                 "XVP-1445",
@@ -190,7 +190,7 @@ public static class DemoActivityBills
             "Pavyzdinė smulkiojo verslo mokesčių taryba",
             "Išgalvota organizacija bandomiesiems duomenims: smulkiųjų įmonių buhalteriai ir savininkai.",
             null,
-            "moderator",
+            ConfirmationKinds.Moderator,
             representative(3),
             new InventedStatement(
                 "XVP-1981",

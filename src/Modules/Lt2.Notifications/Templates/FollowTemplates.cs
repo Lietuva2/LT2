@@ -92,12 +92,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     public EmailMessage Statement(FollowStatementEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var label = model.ConfirmedBy switch
-        {
-            "domain" => Format("Follow.OrgLabel.domain", model.ConfirmedDomain ?? ""),
-            "moderator" => (string)l["Follow.OrgLabel.moderator"],
-            _ => (string)l["Follow.OrgLabel.none"],
-        };
+        var label = Label(model.ConfirmedBy, model.ConfirmedDomain);
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
@@ -126,9 +121,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     public EmailMessage Responses(FollowResponsesEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var lines = model.Responses.Select(r => r.Faction is { Length: > 0 } faction
-            ? Format("Follow.Responses.MpWithFaction", r.Name, faction, l["Follow.Responses.Stance." + r.Stance])
-            : Format("Follow.Responses.Mp", r.Name, l["Follow.Responses.Stance." + r.Stance]));
+        var lines = model.Responses.Select(MpLine);
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
@@ -234,9 +227,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     {
         ArgumentNullException.ThrowIfNull(items);
         var lines = items.Select(m => Format("Gathered.Responses.Line", Day(m.Day), $"{m.BillNumber} · {m.BillTitle}", Link(m.BillPath)) + "\n"
-            + string.Join("\n", m.Responses.Select(r => "  " + (r.Faction is { Length: > 0 } faction
-                ? Format("Follow.Responses.MpWithFaction", r.Name, faction, l["Follow.Responses.Stance." + r.Stance])
-                : Format("Follow.Responses.Mp", r.Name, l["Follow.Responses.Stance." + r.Stance])))));
+            + string.Join("\n", m.Responses.Select(r => "  " + MpLine(r))));
         return l["Gathered.Responses.Title"] + "\n" + string.Join("\n", lines);
     }
 
@@ -270,12 +261,18 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     /// <summary>A followed member's text: a comment, or an argument (also for anything unknown).</summary>
     private static string What(string? what) => what == MemberTextKinds.Comment ? MemberTextKinds.Comment : MemberTextKinds.Argument;
 
+    /// <summary>An organisation's label (design 8.14.14), alone and in the gathered email alike.</summary>
     private string Label(string? confirmedBy, string? domain) => confirmedBy switch
     {
-        "domain" => Format("Follow.OrgLabel.domain", domain ?? ""),
-        "moderator" => l["Follow.OrgLabel.moderator"],
+        ConfirmationKinds.Domain => Format("Follow.OrgLabel.domain", domain ?? ""),
+        ConfirmationKinds.Moderator => l["Follow.OrgLabel.moderator"],
         _ => l["Follow.OrgLabel.none"],
     };
+
+    /// <summary>One MP's answer (design 8.20.1): the name, the faction where known, and the stance; alone and in the gathered email alike.</summary>
+    private string MpLine(FollowedResponse r) => r.Faction is { Length: > 0 } faction
+        ? Format("Follow.Responses.MpWithFaction", r.Name, faction, l["Follow.Responses.Stance." + r.Stance])
+        : Format("Follow.Responses.Mp", r.Name, l["Follow.Responses.Stance." + r.Stance]);
 
     /// <summary>
     /// New comments under the person's own arguments (design 8.23.9): one line per argument (the bill and the link to the
