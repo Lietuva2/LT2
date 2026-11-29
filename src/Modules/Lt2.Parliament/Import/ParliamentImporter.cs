@@ -647,18 +647,15 @@ internal sealed class ParliamentImporter(
         }
     }
 
-    /// <summary>
-    /// Each person's faction body on a day, from the memberships with dates. On the day of a change both the old and the
-    /// new membership cover the day: the one that began last counts.
-    /// </summary>
+    /// <summary>Each person's faction body on a day, by <see cref="FactionMembershipRule.On"/>.</summary>
     private async Task<Dictionary<Guid, Guid?>> FactionMembershipsOnAsync(int termId, DateOnly day, CancellationToken ct)
     {
         var rows = await (from m in db.Memberships.AsNoTracking()
                           join b in db.Bodies on m.BodyId equals b.Id
                           where b.TermId == termId && b.Kind == BodyKind.Faction && m.From <= day && (m.To == null || m.To >= day)
-                          select new { m.PersonId, m.BodyId, m.From }).ToListAsync(ct);
+                          select new { m.PersonId, m.BodyId, m.From, m.To }).ToListAsync(ct);
         return rows.GroupBy(r => r.PersonId)
-            .ToDictionary(g => g.Key, g => (Guid?)g.OrderByDescending(r => r.From).ThenBy(r => r.BodyId).First().BodyId);
+            .ToDictionary(g => g.Key, g => FactionMembershipRule.On(g.Select(r => new FactionSpan(r.BodyId, r.From, r.To)), day));
     }
 
     private static string NameKey(string first, string last) =>

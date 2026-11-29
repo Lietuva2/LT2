@@ -422,14 +422,15 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var factions = await (from m in db.Memberships.AsNoTracking()
                               join b in db.Bodies on m.BodyId equals b.Id
                               where b.TermId == termId && b.Kind == BodyKind.Faction
-                              select new { m.PersonId, m.From, m.To, b }).ToListAsync(cancellationToken);
+                              select new { m.PersonId, Span = new FactionSpan(m.BodyId, m.From, m.To), b }).ToListAsync(cancellationToken);
+        var spans = factions.ToLookup(f => f.PersonId, f => f.Span);
+        var bodies = factions.Select(f => f.b).DistinctBy(b => b.Id).ToDictionary(b => b.Id);
         return people.ToDictionary(x => x.p.Id, x =>
         {
             // A sitting MP's faction is today's, or none (the mixed group is not a faction); a former MP's, the last one.
             var sitting = CurrentTerm.IsSitting(x.m, today);
-            var faction = factions.Where(f => f.PersonId == x.p.Id && (!sitting || f.To is null || f.To >= today))
-                .OrderByDescending(f => f.From).FirstOrDefault();
-            return new MpSummary(x.p.Slug, x.p.FirstName, x.p.LastName, x.p.Gender, sitting, faction is null ? null : Ref(faction.b), x.m.NominatingParty);
+            var faction = FactionMembershipRule.Current(spans[x.p.Id], sitting, today);
+            return new MpSummary(x.p.Slug, x.p.FirstName, x.p.LastName, x.p.Gender, sitting, faction is { } id ? Ref(bodies[id]) : null, x.m.NominatingParty);
         });
     }
 
