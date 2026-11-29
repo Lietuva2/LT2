@@ -338,27 +338,33 @@
     /// <summary>Where visitors without a session may write to the moderators (configuration, not a promise in code).</summary>
     private string? Contact => Configuration.ModeratorContact();
 
+    /// <summary>
+    /// Everything is read before <see cref="_bill"/> is set, as the page renders nothing until then: the renderer draws once at
+    /// the first read that does not finish at once, and if that came after the bill but before the record, that drawing would
+    /// start the parts of a bill without a record (its own read of the MPs' responses among them), thrown away when the record
+    /// arrives, so the request's reads would depend on timing (design 9.5).
+    /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        _bill = (await Api.GetBillAsync(Number)).Value;
-        if (_bill is null)
+        var bill = (await Api.GetBillAsync(Number)).Value;
+        if (bill is null)
         {
             Navigation.NotFound();
             return;
         }
 
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
-        _followers = (await Follows.GetBillFollowersAsync(_bill.Number)).Value?.Followers ?? 0;
+        _followers = (await Follows.GetBillFollowersAsync(bill.Number)).Value?.Followers ?? 0;
 
         // The empty open state for an active bill nobody took part in; nothing for a finished one (the bill only).
-        _record = (await Appeals.GetRecordAsync(_bill.Number)).Value;
+        _record = (await Appeals.GetRecordAsync(bill.Number)).Value;
         if (_record is { Id: not null, Status: BillRecordStatuses.Open or BillRecordStatuses.Closed })
         {
-            _digests = (await Digests.GetRecordDigestsAsync(_bill.Number)).Value ?? [];
+            _digests = (await Digests.GetRecordDigestsAsync(bill.Number)).Value ?? [];
             _sending = (await Digests.GetRulesAsync()).Value?.Sending ?? "off";
             if (_record is { Status: BillRecordStatuses.Open, Threshold.Reached: true })
             {
-                _nextDigest = (await Digests.GetRecordNextDigestAsync(_bill.Number)).Value?.Day;
+                _nextDigest = (await Digests.GetRecordNextDigestAsync(bill.Number)).Value?.Day;
             }
         }
 
@@ -373,12 +379,13 @@
         // Design 8.23.6, 8.12.1: a link to a comment or an argument lands on it.
         if (Lt2.Vocabulary.BillTextLinks.Parse(LinkedComment) is { } commentId
             && (await Comments.GetPlaceAsync(commentId)).Value is { } place
-            && string.Equals(place.BillNumber, _bill.Number, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(place.BillNumber, bill.Number, StringComparison.OrdinalIgnoreCase))
         {
             _linked = place;
         }
 
         _linkedReason = Lt2.Vocabulary.BillTextLinks.Parse(LinkedArgument);
+        _bill = bill;
     }
 
     /// <summary>

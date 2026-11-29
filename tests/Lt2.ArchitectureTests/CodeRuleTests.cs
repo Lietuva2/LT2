@@ -49,7 +49,9 @@ public sealed class CodeRuleTests
     /// <summary>
     /// Design 6.4: outbound requests go only to the allowlisted hosts. The allowlist is a handler the client factory puts in
     /// every client it makes (<c>OutboundAllowlist</c>), so a client or a primary handler made by hand would go around it.
-    /// Only <c>OutboundAllowlist</c> makes the primary handler it gives the factory.
+    /// Only <c>OutboundAllowlist</c> makes the primary handler it gives the factory. The one exception is the browser's own
+    /// client (<c>ClientServices.AddLt2HttpApiClients</c>), which runs in WebAssembly, has no client factory and calls only the
+    /// site's own <c>/api/v1</c>.
     /// </summary>
     [Fact]
     public void Http_requests_leave_only_through_the_client_factory()
@@ -60,7 +62,8 @@ public sealed class CodeRuleTests
             "System.Net.WebClient", "System.Net.WebRequest", "System.Net.HttpWebRequest",
         ];
         Calls(m => bypass.Contains(m.DeclaringType.FullName) && (m.Name == ".ctor" || m.Name.StartsWith("Create", StringComparison.Ordinal)))
-            .Where(c => !c.StartsWith("Lt2.SharedKernel.Http.OutboundAllowlist", StringComparison.Ordinal))
+            .Where(c => !c.StartsWith("Lt2.SharedKernel.Http.OutboundAllowlist", StringComparison.Ordinal)
+                && !c.StartsWith("Lt2.Web.Client.ClientServices", StringComparison.Ordinal))
             .ShouldBeEmpty();
     }
 
