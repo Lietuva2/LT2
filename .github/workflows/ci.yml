@@ -49,11 +49,30 @@ jobs:
             exit 1
           fi
 
-      # Unit, architecture and integration tests. Integration tests start PostgreSQL with Testcontainers on the
-      # runner's Docker. The end-to-end tests are skipped here (no LT2_E2E_BASE_URL); the e2e job runs them when the
+      # Unit, architecture and import tests. The end-to-end tests are not run here; the e2e job runs them when the
       # workflow is started by hand.
       - name: Test
-        run: dotnet test --solution LT2.sln --configuration Release --no-build
+        id: test
+        run: |
+          for project in tests/Lt2.UnitTests tests/Lt2.ArchitectureTests tests/Lt2.Parliament.ImportTests; do
+            dotnet test --project "$project" --configuration Release --no-build
+          done
+
+      # Integration tests in three processes at the same time on the runner's four CPUs, each starting its own PostgreSQL
+      # with Testcontainers on the runner's Docker (agents/testing.md); the step fails when any of them fails. It runs
+      # after a failed step above too, so both report.
+      - name: Integration tests
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        run: python3 tools/run_tests.py integration --shards 3 --configuration Release --no-build
+
+      # Each process's console output, its TRX report with every failure's full message and the order its classes ran in.
+      - name: Integration test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: integration-test-results
+          path: TestResults/runs/
+          if-no-files-found: ignore
 
   e2e:
     name: End to end (compose stack, Playwright)
