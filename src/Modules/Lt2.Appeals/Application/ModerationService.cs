@@ -26,6 +26,7 @@ internal sealed class ModerationService(
     IAiAssistant assistant,
     IBillTextSource texts,
     UndescribedBillReads undescribed,
+    RecordsOfRequest recordsOfRequest,
     TimeProvider clock) : IAppealsModeration
 {
     private const int QueueLimit = 100;
@@ -556,7 +557,7 @@ internal sealed class ModerationService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var threshold = await reads.ThresholdSettingsAsync(cancellationToken);
-        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
+        var record = await recordsOfRequest.FindAsync(db, billNumber, cancellationToken);
         if (record is null)
         {
             var bill = await records.ActiveBillAsync(billNumber, cancellationToken);

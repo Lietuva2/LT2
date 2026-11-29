@@ -153,6 +153,8 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
 
         public Task<MyFollows> MineAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 
+        public Task<Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken) => throw Broken();
+
         public Task<IReadOnlyDictionary<string, DateTimeOffset>> FollowedBillsAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 
         public Task<DateTimeOffset?> SeenBillAsync(Guid userId, string number, CancellationToken cancellationToken) => throw Broken();

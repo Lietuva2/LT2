@@ -1,3 +1,4 @@
+using Lt2.Parliament.Statistics;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -174,17 +175,17 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
         var factions = await (from m in db.Memberships.AsNoTracking()
                               join b in db.Bodies.AsNoTracking() on m.BodyId equals b.Id
                               where b.TermId == term.Id && b.Kind == Lt2.Parliament.Import.Parsing.BodyKind.Faction && personIds.Contains(m.PersonId)
-                              select new { m.PersonId, m.From, m.To, b.Name }).ToListAsync(cancellationToken);
+                              select new { m.PersonId, Span = new FactionSpan(m.BodyId, m.From, m.To), b.Name }).ToListAsync(cancellationToken);
+        var spans = factions.ToLookup(f => f.PersonId, f => f.Span);
+        var names = factions.DistinctBy(f => f.Span.BodyId).ToDictionary(f => f.Span.BodyId, f => f.Name);
         var result = new Dictionary<long, string>();
         foreach (var person in people)
         {
             // As on the profiles: a sitting MP's faction is today's, or none (the mixed group); a former MP's, the last one.
             var sitting = CurrentTerm.IsSitting(person.Mandate, today);
-            var faction = factions.Where(f => f.PersonId == person.Id && (!sitting || f.To is null || f.To >= today))
-                .OrderByDescending(f => f.From).FirstOrDefault();
-            if (faction is not null)
+            if (FactionMembershipRule.Current(spans[person.Id], sitting, today) is { } faction)
             {
-                result[person.SeimasPersonId] = faction.Name;
+                result[person.SeimasPersonId] = names[faction];
             }
         }
 

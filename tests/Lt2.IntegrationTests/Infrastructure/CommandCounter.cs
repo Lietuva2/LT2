@@ -71,5 +71,26 @@ public sealed class CommandCounter : IDisposable
         return (response, _commands.TryGetValue(trace, out var commands) ? commands.ToList() : []);
     }
 
+    /// <summary>
+    /// What <paramref name="send"/> returns and the SQL of every command its requests through <paramref name="client"/> ran:
+    /// each of them, the antiforgery token's GET included, carries one trace id.
+    /// </summary>
+    public async Task<(T Result, IReadOnlyList<string> Commands)> TracedAsync<T>(HttpClient client, Func<Task<T>> send)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(send);
+        var trace = ActivityTraceId.CreateRandom();
+        client.DefaultRequestHeaders.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
+        try
+        {
+            var result = await send();
+            return (result, _commands.TryGetValue(trace, out var commands) ? commands.ToList() : []);
+        }
+        finally
+        {
+            client.DefaultRequestHeaders.Remove("traceparent");
+        }
+    }
+
     public void Dispose() => _listener.Dispose();
 }

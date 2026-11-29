@@ -49,6 +49,10 @@ internal static class WebHost
         services.AddAuditModule();
         services.AddParliamentModule();
 
+        // Design 9.5: a GET's reads of a bill in the catalogue and of its planned date are shared by every module in the request.
+        CatalogueOfRequest.Register(services);
+        AgendaOfRequest.Register(services);
+
         // Design 8.11.4: the AI draft through the Claude API only when configured (provider and key); AddAiAssistant then
         // adds its host, and only it, to the outbound allowlist of the web host's HTTP clients (design 6.4).
         services.AddOutboundAllowlist(configuration);
