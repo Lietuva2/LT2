@@ -129,7 +129,7 @@ internal sealed class DigestService(
 
         var now = clock.GetUtcNow();
         var today = VilniusTime.DateOf(now);
-        var candidate = (await source.CandidatesAsync(cancellationToken)).FirstOrDefault(c => c.RecordId == recordId);
+        var candidate = await source.CandidateAsync(recordId, cancellationToken);
         if (candidate is null)
         {
             return Error.NotFound("record.not-found");
@@ -214,7 +214,6 @@ internal sealed class DigestService(
         }
 
         var now = clock.GetUtcNow();
-        var candidates = await source.CandidatesAsync(cancellationToken);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync(LockSql, cancellationToken);
@@ -230,7 +229,7 @@ internal sealed class DigestService(
         }
 
         // The public copy says it was not sent and shows what it held at that moment, as it would have gone then.
-        await FreezeAsync(db, run, candidates, now, cancellationToken);
+        await FreezeAsync(db, run, now, cancellationToken);
         run.Status = DigestRunStatuses.Cancelled;
         run.Statement = statement.Trim();
         run.CancelledBy = moderator.UserId;
@@ -401,7 +400,9 @@ internal sealed class DigestService(
         var result = new List<DigestReview>();
         if (prepared.Count > 0)
         {
-            var candidates = (await source.CandidatesAsync(cancellationToken)).ToDictionary(c => c.RecordId);
+            // Only the prepared summaries' own bills, not every open one.
+            var recordIds = await db.DigestItems.AsNoTracking().Where(i => prepared.Contains(i.RunId)).Select(i => i.RecordId).Distinct().ToListAsync(cancellationToken);
+            var candidates = (await source.CandidatesAsync(recordIds, cancellationToken)).ToDictionary(c => c.RecordId);
             var state = await StateAsync(db, cancellationToken);
             var recipients = (await mps.SittingMpsAsync(cancellationToken)).Where(m => m.HasOfficialAddress).ToList();
             var maxPerWeek = await settings.GetAsync(SettingKeys.DigestMaxPerWeek, cancellationToken);
@@ -637,21 +638,22 @@ internal sealed class DigestService(
     /// <summary>
     /// The snapshot of a prepared summary at <paramref name="now"/>, in the caller's transaction (design 8.19.2): an argument
     /// hidden since is replaced; a bill held or no longer open drops out; every number of the rest is read now, and the chosen
-    /// arguments are written in their places with their "Man svarbu" now. Returns how many bills stay.
+    /// arguments are written in their places with their "Man svarbu" now. Returns the bills that stay, in their order.
     /// </summary>
-    private async Task<int> FreezeAsync(NotificationsDb db, DigestRun run, IReadOnlyList<DigestCandidate> candidates, DateTimeOffset now, CancellationToken ct)
+    private async Task<IReadOnlyList<DigestItem>> FreezeAsync(NotificationsDb db, DigestRun run, DateTimeOffset now, CancellationToken ct)
     {
         var items = await db.DigestItems.Where(i => i.RunId == run.Id).OrderBy(i => i.Position).ToListAsync(ct);
-        var pool = await source.ReasonPoolAsync(items.Select(i => i.RecordId).ToList(), run.CreatedAt, ct);
+        var recordIds = items.Select(i => i.RecordId).ToList();
+        var pool = await source.ReasonPoolAsync(recordIds, run.CreatedAt, ct);
         await ApplyReplacementsAsync(db, run.Id, pool, now, ct);
         var choices = await db.DigestChoices.AsNoTracking().Where(c => c.RunId == run.Id && c.LeftAt == null).ToListAsync(ct);
         var byId = pool.ToDictionary(r => r.Id);
-        var byRecord = candidates.ToDictionary(c => c.RecordId);
+        var byRecord = (await source.CandidatesAsync(recordIds, ct)).ToDictionary(c => c.RecordId);
 
         // The organisations' line (design 8.14.4): statements public when the summary was prepared, of organisations confirmed,
         // not blocked and not kept out of summaries now.
         var lines = DigestOrganisationRules.ByBill(await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), ct), run.CreatedAt);
-        var kept = 0;
+        var kept = new List<DigestItem>();
         foreach (var item in items)
         {
             if (!byRecord.TryGetValue(item.RecordId, out var c) || c.Held)
@@ -660,7 +662,7 @@ internal sealed class DigestService(
                 continue;
             }
 
-            kept++;
+            kept.Add(item);
             item.BillNumber = c.BillNumber;
             item.BillTitle = c.BillTitle;
             item.Stage = c.Planned?.Stage ?? item.Stage;
@@ -695,7 +697,6 @@ internal sealed class DigestService(
     /// </summary>
     private async Task GoAsync(Guid runId, DateTimeOffset now, CancellationToken ct, StaffActor? approvedBy = null)
     {
-        var candidates = await source.CandidatesAsync(ct);
         var recipients = (await mps.SittingMpsAsync(ct)).Where(m => m.HasOfficialAddress).ToList();
         var maxPerWeek = await settings.GetAsync(SettingKeys.DigestMaxPerWeek, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
@@ -708,7 +709,8 @@ internal sealed class DigestService(
         }
 
         run.SentAt = now.ToUniversalTime();
-        if (await FreezeAsync(db, run, candidates, now, ct) == 0)
+        var kept = await FreezeAsync(db, run, now, ct);
+        if (kept.Count == 0)
         {
             run.Status = DigestRunStatuses.Dropped;
             await db.SaveChangesAsync(ct);
@@ -722,13 +724,12 @@ internal sealed class DigestService(
 
         var state = await StateAsync(db, ct);
         var counts = await CeilingCountsAsync(db, DigestRules.WeekStart(run.RunDate), state.On, exclude: run.Id, ct);
-        var recordIds = await db.DigestItems.Where(i => i.RunId == run.Id).Select(i => i.RecordId).ToListAsync(ct);
-        var numbers = await db.DigestItems.AsNoTracking().Where(i => i.RunId == run.Id).Select(i => new { i.RecordId, i.BillNumber }).ToListAsync(ct);
+        var recordIds = kept.Select(i => i.RecordId).ToList();
         var party = await source.PartyNumbersAsync(recordIds, ct);
         string PartyJson(MpRecipient mp) => JsonSerializer.Serialize(
             mp.Party is null
                 ? []
-                : numbers.Select(i => party.GetValueOrDefault(i.RecordId)?.FirstOrDefault(p => p.Party == mp.Party) is { } n
+                : kept.Select(i => party.GetValueOrDefault(i.RecordId)?.FirstOrDefault(p => p.Party == mp.Party) is { } n
                         ? new DeliveryParty(i.BillNumber, n.Party, n.For, n.Against)
                         : null)
                     .OfType<DeliveryParty>()
@@ -760,7 +761,7 @@ internal sealed class DigestService(
             await db.SaveChangesAsync(ct);
             var info = (await InfoAsync(db, [run], ct))[0];
             var bySlug = recipients.ToDictionary(m => m.Slug);
-            await LetGoAsync(db, run, info, plan, slug => PartyJson(bySlug[slug]), now, ct);
+            await LetGoAsync(db, run, info, recordIds, plan, slug => PartyJson(bySlug[slug]), now, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -812,7 +813,8 @@ internal sealed class DigestService(
     /// address, the introduction letter to an MP who has not had it, and the records counted as summarised (design 8.12.2).
     /// </summary>
     private async Task LetGoAsync(
-        NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson, DateTimeOffset now, CancellationToken ct)
+        NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<Guid> recordIds, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson,
+        DateTimeOffset now, CancellationToken ct)
     {
         var letter = await MpSender.SentLetterAsync(db, ct);
         var responses = await source.PublishedResponsesAsync(info.Items.Select(i => i.BillNumber).ToList(), ct);
@@ -868,8 +870,7 @@ internal sealed class DigestService(
         await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, ct);
         run.Status = DigestRunStatuses.Sent;
         run.SentCount = plan.Count(p => p.Official == DeliveryStatuses.Queued);
-        await source.MarkSummarisedAsync(
-            await db.DigestItems.Where(i => i.RunId == run.Id).Select(i => i.RecordId).ToListAsync(ct), now, db.Database.CurrentTransaction!.GetDbTransaction(), ct);
+        await source.MarkSummarisedAsync(recordIds, now, db.Database.CurrentTransaction!.GetDbTransaction(), ct);
     }
 
     /// <summary>
