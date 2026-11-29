@@ -120,6 +120,10 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             new RecurringJobOptions { TimeZone = vilnius });
         jobs.Trigger(DescriptionSummaries);
 
+        // Design 8.12.5: the search copy of the bills, made current once at start-up; never on a schedule, "Trigger now" by hand.
+        jobs.AddOrUpdate<BillCardsJob>(BillCardsJob.Id, job => job.RunAsync(CancellationToken.None), Cron.Never(), new RecurringJobOptions { TimeZone = vilnius });
+        jobs.Trigger(BillCardsJob.Id);
+
         // Ask once at start-up, so a fresh deployment (or the local stack) imports without waiting for the first period.
         jobs.Trigger(ParliamentImport);
         return Task.CompletedTask;

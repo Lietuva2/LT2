@@ -338,7 +338,11 @@ Four manual jobs, `ParliamentImportPartsJob` (`MembersAsync`, `SittingsAsync`, `
 `parliament-members`, `parliament-sittings`, `parliament-votes`, `parliament-everything`), are registered with
 `Cron.Never()` (listed with "Trigger now", never scheduled) and English `[JobDisplayName]`s, as the dashboard's own text is
 English; each calls `RunAsync(ImportParts.…)`, sets the parameter `Outcome`, and fails the job when the run was skipped
-(another import holds the lock) or failed. Their triggers are audited as `jobs.dashboard-action` like any other. Tests:
+(another import holds the lock) or failed. Both kinds refresh the bills' search copy (`IBillCards.RefreshAsync`, design 8.12.5)
+only after a run with `Changes > 0` (`BillCardRefresh.AfterImportAsync`; a failed refresh is logged, never fails the run);
+`BillCardsJob` (`bill-cards`, `Cron.Never()`) refreshes it once when the worker starts (`RecurringJobs` triggers it) and by
+"Trigger now". The search itself never writes: whatever else adds bills (the integration tests' `ParliamentSeed` and SQL
+inserts) calls `RefreshBillCardsAsync`. The jobs' triggers are audited as `jobs.dashboard-action` like any other. Tests:
 `ImportTests.Forcing_*`, `Only_one_import_runs_at_a_time_a_forced_one_included`, `ImportScheduleTests`,
 `ParliamentImportJobTests`, `JobsDashboardTests.The_imports_manual_jobs_are_listed_never_scheduled_and_an_administrator_triggers_one_audited`.
 
@@ -888,7 +892,9 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   orders a day's agenda, the front page and "Projektai be aprašymo"; owner, 2026-11-25: followers count, a bill without a
   record too, and no row shows their number; the default), planned date or the latest activity (owner, 2026-11-17: the page offers these
   three, `rikiuoti` = `aktyvumas`, `data`, `naujausia`; another value falls back to the default; the API's `sort` has
-  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
+  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
+  read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
+  indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
   so the h1 and `ProjectTabs` are its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
