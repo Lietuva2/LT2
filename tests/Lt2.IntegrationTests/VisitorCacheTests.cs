@@ -202,6 +202,30 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
         }
     }
 
+    /// <summary>
+    /// A member's page still carries the request-forgery token for its islands, under the key Blazor's own provider uses (so
+    /// the browser's provider restores it), and that token is accepted by a write through the API.
+    /// </summary>
+    [Fact]
+    public async Task A_members_page_carries_a_working_token_under_blazors_own_key()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var html = await member.Client.GetStringAsync("/seimas/" + AppealSteps.TaxBill, Ct);
+
+        var type = typeof(Microsoft.AspNetCore.Components.Forms.AntiforgeryStateProvider);
+        var key = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(string.Join('.', type.Assembly.FullName, type.FullName, "CurrentToken"))));
+        var tokens = PersistedTokenEntries(html);
+        tokens.Keys.ShouldBe([key]);
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, Lt2.Api.Contracts.Follows.FollowRoutes.BillOf(AppealSteps.TaxBill));
+        request.Headers.Add(ApiHeaders.Antiforgery, tokens[key]);
+        using var follow = await member.Client.SendAsync(request, Ct);
+        follow.StatusCode.ShouldBe(HttpStatusCode.NoContent, await follow.Content.ReadAsStringAsync(Ct));
+        (await member.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.FollowRoutes.BillOf(AppealSteps.TaxBill))).Dispose();
+    }
+
     [Fact]
     public void The_kept_pages_are_pages_of_the_site_and_none_is_private()
     {
@@ -236,9 +260,12 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
     }
 
     /// <summary>The request-forgery tokens in the page's persisted WebAssembly state (base64 JSON whose values are base64 JSON).</summary>
-    private static List<string> PersistedTokens(string html)
+    private static List<string> PersistedTokens(string html) => [.. PersistedTokenEntries(html).Values];
+
+    /// <summary>The persisted state's request-forgery tokens by their key.</summary>
+    private static Dictionary<string, string> PersistedTokenEntries(string html)
     {
-        var tokens = new List<string>();
+        var tokens = new Dictionary<string, string>();
         foreach (Match state in PersistedStateRegex().Matches(html))
         {
             using var outer = JsonDocument.Parse(Convert.FromBase64String(state.Groups[1].Value));
@@ -247,7 +274,7 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
                 var inner = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(entry.Value.GetString()!));
                 if (inner.Contains("formFieldName", StringComparison.Ordinal) && TokenRegex().Match(inner) is { Success: true } token)
                 {
-                    tokens.Add(token.Groups[1].Value);
+                    tokens[entry.Name] = token.Groups[1].Value;
                 }
             }
         }

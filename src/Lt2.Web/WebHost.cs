@@ -83,6 +83,9 @@ internal static class WebHost
         services.AddRazorComponents()
             .AddInteractiveWebAssemblyComponents()
             .AddAuthenticationStateSerialization();
+
+        // Design 6.8, 9.5: the page's request-forgery token, left out of a visitor's public page (PageAntiforgeryStateProvider).
+        PageAntiforgeryStateProvider.Register(services);
         services.AddCascadingAuthenticationState();
         services.AddHttpContextAccessor();
         services.AddScoped<Islands>();

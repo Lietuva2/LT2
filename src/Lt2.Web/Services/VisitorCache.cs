@@ -1,8 +1,6 @@
 using Lt2.Api.Contracts;
 using Lt2.Identity;
-using System.Reflection;
 using Lt2.Web.Security;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.OutputCaching;
 
 namespace Lt2.Web.Services;
@@ -75,32 +73,6 @@ internal static class VisitorCache
         if (context?.Features.Get<IOutputCacheFeature>() is { } feature)
         {
             feature.Context.AllowCacheStorage = false;
-        }
-    }
-
-    /// <summary>
-    /// Blazor (ASP.NET Core 10) writes a request-forgery token into every page it renders, in the WebAssembly components'
-    /// persisted state at the end of the page, island or not, and with it sets the token's cookie and <c>no-store</c>. A
-    /// visitor's page starts no WebAssembly, so nothing reads it there, and the kept pages post no form; but a copy holding one
-    /// visitor's token must never be given to another. So on a page the copy applies to (kept or not, so the page is the same
-    /// either way) the token is not made: <c>App</c> calls <see cref="LeaveOutToken"/> as it starts to render, which turns the
-    /// framework's own switch for it (<c>EndpointAntiforgeryStateProvider.DisableTokenGeneration</c>, internal, reached by
-    /// reflection; the renderer turns it back on when it starts a request, so it is turned off from inside the render). Should
-    /// a framework update remove it, the token comes back with its <c>no-store</c>, so the page is simply not kept
-    /// (<see cref="VisitorPagePolicy.ServeResponseAsync"/>) and <c>VisitorCacheTests</c> fails.
-    /// </summary>
-    private static readonly MethodInfo? DisableTokenGeneration = Type
-        .GetType("Microsoft.AspNetCore.Components.Endpoints.Forms.EndpointAntiforgeryStateProvider, Microsoft.AspNetCore.Components.Endpoints")
-        ?.GetMethod("DisableTokenGeneration", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes);
-
-    /// <summary>On a visitor's public page (<see cref="Applies"/>), no request-forgery token is made (<see cref="DisableTokenGeneration"/>).</summary>
-    public static void LeaveOutToken(HttpContext? context)
-    {
-        if (context is not null && Applies(context) && DisableTokenGeneration is { } disable
-            && context.RequestServices.GetService<AntiforgeryStateProvider>() is { } provider
-            && disable.DeclaringType!.IsInstanceOfType(provider))
-        {
-            disable.Invoke(provider, null);
         }
     }
 
