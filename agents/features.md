@@ -943,6 +943,10 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   "Kas yra sekimas?" (`Follow.Hint`); the button and the account list's "Nebesekti" are `.btn--compact` (owner, 2026-11-18) whose answer is the kind's `Follow.What.*` (a visitor's `Follow.SignIn.*`) and
   `Follow.Private` (nobody sees who follows; what the number is), "Plačiau" to `/metodika#following`. `FollowerLine` keeps its
   own "Kas yra sekėjai?" only where it stands without the button (`WithHint`: a closed organisation, the member's own page).
+  The button reads only whether the person follows its one thing, `GET /me/follows/{kind}/{key}` (`IFollowsApi.GetFollowingAsync`,
+  `IFollows.IsFollowingAsync`, kinds `FollowKinds` in `FollowCodes.cs`), while the server prerenders (kept by `[PersistentState]`);
+  on the bill's page it asks again after a side taken only while the bill is not followed (a first side follows it; changing or
+  withdrawing one unfollows nothing). Test: `FollowTests.A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own`.
 - "Seimo narių atsakymai" (design 8.20.1, the fourth switch `responses`), in the person's rhythm (design 8.24): one part per
   followed bill listing the MPs whose response became public or changed stance (`appeals.mp_response.announced_at`,
   `ResponseRules.Announces`; a changed explanation with the same stance is no event) and are still public, with name,
@@ -974,7 +978,9 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   per account, `MailKeys.MemberStopToken` (the mail key, account id, generation 0), its hash in `notify.member_mail_token`
   (withheld, deleted with the account, not exported), made by `NoticeDelivery` with the first email; the clear token travels
   in the payload's `StopToken` (`DueNotice.Write` takes a `NoticeAddress`). One press (`IFollows.StopByLinkAsync`) turns every
-  email switch off, the follows stay; audited `notices.stopped-by-link` with the account as target and no actor or detail.
+  email switch off, the follows stay; every write of `notify.notice_setting` (the switches, the rhythm, the stop link) is under
+  the person's advisory lock, so presses at once make one row (`FollowTests.Two_saves_of_the_switches_at_once_both_succeed_and_make_one_row`,
+  `MemberStopLinkTests.Presses_of_the_link_at_once_all_succeed_and_make_one_row_with_every_switch_off`); audited `notices.stopped-by-link` with the account as target and no actor or detail.
   The page `NoticeStopPage` (server-rendered, no script, GET changes nothing) and `NoticeStopEndpoint` (mapped outside the API
   group's filter, on `TermsExemptions.Routes`) answer the same for any token; limited under `RateLimitPolicies.MpMail` and
   the per-token limiter; no confirmation email.
@@ -1234,7 +1240,9 @@ address is a link (`CommentLinks`, `rel="nofollow ugc noopener noreferrer"`). `C
 inline; it is a toggle like "Man svarbu", the word the same in both states and its icon (`Icon` `agree`) filled while agreed;
 the names read "Sutinka: A, B ir dar 5", "ir dar 5" a `details.more` opening the full list (owner, 2026-11-17). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
 many), hidden hides, a closed bill or a target no longer writable is read-only (`comment.read-only`; a hidden comment cannot
-be deleted or edited, `comment.hidden`). Member controls render only once the island runs, so the served HTML is the same for every
+be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`
+(unit tests in `CommentRuleTests`), applied by `CommentTargets`, the one read of targets (one query per kind) for the threads,
+a comment's place, the moderators' queue, the bill's news, members' public texts and the argument author's notice. Member controls render only once the island runs, so the served HTML is the same for every
 member and visitor. An open "Aptarimas" stays in its side's column (owner, 2026-11-17). The thread is `Lt2.Web.Client/Comments/CommentThread` (inside the arguments' and statements' islands, its own island
 under responses), the caller's answer `CommentState` (browser only), reports target `comment`, moderators' list
 `CommentModerationView`/`CommentQueueItem`, actions also on the bill's page. The author's notice is one kind of the rhythm,

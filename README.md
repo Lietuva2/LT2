@@ -202,7 +202,8 @@ Then, with the stand-in stack up, set these environment variables in your shell 
 
 `python tools/run_tests.py e2e` sets the local stack's addresses (any variable already set wins), builds, runs and prints
 every failure's message; `--order reverse` or `--order random` runs the classes and tests in another order,
-`--each-class` every class alone, `--repeat 2` twice in a row.
+`--each-class` every class alone, `--repeat 2` twice in a row. For the integration tests, `--shards 3` splits the classes
+into three processes run at the same time, each with its own database container (CI runs them so).
 
 Every run registers new accounts with an invitation of its own (`E2ERun`: made by the migrator, deleted at the end), so
 it never uses up `BANDYMAS-2026`.

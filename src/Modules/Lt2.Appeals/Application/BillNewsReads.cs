@@ -105,39 +105,11 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
     }
 
     /// <summary>
-    /// Of the comments' targets, those the bill's page shows, so their comments are shown (design 8.23.7): an argument published
-    /// on a record that is open or closed, a statement shown on the page, a response published or withdrawn.
+    /// Of the comments' targets, those the bill's page shows, so their comments are shown (design 8.23.7,
+    /// <see cref="CommentRules.Target"/>).
     /// </summary>
-    private static async Task<HashSet<Guid>> ShownTargetsAsync(AppealsDb db, IReadOnlyList<(string Kind, Guid Id)> targets, CancellationToken ct)
-    {
-        var shown = new HashSet<Guid>();
-        var reasonIds = targets.Where(t => t.Kind == CommentKinds.Reason).Select(t => t.Id).Distinct().ToList();
-        var statementIds = targets.Where(t => t.Kind == CommentKinds.Statement).Select(t => t.Id).Distinct().ToList();
-        var responseIds = targets.Where(t => t.Kind == CommentKinds.Response).Select(t => t.Id).Distinct().ToList();
-        if (reasonIds.Count > 0)
-        {
-            shown.UnionWith(await (
-                    from r in db.Reasons.AsNoTracking()
-                    join a in db.BillRecords.AsNoTracking() on r.RecordId equals a.Id
-                    where reasonIds.Contains(r.Id) && r.Status == ReasonStatuses.Published && (a.Status == BillRecordStatuses.Open || a.Status == BillRecordStatuses.Closed)
-                    select r.Id)
-                .ToListAsync(ct));
-        }
-
-        if (statementIds.Count > 0)
-        {
-            shown.UnionWith(await db.OrganisationStatements.AsNoTracking().Shown(db.Organisations).Where(s => statementIds.Contains(s.Id)).Select(s => s.Id).ToListAsync(ct));
-        }
-
-        if (responseIds.Count > 0)
-        {
-            shown.UnionWith(await db.MpResponses.AsNoTracking()
-                .Where(r => responseIds.Contains(r.Id) && (r.Status == ResponseStatuses.Published || r.Status == ResponseStatuses.Withdrawn))
-                .Select(r => r.Id).ToListAsync(ct));
-        }
-
-        return shown;
-    }
+    private static async Task<HashSet<Guid>> ShownTargetsAsync(AppealsDb db, IReadOnlyList<(string Kind, Guid Id)> targets, CancellationToken ct) =>
+        (await CommentTargets.ReadManyAsync(db, targets, ct)).Where(t => t.Value.Shown).Select(t => t.Key.Id).ToHashSet();
 
     private static class Kinds
     {
