@@ -1233,9 +1233,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
    rows, at the rows' left edge. */
 .tl-rows { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .tl-items > .tl-item { scroll-margin-top: var(--list-landing); }
-.tl-unknown > summary { padding-block: var(--sp-1); }
-.tl-unknown__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.tl-unknown__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.tl-unknown > summary, .tl-changes > summary { padding-block: var(--sp-1); }
+.tl-unknown__list, .tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.tl-unknown__list > li, .tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
 
 /* The organisations on a bill: names with their stance, never counted (design 8.7, "The row lines up"). The label on a
    line of its own, then one organisation per line: the stances one column, the names another, so every name starts at

@@ -1,0 +1,39 @@
+@using Lt2.Api.Contracts.Agenda
+@inject IStringLocalizer<PageText> T
+
+@* Design 8.11.1, 8.4 (owner, 2026-11-29): on the agenda page, a day whose agenda the Seimas approved says what the approval
+   added and left out against the draft the site held, folded into one line that opens without script, each bill with its
+   number and a link to its page. Nothing about anyone; the same for every reader. *@
+<details class="more stack stack--tight tl-changes" id="@Id">
+    <summary class="linkish small">@T.Format("Agenda.Changes", Display.Number(Changes.Added.Count), Display.Number(Changes.Dropped.Count))</summary>
+    @Part(T["Agenda.Changes.Added"], Changes.Added, "added")
+    @Part(T["Agenda.Changes.Dropped"], Changes.Dropped, "dropped")
+</details>
+
+@code {
+    [Parameter, EditorRequired] public AgendaDayChangesResponse Changes { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private RenderFragment Part(string label, IReadOnlyList<AgendaBillResponse> bills, string kind) => __builder =>
+    {
+        if (bills.Count == 0)
+        {
+            return;
+        }
+
+        <p class="small">@label</p>
+        <ul class="tl-changes__list" id="@($"{Id}-{kind}")">
+            @foreach (var bill in bills)
+            {
+                <li data-bill="@bill.Number">
+                    <span class="tag tag--ink num">@bill.Number</span>
+                    @if (bill.Title is not null)
+                    {
+                        <a href="@($"/seimas/{Uri.EscapeDataString(bill.Number)}")">@(bill.PlainTitle ?? bill.Title)</a>
+                    }
+                </li>
+            }
+        </ul>
+    };
+}

@@ -28,6 +28,28 @@ internal static class ApprovedAgendaRules
     }
 
     /// <summary>
+    /// What a day's approval changed against its draft (design 8.11.1): the approved bills the draft did not hold, and the
+    /// draft's bills the approved agenda does not hold, each in number order; null when the day had no draft, since then
+    /// there is nothing to compare with.
+    /// </summary>
+    public static (IReadOnlyList<string> Added, IReadOnlyList<string> Dropped)? Changes(
+        IReadOnlyCollection<string> draft, IReadOnlyCollection<string> approved)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(approved);
+        if (draft.Count == 0)
+        {
+            return null;
+        }
+
+        var before = draft.ToHashSet(StringComparer.Ordinal);
+        var after = approved.ToHashSet(StringComparer.Ordinal);
+        return (
+            after.Where(n => !before.Contains(n)).Order(StringComparer.Ordinal).ToList(),
+            before.Where(n => !after.Contains(n)).Order(StringComparer.Ordinal).ToList());
+    }
+
+    /// <summary>
     /// Whether a sitting's approved agenda decides its day's planned bills: the day is today or later (a past day's dates are
     /// shown nowhere) and the day's agendas list at least one bill (an empty answer never takes a bill off, as an empty page
     /// changes nothing for the watcher, design 6.8).
