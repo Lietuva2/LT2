@@ -14,10 +14,15 @@ namespace Lt2.Web.Services;
 /// <summary>
 /// Comments composed by the host (design 8.23): Identity says whom the account speaks for as an MP and whether the session is a
 /// passkey session (read from the database per request), Parliament gives the MPs' names and whether the mandate has ended,
-/// Appeals keeps the comments. No answer or log here names the account behind an organisation's or an MP's comment.
+/// Appeals keeps the comments. No answer or log here names the account behind an organisation's or an MP's comment. It is the
+/// one handler of each comment operation (<c>Endpoints/Comments</c> and <see cref="ServerCommentsApi"/>,
+/// <see cref="ServerCommentModerationApi"/> call it); the moderators' reads apply the moderators' policy to the current request
+/// themselves (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class CommentReads(IComments comments, ICommentModeration moderation, IPoliticians politicians, IMpDirectory mps)
+internal sealed class CommentReads(IComments comments, ICommentModeration moderation, IPoliticians politicians, IMpDirectory mps, IHttpContextAccessor accessor)
 {
+    private static readonly Error Forbidden = Error.Forbidden("forbidden");
+
     public async Task<Result<CommentThreadResponse>> ThreadAsync(string kind, Guid targetId, int? limit, string? cursor, CancellationToken ct)
     {
         var result = await comments.ThreadAsync(kind, targetId, cursor, limit, ct);
@@ -97,8 +102,13 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
     public async Task<Result<Unit>> EditAsync(ClaimsPrincipal user, Guid commentId, CommentRequest request, CancellationToken ct) =>
         user.UserId() is { } id ? await comments.EditAsync(id, commentId, request.Text, await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
-    public async Task<CommentModerationResponse> ModerationAsync(CancellationToken ct)
+    public async Task<Result<CommentModerationResponse>> ModerationAsync(CancellationToken ct)
     {
+        if (!await IsModeratorAsync())
+        {
+            return Forbidden;
+        }
+
         var items = await moderation.ItemsAsync(ct);
         var names = await MpNamesAsync(items.Reported.Concat(items.Hidden).SelectMany(q => new[] { q.Author.SeimasPersonId, q.Target.SeimasPersonId }), ct);
         return new CommentModerationResponse(
@@ -107,6 +117,11 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
 
     public async Task<Result<IReadOnlyList<QueueCommentResponse>>> OnBillAsync(string number, CancellationToken ct)
     {
+        if (!await IsModeratorAsync())
+        {
+            return Forbidden;
+        }
+
         var result = await moderation.OnBillAsync(number, ct);
         if (!result.IsSuccess)
         {
@@ -116,6 +131,20 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         var names = await MpNamesAsync(result.Value!.SelectMany(q => new[] { q.Author.SeimasPersonId, q.Target.SeimasPersonId }), ct);
         return Result<IReadOnlyList<QueueCommentResponse>>.Success(result.Value!.Select(q => Map(q, names)).ToList());
     }
+
+    /// <summary>Who wrote a comment, for a moderator (design 8.3).</summary>
+    public async Task<Result<AuthorViewResponse>> WriterAsync(Guid commentId, CancellationToken ct)
+    {
+        if (!await IsModeratorAsync())
+        {
+            return Forbidden;
+        }
+
+        var result = await moderation.WriterAsync(commentId, ct);
+        return result.IsSuccess ? AppealMapping.Map(result.Value!) : result.Error!;
+    }
+
+    private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
 
     /// <summary>
     /// Whom the account speaks for as an MP (design 8.5.4, 8.23.2): the MP, whether this is a passkey session and whether the
@@ -166,16 +195,16 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
 internal sealed class ServerCommentsApi(CommentReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : ICommentsApi
 {
     public async Task<ApiResult<CommentThreadResponse>> GetThreadAsync(string kind, Guid targetId, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.ThreadAsync(kind, targetId, limit, cursor, cancellationToken), r => r);
+        errors.ToApiResult(await reads.ThreadAsync(kind, targetId, limit, cursor, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<CommentThreadResponse>>> GetThreadsAsync(string kind, IReadOnlyList<Guid> targetIds, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.ThreadsAsync(kind, targetIds, cancellationToken), r => r);
+        errors.ToApiResult(await reads.ThreadsAsync(kind, targetIds, cancellationToken));
 
     public async Task<ApiResult<CommentPlaceResponse>> GetPlaceAsync(Guid commentId, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.PlaceAsync(commentId, cancellationToken), r => r);
+        errors.ToApiResult(await reads.PlaceAsync(commentId, cancellationToken));
 
     public async Task<ApiResult<MyCommentsResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MineAsync(User, number, cancellationToken), r => r);
+        errors.ToApiResult(await reads.MineAsync(User, number, cancellationToken));
 
     public Task<ApiResult<CommentCreatedResponse>> WriteAsync(string kind, Guid targetId, CommentRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<ICommentsApi>();
@@ -195,21 +224,14 @@ internal sealed class ServerCommentsApi(CommentReads reads, IHttpContextAccessor
     private ClaimsPrincipal User => accessor.HttpContext?.User ?? new ClaimsPrincipal();
 }
 
-/// <summary>Server-side <see cref="ICommentModerationApi"/>: the reads, for moderators in a staff-passkey session, as the HTTP endpoints.</summary>
-internal sealed class ServerCommentModerationApi(
-    CommentReads reads, ICommentModeration moderation, IHttpContextAccessor accessor, ErrorMapper errors) : ICommentModerationApi
+/// <summary>Server-side <see cref="ICommentModerationApi"/>: the reads, for moderators in a staff-passkey session, through <see cref="CommentReads"/>.</summary>
+internal sealed class ServerCommentModerationApi(CommentReads reads, ErrorMapper errors) : ICommentModerationApi
 {
-    private static readonly Error Forbidden = Error.Forbidden("forbidden");
-
     public async Task<ApiResult<CommentModerationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? ApiResult<CommentModerationResponse>.Ok(await reads.ModerationAsync(cancellationToken))
-            : ApiResult<CommentModerationResponse>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<QueueCommentResponse>>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken), r => r)
-            : ApiResult<IReadOnlyList<QueueCommentResponse>>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken));
 
     public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<ICommentModerationApi>();
@@ -221,9 +243,7 @@ internal sealed class ServerCommentModerationApi(
         throw ServerWrites.BrowserOnly<ICommentModerationApi>();
 
     public async Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid id, CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? errors.ToApiResult(await moderation.WriterAsync(id, cancellationToken), AppealMapping.Map)
-            : ApiResult<AuthorViewResponse>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.WriterAsync(id, cancellationToken));
 
     public Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid id, RestrictionRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<ICommentModerationApi>();
