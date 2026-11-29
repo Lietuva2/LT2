@@ -137,8 +137,10 @@ src/Lt2.Migrator           creates the database roles, applies migrations and gr
                            ParliamentMaintenance.IsDataRealAsync and friends; design 8.26.5);
                            run once per deploy
 tests/Lt2.UnitTests        rules and validators, plus bUnit tests of components (Components/)
-tests/Lt2.IntegrationTests API over HTTP against a real PostgreSQL (Testcontainers)
-tests/Lt2.ArchitectureTests module boundaries, static assets
+tests/Lt2.IntegrationTests API over HTTP against a real PostgreSQL (Testcontainers); RouteCoverage writes
+                           output/route-coverage.txt (API routes no request reached)
+tests/Lt2.ArchitectureTests module boundaries, static assets, CodeRuleTests (no system clock, no HTTP client past the
+                           factory's allowlist, none of the stack's left-out packages)
 tests/Lt2.E2E              Playwright and stack checks against a running compose stack; skipped without one; E2ERun (the run's
                            invitation), E2ETest (every class's base: deletes what a test made), leftovers.sql
 tests/Shared/TestOrder.cs  the order tests run in, from LT2_TEST_ORDER (compiled into every test project)

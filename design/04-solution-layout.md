@@ -32,7 +32,8 @@ tests/
   Lt2.UnitTests/               counted rules, validators, templates; bUnit tests of components (Components/)
   Lt2.IntegrationTests/        the API over HTTP against a real PostgreSQL (Testcontainers)
   Lt2.Parliament.ImportTests/  Seimas client, parsers against recorded Seimas XML and agenda HTML, the import
-  Lt2.ArchitectureTests/       module boundaries, the read-only role, static assets, the connection budget (9.5)
+  Lt2.ArchitectureTests/       module boundaries, the read-only role, static assets, the connection budget (9.5), the
+                               code rules (clock, outbound HTTP, left-out packages)
   Lt2.E2E/                     Playwright and stack checks against a running compose stack; 1280 px and 390 px
   Shared/                      TestOrder.cs, compiled into every test project
 tools/

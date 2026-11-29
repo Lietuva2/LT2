@@ -87,6 +87,9 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   gathered email) or `InboxAsync` (`ReasonsToComeSteps`), runs the job at times it chose in a week of its own
   (`EmailRhythmTests`, `MondayInWeeks(21)`), and moves a choice's moment by SQL (`frequency_since`) when it must come after
   events the test placed in that week.
+- **Routes no test reached.** After an integration run, `output/route-coverage.txt` beside the test assembly lists the
+  `/api/v1` routes no request reached and those only ever answered 400 or above (`RouteCoverage`, noted by every
+  `Lt2Factory`). It is a report, not a gate, and means something only after the whole project ran.
 - **Waits:** no fixed sleeps. In end-to-end tests a step after a navigation or a sign-in waits up to `E2ESteps.Slow`
   (60 s); Playwright's default of 5 s failed when an integration run shared the machine.
 - **Resource keys:** `ResourceKeyTests` (unit) reads `src` and fails when a literal key given to a localizer (`T["Key"]`,

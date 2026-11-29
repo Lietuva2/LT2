@@ -112,7 +112,9 @@ code review.
   under its route (a token never), staff and MP pages stay out of the list. `usage.sketch` holds the salts and sketches
   only while their period lasts (a candidate can be tested against them until then, 8.27.2), only `lt2_app` reaches it,
   and it is withheld from `lt2_readonly`. Nothing is added to the browser for it.
-- Outbound requests go only to the allowlisted hosts, and follow no redirect to another host.
+- Outbound requests go only to the allowlisted hosts, and follow no redirect to another host. The allowlist is a handler
+  in every client the factory makes; `CodeRuleTests` (architecture) fails on code that makes an `HttpClient` or a primary
+  handler itself.
 - Codes and tokens are not sent in addresses: a link the site makes carries its secret after the `#` (`/prisijungti#kodas=…`,
   a share line's `/seimas/{number}#kodas=…`, a representative's `/organizacijos/kvietimas#…`, an MP's take-over link
   `/seimo-narys/perimti#…`, an office member's `/seimo-narys/biuras#…`, the old address's link back after the account's
