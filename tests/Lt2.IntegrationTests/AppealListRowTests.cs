@@ -271,6 +271,19 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             active.ShouldBeGreaterThan(0, "an active bill matches the query");
             closed.ShouldBeGreaterThan(0, "the closed bill matches the query");
 
+            // One answer carries both views' totals for the search: the other view's without the planned filter, none without a search.
+            async Task<BillListResponse> Answer(string? q, bool planned, bool onClosed) =>
+                await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(q, planned, onClosed, null, limit: 1));
+            (await Answer("XVP", false, false)).OtherTotal.ShouldBe(closed);
+            (await Answer("XVP", true, false)).OtherTotal.ShouldBe(closed, "the filter is the active view's, not the other's");
+            (await Answer("XVP", false, true)).OtherTotal.ShouldBe(active);
+            var onlyClosed = await Answer(Open, false, false);
+            (onlyClosed.Total, onlyClosed.OtherTotal).ShouldBe((0, 1), "the closed bill only is in the closed view");
+            var onlyActive = await Answer(Empty, false, true);
+            (onlyActive.Total, onlyActive.OtherTotal).ShouldBe((0, 1), "the active bill only is in the active view");
+            (await Answer(null, false, false)).OtherTotal.ShouldBeNull();
+            (await Answer(null, false, true)).OtherTotal.ShouldBeNull();
+
             // A query matching both: each view links to the other with the other's count, the query escaped as the list's links do.
             var onActive = await PageAsync(visitor, "/projektai?q=XVP&rikiuoti=data&planuojami=taip");
             onActive.ShouldContain($"<p class=\"small num\" id=\"other-closed\"><a href=\"/projektai/uzdaryti?q=XVP\">Uždarytuose rasta: {Display.Number(closed)} →</a></p>");

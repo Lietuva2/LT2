@@ -898,7 +898,9 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   changed; never who acted. The page shows 20 and grows in place by `?rodyti=` (`Lt2.Web.Client/Appeals/BillListPaging`:
   +50, up to 200, then "Tolesni projektai" `?nuo=`); the API's
   `limit` (`BillListLimits`, 20, 1–200). The list is composed in memory (`AppealsService.ListAsync`): the bills are the
-  Parliament module's, the activity the Appeals module's. An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`) are by day,
+  Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
+  and only the requested page becomes rows. With a search, the answer's `OtherTotal` is the same search's count in the other
+  tab (no planned filter), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`) are by day,
   50 then +50 by `?rodyti=` (rows `#vote-{n}`), at most 300, then `?nuo=`; `GET /mps/{slug}/votes` takes `limit`
   (`MpVoteLimits`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,
   `ListPagingTests`). Every moderators' list keeps its hundred

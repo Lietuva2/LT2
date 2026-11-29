@@ -212,9 +212,7 @@
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, Closed ? null : ApiSorts[Sort], _shown)).Value;
-        _other = string.IsNullOrWhiteSpace(Q)
-            ? 0
-            : (await Appeals.GetAppealsAsync(Q, false, !Closed, null, null, 1)).Value?.Total ?? 0;
+        _other = _page?.OtherTotal ?? 0;
         _numbers = AgendaRules.Asked((_page?.Items ?? []).Take(_shown).Select(i => i.Bill.Number));
     }
 

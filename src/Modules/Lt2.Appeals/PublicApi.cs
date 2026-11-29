@@ -158,7 +158,15 @@ public sealed record BillListItem(
     Guid? Id, BillFacts Bill, string Status, SideCounts Counts, ThresholdInfo Threshold, PlannedDate? Planned, int Arguments, DateTimeOffset? LastActivityAt = null,
     string? PlainTitle = null);
 
-public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor);
+/// <summary>
+/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search,
+/// <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose rasta: {n}"),
+/// without the filter "Planuojami per 14 dienų"; null without a search.
+/// </summary>
+public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
+{
+    public int? OtherTotal { get; init; }
+}
 
 /// <summary>
 /// What <c>/projektai</c> asks for (design 8.12.5): active bills (or, with <paramref name="Closed"/>, closed records), a
