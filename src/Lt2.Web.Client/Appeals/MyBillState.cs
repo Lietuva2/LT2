@@ -6,7 +6,8 @@ namespace Lt2.Web.Client.Appeals;
 /// The caller's own answers about one bill, asked once per scope and shared by the bill page's islands (taking a side,
 /// the arguments, the date flag, the moderators' panel): while the server prerenders the page, one request serves them
 /// all; in the browser the scope lives as long as the tab, so the answers are forgotten when another page arrives
-/// (<see cref="Components.PageScope"/>) and each page reads them once. A failed answer is not kept, so the next island asks again.
+/// (<see cref="Components.PageScope"/>) and each page reads them once. A failed answer (refused, or lost on the network or timed out: null, <see cref="Components.SharedRead"/>) is not
+/// kept, so the next island asks again.
 /// After an action on the bill the island that acted calls <see cref="Announce"/>, and every other island of the page reads
 /// what it shows again (<see cref="Changed"/>), in place of reloading the page; the bill's public answer read then
 /// (<see cref="RecordAsync"/>) is one request for all of them.
@@ -59,9 +60,9 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public Task<MyRestrictionResponse?> RestrictionAsync()
     {
         ForgetEarlierPage();
-        if (restriction is null || restriction.IsFaulted || (restriction.IsCompletedSuccessfully && restriction.Result is null))
+        if (!Components.SharedRead.Keeps(restriction))
         {
-            restriction = Fetch(async () => (await appeals.GetMyRestrictionAsync()).Value);
+            restriction = Components.SharedRead.QuietAsync(async () => (await appeals.GetMyRestrictionAsync()).Value);
         }
 
         return restriction;
@@ -168,16 +169,13 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     private static Task<T?> Cached<T>(Dictionary<string, Task<T?>> cache, string key, Func<Task<T?>> fetch)
         where T : class
     {
-        if (cache.TryGetValue(key, out var task) && !task.IsFaulted && !(task.IsCompletedSuccessfully && task.Result is null))
+        if (cache.TryGetValue(key, out var task) && Components.SharedRead.Keeps(task))
         {
             return task;
         }
 
-        return cache[key] = Fetch(fetch);
+        return cache[key] = Components.SharedRead.QuietAsync(fetch);
     }
-
-    private static Task<T?> Fetch<T>(Func<Task<T?>> fetch)
-        where T : class => fetch();
 }
 
 /// <summary>

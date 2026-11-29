@@ -24,7 +24,8 @@ public sealed record MyAgendaAnswer(IReadOnlyDictionary<string, MyBillResponse> 
 /// titles and the side columns of the timeline's rows): <c>/me/bills</c> for all the bills shown (one request per
 /// <see cref="MyBillsQuery.MaxNumbers"/>, side by side) and the member's follows for the panel (owner, 2026-11-19: the panel
 /// has no share link; the bill's page keeps it). Never asked while the server prerenders, so nothing of it is in the page's
-/// HTML. A failed answer is not kept, so the next island asks again. After a member's own action in a row the answers are
+/// HTML. A failed answer (refused, or lost on the network or timed out: null, <see cref="SharedRead"/>) is not kept, so
+/// the next island asks again. After a member's own action in a row the answers are
 /// read again (<see cref="RefreshAsync"/>) and <see cref="Changed"/> tells every island.
 /// </summary>
 public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAccountState account, TimeProvider clock, PageScope page)
@@ -47,11 +48,11 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         ArgumentNullException.ThrowIfNull(numbers);
         ForgetEarlierPage();
         var key = string.Join(",", numbers);
-        if (_mine is null || _key != key || _mine.IsFaulted || (_mine.IsCompletedSuccessfully && _mine.Result is null))
+        if (_key != key || !SharedRead.Keeps(_mine))
         {
             _key = key;
             _numbers = numbers;
-            _mine = FetchAsync(numbers);
+            _mine = SharedRead.QuietAsync(() => FetchAsync(numbers));
         }
 
         return _mine;
@@ -73,7 +74,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         {
             // Taking a side may also have followed the bill (design 8.11.2): the panel reads the follows again.
             _panel = null;
-            if (await FetchAsync(_numbers) is { } fresh)
+            if (await SharedRead.QuietAsync(() => FetchAsync(_numbers)) is { } fresh)
             {
                 _mine = Task.FromResult<MyAgendaAnswer?>(fresh);
             }
@@ -94,9 +95,9 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     public Task<IReadOnlyList<MyAgendaRow>?> PanelAsync(IReadOnlyList<string> shown)
     {
         ForgetEarlierPage();
-        if (_panel is null || _panel.IsFaulted || (_panel.IsCompletedSuccessfully && _panel.Result is null))
+        if (!SharedRead.Keeps(_panel))
         {
-            _panel = PanelFetchAsync(shown);
+            _panel = SharedRead.QuietAsync(() => PanelFetchAsync(shown));
         }
 
         return _panel;
@@ -128,7 +129,9 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     /// side, from their follows and <c>/me/bills</c>, a request per <see cref="MyBillsQuery.MaxNumbers"/> bills side by side.
     /// Asked each time the box is ticked; null when an answer failed.
     /// </summary>
-    public async Task<IReadOnlyList<MyAgendaRow>?> FollowedAsync()
+    public Task<IReadOnlyList<MyAgendaRow>?> FollowedAsync() => SharedRead.QuietAsync(FollowedFetchAsync);
+
+    private async Task<IReadOnlyList<MyAgendaRow>?> FollowedFetchAsync()
     {
         if ((await follows.GetMineAsync()).Value is not { } mine)
         {

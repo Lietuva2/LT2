@@ -263,4 +263,34 @@ public sealed class SidePickerTests : BunitContext
         picker.FindAll("#side-for").ShouldHaveSingleItem();
         picker.FindAll("#side-mp-account").ShouldBeEmpty();
     }
+    /// <summary>
+    /// One lost or timed-out read of the person's own answer, which the bill page's islands share: neither island awaiting it
+    /// fails (the page's error bar), each stays as before the answer, and the next island to read asks again.
+    /// </summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timed out")]
+    public async Task One_failed_shared_read_fails_no_island_and_the_next_read_asks_again(string failure)
+    {
+        var read = new TaskCompletionSource<ApiResult<MyBillRecordResponse>>();
+        _appeals.OnEachTask("GetMineAsync", read.Task, Task.FromResult(Mine("for")));
+        var first = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        var second = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        await first.InvokeAsync(() => ApiFake.Fail(read, failure));
+
+        foreach (var picker in new[] { first, second })
+        {
+            picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("false"));
+            picker.Find("#side-for").HasAttribute("disabled").ShouldBeTrue("no answer, no press");
+            picker.FindAll("#my-side").ShouldBeEmpty();
+        }
+
+        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "both awaited the one read");
+
+        var later = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        later.WaitForAssertion(() => later.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
+        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(2, "the failed read was not kept");
+    }
 }
