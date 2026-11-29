@@ -71,7 +71,7 @@ public sealed class AccountSwitchTests(DatabaseFixture database) : ApiTest(datab
         (await first.MeAsync()).Email.ShouldBe(secondEmail);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.session WHERE id = @id", ("id", before.Id))).ShouldBe(0);
         (await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM identity.session WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", firstEmail)))
+            "SELECT count(*) FROM identity.session WHERE user_id = @u", ("u", await Database.UserIdAsync(firstEmail))))
             .ShouldBe(0, "no session of the first account was handed to the second");
         await first.DeleteAccountAsync();
         using var again = await Factory.CodeSessionAsync(firstEmail);

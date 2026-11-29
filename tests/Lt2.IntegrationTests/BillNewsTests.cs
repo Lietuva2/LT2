@@ -25,15 +25,15 @@ public sealed class BillNewsTests(DatabaseFixture database) : ApiTest(database)
         return (await response.ReadAsync<BillSeenResponse>())!;
     }
 
-    private Task<DateTime> LastSeenAsync(string email) =>
-        Database.ScalarAsync<DateTime>(
-            "SELECT last_seen_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("b", Bill), ("e", email));
+    private async Task<DateTime> LastSeenAsync(string email) =>
+        await Database.ScalarAsync<DateTime>(
+            "SELECT last_seen_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = @u",
+            ("b", Bill), ("u", await Database.UserIdAsync(email)));
 
-    private Task<long> FollowRowsAsync(string email) =>
-        Database.ScalarAsync<long>(
-            "SELECT count(*) FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("b", Bill), ("e", email));
+    private async Task<long> FollowRowsAsync(string email) =>
+        await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = @u",
+            ("b", Bill), ("u", await Database.UserIdAsync(email)));
 
     [Fact]
     public async Task A_follower_is_told_what_others_wrote_since_the_last_visit_never_their_own_and_the_visit_moves_the_moment()
@@ -45,8 +45,8 @@ public sealed class BillNewsTests(DatabaseFixture database) : ApiTest(database)
         await reader.FollowBillAsync(Bill);
         var followedAt = await LastSeenAsync(readerEmail);
         followedAt.ShouldBe(await Database.ScalarAsync<DateTime>(
-            "SELECT created_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("b", Bill), ("e", readerEmail)), "the first moment is the follow's own");
+            "SELECT created_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = @u",
+            ("b", Bill), ("u", await Database.UserIdAsync(readerEmail))), "the first moment is the follow's own");
 
         // Others write: an argument, an organisation's statement, a comment; the reader writes an argument and a comment of their own.
         var bill = await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, Bill);

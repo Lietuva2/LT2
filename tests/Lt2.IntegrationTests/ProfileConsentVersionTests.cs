@@ -16,10 +16,10 @@ public sealed class ProfileConsentVersionTests(DatabaseFixture database) : ApiTe
 {
     private const string Older = "2026-01-01";
 
-    private Task MakeOlderAsync(string email) =>
-        Database.ExecuteAsync(
-            "UPDATE identity.consent SET text_version = @v WHERE kind = 'public-profile' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("v", Older), ("e", email));
+    private async Task MakeOlderAsync(string email) =>
+        await Database.ExecuteAsync(
+            "UPDATE identity.consent SET text_version = @v WHERE kind = 'public-profile' AND user_id = @u",
+            ("v", Older), ("u", await Database.UserIdAsync(email)));
 
     private Task<long> ConsentsAsync(string email, bool live, string? version = null) =>
         Database.ScalarAsync<long>(
@@ -55,8 +55,8 @@ public sealed class ProfileConsentVersionTests(DatabaseFixture database) : ApiTe
         (await member.GetJsonAsync<MyProfileResponse>(ProfileRoutes.Mine)).ProfileId.ShouldBe(id, "the page and its address are as they were");
         (await visitor.Client.GetAsync(ProfileRoutes.MemberOf(id), TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = 'profile.consent-accepted' AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e) AND details IS NULL",
-            ("e", email))).ShouldBe(1, "audited, without details");
+            "SELECT count(*) FROM audit.event WHERE action = 'profile.consent-accepted' AND target = @u AND details IS NULL",
+            ("u", (await Database.UserIdAsync(email)).ToString()))).ShouldBe(1, "audited, without details");
 
         using (var again = await AcceptAsync(member))
         {

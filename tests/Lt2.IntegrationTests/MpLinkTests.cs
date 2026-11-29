@@ -243,7 +243,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             page.ShouldContain(Lt2.Web.Client.Display.Day(DateTimeOffset.UtcNow));
             (await visitor.GetJsonAsync<Lt2.Api.Contracts.Parliament.MpProfileResponse>($"/api/v1/mps/{slug}")).ManagedSince.ShouldNotBeNull();
             (await Database.MpNoticesAsync(MpSteps.Gluosnis.Address, noticesBefore)).ShouldBe(["mp-linked"]);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'mp.linked' AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)", ("e", MpSteps.Gluosnis.Address)))
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'mp.linked' AND target = @u", ("u", (await Database.UserIdAsync(MpSteps.Gluosnis.Address)).ToString())))
                 .ShouldBe(1);
         }
         finally
@@ -519,7 +519,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             // An administrator ends the link with a statement and a fresh confirmation.
             var end = MpRoutes.EndLinkOf(mp.Slug);
             await (await administrator.Browser.PostAsync(end, new StatementRequest { Statement = "" })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
-            await Database.ExecuteAsync("UPDATE identity.session SET passkey_confirmed_at = now() - interval '1 hour' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", administrator.Email));
+            await Database.ExecuteAsync("UPDATE identity.session SET passkey_confirmed_at = now() - interval '1 hour' WHERE user_id = @u", ("u", await Database.UserIdAsync(administrator.Email)));
             await (await administrator.Browser.PostAsync(end, new StatementRequest { Statement = "Susieta per klaidą." })).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.confirmation-required");
             (await administrator.Browser.ConfirmPasskeyAsync(administrator.Authenticator)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await administrator.Browser.PostAsync(end, new StatementRequest { Statement = "Susieta per klaidą." })).StatusCode.ShouldBe(HttpStatusCode.NoContent);

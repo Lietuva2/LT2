@@ -177,7 +177,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
             await stranger.RegisterAsync(pending);
         }
 
-        var pendingId = await Database.ScalarAsync<Guid>("SELECT id FROM identity.\"user\" WHERE email = @e", ("e", pending));
+        var pendingId = await Database.UserIdAsync(pending);
         var (browser, key, _) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
@@ -213,7 +213,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         // Expired.
         code = await AskAsync(browser, next);
         await Database.ExecuteAsync(
-            "UPDATE identity.email_change SET expires_at = now() - interval '1 second' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+            "UPDATE identity.email_change SET expires_at = now() - interval '1 second' WHERE user_id = @u", ("u", await Database.UserIdAsync(email)));
         await (await browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = code })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
 
         // Replaced by a newer one.
@@ -270,7 +270,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         await (await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = "ruta@mailinator.com" }))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "email.disposable");
         await (await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = "ne adresas" })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.email_change WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email)))
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.email_change WHERE user_id = @u", ("u", await Database.UserIdAsync(email))))
             .ShouldBe(0);
 
         using var visitor = NewBrowser();
@@ -297,8 +297,8 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
 
         // The staff-passkey session, its confirmation older than ten minutes, then confirmed again.
         await Database.ExecuteAsync(
-            "UPDATE identity.session SET passkey_confirmed_at = now() - interval '20 minutes' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", admin.Email));
+            "UPDATE identity.session SET passkey_confirmed_at = now() - interval '20 minutes' WHERE user_id = @u",
+            ("u", await Database.UserIdAsync(admin.Email)));
         await (await admin.Browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = next }))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.confirmation-required");
         (await ChangeCodeAsync(next)).ShouldBeNull();
@@ -347,7 +347,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         var token = await RestoreTokenAsync(email);
 
         // The account in this browser has not accepted the terms in force: the link still works here (design 8.22.2).
-        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", next));
+        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(next)));
         (await browser.MeAsync()).TermsRequired.ShouldBeTrue();
         using (var restored = await browser.PostAsync(ApiRoutes.Me.EmailRestore, new EmailRestoreRequest { Token = token.ToLowerInvariant() }))
         {
@@ -356,7 +356,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
 
         (await Database.ScalarAsync<string>("SELECT u.email FROM identity.\"user\" u JOIN identity.profile p ON p.user_id = u.id WHERE p.normalized_email = @n", ("n", email.ToLowerInvariant())))
             .ShouldBe(email);
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.session WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email)))
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.session WHERE user_id = @u", ("u", await Database.UserIdAsync(email))))
             .ShouldBe(0, "every session ended");
         (await browser.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await later.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
@@ -457,9 +457,9 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     private async Task<JsonElement> AuditDetailsAsync(string email, string action)
     {
         var json = await Database.ScalarAsync<string>(
-            "SELECT details::text FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e) ORDER BY occurred_at DESC LIMIT 1",
+            "SELECT details::text FROM audit.event WHERE action = @a AND target = @u ORDER BY occurred_at DESC LIMIT 1",
             ("a", action),
-            ("e", email));
+            ("u", (await Database.UserIdAsync(email)).ToString()));
         json.ShouldNotBeNull($"{action} is audited");
         return JsonDocument.Parse(json).RootElement.Clone();
     }

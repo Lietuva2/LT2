@@ -53,8 +53,8 @@ public sealed class EmailRhythmTests(DatabaseFixture database) : ApiTest(databas
 
             // Chosen long before the test's week, so a later change in the test is a change, not an undone mis-click (design 8.24).
             await Database.ExecuteAsync(
-                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-                ("at", Monday.AddDays(-30).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("e", email));
+                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = @u",
+                ("at", Monday.AddDays(-30).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("u", await Database.UserIdAsync(email)));
         }
 
         return (browser, email);
@@ -163,7 +163,7 @@ public sealed class EmailRhythmTests(DatabaseFixture database) : ApiTest(databas
             using var _l = locked;
             using var _o = open;
             await Database.ExecuteAsync(
-                "UPDATE identity.profile SET locked_at = now() WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", lockedEmail));
+                "UPDATE identity.profile SET locked_at = now() WHERE user_id = @u", ("u", await Database.UserIdAsync(lockedEmail)));
             await RunAtAsync(Seen);
 
             (await FollowMailAsync(lockedEmail)).ShouldBeEmpty("a locked account is sent nothing");
@@ -326,8 +326,8 @@ public sealed class EmailRhythmTests(DatabaseFixture database) : ApiTest(databas
             // The member switches to "Iš karto" an hour after the events (the moment moved into the test's week).
             await ChooseAsync(member, NoticeFrequencies.Immediate);
             await Database.ExecuteAsync(
-                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-                ("at", Seen.AddHours(1).UtcDateTime), ("e", email));
+                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = @u",
+                ("at", Seen.AddHours(1).UtcDateTime), ("u", await Database.UserIdAsync(email)));
 
             // A later event comes at once; what waited keeps its place.
             await Database.PlanAsync(OtherBill, Monday.AddDays(12), "consideration");

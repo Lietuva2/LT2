@@ -114,7 +114,7 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
 
         // A member from before personal codes: none yet, so the first requests make one (design 6.8: one current code).
         await Database.ExecuteAsync(
-            "DELETE FROM identity.invitation WHERE kind = 'personal' AND issued_by_user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+            "DELETE FROM identity.invitation WHERE kind = 'personal' AND issued_by_user_id = @u", ("u", await Database.UserIdAsync(email)));
         var made = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => member.Client.GetAsync(ApiRoutes.Me.Invitation)));
         made.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK);
         var codes = await Task.WhenAll(made.Select(async r => (await r.ReadAsync<MyInvitationResponse>()).Code));
@@ -123,8 +123,8 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         var replaced = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => member.PostAsync(ApiRoutes.Me.ReplaceInvitation, new { })));
         replaced.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK);
         (await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM identity.invitation WHERE kind = 'personal' AND replaced_at IS NULL AND issued_by_user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", email))).ShouldBe(1);
+            "SELECT count(*) FROM identity.invitation WHERE kind = 'personal' AND replaced_at IS NULL AND issued_by_user_id = @u",
+            ("u", await Database.UserIdAsync(email)))).ShouldBe(1);
     }
 
     [Fact]

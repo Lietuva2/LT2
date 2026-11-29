@@ -28,10 +28,10 @@ public sealed class AuthorLockTests(DatabaseFixture database) : ApiTest(database
     private static Task<List<LockedAccountResponse>> LockedAsync(StaffMember admin) =>
         admin.Browser.GetJsonAsync<List<LockedAccountResponse>>(ApiRoutes.Admin.LockedAccounts);
 
-    private Task<long> AuditAsync(string email, string action) =>
-        Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
-            ("a", action), ("e", email));
+    private async Task<long> AuditAsync(string email, string action) =>
+        await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u",
+            ("a", action), ("u", (await Database.UserIdAsync(email)).ToString()));
 
     [Fact]
     public async Task Locking_from_an_argument_ends_the_authors_sessions_and_sign_in_lists_the_account_without_its_address_and_unlocking_by_id_restores_it()
@@ -253,8 +253,8 @@ public sealed class AuthorLockTests(DatabaseFixture database) : ApiTest(database
             }
 
             await Database.ExecuteAsync(
-                "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-                ("e", admin.Email));
+                "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = @u",
+                ("u", await Database.UserIdAsync(admin.Email)));
             using (var stale = await LockAuthorAsync(admin, LockTargets.Reason, bill.ReasonId))
             {
                 await stale.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.confirmation-required");

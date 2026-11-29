@@ -136,13 +136,13 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
         (await FollowRowsAsync(email)).ShouldBe(0);
     }
 
-    private Task<long> FollowRowsAsync(string email) => Database.ScalarAsync<long>(
-        "SELECT count(*) FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-        ("b", Bill), ("e", email));
+    private async Task<long> FollowRowsAsync(string email) => await Database.ScalarAsync<long>(
+        "SELECT count(*) FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = @u",
+        ("b", Bill), ("u", await Database.UserIdAsync(email)));
 
-    private Task<DateTime> FollowedAtAsync(string email) => Database.ScalarAsync<DateTime>(
-        "SELECT created_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-        ("b", Bill), ("e", email));
+    private async Task<DateTime> FollowedAtAsync(string email) => await Database.ScalarAsync<DateTime>(
+        "SELECT created_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = @u",
+        ("b", Bill), ("u", await Database.UserIdAsync(email)));
 
     /// <summary>The web application with following broken: every follow fails with an exception; nothing reads as followed.</summary>
     private sealed class FailingFollowsFactory(DatabaseFixture database) : Lt2Factory(database)
