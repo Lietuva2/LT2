@@ -53,7 +53,7 @@ internal sealed class ParliamentImporter(
 
     public async Task<ImportDue> DueAsync(CancellationToken cancellationToken)
     {
-        var lastSuccess = await db.ImportRuns.Where(r => r.Status == "succeeded").MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
+        var lastSuccess = await db.ImportRuns.Where(r => r.Status == ImportStatuses.Succeeded).MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
         var lastStart = await db.ImportRuns.MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
         var now = clock.GetUtcNow();
         var today = VilniusTime.DateOf(now);
@@ -73,7 +73,7 @@ internal sealed class ParliamentImporter(
             if (!await TryLockAsync(cancellationToken))
             {
                 logger.LogInformation("Parliament import skipped: another import is running (forced: {Forced})", ImportSchedule.Describe(force));
-                return new ImportOutcome(null, "skipped", 0, 0, false, null);
+                return new ImportOutcome(null, ImportStatuses.Skipped, 0, 0, false, null);
             }
 
             try
@@ -100,13 +100,13 @@ internal sealed class ParliamentImporter(
         {
             const string error = "The database holds stand-in Seimas data. Start with a clean database or reset the invented parliament data before importing from apps.lrs.lt.";
             logger.LogError("{Error}", error);
-            return new ImportOutcome(null, "failed", 0, 0, true, error);
+            return new ImportOutcome(null, ImportStatuses.Failed, 0, 0, true, error);
         }
 
         // A run still "running" while this one holds the lock was cut off (the process died): it did not succeed.
-        await db.ImportRuns.Where(r => r.Status == "running")
+        await db.ImportRuns.Where(r => r.Status == ImportStatuses.Running)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(r => r.Status, "failed").SetProperty(r => r.Error, "abandoned").SetProperty(r => r.FinishedAt, clock.GetUtcNow()),
+                s => s.SetProperty(r => r.Status, ImportStatuses.Failed).SetProperty(r => r.Error, "abandoned").SetProperty(r => r.FinishedAt, clock.GetUtcNow()),
                 cancellationToken);
         _run = new ImportRun { Id = Ids.New(clock), StartedAt = clock.GetUtcNow(), Source = ImportSchedule.RunSource(settings.BaseAddress?.ToString() ?? "", _force) };
         db.ImportRuns.Add(_run);
@@ -117,19 +117,19 @@ internal sealed class ParliamentImporter(
         try
         {
             await WalkAsync(settings, cancellationToken);
-            _run.Status = "succeeded";
+            _run.Status = ImportStatuses.Succeeded;
         }
         catch (Exception ex) when (ex is SeimasUnavailableException or SeimasFormatException)
         {
             // The site keeps showing what is stored; the next run resumes from here.
-            _run.Status = "failed";
+            _run.Status = ImportStatuses.Failed;
             _run.Error = ex.Message;
             logger.LogError(ex, "Parliament import {RunId} failed after {Requests} requests", _run.Id, _run.Requests);
         }
         catch (Exception ex)
         {
             // Anything else (the database, a bug) is not ours to swallow, but the run must not stay "running".
-            _run.Status = "failed";
+            _run.Status = ImportStatuses.Failed;
             _run.Error = ex.GetType().Name;
             throw;
         }

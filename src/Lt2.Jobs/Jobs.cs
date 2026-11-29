@@ -5,6 +5,7 @@ using Lt2.Appeals;
 using Lt2.Identity;
 using Lt2.Notifications;
 using Lt2.Parliament;
+using Lt2.Vocabulary;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -121,11 +122,11 @@ public sealed class ParliamentImportJob(IParliamentImport import, IBillCards bil
         var outcome = await import.RunAsync(ImportParts.None, cancellationToken);
         await BillCardRefresh.AfterImportAsync(outcome, billCards, logger, cancellationToken);
 
-        if (outcome.Status == "skipped")
+        if (outcome.Status == ImportStatuses.Skipped)
         {
             context?.SetJobParameter(SkippedParameter, "Another Seimas import is running.");
         }
-        else if (outcome.Status == "failed")
+        else if (outcome.Status == ImportStatuses.Failed)
         {
             // Logged as an error for the alerting in design 9.4; not retried at once (the next period retries).
             logger.LogError("Parliament import failed: {Error}", outcome.Error);
@@ -199,10 +200,10 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
         context?.SetJobParameter(OutcomeParameter, $"{outcome.Status}: {outcome.Requests} requests, {outcome.Changes} changes");
         switch (outcome.Status)
         {
-            case "skipped":
+            case ImportStatuses.Skipped:
                 logger.LogWarning("Parliament import by hand ({Force}) did not run: another import is running", force);
                 throw new InvalidOperationException("Another Seimas import is running, so this one did not run. Trigger it again when that one has finished.");
-            case "failed":
+            case ImportStatuses.Failed:
                 // An error for the alerting in design 9.4, as the scheduled run's; what was fetched is kept.
                 logger.LogError("Parliament import by hand ({Force}) failed: {Error}", force, outcome.Error);
                 throw new InvalidOperationException($"The Seimas import failed ({outcome.Error}). What was fetched is kept; trigger it again later.");
@@ -243,7 +244,7 @@ public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> l
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var outcome = await watch.RunAsync(cancellationToken);
-        if (outcome.Status is "refused" or "failed")
+        if (outcome.Status is AgendaWatchStatuses.Refused or AgendaWatchStatuses.Failed)
         {
             logger.LogError("Agenda watcher {Status}: {Problem}", outcome.Status, outcome.Problem);
         }

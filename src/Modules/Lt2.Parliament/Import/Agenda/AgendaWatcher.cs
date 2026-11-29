@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Infrastructure;
 using Lt2.SharedKernel;
@@ -74,8 +75,8 @@ internal sealed class PlannedItem
 
     public string? SourceUrl { get; set; }
 
-    /// <summary><c>agenda</c> or <c>moderator</c>.</summary>
-    public string Source { get; set; } = "agenda";
+    /// <summary>One of <see cref="PlannedSources"/>.</summary>
+    public string Source { get; set; } = PlannedSources.Agenda;
 
     public DateTimeOffset FirstSeen { get; set; }
 
@@ -113,7 +114,7 @@ internal sealed class AgendaWatcher(
         await PurgeAsync(cancellationToken);
         if (options.Value.BaseAddress is null)
         {
-            return new AgendaOutcome("off", 0, 0, null);
+            return new AgendaOutcome(AgendaWatchStatuses.Off, 0, 0, null);
         }
 
         var url = new Uri(options.Value.BaseAddress, options.Value.ListPath);
@@ -132,7 +133,7 @@ internal sealed class AgendaWatcher(
             // Alerting (design 9.4): an error line and a failed run. The last good dates and the moderators' corrections
             // stay. A host off the allowlist is a configuration error, reported the same way.
             logger.LogError(ex, "Agenda page could not be fetched ({Reason}); planned dates unchanged", ex.GetType().Name);
-            return new AgendaOutcome("failed", 0, 0, ex is OutboundHostNotAllowedException ? "host not allowed" : "fetch failed");
+            return new AgendaOutcome(AgendaWatchStatuses.Failed, 0, 0, ex is OutboundHostNotAllowedException ? "host not allowed" : "fetch failed");
         }
 
         var html = Encoding.UTF8.GetString(body);
@@ -176,13 +177,13 @@ internal sealed class AgendaWatcher(
         {
             await db.SaveChangesAsync(cancellationToken);
             logger.LogError("Agenda page refused: {Failure}; planned dates unchanged until a moderator or a readable page changes them", failure);
-            return new AgendaOutcome(empty ? "failed" : "refused", parse.Rows.Count, 0, failure);
+            return new AgendaOutcome(empty ? AgendaWatchStatuses.Failed : AgendaWatchStatuses.Refused, parse.Rows.Count, 0, failure);
         }
 
         var changes = await ApplyAsync(db, parse.Rows, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Agenda read: {Rows} planned items, {Changes} changes", parse.Rows.Count, changes);
-        return new AgendaOutcome("succeeded", parse.Rows.Count, changes, null);
+        return new AgendaOutcome(AgendaWatchStatuses.Succeeded, parse.Rows.Count, changes, null);
     }
 
     /// <summary>Deletes the kept pages not fetched again within <see cref="Retention"/>, also while the watcher is off.</summary>
@@ -204,7 +205,7 @@ internal sealed class AgendaWatcher(
     private async Task<int> ApplyAsync(ParliamentDb db, IReadOnlyList<AgendaRow> rows, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var today = VilniusTime.DateOf(now);
-        var active = await db.PlannedItems.Where(p => p.Source == "agenda" && p.GoneAt == null).ToListAsync(cancellationToken);        var changes = 0;
+        var active = await db.PlannedItems.Where(p => p.Source == PlannedSources.Agenda && p.GoneAt == null).ToListAsync(cancellationToken);        var changes = 0;
         foreach (var row in rows)
         {
             var same = active.FirstOrDefault(p => p.BillNumber == row.BillNumber && p.PlannedDate == row.SittingDate && p.Stage == row.Stage);
@@ -222,7 +223,7 @@ internal sealed class AgendaWatcher(
                 PlannedDate = row.SittingDate,
                 Stage = row.Stage,
                 SourceUrl = row.SourceUrl,
-                Source = "agenda",
+                Source = PlannedSources.Agenda,
                 FirstSeen = now,
                 LastSeen = now,
             });

@@ -51,7 +51,8 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            BillRecordStatuses, ClosingReasons, ReasonStatuses, ThresholdSetters, DescriptionSources,
                            ReportTargets, ReportGrounds; CommentCodes.cs; OrganisationCodes.cs; MpCodes.cs;
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
-                           entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs:
+                           entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
+                           (the import runs, sent by /meta/imports) and AgendaWatchStatuses; DigestCodes.cs:
                            DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and

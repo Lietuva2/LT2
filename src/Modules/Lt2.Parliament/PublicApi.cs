@@ -1,8 +1,8 @@
 namespace Lt2.Parliament;
 
 /// <summary>What one import run did.</summary>
-/// <param name="Status"><c>succeeded</c>, <c>failed</c> (the service failed; what was fetched is kept and the next run
-/// resumes) or <c>skipped</c> (another import was running).</param>
+/// <param name="Status">One of <see cref="ImportStatuses"/>: succeeded, failed (the service failed; what was fetched is kept
+/// and the next run resumes) or skipped (another import was running).</param>
 /// <param name="Changes">Data rows added, changed or removed.</param>
 /// <param name="Synthetic">At least one response came from the stand-in, so the data is invented.</param>
 public sealed record ImportOutcome(Guid? RunId, string Status, int Requests, int Changes, bool Synthetic, string? Error);
@@ -55,7 +55,7 @@ public interface IParliamentDataNotice
     Task<bool> IsParliamentDataInventedAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>What one agenda read did: <c>off</c> (not configured), <c>succeeded</c>, <c>refused</c> (layout changed) or <c>failed</c>.</summary>
+/// <summary>What one agenda read did: one of <see cref="AgendaWatchStatuses"/> (off, succeeded, refused or failed).</summary>
 public sealed record AgendaOutcome(string Status, int Rows, int Changes, string? Problem);
 
 /// <summary>
