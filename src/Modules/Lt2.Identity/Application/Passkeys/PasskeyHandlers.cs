@@ -133,7 +133,7 @@ internal sealed class PasskeyHandlers(
 
     public async Task<Result<string>> RequestOptionsAsync() => await signIn.MakePasskeyRequestOptionsAsync(user: null);
 
-    public async Task<Result<SignInOutcome>> SignInAsync(string credentialJson)
+    public async Task<Result<SignInOutcome>> SignInAsync(string credentialJson, CancellationToken cancellationToken)
     {
         // Design 8.3: a locked account's passkey is refused as any failed assertion is (CanSignInAsync, LockAwareSignInManager).
         var verified = await ceremony.VerifyAssertionAsync(credentialJson, SignInAnswers);
@@ -148,7 +148,7 @@ internal sealed class PasskeyHandlers(
         var changed = await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, passkey.CredentialId);
 
         // Design 8.20.2: the browser becomes known to the account, or is renewed.
-        await browsers.RememberAsync(user.Id, CancellationToken.None);
+        await browsers.RememberAsync(user.Id, cancellationToken);
         return new SignInOutcome(changed);
     }
 }

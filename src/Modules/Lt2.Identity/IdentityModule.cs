@@ -315,11 +315,12 @@ internal sealed class IdentityModuleFacade(
     public Task<StaffSession> GetStaffSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
         staff.SessionAsync(user, cancellationToken);
 
+    // Identity's MakePasskeyRequestOptionsAsync takes no token; with no account it reads nothing from the database.
     public Task<Result<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken) =>
         passkeys.RequestOptionsAsync();
 
     public Task<Result<SignInOutcome>> SignInWithPasskeyAsync(string credentialJson, CancellationToken cancellationToken) =>
-        passkeys.SignInAsync(credentialJson);
+        passkeys.SignInAsync(credentialJson, cancellationToken);
 
     public Task<Result<Unit>> StartPasskeySessionAsync(ClaimsPrincipal user, string credentialJson, string? ipHash, CancellationToken cancellationToken) =>
         staff.StartPasskeySessionAsync(user, credentialJson, ipHash, cancellationToken);

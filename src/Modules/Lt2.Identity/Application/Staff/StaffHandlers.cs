@@ -193,7 +193,14 @@ internal sealed class StaffHandlers(
         var isStaffPasskey = staffPasskey is not null && passkey.CredentialId.AsSpan().SequenceEqual(staffPasskey);
         var used = passkey.CredentialId;
         var role = isStaffPasskey ? (state.AccountActiveRoles.Contains(Roles.Administrator) ? Roles.Administrator : state.AccountActiveRoles[0]) : Roles.Member;
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        // A new session key on the change of privilege: the current row is deleted and a passkey session stored, whose passkey
+        // counts as just confirmed (SessionTicketStore.StoreAsync). The sessions list shows one session for this browser.
+        await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, used);
+
+        // Audited once the session exists, so a sign-in that fails leaves no entry. The session store writes on its own context,
+        // so the two cannot share a transaction; CancellationToken.None on purpose: the session is already signed in, and a
+        // browser leaving now must not leave it without its entry.
+        await using (var transaction = await db.Database.BeginTransactionAsync(CancellationToken.None))
         {
             await events.RecordAsync(
                 transaction.GetDbTransaction(),
@@ -204,16 +211,12 @@ internal sealed class StaffHandlers(
                     ? (object)new { roles = state.AccountActiveRoles, credential = WebEncoders.Base64UrlEncode(used)[..12] }
                     : new { credential = WebEncoders.Base64UrlEncode(used)[..12] },
                 null,
-                cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+                CancellationToken.None);
+            await transaction.CommitAsync(CancellationToken.None);
         }
 
-        // A new session key on the change of privilege: the current row is deleted and a passkey session stored, whose passkey
-        // counts as just confirmed (SessionTicketStore.StoreAsync). The sessions list shows one session for this browser.
-        await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, used);
-
         // Design 8.20.2: the browser stays known to the account, renewed as at every sign-in.
-        await browsers.RememberAsync(state.UserId, CancellationToken.None);
+        await browsers.RememberAsync(state.UserId, cancellationToken);
         logger.LogInformation("Passkey session started for account {UserId}; staff: {Staff}", state.UserId, isStaffPasskey);
         return Result.Ok();
     }
