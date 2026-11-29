@@ -29,7 +29,7 @@ public sealed class ConnectionUseTests(DatabaseFixture database) : ApiTest(datab
             First(@"^_framework/dotnet\.js$"),
             First(@"^_framework/Lt2\.Web\.Client\.[^/]+\.wasm$"),
             First(@"^_framework/System\.Private\.CoreLib\.[^/]+\.wasm$"),
-            First(@"^_framework/icudt[^/]*\.dat$"),
+            First(@"^_framework/dotnet\.native\.[^/]+\.wasm$"),
             First(@"^css/lt2\.css$"),
         ];
     }
