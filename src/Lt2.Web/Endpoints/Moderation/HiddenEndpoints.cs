@@ -41,8 +41,8 @@ internal static class HiddenEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> ListAsync(IAppealsModeration moderation, CancellationToken cancellationToken) =>
-        TypedResults.Ok(AppealMapping.Map(await moderation.HiddenAsync(cancellationToken)));
+    private static async Task<IResult> ListAsync(ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.HiddenAsync(cancellationToken));
 
     private static Task<IResult> RestoreRecordAsync(Guid id, StatementRequest request, HttpContext context, IAppealsModeration moderation, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => moderation.RestoreRecordAsync(id, request.Statement, m, cancellationToken));

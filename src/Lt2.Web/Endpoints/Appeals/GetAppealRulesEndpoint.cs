@@ -17,6 +17,6 @@ internal static class GetAppealRulesEndpoint
             .AllowAnonymous()
             .Produces<AppealRulesResponse>();
 
-    private static async Task<IResult> HandleAsync(HttpContext http, IAppealsModule appeals, ErrorMapper errors, CancellationToken cancellationToken) =>
-        PublicJson.From(http, errors, Lt2.SharedKernel.Result<AppealRulesResponse>.Success(AppealMapping.Map(await appeals.RulesAsync(cancellationToken))), maxAgeSeconds: 0);
+    private static async Task<IResult> HandleAsync(HttpContext http, AppealsReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.RulesAsync(cancellationToken), maxAgeSeconds: 0);
 }
