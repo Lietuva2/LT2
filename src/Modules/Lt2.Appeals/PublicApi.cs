@@ -112,7 +112,7 @@ public static class ReasonPages
     public const int First = 2;
 
     /// <summary>The arguments "Rodyti daugiau argumentų" adds (owner, 2026-11-19: a list of texts, 20 a press).</summary>
-    public const int Step = Lt2.SharedKernel.ListPaging.TextStep;
+    public const int Step = Lt2.Vocabulary.ListPaging.TextStep;
 
     /// <summary>The most one page holds.</summary>
     public const int Max = 100;

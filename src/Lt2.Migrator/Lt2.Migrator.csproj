@@ -19,4 +19,7 @@
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Lt2.Vocabulary" />
+  </ItemGroup>
 </Project>

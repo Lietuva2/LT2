@@ -363,7 +363,7 @@ internal sealed class EmailRestore
 
     public string NormalizedEmail { get; set; } = "";
 
-    /// <summary><see cref="Lt2.SharedKernel.OneTimeCode.Hash"/> of the link's code.</summary>
+    /// <summary><see cref="Lt2.Vocabulary.OneTimeCode.Hash"/> of the link's code.</summary>
     public byte[] TokenHash { get; set; } = [];
 
     public DateTimeOffset CreatedAt { get; set; }

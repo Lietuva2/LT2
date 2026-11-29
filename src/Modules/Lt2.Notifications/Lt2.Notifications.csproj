@@ -17,4 +17,7 @@
     <InternalsVisibleTo Include="Lt2.IntegrationTests" />
     <InternalsVisibleTo Include="Lt2.ArchitectureTests" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Lt2.Vocabulary" />
+  </ItemGroup>
 </Project>

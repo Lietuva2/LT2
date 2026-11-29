@@ -1,11 +1,5 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (what they store and compare) and, linked by
-// Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share. The
-// codes of MPs' accounts and responses (design 8.5): stored as text, carried by the API as they are.
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Mps;
-#else
-namespace Lt2.SharedKernel;
-#endif
+// The codes of MPs' accounts and responses (design 8.5): stored as text, carried by the API as they are.
+namespace Lt2.Vocabulary;
 
 /// <summary>In which part an account speaks for an MP (design 8.5.4).</summary>
 public static class PoliticianParts

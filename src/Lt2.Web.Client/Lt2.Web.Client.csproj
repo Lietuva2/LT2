@@ -14,22 +14,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Lt2.Api.Contracts\Lt2.Api.Contracts.csproj" />
   </ItemGroup>
-  <PropertyGroup>
-    <DefineConstants>$(DefineConstants);LT2_CLIENT</DefineConstants>
-  </PropertyGroup>
   <ItemGroup>
-    <!-- One definition of how a member's text is cut (design 8.2, owner 2026-11-16), shared with the MPs' email: the file
-         lives in SharedKernel, which the browser may not reference, and compiles here in the namespace Lt2.Web.Client. -->
-    <Compile Include="..\Lt2.SharedKernel\TextExcerpt.cs" Link="Texts\TextExcerpt.cs" />
-    <!-- How a typed text is laid out in paragraphs and lists (design 8.2, owner 2026-11-17), shared with the letter's email. -->
-    <Compile Include="..\Lt2.SharedKernel\TextLayout.cs" Link="Texts\TextLayout.cs" />
-    <!-- What changed between two versions of a text (owner, 2026-11-18), for TextChanges in the version histories. -->
-    <Compile Include="..\Lt2.SharedKernel\TextDiff.cs" Link="Texts\TextDiff.cs" />
-    <!-- The account screens' addresses (design 8.21), shared with the links in emails in the same way. -->
-    <Compile Include="..\Lt2.SharedKernel\AccountScreens.cs" Link="Texts\AccountScreens.cs" />
-    <Compile Include="..\Lt2.SharedKernel\OneTimeCode.cs" Link="Texts\OneTimeCode.cs" />
-    <!-- A too short argument (owner, 2026-11-17): the form asks with the same count pre-screening flags by. -->
-    <Compile Include="..\Lt2.SharedKernel\ReasonWords.cs" Link="Texts\ReasonWords.cs" />
+    <!-- The codes and the text helpers the pages share with the modules and the emails (Lt2.Vocabulary, through the contracts). -->
+    <Using Include="Lt2.Vocabulary" />
   </ItemGroup>
   <ItemGroup>
     <!-- The API clients (de)serialise the contract types by reflection. Publishing trims unused members, which removed

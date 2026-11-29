@@ -215,8 +215,7 @@ again). Tests: `AccountLockTests` (integration), `EmailRhythmTests.A_locked_acco
 
 **The lock from an item and the list of locked accounts (design 8.3; the owner, 2026-11-19: administrators cannot find an address to type).**
 Same file `AccountLockEndpoints` (`Policies.Administrator`, `FreshConfirmation` through the one `ActAsync`): `POST /admin/accounts/lock-author`
-(`AuthorLockRequest`: `targetKind` of `LockTargets` = `reason`, `comment`, `statement`, `profile` (`Lt2.SharedKernel/LockTargets.cs`, linked
-into the contracts); `targetId`; `statement`; validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`) goes through `AuthorLock.LockAsync`: for the first three
+(`AuthorLockRequest`: `targetKind` of `LockTargets` = `reason`, `comment`, `statement`, `profile` (`Lt2.Vocabulary/LockTargets.cs`); `targetId`; `statement`; validator in `Lt2.Api.Contracts/Admin/RoleDtos.cs`) goes through `AuthorLock.LockAsync`: for the first three
 kinds `IAuthorLookup.AuthorOfAsync` (Appeals, `AuthorLookup`: `reasons.author_user_id`, `comments.author_user_id`,
 `organisation_statements.written_by_user_id`, the same columns the writing restriction reads; `reason.not-found`, `comment.not-found`,
 `statement.not-found`), for `profile` the id is the moderation id `ProfileModerationResponse.Id` (the account id the profile queue already
@@ -241,7 +240,7 @@ parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, c
 (`MyMp`, `MyOrganisations`, `MyInvitationCode` `#my-invitation`, the staff part), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, sessions, known browsers `#known-browsers`, the positions consent
 `#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out).
-The addresses are `AccountScreens` (`Lt2.SharedKernel/AccountScreens.cs`, also compiled into Lt2.Web.Client): links in emails, legal texts and pages are built from it, never
+The addresses are `AccountScreens` (`Lt2.Vocabulary/AccountScreens.cs`): links in emails, legal texts and pages are built from it, never
 written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…`). Without a page to
 return to, signing in, a staff session and accepting the terms land on the front page `/` (owner, 2026-11-17); a
 registration just completed lands on "Profilis" with the mark of that visit (`AccountScreens.AfterRegistration`,
@@ -518,7 +517,7 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   a reason is on its author's side. The author can withdraw their own reason while the bill is open. Writing a reason
   needs no positions consent: it is the author's own deliberate publication, public with name and chosen side.
 - **Too short arguments (owner, 2026-11-17; design 8.3).** Fewer words than `Appeals:MinReasonWords` (3; 0 = off; `ReasonWords`
-  in SharedKernel, also compiled into Lt2.Web.Client): `RecordReasons` asks in place before publishing ("Papildyti", "Vis tiek
+  in Lt2.Vocabulary): `RecordReasons` asks in place before publishing ("Papildyti", "Vis tiek
   skelbti"); the server adds the flag `too-short` (`AppealsService.ReasonFlagsAsync`, writing and editing) and the argument
   waits for a moderator ("Per trumpas"). Arguments only.
 - **Editing until someone reacts (owner, 2026-11-17; design 8.2, 8.23.3).** The author edits a reason's text and side
@@ -538,7 +537,7 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   the shared validators check. The columns are `text`. A lower number later shortens nothing. The forms read the number
   from `AppealRulesResponse.TextMaxLength`. A bill's description, moderators' statements, reports, feedback, names and
   links keep their own limits. A long text shows its beginning and "Rodyti daugiau", opened "Rodyti mažiau" under the
-  rest (`TextExcerpt`, one file in SharedKernel compiled also into Lt2.Web.Client; `Components/LongText`): an argument
+  rest (`TextExcerpt`, one file in Lt2.Vocabulary; `Components/LongText`): an argument
   about 300 characters, a statement or a response about 1 500; the moderators' queue keeps texts whole.
 - "Man svarbu" endorses a reason of either side, with or without a side of one's own, never one you wrote, and needs the
   positions consent, whose text names the marks since version 2026-11-18 (`PositionConsent.TextVersion`, `Consent.*` in
@@ -835,7 +834,7 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   start. **A reached row names its summary's day (design 8.12.2, owner 2026-11-21):** "suvestinė planuojama {day}" /
   "suvestinė išsiųsta {day}" (`AppealUi` `Agenda.Summary.planned|sent`) in the `nowrap` part that otherwise says "riba
   pasiekta", from `AgendaRecordResponse.Summary` (`RecordSummaryResponse(Kind, Day)`, kinds `RowSummaryKinds` in
-  `SharedKernel/DigestCodes.cs`). The pure rule is `Lt2.Web.Client/Agenda/RowSummaryRules` (`RowSummaryRulesTests`): open
+  `Lt2.Vocabulary/DigestCodes.cs`). The pure rule is `Lt2.Web.Client/Agenda/RowSummaryRules` (`RowSummaryRulesTests`): open
   record: planned day, else last really sent; closed: last sent only; no trial variants, a dry run never counts. The host
   composes it in `RowSummaries` (`Lt2.Web/Services/RowSummaryServices.cs`) for `AgendaReads` and `GET /api/v1/appeals`
   (`/projektai`, `AppealList`'s `#reached-{number}` in place of "riba {N}"): one `IDigests.SummaryDaysAsync` call per list
@@ -1250,7 +1249,7 @@ under responses), the caller's answer `CommentState` (browser only), reports tar
 outbox kind `email.comment-notice` alone, its own part of the gathered email; switch
 `comments`, the last on the follows screen). A person's name links to their public profile when they have one (8.25.4).
 A link to a comment or an argument (design 8.23.6, the designer's proposal of 2026-11-17) is made only by `BillTextLinks`
-(`ToComment`, `ToReason`; one file in SharedKernel compiled also into the contracts): `?komentaras={id}#comment-{id}` or
+(`ToComment`, `ToReason`; in Lt2.Vocabulary): `?komentaras={id}#comment-{id}` or
 `?argumentas={id}#reason-{id}`. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404
 `comment.not-found` for hidden and unknown) and hands `Linked` to `RecordReasons`, `OrganisationPositions` and
 `BillResponses` as a parameter (so an island starts in the same state): the target is shown even beyond its side's first

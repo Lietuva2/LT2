@@ -84,9 +84,9 @@ else if (_profile is { } p)
                                 {
                                     <span class="small"><span class="choice choice--@a.Side">@L["Member.ArgumentFor." + a.Side]</span> · <span class="num">@Display.Day(a.PublishedAt)</span></span>
                                 }
-                                <span class="voice">@Lt2.Web.Client.TextExcerpt.Of(a.Text).Shown@(Lt2.Web.Client.TextExcerpt.Of(a.Text).Rest is null ? "" : " …")</span>
+                                <span class="voice">@Lt2.Vocabulary.TextExcerpt.Of(a.Text).Shown@(Lt2.Vocabulary.TextExcerpt.Of(a.Text).Rest is null ? "" : " …")</span>
                                 @* Design 8.23.6: a link that lands on the text, the comment's "Aptarimas" open through it. *@
-                                <a class="small" href="@(comment ? Lt2.Api.Contracts.Comments.BillTextLinks.ToComment(a.Bill.Number, a.Id) : Lt2.Api.Contracts.Comments.BillTextLinks.ToReason(a.Bill.Number, a.Id))">@L["Member.ReadOnBill"]</a>
+                                <a class="small" href="@(comment ? Lt2.Vocabulary.BillTextLinks.ToComment(a.Bill.Number, a.Id) : Lt2.Vocabulary.BillTextLinks.ToReason(a.Bill.Number, a.Id))">@L["Member.ReadOnBill"]</a>
                             </li>
                         }
                     </ol>
@@ -123,7 +123,7 @@ else if (_profile is { } p)
     {
         // Asked again each time: a profile switched off must be gone at once (design 8.25.1).
         HttpContext?.Response.Headers.CacheControl = "no-cache";
-        var profile = await Profiles.GetMemberAsync(Lt2.Api.Contracts.MemberAddress.IdOf(Id).ToLowerInvariant());
+        var profile = await Profiles.GetMemberAsync(Lt2.Vocabulary.MemberAddress.IdOf(Id).ToLowerInvariant());
         if (profile.IsSuccess)
         {
             _profile = profile.Value;

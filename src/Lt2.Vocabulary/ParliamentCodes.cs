@@ -1,11 +1,6 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (the Parliament module maps its enums to these) and,
-// linked by Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests
-// share. The codes of the public parliament API (design 7.3, 7.4): lower-case English words, stable for the API.
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Parliament;
-#else
-namespace Lt2.SharedKernel;
-#endif
+// The codes of the public parliament API (design 7.3, 7.4): lower-case English words, stable for the API; the Parliament
+// module maps its enums to these.
+namespace Lt2.Vocabulary;
 
 /// <summary>The kind of a Seimas body.</summary>
 public static class BodyKinds

@@ -1,10 +1,4 @@
-// One source file, compiled twice, as AccountScreens.cs: into Lt2.SharedKernel for the modules and, linked by
-// Lt2.Web.Client.csproj with LT2_CLIENT defined, into the browser's assembly for the pages a code is typed on.
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// A typeable one-time code (design 6.8; owner, 2026-11-17: "one should be able to go on without using that url, as it's not
@@ -28,7 +22,6 @@ public static class OneTimeCode
     /// <summary>The longest text a form accepts for a code (spaces and dashes included).</summary>
     public const int MaxTyped = 40;
 
-#if !LT2_CLIENT
     /// <summary>A new code, <c>XXXX-XXXX-XXXX</c>.</summary>
     public static string New()
     {
@@ -47,7 +40,6 @@ public static class OneTimeCode
     /// </summary>
     public static byte[] Hash(string? typed) =>
         System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Normalize(typed) ?? ""));
-#endif
 
     /// <summary>
     /// A code as typed or read from a link, in its one form (<c>XXXX-XXXX-XXXX</c>): case, spaces and dashes ignored; null when

@@ -44,22 +44,26 @@ src/Lt2.Web.Client         Blazor WebAssembly components and HTTP implementation
                            place, design 6.2) and MyAccountState (the browser's one GET /me: whether the caller is an MP's
                            own account, design 8.5.4)
 src/Lt2.Api.Contracts      DTOs, routes, client interfaces, validators (shared by server, client and tests)
+src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabulary, referencing only the base library
+                           (ModuleBoundaryTests), referenced by Lt2.SharedKernel and Lt2.Api.Contracts and so seen by
+                           the modules, the hosts, the browser and the tests (each project's global `Using`): the closed
+                           sets of codes stored as text and sent as JSON, one definition each (AppealCodes.cs: Sides,
+                           BillRecordStatuses, ClosingReasons, ReasonStatuses, ThresholdSetters, DescriptionSources,
+                           ReportTargets, ReportGrounds; CommentCodes.cs; OrganisationCodes.cs; MpCodes.cs;
+                           ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
+                           entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs:
+                           DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
+                           LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
+                           TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
+                           MemberAddress, BillTextLinks (every link to a comment or an argument), VoteLinks, ListPaging
+                           (how much every "show more" adds: rows 50, texts 20, design 8.16.4)
 src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and settings interfaces, `SearchText` (the one folding
                            and word split of every search), connection
                            strings and the one EF Core set-up (Persistence/: UseLt2Npgsql), VilniusTime (the
                            Europe/Vilnius zone and its days), the signed-in account (ClaimsPrincipal.UserId()), the
                            staff actor (StaffActor) and staff statements (StaffStatements), the outbound allowlist
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
-                           it), TextExcerpt, TextLayout and TextDiff (also compiled into Lt2.Web.Client), BillTextLinks (every link to a comment or an
-                           argument, also compiled into Lt2.Api.Contracts), ListPaging (how much every "show more"
-                           adds: rows 50, texts 20, design 8.16.4; also compiled into Lt2.Api.Contracts), the closed
-                           sets of codes stored as text and sent as JSON, one definition each, also compiled into
-                           Lt2.Api.Contracts (AppealCodes.cs: Sides, BillRecordStatuses, ClosingReasons, ReasonStatuses,
-                           ThresholdSetters, DescriptionSources, ReportTargets, ReportGrounds; CommentCodes.cs;
-                           OrganisationCodes.cs; MpCodes.cs; ParliamentCodes.cs: the API codes the Parliament module's
-                           enums map to in Codes, and the entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs: DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds; LockTargets.cs; a project that sees
-                           both copies imports Lt2.Api.Contracts/CodeAliases.props); no clock of its own (TimeProvider
-                           is used)
+                           it); no clock of its own (TimeProvider is used)
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
                            import, statistics (Statistics/: FactionRule, MpStatisticsRule, and FactionMembershipRule,
                            an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,

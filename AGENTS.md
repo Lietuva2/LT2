@@ -109,9 +109,9 @@ measurements, timing) is deleted, not patched again.
   and their query parameters may be Lithuanian. A fragment targeting an element uses its English ID. Keep the name Seimas
   and the fields in external data contracts as supplied.
 - **Kinds are constants.** A closed set of string values that crosses layers (a kind, side, stage or status on the
-  wire) is one `public static class` of `const string` in `src/Lt2.SharedKernel/<Area>Codes.cs`, linked into
-  `Lt2.Api.Contracts` (one source, two copies; `CodeAliases.props` names the contracts' copy where both are seen), used by
-  the module, the pages and the client; never retype a value as a literal. Tests keep literals: they pin the wire format.
+  wire) is one `public static class` of `const string` in `src/Lt2.Vocabulary/<Area>Codes.cs` (namespace
+  `Lt2.Vocabulary`, a project that references only the base library), used by the module, the pages and the client; never
+  retype a value as a literal. Tests keep literals: they pin the wire format.
 - **Imports are repeatable:** store every Seimas response raw, parse separately, upsert by Seimas identifiers.
 - A feature's parts are named alike across the solution: contract and validator in `Lt2.Api.Contracts/<Area>`, handler
   in its module's `Application/`, endpoint in `Lt2.Web/Endpoints/<Module>`, tests in the test projects (design 4).

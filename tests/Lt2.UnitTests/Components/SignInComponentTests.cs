@@ -712,7 +712,6 @@ public sealed class SignInComponentTests : BunitContext
         AccountScreens.KnownBrowsers.ShouldBe("/paskyra/saugumas#known-browsers");
         AccountScreens.MyData.ShouldBe("/paskyra/saugumas#my-data");
         AccountScreens.MyInvitation.ShouldBe("/paskyra/dalyvavimas#my-invitation");
-        Lt2.SharedKernel.AccountScreens.All.ShouldBe(AccountScreens.All, "the browser's copy and the modules' are one file");
     }
 
     /// <summary>The "Profilis" form's state the fake answers: an ordinary member without a public profile or a party.</summary>

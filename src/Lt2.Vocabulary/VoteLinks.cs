@@ -1,10 +1,6 @@
 using System.Globalization;
 
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Parliament;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 public static class VoteLinks
 {

@@ -3,7 +3,7 @@ namespace Lt2.Parliament.Import;
 /// <summary>Public address parts: <c>Jonas Petraitis</c> → <c>jonas-petraitis</c> (design 3: <c>/p/jonas-petraitis</c>).</summary>
 internal static class Slugs
 {
-    public static string Of(string text) => Lt2.SharedKernel.AddressSlugs.Of(text);
+    public static string Of(string text) => Lt2.Vocabulary.AddressSlugs.Of(text);
 
     /// <summary>The slug, or with a suffix when another row already holds it.</summary>
     public static string Unique(string text, string suffix, Func<string, bool> taken)

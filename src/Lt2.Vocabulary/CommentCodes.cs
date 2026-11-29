@@ -1,11 +1,5 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (what they store and compare) and, linked by
-// Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share. The
-// codes of comments (design 8.23): stored as text, carried by the API as they are.
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Comments;
-#else
-namespace Lt2.SharedKernel;
-#endif
+// The codes of comments (design 8.23): stored as text, carried by the API as they are.
+namespace Lt2.Vocabulary;
 
 /// <summary>What a comment stands under (design 8.23.1): nothing else takes comments.</summary>
 public static class CommentKinds

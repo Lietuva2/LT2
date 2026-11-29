@@ -609,7 +609,7 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
             var line = notice.GetProperty("arguments").EnumerateArray().ShouldHaveSingleItem();
             line.GetProperty("billNumber").GetString().ShouldBe(Bill);
             // Design 8.23.14 point 4: the link lands in the discussion, on the first new comment the email reports.
-            line.GetProperty("path").GetString().ShouldBe(Lt2.Api.Contracts.Comments.BillTextLinks.ToComment(Bill, first));
+            line.GetProperty("path").GetString().ShouldBe(Lt2.Vocabulary.BillTextLinks.ToComment(Bill, first));
             notice.GetRawText().ShouldNotContain("Slaptas komentaro tekstas");
             notice.GetRawText().ShouldNotContain("Komentuojanti Kitam");
 

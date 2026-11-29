@@ -1,12 +1,5 @@
-// One source file, compiled twice (owner, 2026-11-16): into Lt2.SharedKernel for the modules (the MPs' email and its
-// preview, Notifications) and, linked by Lt2.Web.Client.csproj with LT2_CLIENT defined, into the browser's assembly for
-// the pages. The browser may not depend on SharedKernel and the modules may not depend on the contracts
-// (tests/Lt2.ArchitectureTests/ModuleBoundaryTests.cs), so the one definition is this file, in a namespace of each.
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
+// One definition of how a member's text is cut (owner, 2026-11-16), for the MPs' email and its preview and for the pages.
+namespace Lt2.Vocabulary;
 
 /// <summary>A member's text as a list or an email shows it: the beginning, and the rest when there is one.</summary>
 /// <param name="Shown">What is shown at first; the whole text when <paramref name="Rest"/> is null.</param>

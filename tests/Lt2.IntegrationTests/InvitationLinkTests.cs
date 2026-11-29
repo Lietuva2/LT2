@@ -113,11 +113,11 @@ public sealed class InvitationLinkTests(DatabaseFixture database) : ApiTest(data
         using var _f = first;
         var created = await first.RegisterOrganisationAsync();
         var invite = await first.PostJsonAsync<InviteCreatedResponse>(OrganisationRoutes.InvitesOf(created.Slug), new { });
-        Lt2.SharedKernel.OneTimeCode.Normalize(invite.Token).ShouldBe(invite.Token);
+        Lt2.Vocabulary.OneTimeCode.Normalize(invite.Token).ShouldBe(invite.Token);
 
         var (second, _) = await Factory.MemberAsync("Antroji Atstovė");
         using var _s = second;
-        var unknown = await (await second.PostAsync(OrganisationRoutes.Invite, new InviteTokenRequest { Token = Lt2.SharedKernel.OneTimeCode.New() })).ProblemAsync();
+        var unknown = await (await second.PostAsync(OrganisationRoutes.Invite, new InviteTokenRequest { Token = Lt2.Vocabulary.OneTimeCode.New() })).ProblemAsync();
         var malformed = await (await second.PostAsync(OrganisationRoutes.Invite, new InviteTokenRequest { Token = "ne-kodas" })).ProblemAsync();
         (unknown.GetProperty("status").GetInt32(), unknown.GetProperty("code").GetString()).ShouldBe((404, "invite.not-found"));
         (malformed.GetProperty("status").GetInt32(), malformed.GetProperty("code").GetString()).ShouldBe((404, "invite.not-found"));

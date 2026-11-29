@@ -57,7 +57,7 @@
             @* Design 8.5.6 (owner, 2026-11-16): a response longer than about 1 500 characters shows its beginning and "Rodyti
                daugiau" (no script); the moderators' queue shows it whole (ResponseModerationView). *@
             <Lt2.Web.Client.Components.LongText Text="@(Response.Text ?? "")" BubbleClass="bubble bubble--mp voice"
-                Shown="Lt2.Web.Client.TextExcerpt.StatementShown" Margin="Lt2.Web.Client.TextExcerpt.StatementMargin" Id="@($"{IdPrefix}response-more")" />
+                Shown="Lt2.Vocabulary.TextExcerpt.StatementShown" Margin="Lt2.Vocabulary.TextExcerpt.StatementMargin" Id="@($"{IdPrefix}response-more")" />
             break;
     }
     <div class="said__by statement__meta">

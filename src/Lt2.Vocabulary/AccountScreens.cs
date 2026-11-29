@@ -1,10 +1,4 @@
-// One source file, compiled twice, as TextExcerpt.cs: into Lt2.SharedKernel for the modules (the links in emails) and, linked
-// by Lt2.Web.Client.csproj with LT2_CLIENT defined, into the browser's assembly for the pages.
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// The account screens (design 8.21; the owner, 2026-11-16: "split into several forms"): four pages joined by a row of plain

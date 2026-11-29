@@ -15,6 +15,7 @@ COPY src/Lt2.Api.Contracts/Lt2.Api.Contracts.csproj src/Lt2.Api.Contracts/packag
 COPY src/Lt2.Hosting/Lt2.Hosting.csproj src/Lt2.Hosting/packages.lock.json src/Lt2.Hosting/
 COPY src/Lt2.Jobs/Lt2.Jobs.csproj src/Lt2.Jobs/packages.lock.json src/Lt2.Jobs/
 COPY src/Lt2.SharedKernel/Lt2.SharedKernel.csproj src/Lt2.SharedKernel/packages.lock.json src/Lt2.SharedKernel/
+COPY src/Lt2.Vocabulary/Lt2.Vocabulary.csproj src/Lt2.Vocabulary/packages.lock.json src/Lt2.Vocabulary/
 COPY src/Lt2.Web/Lt2.Web.csproj src/Lt2.Web/packages.lock.json src/Lt2.Web/
 COPY src/Lt2.Web.Client/Lt2.Web.Client.csproj src/Lt2.Web.Client/packages.lock.json src/Lt2.Web.Client/
 COPY src/Lt2.Worker/Lt2.Worker.csproj src/Lt2.Worker/packages.lock.json src/Lt2.Worker/

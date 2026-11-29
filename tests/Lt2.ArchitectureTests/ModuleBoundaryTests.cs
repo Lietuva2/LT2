@@ -117,6 +117,18 @@ public sealed class ModuleBoundaryTests
         result.IsSuccessful.ShouldBeTrue(Describe(result));
     }
 
+    [Fact]
+    public void The_vocabulary_references_only_the_base_library()
+    {
+        // The codes and pure helpers every layer shares (AGENTS.md "Kinds are constants"): the browser and the modules both
+        // reference them, so they may not bring ASP.NET Core, EF Core, Npgsql or anything of ours with them.
+        var assembly = typeof(Lt2.Vocabulary.Sides).Assembly;
+        var references = assembly.GetReferencedAssemblies().Select(a => a.Name!).ToList();
+        references.ShouldAllBe(name => name == "System.Runtime" || name.StartsWith("System.", StringComparison.Ordinal) || name == "netstandard",
+            "Lt2.Vocabulary references " + string.Join(", ", references));
+        assembly.GetTypes().Where(t => t.IsPublic).ShouldAllBe(t => t.Namespace == "Lt2.Vocabulary");
+    }
+
     private static DbContext CreateContext(Type contextType)
     {
         if (contextType.GetMethod("StandaloneOptions", BindingFlags.NonPublic | BindingFlags.Static) is { } standalone)
