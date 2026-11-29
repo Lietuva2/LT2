@@ -53,18 +53,9 @@
             <h1>@(PlainTitle ?? b.Title)</h1>
             @if (PlainTitle is not null)
             {
-                @* Design 8.13.1: the readable title is the heading; the official title and the label of the title's source follow. *@
+                @* Design 8.13.1: the readable title is the heading, followed by the official title. The title shares the description's
+                   source, so its label stands once, beside the description under "Apie ką projektas" (owner, 2026-11-29). *@
                 <p class="small bill-official" id="official-title">@A.Format("What.OfficialTitle", b.Title)</p>
-                <p class="fine" id="title-source">
-                    @if (PlainSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
-                    {
-                        <span class="tag">@A["What.Source." + PlainSource]</span>
-                    }
-                    else
-                    {
-                        @A["What.Source.moderator"]
-                    }
-                </p>
             }
             @if (Islands.On)
             {
@@ -606,7 +597,6 @@
     /// <summary>The bill's readable title (design 8.13.1) when its record is open or closed and has one.</summary>
     private string? PlainTitle => _record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed, PlainTitle: { Length: > 0 } title } ? title : null;
 
-    private string PlainSource => _record?.DescriptionSource ?? DescriptionSources.Moderator;
 
     private static int ToGo(ThresholdResponse t) => ShareLine.MissingOf(t);
 

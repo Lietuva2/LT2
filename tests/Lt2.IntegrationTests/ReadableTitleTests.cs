@@ -247,7 +247,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
     }
 
     [Fact]
-    public async Task The_bill_page_has_the_readable_title_as_its_heading_then_the_official_title_and_the_label_of_its_source()
+    public async Task The_bill_page_has_the_readable_title_as_its_heading_then_the_official_title_and_the_label_once_beside_the_description()
     {
         await Database.FreeBillAsync(Bill);
         var moderator = (await ModeratorAsync()).Browser;
@@ -261,29 +261,29 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             var plain = await PageAsync(visitor, "/seimas/" + Bill);
             plain.ShouldContain($"<h1>{official}</h1>");
             plain.ShouldNotContain("id=\"official-title\"");
-            plain.ShouldNotContain("id=\"title-source\"");
             plain.ShouldContain($"<title>{Bill} · {official} · Lietuva 2.0</title>");
 
-            // A moderator's title: the heading, the official title, and the plain label of who wrote it.
+            // A moderator's title: the heading, then the official title; the label of who wrote it is the description's.
             await DescribeAsync(moderator, Title, Text + " Nuo 2027 metų.", "Pridėtas trumpas pavadinimas.");
             var page = await PageAsync(visitor, "/seimas/" + Bill);
             page.ShouldContain($"<h1>{Title}</h1>");
             page.ShouldContain($"<title>{Bill} · {Title} · Lietuva 2.0</title>");
             Regex.Match(page, "<p class=\"small bill-official\" id=\"official-title\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
                 .ShouldBe($"Oficialus pavadinimas: {official}");
-            var source = Regex.Match(page, "<p class=\"fine\" id=\"title-source\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value.Trim();
-            source.ShouldBe("Parašė moderatorius");
             page.IndexOf("id=\"official-title\"", StringComparison.Ordinal).ShouldBeGreaterThan(page.IndexOf("</h1>", StringComparison.Ordinal));
-            page.IndexOf("id=\"title-source\"", StringComparison.Ordinal).ShouldBeGreaterThan(page.IndexOf("id=\"official-title\"", StringComparison.Ordinal));
+            page.ShouldNotContain("id=\"title-source\"");
+            Regex.Count(page, "Parašė moderatorius").ShouldBe(1);
 
-            // An AI's title, and one a moderator checked, carry the tag of the description's label.
+            // An AI's title, and one a moderator checked: the label stands once, beside the description, not under the heading too.
             foreach (var (value, label) in new[] { ("ai", "Sukurta DI · žmonių neperžiūrėta"), ("ai-draft", "Sukurta DI · taisė žmonės") })
             {
                 await Database.ExecuteAsync("UPDATE appeals.bill_record SET description_source = @s WHERE bill_number = @n", ("s", value), ("n", Bill));
                 var labelled = await PageAsync(visitor, "/seimas/" + Bill);
                 labelled.ShouldContain($"<h1>{Title}</h1>", customMessage: value);
-                Regex.Match(labelled, "<p class=\"fine\" id=\"title-source\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
-                    .ShouldContain($"<span class=\"tag\">{label}</span>", customMessage: value);
+                labelled.ShouldNotContain("id=\"title-source\"", customMessage: value);
+                Regex.Count(labelled, Regex.Escape(label)).ShouldBe(1, value);
+                Regex.Match(labelled, "<p class=\"fine\" id=\"description-source\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
+                    .ShouldContain($"<span class=\"tag\" id=\"ai-label\">{label}</span>", customMessage: value);
             }
         }
         finally
