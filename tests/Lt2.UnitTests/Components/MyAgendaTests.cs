@@ -36,7 +36,7 @@ public sealed class MyAgendaTests : BunitContext
     /// <summary>A followed bill on the agenda that the page's rows do not show (owner, 2026-11-18: a few rows a day).</summary>
     private const string Beyond = "XVP-0700";
 
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly DateOnly Today = Display.Today(TimeProvider.System);
 
     private static readonly DateTimeOffset TwoDaysAgo = DateTimeOffset.UtcNow.AddDays(-2);
 
