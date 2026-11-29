@@ -60,6 +60,37 @@ internal sealed class FollowService(
             members);
     }
 
+    public async Task<Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken)
+    {
+        // The thing's key as following it stores it; a thing that does not exist is not followed.
+        string? stored;
+        switch (kind)
+        {
+            case FollowKinds.Bill:
+                stored = key.Trim().ToUpperInvariant();
+                break;
+            case FollowKinds.Mp:
+                stored = await mps.FindMpAsync(key, cancellationToken) is { } mp ? FollowRules.MpKey(mp.SeimasPersonId) : null;
+                break;
+            case FollowKinds.Organisation:
+                stored = await organisations.FindAsync(key, cancellationToken) is { } organisation ? FollowRules.IdKey(organisation.Id) : null;
+                break;
+            case FollowKinds.Member:
+                stored = key;
+                break;
+            default:
+                return Error.NotFound("not-found");
+        }
+
+        if (stored is null)
+        {
+            return false;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Follows.AsNoTracking().AnyAsync(f => f.UserId == userId && f.Kind == kind && f.Key == stored, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<string, DateTimeOffset>> FollowedBillsAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -126,6 +157,8 @@ internal sealed class FollowService(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockNoticeSettingsAsync(db, userId, cancellationToken);
         var row = await db.NoticeSettings.FirstOrDefaultAsync(n => n.UserId == userId, cancellationToken);
         if (row is null)
         {
@@ -141,6 +174,7 @@ internal sealed class FollowService(
         row.Comments = settings.Comments;
         row.ChangedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }
 
@@ -206,7 +240,7 @@ internal sealed class FollowService(
         // Under the person's own lock, so two saves at once build on each other. Not under the delivery's lock: a run reads
         // every choice in one query at its start and the change is one row's update, so a run sees the choice whole, before or
         // after; a save never waits for a run.
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.follows.frequency:" + userId.ToString("N")], cancellationToken);
+        await LockNoticeSettingsAsync(db, userId, cancellationToken);
         var row = await db.NoticeSettings.FirstOrDefaultAsync(n => n.UserId == userId, cancellationToken);
         var current = row is null ? RhythmChoice.Default : new RhythmChoice(row.Frequency, row.FrequencySince, row.PreviousFrequency, row.PreviousSince);
         var now = clock.GetUtcNow();
@@ -249,6 +283,7 @@ internal sealed class FollowService(
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockNoticeSettingsAsync(db, id, cancellationToken);
         var row = await db.NoticeSettings.FirstOrDefaultAsync(n => n.UserId == id, cancellationToken);
         if (row is { Planned: false, Voted: false, Statements: false, Responses: false, Members: false, Comments: false })
         {
@@ -297,6 +332,14 @@ internal sealed class FollowService(
 
     private static List<long> MpIds(IEnumerable<Follow> follows) =>
         follows.Where(f => f.Kind == FollowKinds.Mp).Select(f => long.Parse(f.Key, CultureInfo.InvariantCulture)).ToList();
+
+    /// <summary>
+    /// The person's lock on their <c>notify.notice_setting</c> row, taken by every write of it (the switches, the rhythm, the stop
+    /// link): two writes at once (a double press, the stop link pressed twice) wait for each other, so the second sees the first's
+    /// row and never inserts it again (a primary-key failure).
+    /// </summary>
+    private static Task<int> LockNoticeSettingsAsync(NotificationsDb db, Guid userId, CancellationToken ct) =>
+        db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.follows.notices:" + userId.ToString("N")], ct);
 
     private static List<Guid> OrganisationIds(IEnumerable<Follow> follows) =>
         follows.Where(f => f.Kind == FollowKinds.Organisation).Select(f => Guid.TryParse(f.Key, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();

@@ -48,6 +48,17 @@ internal sealed class ServerFollowsApi(IFollows follows, IBillNews news, Lt2.App
             ? ApiResult<MyFollowsResponse>.Ok(await FollowMapping.MineAsync(follows, news, appeals, id, cancellationToken))
             : ApiResult<MyFollowsResponse>.Fail(errors.ToProblem(SignInRequired));
 
+    public async Task<ApiResult<FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default)
+    {
+        if (UserId is not { } id)
+        {
+            return ApiResult<FollowingResponse>.Fail(errors.ToProblem(SignInRequired));
+        }
+
+        var result = await Endpoints.Me.FollowEndpoints.FollowingAsync(follows, id, kind, key, cancellationToken);
+        return result.IsSuccess ? ApiResult<FollowingResponse>.Ok(result.Value) : ApiResult<FollowingResponse>.Fail(errors.ToProblem(result.Error!));
+    }
+
     public Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IFollowsApi>();
 

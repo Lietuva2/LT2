@@ -59,6 +59,112 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
         raw.Headers.CacheControl!.NoStore.ShouldBeTrue();
     }
 
+    /// <summary>
+    /// The follow button's own read (design 8.8 <c>GET /me/follows/{kind}/{key}</c>): whether the caller follows one bill, MP,
+    /// organisation or member, by the keys the follow operations take; another member's follow is not the caller's; an unknown
+    /// thing is not followed; an unknown kind is not found; a visitor is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own()
+    {
+        using var visitor = NewBrowser();
+        using (var refused = await visitor.Client.GetAsync(FollowRoutes.MineOneOf(FollowKinds.Bill, AppealSteps.TaxBill), TestContext.Current.CancellationToken))
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var (rep, _) = await Factory.MemberAsync("Sekamos Atstovė");
+        using var _r = rep;
+        var organisation = await rep.RegisterOrganisationAsync();
+        var (author, _, profileId) = await Factory.PublicMemberAsync("Sekama Autorė");
+        using var _a = author;
+        var (member, _) = await Factory.MemberAsync(consent: false);
+        using var _m = member;
+        var (other, _) = await Factory.MemberAsync(consent: false);
+        using var _o = other;
+
+        async Task<bool> FollowingAsync(TestBrowser browser, string kind, string key) =>
+            (await browser.GetJsonAsync<FollowingResponse>(FollowRoutes.MineOneOf(kind, key))).Following;
+
+        (string Kind, string Key)[] things =
+        [
+            (FollowKinds.Bill, AppealSteps.TaxBill), (FollowKinds.Mp, ReasonsToComeSteps.Petraitis),
+            (FollowKinds.Organisation, organisation.Slug), (FollowKinds.Member, profileId),
+        ];
+        foreach (var (kind, key) in things)
+        {
+            (await FollowingAsync(member, kind, key)).ShouldBeFalse(kind);
+        }
+
+        await other.FollowBillAsync(AppealSteps.TaxBill);
+        await other.FollowMpAsync(ReasonsToComeSteps.Petraitis);
+        (await FollowingAsync(member, FollowKinds.Bill, AppealSteps.TaxBill)).ShouldBeFalse("another member's follow is theirs");
+        (await FollowingAsync(member, FollowKinds.Mp, ReasonsToComeSteps.Petraitis)).ShouldBeFalse("another member's follow is theirs");
+
+        await member.FollowBillAsync(AppealSteps.TaxBill);
+        await member.FollowMpAsync(ReasonsToComeSteps.Petraitis);
+        using (var followed = await member.SendAsync(HttpMethod.Put, FollowRoutes.OrganisationOf(organisation.Slug)))
+        {
+            followed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await member.FollowMemberAsync(profileId);
+        foreach (var (kind, key) in things)
+        {
+            (await FollowingAsync(member, kind, key)).ShouldBeTrue(kind);
+        }
+
+        (await FollowingAsync(member, FollowKinds.Bill, AppealSteps.TaxBill.ToLowerInvariant())).ShouldBeTrue("a bill's number in any case");
+        (await FollowingAsync(member, FollowKinds.Bill, "XVP-9999")).ShouldBeFalse();
+        (await FollowingAsync(member, FollowKinds.Mp, "nera-tokio")).ShouldBeFalse();
+        (await FollowingAsync(member, FollowKinds.Organisation, "nera-tokios")).ShouldBeFalse();
+        using (var unknownKind = await member.Client.GetAsync(FollowRoutes.MineOneOf("vote", "1"), TestContext.Current.CancellationToken))
+        {
+            await unknownKind.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not-found");
+        }
+
+        (await member.SendAsync(HttpMethod.Delete, FollowRoutes.BillOf(AppealSteps.TaxBill))).Dispose();
+        (await FollowingAsync(member, FollowKinds.Bill, AppealSteps.TaxBill)).ShouldBeFalse();
+        using var raw = await member.Client.GetAsync(FollowRoutes.MineOneOf(FollowKinds.Mp, ReasonsToComeSteps.Petraitis), TestContext.Current.CancellationToken);
+        raw.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A double press of "Išsaugoti" on the email switches: saves at once on an account with no switches stored yet all succeed
+    /// and make one row (the person's lock on it), over HTTP and through the module many at once.
+    /// </summary>
+    [Fact]
+    public async Task Two_saves_of_the_switches_at_once_both_succeed_and_make_one_row()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        var userId = await Database.UserIdAsync(email);
+        await member.AntiforgeryTokenAsync();
+
+        var pressed = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+            member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false })));
+        foreach (var response in pressed)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
+            response.Dispose();
+        }
+
+        (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).Planned.ShouldBeFalse();
+
+        for (var round = 0; round < 5; round++)
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.notice_setting WHERE user_id = @u", ("u", userId));
+            var saves = Enumerable.Range(0, 4).Select(async i =>
+            {
+                await using var scope = Factory.Services.CreateAsyncScope();
+                return await scope.ServiceProvider.GetRequiredService<IFollows>()
+                    .SetNoticesAsync(userId, new NoticeSettings(i % 2 == 0, true), TestContext.Current.CancellationToken);
+            });
+            (await Task.WhenAll(saves)).ShouldAllBe(r => r.IsSuccess, $"round {round + 1}");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.notice_setting WHERE user_id = @u", ("u", userId))).ShouldBe(1);
+        }
+    }
+
     [Fact]
     public async Task A_follower_gets_one_planned_email_and_nobody_who_followed_later_gets_it()
     {

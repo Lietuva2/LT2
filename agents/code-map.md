@@ -56,7 +56,7 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            Lt2.Api.Contracts (AppealCodes.cs: Sides, BillRecordStatuses, ClosingReasons, ReasonStatuses,
                            ThresholdSetters, DescriptionSources, ReportTargets, ReportGrounds; CommentCodes.cs;
                            OrganisationCodes.cs; MpCodes.cs; ParliamentCodes.cs: the API codes the Parliament module's
-                           enums map to in Codes, and the entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs: DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; LockTargets.cs; a project that sees
+                           enums map to in Codes, and the entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs: DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds; LockTargets.cs; a project that sees
                            both copies imports Lt2.Api.Contracts/CodeAliases.props); no clock of its own (TimeProvider
                            is used)
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
