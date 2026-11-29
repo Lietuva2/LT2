@@ -10,7 +10,7 @@ namespace Lt2.ArchitectureTests;
 /// invariant culture's data whatever its name: a number written by the culture gets "6,800" and "1.5" instead of "6 800" and
 /// "1,5", a date the invariant pattern, a comparison or a sort by culture is ordinal (Č after Z), and <c>Normalize</c>
 /// changes nothing. An island would then show something else than the page the server prerendered with lt-LT. So the code
-/// that runs in the browser (the client and the contracts assemblies) calls none of those: numbers and dates go through
+/// that runs in the browser (the client, contracts and vocabulary assemblies) calls none of those: numbers and dates go through
 /// <c>Display</c> or the invariant culture, text is compared ordinally. Read from the compiled code, so the Razor components
 /// are checked as well as the C# files. Whole numbers written without a format are allowed: they differ only when negative.
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class BrowserGlobalizationTests
     }
 
     private static IEnumerable<AssemblyDefinition> Assemblies() =>
-        new[] { typeof(ClientAssembly).Assembly.Location, typeof(ApiResult).Assembly.Location }.Select(p => AssemblyDefinition.ReadAssembly(p));
+        new[] { typeof(ClientAssembly).Assembly.Location, typeof(ApiResult).Assembly.Location, typeof(Lt2.Vocabulary.BillTextLinks).Assembly.Location }.Select(p => AssemblyDefinition.ReadAssembly(p));
 
     private static TypeDefinition Outer(TypeDefinition type)
     {
