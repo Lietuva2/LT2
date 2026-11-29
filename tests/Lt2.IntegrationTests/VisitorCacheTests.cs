@@ -310,7 +310,7 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
             Interlocked.Increment(ref _reads);
             if (SetsCookie)
             {
-                context?.Response.Cookies.Append("test-cookie", "1");
+                context?.Response.Cookies.Append("test-cookie", "1", new CookieOptions { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Lax });
             }
         }
     }
