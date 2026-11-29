@@ -79,114 +79,105 @@ internal sealed class MpMailHost(IMpMail mail, IPoliticians politicians, IIdenti
         : speaker;
 }
 
-/// <summary>Server-side <see cref="IMpMailApi"/>: the token pages (server-rendered) and the linked account's island.</summary>
+/// <summary>
+/// Server-side <see cref="IMpMailApi"/>: the token pages (server-rendered, design 8.19.4) and the linked account's island's
+/// first read. The token pages' forms write here with the endpoints' checks: the same validators
+/// (<see cref="ServerWrites.RefusalAsync{T}"/>) and the same limits, which the pages carry themselves
+/// (<c>RateLimitPolicies.MpMail</c> per address, <c>MpMailTokens</c> per token). The linked account's writes are sent by the
+/// browser over HTTP.
+/// </summary>
 internal sealed class ServerMpMailApi(IMpMail mail, MpMailHost host, IHttpContextAccessor accessor, ErrorMapper errors) : IMpMailApi
 {
     public async Task<ApiResult<MpMailChoiceResponse>> GetAsync(string token, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await mail.GetAsync(token, cancellationToken), c => MpMailHost.Map(c));
 
     public async Task<ApiResult<MpMailChoiceResponse>> SetFrequencyAsync(string token, MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await mail.SetFrequencyAsync(token, request?.Frequency ?? "", cancellationToken), c => MpMailHost.Map(c));
+        await RefusalAsync(request, cancellationToken) is { } refused
+            ? ApiResult<MpMailChoiceResponse>.Fail(refused)
+            : errors.ToApiResult(await mail.SetFrequencyAsync(token, request.Frequency, cancellationToken), c => MpMailHost.Map(c));
 
     public async Task<ApiResult> RenewAsync(string token, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await mail.RenewAsync(token, cancellationToken));
 
     public async Task<ApiResult<MpMailChoiceResponse>> AskExtraAsync(string token, MpMailExtraRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await mail.AskExtraAsync(token, request?.Address ?? "", cancellationToken), c => MpMailHost.Map(c));
+        await RefusalAsync(request, cancellationToken) is { } refused
+            ? ApiResult<MpMailChoiceResponse>.Fail(refused)
+            : errors.ToApiResult(await mail.AskExtraAsync(token, request.Address, cancellationToken), c => MpMailHost.Map(c));
 
     public async Task<ApiResult<MpMailChoiceResponse>> RemoveExtraAsync(string token, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await mail.RemoveExtraAsync(token, cancellationToken), c => MpMailHost.Map(c));
 
     public async Task<ApiResult<MpMailChoiceResponse>> ConfirmExtraAsync(MpMailTokenRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await mail.ConfirmExtraAsync(request?.Token ?? "", cancellationToken), c => MpMailHost.Map(c));
+        await RefusalAsync(request, cancellationToken) is { } refused
+            ? ApiResult<MpMailChoiceResponse>.Fail(refused)
+            : errors.ToApiResult(await mail.ConfirmExtraAsync(request.Token, cancellationToken), c => MpMailHost.Map(c));
 
     public async Task<ApiResult> StopCopiesAsync(MpMailTokenRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await mail.StopCopiesAsync(request?.Token ?? "", cancellationToken));
+        await RefusalAsync(request, cancellationToken) is { } refused
+            ? ApiResult.Fail(refused)
+            : errors.ToApiResult(await mail.StopCopiesAsync(request.Token, cancellationToken));
+
+    /// <summary>The endpoints' validator for the request; the token routes are anonymous, so no policy.</summary>
+    private Task<ApiProblem?> RefusalAsync<T>(T? request, CancellationToken ct) => ServerWrites.RefusalAsync(accessor.HttpContext, policy: null, request, errors, ct);
 
     public async Task<ApiResult<MpMailChoiceResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         accessor.HttpContext?.User is { } user
             ? errors.ToApiResult(await host.MineAsync(user, cancellationToken), c => c)
             : ApiResult<MpMailChoiceResponse>.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
 
-    public async Task<ApiResult<MpMailChoiceResponse>> SetMineAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        accessor.HttpContext?.User is { } user
-            ? errors.ToApiResult(await host.SetMineAsync(user, request?.Frequency ?? "", cancellationToken), c => c)
-            : ApiResult<MpMailChoiceResponse>.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
+    public Task<ApiResult<MpMailChoiceResponse>> SetMineAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpMailApi>();
 
     public async Task<ApiResult<MpOfficeCopiesResponse>> GetOfficeCopiesAsync(CancellationToken cancellationToken = default) =>
         accessor.HttpContext?.User is { } user
             ? errors.ToApiResult(await host.OfficeCopiesAsync(user, null, cancellationToken), c => c)
             : ApiResult<MpOfficeCopiesResponse>.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
 
-    public async Task<ApiResult<MpOfficeCopiesResponse>> SetOfficeCopiesAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        accessor.HttpContext?.User is { } user
-            ? errors.ToApiResult(await host.OfficeCopiesAsync(user, request?.Frequency ?? "", cancellationToken), c => c)
-            : ApiResult<MpOfficeCopiesResponse>.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
+    public Task<ApiResult<MpOfficeCopiesResponse>> SetOfficeCopiesAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpMailApi>();
 }
 
-/// <summary>Server-side <see cref="IMpSendingAdminApi"/> for the administrators' screens' first render.</summary>
+/// <summary>Server-side <see cref="IMpSendingAdminApi"/> for the administrators' screens' first render: reads only.</summary>
 internal sealed class ServerMpSendingAdminApi(
-    IMpMailAdministration admin, MpMailHost host, IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors) : IMpSendingAdminApi
+    IMpMailAdministration admin, IHttpContextAccessor accessor, ErrorMapper errors) : IMpSendingAdminApi
 {
     public async Task<ApiResult<IntroductionResponse>> GetIntroductionAsync(CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is null
+        !await IsAdministratorAsync()
             ? Refused<IntroductionResponse>()
             : ApiResult<IntroductionResponse>.Ok(MpSendingMapping.Map(await admin.IntroductionAsync(cancellationToken)));
 
-    public async Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is { } actor
-            ? errors.ToApiResult(await admin.SaveIntroductionAsync(MpSendingMapping.Draft(request), actor, cancellationToken), DigestMapping.Map)
-            : Refused<IntroductionVersionResponse>();
+    public Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
-    public async Task<ApiResult> SendIntroductionTestAsync(CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is { } actor
-            ? errors.ToApiResult(await host.TestAsync(accessor.HttpContext!.User, actor, cancellationToken))
-            : ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult> SendIntroductionTestAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
-    public async Task<ApiResult<IntroductionSentResponse>> SendIntroductionAsync(CancellationToken cancellationToken = default)
-    {
-        if (await AdministratorAsync() is not { } actor)
-        {
-            return Refused<IntroductionSentResponse>();
-        }
-
-        if (await FreshConfirmation.MissingAsync(identity, accessor.HttpContext!.User, cancellationToken) is { } missing)
-        {
-            return ApiResult<IntroductionSentResponse>.Fail(errors.ToProblem(missing));
-        }
-
-        return errors.ToApiResult(await admin.SendIntroductionAsync(actor, cancellationToken), n => new IntroductionSentResponse(n));
-    }
+    public Task<ApiResult<IntroductionSentResponse>> SendIntroductionAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
     public async Task<ApiResult<SuppressionResponse>> GetSuppressionAsync(CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is null
+        !await IsAdministratorAsync()
             ? Refused<SuppressionResponse>()
             : ApiResult<SuppressionResponse>.Ok(MpSendingMapping.Map(await admin.SuppressionAsync(cancellationToken)));
 
-    public async Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is { } actor
-            ? errors.ToApiResult(await admin.SuppressAsync(request?.Address ?? "", request?.Statement ?? "", actor, cancellationToken))
-            : ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
-    public async Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default) =>
-        await AdministratorAsync() is { } actor
-            ? errors.ToApiResult(await admin.UnsuppressAsync(request?.EntryId, request?.Address, request?.Statement ?? "", actor, cancellationToken))
-            : ApiResult.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
     private ApiResult<T> Refused<T>() => ApiResult<T>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    private async Task<StaffActor?> AdministratorAsync()
+    private async Task<bool> IsAdministratorAsync()
     {
         var http = accessor.HttpContext;
         if (http is null)
         {
-            return null;
+            return false;
         }
 
         var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-        return (await authorization.AuthorizeAsync(http.User, http, Policies.Administrator)).Succeeded
-            ? new StaffActor(http.User.UserId()!.Value, Roles.Administrator, ipHasher.Hash(http))
-            : null;
+        return (await authorization.AuthorizeAsync(http.User, http, Policies.Administrator)).Succeeded;
     }
 }
 

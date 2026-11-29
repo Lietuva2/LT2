@@ -107,7 +107,7 @@ internal sealed class RegisterHandler(
             }
 
             var existingUser = await users.FindByIdAsync(existing.UserId.ToString());
-            if (signInNow && existing.IsPending && existingUser is { EmailConfirmed: false } && existing.LockedAt is null)
+            if (signInNow && existing.IsPending && existingUser is { EmailConfirmed: false } && !Staff.AccountLocks.IsLocked(existing))
             {
                 await transaction.CommitAsync(cancellationToken);
                 return await SignInAsync(existingUser);

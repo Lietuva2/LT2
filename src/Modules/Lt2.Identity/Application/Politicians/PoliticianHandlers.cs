@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Logging;
 
 namespace Lt2.Identity.Application.Politicians;
 
@@ -27,6 +26,7 @@ internal sealed class PoliticianHandlers(
     IDbContextFactory<IdentityDb> contexts,
     UserManager<User> users,
     SignInManager<User> signIn,
+    PasskeyCeremony ceremony,
     PoliticianAccess access,
     StaffAccess staff,
     AccountEvents events,
@@ -35,8 +35,7 @@ internal sealed class PoliticianHandlers(
     Profiles.ProfileHandlers profiles,
     IOutbox outbox,
     IOfficeCopiesEnd officeCopies,
-    TimeProvider clock,
-    ILogger<PoliticianHandlers> logger) : IPoliticians
+    TimeProvider clock) : IPoliticians
 {
     /// <summary>The page the take-over link opens; the token follows the <c>#</c> (design 6.8).</summary>
     public const string TakeoverPage = "/seimo-narys/perimti";
@@ -59,6 +58,10 @@ internal sealed class PoliticianHandlers(
 
     /// <summary>The name of a passkey made while accepting an office invitation (owner, 2026-11-17).</summary>
     private const string OfficePasskeyName = "Prieigos raktas";
+
+    /// <summary>The office acceptance's assertion: every failure is <c>passkey.invalid</c>, another account's passkey too.</summary>
+    private static readonly AssertionAnswers OfficeAnswers =
+        AssertionAnswers.Same("Office passkey assertion", "Office passkey assertion refused", PasskeyHandlers.InvalidPasskey);
 
     /// <summary>How an office invitation's acceptance shows a passkey (design 8.5.3, owner 2026-11-17).</summary>
     private enum OfficeProof
@@ -141,10 +144,10 @@ internal sealed class PoliticianHandlers(
         }
 
         // Only while the registration is not completed: a member signs in with a code or a passkey (design 8.5.2). A locked account
-        // is refused as any wrong link is (design 8.3).
+        // is refused as any wrong link is (design 8.3: CanSignInAsync, LockAwareSignInManager).
         var profile = await db.Profiles.FirstOrDefaultAsync(p => p.UserId == found!.UserId, cancellationToken);
         var user = await users.FindByIdAsync(found!.UserId.ToString());
-        if (profile is not { IsPending: true, LockedAt: null } || user is null || !await signIn.CanSignInAsync(user))
+        if (profile is not { IsPending: true } || user is null || !await signIn.CanSignInAsync(user))
         {
             return LinkInvalid;
         }
@@ -183,24 +186,14 @@ internal sealed class PoliticianHandlers(
             return NotOfficial;
         }
 
-        PasskeyAttestationResult attestation;
-        try
+        // A locked account gets no passkey and no session (design 8.3): the ceremony asks CanSignInAsync.
+        var attestation = await ceremony.VerifyAttestationAsync(credentialJson, user, "Take-over passkey attestation");
+        if (!attestation.IsSuccess)
         {
-            attestation = await signIn.PerformPasskeyAttestationAsync(credentialJson);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogInformation(ex, "Take-over passkey attestation without a pending challenge");
-            return PasskeyHandlers.NotAdded;
+            return attestation.Error!;
         }
 
-        if (!attestation.Succeeded || attestation.UserEntity.Id != user.Id.ToString())
-        {
-            logger.LogInformation("Take-over passkey attestation failed: {Reason}", attestation.Failure?.Message);
-            return PasskeyHandlers.NotAdded;
-        }
-
-        var passkeyId = attestation.Passkey.CredentialId;
+        var passkeyId = attestation.Value.CredentialId;
         int removed;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -219,10 +212,9 @@ internal sealed class PoliticianHandlers(
             }
 
             // The new passkey becomes the account's only one; the sessions signed in with the others end with them.
-            attestation.Passkey.Name = PasskeyName;
-            if (!(await users.AddOrUpdatePasskeyAsync(user, attestation.Passkey)).Succeeded)
+            if (await ceremony.StoreAsync(user, attestation.Value, PasskeyName) is { IsSuccess: false } notStored)
             {
-                return PasskeyHandlers.NotAdded;
+                return notStored.Error!;
             }
 
             removed = await db.Set<IdentityUserPasskey<Guid>>()
@@ -447,7 +439,7 @@ internal sealed class PoliticianHandlers(
             return AlreadyLinked;
         }
 
-        PasskeyAttestationResult? attestation = null;
+        UserPasskeyInfo? added = null;
         byte[]? sessionPasskey = null;
         if (proof == OfficeProof.NewPasskey)
         {
@@ -457,50 +449,24 @@ internal sealed class PoliticianHandlers(
                 return StaffHandlers.StaffPasskeyRequired;
             }
 
-            try
+            var attestation = await ceremony.VerifyAttestationAsync(newPasskey!, user, "Office passkey attestation");
+            if (!attestation.IsSuccess)
             {
-                attestation = await signIn.PerformPasskeyAttestationAsync(newPasskey!);
-            }
-            catch (InvalidOperationException ex)
-            {
-                logger.LogInformation(ex, "Office passkey attestation without a pending challenge");
-                return PasskeyHandlers.NotAdded;
+                return attestation.Error!;
             }
 
-            if (!attestation.Succeeded || attestation.UserEntity.Id != user.Id.ToString())
-            {
-                logger.LogInformation("Office passkey attestation failed: {Reason}", attestation.Failure?.Message);
-                return PasskeyHandlers.NotAdded;
-            }
-
-            sessionPasskey = attestation.Passkey.CredentialId;
+            added = attestation.Value;
+            sessionPasskey = added.CredentialId;
         }
         else if (proof == OfficeProof.Passkey)
         {
-            PasskeyAssertionResult<User> assertion;
-            try
+            var verified = await ceremony.VerifyAssertionAsync(passkey!, OfficeAnswers, user.Id);
+            if (!verified.IsSuccess)
             {
-                assertion = await signIn.PerformPasskeyAssertionAsync(passkey!);
-            }
-            catch (InvalidOperationException ex)
-            {
-                logger.LogInformation(ex, "Office passkey assertion without a pending challenge");
-                return PasskeyHandlers.InvalidPasskey;
+                return verified.Error!;
             }
 
-            if (!assertion.Succeeded || assertion.User.Id != user.Id || !await signIn.CanSignInAsync(assertion.User))
-            {
-                logger.LogInformation("Office passkey assertion refused: {Reason}", assertion.Failure?.Message ?? "not this account's passkey");
-                return PasskeyHandlers.InvalidPasskey;
-            }
-
-            // The new signature counter must be stored, or the assertion does not count (as at sign-in).
-            if (!(await users.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey)).Succeeded)
-            {
-                return PasskeyHandlers.InvalidPasskey;
-            }
-
-            sessionPasskey = assertion.Passkey.CredentialId;
+            sessionPasskey = verified.Value.Passkey.CredentialId;
         }
 
         var person = found!.SeimasPersonId;
@@ -536,12 +502,11 @@ internal sealed class PoliticianHandlers(
 
         // A passkey made now is stored in the same transaction, before the link: on an account not yet linked a code session
         // may add one (8.5.3), and the account is told as for any added passkey.
-        if (attestation?.Passkey is { } added)
+        if (added is not null)
         {
-            added.Name = OfficePasskeyName;
-            if (!(await users.AddOrUpdatePasskeyAsync(user, added)).Succeeded)
+            if (await ceremony.StoreAsync(user, added, OfficePasskeyName) is { IsSuccess: false } notStored)
             {
-                return PasskeyHandlers.NotAdded;
+                return notStored.Error!;
             }
 
             await events.RecordAsync(

@@ -1,3 +1,4 @@
+using Lt2.Appeals;
 using Lt2.Parliament;
 using Lt2.Parliament.Import.Client;
 using Lt2.SeimasStandIn;
@@ -49,12 +50,32 @@ public static class ParliamentSeed
                 throw new InvalidOperationException($"Seeding the invented parliament failed: {outcome.Error}");
             }
 
+            // The worker refreshes the search copy after an import (design 8.12.5); this seeding is no worker, so it does it here.
+            await database.RefreshBillCardsAsync();
             _done = true;
         }
         finally
         {
             Gate.Release();
         }
+    }
+
+    /// <summary>
+    /// Makes the Appeals module's search copy of the bills match the catalogue (design 8.12.5), through the module's own refresh,
+    /// as the worker does after an import. The search never makes the copy, so a test that adds bills by SQL and then searches
+    /// for them calls this first.
+    /// </summary>
+    public static async Task RefreshBillCardsAsync(this DatabaseFixture database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(database.WorkerConnectionString).Build());
+        services.AddParliamentModule();
+        services.AddAppealsModule();
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IBillCards>().RefreshAsync(CancellationToken.None);
     }
 
     private static string SyntheticDirectory()

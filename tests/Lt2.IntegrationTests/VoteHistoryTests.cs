@@ -53,6 +53,9 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             """,
             ("number", Bill), ("title", BillTitle), ("midnight", Midnight), ("amendment", Amendment), ("procedural", Procedural));
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.vote WHERE held_at < '2002-01-01'")).ShouldBe(All);
+
+        // The bill came in by SQL, not by an import: its search card is made as the worker would after one (design 8.12.5).
+        await Database.RefreshBillCardsAsync();
     }
 
     public async ValueTask DisposeAsync() => await RemoveAsync();

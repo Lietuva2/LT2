@@ -81,6 +81,16 @@ internal sealed class ErrorMapper(IStringLocalizer<ProblemText> l)
             detail: l["validation"],
             title: l["Title.400"],
             extensions: new Dictionary<string, object?> { ["code"] = "validation" });
+
+    /// <summary>The answer of <see cref="ValidationFailed"/> as a server-side client returns it.</summary>
+    public ApiProblem ValidationProblem(IReadOnlyDictionary<string, string[]> errors) => new()
+    {
+        Status = StatusCodes.Status400BadRequest,
+        Title = l["Title.400"],
+        Detail = l["validation"],
+        Code = "validation",
+        Errors = errors,
+    };
 }
 
 /// <summary>Writes a problem body for API responses that would otherwise be empty (401, 403, 404, 405).</summary>

@@ -114,22 +114,20 @@ internal static class OrganisationInvitationMapping
 }
 
 /// <summary>
-/// Server-side <see cref="IOrganisationsApi"/> (design 3.1): the server-rendered pages and the prerendered islands call the
-/// module in-process, as the signed-in person of the current request.
+/// Server-side <see cref="IOrganisationsApi"/> (design 3.1): the server-rendered pages and the prerendered islands read through
+/// the module in-process, as the signed-in person of the current request; every write is sent by the browser over HTTP
+/// (<see cref="ServerWrites"/>).
 /// </summary>
 internal sealed class ServerOrganisationsApi(
     IOrganisations organisations, IOrganisationInvitations codes, IFollowerCounts followers, IConfiguration configuration, IHttpContextAccessor accessor, ErrorMapper errors) : IOrganisationsApi
 {
-    public Task<ApiResult<OrganisationInvitationResponse>> GetInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
-        InvitationAsync(slug, replace: false, cancellationToken);
+    public async Task<ApiResult<OrganisationInvitationResponse>> GetInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
+        UserId is { } id
+            ? errors.ToApiResult(await OrganisationInvitationMapping.GetAsync(organisations, codes, configuration, slug, id, replace: false, cancellationToken), r => r)
+            : ApiResult<OrganisationInvitationResponse>.Fail(errors.ToProblem(SignInRequired));
 
     public Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
-        InvitationAsync(slug, replace: true, cancellationToken);
-
-    private async Task<ApiResult<OrganisationInvitationResponse>> InvitationAsync(string slug, bool replace, CancellationToken ct) =>
-        UserId is { } id
-            ? errors.ToApiResult(await OrganisationInvitationMapping.GetAsync(organisations, codes, configuration, slug, id, replace, ct), r => r)
-            : ApiResult<OrganisationInvitationResponse>.Fail(errors.ToProblem(SignInRequired));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -146,13 +144,11 @@ internal sealed class ServerOrganisationsApi(
     public async Task<ApiResult<BillStatementsResponse>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await organisations.OnBillAsync(number, cancellationToken), OrganisationMapping.Map);
 
-    public async Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.RegisterAsync(id, OrganisationMapping.ToModule(request), cancellationToken), c => new OrganisationCreatedResponse(c.Id, c.Slug))
-            : ApiResult<OrganisationCreatedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> ChangeAsync(string slug, OrganisationRequest request, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.ChangeAsync(slug, id, OrganisationMapping.ToModule(request), cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public async Task<ApiResult<IReadOnlyList<MyOrganisationResponse>>> GetMineAsync(CancellationToken cancellationToken = default) =>
         UserId is { } id
@@ -165,56 +161,44 @@ internal sealed class ServerOrganisationsApi(
             : ApiResult<OrganisationManagementResponse>.Fail(errors.ToProblem(SignInRequired));
 
     public Task<ApiResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.SendCodeAsync(slug, id, request.Address, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> ConfirmAsync(string slug, ConfirmationRequest request, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.ConfirmAsync(slug, id, request.Code, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
-    public async Task<ApiResult<InviteCreatedResponse>> CreateInviteAsync(string slug, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.InviteAsync(slug, id, cancellationToken), OrganisationMapping.Map)
-            : ApiResult<InviteCreatedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<InviteCreatedResponse>> CreateInviteAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
-    public async Task<ApiResult<InviteResponse>> GetInviteAsync(string token, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.InviteViewAsync(token, id, cancellationToken), v => new InviteResponse(v.Slug, v.Name, v.Usable, v.AlreadyRepresentative))
-            : ApiResult<InviteResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<InviteResponse>> GetInviteAsync(string token, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
-    public async Task<ApiResult<InviteAcceptedResponse>> AcceptInviteAsync(string token, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.AcceptInviteAsync(token, id, cancellationToken), slug => new InviteAcceptedResponse(slug))
-            : ApiResult<InviteAcceptedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<InviteAcceptedResponse>> AcceptInviteAsync(string token, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> RemoveRepresentativeAsync(string slug, Guid representativeId, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.RemoveRepresentativeAsync(slug, representativeId, id, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> LeaveAsync(string slug, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.LeaveAsync(slug, id, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> CloseAsync(string slug, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.CloseAsync(slug, id, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public async Task<ApiResult<IReadOnlyList<MyBillOrganisationResponse>>> GetMineOnBillAsync(string number, CancellationToken cancellationToken = default) =>
         UserId is { } id
             ? errors.ToApiResult(await organisations.MineOnBillAsync(number, id, cancellationToken), list => (IReadOnlyList<MyBillOrganisationResponse>)list.Select(OrganisationMapping.Map).ToList())
             : ApiResult<IReadOnlyList<MyBillOrganisationResponse>>.Fail(errors.ToProblem(SignInRequired));
 
-    public async Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.SaveStatementAsync(number, slug, id, OrganisationMapping.ToModule(request), cancellationToken), s => new StatementSavedResponse(s.Id, s.Status))
-            : ApiResult<StatementSavedResponse>.Fail(errors.ToProblem(SignInRequired));
+    public Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public Task<ApiResult> WithdrawStatementAsync(string number, string slug, CancellationToken cancellationToken = default) =>
-        AsMemberAsync(id => organisations.WithdrawStatementAsync(number, slug, id, cancellationToken));
-
-    private async Task<ApiResult> AsMemberAsync(Func<Guid, Task<Result<Unit>>> action) =>
-        UserId is { } id ? errors.ToApiResult(await action(id)) : ApiResult.Fail(errors.ToProblem(SignInRequired));
+        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 }
 
 /// <summary>Server-side <see cref="IOrganisationModerationApi"/>, for the prerendered moderation pages.</summary>
 internal sealed class ServerOrganisationModerationApi(
-    IOrganisationModeration moderation, IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors, IConfiguration configuration)
-    : IOrganisationModerationApi
+    IOrganisationModeration moderation, IHttpContextAccessor accessor, ErrorMapper errors) : IOrganisationModerationApi
 {
     private static readonly Error Forbidden = Error.Forbidden("forbidden");
 
@@ -234,60 +218,45 @@ internal sealed class ServerOrganisationModerationApi(
             : ApiResult<HiddenOrganisationsResponse>.Fail(errors.ToProblem(Forbidden));
 
     public Task<ApiResult> KeepAsync(Guid organisationId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.KeepAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> BlockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.BlockAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> UnblockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.UnblockAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> ConfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.ConfirmAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> UnconfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.WithdrawConfirmationAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> KeepOutOfSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.KeepOutOfSummariesAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> ReturnToSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.ReturnToSummariesAsync(organisationId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> PublishStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.PublishStatementAsync(statementId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> KeepStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.KeepStatementAsync(statementId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> HideStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.HideStatementAsync(statementId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public Task<ApiResult> RestoreStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.RestoreStatementAsync(statementId, request.Statement, m, Contact, cancellationToken));
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public async Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid statementId, CancellationToken cancellationToken = default) =>
         await IsModeratorAsync()
             ? errors.ToApiResult(await moderation.WriterOfStatementAsync(statementId, cancellationToken), AppealMapping.Map)
             : ApiResult<AuthorViewResponse>.Fail(errors.ToProblem(Forbidden));
 
-    public async Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await IsModeratorAsync())
-        {
-            return ApiResult<RestrictionCreatedResponse>.Fail(errors.ToProblem(Forbidden));
-        }
-
-        var http = accessor.HttpContext!;
-        var moderator = await AppealMapping.ModeratorAsync(identity, http.User, ipHasher.Hash(http), cancellationToken);
-        return errors.ToApiResult(
-            await moderation.RestrictWriterOfStatementAsync(statementId, request.Until, request.Statement, moderator, Contact, cancellationToken),
-            id => new RestrictionCreatedResponse(id));
-    }
-
-    private string? Contact => AppealMapping.Contact(configuration);
+    public Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
-
-    private Task<ApiResult> ActAsync(Func<StaffActor, Task<Result<Unit>>> action) => ServerStaff.ActAsync(accessor, identity, ipHasher, errors, action);
 }

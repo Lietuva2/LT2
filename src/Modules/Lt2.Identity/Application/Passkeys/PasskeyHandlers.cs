@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Logging;
 
 namespace Lt2.Identity.Application.Passkeys;
 
@@ -22,11 +21,11 @@ internal sealed class PasskeyHandlers(
     IdentityDb db,
     UserManager<User> users,
     SignInManager<User> signIn,
+    PasskeyCeremony ceremony,
     StaffAccess access,
     Politicians.PoliticianAccess politicians,
     AccountEvents events,
-    SignIn.KnownBrowsers browsers,
-    ILogger<PasskeyHandlers> logger)
+    SignIn.KnownBrowsers browsers)
 {
     internal static readonly Error InvalidPasskey = Error.Validation("passkey.invalid", "credential");
 
@@ -37,6 +36,9 @@ internal sealed class PasskeyHandlers(
     internal static readonly Error NotAdded = Error.Validation("passkey.not-added", "credential");
     internal static readonly Error ConfirmationRequired = Error.Forbidden("passkey.confirmation-required");
     private const string DefaultName = "Prieigos raktas";
+
+    /// <summary>Signing in: every failure is <see cref="InvalidPasskey"/>, so nothing tells why (design 8.3).</summary>
+    private static readonly AssertionAnswers SignInAnswers = AssertionAnswers.Same("Passkey assertion", "Passkey assertion failed", InvalidPasskey);
 
     /// <summary>The staff rule for passkey changes: nothing extra unless the account has an active staff role.</summary>
     private async Task<Error?> CheckStaffRuleAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
@@ -103,29 +105,18 @@ internal sealed class PasskeyHandlers(
             return Politicians.PoliticianAccess.PasskeyRequired;
         }
 
-        PasskeyAttestationResult attestation;
-        try
+        var attestation = await ceremony.VerifyAttestationAsync(credentialJson, user, "Passkey attestation");
+        if (!attestation.IsSuccess)
         {
-            attestation = await signIn.PerformPasskeyAttestationAsync(credentialJson);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogInformation(ex, "Passkey attestation without a pending challenge");
-            return NotAdded;
+            return attestation.Error!;
         }
 
-        if (!attestation.Succeeded || attestation.UserEntity.Id != user.Id.ToString())
-        {
-            logger.LogInformation("Passkey attestation failed: {Reason}", attestation.Failure?.Message);
-            return NotAdded;
-        }
-
-        attestation.Passkey.Name = string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim();
+        var passkey = attestation.Value;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var saved = await users.AddOrUpdatePasskeyAsync(user, attestation.Passkey);
-        if (!saved.Succeeded)
+        var saved = await ceremony.StoreAsync(user, passkey, string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim());
+        if (!saved.IsSuccess)
         {
-            return NotAdded;
+            return saved.Error!;
         }
 
         await events.RecordAsync(
@@ -133,7 +124,7 @@ internal sealed class PasskeyHandlers(
             "passkey.added",
             user.Id,
             new Actor(user.Id, Roles.Member, ipHash),
-            new { credential = WebEncoders.Base64UrlEncode(attestation.Passkey.CredentialId)[..12] },
+            new { credential = WebEncoders.Base64UrlEncode(passkey.CredentialId)[..12] },
             new AccountNoticeEmail(user.Email!, AccountNotices.PasskeyAdded),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -144,42 +135,20 @@ internal sealed class PasskeyHandlers(
 
     public async Task<Result<SignInOutcome>> SignInAsync(string credentialJson)
     {
-        PasskeyAssertionResult<User> assertion;
-        try
+        // Design 8.3: a locked account's passkey is refused as any failed assertion is (CanSignInAsync, LockAwareSignInManager).
+        var verified = await ceremony.VerifyAssertionAsync(credentialJson, SignInAnswers);
+        if (!verified.IsSuccess)
         {
-            assertion = await signIn.PerformPasskeyAssertionAsync(credentialJson);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogInformation(ex, "Passkey assertion without a pending challenge");
-            return InvalidPasskey;
+            return verified.Error!;
         }
 
-        if (!assertion.Succeeded || !await signIn.CanSignInAsync(assertion.User))
-        {
-            logger.LogInformation("Passkey assertion failed: {Reason}", assertion.Failure?.Message);
-            return InvalidPasskey;
-        }
-
-        // Design 8.3: a locked account's passkey is refused as any failed assertion is.
-        if (await AccountLocks.IsLockedAsync(db, assertion.User.Id, CancellationToken.None))
-        {
-            logger.LogInformation("Passkey assertion failed: {Reason}", "locked");
-            return InvalidPasskey;
-        }
-
-        // Store the new signature counter and backup state.
-        var updated = await users.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey);
-        if (!updated.Succeeded)
-        {
-            return InvalidPasskey;
-        }
+        var (user, passkey) = verified.Value;
 
         // A new session under a new key, whichever account the browser held before (design 6.2): never a silent switch.
-        var changed = await SessionSignIn.SignInAsync(signIn, assertion.User, AuthenticationMethods.Passkey, assertion.Passkey.CredentialId);
+        var changed = await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, passkey.CredentialId);
 
         // Design 8.20.2: the browser becomes known to the account, or is renewed.
-        await browsers.RememberAsync(assertion.User.Id, CancellationToken.None);
+        await browsers.RememberAsync(user.Id, CancellationToken.None);
         return new SignInOutcome(changed);
     }
 }

@@ -233,8 +233,8 @@ internal static class PoliticianAccessCodes
 }
 
 /// <summary>
-/// Server-side <see cref="IMpResponsesApi"/>: the pages rendered on the server and prerendered islands call the same
-/// composition in-process, as the signed-in person of the request.
+/// Server-side <see cref="IMpResponsesApi"/>: the pages rendered on the server and prerendered islands read through the same
+/// composition in-process, as the signed-in person of the request; a response is written from the browser over HTTP.
 /// </summary>
 internal sealed class ServerMpResponsesApi(MpResponseReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IMpResponsesApi
 {
@@ -247,11 +247,11 @@ internal sealed class ServerMpResponsesApi(MpResponseReads reads, IHttpContextAc
     public async Task<ApiResult<MyMpResponseResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(User, number, cancellationToken), r => r);
 
-    public async Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.SaveAsync(User, number, request, cancellationToken), r => r);
+    public Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpResponsesApi>();
 
-    public async Task<ApiResult> WithdrawAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.WithdrawAsync(User, number, cancellationToken));
+    public Task<ApiResult> WithdrawAsync(string number, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMpResponsesApi>();
 
     public async Task<ApiResult<MpBillsResponse>> GetMyBillsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MyBillsAsync(User, cancellationToken), r => r);
@@ -259,10 +259,9 @@ internal sealed class ServerMpResponsesApi(MpResponseReads reads, IHttpContextAc
     private ClaimsPrincipal User => accessor.HttpContext?.User ?? new ClaimsPrincipal();
 }
 
-/// <summary>Server-side <see cref="IMpResponseModerationApi"/>: moderators in a staff-passkey session, as the HTTP endpoints.</summary>
+/// <summary>Server-side <see cref="IMpResponseModerationApi"/>: the queue, for moderators in a staff-passkey session, as the HTTP endpoint.</summary>
 internal sealed class ServerMpResponseModerationApi(
-    MpResponseReads reads, IMpResponseModeration moderation, IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors,
-    IConfiguration configuration) : IMpResponseModerationApi
+    MpResponseReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IMpResponseModerationApi
 {
     public async Task<ApiResult<MpResponseModerationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
@@ -270,13 +269,11 @@ internal sealed class ServerMpResponseModerationApi(
             : ApiResult<MpResponseModerationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.KeepAsync(id, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
 
     public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.HideAsync(id, request.Statement, m, AppealMapping.Contact(configuration), cancellationToken));
+        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
 
     public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        ActAsync(m => moderation.RestoreAsync(id, request.Statement, m, AppealMapping.Contact(configuration), cancellationToken));
-
-    private Task<ApiResult> ActAsync(Func<StaffActor, Task<Result<Unit>>> action) => ServerStaff.ActAsync(accessor, identity, ipHasher, errors, action);
+        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
 }

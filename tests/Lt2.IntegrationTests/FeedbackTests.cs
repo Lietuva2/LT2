@@ -179,14 +179,7 @@ public sealed partial class FeedbackTests(DatabaseFixture database) : ApiTest(da
 
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
-        var html = await member.Client.GetStringAsync("/metodika");
-        var form = FormRegex().Match(html);
-        form.Success.ShouldBeTrue("the balloon's form is on an ordinary page");
-        var fields = InputRegex().Matches(form.Value)
-            .Select(m => (Name: Regex.Match(m.Value, "name=\"([^\"]+)\"").Groups[1].Value, Value: Regex.Match(m.Value, "value=\"([^\"]*)\"").Groups[1].Value))
-            .Where(f => f.Name.Length > 0)
-            .DistinctBy(f => f.Name)
-            .ToDictionary(f => WebUtility.HtmlDecode(f.Name), f => WebUtility.HtmlDecode(f.Value));
+        var fields = await FormFieldsAsync(member, "/metodika");
         fields.ShouldContainKey("Model.Page");
         fields["Model.Page"].ShouldBe("/metodika");
         fields.Remove("Model.IncludeBrowser"); // unticked: the browser is not sent
@@ -222,6 +215,73 @@ public sealed partial class FeedbackTests(DatabaseFixture database) : ApiTest(da
         await Database.ExecuteAsync("INSERT INTO identity.feedback (id, text, status, created_on, replies, noticed) VALUES (gen_random_uuid(), 'Senas atsiliepimas.', 'done', current_date - interval '13 months', '[]', true)");
         await scope.ServiceProvider.GetRequiredService<IIdentityMaintenance>().PurgeExpiredAsync(CancellationToken.None);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.feedback WHERE text = 'Senas atsiliepimas.'")).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// The form posts back to the page it is on, so it has the endpoint's checks itself (design 3.1): the member policy (an account
+    /// whose registration is not complete is refused), then the validator, before the day's limit (a refused item uses none of
+    /// the ten), as <c>POST /api/v1/feedback</c> has them.
+    /// </summary>
+    [Fact]
+    public async Task The_form_is_refused_as_the_endpoint_refuses_and_a_refused_item_uses_none_of_the_days_ten()
+    {
+        using (var pending = NewBrowser())
+        {
+            await pending.RegisterAndSignInAsync(complete: false);
+            using (var api = await SendAsync(pending, "Nebaigta registracija.", false))
+            {
+                api.StatusCode.ShouldBe(HttpStatusCode.Forbidden, "the endpoint's member policy");
+            }
+
+            // A signed-in session gets the form on every page, the account's registration complete or not.
+            var fields = await FormFieldsAsync(pending, "/metodika");
+            fields["Model.Text"] = "Nebaigta registracija per formą.";
+            using (var posted = await pending.Client.PostAsync("/metodika", new FormUrlEncodedContent(fields)))
+            {
+                var answer = WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync());
+                answer.ShouldNotContain("Ačiū! Atsiliepimą gavome.");
+                answer.ShouldContain("Neturite teisės atlikti šio veiksmo.", customMessage: "the member policy's refusal");
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.feedback WHERE text LIKE 'Nebaigta registracija%'")).ShouldBe(0);
+        }
+
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var marker = "Netinkama rūšis " + Guid.NewGuid().ToString("N")[..8];
+        for (var i = 1; i <= Lt2.Web.Services.FeedbackLimiter.PerDay; i++)
+        {
+            var fields = await FormFieldsAsync(member, "/metodika");
+            fields["Model.Text"] = marker;
+            fields["Model.Kind"] = "netinkama";
+            using var posted = await member.Client.PostAsync("/metodika", new FormUrlEncodedContent(fields));
+            var answer = WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync());
+            posted.StatusCode.ShouldBe(HttpStatusCode.OK, answer[..Math.Min(500, answer.Length)]);
+            answer.ShouldContain("Pasirinkite vieną iš pateiktų rūšių.", customMessage: $"item {i}: the validator's answer");
+            answer.ShouldNotContain("Ačiū! Atsiliepimą gavome.");
+        }
+
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.feedback WHERE text = @t", ("t", marker))).ShouldBe(0);
+        var sent = await FormFieldsAsync(member, "/metodika");
+        sent["Model.Text"] = marker + " – tinkama.";
+        using (var posted = await member.Client.PostAsync("/metodika", new FormUrlEncodedContent(sent)))
+        {
+            WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync()).ShouldContain("Ačiū! Atsiliepimą gavome.", customMessage: "the refused items used none of the day's ten");
+        }
+
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.feedback WHERE text = @t", ("t", marker + " – tinkama."))).ShouldBe(1);
+    }
+
+    /// <summary>The balloon's form's fields on <paramref name="path"/>, with the values the page put in them.</summary>
+    private static async Task<Dictionary<string, string>> FormFieldsAsync(TestBrowser browser, string path)
+    {
+        var form = FormRegex().Match(await browser.Client.GetStringAsync(path));
+        form.Success.ShouldBeTrue("the balloon's form is on an ordinary page");
+        return InputRegex().Matches(form.Value)
+            .Select(m => (Name: Regex.Match(m.Value, "name=\"([^\"]+)\"").Groups[1].Value, Value: Regex.Match(m.Value, "value=\"([^\"]*)\"").Groups[1].Value))
+            .Where(f => f.Name.Length > 0)
+            .DistinctBy(f => f.Name)
+            .ToDictionary(f => WebUtility.HtmlDecode(f.Name), f => WebUtility.HtmlDecode(f.Value));
     }
 
     [GeneratedRegex("<form[^>]*id=\"feedback-form-panel\"[\\s\\S]*?</form>")]

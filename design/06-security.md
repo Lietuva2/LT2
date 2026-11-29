@@ -183,6 +183,12 @@ summary is sent.
   emails, 8.19.3) before any other waiting email, and a stream at its ceiling or paused is left out of the batch, so a
   large batch of follow emails cannot delay a code past its lifetime (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
+- **An email goes at least once, and no transaction waits for the mail server.** The dispatcher claims a batch in one
+  short transaction (each row taken with `FOR UPDATE SKIP LOCKED` and given a lease of 15 minutes, during which it is due
+  to no other worker), sends each row with no transaction open, and finishes each in its own short transaction (deleted
+  and counted, or rescheduled). A row whose finish failed, or whose worker stopped, comes due again when its lease runs
+  out, so a duplicate is possible only for that one row; a row not started within 10 minutes of the claim goes back
+  untried. Deleting an account never waits for a send.
 - **Redirects stay inside the allowlist.** An outbound request does not follow a redirect to a host that is not on
   the allowlist (6.4).
 - **Codes and tokens are not sent in addresses.** A link the site makes carries its secret after the `#`: the
@@ -215,10 +221,12 @@ summary is sent.
   neighbours are not the proxy: the application believes the forwarding headers only from the proxy's own address,
   named in its configuration (`ReverseProxy:Address`), not from a whole network.
 - **A signed-in page is not stored.** HTML pages answered to a signed-in session carry `Cache-Control: no-store`,
-  as `/api` does: such a page can hold the person's own side or invitation code (6.4). The site's own headers leave a
-  visitor's page alone (`SecurityHeaders`: it is the same for everyone and may be kept), but a page with an island
-  issues an antiforgery token, which ASP.NET Core marks `no-cache, no-store`, so in practice visitors' pages are not
-  stored either; making them cacheable would be its own change.
+  as `/api` does: such a page can hold the person's own side or invitation code (6.4), and its request-forgery token. A
+  visitor's public page is the same for everyone: it carries no request-forgery token (Blazor would put one in every
+  page's state; a visitor's page leaves it out, it starts no WebAssembly and posts no form), so the web host keeps a copy
+  of it for a few seconds for other visitors (9.5). Only a request without the session cookie and without a signed-in
+  user is answered from that copy or fills it, never a private, staff, MP, token or API address, and never an answer that
+  sets a cookie or forbids storing.
 - **A page that parses to nothing changes nothing.** When the agenda watcher finds sitting dates but no bill at all
   while planned items exist, it keeps the items, records the run as failed and alerts (8.3, 8.4).
 

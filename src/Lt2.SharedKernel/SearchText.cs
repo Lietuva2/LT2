@@ -44,7 +44,18 @@ public static class SearchText
         return folded.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    /// <summary>The words of a query: split on white space, no empty ones; none for a blank or missing query.</summary>
+    /// <summary>
+    /// The most words a query searches by (design 8.12.5): each word is a clause of the search, so their number is bounded; the
+    /// words after these are ignored.
+    /// </summary>
+    public const int MaxWords = 8;
+
+    /// <summary>
+    /// The words of a query: split on white space, no empty ones, at most the first <see cref="MaxWords"/>; none for a blank or
+    /// missing query.
+    /// </summary>
     public static IReadOnlyList<string> Words(string? query) =>
-        string.IsNullOrWhiteSpace(query) ? [] : query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string.IsNullOrWhiteSpace(query)
+            ? []
+            : query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(MaxWords).ToArray();
 }

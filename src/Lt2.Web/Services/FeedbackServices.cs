@@ -32,23 +32,30 @@ internal sealed class FeedbackLimiter : IDisposable
     public void Dispose() => _limiter.Dispose();
 }
 
-/// <summary>Server-side <see cref="IFeedbackApi"/>: the server-rendered form and the prerendered staff page call the module in-process.</summary>
-internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limiter, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors) : IFeedbackApi
+/// <summary>
+/// Server-side <see cref="IFeedbackApi"/>: the server-rendered form sends here (design 8.10), and the prerendered staff page
+/// reads here. The form's write has the endpoint's checks in the endpoint's order (the terms of use, <see cref="Policies.Member"/>,
+/// the shared validator) and its handler (<see cref="SendAsync(IFeedback, FeedbackLimiter, Guid, FeedbackRequest, CancellationToken)"/>);
+/// the staff's writes are sent by the browser over HTTP.
+/// </summary>
+internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limiter, IHttpContextAccessor accessor, ErrorMapper errors) : IFeedbackApi
 {
     public async Task<ApiResult> SendAsync(FeedbackRequest request, CancellationToken cancellationToken = default)
     {
-        if (accessor.HttpContext?.User is not { } user || user.UserId() is not { } userId)
-        {
-            return ApiResult.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
-        }
+        var http = accessor.HttpContext;
 
         // Design 8.22.2: the server-rendered form does not pass through the API's TermsGate, so it asks the same question.
-        if (await Identity.TermsRequiredAsync(user, cancellationToken))
+        if (http?.User is { Identity.IsAuthenticated: true } user && await Identity.TermsRequiredAsync(user, cancellationToken))
         {
             return ApiResult.Fail(errors.ToProblem(Error.Forbidden(TermsOfUse.RequiredCode)));
         }
 
-        return errors.ToApiResult(await SendAsync(feedback, limiter, userId, request, cancellationToken));
+        if (await ServerWrites.RefusalAsync(http, Policies.Member, request, errors, cancellationToken) is { } refused)
+        {
+            return ApiResult.Fail(refused);
+        }
+
+        return errors.ToApiResult(await SendAsync(feedback, limiter, http!.User.UserId()!.Value, request, cancellationToken));
     }
 
     public async Task<ApiResult<IReadOnlyList<FeedbackItemResponse>>> ListAsync(string? kind = null, string? status = null, CancellationToken cancellationToken = default) =>
@@ -57,10 +64,10 @@ internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limi
             : ApiResult<IReadOnlyList<FeedbackItemResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> UpdateAsync(Guid id, FeedbackUpdateRequest request, CancellationToken cancellationToken = default) =>
-        ServerStaff.ActAsync(accessor, Identity, ipHasher, errors, staff => feedback.UpdateAsync(id, request.Status, request.Note, staff, cancellationToken));
+        throw ServerWrites.BrowserOnly<IFeedbackApi>();
 
     public Task<ApiResult> ReplyAsync(Guid id, FeedbackReplyRequest request, CancellationToken cancellationToken = default) =>
-        ServerStaff.ActAsync(accessor, Identity, ipHasher, errors, staff => feedback.ReplyAsync(id, request.Text, staff, cancellationToken));
+        throw ServerWrites.BrowserOnly<IFeedbackApi>();
 
     /// <summary>The daily limit, then the module. Used by the endpoint and the form alike.</summary>
     public static async Task<Result<Unit>> SendAsync(IFeedback feedback, FeedbackLimiter limiter, Guid userId, FeedbackRequest request, CancellationToken ct)
@@ -77,8 +84,8 @@ internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limi
         f.Id, f.Kind, f.Text, f.Status, f.Note, f.PagePath, f.Browser, f.CreatedOn, f.Linked, f.DisplayName,
         f.Replies.Select(r => new FeedbackReplyResponse(r.At, r.Text)).ToList());
 
-    /// <summary>Null without a request; <see cref="ServerStaff.ActAsync"/> refuses then before using it.</summary>
-    private IIdentityModule Identity => accessor.HttpContext?.RequestServices.GetRequiredService<IIdentityModule>()!;
+    /// <summary>Asked only with a request.</summary>
+    private IIdentityModule Identity => accessor.HttpContext!.RequestServices.GetRequiredService<IIdentityModule>();
 
     private async Task<bool> IsStaffAsync()
     {

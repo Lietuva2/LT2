@@ -41,11 +41,16 @@ public sealed class OutboxPurgeJob(INotificationsDispatcher dispatcher, IFollows
 }
 
 /// <summary>
-/// Makes the Appeals module's search copy of the bills current after an import (design 8.12.5). A failure is logged and never
-/// fails the import: the next import, or the first search that finds the counts differ, makes the copy again.
+/// Makes the Appeals module's search copy of the bills current after an import that changed something (design 8.12.5). A
+/// failure is logged and never fails the import: the next import that changes something, or the worker's next start
+/// (<see cref="BillCardsJob"/>), makes the copy again.
 /// </summary>
 internal static class BillCardRefresh
 {
+    /// <summary>Refreshes the copy when the run changed anything in the parliament data; a run that changed nothing leaves it.</summary>
+    public static Task AfterImportAsync(ImportOutcome outcome, IBillCards billCards, ILogger logger, CancellationToken cancellationToken) =>
+        outcome.Changes > 0 ? RunAsync(billCards, logger, cancellationToken) : Task.CompletedTask;
+
     public static async Task RunAsync(IBillCards billCards, ILogger logger, CancellationToken cancellationToken)
     {
         try
@@ -60,6 +65,24 @@ internal static class BillCardRefresh
         {
             logger.LogError(ex, "The search copy of the bills could not be refreshed after the import");
         }
+    }
+}
+
+/// <summary>
+/// Design 8.12.5: makes the Appeals module's search copy of the bills match the catalogue. The worker triggers it once when it
+/// starts (bills that came in another way, a copy an earlier refresh failed to make); it has no schedule, and an administrator
+/// may trigger it by hand. A failure fails the job, which the dashboard lists.
+/// </summary>
+public sealed class BillCardsJob(IBillCards billCards, ILogger<BillCardsJob> logger)
+{
+    public const string Id = "bill-cards";
+
+    [JobDisplayName("Bill search copy: refresh from the bill catalogue (at the worker's start; by hand)")]
+    [AutomaticRetry(Attempts = 0)]
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        await billCards.RefreshAsync(cancellationToken);
+        logger.LogInformation("The search copy of the bills was refreshed");
     }
 }
 
@@ -91,17 +114,11 @@ public sealed class ParliamentImportJob(IParliamentImport import, IBillCards bil
             var lastStart = ParliamentImportPartsJob.Vilnius(due.LastStart);
             logger.LogInformation("Parliament import not due (last start {LastStart}); skipped", lastStart);
             context?.SetJobParameter(SkippedParameter, $"Not due (last start {lastStart}). To import now, trigger parliament-members, parliament-sittings, parliament-votes or parliament-everything.");
-
-            // The worker triggers this job when it starts: the search copy of the bills is made current then too (design 8.12.5).
-            await BillCardRefresh.RunAsync(billCards, logger, cancellationToken);
             return;
         }
 
         var outcome = await import.RunAsync(ImportParts.None, cancellationToken);
-        if (outcome.Status != "skipped")
-        {
-            await BillCardRefresh.RunAsync(billCards, logger, cancellationToken);
-        }
+        await BillCardRefresh.AfterImportAsync(outcome, billCards, logger, cancellationToken);
 
         if (outcome.Status == "skipped")
         {
@@ -172,10 +189,7 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
     private async Task RunAsync(ImportParts force, PerformContext? context, CancellationToken cancellationToken)
     {
         var outcome = await import.RunAsync(force, cancellationToken);
-        if (outcome.Status != "skipped")
-        {
-            await BillCardRefresh.RunAsync(billCards, logger, cancellationToken);
-        }
+        await BillCardRefresh.AfterImportAsync(outcome, billCards, logger, cancellationToken);
 
         context?.SetJobParameter(OutcomeParameter, $"{outcome.Status}: {outcome.Requests} requests, {outcome.Changes} changes");
         switch (outcome.Status)

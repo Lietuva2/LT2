@@ -325,7 +325,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
 
         broken.Status.ShouldBe("failed");
         broken.Error.ShouldNotBeNull().ShouldContain("balsavimo_id=99100005");
-        (await CountAsync("ballot")).ShouldBe(39, "the three votes before the outage are stored");
+        (await CountAsync("ballot")).ShouldBe(39, "the three newer votes before the outage are stored");
         (await database.ScalarAsync<string>("SELECT status FROM parliament.import_run ORDER BY started_at LIMIT 1")).ShouldBe("failed");
 
         import.StandIn.FailWhen = null;
@@ -334,8 +334,9 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
 
         resumed.Status.ShouldBe("succeeded");
         var asked = import.TakeRequests();
-        asked.ShouldNotContain(r => r.Contains("posedzio_id=99001001", StringComparison.Ordinal) || r.Contains("balsavimo_id=99100002", StringComparison.Ordinal),
+        asked.ShouldNotContain(r => r.Contains("posedzio_id=99001001", StringComparison.Ordinal) || r.Contains("balsavimo_id=99100006", StringComparison.Ordinal),
             "what was parsed before the outage is not asked for again");
+        asked.ShouldContain("/sip/p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100002", "an older vote, after the outage in the newest-first walk");
         asked.ShouldContain("/sip/p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100005");
         (await database.SnapshotAsync()).ShouldBe(expected);
     }
@@ -399,7 +400,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     {
         var responses = StandInFixture.Responses();
         await using var import = new ImportHarness(database, responses);
-        import.Clock.Now = new DateTimeOffset(2026, 9, 20, 12, 0, 0, TimeSpan.Zero); // the 15 September sitting is still recent
+        import.Clock.Now = new DateTimeOffset(2026, 9, 16, 12, 0, 0, TimeSpan.Zero); // the 15 September vote's result is still re-read
         await import.RunAsync();
 
         const string result = "p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100102";
@@ -419,6 +420,65 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         (await database.RowsAsync("SELECT s.voted_with_faction, s.votes_with_faction_position, s.free_votes FROM parliament.mp_stat s JOIN parliament.person p ON p.id = s.person_id WHERE p.seimas_person_id = 99000007"))
             .ShouldBe(["4 | 5 | 1"], "Liepaitis voted for, now with his faction");
         (await CountAsync("ballot")).ShouldBe(91);
+    }
+
+    /// <summary>
+    /// Design 7.2: a stored vote result is asked for again only on the sitting day and the next
+    /// (<c>Seimas:ResultRefetchDays</c>), while the sitting's agenda and proceedings are for <c>Seimas:RefetchDays</c>, and a
+    /// result still missing is asked for on every run within those days.
+    /// </summary>
+    [Fact]
+    public async Task A_stored_result_past_its_short_window_is_not_asked_for_again_while_the_sittings_agenda_and_a_missing_result_are()
+    {
+        var responses = StandInFixture.Responses();
+        const string stored = "p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100101";
+        const string missing = "p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100102";
+        var published = responses.Text(missing);
+        responses.Replace(missing, StandInResponses.EmptyDocument);
+        await using var import = new ImportHarness(database, responses);
+        import.Clock.Now = new DateTimeOffset(2026, 9, 16, 9, 0, 0, TimeSpan.Zero); // the day after the 15 September sitting
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        import.TakeRequests();
+
+        // Within the short window both results are asked for again.
+        import.Clock.Advance(TimeSpan.FromMinutes(15));
+        await import.RunAsync();
+        var asked = import.TakeRequests();
+        asked.ShouldContain("/sip/" + stored);
+        asked.ShouldContain("/sip/" + missing);
+
+        // Past it, but within the refetch days: the agenda, the proceedings and the missing result, not the stored one.
+        responses.Replace(stored, responses.Text(stored).Replace(
+            "pavardė=\"Petraitis\" frakcija=\"RPF\" kaip_balsavo=\"Už\"", "pavardė=\"Petraitis\" frakcija=\"RPF\" kaip_balsavo=\"Prieš\"", StringComparison.Ordinal));
+        responses.Text(stored).ShouldContain("kaip_balsavo=\"Prieš\"");
+        responses.Replace(missing, published);
+        import.Clock.Now = new DateTimeOffset(2026, 9, 18, 12, 0, 0, TimeSpan.Zero);
+        var later = await import.RunAsync();
+        asked = import.TakeRequests();
+        asked.ShouldContain("/sip/p2b.ad_sp_darbotvarke?posedzio_id=99001101");
+        asked.ShouldContain("/sip/p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001101");
+        asked.ShouldContain("/sip/" + missing);
+        asked.ShouldNotContain("/sip/" + stored);
+        later.Changes.ShouldBeGreaterThan(0, "the missing result arrived");
+        (await database.ScalarAsync<bool>("SELECT has_result FROM parliament.vote WHERE id = 99100102")).ShouldBeTrue();
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.ballot WHERE vote_id = 99100101 AND choice = 'Against'"))
+            .ShouldBe(0, "the stored result's change is not read");
+    }
+
+    [Fact]
+    public async Task The_vote_results_are_asked_for_newest_first_after_every_agenda_and_proceedings()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+
+        var asked = import.TakeRequests();
+        asked.Where(r => r.Contains("balsavimo_id=", StringComparison.Ordinal)).ShouldBe(
+            new[] { 99100102, 99100101, 99100006, 99100005, 99100004, 99100002, 99100001 }.Select(id => $"/sip/p2b.ad_sp_balsavimo_rezultatai?balsavimo_id={id}"));
+        asked.FindLastIndex(r => r.Contains("p2b.ad_seimo_posedzio_eiga_full?", StringComparison.Ordinal))
+            .ShouldBeLessThan(asked.FindIndex(r => r.Contains("balsavimo_id=", StringComparison.Ordinal)));
+        asked.Where(r => r.Contains("p2b.ad_sp_darbotvarke?", StringComparison.Ordinal)).ShouldBe(
+            new[] { 99001001, 99001002, 99001003, 99001101 }.Select(id => $"/sip/p2b.ad_sp_darbotvarke?posedzio_id={id}"),
+            "the agendas oldest first, so the latest agenda's title and link of a bill stand");
     }
 
     [Theory]

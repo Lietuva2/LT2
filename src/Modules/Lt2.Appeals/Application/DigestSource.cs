@@ -168,7 +168,7 @@ internal sealed class DigestSource(
         var totals = await reads.CountsAsync(db, ids, cancellationToken);
 
         // One query per party for all the records, not one per record and party.
-        var sidesByParty = new Dictionary<string, List<(Guid RecordId, string Side, int Count)>>();
+        var sidesByParty = new Dictionary<string, Dictionary<(Guid RecordId, string Side), int>>();
         foreach (var (party, users) in byParty)
         {
             var userList = users.ToList();
@@ -177,8 +177,7 @@ internal sealed class DigestSource(
                     .GroupBy(p => new { p.RecordId, p.Side })
                     .Select(g => new { g.Key.RecordId, g.Key.Side, Count = g.Count() })
                     .ToListAsync(cancellationToken))
-                .Select(r => (r.RecordId, r.Side, r.Count))
-                .ToList();
+                .ToDictionary(r => (r.RecordId, r.Side), r => r.Count);
         }
 
         foreach (var recordId in ids)
@@ -186,9 +185,9 @@ internal sealed class DigestSource(
             var numbers = new List<PartyNumbers>();
             foreach (var (party, _) in byParty)
             {
-                var sides = sidesByParty[party].Where(s => s.RecordId == recordId).ToList();
-                var forCount = sides.FirstOrDefault(s => s.Side == Sides.For).Count;
-                var againstCount = sides.FirstOrDefault(s => s.Side == Sides.Against).Count;
+                var sides = sidesByParty[party];
+                var forCount = sides.GetValueOrDefault((recordId, Sides.For));
+                var againstCount = sides.GetValueOrDefault((recordId, Sides.Against));
 
                 // Each side's group is published only from Digest:PartyGroupMinimum people (design 6.3, 8.4), and only when
                 // the rest of that side is not a smaller group that subtraction from the total shown beside it would reveal.

@@ -252,11 +252,11 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 }
 
 /// <summary>
-/// Server-side <see cref="IVoteModerationApi"/> (design 7.2), for the vote page prerendered for a moderator: the same policy
-/// as the endpoints, applied to the current request, and the action run as that moderator.
+/// Server-side <see cref="IVoteModerationApi"/> (design 7.2), for the vote page prerendered for a moderator: the classification,
+/// under the same policy as the endpoint, applied to the current request. A correction is sent by the browser over HTTP.
 /// </summary>
 internal sealed class ServerVoteModerationApi(
-    IVoteClassifications classifications, Lt2.Identity.IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors) : IVoteModerationApi
+    IVoteClassifications classifications, IHttpContextAccessor accessor, ErrorMapper errors) : IVoteModerationApi
 {
     public async Task<ApiResult<VoteClassificationResponse>> GetClassificationAsync(long voteId, CancellationToken cancellationToken = default) =>
         await ServerStaff.IsAllowedAsync(accessor, Lt2.Web.Security.Policies.Moderator)
@@ -264,10 +264,10 @@ internal sealed class ServerVoteModerationApi(
             : ApiResult<VoteClassificationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
     public Task<ApiResult> CorrectClassificationAsync(long voteId, VoteClassificationRequest request, CancellationToken cancellationToken = default) =>
-        ServerStaff.ActAsync(accessor, identity, ipHasher, errors, m => classifications.CorrectAsync(voteId, request.Kind, request.Stage, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IVoteModerationApi>();
 
     public Task<ApiResult> ResetClassificationAsync(long voteId, VoteClassificationResetRequest request, CancellationToken cancellationToken = default) =>
-        ServerStaff.ActAsync(accessor, identity, ipHasher, errors, m => classifications.ResetAsync(voteId, request.Statement, m, cancellationToken));
+        throw ServerWrites.BrowserOnly<IVoteModerationApi>();
 }
 
 /// <summary>Server-side <see cref="IMetaApi"/>. A failure to read it must not take the page down with it.</summary>

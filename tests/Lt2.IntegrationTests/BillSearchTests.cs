@@ -25,11 +25,13 @@ public sealed class BillSearchTests(DatabaseFixture database) : ApiTest(database
         await ParliamentSeed.EnsureAsync(Database);
         await RemoveAsync();
 
-        // Inserted by SQL and never refreshed by the test: the first search finds the copy short and makes it.
+        // Inserted by SQL, so no import refreshed the copy: the test does, as the worker would (the search never writes it).
         foreach (var (number, title) in new[] { (Fares, FaresTitle), (Budget, BudgetTitle), (Plain, "Žemės ūkio paskirties sklypų pataisa") })
         {
             await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @n, @t)", ("n", number), ("t", title));
         }
+
+        await Database.RefreshBillCardsAsync();
     }
 
     public async ValueTask DisposeAsync() => await RemoveAsync();
@@ -90,6 +92,27 @@ public sealed class BillSearchTests(DatabaseFixture database) : ApiTest(database
         (await SearchAsync("pajamų pavėžės")).ShouldBeEmpty();
         (await SearchAsync("pajamų zzzzzz")).ShouldBeEmpty();
         (await SearchAsync("kelių pavėžės")).ShouldBe([Fares], "words may stand anywhere in the text");
+    }
+
+    [Fact]
+    public async Task Words_after_the_eighth_are_ignored()
+    {
+        (await SearchAsync("kelių eismo įstatymo pataisa dėl vaikų pavėžės kelių zzzzzz")).ShouldBe([Fares], "the ninth word is not searched");
+        (await SearchAsync("kelių eismo įstatymo pataisa dėl vaikų pavėžės zzzzzz")).ShouldBeEmpty("an eighth word is");
+    }
+
+    [Fact]
+    public async Task A_search_writes_nothing_so_a_bill_added_without_a_refresh_is_not_found_until_one()
+    {
+        const string Late = "XVP-Q010";
+        await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @n, 'Vėlyvas švyturių projektas')", ("n", Late));
+        var cards = await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.bill_card");
+
+        (await SearchAsync("švyturių")).ShouldBeEmpty("the search reads the copy as it stands");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.bill_card")).ShouldBe(cards, "and adds no card");
+
+        await RefreshAsync();
+        (await SearchAsync("švyturių")).ShouldBe([Late]);
     }
 
     [Fact]

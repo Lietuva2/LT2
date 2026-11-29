@@ -22,7 +22,8 @@ src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, agg
                            clean-ups): the worker runs them, the web host only loads their types so the dashboard can
                            enqueue a recurring job; each takes a CancellationToken (the import's jobs also Hangfire's
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
-                           jobs (design 7.2), registered with Cron.Never(); JobsCommand: the worker's "jobs list" and
+                           jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'
+                           search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list" and
                            "jobs trigger {id}" (design 6.3), run in the worker's container without a server
 src/Lt2.Hosting            what the web host and the worker set up the same way: Serilog and OpenTelemetry
                            (Observability.AddLt2Observability), with SecretPaths replacing an MP link's or a member's stop
@@ -69,8 +70,9 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            IFollowerCounts.BillsAsync, design 8.3), the "unavailable" IBillTextSource, and organisations
                            with their statements on bills, design 8.14.14; MPs' responses, 8.5.5; the one search of bills: `IBillCards`,
                            Application/BillCards.cs, over its copy of the catalogue, table `appeals.bill_card`
-                           (Domain/BillCard.cs), design 8.12.5, refreshed by the import jobs in Lt2.Jobs and written with
-                           every readable title). Notifications
+                           (Domain/BillCard.cs), design 8.12.5, refreshed by the import jobs in Lt2.Jobs after a run that
+                           changed something, by BillCardsJob at the worker's start, by AgendaEntryWrites after an
+                           agenda entry, and written with every readable title; the search only reads). Notifications
                            also owns the summaries (Digests/: preparing, review, sending, ChoiceRules, SendingRules), MP mail (MpMail/:
                            the links' tokens, the MPs' choices, the introduction letter, the suppression list, MpSender)
                            and following (Follows/: follows, email switches, bill
@@ -97,7 +99,8 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            check of registration and code requests (Application/BotCheck.cs, Domain/BotCheckRules.cs,
                            identity.bot_check_use; the browser's side is Lt2.Web.Client/wwwroot/js/lt2-botcheck.js with
                            BotCheckBrowser, design 6.4), and an administrator's full lock of an account (Application/Staff/RoleAdministration.SetLockAsync,
-                           AccountLocks read where a code or a passkey signs in, design 8.3; the screen Pages/AccountsAdmin; the lock by an item's author:
+                           AccountLocks and LockAwareSignInManager.CanSignInAsync read where a code or a passkey signs in, design 8.3;
+                           every passkey ceremony in Application/Passkeys/PasskeyCeremony.cs; the screen Pages/AccountsAdmin; the lock by an item's author:
                            RoleAdministration.LockAccountByIdAsync with the id Appeals' IAuthorLookup finds, the form Appeals/LockAuthor.razor).
 src/Modules/Lt2.Usage      the site's own usage statistics (design 8.27): UsageRules and Sketch (HyperLogLog) pure,
                            UsageCounter in the web host's memory, written every minute; the host feeds it from

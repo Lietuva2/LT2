@@ -533,6 +533,7 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             await Database.DeleteBillsAsync(ExtraBills);
             await Database.ExecuteAsync(
                 "INSERT INTO parliament.bill (id, number, title) SELECT gen_random_uuid(), 'XVP-T' || lpad(n::text, 3, '0'), 'Bandomasis projektas ' || n FROM generate_series(1, 12) AS n");
+            await Database.RefreshBillCardsAsync();
             FreshCopies();
             var totals = await VoteTotalsAsync(FinalVote);
             var voted = totals.For + totals.Against + totals.Abstain;

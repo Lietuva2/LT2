@@ -137,20 +137,11 @@ internal sealed class ServerDigestsApi(
             ? ApiResult<DigestModerationResponse>.Ok(await DigestMapping.ModerationAsync(digests, cancellationToken))
             : ApiResult<DigestModerationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default) =>
-        await ModeratorAsync() is { } moderator
-            ? errors.ToApiResult(await digests.ApproveAsync(runId, moderator, cancellationToken), DigestMapping.Map)
-            : ApiResult<DigestRunResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDigestsApi>();
 
-    public async Task<ApiResult<DigestRunResponse>> CancelAsync(Guid runId, CancelDigestRequest request, CancellationToken cancellationToken = default) =>
-        await ModeratorAsync() is { } moderator
-            ? errors.ToApiResult(await digests.CancelAsync(runId, request?.Statement ?? "", moderator, cancellationToken), DigestMapping.Map)
-            : ApiResult<DigestRunResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-
-    private async Task<StaffActor?> ModeratorAsync() =>
-        accessor.HttpContext is { } http && await IsModeratorAsync()
-            ? await Endpoints.Moderation.ModeratorEndpoint.ModeratorAsync(http)
-            : null;
+    public Task<ApiResult<DigestRunResponse>> CancelAsync(Guid runId, CancelDigestRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDigestsApi>();
 
     public async Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestsAsync(CancellationToken cancellationToken = default) =>
         ApiResult<IReadOnlyList<DigestRunResponse>>.Ok((await digests.ListAsync(cancellationToken)).Select(DigestMapping.Map).ToList());

@@ -51,24 +51,21 @@ public sealed class PartySupportTests(DatabaseFixture database) : ApiTest(databa
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.consent WHERE user_id = @u AND kind = 'party-support' AND withdrawn_at IS NULL", ("u", userId))).ShouldBe(0);
     }
 
-    /// <summary>Design 6.8: the consent is checked where the party is stored, so a caller inside the server cannot skip it.</summary>
+    /// <summary>Design 6.8: the consent is checked where the party is stored (the module), so a caller inside the server cannot skip it.</summary>
     [Fact]
-    public async Task Without_consent_no_party_is_stored_through_the_in_process_client_either()
+    public async Task Without_consent_no_party_is_stored_by_the_module_whoever_calls_it()
     {
         var (member, email) = await Factory.MemberAsync();
         using var _m = member;
         var userId = await Database.UserIdAsync(email);
         await using var scope = Factory.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, "member")], "test")),
-            RequestServices = scope.ServiceProvider,
-        };
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, "member")], "test"));
 
-        var result = await scope.ServiceProvider.GetRequiredService<IProfilesApi>().SaveAsync(new ProfileRequest { DisplayName = "Rūta M.", Party = Party, PartyConsent = false });
+        var result = await scope.ServiceProvider.GetRequiredService<IMemberProfiles>().SaveAsync(
+            user, new ProfileForm("Rūta M.", null, false, null, Party, false, false, null), [Party], null, CancellationToken.None);
 
         result.IsSuccess.ShouldBeFalse();
-        result.Problem!.Code.ShouldBe("party.consent-required");
+        result.Error!.Code.ShouldBe("party.consent-required");
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.party_support WHERE user_id = @u", ("u", userId))).ShouldBe(0);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.consent WHERE user_id = @u AND kind = 'party-support'", ("u", userId))).ShouldBe(0);
     }

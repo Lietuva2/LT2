@@ -38,10 +38,14 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **One walk** (`ParliamentImporter`): terms → MPs → sessions → sittings → agenda → proceedings → vote results, at most
   one request a second, each with retries and exponential back-off. Each request has its own freshness rule: terms, MPs
   and sessions daily; the sittings of a session not ended, or ended within `Seimas:RefetchDays` (14), on every run; the
-  agenda, proceedings and vote results of sittings that started within those days on every run, older ones once; a vote
-  result still missing is asked for again daily while the vote is under 60 days old, weekly after that. The first run on
-  an empty database reads the whole term; a run that broke off is resumed by the next one. Statistics are recomputed
-  after each run that changed anything.
+  agenda and proceedings of sittings that started within those days on every run, older ones once; a vote's per-MP
+  result, once stored, on every run while the vote is under `Seimas:ResultRefetchDays` (2) old (the sitting day and the
+  next), then never; a result still missing on every run within `Seimas:RefetchDays`, then daily while the vote is under
+  60 days old and weekly after that. The agendas and proceedings are walked oldest sitting first (a bill's title and
+  link are the latest agenda's), then the results newest vote first, so a sitting day's results come early in the run.
+  An answer identical to the one stored is only marked as fetched again. The first run on an empty database reads the
+  whole term; a run that broke off is resumed by the next one. Statistics are recomputed after each run that changed
+  anything.
 - **Recurring:** the scheduled job (`parliament-import`) is asked every 15 minutes and runs when due: every 15 minutes on
   a day with a sitting, hourly otherwise, and every 15 minutes until a first run succeeds. A run that imports nothing
   says why, never silently: a log line at information level ("Parliament import not due (last start yyyy-MM-dd HH:mm);

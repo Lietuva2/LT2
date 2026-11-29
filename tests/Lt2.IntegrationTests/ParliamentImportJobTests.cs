@@ -20,6 +20,10 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest(database), IDisposable
 {
+    private static readonly ImportOutcome Changed = new(Guid.NewGuid(), "succeeded", 12, 5, false, null);
+
+    private static readonly ImportOutcome Unchanged = new(Guid.NewGuid(), "succeeded", 12, 0, false, null);
+
     private readonly List<string> _jobs = [];
     private readonly FakeCards _cards = new();
 
@@ -121,17 +125,22 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
     }
 
     [Fact]
-    public async Task The_scheduled_import_refreshes_the_search_copy_of_the_bills_when_it_ran_and_when_it_was_not_due()
+    public async Task The_scheduled_import_refreshes_the_search_copy_of_the_bills_only_when_its_run_changed_something()
     {
         await PerformAsync<ParliamentImportJob>(
             job => job.RunAsync(null, CancellationToken.None),
-            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(true, null) }, _cards, new Logs<ParliamentImportJob>()).RunAsync(context, CancellationToken.None));
-        _cards.Refreshes.ShouldBe(1, "after an import");
+            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(true, null), Outcome = Changed }, _cards, new Logs<ParliamentImportJob>()).RunAsync(context, CancellationToken.None));
+        _cards.Refreshes.ShouldBe(1, "after an import that changed something");
 
         await PerformAsync<ParliamentImportJob>(
             job => job.RunAsync(null, CancellationToken.None),
-            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(false, DateTimeOffset.UtcNow) }, _cards, new Logs<ParliamentImportJob>()).RunAsync(context, CancellationToken.None));
-        _cards.Refreshes.ShouldBe(2, "when not due, as the worker's start-up trigger finds it");
+            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(true, null), Outcome = Unchanged }, _cards, new Logs<ParliamentImportJob>()).RunAsync(context, CancellationToken.None));
+        _cards.Refreshes.ShouldBe(1, "an import that changed nothing leaves the copy");
+
+        await PerformAsync<ParliamentImportJob>(
+            job => job.RunAsync(null, CancellationToken.None),
+            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(false, DateTimeOffset.UtcNow), Outcome = Changed }, _cards, new Logs<ParliamentImportJob>()).RunAsync(context, CancellationToken.None));
+        _cards.Refreshes.ShouldBe(1, "a run that was not due imports nothing and refreshes nothing");
     }
 
     [Fact]
@@ -142,24 +151,41 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
 
         var id = await PerformAsync<ParliamentImportJob>(
             job => job.RunAsync(null, CancellationToken.None),
-            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(true, null) }, _cards, logs).RunAsync(context, CancellationToken.None));
+            context => new ParliamentImportJob(new FakeImport { Due = new ImportDue(true, null), Outcome = Changed }, _cards, logs).RunAsync(context, CancellationToken.None));
 
         id.ShouldNotBeNull();
+        _cards.Refreshes.ShouldBe(1);
         logs.Lines.ShouldBe(["Error: The search copy of the bills could not be refreshed after the import"]);
     }
 
     [Fact]
-    public async Task A_manual_import_refreshes_the_search_copy_but_one_that_found_another_running_does_not()
+    public async Task A_manual_import_refreshes_the_search_copy_when_it_changed_something_and_not_otherwise()
     {
         var job = new ParliamentImportPartsJob(new FakeImport { Outcome = new ImportOutcome(Guid.NewGuid(), "succeeded", 1, 1, false, null) }, _cards, new Logs<ParliamentImportPartsJob>());
         await PerformAsync<ParliamentImportPartsJob>(j => j.MembersAsync(null, CancellationToken.None), context => job.MembersAsync(context, CancellationToken.None));
         _cards.Refreshes.ShouldBe(1);
 
+        var unchanged = new ParliamentImportPartsJob(new FakeImport { Outcome = Unchanged }, _cards, new Logs<ParliamentImportPartsJob>());
+        await PerformAsync<ParliamentImportPartsJob>(j => j.MembersAsync(null, CancellationToken.None), context => unchanged.MembersAsync(context, CancellationToken.None));
+        _cards.Refreshes.ShouldBe(1, "a run that changed nothing");
+
         var skipped = new ParliamentImportPartsJob(new FakeImport { Outcome = new ImportOutcome(null, "skipped", 0, 0, false, null) }, _cards, new Logs<ParliamentImportPartsJob>());
         await PerformAsync<ParliamentImportPartsJob>(
             j => j.MembersAsync(null, CancellationToken.None),
             async context => await Should.ThrowAsync<InvalidOperationException>(() => skipped.MembersAsync(context, CancellationToken.None)));
+        _cards.Refreshes.ShouldBe(1, "a run that found another import running");
+    }
+
+    [Fact]
+    public async Task The_start_up_job_refreshes_the_search_copy_and_fails_when_the_refresh_fails()
+    {
+        var logs = new Logs<BillCardsJob>();
+        await new BillCardsJob(_cards, logs).RunAsync(CancellationToken.None);
         _cards.Refreshes.ShouldBe(1);
+        logs.Lines.ShouldBe(["Information: The search copy of the bills was refreshed"]);
+
+        _cards.Fail = true;
+        await Should.ThrowAsync<InvalidOperationException>(() => new BillCardsJob(_cards, logs).RunAsync(CancellationToken.None));
     }
 
     /// <summary>

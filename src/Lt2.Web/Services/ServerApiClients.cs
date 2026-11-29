@@ -8,72 +8,42 @@ using Lt2.Web.Security;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// The server-side implementation of the typed clients (design 3.1): when a component is rendered on the server it calls
-/// the same module operations the HTTP endpoints call, in-process.
+/// The server-side implementation of the typed clients (design 3.1): what a component rendered on the server reads, in-process.
+/// Every write is sent by the browser over HTTP (<see cref="ServerWrites"/>); the one a server-rendered form sends here is
+/// "Atsijungti" (<c>SignOutForm</c>), through the endpoint's own handler.
 /// </summary>
-internal sealed class ServerAuthApi(IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors, AnalyticsCopies analytics) : IAuthApi
+internal sealed class ServerAuthApi(IIdentityModule identity, IHttpContextAccessor accessor, AnalyticsCopies analytics) : IAuthApi
 {
-    public async Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
-    {
-        var before = accessor.HttpContext?.User.UserId();
-        return errors.ToApiResult(
-            await identity.RegisterAsync(Mapping.ToRegistration(request), cancellationToken),
-            outcome => new RegisterResponse(outcome.SignedIn, Answer(new SignInOutcome(outcome.AccountChanged), before).AccountChanged));
-    }
+    public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
-    public async Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.RequestSignInCodeAsync(request.Email, request.BotCheck, cancellationToken));
+    public Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
-    public async Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default)
-    {
-        var before = accessor.HttpContext?.User.UserId();
-        return errors.ToApiResult(await identity.SignInWithCodeAsync(request.Email, request.Code, cancellationToken), outcome => Answer(outcome, before));
-    }
+    public Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
+    /// <summary>The sign-out form (design 8.21): the endpoint's handler; the endpoint has no policy, limit or validator.</summary>
     public async Task<ApiResult> SignOutAsync(CancellationToken cancellationToken = default)
     {
-        // The member's kept analytics comparison ends with the session (design 8.26.6).
-        if (accessor.HttpContext?.User.UserId() is { } id)
-        {
-            analytics.Forget(id);
-        }
-
-        await identity.SignOutAsync();
+        await Endpoints.Auth.SignOutEndpoint.SignOutAsync(identity, accessor.HttpContext?.User, analytics);
         return ApiResult.Ok();
     }
 
-    public async Task<ApiResult<string>> GetPasskeyCreationOptionsAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.GetPasskeyCreationOptionsAsync(User, cancellationToken), x => x);
+    public Task<ApiResult<string>> GetPasskeyCreationOptionsAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
-    public async Task<ApiResult> AddPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.AddPasskeyAsync(
-            User, request.Credential, request.Name, accessor.HttpContext is { } context ? ipHasher.Hash(context) : null, cancellationToken));
+    public Task<ApiResult> AddPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
-    public async Task<ApiResult<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.GetPasskeyRequestOptionsAsync(cancellationToken), x => x);
+    public Task<ApiResult<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 
-    public async Task<ApiResult<SignInResponse>> SignInWithPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default)
-    {
-        var before = accessor.HttpContext?.User.UserId();
-        return errors.ToApiResult(await identity.SignInWithPasskeyAsync(request.Credential, cancellationToken), outcome => Answer(outcome, before));
-    }
-
-    /// <summary>As the endpoints answer: the other account's session ended, and its kept analytics comparison with it (design 8.26.6).</summary>
-    private SignInResponse Answer(SignInOutcome outcome, Guid? before)
-    {
-        if (outcome.AccountChanged && before is { } previous)
-        {
-            analytics.Forget(previous);
-        }
-
-        return new SignInResponse(outcome.AccountChanged);
-    }
-
-    private System.Security.Claims.ClaimsPrincipal User =>
-        accessor.HttpContext?.User ?? new System.Security.Claims.ClaimsPrincipal();
+    public Task<ApiResult<SignInResponse>> SignInWithPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAuthApi>();
 }
 
-internal sealed class ServerMeApi(IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors, IInvitations invitations, IConfiguration configuration, AnalyticsCopies analytics) : IMeApi
+internal sealed class ServerMeApi(IIdentityModule identity, IHttpContextAccessor accessor, ErrorMapper errors, IInvitations invitations, IConfiguration configuration) : IMeApi
 {
     /// <summary>
     /// The account as a page rendered on the server sees it: without the MP offer or link (design 8.5.4: nothing about it is
@@ -89,86 +59,66 @@ internal sealed class ServerMeApi(IIdentityModule identity, IHttpContextAccessor
         return ApiResult<IReadOnlyList<SessionResponse>>.Ok(sessions.Select(Mapping.ToResponse).ToList());
     }
 
-    public async Task<ApiResult> EndSessionAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.EndSessionAsync(User, sessionId, cancellationToken));
+    public Task<ApiResult> EndSessionAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
     public async Task<ApiResult<IReadOnlyList<KnownBrowserResponse>>> GetKnownBrowsersAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await identity.GetKnownBrowsersAsync(User, cancellationToken), Mapping.ToKnownBrowsers);
 
-    public async Task<ApiResult> ForgetKnownBrowserAsync(Guid id, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.ForgetKnownBrowserAsync(User, id, cancellationToken));
+    public Task<ApiResult> ForgetKnownBrowserAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> CompleteRegistrationAsync(CompleteRegistrationRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.CompleteRegistrationAsync(User, Mapping.ToCompletion(request), cancellationToken));
+    public Task<ApiResult> CompleteRegistrationAsync(CompleteRegistrationRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> ActivateRoleAsync(RoleActivationRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.ActivateRoleAsync(User, request.Code, IpHash, cancellationToken));
+    public Task<ApiResult> ActivateRoleAsync(RoleActivationRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> ConfirmPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.ConfirmPasskeyAsync(User, request.Credential, cancellationToken));
+    public Task<ApiResult> ConfirmPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> StartStaffSessionAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.StartStaffSessionAsync(User, request.Credential, IpHash, cancellationToken));
+    public Task<ApiResult> StartStaffSessionAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> StartPasskeySessionAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.StartPasskeySessionAsync(User, request.Credential, IpHash, cancellationToken));
+    public Task<ApiResult> StartPasskeySessionAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> SendEmailProofCodeAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.SendEmailProofCodeAsync(User, cancellationToken));
+    public Task<ApiResult> SendEmailProofCodeAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> ChangeEmailAsync(EmailChangeRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.ChangeEmailAsync(User, request.Email, request.ProofCode, cancellationToken));
+    public Task<ApiResult> ChangeEmailAsync(EmailChangeRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult<EmailChangedResponse>> ConfirmEmailChangeAsync(EmailConfirmRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.ConfirmEmailChangeAsync(User, request.Code, IpHash, cancellationToken), email => new EmailChangedResponse(email));
+    public Task<ApiResult<EmailChangedResponse>> ConfirmEmailChangeAsync(EmailConfirmRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> RestoreEmailAsync(EmailRestoreRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.RestoreEmailAsync(request.Token, IpHash, cancellationToken));
+    public Task<ApiResult> RestoreEmailAsync(EmailRestoreRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> GivePositionConsentAsync(PositionConsentRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.GivePositionConsentAsync(User, request.TextVersion, cancellationToken));
+    public Task<ApiResult> GivePositionConsentAsync(PositionConsentRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> AcceptTermsAsync(TermsAcceptanceRequest request, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await identity.AcceptTermsAsync(User, request.TextVersion, cancellationToken));
+    public Task<ApiResult> AcceptTermsAsync(TermsAcceptanceRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> WithdrawPositionConsentAsync(CancellationToken cancellationToken = default)
-    {
-        ForgetAnalytics();
-        return errors.ToApiResult(await identity.WithdrawPositionConsentAsync(User, cancellationToken));
-    }
+    public Task<ApiResult> WithdrawPositionConsentAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    public async Task<ApiResult> DeleteAccountAsync(CancellationToken cancellationToken = default)
-    {
-        ForgetAnalytics();
-        return errors.ToApiResult(await identity.DeleteAccountAsync(User, cancellationToken));
-    }
+    public Task<ApiResult> DeleteAccountAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
-    /// <summary>The member's kept analytics comparison goes with their sides and their account (design 8.26.6).</summary>
-    private void ForgetAnalytics()
-    {
-        if (User.UserId() is { } id)
-        {
-            analytics.Forget(id);
-        }
-    }
-
-    public Task<ApiResult<MyInvitationResponse>> GetInvitationAsync(CancellationToken cancellationToken = default) =>
-        InvitationAsync(id => invitations.MineAsync(id, cancellationToken));
-
-    public Task<ApiResult<MyInvitationResponse>> ReplaceInvitationAsync(CancellationToken cancellationToken = default) =>
-        InvitationAsync(id => invitations.ReplaceAsync(id, cancellationToken));
-
-    private async Task<ApiResult<MyInvitationResponse>> InvitationAsync(Func<Guid, Task<Result<MyInvitation>>> action)
+    public async Task<ApiResult<MyInvitationResponse>> GetInvitationAsync(CancellationToken cancellationToken = default)
     {
         if (User.UserId() is not { } id)
         {
             return ApiResult<MyInvitationResponse>.Fail(errors.ToProblem(Error.Unauthorized("auth.required")));
         }
 
-        return errors.ToApiResult(await action(id), mine => InvitationMapping.Map(mine, configuration));
+        return errors.ToApiResult(await invitations.MineAsync(id, cancellationToken), mine => InvitationMapping.Map(mine, configuration));
     }
 
-    private string? IpHash => accessor.HttpContext is { } context ? ipHasher.Hash(context) : null;
+    public Task<ApiResult<MyInvitationResponse>> ReplaceInvitationAsync(CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IMeApi>();
 
     private System.Security.Claims.ClaimsPrincipal User =>
         accessor.HttpContext?.User ?? new System.Security.Claims.ClaimsPrincipal();

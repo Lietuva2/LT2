@@ -15,7 +15,7 @@ internal sealed class OutboxLoopOptions
 
 /// <summary>
 /// Sends outbox messages continuously. A loop rather than a Hangfire job: Hangfire's smallest schedule is a minute,
-/// too slow for sign-in codes. Several worker instances are safe because rows are taken with SKIP LOCKED.
+/// too slow for sign-in codes. Several worker instances are safe because each row is claimed for one of them (SKIP LOCKED and a lease).
 /// </summary>
 internal sealed class OutboxDispatchLoop(
     INotificationsDispatcher dispatcher,
@@ -119,6 +119,10 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "40 * * * *",
             new RecurringJobOptions { TimeZone = vilnius });
         jobs.Trigger(DescriptionSummaries);
+
+        // Design 8.12.5: the search copy of the bills, made current once at start-up; never on a schedule, "Trigger now" by hand.
+        jobs.AddOrUpdate<BillCardsJob>(BillCardsJob.Id, job => job.RunAsync(CancellationToken.None), Cron.Never(), new RecurringJobOptions { TimeZone = vilnius });
+        jobs.Trigger(BillCardsJob.Id);
 
         // Ask once at start-up, so a fresh deployment (or the local stack) imports without waiting for the first period.
         jobs.Trigger(ParliamentImport);

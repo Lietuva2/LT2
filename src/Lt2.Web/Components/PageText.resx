@@ -38,6 +38,8 @@
   <data name="NotFound.Title" xml:space="preserve"><value>Puslapis nerastas</value></data>
   <data name="NotFound.Text" xml:space="preserve"><value>Tokio puslapio nėra. Gal adresas surinktas su klaida?</value></data>
   <data name="NotFound.Home" xml:space="preserve"><value>Į pradžios puslapį</value></data>
+  <data name="Busy.Title" xml:space="preserve"><value>Svetainė šiuo metu užimta</value></data>
+  <data name="Busy.Text" xml:space="preserve"><value>Puslapių prašoma daugiau, nei svetainė spėja parodyti. Pabandykite po kelių sekundžių.</value></data>
   
   <data name="Agenda.Title" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
   <data name="Agenda.Lead" xml:space="preserve"><value>Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</value></data>
