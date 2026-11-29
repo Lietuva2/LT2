@@ -12,8 +12,11 @@ namespace Lt2.Web.Services;
 /// A member's public page, composed by the host (design 8.25.6) from Identity (the name, "Apie mane", the profile id, the
 /// party only while the member chose to show it, 8.25.9),
 /// Notifications (the number of followers) and Appeals (the published arguments and comments). Nothing private of the member reaches it.
+/// It is the one handler of the public profile reads and of the moderators' list (<c>Endpoints/Members</c> and
+/// <see cref="ServerProfilesApi"/> call it); the list applies the moderators' policy to the current request itself
+/// (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class MemberReads(IPublicProfiles profiles, IFollowerCounts followers, IMemberTexts texts)
+internal sealed class MemberReads(IPublicProfiles profiles, IMemberProfiles members, IFollowerCounts followers, IMemberTexts texts, IHttpContextAccessor accessor)
 {
     /// <summary>The public page's head: <c>member.not-found</c> (404) for an id never issued, <c>member.gone</c> (410) for a retired one.</summary>
     public async Task<Result<MemberProfileResponse>> MemberAsync(string id, CancellationToken ct)
@@ -48,17 +51,33 @@ internal sealed class MemberReads(IPublicProfiles profiles, IFollowerCounts foll
             page.Items.Select(a => new MemberTextResponse(a.Id, a.Kind, new BillRefResponse(a.BillNumber, a.BillTitle), a.Side, a.On, a.Text, a.PublishedAt)).ToList(),
             page.More);
     }
+
+    /// <summary>The moderators' list of profiles (design 8.25.6).</summary>
+    public async Task<Result<IReadOnlyList<ProfileModerationResponse>>> ModerationAsync(CancellationToken ct) =>
+        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
+            ? Result<IReadOnlyList<ProfileModerationResponse>>.Success(ProfileMapping.Map(await members.QueueAsync(ct)))
+            : Error.Forbidden("forbidden");
 }
 
 /// <summary>
 /// The "Profilis" form (design 8.28.5) as the host answers it: the Identity module's state with the parties to choose from
 /// (the MP directory) and <c>Digest:PartyGroupMinimum</c>, which the party's text states (design 8.4); saved whole by the
-/// module, which checks the party against the same list.
+/// module, which checks the party against the same list. The read applies the members' policy to the current request itself
+/// (<c>auth.required</c>, <c>forbidden</c>); the writes are the endpoints'.
 /// </summary>
-internal sealed class MyProfileForms(IMemberProfiles profiles, IMpDirectory mps, ISettings settings)
+internal sealed class MyProfileForms(IMemberProfiles profiles, IMpDirectory mps, ISettings settings, IHttpContextAccessor accessor)
 {
-    public async Task<Result<MyProfileResponse>> MineAsync(System.Security.Claims.ClaimsPrincipal user, CancellationToken ct) =>
-        await ToResponseAsync(await profiles.MineAsync(user, ct), await mps.PartiesAsync(ct), ct);
+    public async Task<Result<MyProfileResponse>> MineAsync(CancellationToken ct)
+    {
+        if (accessor.HttpContext?.User is not { } user || user.UserId() is null)
+        {
+            return Error.Unauthorized("auth.required");
+        }
+
+        return await ServerStaff.IsAllowedAsync(accessor, Policies.Member)
+            ? await ToResponseAsync(await profiles.MineAsync(user, ct), await mps.PartiesAsync(ct), ct)
+            : Error.Forbidden("forbidden");
+    }
 
     public async Task<Result<MyProfileResponse>> SaveAsync(System.Security.Claims.ClaimsPrincipal user, ProfileRequest request, string? ipHash, CancellationToken ct)
     {
@@ -104,10 +123,11 @@ internal static class ProfileMapping
 }
 
 /// <summary>
-/// Server-side <see cref="IProfilesApi"/> for the server-rendered page and prerendered islands, as the request's person: reads only;
+/// Server-side <see cref="IProfilesApi"/> for the server-rendered page and prerendered islands, as the request's person: the reads
+/// through <see cref="MyProfileForms"/> and <see cref="MemberReads"/>, the own profile kept once per request;
 /// every write is sent by the browser over HTTP (<see cref="ServerWrites"/>).
 /// </summary>
-internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms forms, MemberReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IProfilesApi
+internal sealed class ServerProfilesApi(MyProfileForms forms, MemberReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IProfilesApi
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -127,14 +147,14 @@ internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms
 
         if (http.Items[typeof(ServerProfilesApi)] is not Task<ApiResult<MyProfileResponse>> mine)
         {
-            http.Items[typeof(ServerProfilesApi)] = mine = ReadMineAsync(http, cancellationToken);
+            http.Items[typeof(ServerProfilesApi)] = mine = ReadMineAsync(cancellationToken);
         }
 
         return mine;
     }
 
-    private async Task<ApiResult<MyProfileResponse>> ReadMineAsync(HttpContext http, CancellationToken cancellationToken) =>
-        errors.ToApiResult(await forms.MineAsync(http.User, cancellationToken), x => x);
+    private async Task<ApiResult<MyProfileResponse>> ReadMineAsync(CancellationToken cancellationToken) =>
+        errors.ToApiResult(await forms.MineAsync(cancellationToken));
 
     public Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IProfilesApi>();
@@ -143,19 +163,16 @@ internal sealed class ServerProfilesApi(IMemberProfiles profiles, MyProfileForms
         throw ServerWrites.BrowserOnly<IProfilesApi>();
 
     public async Task<ApiResult<MemberProfileResponse>> GetMemberAsync(string id, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MemberAsync(id, cancellationToken), x => x);
+        errors.ToApiResult(await reads.MemberAsync(id, cancellationToken));
 
     public async Task<ApiResult<MemberTextsResponse>> GetTextsAsync(string id, int shown, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.TextsAsync(id, shown, cancellationToken), x => x);
+        errors.ToApiResult(await reads.TextsAsync(id, shown, cancellationToken));
 
     public Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IProfilesApi>();
 
-    // The moderators' list only to a moderator or an administrator in a staff-passkey session.
     public async Task<ApiResult<IReadOnlyList<ProfileModerationResponse>>> GetModerationAsync(CancellationToken cancellationToken = default) =>
-        Http is { } http && (await http.RequestServices.GetRequiredService<IIdentityModule>().GetStaffSessionAsync(http.User, cancellationToken)).Has(Roles.Moderator, Roles.Administrator)
-            ? ApiResult<IReadOnlyList<ProfileModerationResponse>>.Ok(ProfileMapping.Map(await profiles.QueueAsync(cancellationToken)))
-            : ApiResult<IReadOnlyList<ProfileModerationResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
 
     public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IProfilesApi>();
