@@ -126,7 +126,7 @@ public sealed class ParliamentPageTests : E2ETest
         await ballotSearch.GetByRole(AriaRole.Button, new() { Name = "Rodyti", Exact = true }).ClickAsync();
         await AtAsync(page, @"/seimas/balsavimai/99100002\?q=azuol[^#]*$");
         await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(1);
-        await Assertions.Expect(page.Locator("#ballot-rows")).ToContainTextAsync("Marius Ąžuolaitis");
+        await Assertions.Expect(page.Locator("#ballot-rows")).ToContainTextAsync("Ąžuolaitis Marius");
         await page.Locator("#ballot-clear").ClickAsync();
         await AtAsync(page, @"/seimas/balsavimai/99100002$");
         await page.Locator("#ballots-against").ClickAsync();

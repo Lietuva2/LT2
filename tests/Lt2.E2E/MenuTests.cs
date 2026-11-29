@@ -76,7 +76,8 @@ public sealed class MenuTests : E2ETest
 
         var nav = page.Locator("nav.top__nav");
         await Assertions.Expect(page.Locator("#nav-projects")).ToHaveTextAsync("Seimas");
-        await Assertions.Expect(nav.Locator("> a")).ToHaveTextAsync(["Statistika", "Prisijungti"]);
+        // At 1280 px "Pradžia" stands first (from 54rem up, owner 2026-11-26).
+        await Assertions.Expect(nav.Locator("> a")).ToHaveTextAsync(["Pradžia", "Statistika", "Prisijungti"]);
         await Assertions.Expect(page.Locator("#nav-projects")).ToHaveAttributeAsync("aria-current", "true", new() { Timeout = E2ESteps.Slow });
 
         // Owner, 2026-11-19: with a mouse, "Seimas" shows its dropdown on hover (its four tabs) and
@@ -94,6 +95,8 @@ public sealed class MenuTests : E2ETest
         await page.Locator("main h1").HoverAsync();
         await Assertions.Expect(panel).ToBeHiddenAsync();
         await page.Locator(".top__brand").FocusAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(page.Locator("#nav-home")).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Tab");
         await Assertions.Expect(page.Locator("#nav-projects")).ToBeFocusedAsync();
         await Assertions.Expect(panel).ToBeVisibleAsync();
@@ -249,6 +252,9 @@ public sealed class MenuTests : E2ETest
         await page.Locator("#nav-projects").HoverAsync();
         await page.Locator("#nav-tab-bills").ClickAsync();
         await page.WaitForURLAsync(new Regex("/darbotvarke$"), new() { Timeout = E2ESteps.Slow });
+        // The address changes before the page has arrived (enhanced navigation): wait for the page, so the next GotoAsync
+        // does not meet the navigation still in flight.
+        await Assertions.Expect(page.Locator("#tab-bills")).ToHaveAttributeAsync("aria-current", "page");
         foreach (var from in tabs)
         {
             foreach (var to in tabs.Where(t => t != from))
