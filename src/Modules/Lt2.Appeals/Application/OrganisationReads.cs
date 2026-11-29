@@ -56,8 +56,8 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
     }
 
     /// <summary>
-    /// <see cref="BillAsync"/> for many bills in a few queries: bills not in the catalogue are left out. Finished is read from
-    /// the active bills, the same rule as <see cref="BillRecords.IsFinishedAsync"/>.
+    /// <see cref="BillAsync"/> for many bills in a few queries: bills not in the catalogue are left out. Finished is read for
+    /// these bills only, by the same rule (<see cref="BillRecords.FinishedAsync"/>).
     /// </summary>
     public async Task<IReadOnlyDictionary<string, BillForStatements>> BillsAsync(AppealsDb db, IReadOnlyCollection<string> billNumbers, CancellationToken ct)
     {
@@ -68,16 +68,10 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
         }
 
         var facts = await bills.FindManyAsync(numbers, ct);
-        var active = (await records.ActiveAsync(db, ct)).Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
-        var onBills = await db.BillRecords.AsNoTracking().Records().Where(a => numbers.Contains(a.BillNumber)).ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
-        return numbers.Where(facts.ContainsKey).ToDictionary(
-            n => n,
-            n =>
-            {
-                var record = onBills.GetValueOrDefault(n);
-                return new BillForStatements(facts[n], record, RecordRules.IsFinished(record?.Status, finalVoteRecorded: !active.Contains(n)));
-            },
-            StringComparer.Ordinal);
+        var known = numbers.Where(facts.ContainsKey).ToList();
+        var onBills = await db.BillRecords.AsNoTracking().Records().Where(a => known.Contains(a.BillNumber)).ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
+        var finished = await records.FinishedAsync(known.ToDictionary(n => n, n => onBills.GetValueOrDefault(n), StringComparer.Ordinal), ct);
+        return known.ToDictionary(n => n, n => new BillForStatements(facts[n], onBills.GetValueOrDefault(n), finished.Contains(n)), StringComparer.Ordinal);
     }
 
     /// <summary>The counts each bill's page shows (frozen once closed), for the goals' progress; zero without a record.</summary>
@@ -96,6 +90,12 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
 
         return result;
     }
+
+    /// <summary><see cref="CountsAsync(AppealsDb, IReadOnlyCollection{string}, CancellationToken)"/> of one bill whose record is already read.</summary>
+    public async Task<SideCounts> CountsAsync(AppealsDb db, BillForStatements bill, CancellationToken ct) =>
+        bill.Record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed } record
+            ? (await reads.ShownCountsAsync(db, [record], ct))[record.Id]
+            : SideCounts.None;
 
     public static StatementInfo Info(OrganisationStatement s, SideCounts? counts) => new(
         s.Id,
