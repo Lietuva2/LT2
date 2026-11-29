@@ -29,10 +29,9 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
 
     private static string Shots => Path.Combine("output", "mp-sending");
 
-    [Fact]
+    [E2EFact]
     public async Task The_introduction_goes_first_a_moderator_reviews_a_prepared_summary_and_the_mp_manages_it_from_the_link()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var started = (await SqlAsync("select to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US')")).Trim();
 
         var lettersBefore = int.Parse((await SqlAsync("select count(*) from notify.introduction_letter where sent_at is not null")).Trim(), CultureInfo.InvariantCulture);

@@ -16,13 +16,11 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800, "XVP-0533")]
     [InlineData(390, 844, "XVP-0618")]
     public async Task A_member_takes_part_on_a_bill_nobody_started_writes_and_endorses_and_another_takes_the_other_side(int width, int height, string bill)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         // 1. A member opens the bill's page. Before WebAssembly has started (held back here, as on a slow connection) the
         // side buttons cannot be used: a click sends nothing and the page does not reload. Then they work as usual.
         await using var first = await PasskeyBrowser.StartAsync("native", width, height);
@@ -195,10 +193,9 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     /// from "Moderuoti" under it; the author is emailed with the bill's link; a member sees none of the controls. Then the
     /// bill is hidden (taking part closes, with the statement on the page) and restored from the list of hidden items.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task A_moderator_moderates_on_the_bills_page_and_hides_and_restores_the_bill()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         const string Bill = "XVP-0618";
         await E2EData.RestoreDescriptionAsync(Bill);
         try
@@ -320,10 +317,9 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     /// "Oficialus tekstas, iš kurio parengta". Neither can be taken back through the product, so the test puts the demonstration summary
     /// back itself, before and after (<see cref="ResetDemonstrationSummaryAsync"/>).
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task A_member_reports_the_ai_summary_a_moderator_confirms_it_from_the_queue_and_corrects_it_with_its_address_on_the_page()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         const string Bill = "XVP-0533";
         await E2EData.RestoreDescriptionAsync(Bill);
         try
@@ -451,12 +447,10 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
             "t => { const d = document.createElement('div'); d.style.backgroundColor = 'var(' + t + ')'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }",
             token);
 
-    [Fact]
+    [E2EFact]
     public async Task The_public_bill_page_reads_without_javascript()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             JavaScriptEnabled = false,
@@ -497,13 +491,11 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(page.Locator("#sort-data")).ToHaveTextAsync("pagal planuojamą datą");
     }
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]
     public async Task A_summary_of_the_demonstration_bill_reads_without_javascript_and_names_nobody(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         // A moderator approves one urgent summary for XVP-0412 (a dry run). One a week per bill: a 409 means this week's is
         // already there (made by people using the stack), and it is read instead; one this test made is deleted afterwards.
         var mod = await moderator.PageAsync();
@@ -529,8 +521,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
     private static async Task ReadSummaryWithoutJavaScriptAsync(int width, int height)
     {
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             JavaScriptEnabled = false,
@@ -558,10 +549,9 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     /// Design 8.3: a moderator restricts an argument's author from the queue (until lifted, with a statement), and the
     /// author then sees, in place of the writing box, that writing is restricted and why. Cleaned up through the API.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task A_moderator_restricts_an_author_from_the_queue_and_the_author_sees_the_notice()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var mod = await moderator.PageAsync();
         const string Prefix = "Šis argumentas parašytas, kad moderatorius apribotų autoriaus rašymą";
         var Text = $"{Prefix} (bandymas {DateTime.UtcNow:HHmmss}).";

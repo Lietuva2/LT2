@@ -29,14 +29,13 @@ public sealed class ParliamentPageTests : E2ETest
         ("not-found", "/nera-tokio-puslapio", "Puslapis nerastas"),
     ];
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800, "light")]
     [InlineData(1280, 800, "dark")]
     [InlineData(390, 844, "light")]
     [InlineData(390, 844, "dark")]
     public async Task Every_parliament_page_fits_the_width_without_sideways_scrolling_in_both_themes(int width, int height, string theme)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await Session.StartAsync(width, height, theme == "dark" ? ColorScheme.Dark : ColorScheme.Light, javaScript: true);
         var page = session.Page;
 
@@ -54,10 +53,9 @@ public sealed class ParliamentPageTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Without_javascript_every_page_renders_the_filters_work_and_there_is_no_dead_theme_button()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await Session.StartAsync(390, 844, ColorScheme.Light, javaScript: false);
         var page = session.Page;
 
@@ -141,10 +139,9 @@ public sealed class ParliamentPageTests : E2ETest
         await Assertions.Expect(page.Locator("#ballots-shown")).ToHaveTextAsync("Rodoma 8 iš 8");
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_theme_switch_cycles_system_light_dark_and_keeps_the_choice_across_pages()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await Session.StartAsync(1280, 800, ColorScheme.Light, javaScript: true);
         var page = session.Page;
         await page.GotoAsync(SignUpTests.BaseUrl + "/seimo-nariai");
@@ -177,10 +174,9 @@ public sealed class ParliamentPageTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_tag_that_is_a_link_keeps_the_tag_look_without_an_underline_until_pointed_at()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await Session.StartAsync(1280, 800, ColorScheme.Light, javaScript: true);
         var page = session.Page;
 
@@ -203,8 +199,6 @@ public sealed class ParliamentPageTests : E2ETest
 
     private sealed class Session : IAsyncDisposable
     {
-        private IPlaywright _playwright = default!;
-        private IBrowser _browser = default!;
         private IBrowserContext _context = default!;
 
         public IPage Page { get; private set; } = default!;
@@ -216,9 +210,8 @@ public sealed class ParliamentPageTests : E2ETest
         public static async Task<Session> StartAsync(int width, int height, ColorScheme scheme, bool javaScript)
         {
             Directory.CreateDirectory(Path.Combine("output", "pages"));
-            var session = new Session { _playwright = await Playwright.CreateAsync() };
-            session._browser = await session._playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = SignUpTests.Channel, Headless = true });
-            session._context = await session._browser.NewContextAsync(new BrowserNewContextOptions
+            var session = new Session();
+            session._context = await (await E2ERun.BrowserAsync()).NewContextAsync(new BrowserNewContextOptions
             {
                 ViewportSize = new ViewportSize { Width = width, Height = height },
                 IgnoreHTTPSErrors = true,
@@ -242,8 +235,6 @@ public sealed class ParliamentPageTests : E2ETest
         {
             await E2ETest.KeepScreenAsync(Page);
             await _context.DisposeAsync();
-            await _browser.DisposeAsync();
-            _playwright.Dispose();
         }
     }
 }

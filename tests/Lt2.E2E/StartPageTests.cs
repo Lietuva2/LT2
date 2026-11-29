@@ -23,14 +23,12 @@ public sealed partial class StartPageTests : E2ETest
     /// <summary>The coming rows that offer the sides (an open record).</summary>
     private const string AskRows = "#home-coming li.tl-item:has(.tl-ask)";
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 900)]
     [InlineData(390, 844)]
     public async Task A_visitor_sees_the_introduction_and_the_agenda_and_no_form(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new() { Width = width, Height = height } });
         var page = await context.NewPageAsync();
         await page.GotoAsync(Base + "/");
@@ -69,15 +67,13 @@ public sealed partial class StartPageTests : E2ETest
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, $"visitor-{width}.png"), FullPage = true });
     }
 
-    [Theory]
+    [E2ETheory]
     [InlineData(360, 740)]
     [InlineData(390, 844)]
     [InlineData(1280, 900)]
     public async Task A_row_lines_up_at_every_width(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new() { Width = width, Height = height } });
         var page = await context.NewPageAsync();
         await page.GotoAsync(Base + "/");
@@ -91,12 +87,10 @@ public sealed partial class StartPageTests : E2ETest
         await E2ESteps.NoSidewaysScrollAsync(page, $"/ at {width}");
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_visitors_sides_are_links_to_sign_in_that_come_back_to_the_bill()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
 
         // No script needed: the links work with JavaScript off.
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
@@ -122,10 +116,9 @@ public sealed partial class StartPageTests : E2ETest
         new Uri(page.Url).Fragment.ShouldBe("#tikslas=" + Uri.EscapeDataString("/seimas/" + number), "signing in comes back to the bill's page");
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_takes_a_side_in_a_row_with_one_press_after_the_consent_changes_it_and_withdraws_it()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Eilutės Narė");
@@ -235,10 +228,9 @@ public sealed partial class StartPageTests : E2ETest
         }
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_sees_their_own_bills_first_marked_in_the_rows_and_no_introduction()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Pradžios Narė");
@@ -338,10 +330,9 @@ public sealed partial class StartPageTests : E2ETest
     /// at 1280 px and the short one at 390 px, where the agenda's heading is still on the first screen (390 × 844); no
     /// sideways scroll at 340, 360 and 390 px. Screenshots for the owner.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task A_new_member_gets_the_full_steps_on_a_wide_screen_and_the_short_ones_on_a_phone()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Naujoji Narė");
@@ -411,10 +402,9 @@ public sealed partial class StartPageTests : E2ETest
     /// <c>/darbotvarke</c> after the consent asked in the row, changes it and takes it back by pressing it again; a day grown
     /// in place ("Rodyti daugiau", owner 2026-11-19) brings rows whose buttons work too. A visitor's sides there are links to sign in.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task On_the_agenda_page_a_member_takes_a_side_in_a_row_and_in_a_row_of_a_day_grown_in_place()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Darbotvarkės Narė");
@@ -493,8 +483,7 @@ public sealed partial class StartPageTests : E2ETest
         }
 
         // A visitor's sides on the agenda page are links to sign in that come back to the bill's page, without script.
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
         var visitor = await context.NewPageAsync();
         await visitor.GotoAsync(Base + "/darbotvarke");
@@ -503,10 +492,9 @@ public sealed partial class StartPageTests : E2ETest
         await Assertions.Expect(visitor.Locator("#agenda-coming .tl-ask button")).ToHaveCountAsync(0);
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_pages_html_is_the_same_for_two_members()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var first = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await PasskeyTests.RegisterAsync(first.Page, "Pirmoji Pradžios");
         await using var second = await PasskeyBrowser.StartAsync("native", 1280, 900);
@@ -554,12 +542,10 @@ public sealed partial class StartPageTests : E2ETest
         }
     }
 
-    [Fact]
+    [E2EFact]
     public async Task With_javascript_off_the_public_page_is_complete()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync(Base + "/");

@@ -24,10 +24,9 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
 
     private static string Shots => Path.Combine("output", "comments");
 
-    [Fact]
+    [E2EFact]
     public async Task A_comment_under_an_argument_is_written_agreed_reported_and_hidden_on_the_bills_page()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var writer = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var reader = await PasskeyBrowser.StartAsync("native", 390, 844);
         var comment = Guid.Empty;
@@ -68,10 +67,9 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
     /// "Rodyti daugiau komentarų" reads the next twenty in place on a phone: no navigation, no reload, the focus on the first one
     /// added. Until then the running island let enhanced navigation fetch the grown page and kept its own ten.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task Rodyti_daugiau_komentaru_reads_the_next_twenty_in_place_on_a_phone()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var writer = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = writer.Page;
         await PasskeyTests.RegisterAsync(page, "Daug Komentuojanti Narė");
@@ -101,10 +99,9 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
         await E2ESteps.ShootBothAsync(page, Shots, "comments-more-phone", page.Locator($"#discussion-panel-{reason:N}"));
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_representative_comments_under_its_statement_as_the_organisation_and_a_member_as_a_person()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var representative = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var r = representative.Page;
@@ -142,10 +139,9 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
         }
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_mp_comments_under_its_own_response_as_the_mp_and_a_member_agrees()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await RemoveResponseAsync();
         await using var mp = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var member = await PasskeyBrowser.StartAsync("native", 390, 844);
@@ -260,18 +256,13 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
 
     private static async Task<Visitor> VisitorAsync()
     {
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         var context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, IgnoreHTTPSErrors = true, Locale = "lt-LT" });
-        return new Visitor(playwright, browser, await context.NewPageAsync());
+        return new Visitor(await context.NewPageAsync());
     }
 
-    private sealed record Visitor(IPlaywright Playwright, IBrowser Browser, IPage Page) : IAsyncDisposable
+    private sealed record Visitor(IPage Page) : IAsyncDisposable
     {
-        public async ValueTask DisposeAsync()
-        {
-            await Browser.DisposeAsync();
-            Playwright.Dispose();
-        }
+        public async ValueTask DisposeAsync() => await Page.Context.DisposeAsync();
     }
 }

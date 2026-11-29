@@ -14,10 +14,9 @@ public sealed class BrowsingConsoleTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_going_forward_Back_and_Forward_over_pages_with_islands_gets_no_console_errors()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         await PasskeyTests.RegisterAsync(member.Page, "Naršanti Narė");
         var page = member.Page;

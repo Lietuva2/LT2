@@ -33,10 +33,9 @@ public sealed class KnownBrowserTests : E2ETest
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_usual_browser_signs_in_when_strangers_used_up_the_shared_limit_and_the_person_forgets_it()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var usual = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var stranger = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = usual.Page;

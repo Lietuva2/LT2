@@ -116,16 +116,14 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
         await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))");
     }
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(1024, 768)]
     [InlineData(768, 1024)]
     [InlineData(390, 844)]
     public async Task A_visitor_opens_the_balloon_over_the_page_and_closes_it_with_escape_and_the_close_button(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new ViewportSize { Width = width, Height = height } });
         var page = await context.NewPageAsync();
 
@@ -181,14 +179,13 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
         await Assertions.Expect(page.Locator("#cannot-sign-in")).ToContainTextAsync("Nepavyksta prisijungti?");
     }
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(1024, 768)]
     [InlineData(768, 1024)]
     [InlineData(390, 844)]
     public async Task A_member_sends_feedback_from_the_balloon_with_and_without_javascript(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         // Feedback sent without allowing a reply is not linked to the account (design: nothing leads back), so it stays when
         // the account is deleted; the test removes its own items, found by their marker.
         var marker = Guid.NewGuid().ToString("N")[..8];
@@ -231,8 +228,7 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
 
         // Without JavaScript, with the same session: open, send and close with the balloon's own button.
         var cookies = await a.Context.CookiesAsync();
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new ViewportSize { Width = width, Height = height } });
         await context.AddCookiesAsync(cookies.Select(c => new Cookie { Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path, Secure = c.Secure, HttpOnly = c.HttpOnly, SameSite = c.SameSite, Expires = c.Expires }));
         var page = await context.NewPageAsync();
@@ -254,10 +250,9 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
         await Assertions.Expect(plainPanel).ToBeHiddenAsync();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_staff_reply_to_a_linked_item_arrives_in_the_members_mailbox()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var mod = await moderator.PageAsync();
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var a = member.Page;

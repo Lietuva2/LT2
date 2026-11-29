@@ -6,7 +6,7 @@ namespace Lt2.E2E;
 internal static class Compose
 {
     public static string File =>
-        Environment.GetEnvironmentVariable("LT2_E2E_COMPOSE_FILE") ?? Path.Combine(RepositoryRoot(), "deploy", "compose.yaml");
+        Environment.GetEnvironmentVariable("LT2_E2E_COMPOSE_FILE") ?? Path.Combine(Lt2.Tests.Repository.RootPath, "deploy", "compose.yaml");
 
     /// <summary>
     /// One compose command at a time. The classes now run one after another (xunit.runner.json); the gate stays in case
@@ -49,18 +49,5 @@ internal static class Compose
         // The migrator logs to standard output, so a failure shows both.
         process.ExitCode.ShouldBe(0, $"{await errors}{Environment.NewLine}{await output}");
         return await output;
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (System.IO.File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found; set LT2_E2E_COMPOSE_FILE.");
     }
 }

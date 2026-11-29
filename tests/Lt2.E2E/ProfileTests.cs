@@ -17,10 +17,9 @@ public sealed partial class ProfileTests : E2ETest
 
     private static string Shots => Path.Combine("output", "profiles");
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_switches_a_public_profile_on_is_followed_from_the_name_beside_an_argument_and_switches_it_off()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var author = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var reader = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = author.Page;
