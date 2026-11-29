@@ -1,9 +1,7 @@
 using System.Net;
 using Lt2.Api.Contracts.Appeals;
-using Lt2.Appeals;
 using Lt2.IntegrationTests.Infrastructure;
-using Lt2.Migrator;
-using Lt2.Notifications;
+using Lt2.DemoData;
 using Lt2.SharedKernel;
 using Microsoft.Extensions.Configuration;
 
@@ -78,7 +76,7 @@ public sealed class DemoActivityTests(DatabaseFixture database) : ApiTest(databa
         var now = new DateTimeOffset(2026, 11, 26, 6, 0, 0, TimeSpan.Zero);
         var pool = DemoActivity.Pool(now).Select(m => KeyValuePair.Create(m.Id, m.MemberSince)).ToList();
         var votes = Enumerable.Range(1, 120)
-            .Select(n => new Lt2.Parliament.AdoptionVote($"XVP-{1000 + n}", "Bandomasis", n, now.AddDays(-n * 2), new SeimasVoteNumbers(false, 80, n % 4 == 0 ? 20 : 1, 5)))
+            .Select(n => new AdoptionVote($"XVP-{1000 + n}", "Bandomasis", n, now.AddDays(-n * 2), new SeimasVoteNumbers(false, 80, n % 4 == 0 ? 20 : 1, 5)))
             .ToList();
         var picked = DemoActivity.PickClosed(votes);
         picked.Count.ShouldBe(DemoActivity.ClosedBills);
@@ -202,10 +200,11 @@ public sealed class DemoActivityTests(DatabaseFixture database) : ApiTest(databa
             new InventedDigestItem(Guid.NewGuid(), "XVP-0412", "Bandomasis projektas", 120, 100, 80, 70, 3, 1,
                 [new DigestReason(Sides.For, "Bandomasis argumentas.", 12)]),
         ]);
+        await using var modules = DemoModules.Open(Database.MigratorConnectionString);
         try
         {
-            (await InventedDigests.WriteDryRunsAsync(Database.MigratorConnectionString, [run], [("jonas-petraitis", 1), ("ona-jonaitiene", 2)], CancellationToken.None)).ShouldBe(1);
-            (await InventedDigests.WriteDryRunsAsync(Database.MigratorConnectionString, [run with { Id = Guid.NewGuid() }], [("jonas-petraitis", 1)], CancellationToken.None))
+            (await InventedDigests.WriteDryRunsAsync(modules, [run], [("jonas-petraitis", 1), ("ona-jonaitiene", 2)], CancellationToken.None)).ShouldBe(1);
+            (await InventedDigests.WriteDryRunsAsync(modules, [run with { Id = Guid.NewGuid() }], [("jonas-petraitis", 1)], CancellationToken.None))
                 .ShouldBe(0, "a week with a summary is left as it is");
             (await Database.ScalarAsync<string>("SELECT status FROM notify.digest_run WHERE id = @id", ("id", run.Id))).ShouldBe("dry-run");
             (await Database.ScalarAsync<int>("SELECT mp_count FROM notify.digest_run WHERE id = @id", ("id", run.Id))).ShouldBe(2);

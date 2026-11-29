@@ -5,6 +5,7 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Digests;
 using Lt2.Api.Contracts.Me;
+using Lt2.DemoData;
 using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
@@ -241,7 +242,11 @@ public sealed class PartySupportTests(DatabaseFixture database) : ApiTest(databa
     {
         var since = DateTimeOffset.UtcNow.AddDays(-90);
         var members = Enumerable.Range(0, count).Select(_ => new InventedMember(Guid.NewGuid(), $"grupe.{Guid.NewGuid():N}@pavyzdys.test", null, since)).ToList();
-        await InventedMembers.CreateAsync(Database.MigratorConnectionString, members, CancellationToken.None);
+        await using (var modules = DemoModules.Open(Database.MigratorConnectionString))
+        {
+            await InventedMembers.CreateAsync(modules, members, CancellationToken.None);
+        }
+
         return new InventedGroup(Database, recordId, members, since);
     }
 

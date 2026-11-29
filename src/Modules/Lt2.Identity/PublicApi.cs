@@ -86,7 +86,7 @@ public sealed record OfficeInvitation(string Token, DateTimeOffset ExpiresAt, bo
 
 /// <summary>
 /// For the pages (design 8.26.5): whether the accounts hold the demonstration's invented members (addresses
-/// <c>demo.…@pavyzdys.test</c>, written only by the migrator's demonstration commands), so every page says that members'
+/// <c>demo.…@pavyzdys.test</c>, written only by the demonstration data, <c>src/Lt2.DemoData</c>, through the migrator), so every page says that members'
 /// activity is invented. Read from the data, not from a setting someone could forget.
 /// </summary>
 public interface IInventedMembersNotice
