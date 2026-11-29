@@ -1,7 +1,7 @@
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
+using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Auth;
 
@@ -20,18 +20,6 @@ internal static class BotChallengeEndpoint
             .Produces<BotChallengeResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status204NoContent);
 
-    private static async Task<IResult> HandleAsync(IIdentityModule identity, CancellationToken cancellationToken)
-    {
-        var challenge = await identity.NewBotChallengeAsync(cancellationToken);
-        return challenge is null
-            ? TypedResults.NoContent()
-            : TypedResults.Ok(new BotChallengeResponse
-            {
-                Algorithm = challenge.Algorithm,
-                Challenge = challenge.Challenge,
-                MaxNumber = challenge.MaxNumber,
-                Salt = challenge.Salt,
-                Signature = challenge.Signature,
-            });
-    }
+    private static async Task<IResult> HandleAsync(AuthWrites writes, CancellationToken cancellationToken) =>
+        await writes.BotChallengeAsync(cancellationToken) is { } challenge ? TypedResults.Ok(challenge) : TypedResults.NoContent();
 }

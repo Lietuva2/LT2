@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Me;
@@ -23,13 +22,6 @@ internal static class CompleteRegistrationEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
 
     private static async Task<IResult> HandleAsync(
-        CompleteRegistrationRequest request,
-        ClaimsPrincipal user,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.CompleteRegistrationAsync(user, Mapping.ToCompletion(request), cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+        CompleteRegistrationRequest request, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.CompleteRegistrationAsync(request, user, cancellationToken));
 }

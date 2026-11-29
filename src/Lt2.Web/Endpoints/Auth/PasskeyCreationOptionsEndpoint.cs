@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -16,9 +15,6 @@ internal static class PasskeyCreationOptionsEndpoint
             .RequireAuthorization(Policies.Member)
             .Produces<string>(StatusCodes.Status200OK, "application/json");
 
-    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await identity.GetPasskeyCreationOptionsAsync(user, cancellationToken);
-        return result.IsSuccess ? TypedResults.Content(result.Value, "application/json") : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.Json(errors, await writes.PasskeyCreationOptionsAsync(user, cancellationToken));
 }

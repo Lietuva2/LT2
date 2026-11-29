@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Me;
@@ -17,14 +16,6 @@ internal static class EndSessionEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(
-        Guid id,
-        ClaimsPrincipal user,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.EndSessionAsync(user, id, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(Guid id, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.EndSessionAsync(id, user, cancellationToken));
 }

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -51,30 +50,21 @@ internal static class EmailChangeEndpoints
             .Produces(StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> ProofCodeAsync(ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await identity.SendEmailProofCodeAsync(user, ct);
-        return result.IsSuccess ? TypedResults.StatusCode(StatusCodes.Status202Accepted) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ProofCodeAsync(ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken ct) =>
+        AccountAnswers.Accepted(errors, await writes.SendEmailProofCodeAsync(user, ct));
 
-    private static async Task<IResult> ChangeAsync(EmailChangeRequest request, ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await identity.ChangeEmailAsync(user, request.Email, request.ProofCode, ct);
-        return result.IsSuccess ? TypedResults.StatusCode(StatusCodes.Status202Accepted) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ChangeAsync(EmailChangeRequest request, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken ct) =>
+        AccountAnswers.Accepted(errors, await writes.ChangeEmailAsync(request, user, ct));
 
     private static async Task<IResult> ConfirmAsync(
-        EmailConfirmRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await identity.ConfirmEmailChangeAsync(user, request.Code, ipHasher.Hash(context), ct);
-        return result.IsSuccess ? TypedResults.Ok(new EmailChangedResponse(result.Value!)) : errors.ToResult(result.Error!);
-    }
+        EmailConfirmRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MeWrites writes, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await writes.ConfirmEmailChangeAsync(request, user, ipHasher.Hash(context), ct));
 
     private static async Task<IResult> RestoreAsync(
-        EmailRestoreRequest request, HttpContext context, IpHasher ipHasher, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
+        EmailRestoreRequest request, HttpContext context, IpHasher ipHasher, MeWrites writes, ErrorMapper errors, CancellationToken ct)
     {
-        var result = await identity.RestoreEmailAsync(request.Token, ipHasher.Hash(context), ct);
+        var result = await writes.RestoreEmailAsync(request, ipHasher.Hash(context), ct);
         context.Response.Headers.CacheControl = "no-store";
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
+        return AccountAnswers.NoContent(errors, result);
     }
 }

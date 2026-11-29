@@ -1,6 +1,5 @@
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -21,13 +20,6 @@ internal static class RequestCodeEndpoint
             .Produces(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-    private static async Task<IResult> HandleAsync(
-        RequestCodeRequest request,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.RequestSignInCodeAsync(request.Email, request.BotCheck, cancellationToken);
-        return result.IsSuccess ? TypedResults.StatusCode(StatusCodes.Status202Accepted) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(RequestCodeRequest request, AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.Accepted(errors, await writes.RequestCodeAsync(request, cancellationToken));
 }
