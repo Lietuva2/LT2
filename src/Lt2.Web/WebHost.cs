@@ -75,6 +75,7 @@ internal static class WebHost
         services.AddLt2Validators();
         services.AddScoped<ErrorMapper>();
         services.AddSingleton<IpHasher>();
+        services.AddPageLoad(configuration);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
         // Blazor: static server rendering for public pages, Interactive WebAssembly for signed-in features.
@@ -208,8 +209,10 @@ internal static class WebHost
         app.UseRateLimiter();
         app.UseAntiforgery();
 
-        // A page whose request ended (its client went away) stops at its next read and is answered 499 (RequestCancellation).
-        app.UseRequestEnd();
+        // Design 9.5: pages render a few at a time, each within its time, and the rest are answered 503 at once (PageLoad); a
+        // page whose request ended (its client went away) stops at its next read and is answered 499 (RequestCancellation).
+        app.UseRequestTimeouts();
+        app.UsePageLoad();
 
         // Static files (the WebAssembly runtime, styles, scripts, images) are answered by the routing step itself, before
         // authentication: a signed-in browser's dozens of parallel downloads must not each look up the session in the
@@ -228,6 +231,7 @@ internal static class WebHost
         app.MapRazorComponents<App>()
             .AddInteractiveWebAssemblyRenderMode()
             .AddAdditionalAssemblies(typeof(ClientAssembly).Assembly)
+            .WithRequestTimeout(PageLoad.Policy)
             .Add(AnswerHead);
     }
 

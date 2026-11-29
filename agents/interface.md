@@ -20,7 +20,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   the page goes between the main column and the votes, never after the side column.
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
-  that way ends the render with `RequestEndedException` (answered 499 by `UseRequestEnd`, nothing logged as an error), never
+  that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
   with a page rendered without its data (`ComponentBase` ignores a cancelled task). Register a new server client the same way;
   a page that reads outside them wraps the read in `RequestCancellation.ReadAsync` (`Home`). `PageCancellationTests`.
 - **One way to do each thing in the interface.** An interactive component inherits `InteractiveBase<TText>`

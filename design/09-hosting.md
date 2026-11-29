@@ -124,6 +124,15 @@ Side counts and surge notes are counted live, for a list of bills at once, from 
 (`record_id, side, member_since` and `record_id, created_at` including `member_since`), so a count reads only the index
 entries of the bills it counts, never the whole table.
 
+**Pages under load.** The web host renders at most 8 pages at once, with 32 more waiting their turn in order; a page
+beyond that is answered at once with 503, `Retry-After: 5` and a short page of its own ("Svetainė šiuo metu užimta"), and so
+is a page not done within 15 seconds, its wait included (`PageLoad`, `appsettings.json` `PageLoad`; options of the host,
+not runtime settings). The numbers are sized for the smallest VPS (2 vCPU): in the load test the web process was the limit,
+serving about 46 pages a second at saturation, about 7 in progress at once; more at once only made each slower, and requests
+then waited up to a minute. Only pages are limited: the API has its per-client limits (6.4) and carries a member's actions,
+and the health checks, static files and link-preview images are not pages. A page's reads stop with its request: when the
+visitor has gone or the time is up, the render ends at its next read (answered 499 or 503), instead of finishing for nobody.
+
 Static files (the WebAssembly runtime, styles, scripts, images) are answered straight after routing, before
 authentication, so a signed-in browser's start (dozens of parallel downloads) never looks up the session in the
 database. Pages and the API still check the session on every request, so an ended session stops working at once. A

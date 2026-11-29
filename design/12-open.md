@@ -338,6 +338,8 @@ for the lawyer).
   "Ryšys baigtas. Seimo narys: {0}." (`AppealUi` `Acc.Mps.*`).
 - 8.7, 8.12.1: "Paspaudę dar kartą, atsiimsite." (`AppealUi` `Side.PressAgain`), the pressed button's title.
 - 8.10: the feedback texts.
+- 9.5: the page answered when the site is too busy (503): "Svetainė šiuo metu užimta" and "Puslapių prašoma daugiau, nei
+  svetainė spėja parodyti. Pabandykite po kelių sekundžių." (`PageText` `Busy.Title`, `Busy.Text`).
 - 8.12.2: the reached threshold, "Riba pasiekta – …" (`AppealUi` `Threshold.Reached.*`, `Threshold.ReachedClosed.*`)
   and "Suvestinė Seimo nariams planuojama …" (`Threshold.Next`), also for the owner's look; the threshold hint's answer
   "Riba – dalyvių skaičius …".

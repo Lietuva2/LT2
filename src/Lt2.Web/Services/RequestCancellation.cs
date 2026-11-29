@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
-using Microsoft.AspNetCore.Components.Endpoints;
-using Microsoft.AspNetCore.Diagnostics;
 
 namespace Lt2.Web.Services;
 
@@ -15,7 +13,7 @@ namespace Lt2.Web.Services;
 /// <para>
 /// A read stopped this way ends the render with <see cref="RequestEndedException"/>, not with a cancellation: Blazor's
 /// <c>ComponentBase</c> ignores a cancelled lifecycle task and would go on to render the page without its data (a bill with no
-/// counts, answered 200). <see cref="UseRequestEnd"/> turns the exception into the answer for a request that ended.
+/// counts, answered 200). <see cref="PageLoad"/> turns the exception into the answer for a request that ended.
 /// </para>
 /// </summary>
 internal static class RequestCancellation
@@ -52,36 +50,6 @@ internal static class RequestCancellation
             throw new RequestEndedException();
         }
     }
-
-    /// <summary>
-    /// Around every page: a render that ended with its request (<see cref="RequestEndedException"/>) is answered 499, as
-    /// ASP.NET Core answers a request its client gave up on, with no status page and no error logged.
-    /// </summary>
-    public static IApplicationBuilder UseRequestEnd(this IApplicationBuilder app) => app.Use(async (context, next) =>
-    {
-        if (!IsPage(context))
-        {
-            await next(context);
-            return;
-        }
-
-        try
-        {
-            await next(context);
-        }
-        catch (RequestEndedException) when (context.RequestAborted.IsCancellationRequested && !context.Response.HasStarted)
-        {
-            context.Response.Clear();
-            context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
-            if (context.Features.Get<IStatusCodePagesFeature>() is { } statusPages)
-            {
-                statusPages.Enabled = false;
-            }
-        }
-    });
-
-    /// <summary>A Blazor page's endpoint (an <c>@page</c> component), the one kind of request the server's clients render.</summary>
-    public static bool IsPage(HttpContext context) => context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>() is not null;
 
     internal static async Task<T> GuardAsync<T>(Task<T> task, CancellationToken token)
     {

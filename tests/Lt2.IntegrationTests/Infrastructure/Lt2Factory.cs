@@ -51,6 +51,9 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         builder.UseSetting("RateLimits:MpMail:PermitLimit", "100000");
         builder.UseSetting("RateLimits:OneTimeCode:PermitLimit", "100000");
         builder.UseSetting("RateLimits:MpMailToken:PermitLimit", "100000");
+        // Design 9.5: a page's time limit far above what a page takes on a machine that also builds and runs other suites, so
+        // no test fails by the machine's speed; PageLoadTests checks the limits low on factories of their own.
+        builder.UseSetting("PageLoad:TimeoutSeconds", "300");
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, ClientAddressStartupFilter>());
     }
 
