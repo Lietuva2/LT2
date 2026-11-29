@@ -70,8 +70,8 @@ internal static class CommentEndpoints
             .WithName("RemoveCommentAgreement").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Mine), async (string number, ClaimsPrincipal user, CommentReads reads, ErrorMapper errors, CancellationToken ct) =>
-                errors.ToResult(await reads.MineAsync(user, number, ct)))
+        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Mine), async (string number, CommentReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.MineAsync(number, ct)))
             .WithName("GetMyComments").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.OwnRead)
             .Produces<MyCommentsResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 
