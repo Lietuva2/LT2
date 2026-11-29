@@ -16,5 +16,7 @@
     <InternalsVisibleTo Include="Lt2.UnitTests" />
     <InternalsVisibleTo Include="Lt2.IntegrationTests" />
     <InternalsVisibleTo Include="Lt2.ArchitectureTests" />
+    <!-- The invented demonstration data (src/Lt2.DemoData) writes through this module's own model and rules. -->
+    <InternalsVisibleTo Include="Lt2.DemoData" />
   </ItemGroup>
 </Project>

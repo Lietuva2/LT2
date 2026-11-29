@@ -1,9 +1,7 @@
-using Lt2.Appeals;
-using Lt2.Identity;
 using Lt2.Parliament;
 using Microsoft.Extensions.Configuration;
 
-namespace Lt2.Migrator;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// <c>--demo-sides-for ADDRESS</c> (design 8.26.5): gives one existing account random sides on the invented closed bills
@@ -41,7 +39,8 @@ public static class DemoSides
             address = (await Console.In.ReadLineAsync(cancellationToken))?.Trim() ?? "";
         }
 
-        var account = await DemoSideAccount.FindAsync(connectionString, address, cancellationToken);
+        await using var modules = DemoModules.Open(connectionString, clock);
+        var account = await DemoSideAccount.FindAsync(modules, address, cancellationToken);
         switch (account.Status)
         {
             case DemoSideAccountStatus.Unknown:
@@ -53,7 +52,7 @@ public static class DemoSides
         }
 
         var (given, against) = await InventedRecord.GiveClosedSidesAsync(
-            connectionString, account.UserId, account.MemberSince, Sides(account.UserId), clock.GetUtcNow(), cancellationToken);
+            modules, account.UserId, account.MemberSince, Sides(account.UserId), clock.GetUtcNow(), cancellationToken);
         return new Outcome(given, against);
     }
 

@@ -47,9 +47,37 @@ public sealed class ModuleBoundaryTests
     public void A_module_does_not_depend_on_the_hosts_or_the_api_contracts(Module module)
     {
         var result = Types.InAssembly(module.Assembly)
-            .ShouldNot().HaveDependencyOnAny("Lt2.Web", "Lt2.Web.Client", "Lt2.Worker", "Lt2.Jobs", "Lt2.Migrator", "Lt2.Api.Contracts")
+            .ShouldNot().HaveDependencyOnAny("Lt2.Web", "Lt2.Web.Client", "Lt2.Worker", "Lt2.Jobs", "Lt2.Migrator", "Lt2.DemoData", "Lt2.Api.Contracts")
             .GetResult();
         result.IsSuccessful.ShouldBeTrue(Describe(result));
+    }
+
+    /// <summary>
+    /// The invented demonstration data (<c>--demo-*</c>) lives in <c>src/Lt2.DemoData</c>, which writes through the modules' own
+    /// model and rules: no module holds a type of it, public or not. The pages' notice that the accounts hold invented members
+    /// (<see cref="IInventedMembersNotice"/>) is the product's and stays.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(EachModule))]
+    public void A_module_holds_no_demonstration_data(Module module)
+    {
+        var offenders = module.Assembly.GetTypes()
+            .Where(t => !t.Name.Contains('<', StringComparison.Ordinal) && (t.Name.StartsWith("Invented", StringComparison.Ordinal) || t.Name.StartsWith("Demo", StringComparison.Ordinal)))
+            .Where(t => t != typeof(IInventedMembersNotice) && !typeof(IInventedMembersNotice).IsAssignableFrom(t))
+            .Select(t => t.FullName)
+            .ToList();
+        offenders.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Only_the_migrator_loads_the_demonstration_data()
+    {
+        foreach (var host in new[] { typeof(Lt2.Web.Components.App).Assembly, Assembly.Load("Lt2.Worker"), typeof(Lt2.Jobs.IdentityPurgeJob).Assembly })
+        {
+            Closure(host).ShouldNotContain("Lt2.DemoData", host.GetName().Name);
+        }
+
+        Closure(typeof(Lt2.Migrator.MigrationRunner).Assembly).ShouldContain("Lt2.DemoData");
     }
 
     [Theory]
@@ -143,4 +171,25 @@ public sealed class ModuleBoundaryTests
 
     private static string Describe(NetArchTest.Rules.TestResult result) =>
         "Offending types: " + string.Join(", ", result.FailingTypeNames ?? []);
+
+    private static HashSet<string> Closure(Assembly root)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<AssemblyName>([root.GetName()]);
+        while (queue.Count > 0)
+        {
+            var name = queue.Dequeue();
+            if (name.Name is null || !name.Name.StartsWith("Lt2", StringComparison.Ordinal) || !seen.Add(name.Name))
+            {
+                continue;
+            }
+
+            foreach (var reference in Assembly.Load(name).GetReferencedAssemblies())
+            {
+                queue.Enqueue(reference);
+            }
+        }
+
+        return seen;
+    }
 }

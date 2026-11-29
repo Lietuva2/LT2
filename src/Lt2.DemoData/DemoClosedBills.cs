@@ -1,9 +1,6 @@
-using Lt2.Appeals;
-using Lt2.Identity;
-using Lt2.Parliament;
 using Lt2.SharedKernel;
 
-namespace Lt2.Migrator;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// Design 8.26.5: the invented closed bills of the stand-in's local overlay (<c>tools/demo_closed_bills.py</c> writes their
@@ -70,7 +67,7 @@ public static class DemoClosedBills
             + $"; invented positions written: {Positions}";
     }
 
-    public static async Task<Outcome> SeedAsync(string connectionString, CancellationToken cancellationToken)
+    public static async Task<Outcome> SeedAsync(DemoModules modules, CancellationToken cancellationToken)
     {
         // Only the demonstration's own invented accounts: their fixed identifiers, and of those only the ones that exist with an
         // address on the reserved domain and the positions consent (InventedMembers.SinceAsync). The organisations'
@@ -78,12 +75,12 @@ public static class DemoClosedBills
         var ids = DemoAppeal.Build(DateTimeOffset.UnixEpoch).Members.Select(m => m.Id)
             .Concat(DemoAppeal.BuildClosed(DateTimeOffset.UnixEpoch).Members.Select(m => m.Id))
             .ToList();
-        var since = await InventedMembers.SinceAsync(connectionString, ids, cancellationToken);
+        var since = await InventedMembers.SinceAsync(modules, ids, cancellationToken);
         var pool = since.OrderBy(p => p.Key).ToList();
         int created = 0, already = 0, left = 0, notImported = 0, positions = 0;
         foreach (var bill in Bills)
         {
-            if (await ParliamentMaintenance.FinalVoteNumbersAsync(connectionString, bill.Number, cancellationToken) is not { } vote
+            if (await ParliamentFacts.FinalVoteAsync(modules, bill.Number, cancellationToken) is not { } vote
                 || AnalyticsRules.SeimasMajorityFor(vote.Numbers) is not { } seimasFor)
             {
                 notImported++;
@@ -91,14 +88,14 @@ public static class DemoClosedBills
             }
 
             var spec = Build(bill, vote.HeldAt, seimasFor, pool);
-            var seeded = await InventedRecord.SeedAsync(connectionString, spec, cancellationToken);
+            var seeded = await InventedRecord.SeedAsync(modules, spec, cancellationToken);
             if (seeded == InventedRecordOutcome.BillTaken)
             {
                 left++;
                 continue;
             }
 
-            var closed = await InventedRecord.CloseAsync(connectionString, bill.Number, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
+            var closed = await InventedRecord.CloseAsync(modules, bill.Number, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
             if (seeded == InventedRecordOutcome.Created)
             {
                 created++;

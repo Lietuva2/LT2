@@ -28,6 +28,10 @@ src/
   Lt2.Worker/                  Hangfire servers: recurring jobs (the import on its own queue), outbox dispatcher
   Lt2.Migrator/                creates roles, applies migrations for every module, grants; seeds invitations and
                                (only where Demo:Allowed) the invented demonstration data; run once per deploy
+  Lt2.DemoData/                the invented demonstration data behind the migrator's --demo-* commands: the modules
+                               registered as the worker registers them, read through their interfaces and written
+                               through their own model and rules (InternalsVisibleTo), so no module rule is copied;
+                               no module holds demonstration code; loaded by the migrator only
 tests/
   Lt2.UnitTests/               counted rules, validators, templates; bUnit tests of components (Components/)
   Lt2.IntegrationTests/        the API over HTTP against a real PostgreSQL (Testcontainers)

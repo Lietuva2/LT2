@@ -130,15 +130,23 @@ src/Lt2.Migrator           creates the database roles, applies migrations and gr
                            Demo:Allowed, the local stack and the trial) and (only where Demo:Allowed) fills the
                            demonstration record on XVP-0412, three invented organisations with statements on it, and an
                            invented AI summary on XVP-0533, a closed invented bill XVP-0707 and thirty more
-                           (DemoClosedBills.cs) with invented positions (design 8.26.5) (--demo-appeal); gives one named
-                           existing account with the positions consent random sides on those closed bills, the address
-                           never logged (--demo-sides-for ADDRESS|-, DemoSides.cs); on the trial's real Seimas data (only
-                           where Demo:Allowed and Email:Caught) invented members' activity: sides, arguments, comments,
-                           organisations, closed records before real votes, daily aggregates and past summaries as dry runs
-                           (--demo-activity, DemoActivity.cs with its bills and texts in DemoActivityBills.cs; the modules'
-                           parts are Appeals' InventedActivity, Notifications' InventedDigests, Parliament's
-                           ParliamentMaintenance.IsDataRealAsync and friends; design 8.26.5);
-                           run once per deploy
+                           with invented positions (design 8.26.5) (--demo-appeal); gives one named existing account
+                           with the positions consent random sides on those closed bills, the address never logged
+                           (--demo-sides-for ADDRESS|-); on the trial's real Seimas data (only where Demo:Allowed and
+                           Email:Caught) invented members' activity (--demo-activity); one email of every kind
+                           (--demo-emails). The --demo-* commands are src/Lt2.DemoData's; run once per deploy
+src/Lt2.DemoData           the invented demonstration data (loaded by the migrator only; ModuleBoundaryTests keeps every
+                           Demo*/Invented* type out of the modules): DemoModules (the modules registered as the worker
+                           registers them, with a clock that can be held at a past moment), ParliamentFacts (bill
+                           catalogue, final votes, sitting days, summary recipients: Parliament's interfaces only),
+                           InventedMembers (Identity's model; consent and terms rules via IParticipants and TermsOfUse),
+                           InventedRecord/InventedActivity/InventedOrganisations (Appeals' model under the bill's lock;
+                           closing by ClosingRules.Close with AppealReads' counts, daily aggregates by
+                           IAppealsMaintenance.AggregateDayAsync, the AI description by BillRecords, SummaryRules and
+                           BillCards), InventedDigests (Notifications' model), DemoEmails/DemoEmailSet (IOutbox);
+                           DemoAppeal, DemoClosedBills, DemoSides, DemoActivity and DemoActivityBills hold the invented
+                           content. The modules give it InternalsVisibleTo; the parliament data's real-or-invented rule
+                           stays ParliamentMaintenance's (IsDataInventedAsync, IsDataRealAsync)
 tests/Lt2.UnitTests        rules and validators, plus bUnit tests of components (Components/)
 tests/Lt2.IntegrationTests API over HTTP against a real PostgreSQL (Testcontainers)
 tests/Lt2.ArchitectureTests module boundaries, static assets

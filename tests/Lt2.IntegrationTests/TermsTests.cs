@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Me;
+using Lt2.DemoData;
 using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.SharedKernel;
@@ -242,9 +243,10 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
     {
         var since = DateTimeOffset.UtcNow.AddDays(-90);
         var members = Enumerable.Range(0, 3).Select(_ => new InventedMember(Guid.NewGuid(), $"sutartis.{Guid.NewGuid():N}@pavyzdys.test", null, since)).ToList();
+        await using var modules = DemoModules.Open(Database.MigratorConnectionString);
         try
         {
-            (await InventedMembers.CreateAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(3);
+            (await InventedMembers.CreateAsync(modules, members, CancellationToken.None)).ShouldBe(3);
             foreach (var m in members)
             {
                 (await TermsConsentsAsync(m.Email)).ShouldBe(1, "a new invented member is made with the terms");
@@ -252,9 +254,9 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
 
             // Members made before the terms (an older local database): removing their terms, then running the command again.
             await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = ANY(@u)", ("u", members.Select(m => m.Id).ToArray()));
-            (await InventedMembers.CreateAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(0);
-            (await InventedMembers.AcceptTermsAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(3);
-            (await InventedMembers.AcceptTermsAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(0, "repeatable");
+            (await InventedMembers.CreateAsync(modules, members, CancellationToken.None)).ShouldBe(0);
+            (await InventedMembers.AcceptTermsAsync(modules, members, CancellationToken.None)).ShouldBe(3);
+            (await InventedMembers.AcceptTermsAsync(modules, members, CancellationToken.None)).ShouldBe(0, "repeatable");
             foreach (var m in members)
             {
                 (await TermsConsentsAsync(m.Email)).ShouldBe(1);

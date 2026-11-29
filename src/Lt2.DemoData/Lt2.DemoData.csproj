@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lt2.DemoData</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lt2.SharedKernel\Lt2.SharedKernel.csproj" />
+    <ProjectReference Include="..\Modules\Lt2.Identity\Lt2.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Lt2.Parliament\Lt2.Parliament.csproj" />
+    <ProjectReference Include="..\Modules\Lt2.Appeals\Lt2.Appeals.csproj" />
+    <ProjectReference Include="..\Modules\Lt2.Notifications\Lt2.Notifications.csproj" />
+    <ProjectReference Include="..\Modules\Lt2.Audit\Lt2.Audit.csproj" />
+  </ItemGroup>
+</Project>
