@@ -117,7 +117,8 @@ than a pool waits for a free connection (up to Npgsql's 15-second timeout) inste
 
 A bill's page is built from a few reads, however many arguments and marks it has: the record is read once per request
 and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, one request's); the arguments' order
-counts the bill's marks once, over that bill's positions only; the discussions of a list come in one request (8.23).
+counts the bill's marks once, over that bill's positions only; the discussions of a list come in one request (8.23). The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
+once per request, and shared by every check in it; a change to them in the request makes the next check read again.
 
 **The visitors' copy.** A signed-out visitor's public page is the same for every visitor (6.8), so the web host keeps its
 HTML for **10 seconds** and answers other visitors from it (ASP.NET Core's output cache in the web process's memory,

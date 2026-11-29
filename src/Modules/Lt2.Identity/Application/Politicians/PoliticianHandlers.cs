@@ -665,10 +665,9 @@ internal sealed class PoliticianHandlers(
     /// <summary>
     /// The account's offer or link for <c>GET /me</c> (design 8.5.4): only for a member whose registration is complete.
     /// </summary>
-    public async Task<(MpOffer? Offer, MpLinkState? Link)> MineAsync(ClaimsPrincipal principal, User user, CancellationToken cancellationToken)
+    public async Task<(MpOffer? Offer, MpLinkState? Link)> MineAsync(PoliticianState state, string email, CancellationToken cancellationToken)
     {
-        var state = await access.ForAsync(principal, cancellationToken);
-        if (state?.Link is { } link)
+        if (state.Link is { } link)
         {
             var facts = await mps.MpsAsync([link.SeimasPersonId], cancellationToken);
             return facts.TryGetValue(link.SeimasPersonId, out var mp)
@@ -676,7 +675,7 @@ internal sealed class PoliticianHandlers(
                 : (null, null);
         }
 
-        var owner = await mps.OfficialAddressOwnerAsync(user.Email!, cancellationToken);
+        var owner = await mps.OfficialAddressOwnerAsync(email, cancellationToken);
         return (owner is null ? null : new MpOffer(owner.Slug, owner.FirstName, owner.LastName), null);
     }
 

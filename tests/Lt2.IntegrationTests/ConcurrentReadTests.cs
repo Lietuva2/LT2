@@ -68,7 +68,7 @@ public sealed class ConcurrentReadTests(DatabaseFixture database) : ApiTest(data
             var feedback = services.GetRequiredService<IFeedback>();
             var links = services.GetRequiredService<IMpLinks>();
 
-            var accounts = Twice(() => identity.GetAccountAsync(principal, ct));
+            var accounts = Twice(() => identity.GetAccountAsync(principal, withMp: true, ct));
             var sessions = Twice(() => identity.GetSessionsAsync(principal, ct));
             var browsers = Twice(() => identity.GetKnownBrowsersAsync(principal, ct));
             var terms = Twice(() => identity.TermsRequiredAsync(principal, ct));

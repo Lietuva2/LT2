@@ -26,6 +26,13 @@ code review.
   `POST /me/staff-session` (`StaffHandlers.StartStaffSessionAsync`), the signed-in account's own staff passkey only
   (anything else `passkey.staff-required`, nothing changed), a new session key (`Infrastructure/SessionRotation`: the old
   row is deleted, never renewed), a fresh confirmation, audited as `staff.session-started` without an email.
+- **Staff and MP session state, once per request.** `SessionFactsReader` (Identity) reads the session's columns (never its
+  ticket), the staff passkey, the activated roles, whether the session's passkey is still on the account and the open MP link in
+  one statement; `StaffAccess` and `PoliticianAccess` apply the rules to it. The request's `SessionStateMemo` (scoped) shares
+  that read with every check of the request, components rendering at the same time included, each read on its own context.
+  Every Identity context forgets the memo after any command that is not a `SELECT` and after a commit (`SessionStateWrites`),
+  and so does the session store's own scope through the request, so a check after a sign-in, sign-out, confirmation,
+  activation, lock or change of roles, passkeys or links in the same request reads again (`SessionReadTests`).
 - **A session is what it was signed in as (design 6.2, owner 2026-11-17).** Every sign-in (code, passkey, the take-over, the
   office acceptance's passkey, a passkey or staff session started in place) goes through `SessionSignIn.SignInAsync`
   (Identity/Infrastructure): a new key by `SessionRotation`, the browser's session before it ended as by signing out; its

@@ -333,24 +333,10 @@ internal static class ServerStaff
             return false;
         }
 
-        // The staff check reads the request's one Identity context; components prerendered side by side on one page (the
-        // moderators' lists) ask at the same time, so the checks of one request take turns.
-        if (http.Items[typeof(ServerStaff)] is not SemaphoreSlim turns)
-        {
-            http.Items[typeof(ServerStaff)] = turns = new SemaphoreSlim(1, 1);
-            http.Response.RegisterForDispose(turns);
-        }
-
-        await turns.WaitAsync(http.RequestAborted);
-        try
-        {
-            var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-            return (await authorization.AuthorizeAsync(http.User, http, policy)).Succeeded;
-        }
-        finally
-        {
-            turns.Release();
-        }
+        // The staff rules are read once per request and shared by every check in it (Identity's SessionFactsReader), each
+        // read on a context of its own, so the components prerendered side by side on one page may ask at the same time.
+        var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+        return (await authorization.AuthorizeAsync(http.User, http, policy)).Succeeded;
     }
 
     /// <summary>A moderator's action, refused unless the request passes <see cref="Policies.Moderator"/>.</summary>

@@ -48,7 +48,7 @@ internal sealed class StaffHandlers(
     public async Task<Result<Unit>> ActivateAsync(ClaimsPrincipal principal, string code, string? ipHash, CancellationToken cancellationToken)
     {
         var state = await access.ForAsync(principal, cancellationToken);
-        if (state?.Profile is null)
+        if (state is not { HasProfile: true })
         {
             return Error.Unauthorized("auth.required");
         }
@@ -122,7 +122,7 @@ internal sealed class StaffHandlers(
     public async Task<Result<Unit>> ConfirmPasskeyAsync(ClaimsPrincipal principal, string credentialJson, CancellationToken cancellationToken)
     {
         var state = await access.ForAsync(principal, cancellationToken);
-        if (state?.Profile is null || state.Session is null)
+        if (state is not { HasProfile: true, Session: not null })
         {
             return Error.Unauthorized("auth.required");
         }
@@ -133,7 +133,7 @@ internal sealed class StaffHandlers(
         }
 
         // A staff passkey session's account has its staff passkey; an empty id matches no passkey, so none counts without it.
-        var confirmed = await ceremony.VerifyAssertionAsync(credentialJson, ConfirmationAnswers, state.UserId, state.Profile.StaffPasskeyId ?? []);
+        var confirmed = await ceremony.VerifyAssertionAsync(credentialJson, ConfirmationAnswers, state.UserId, state.StaffPasskeyId ?? []);
         if (!confirmed.IsSuccess)
         {
             return confirmed.Error!;
@@ -171,12 +171,12 @@ internal sealed class StaffHandlers(
     private async Task<Result<Unit>> StartAsync(ClaimsPrincipal principal, string credentialJson, string? ipHash, bool staffOnly, CancellationToken cancellationToken)
     {
         var state = await access.ForAsync(principal, cancellationToken);
-        if (state?.Profile is null || state.Session is null)
+        if (state is not { HasProfile: true, Session: not null })
         {
             return Error.Unauthorized("auth.required");
         }
 
-        var staffPasskey = state.AccountHasActiveStaffRole ? state.Profile.StaffPasskeyId : null;
+        var staffPasskey = state.AccountHasActiveStaffRole ? state.StaffPasskeyId : null;
         if (staffOnly && staffPasskey is null)
         {
             return StaffPasskeyRequired;

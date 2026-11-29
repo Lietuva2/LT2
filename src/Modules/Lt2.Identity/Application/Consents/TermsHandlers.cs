@@ -80,9 +80,12 @@ internal sealed class TermsHandlers(IDbContextFactory<IdentityDb> contexts, Time
 
     /// <summary>The newest version the account accepted and did not withdraw, or null.</summary>
     private static Task<string?> AcceptedVersionAsync(IdentityDb db, Guid userId, CancellationToken cancellationToken) =>
-        db.Consents.AsNoTracking()
+        AcceptedVersion(db.Consents.AsNoTracking(), userId).FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>The versions the account accepted and did not withdraw, newest first, as a query (the first is the one that counts).</summary>
+    internal static IQueryable<string?> AcceptedVersion(IQueryable<Consent> consents, Guid userId) =>
+        consents
             .Where(c => c.UserId == userId && c.Kind == ConsentKinds.Terms && c.WithdrawnAt == null)
             .OrderByDescending(c => c.TextVersion)
-            .Select(c => c.TextVersion)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Select(c => (string?)c.TextVersion);
 }
