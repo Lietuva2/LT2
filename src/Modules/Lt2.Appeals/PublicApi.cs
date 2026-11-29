@@ -716,13 +716,15 @@ public interface IBillCards
 {
     /// <summary>
     /// Makes the copy match the Parliament module's catalogue: a card for every bill, the official title current. Called after
-    /// every import and when the worker starts; the readable titles are never touched here.
+    /// an import that changed something, after an agenda entry is saved, when the worker starts, and by whatever else adds bills
+    /// (the tests' seeding); the search never calls it. The readable titles are never touched here.
     /// </summary>
     Task RefreshAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// The numbers of the bills that match: every word of the query found in the number, the official title or the readable
-    /// title, by stem or as part of a word with case and Lithuanian letters ignored. Null when the query has no words: no filter.
+    /// title, by stem or as part of a word with case and Lithuanian letters ignored; words after the first
+    /// <see cref="SearchText.MaxWords"/> are ignored. Null when the query has no words: no filter. Reads only; writes nothing.
     /// </summary>
     Task<IReadOnlyCollection<string>?> SearchAsync(string? query, CancellationToken cancellationToken);
 }

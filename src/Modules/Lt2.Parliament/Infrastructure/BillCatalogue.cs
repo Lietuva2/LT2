@@ -41,12 +41,6 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<int> CountAsync(CancellationToken cancellationToken)
-    {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await db.Bills.AsNoTracking().CountAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyList<BillFacts>> ActiveAsync(CancellationToken cancellationToken)
     {
         // The same rule as FinalVoteAsync: a bill is finished once it has a stage result at the adoption stage.

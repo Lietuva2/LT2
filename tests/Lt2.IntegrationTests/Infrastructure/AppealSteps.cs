@@ -54,7 +54,7 @@ public static class AppealSteps
 
     /// <summary>
     /// Deletes the bills of a test's own from the catalogue, those whose number matches the SQL pattern, and their search cards
-    /// (design 8.12.5): the cards are counted against the bills, so a card left behind would hide a bill added later.
+    /// (design 8.12.5): nothing but a refresh removes a card, so one left behind would still be found by a later search.
     /// </summary>
     public static async Task DeleteBillsAsync(this DatabaseFixture database, string numberPattern)
     {
