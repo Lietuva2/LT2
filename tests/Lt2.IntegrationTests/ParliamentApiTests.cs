@@ -184,6 +184,58 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         (await GetAsync<BillListResponse>(ParliamentRoutes.Bills + "?q=pajamu")).Items.Single().Number.ShouldBe("XVP-0412");
     }
 
+    /// <summary>
+    /// The order is the database's: the latest vote first, bills with no vote last, ties by number as ordinal text ("-" before
+    /// a digit, which a language collation would ignore), and a cursor cuts the same order.
+    /// </summary>
+    [Fact]
+    public async Task Bills_without_a_vote_come_last_ties_go_by_number_and_the_cursor_pages_the_same_order()
+    {
+        const string Title = "Puslapiavimo bandymo įstatymo projektas";
+        await RemovePagingBillsAsync();
+        try
+        {
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.bill (id, number, title)
+                SELECT gen_random_uuid(), n, @title FROM unnest(ARRAY['XVP-99011', 'XVP-9901-2', 'XVP-99021', 'XVP-9902-2', 'XVP-9903']) AS n;
+                INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
+                SELECT v.id, (SELECT agenda_item_id FROM parliament.vote WHERE id = 99100101), (SELECT id FROM parliament.bill WHERE number = v.number),
+                       v.held_at, 'Pritarti', NULL, 'StageResult', 'Presentation', false, true, 70, 30, 10, 110, 141
+                FROM (VALUES (99401001, 'XVP-99021', timestamptz '2001-06-01 09:00:00+00'), (99401002, 'XVP-9902-2', timestamptz '2001-06-01 09:00:00+00'),
+                             (99401003, 'XVP-9903', timestamptz '2001-05-01 09:00:00+00'), (99401004, 'XVP-9903', timestamptz '2001-06-02 09:00:00+00')) AS v(id, number, held_at);
+                """,
+                ("title", Title));
+            await Database.RefreshBillCardsAsync();
+
+            var all = await GetAsync<BillListResponse>(ParliamentRoutes.Bills + "?q=puslapiavimo");
+            all.Items.Select(b => (b.Number, b.LastVoteAt)).ShouldBe(
+            [
+                ("XVP-9903", new DateTimeOffset(2001, 6, 2, 9, 0, 0, TimeSpan.Zero)),
+                ("XVP-9902-2", new DateTimeOffset(2001, 6, 1, 9, 0, 0, TimeSpan.Zero)),
+                ("XVP-99021", new DateTimeOffset(2001, 6, 1, 9, 0, 0, TimeSpan.Zero)),
+                ("XVP-9901-2", null),
+                ("XVP-99011", null),
+            ]);
+            (all.Total, all.NextCursor).ShouldBe((5, null));
+
+            var rest = await GetAsync<BillListResponse>(ParliamentRoutes.Bills + "?q=puslapiavimo&cursor=2");
+            rest.Items.Select(b => b.Number).ShouldBe(["XVP-99021", "XVP-9901-2", "XVP-99011"]);
+            (rest.Total, rest.NextCursor).ShouldBe((5, null));
+            (await GetAsync<BillListResponse>(ParliamentRoutes.Bills + "?q=puslapiavimo&cursor=9")).Items.ShouldBeEmpty();
+        }
+        finally
+        {
+            await RemovePagingBillsAsync();
+        }
+    }
+
+    private async Task RemovePagingBillsAsync()
+    {
+        await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99401000 AND 99401999");
+        await Database.DeleteBillsAsync("XVP-990%");
+    }
+
     [Fact]
     public async Task A_bill_lists_its_votes_with_the_official_totals()
     {
