@@ -9,8 +9,7 @@ var culture = new CultureInfo("lt-LT");
 CultureInfo.DefaultThreadCurrentCulture = culture;
 CultureInfo.DefaultThreadCurrentUICulture = culture;
 
-// Owner, 2026-11-17: the browser's console shows warnings and errors only, in every environment; the HTTP client factory
-// otherwise logs every API request at Information.
+// Owner, 2026-11-17: the browser's console shows warnings and errors only, in every environment.
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
 builder.Services.AddAuthorizationCore();
