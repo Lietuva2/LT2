@@ -9,7 +9,7 @@ One EU VPS running Docker Compose (`deploy/compose.yaml`, project `lt2`). At lea
 |---|---|
 | `caddy` | The published HTTP and HTTPS ports (HTTP/3 too), certificates (ACME, or Caddy's own CA locally), compression, the 1 MB request limit, no `Server` header; forwards to `web`. Its logs drop client addresses and headers and replace invitation codes and the tokens of MPs' and members' mail links. |
 | `web` | API and Blazor host, with the Hangfire dashboard. One instance. |
-| `worker` | Hangfire server: imports, agenda watcher, summaries, follow emails, outbox. One instance. |
+| `worker` | Hangfire servers: imports, agenda watcher, summaries, follow emails, outbox. One instance. The Seimas import (scheduled and by hand, 7.2) has its own queue and two workers of its own, so however long it runs the other jobs keep their two; a job that finds its earlier run still running (aggregates, agenda watcher, summaries, follow emails, AI summaries) skips that run at once, saying so on its job page ("Skipped"), and its next run does the work. |
 | `migrator` | Creates roles, applies migrations and grants, then exits; `web` and `worker` start after it succeeds. |
 | `postgres` | PostgreSQL 17, reachable only on the internal network. |
 | `mailpit` | Profiles `local` and `mailpit`: catches every email. |

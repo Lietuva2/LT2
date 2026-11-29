@@ -89,9 +89,9 @@ public sealed class BillCardsJob(IBillCards billCards, ILogger<BillCardsJob> log
 /// <summary>
 /// Design 7.2: the Seimas open-data import. Asked every 15 minutes; runs when due (every 15 minutes on sitting days,
 /// hourly otherwise, at once if it never succeeded). A Seimas outage fails the run, which Hangfire shows; the site keeps
-/// the last good data and the next run resumes. No Hangfire lock: the import's own advisory lock makes a second run
-/// return "skipped" at once, whereas waiting for a Hangfire lock would hold one of the two workers for up to an hour
-/// while a long first import runs.
+/// the last good data and the next run resumes. The import's jobs run on their own queue (<see cref="JobQueues.Import"/>) and
+/// workers, so a long first import never holds a worker the summaries and follow emails need; no Hangfire lock: the import's
+/// own advisory lock makes a second run return "skipped" at once.
 /// <para>
 /// A run that does not import (not due, or another import running) says so (owner 2026-11-18): a log line at information
 /// level and the job parameter <see cref="SkippedParameter"/>, which the dashboard shows on the job's page, so "Trigger now"
@@ -102,9 +102,10 @@ public sealed class BillCardsJob(IBillCards billCards, ILogger<BillCardsJob> log
 public sealed class ParliamentImportJob(IParliamentImport import, IBillCards billCards, ILogger<ParliamentImportJob> logger)
 {
     /// <summary>The job parameter that says why a run imported nothing.</summary>
-    public const string SkippedParameter = "Skipped";
+    public const string SkippedParameter = SingleRunAttribute.SkippedParameter;
 
     [JobDisplayName("Seimas import (scheduled: runs only when due)")]
+    [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public async Task RunAsync(PerformContext? context, CancellationToken cancellationToken)
     {
@@ -166,18 +167,22 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
     }
 
     [JobDisplayName("Seimas import by hand: MPs (terms, MP list with memberships and contacts, sessions)")]
+    [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
     public Task MembersAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Members, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: sittings (every sitting list, agenda and proceedings)")]
+    [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
     public Task SittingsAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Sittings, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: votes (every per-MP result; run after the MPs are imported)")]
+    [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
     public Task VotesAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Votes, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: everything (MPs, then sittings, then votes)")]
+    [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
     public Task EverythingAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.All, context, cancellationToken);
 
@@ -215,7 +220,7 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
 /// </summary>
 public sealed class AppealsDailyJob(IAppealsMaintenance maintenance, TimeProvider clock, ILogger<AppealsDailyJob> logger)
 {
-    [DisableConcurrentExecution(timeoutInSeconds: 30 * 60)]
+    [SingleRun]
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var today = Lt2.SharedKernel.VilniusTime.Today(clock);
@@ -232,7 +237,7 @@ public sealed class AppealsDailyJob(IAppealsMaintenance maintenance, TimeProvide
 /// </summary>
 public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> logger)
 {
-    [DisableConcurrentExecution(timeoutInSeconds: 30 * 60)]
+    [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -252,7 +257,7 @@ public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> l
 /// </summary>
 public sealed class DigestJob(IDigests digests, TimeProvider clock, ILogger<DigestJob> logger)
 {
-    [DisableConcurrentExecution(timeoutInSeconds: 30 * 60)]
+    [SingleRun]
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var made = await digests.RunDueAsync(clock.GetUtcNow(), cancellationToken);
@@ -282,7 +287,7 @@ public sealed class FeedbackNoticeJob(IFeedback feedback, IConfiguration configu
 /// </summary>
 public sealed class FollowJob(IFollows follows, TimeProvider clock)
 {
-    [DisableConcurrentExecution(timeoutInSeconds: 30 * 60)]
+    [SingleRun]
     public Task RunAsync(CancellationToken cancellationToken) => follows.RunAsync(clock.GetUtcNow(), cancellationToken);
 }
 
@@ -293,7 +298,7 @@ public sealed class FollowJob(IFollows follows, TimeProvider clock)
 /// </summary>
 public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries)
 {
-    [DisableConcurrentExecution(timeoutInSeconds: 60 * 60)]
+    [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public Task RunAsync(CancellationToken cancellationToken) => summaries.RunAsync(cancellationToken);
 }
