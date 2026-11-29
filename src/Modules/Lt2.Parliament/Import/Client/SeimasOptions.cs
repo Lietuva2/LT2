@@ -35,7 +35,12 @@ internal sealed class SeimasOptions
     /// <summary>Smallest gap between two requests (design 7.2: about one per second).</summary>
     public double MinimumIntervalMilliseconds { get; set; } = 1000;
 
-    /// <summary>Agenda, proceedings and vote results of sittings that started within this many days are fetched again
-    /// on every run; older ones only until they were fetched once.</summary>
+    /// <summary>Agendas and proceedings of sittings that started within this many days, and the sittings of sessions
+    /// that ended within them, are fetched again on every run; older ones only until they were fetched once. A vote
+    /// whose per-MP result is still missing is asked for on every run within these days too.</summary>
     public int RefetchDays { get; set; } = 14;
+
+    /// <summary>A vote's per-MP result, once stored, is fetched again on every run only while the vote is under this
+    /// many days old: the sitting day and the next.</summary>
+    public int ResultRefetchDays { get; set; } = 2;
 }
