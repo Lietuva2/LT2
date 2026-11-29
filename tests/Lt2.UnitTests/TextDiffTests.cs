@@ -6,8 +6,7 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// The version histories show what changed (owner, 2026-11-18): a word-level comparison of two versions of a typed text, laid
-/// out as paragraphs and lists (design 8.2, "A text's layout"). One source file, compiled into SharedKernel and into the
-/// browser's assembly.
+/// out as paragraphs and lists (design 8.2, "A text's layout"). One definition in Lt2.Vocabulary.
 /// </summary>
 public sealed class TextDiffTests
 {

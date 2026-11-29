@@ -25,8 +25,8 @@ public static class AppealLimits
     /// </summary>
     public static readonly IReadOnlyList<string> ReportTargets =
     [
-        Appeals.ReportTargets.Record, Appeals.ReportTargets.Reason, Appeals.ReportTargets.Organisation, Appeals.ReportTargets.Statement,
-        Appeals.ReportTargets.Response, Appeals.ReportTargets.Comment,
+        Lt2.Vocabulary.ReportTargets.Record, Lt2.Vocabulary.ReportTargets.Reason, Lt2.Vocabulary.ReportTargets.Organisation, Lt2.Vocabulary.ReportTargets.Statement,
+        Lt2.Vocabulary.ReportTargets.Response, Lt2.Vocabulary.ReportTargets.Comment,
     ];
 
     /// <summary>The longest official text's address a description may carry (<c>record.description_url</c>, design 8.13).</summary>

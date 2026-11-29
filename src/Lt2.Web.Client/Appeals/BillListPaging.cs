@@ -13,7 +13,7 @@ public static class BillListPaging
     public const int First = 20;
 
     /// <summary>The bills "Rodyti daugiau" adds (owner, 2026-11-19: a list of rows, 50 a press).</summary>
-    public const int Step = Lt2.Api.Contracts.ListPaging.RowStep;
+    public const int Step = Lt2.Vocabulary.ListPaging.RowStep;
 
     /// <summary>The most one page shows (the API's <c>limit</c> at most).</summary>
     public const int Cap = Lt2.Api.Contracts.Appeals.BillListLimits.Max;
@@ -27,7 +27,7 @@ public static class BillListPaging
 
     /// <summary>"Rodyti daugiau": the next value of <c>rodyti</c>, null when every bill found is shown or the page is full.</summary>
     public static int? More(int shown, int offset, int total) =>
-        shown < Cap && offset + shown < total ? Lt2.Api.Contracts.ListPaging.Next(shown, Step, Cap) : null;
+        shown < Cap && offset + shown < total ? Lt2.Vocabulary.ListPaging.Next(shown, Step, Cap) : null;
 
     /// <summary>"Tolesni projektai": the next page's <c>nuo</c> once this one holds <see cref="Cap"/> and more are found.</summary>
     public static int? Further(int shown, int offset, int total) => shown >= Cap && offset + shown < total ? offset + shown : null;

@@ -243,7 +243,7 @@ public static class AppealRoutes
 
     public const string ModerationQueue = ApiRoutes.Prefix + "/moderation/queue";
 
-    /// <summary>One list of the queue (<see cref="Appeals.QueueLists"/>): a tab reads only its own (design 8.3).</summary>
+    /// <summary>One list of the queue (<see cref="QueueLists"/>): a tab reads only its own (design 8.3).</summary>
     public static string ModerationQueueOf(string list) => ModerationQueue + "?list=" + Uri.EscapeDataString(list);
 
     /// <summary><c>GET</c>: how many wait in each list of the moderators' tabs (design 8.3); numbers only, moderators only.</summary>

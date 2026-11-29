@@ -33,7 +33,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Lt2.IntegrationTests" />
     <Using Include="Microsoft.AspNetCore.Http.HttpResults" />
+    <Using Include="Lt2.Vocabulary" />
   </ItemGroup>
-  <!-- The code classes seen twice (Lt2.SharedKernel and Lt2.Api.Contracts) mean the contracts' copy. -->
-  <Import Project="..\Lt2.Api.Contracts\CodeAliases.props" />
 </Project>

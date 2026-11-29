@@ -8,4 +8,11 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="EFCore.NamingConventions" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The codes and the pure text, address and paging helpers every layer shares (AGENTS.md "Kinds are constants"). -->
+    <ProjectReference Include="..\Lt2.Vocabulary\Lt2.Vocabulary.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Lt2.Vocabulary" />
+  </ItemGroup>
 </Project>

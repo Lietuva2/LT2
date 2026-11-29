@@ -5,7 +5,7 @@ namespace Lt2.UnitTests;
 /// <summary>
 /// Design 8.2, 8.5.6, 8.14.3, 8.19.3 (owner, 2026-11-16): a long member's text shows its beginning and the rest behind
 /// "Rodyti daugiau" (or, in the MPs' email, a link): about 300 characters of an argument, 1 500 of a statement or a
-/// response. One source file, compiled into SharedKernel and into the browser's assembly.
+/// response. One definition in Lt2.Vocabulary, for the pages and the emails.
 /// </summary>
 public sealed class TextExcerptTests
 {
@@ -67,14 +67,4 @@ public sealed class TextExcerptTests
         longer.Shown.Length.ShouldBeGreaterThan(TextExcerpt.StatementShown - 10);
     }
 
-    [Fact]
-    public void The_browser_and_the_email_cut_a_text_the_same_way()
-    {
-        foreach (var text in new[] { Words(350), Words(401), Words(1200), new string('a', 900), "Trumpas." })
-        {
-            var server = TextExcerpt.Of(text);
-            var browser = Lt2.Web.Client.TextExcerpt.Of(text);
-            (browser.Shown, browser.Rest).ShouldBe((server.Shown, server.Rest));
-        }
-    }
 }

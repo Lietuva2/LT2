@@ -14,6 +14,8 @@ src/
     Jobs/                      the Hangfire dashboard (3, 6.3)
   Lt2.Web.Client/              Blazor WebAssembly: interactive components, HTTP implementations of the API clients
   Lt2.Api.Contracts/           DTOs, route constants (ApiRoutes), client interfaces, FluentValidation validators
+  Lt2.Vocabulary/              the closed sets of codes (sides, statuses, kinds) and the pure text, address and paging
+                               helpers; references only the base library, so the modules, the hosts and the browser share it
   Lt2.SharedKernel/            Result type, identifiers, the modules' shared interfaces (outbox, audit, settings, …),
                                the EF Core set-up (Persistence/), VilniusTime, the outbound allowlist (Http/)
   Lt2.Hosting/                 Serilog and OpenTelemetry, set up the same way by the web host and the worker
@@ -36,8 +38,8 @@ tests/
   Lt2.UnitTests/               counted rules, validators, templates; bUnit tests of components (Components/)
   Lt2.IntegrationTests/        the API over HTTP against a real PostgreSQL (Testcontainers)
   Lt2.Parliament.ImportTests/  Seimas client, parsers against recorded Seimas XML and agenda HTML, the import
-  Lt2.ArchitectureTests/       module boundaries, the read-only role, static assets, the connection budget (9.5), the
-                               code rules (clock, outbound HTTP, left-out packages)
+  Lt2.ArchitectureTests/       module boundaries (and the vocabulary's: the base library only), the read-only role, static
+                               assets, the connection budget (9.5), the code rules (clock, outbound HTTP, left-out packages)
   Lt2.E2E/                     Playwright and stack checks against a running compose stack; 1280 px and 390 px
   Shared/                      TestOrder.cs, compiled into every test project
 tools/

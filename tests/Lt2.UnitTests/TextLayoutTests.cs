@@ -4,8 +4,8 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// Design 8.2, "A text's layout" (owner, 2026-11-17): people type plain text; each line is a paragraph, two or more lines in a
-/// row with the same kind of marker are a list, and nothing else is read from the text. One source file, compiled into
-/// SharedKernel and into the browser's assembly.
+/// row with the same kind of marker are a list, and nothing else is read from the text. One definition in
+/// Lt2.Vocabulary, for the pages and the emails.
 /// </summary>
 public sealed class TextLayoutTests
 {

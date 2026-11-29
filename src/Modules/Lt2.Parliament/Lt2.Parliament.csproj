@@ -18,4 +18,7 @@
     <InternalsVisibleTo Include="Lt2.ArchitectureTests" />
     <InternalsVisibleTo Include="Lt2.Parliament.ImportTests" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Lt2.Vocabulary" />
+  </ItemGroup>
 </Project>

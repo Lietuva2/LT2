@@ -36,7 +36,7 @@ public static class VoteHistory
     public const int First = 30;
 
     /// <summary>The votes "Rodyti daugiau" adds (owner, 2026-11-19: a list of rows, 50 a press; the last before the cap fewer).</summary>
-    public const int Step = Lt2.Api.Contracts.ListPaging.RowStep;
+    public const int Step = Lt2.Vocabulary.ListPaging.RowStep;
 
     /// <summary>The most one page shows; after it the link is "Senesni balsavimai".</summary>
     public const int Cap = VoteListQuery.MaxLimit;
@@ -122,7 +122,7 @@ public static class VoteHistory
             return null;
         }
 
-        return Address(state with { Shown = Lt2.Api.Contracts.ListPaging.Next(state.Shown, Step, Cap) });
+        return Address(state with { Shown = Lt2.Vocabulary.ListPaging.Next(state.Shown, Step, Cap) });
     }
 
     /// <summary>

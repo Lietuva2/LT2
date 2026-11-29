@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The words every layer shares (AGENTS.md "Kinds are constants"): the closed sets of codes stored as text and carried by the
+    API, and the pure text, address and paging helpers the modules, the server's pages, the emails and the browser all use. It
+    references nothing but the base library, so Lt2.SharedKernel, Lt2.Api.Contracts and through them the modules, the hosts and
+    the browser can all reference it (tests/Lt2.ArchitectureTests/ModuleBoundaryTests.cs).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Lt2.Vocabulary</RootNamespace>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+</Project>

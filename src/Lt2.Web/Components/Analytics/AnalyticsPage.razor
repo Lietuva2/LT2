@@ -513,9 +513,9 @@
     /// <summary>The Seimas's majority of those who voted in the design's words (8.26.2), without quotes; null without numbers.</summary>
     private string? MajorityWord(BillComparisonResponse bill) => bill.SeimasMajority switch
     {
-        Lt2.SharedKernel.SeimasMajorities.For => T["Compare.MajorityFor"].Value,
-        Lt2.SharedKernel.SeimasMajorities.Against => T["Compare.MajorityAgainst"].Value,
-        Lt2.SharedKernel.SeimasMajorities.None => T["Compare.MajorityNone"].Value,
+        SeimasMajorities.For => T["Compare.MajorityFor"].Value,
+        SeimasMajorities.Against => T["Compare.MajorityAgainst"].Value,
+        SeimasMajorities.None => T["Compare.MajorityNone"].Value,
         _ => null,
     };
 

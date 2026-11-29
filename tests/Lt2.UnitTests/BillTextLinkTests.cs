@@ -32,8 +32,6 @@ public sealed class BillTextLinkTests
         BillTextLinks.ToComment("XVP-0412", Comment).ShouldBe($"/seimas/XVP-0412?komentaras={Comment:N}#comment-{Comment:N}");
         BillTextLinks.ToReason("XVP-0412", Comment).ShouldBe($"/seimas/XVP-0412?argumentas={Comment:N}#reason-{Comment:D}");
         CommentLimits.ElementId(Comment).ShouldBe(BillTextLinks.CommentElement(Comment));
-        Lt2.SharedKernel.BillTextLinks.ToComment("XVP-0412", Comment).ShouldBe(BillTextLinks.ToComment("XVP-0412", Comment), "the modules' copy is the same file");
-        Lt2.SharedKernel.BillTextLinks.ToReason("XVP-0412", Comment).ShouldBe(BillTextLinks.ToReason("XVP-0412", Comment));
     }
 
     [Theory]

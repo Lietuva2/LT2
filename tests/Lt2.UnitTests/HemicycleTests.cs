@@ -27,7 +27,7 @@ public sealed class HemicycleTests
         SeatingPlan.Rows.Select(r => (r.Sector, r.Row)).Distinct().Count().ShouldBe(SeatingPlan.Rows.Count);
         SeatingPlan.Rows.Select(r => r.Sector).Distinct().Order().ShouldBe([1, 2, 3, 4]);
         SeatingPlan.Rows.Select(r => r.Row).Distinct().Order().ShouldBe([1, 2, 3, 4, 5, 6]);
-        PlanSlugs.ShouldAllBe(s => s == Lt2.SharedKernel.AddressSlugs.Of(s));
+        PlanSlugs.ShouldAllBe(s => s == Lt2.Vocabulary.AddressSlugs.Of(s));
     }
 
     [Fact]

@@ -538,6 +538,8 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         finally
         {
             await Database.RestoreVoteAsync(ReasonsToComeSteps.TaxConsiderationVote, old);
+            // The page above built the front page's copy with the moved vote; a later test must not be served it.
+            ForgetAgenda();
         }
 
         using var later = NewBrowser();

@@ -1,13 +1,7 @@
-// One source file, compiled twice, as TextLayout.cs: into Lt2.SharedKernel and, linked by Lt2.Web.Client.csproj with
-// LT2_CLIENT defined, into the browser's assembly, where TextChanges shows what it finds.
 using System.Globalization;
 using System.Text;
 
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>What happened to a piece of text between two versions.</summary>
 public enum TextChange

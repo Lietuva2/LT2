@@ -1,10 +1,4 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (what they store and compare) and, linked by
-// Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share.
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Digests;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>The statuses of a summary's run (design 8.19.1, owner 2026-11-17: no approval).</summary>
 public static class DigestRunStatuses
