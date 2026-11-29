@@ -61,7 +61,7 @@ internal sealed class AccountHandlers(
             state?.AccountHasActiveStaffRole == true,
             offer,
             link,
-            !profile.IsPending && TermsOfUse.NeedsAcceptance(account.TermsVersion),
+            Consents.TermsHandlers.Required(!profile.IsPending, account.TermsVersion),
             politician?.PasskeySession == true,
 
             // Design 6.5 (owner, 2026-11-19): the consent in force, and whether a consent to an older text is all the person has.

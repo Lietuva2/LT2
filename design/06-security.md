@@ -180,8 +180,10 @@ summary is sent.
   addressed to that person that were not sent. Rows that failed are deleted after 30 days. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
 - **Codes go first.** The dispatcher sends the `codes` stream (sign-in and confirmation codes and the other account-security
-  emails, 8.19.3) before any other waiting email, and a stream at its ceiling or paused is left out of the batch, so a
-  large batch of follow emails cannot delay a code past its lifetime (the streams also have their own sender address and
+  emails, 8.19.3) before any other waiting email: a batch claims codes first, and a code that comes due while a batch of
+  other emails is going out ends that batch after the email being sent, the rest given back untried for the next claim, which
+  takes the code first. A stream at its ceiling or paused is left out of the batch. So a large batch of follow emails cannot
+  delay a code by more than one email's send (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
 - **An email goes at least once, and no transaction waits for the mail server.** The dispatcher claims a batch in one
   short transaction (each row taken with `FOR UPDATE SKIP LOCKED` and given a lease of 15 minutes, during which it is due

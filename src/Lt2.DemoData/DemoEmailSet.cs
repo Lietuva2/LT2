@@ -1,15 +1,16 @@
 using System.Text.Json;
+using Lt2.Notifications;
 using Lt2.Notifications.Digests;
 using Lt2.Notifications.MpMail;
 using Lt2.SharedKernel;
 
-namespace Lt2.Notifications.Outbox;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// One demonstration email: a short name (the local part of its address, so Mailpit lists them by name) and the outbox message
 /// written exactly as the code that really sends this kind writes it.
 /// </summary>
-internal sealed record DemoEmail(string Name, OutboxMessage Message)
+public sealed record DemoEmail(string Name, OutboxMessage Message)
 {
     /// <summary>The invented address it goes to: <c>NAME@pavyzdys.test</c>.</summary>
     public string Address => Name + "@" + DemoEmailSet.Domain;
@@ -22,7 +23,7 @@ internal sealed record DemoEmail(string Name, OutboxMessage Message)
 /// addressed to <c>NAME@pavyzdys.test</c>, so Mailpit lists them by name and the worker renders them through the real renderers.
 /// A unit test fails until every kind in the table has a demonstration.
 /// </summary>
-internal static class DemoEmailSet
+public static class DemoEmailSet
 {
     /// <summary>The domain every demonstration address is under (never a real one).</summary>
     public const string Domain = "pavyzdys.test";
@@ -49,11 +50,11 @@ internal static class DemoEmailSet
     private const string LinkCode = "K7QM-4TXD-9HBR";
 
     /// <summary>The kinds one demonstration covers: every kind of the stream table.</summary>
-    internal static IReadOnlyCollection<string> CoveredKinds(IEnumerable<DemoEmail> emails) =>
+    public static IReadOnlyCollection<string> CoveredKinds(IEnumerable<DemoEmail> emails) =>
         [.. emails.Select(e => e.Message.Kind).Distinct(StringComparer.Ordinal)];
 
     /// <summary>Every demonstration email, written for <paramref name="now"/>.</summary>
-    internal static IReadOnlyList<DemoEmail> Build(DateTimeOffset now)
+    public static IReadOnlyList<DemoEmail> Build(DateTimeOffset now)
     {
         var today = VilniusTime.DateOf(now);
         var list = new List<DemoEmail>();

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Bunit;
+using Bunit.Rendering;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Follows;
@@ -52,8 +53,47 @@ public sealed class MyStartTests : BunitContext
 
     private string Text(string key) => Services.GetRequiredService<IStringLocalizer<AppealUi>>()[key];
 
+    /// <summary>The front page's start with a row's island for each bill, all starting in the same turn, as on the page.</summary>
     private IRenderedComponent<MyStart> Start(string sending = "off", IReadOnlyList<string>? numbers = null) =>
-        Render<MyStart>(p => p.Add(c => c.Numbers, numbers ?? Numbers).Add(c => c.Sending, sending));
+        Front(panel: false, sending, numbers).FindComponent<MyStart>();
+
+    /// <summary>"Jūsų projektai" with a row's island for each bill, starting in the same turn, as on the page.</summary>
+    private IRenderedComponent<MyAgendaPanel> Panel() => Front(panel: true, "off", Numbers).FindComponent<MyAgendaPanel>();
+
+    private IRenderedComponent<ContainerFragment> Front(bool panel, string sending, IReadOnlyList<string>? numbers)
+    {
+        var page = Render(b =>
+        {
+            if (panel)
+            {
+                b.OpenComponent<MyAgendaPanel>(0);
+                b.CloseComponent();
+            }
+            else
+            {
+                b.OpenComponent<MyStart>(0);
+                b.AddComponentParameter(1, nameof(MyStart.Sending), sending);
+                b.CloseComponent();
+            }
+
+            foreach (var number in numbers ?? Numbers)
+            {
+                b.OpenComponent<MyAgendaItem>(2);
+                b.AddComponentParameter(3, nameof(MyAgendaItem.Number), number);
+                b.AddComponentParameter(4, nameof(MyAgendaItem.Place), number);
+                b.AddComponentParameter(5, nameof(MyAgendaItem.Mark), true);
+                b.CloseComponent();
+            }
+        });
+
+        // The shared state sends the numbers of the turn once it has run (a work item on the renderer's queue); the fakes answer at once.
+        for (var i = 0; i < 3; i++)
+        {
+            Renderer.Dispatcher.InvokeAsync(() => { }).GetAwaiter().GetResult();
+        }
+
+        return page;
+    }
 
     private void Interactive() => SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
 
@@ -168,7 +208,7 @@ public sealed class MyStartTests : BunitContext
     {
         Interactive();
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.Markup.Trim().ShouldBeEmpty();
     }
@@ -179,7 +219,7 @@ public sealed class MyStartTests : BunitContext
         Interactive();
         _bills.On("GetAsync", Answer(consent: true));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.Find("#my-agenda-none").TextContent.ShouldBe(Text("Mine.None"));
     }
@@ -192,7 +232,7 @@ public sealed class MyStartTests : BunitContext
             [new FollowedBillResponse("XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa",
                 new PlannedDateResponse(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1), "consideration", null, false), null)], [], [])));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.FindAll("#my-agenda li").ShouldHaveSingleItem();
     }

@@ -1,7 +1,6 @@
-using Lt2.Appeals;
 using Lt2.SharedKernel;
 
-namespace Lt2.Migrator;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// What <c>--demo-activity</c> writes on the trial's real Seimas bills (design 8.26.5): invented members' sides, arguments

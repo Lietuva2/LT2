@@ -112,7 +112,9 @@ measurements, timing) is deleted, not patched again.
   wire) is one `public static class` of `const string` in `src/Lt2.Vocabulary/<Area>Codes.cs` (namespace
   `Lt2.Vocabulary`, a project that references only the base library), used by the module, the pages and the client; never
   retype a value as a literal. Tests keep literals: they pin the wire format.
-- **Imports are repeatable:** store every Seimas response raw, parse separately, upsert by Seimas identifiers.
+- **Imports are repeatable:** store every open-data response raw, parse separately, upsert by Seimas identifiers. The
+  one exception: the agenda watcher's pages (`agenda_snapshot`) are kept once per distinct page and deleted 90 days after
+  their last fetch; nothing parses them again.
 - A feature's parts are named alike across the solution: contract and validator in `Lt2.Api.Contracts/<Area>`, handler
   in its module's `Application/`, endpoint in `Lt2.Web/Endpoints/<Module>`, tests in the test projects (design 4).
 - Times are UTC in the database; display and schedules use `Europe/Vilnius` through `VilniusTime`. Use `TimeProvider`,

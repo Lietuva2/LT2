@@ -98,20 +98,6 @@ public static class AgendaRules
     }
 
     /// <summary>
-    /// The bills of a timeline's rows (the front page's, the agenda page's), each once, that its members' islands ask about:
-    /// every row shown, in the order shown. The front page shows <see cref="FrontDays"/> × <see cref="FrontPerDay"/> × 2 rows,
-    /// one request, the agenda page <see cref="PagePerDay"/> a day; a day grown by "Rodyti daugiau" (owner 2026-11-19) adds
-    /// its rows, asked in requests of
-    /// <see cref="Lt2.Api.Contracts.Me.MyBillsQuery.MaxNumbers"/> (<see cref="MyAgendaState.Requests"/>). "Jūsų projektai"
-    /// asks about the member's other followed bills itself.
-    /// </summary>
-    public static IReadOnlyList<string> Asked(IEnumerable<string> numbers)
-    {
-        ArgumentNullException.ThrowIfNull(numbers);
-        return numbers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    /// <summary>
     /// A day's rows, already in the order of <see cref="WithinDay{T}"/>, cut for a page: the first <paramref name="shown"/>
     /// known ones (<see cref="ShownKnown"/>), the other known ones, and the unknown ones apart.
     /// </summary>

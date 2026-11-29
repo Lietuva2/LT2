@@ -5,9 +5,10 @@
 @* A member's own mark under a title in the timeline, on the front page and the agenda page (design 8.7, 8.11.1): "Sekate",
    their own side and, on a followed bill, what is new there since they last opened its page as a small link to it, the
    same line as "Jūsų projektai" (design 8.11.8; owner, 2026-11-19: "the same like start page"). Filled only in
-   the browser from the member's own answer (MyAgendaState, one request for the whole page), and read again when the member
-   acts in a row (a first side also follows the bill, design 8.11.2): while the server prerenders, the mark is empty, so
-   the page's HTML is the same for every member. *@
+   the browser from the member's own answer for its bill (MyAgendaState, one request for the islands that start together),
+   and read again when the member acts in a row (a first side also follows the bill, design 8.11.2): while the server
+   prerenders, the mark is empty, so the page's HTML is the same for every member. Part of the row's island (MyAgendaItem),
+   whose grid place puts it under the title. *@
 @if (_mine is { } mine)
 {
     <p class="mine small" id="home-mine-@Place">
@@ -35,9 +36,6 @@
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
-    /// <summary>Every bill the page shows, so all the islands share one request.</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<string> Numbers { get; set; } = [];
-
     /// <summary>
     /// Where the row is, for the element ids: a bill may be planned on two days and voted in the same week, so its number
     /// alone would repeat an id. The planned rows pass <c>{yyyy-MM-dd}-{number}</c>, the voted ones <c>voted-{vote id}</c>.
@@ -56,7 +54,7 @@
 
     public void Dispose() => State.Changed -= OnChanged;
 
-    private async Task ReadAsync() => _mine = (await State.MineAsync(Numbers))?.Bills.GetValueOrDefault(Number);
+    private async Task ReadAsync() => _mine = (await State.MineAsync(Number))?.Bills.GetValueOrDefault(Number);
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {

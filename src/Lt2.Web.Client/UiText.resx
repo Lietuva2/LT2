@@ -342,4 +342,11 @@
 <data name="SeatMap.Choice.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="SeatMap.Choice.abstain" xml:space="preserve"><value>Susilaikė</value></data>
 <data name="SeatMap.Choice.did-not-vote" xml:space="preserve"><value>Nebalsavo</value></data>
+<data name="Majority.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu</value></data>
+<data name="Majority.for" xml:space="preserve"><value>Dauguma už</value></data>
+<data name="Majority.against" xml:space="preserve"><value>Dauguma prieš</value></data>
+<data name="Majority.none" xml:space="preserve"><value>Nėra daugumos</value></data>
+<data name="Seimas.Label" xml:space="preserve"><value>Seimas</value></data>
+<data name="Seimas.Result" xml:space="preserve"><value>už {0} · prieš {1} · susilaikė {2}</value></data>
+<data name="Seimas.NoResult" xml:space="preserve"><value>Rezultatų dar nėra</value></data>
 </root>

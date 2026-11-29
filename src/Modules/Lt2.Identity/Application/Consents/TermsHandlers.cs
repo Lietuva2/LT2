@@ -62,11 +62,25 @@ internal sealed class TermsHandlers(IDbContextFactory<IdentityDb> contexts, Time
         return await RequiredAsync(db, userId, cancellationToken);
     }
 
+    /// <summary>
+    /// The same question in one statement (it runs for every write of a signed-in session): the member's profile with the newest
+    /// version they accepted, or no row for a pending or unknown account.
+    /// </summary>
     public static async Task<bool> RequiredAsync(IdentityDb db, Guid userId, CancellationToken cancellationToken)
     {
-        var member = await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, cancellationToken);
-        return member && TermsOfUse.NeedsAcceptance(await AcceptedVersionAsync(db, userId, cancellationToken));
+        var accepted = AcceptedVersion(db.Consents.AsNoTracking(), userId);
+        var member = await db.Profiles.AsNoTracking().Registered()
+            .Where(p => p.UserId == userId)
+            .Select(p => new { Version = accepted.FirstOrDefault() })
+            .FirstOrDefaultAsync(cancellationToken);
+        return Required(member is not null, member?.Version);
     }
+
+    /// <summary>
+    /// The rule: a member (not a pending account) whose newest accepted version is behind the one in force, or who never accepted
+    /// (<see cref="TermsOfUse.NeedsAcceptance"/>), must accept before writing.
+    /// </summary>
+    public static bool Required(bool member, string? acceptedVersion) => member && TermsOfUse.NeedsAcceptance(acceptedVersion);
 
     /// <summary>The consent row for the version in force, given now.</summary>
     public static Consent Given(Guid userId, TimeProvider clock) => new()

@@ -1,0 +1,55 @@
+@using Lt2.Api.Contracts.Agenda
+@using Lt2.Api.Contracts.Parliament
+
+@* A member's island of one timeline row (the front page, design 8.7; the agenda page, 8.11.1; the list of bills, 8.12.5):
+   one island a row, holding what is the member's own in it. The mark (MyAgendaMark) comes first and the row's grid puts it
+   under the row's main column (lt2.css, "A member's row"); then, for a bill whose record is open, the side column
+   (MyAgendaSide) with its consent, and in a vote's row (Voted) the side column with the Seimas's result above the
+   participants' block. A row whose side column holds nothing of the member's keeps it in the server's markup, after the
+   island. Each part asks the page's shared answer for its own bill only (MyAgendaState gathers the numbers asked in the same
+   turn into one request), so the island carries no list of the page's bills. While the server prerenders and before the
+   island has started the mark is empty and the side column shows the page's numbers with the buttons disabled: the same
+   HTML for every member. *@
+@if (Mark)
+{
+    <MyAgendaMark Number="@Number" Place="@Place" />
+}
+@if (Record is { } record)
+{
+    @if (Voted)
+    {
+        <div class="tl-item__side">
+            <SeimasResult IsConsensus="SeimasConsensus" Totals="SeimasTotals!" Majority="@SeimasMajority" />
+            <MyAgendaSide Number="@Number" Place="@Place" Record="record" Voted="true" />
+        </div>
+    }
+    else
+    {
+        <MyAgendaSide Number="@Number" Place="@Place" Record="record" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>The row's place, for the element ids (see MyAgendaMark).</summary>
+    [Parameter, EditorRequired] public string Place { get; set; } = "";
+
+    /// <summary>The row has the member's mark under its title (a bill the open data knows).</summary>
+    [Parameter] public bool Mark { get; set; }
+
+    /// <summary>The bill's public numbers as the page has them, for a side column that is the member's; null for none.</summary>
+    [Parameter] public AgendaRecordResponse? Record { get; set; }
+
+    /// <summary>A row of the last week's votes: its side column is the Seimas's result and the numbers, no sides to take.</summary>
+    [Parameter] public bool Voted { get; set; }
+
+    /// <summary>A vote's row: the vote was a consensus.</summary>
+    [Parameter] public bool SeimasConsensus { get; set; }
+
+    /// <summary>A vote's row: the Seimas's totals.</summary>
+    [Parameter] public VoteTotalsResponse? SeimasTotals { get; set; }
+
+    /// <summary>A vote's row: the majority of those who voted, as the server counted it; null for none.</summary>
+    [Parameter] public string? SeimasMajority { get; set; }
+}

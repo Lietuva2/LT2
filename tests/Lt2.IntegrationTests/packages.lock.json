@@ -1025,6 +1025,17 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
+      "lt2.demodata": {
+        "type": "Project",
+        "dependencies": {
+          "Lt2.Appeals": "[1.0.0, )",
+          "Lt2.Audit": "[1.0.0, )",
+          "Lt2.Identity": "[1.0.0, )",
+          "Lt2.Notifications": "[1.0.0, )",
+          "Lt2.Parliament": "[1.0.0, )",
+          "Lt2.SharedKernel": "[1.0.0, )"
+        }
+      },
       "lt2.hosting": {
         "type": "Project",
         "dependencies": {
@@ -1063,6 +1074,7 @@
         "dependencies": {
           "Lt2.Appeals": "[1.0.0, )",
           "Lt2.Audit": "[1.0.0, )",
+          "Lt2.DemoData": "[1.0.0, )",
           "Lt2.Identity": "[1.0.0, )",
           "Lt2.Notifications": "[1.0.0, )",
           "Lt2.Parliament": "[1.0.0, )",

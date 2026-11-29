@@ -7,8 +7,8 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   responses, an adoption vote, the responses part without its islands), `CommentSteps` (design 8.23: comments, "Sutinku", a bill with an argument and a statement to comment on), `MpSendingSteps` (design 8.19: `ResetMpMailAsync`,
   `IntroduceAsync`, settings after a fresh passkey confirmation, the MP mail in the outbox and its links' tokens),
   `ReasonsToComeSteps` with `VilniusToday` and `MondayInWeeks`, `SettingsSteps`,
-  `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
-  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, or one step's requests through a client, ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
+  `FakeSmtpServer` (a loopback SMTP server that counts connections and can drop one, for the real transport), `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
+  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, one step's requests through a client, or a job called in the test's process ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
   age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
   link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
@@ -90,6 +90,9 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   gathered email) or `InboxAsync` (`ReasonsToComeSteps`), runs the job at times it chose in a week of its own
   (`EmailRhythmTests`, `MondayInWeeks(21)`), and moves a choice's moment by SQL (`frequency_since`) when it must come after
   events the test placed in that week.
+- **Routes no test reached.** After an integration run, `output/route-coverage.txt` beside the test assembly lists the
+  `/api/v1` routes no request reached and those only ever answered 400 or above (`RouteCoverage`, noted by every
+  `Lt2Factory`). It is a report, not a gate, and means something only after the whole project ran.
 - **Waits:** no fixed sleeps. In end-to-end tests a step after a navigation or a sign-in waits up to `E2ESteps.Slow`
   (60 s); Playwright's default of 5 s failed when an integration run shared the machine.
 - **Resource keys:** `ResourceKeyTests` (unit) reads `src` and fails when a literal key given to a localizer (`T["Key"]`,
@@ -103,7 +106,7 @@ An email's look is checked by eye, on all of them, whenever a template or `Email
 
 1. `migrator --demo-emails` (README: refuses unless `LT2_DEMO_DATA` and `LT2_MAIL_CAUGHT` are true) queues one email of every
    outbox kind and variant from invented data, to `NAME@pavyzdys.test`; the worker sends them and Mailpit lists them by name.
-   `DemoEmails` (Notifications) builds them with the same payload types and `OutboxMessage.Create` as the code that sends each
+   `DemoEmailSet` (`src/Lt2.DemoData`) builds them with the same payload types and `OutboxMessage.Create` as the code that sends each
    kind. `DemoEmailTests` fails until a new kind in `EmailStreams` has a demonstration, renders every one through the real
    renderers, and checks the first things an eye finds: no address of over 40 characters printed in the HTML part (the pages a
    letter says to type are the one exception), every address the HTML links to also in the plain part, no placeholder or

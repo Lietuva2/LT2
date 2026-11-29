@@ -28,7 +28,11 @@ internal sealed class AgendaOptions
     public double TimeoutSeconds { get; set; } = 60;
 }
 
-/// <summary><c>parliament.agenda_snapshot</c>: every agenda page as fetched, kept raw (design 7.2: store, then parse).</summary>
+/// <summary>
+/// <c>parliament.agenda_snapshot</c>: an agenda page as fetched, kept raw, then parsed (design 5.1, 8.4). A fetch whose body,
+/// stand-in mark and outcome are those of the latest page kept for the address stores nothing new and only moves that
+/// row's <see cref="LastFetchedAt"/>; a row not fetched again for <see cref="AgendaWatcher.Retention"/> is deleted.
+/// </summary>
 internal sealed class AgendaSnapshot
 {
     public Guid Id { get; set; }
@@ -41,7 +45,11 @@ internal sealed class AgendaSnapshot
 
     public bool Synthetic { get; set; }
 
+    /// <summary>When this body was first fetched.</summary>
     public DateTimeOffset FetchedAt { get; set; }
+
+    /// <summary>When this body was last fetched: the watcher's last read of the page while it stays the same.</summary>
+    public DateTimeOffset LastFetchedAt { get; set; }
 
     /// <summary>Why the page could not be read; null when it was.</summary>
     public string? Failure { get; set; }
@@ -94,8 +102,15 @@ internal sealed class AgendaWatcher(
     /// <summary>The failure recorded for a page with sitting dates and no bill while planned items exist.</summary>
     internal const string EmptyPage = "sitting dates but no bill found while planned items exist: the page layout may have changed";
 
+    /// <summary>
+    /// How long a kept page lasts after its last fetch (owner, 2026-11-29): nothing reads an older one; the parsed rows live in
+    /// <c>planned_item</c>, and no re-import or parser change reads the pages again.
+    /// </summary>
+    internal static readonly TimeSpan Retention = TimeSpan.FromDays(90);
+
     public async Task<AgendaOutcome> RunAsync(CancellationToken cancellationToken)
     {
+        await PurgeAsync(cancellationToken);
         if (options.Value.BaseAddress is null)
         {
             return new AgendaOutcome("off", 0, 0, null);
@@ -130,17 +145,32 @@ internal sealed class AgendaWatcher(
         var empty = parse.Succeeded && parse.Rows.Count == 0
             && await db.PlannedItems.AnyAsync(p => p.GoneAt == null && p.PlannedDate >= today, cancellationToken);
         var failure = empty ? EmptyPage : parse.Failure;
-        db.AgendaSnapshots.Add(new AgendaSnapshot
+        var address = url.ToString();
+        var sha256 = Convert.ToHexStringLower(SHA256.HashData(body));
+        var latest = await db.AgendaSnapshots
+            .Where(s => s.Url == address)
+            .OrderByDescending(s => s.LastFetchedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latest is not null && latest.Sha256 == sha256 && latest.Synthetic == synthetic && latest.Failure == failure)
         {
-            Id = Ids.New(clock),
-            Url = url.ToString(),
-            Sha256 = Convert.ToHexStringLower(SHA256.HashData(body)),
-            Body = ParliamentImporter.Compress(body),
-            Synthetic = synthetic,
-            FetchedAt = now,
-            Failure = failure,
-            Rows = parse.Rows.Count,
-        });
+            // The same page read the same way: no second copy, only the time of the last read moves.
+            latest.LastFetchedAt = now;
+        }
+        else
+        {
+            db.AgendaSnapshots.Add(new AgendaSnapshot
+            {
+                Id = Ids.New(clock),
+                Url = address,
+                Sha256 = sha256,
+                Body = ParliamentImporter.Compress(body),
+                Synthetic = synthetic,
+                FetchedAt = now,
+                LastFetchedAt = now,
+                Failure = failure,
+                Rows = parse.Rows.Count,
+            });
+        }
 
         if (failure is not null)
         {
@@ -153,6 +183,18 @@ internal sealed class AgendaWatcher(
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Agenda read: {Rows} planned items, {Changes} changes", parse.Rows.Count, changes);
         return new AgendaOutcome("succeeded", parse.Rows.Count, changes, null);
+    }
+
+    /// <summary>Deletes the kept pages not fetched again within <see cref="Retention"/>, also while the watcher is off.</summary>
+    private async Task PurgeAsync(CancellationToken cancellationToken)
+    {
+        var before = clock.GetUtcNow() - Retention;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var removed = await db.AgendaSnapshots.Where(s => s.LastFetchedAt < before).ExecuteDeleteAsync(cancellationToken);
+        if (removed > 0)
+        {
+            logger.LogInformation("Agenda housekeeping removed {Rows} kept pages", removed);
+        }
     }
 
     /// <summary>

@@ -116,13 +116,13 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            long job is not fetched twice; design 9.1: two workers on the default queue, two on the import's,
                            JobQueues; SingleRunFilter skips a [SingleRun] job's run while an earlier one holds its advisory lock): outbox dispatch loop, the parliament import (and its manual
                            jobs, run only by "Trigger now"), the agenda watcher (lrs.lt
-                           pages; off unless Agenda:BaseAddress is set), the daily aggregates and closing of the bills' records, summaries
+                           pages; off unless Agenda:BaseAddress is set; each run first deletes kept pages unread for 90 days), the daily aggregates and closing of the bills' records, summaries
                            (every 15 minutes: prepared Digest:ReviewHours before their time, moderators emailed, then
                            gone at their time: a dry run or sent by Digest:Sending), the follow emails (every 15 minutes, in each member's rhythm: at once, the morning from Follows:ResponsesAt, or Monday), the AI summaries
                            of bills (hourly; makes nothing until a text reader and a provider exist), a daily identity
                            clean-up (with the unsent mail of purged registrations and known browsers not seen for a year) and a daily outbox clean-up (failed
-                           messages after 30 days); the dispatcher sends the codes stream first (EmailStreams: codes, notices, mp; Outbox/EmailStreams.cs), a batch
-                           over one SMTP connection per stream (Email:Smtp, Email:Notices, Email:Mp), leaves a stream at its
+                           messages after 30 days); the dispatcher sends the codes stream first (EmailStreams: codes, notices, mp; Outbox/EmailStreams.cs; a code due mid-batch ends the
+                           batch), over one SMTP connection per stream (Email:Smtp, Email:Notices, Email:Mp) kept while mail is due, leaves a stream at its
                            daily ceiling (Email:Ceiling*PerDay, StreamCeilings, notify.stream_send) or paused out of the batch,
                            and stores only an error's type and status code (design 6.8); a 5xx refusal of an MP email's mailbox
                            suppresses the address, a refusal about the sender or its quota (Transports/SmtpRefusals.cs)
@@ -134,18 +134,28 @@ src/Lt2.Migrator           creates the database roles, applies migrations and gr
                            Demo:Allowed, the local stack and the trial) and (only where Demo:Allowed) fills the
                            demonstration record on XVP-0412, three invented organisations with statements on it, and an
                            invented AI summary on XVP-0533, a closed invented bill XVP-0707 and thirty more
-                           (DemoClosedBills.cs) with invented positions (design 8.26.5) (--demo-appeal); gives one named
-                           existing account with the positions consent random sides on those closed bills, the address
-                           never logged (--demo-sides-for ADDRESS|-, DemoSides.cs); on the trial's real Seimas data (only
-                           where Demo:Allowed and Email:Caught) invented members' activity: sides, arguments, comments,
-                           organisations, closed records before real votes, daily aggregates and past summaries as dry runs
-                           (--demo-activity, DemoActivity.cs with its bills and texts in DemoActivityBills.cs; the modules'
-                           parts are Appeals' InventedActivity, Notifications' InventedDigests, Parliament's
-                           ParliamentMaintenance.IsDataRealAsync and friends; design 8.26.5);
-                           run once per deploy
+                           with invented positions (design 8.26.5) (--demo-appeal); gives one named existing account
+                           with the positions consent random sides on those closed bills, the address never logged
+                           (--demo-sides-for ADDRESS|-); on the trial's real Seimas data (only where Demo:Allowed and
+                           Email:Caught) invented members' activity (--demo-activity); one email of every kind
+                           (--demo-emails). The --demo-* commands are src/Lt2.DemoData's; run once per deploy
+src/Lt2.DemoData           the invented demonstration data (loaded by the migrator only; ModuleBoundaryTests keeps every
+                           Demo*/Invented* type out of the modules): DemoModules (the modules registered as the worker
+                           registers them, with a clock that can be held at a past moment), ParliamentFacts (bill
+                           catalogue, final votes, sitting days, summary recipients: Parliament's interfaces only),
+                           InventedMembers (Identity's model; consent and terms rules via IParticipants and TermsOfUse),
+                           InventedRecord/InventedActivity/InventedOrganisations (Appeals' model under the bill's lock;
+                           closing by ClosingRules.Close with AppealReads' counts, daily aggregates by
+                           IAppealsMaintenance.AggregateDayAsync, the AI description by BillRecords, SummaryRules and
+                           BillCards), InventedDigests (Notifications' model), DemoEmails/DemoEmailSet (IOutbox);
+                           DemoAppeal, DemoClosedBills, DemoSides, DemoActivity and DemoActivityBills hold the invented
+                           content. The modules give it InternalsVisibleTo; the parliament data's real-or-invented rule
+                           stays ParliamentMaintenance's (IsDataInventedAsync, IsDataRealAsync)
 tests/Lt2.UnitTests        rules and validators, plus bUnit tests of components (Components/)
-tests/Lt2.IntegrationTests API over HTTP against a real PostgreSQL (Testcontainers)
-tests/Lt2.ArchitectureTests module boundaries, static assets
+tests/Lt2.IntegrationTests API over HTTP against a real PostgreSQL (Testcontainers); RouteCoverage writes
+                           output/route-coverage.txt (API routes no request reached)
+tests/Lt2.ArchitectureTests module boundaries, static assets, CodeRuleTests (no system clock, no HTTP client past the
+                           factory's allowlist, none of the stack's left-out packages)
 tests/Lt2.E2E              Playwright and stack checks against a running compose stack; skipped without one; E2ERun (the run's
                            invitation), E2ETest (every class's base: deletes what a test made), leftovers.sql
 tests/Shared/TestOrder.cs  the order tests run in, from LT2_TEST_ORDER (compiled into every test project)

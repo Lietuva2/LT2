@@ -47,15 +47,19 @@ Voting with delegation is not designed; do not build towards it.
   per email sent, purged after two days by the daily clean-up) and the rows under an unexpired claim, in one statement under an
   advisory lock, and leaves a stream at its ceiling out of the batch (`kind <> ALL(held)`), its rows untouched. The dispatcher
   (`OutboxDispatcher`, design 6.8) claims (`ClaimAsync`: `FOR UPDATE SKIP LOCKED`, then `notify.outbox.claimed_until` = now + `Lease`,
-  15 minutes, each stream's share cut to its ceiling), sends with no transaction open, and finishes each row in its own
+  15 minutes, each stream's share cut to its ceiling), sends with no transaction open over a connection it keeps from batch to batch
+  (`_held`; closed when a call claims nothing or sends nothing, or the batch breaks off; `SmtpEmailTransport` holds one SMTP connection per
+  stream and, when the server dropped a kept one, connects again once for that message), and finishes each row in its own
   transaction matched on its lease (`SentAsync`, `FailedAsync`, `SuppressAsync`, `ReleaseAsync`); a finish that fails is logged and
   leaves the row claimed until the lease runs out; rows not started within `StartWithin` (10 minutes), of a stream paused
-  mid-batch, or left when the worker stops go back untried. `SmtpRefusals.Classify` (Notifications/Transports) says whether a
+  mid-batch, or left when the worker stops go back untried; so does the rest of a batch when a code comes due while it is going
+  out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
   due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
-  go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, fake transport).
-- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, Notifications/Outbox) queues one email of every
+  go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
+  in `Infrastructure/` for the kept and dropped connection).
+- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
   payload types and `OutboxMessage.Create` through `OutboxWriter`, so the worker renders them with the real renderers and Mailpit
   lists them by name. Refuses unless `Demo:Allowed` and `Email:Caught` are both true (the migrator gets `Email__Caught` from
@@ -100,8 +104,8 @@ version is a consent of kind `terms` (`TermsOfUse.Version`, SharedKernel; the cl
 text gets a new, later version: every member is asked again. A member whose accepted version is missing or behind
 (`TermsOfUse.NeedsAcceptance`; `GET /me` says `termsRequired`) is sent to `/taisykles/sutikimas` after signing in and by
 any island refused with `terms.required` (`InteractiveBase`); until they accept, reads work and every API write is refused in
-one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; `TermsTests` sweeps every
-mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
+one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; one statement per write,
+`TermsHandlers.RequiredAsync`, the rule `TermsHandlers.Required`; `TermsTests` sweeps every mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
 member's stop link `POST /notices/{token}/stop`, the old address's link back `POST /me/email/restore` (design 6.2), and
 (owner, 2026-11-17) withdrawing a consent: `DELETE /me/profile/public`, `DELETE /me/consents/positions`,
 `DELETE /me/party-support`, `DELETE /me/party-support/public`; giving one again stays refused, and so does the "Profilis"
@@ -817,12 +821,14 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   notice's edges, the turning logo centred to their right from 54rem (across the invented-data notice too, which on this
   page is the head's first row, not the layout's), beside the headline on a phone. "Kas yra riba?" is one hint beside the note under the timeline, as on `/darbotvarke`. A coming bill with an open record offers "Prašau balsuoti" with "už" and "prieš" in its row (owner,
   2026-11-15), on the front page and `/darbotvarke` alike (one `TimelineItem`, owner 2026-11-19): a visitor's are
-  `LandingPath.SignInLink` links to the bill's page; a member's side column is one island
-  (`MyAgendaSide`, disabled before it starts) that takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
+  `LandingPath.SignInLink` links to the bill's page; a member's row is one island (`MyAgendaItem`: the mark, then the side
+  column; it stands after the main column and the row's grid puts the mark under it, lt2.css "A member's row"), whose side
+  column (`MyAgendaSide`, disabled before it starts) takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
   request, asks the first-time consent across the row with the shared `<PositionConsentForm>` (also in `SidePicker`), then
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.
-  The islands (`MyAgendaSide`, `MyAgendaMark`) are keyed by the row's place (`@key`), so a day grown in place keeps
-  each on its row and starts the rows added. A first side follows the bill and the mark's "Sekate" lights up; no status line
+  The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
+  added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
+  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server). A first side follows the bill and the mark's "Sekate" lights up; no status line
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,
@@ -874,14 +880,16 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
   `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
   on both pages;
-  rows `TimelineItem` and `VotedItem` with `Member` and `Numbers` as on the front page (owner, 2026-11-19: the same rows;
+  rows `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
   `AgendaPage` renders them through `AuthorizeView`, carries `<NeedsScript />` for a member, and has no "Jūsų projektai"),
   heads `TimelineDate` (date in words, weekday, count via `AgendaWords`).
   The agenda answer is still built and cached whole (the order needs every row's activity); only the rendering is cut.
-  The islands ask `/me/bills` about
-  the shown rows only (`AgendaRules.Asked`; `MyAgendaState` splits them into requests of `MyBillsQuery.MaxNumbers`, sent side by side); "Jūsų projektai" (`MyAgendaPanel`,
+  Each row's island asks `/me/bills` about its own bill only (no list of the page's bills in its parameters):
+  `MyAgendaState` gathers the numbers asked in the same turn into one request (split into requests of
+  `MyBillsQuery.MaxNumbers`, sent side by side) and keeps each bill's answer for the page, so the rows "Rodyti daugiau" adds
+  ask only about theirs; "Jūsų projektai" (`MyAgendaPanel`,
   `MyAgendaState.PanelAsync`) lists the followed bills of the whole agenda and last week from `GET /me/follows`
-  (`OnTheAgenda`) and asks `/me/bills` about those not shown, 30 a request (`Requests`); its `h2#h-my-agenda` is in a sticky
+  (`OnTheAgenda`) and asks `/me/bills` about those the rows did not ask about, 30 a request (`Requests`); its `h2#h-my-agenda` is in a sticky
   `div.row.list-head` in both of its sheets (`#my-agenda`, `#my-agenda-failed`; design 8.16.5).
   **The greeting and the new member's start (design 8.28.3).** `MyStart` (`Lt2.Web.Client/Agenda`, an island) renders the
   member's `h1#home-title`: "Sveiki" as served and before the island runs, then "Sveiki prisijungę" with the start
@@ -895,9 +903,10 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `#profilis-issaugotas` (`AccountScreens.ProfileSavedHome`): `MyStart` says "Profilis išsaugotas." once in a status region and
   takes the mark out of the address (`history.replaceState`). Tests: unit `MyStartTests`; E2E `StartPageTests`.
   **How a vote went (design 8.18, "The majority"; the owner asked for "Priimta", open in 12-open).** `<VoteMajorityTag>`
-  (`Components/Parliament`) shows `AnalyticsRules.SeimasMajority` calculated from the ballot totals as
+  (`Components/Parliament`) counts `AnalyticsRules.SeimasMajority` from the ballot totals (`VoteMajorityTag.Of`) and the
+  client's `<MajorityTag>` draws it as
   `span.tag.tag--outcome` with `data-majority` (`for` filled, `against` `tag--outline`, `none` also `tag--dashed`;
-  `ParliamentText` `Majority.*`: "Dauguma už", "Dauguma prieš", "Nėra daugumos"), the consensus as "Pritarta bendru
+  `UiText` `Majority.*`: "Dauguma už", "Dauguma prieš", "Nėra daugumos"), the consensus as "Pritarta bendru
   sutarimu", nothing without numbers; used by `VotedItemResult` (front page, agenda and the shared `VoteTimeline` on
   `/seimas/balsavimai` and the bill page), the bill's closing vote and `VotePage`; `<MajorityHint>` ("Kas yra balsavusiųjų dauguma?") stands once
   beside the history of votes, on the vote's page and on the bill's page; the agenda's lists carry none (owner, 2026-11-21).
@@ -944,8 +953,12 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   own "Kas yra sekėjai?" only where it stands without the button (`WithHint`: a closed organisation, the member's own page).
   The button reads only whether the person follows its one thing, `GET /me/follows/{kind}/{key}` (`IFollowsApi.GetFollowingAsync`,
   `IFollows.IsFollowingAsync`, kinds `FollowKinds` in `FollowCodes.cs`), while the server prerenders (kept by `[PersistentState]`);
-  on the bill's page it asks again after a side taken only while the bill is not followed (a first side follows it; changing or
-  withdrawing one unfollows nothing). Test: `FollowTests.A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own`.
+  on the bill's page, after a side taken, it asks nothing of its own: the person's own answer (`GET /record/mine`,
+  `MyBillRecordResponse.Following`, composed in `AppealMapping.MineAsync`), which `MyBillState` reads once for the page's
+  islands after the change, says whether the first side followed the bill. After a side the page's islands make the write
+  and two reads (the record, the person's own answer); `RecordReasons` rebuilds a column that shows only its first page from
+  the record and reads a pinned argument on its own only when the pages read lack it; `OrganisationPositions` reads only the
+  public statements (`SideRequestsTests`). Test: `FollowTests.A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own`.
 - "Seimo narių atsakymai" (design 8.20.1, the fourth switch `responses`), in the person's rhythm (design 8.24): one part per
   followed bill listing the MPs whose response became public or changed stance (`appeals.mp_response.announced_at`,
   `ResponseRules.Announces`; a changed explanation with the same stance is no event) and are still public, with name,
@@ -1070,15 +1083,20 @@ from `--demo-appeal`'s own invented accounts (`DemoClosedBills`, `InventedMember
 (`DemoSides`) gives one named account with the consent in force (a real account consents itself, never by a script)
 random sides on them and adds them to the frozen counts (`InventedRecord.GiveClosedSidesAsync`), the address never logged.
 Integration: `DemoAppealTests`, `DemoSidesTests`.
+All of it is `src/Lt2.DemoData` (the migrator's `--demo-*` commands call it): `DemoModules` registers the modules as the
+worker does, reads go through their interfaces (`ParliamentFacts`: `IBillCatalogue.FinalVoteAsync` is the one final-vote rule,
+`IMpDirectory` the sitting days and summary recipients), writes through their own model and rules (`InternalsVisibleTo`
+from Identity, Appeals and Notifications); a record closes by `ClosingRules.Close` with `AppealReads.CountsAsync` at the
+closing moment (the clock held there). No module holds a `Demo*` or `Invented*` type (`ModuleBoundaryTests`).
 Invented members' activity on the trial's real data (design 8.26.5, owner 2026-11-26): `--demo-activity` (`DemoActivity`,
 content in `DemoActivityBills`; refuses unless `Demo:Allowed` and `Email:Caught` and `ParliamentMaintenance.IsDataRealAsync`).
 3 200 members `demo.bandymas.NNNNN@pavyzdys.test` with identifiers `0193b000-7a1a-…` (`InventedActivity.IdPrefix` is every
 invented account's prefix: a record with any position, argument or comment outside it is a real account's and is left);
 `InventedActivity.AddToBillAsync` writes sides, arguments with spread marks and comments on a free open record (made with
 an empty description when none) or, `newRecordOnly`, a finished bill's record, then `InventedRecord.CloseAsync`;
-`AggregateDaysAsync` backfills `daily_stat`; `SnapshotAsync` gives the numbers at a past moment, which
+`AggregateDaysAsync` backfills `daily_stat` through the module's own `IAppealsMaintenance.AggregateDayAsync`, day by day; `SnapshotAsync` gives the numbers at a past moment, which
 `InventedDigests.WriteDryRunsAsync` stores as weekly dry runs with a dry-run delivery per sitting MP
-(`ParliamentMaintenance.SittingMpsWithAddressAsync`), never an outbox row. The notice: Identity's `IInventedMembersNotice`
+(the recipients `IMpDirectory.SittingMpsAsync` gives with an official address), never an outbox row. The notice: Identity's `IInventedMembersNotice`
 (any profile `demo.%@pavyzdys.test`, cached a minute) → `ImportsResponse.MembersInvented` → `InventedDataNotice`
 (`InventedData.Parliament` wins over `Members`), text `Notice.InventedMembers`. Integration: `DemoActivityTests`.
 **Organisations (design 8.14, 8.14.14).**

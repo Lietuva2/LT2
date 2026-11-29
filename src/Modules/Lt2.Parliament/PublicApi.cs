@@ -60,7 +60,8 @@ public sealed record AgendaOutcome(string Status, int Rows, int Changes, string?
 
 /// <summary>
 /// The agenda watcher (design 8.4, 6.8): reads the upcoming plenary agenda from lrs.lt (or the local stand-in), keeps
-/// the page raw, and updates the planned dates. A page it cannot read changes nothing and is logged as an error.
+/// the page raw (once per distinct page, for 90 days after its last fetch, design 5.1), and updates the planned dates. A page it
+/// cannot read changes nothing and is logged as an error.
 /// </summary>
 public interface IAgendaWatch
 {

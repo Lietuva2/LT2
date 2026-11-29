@@ -1,12 +1,11 @@
 using System.Globalization;
-using Lt2.Appeals;
 using Lt2.Identity;
-using Lt2.Notifications;
+using Lt2.Notifications.Digests;
 using Lt2.Parliament;
 using Lt2.SharedKernel;
 using Microsoft.Extensions.Configuration;
 
-namespace Lt2.Migrator;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// <c>--demo-activity</c> (design 8.26.5, owner 2026-11-26): invented members' activity on the trial's real Seimas data, so the
@@ -76,22 +75,23 @@ public static class DemoActivity
             throw new InvalidOperationException("Refused: --demo-activity needs the real Seimas data only, and this database holds none or the stand-in's; there --demo-appeal is the demonstration.");
         }
 
-        var now = clock.GetUtcNow();
+        await using var modules = DemoModules.Open(connectionString, clock);
+        var now = modules.Clock.GetUtcNow();
 
         // The members: created once, then read back, so every later run uses the registration days stored the first time.
         var members = Pool(now, scope.Open);
         var representatives = Representatives(now);
         var everyone = members.Concat(representatives).ToList();
-        var created = await InventedMembers.CreateAsync(connectionString, everyone, cancellationToken);
-        await InventedMembers.AcceptTermsAsync(connectionString, everyone, cancellationToken);
-        await InventedMembers.GivePositionConsentAsync(connectionString, everyone, cancellationToken);
-        var since = await InventedMembers.SinceAsync(connectionString, members.Select(m => m.Id).ToList(), cancellationToken);
+        var created = await InventedMembers.CreateAsync(modules, everyone, cancellationToken);
+        await InventedMembers.AcceptTermsAsync(modules, everyone, cancellationToken);
+        await InventedMembers.GivePositionConsentAsync(modules, everyone, cancellationToken);
+        var since = await InventedMembers.SinceAsync(modules, members.Select(m => m.Id).ToList(), cancellationToken);
         var pool = members.Where(m => since.ContainsKey(m.Id)).Select(m => new KeyValuePair<Guid, DateTimeOffset>(m.Id, since[m.Id])).ToList();
         var named = members.Where(m => m.DisplayName is not null).ToDictionary(m => m.DisplayName!, m => m.Id, StringComparer.Ordinal);
 
         // Open bills.
         var open = scope.Open.Where(b => !DemoActivityBills.Excluded.Contains(b.Number)).ToList();
-        var active = await ParliamentMaintenance.ActiveBillsAsync(connectionString, open.Select(b => b.Number).ToList(), cancellationToken);
+        var active = await ParliamentFacts.ActiveAsync(modules, open.Select(b => b.Number).ToList(), cancellationToken);
         var records = new List<(Guid Record, string Bill)>();
         int written = 0, already = 0, left = 0, missing = 0;
         foreach (var bill in open)
@@ -102,7 +102,7 @@ public static class DemoActivity
                 continue;
             }
 
-            var (outcome, record) = await InventedActivity.AddToBillAsync(connectionString, BuildOpen(bill, pool, named, now), newRecordOnly: false, cancellationToken);
+            var (outcome, record) = await InventedActivity.AddToBillAsync(modules, BuildOpen(bill, pool, named, now), newRecordOnly: false, cancellationToken);
             switch (outcome)
             {
                 case InventedRecordOutcome.Created: written++; break;
@@ -119,25 +119,25 @@ public static class DemoActivity
         // The invented organisations' statements, only on bills whose activity is the demonstration's.
         var ours = records.Select(r => r.Bill).ToHashSet(StringComparer.Ordinal);
         var organisations = await InventedOrganisations.SeedAsync(
-            connectionString,
+            modules,
             DemoActivityBills.Organisations(n => representatives[n - 1].Id).Where(o => ours.Contains(o.Statement.BillNumber)).ToList(),
             now.AddDays(-9),
             cancellationToken);
 
         // Bills the Seimas finished: sides before the real adoption vote, frozen as the closing job freezes them.
-        var votes = await ParliamentMaintenance.AdoptionVotesAsync(connectionString, ClosedFrom, now.AddDays(-1), cancellationToken);
+        var votes = await ParliamentFacts.FinalVotesAsync(modules, ClosedFrom, now.AddDays(-1), cancellationToken);
         var closedRecords = new List<Guid>();
         int closedWritten = 0, closedAlready = 0;
         foreach (var vote in PickClosed(votes, scope.ClosedBills))
         {
             var seimasFor = AnalyticsRules.SeimasMajorityFor(vote.Numbers) ?? true;
-            var (outcome, record) = await InventedActivity.AddToBillAsync(connectionString, BuildClosed(vote, seimasFor, pool), newRecordOnly: true, cancellationToken);
+            var (outcome, record) = await InventedActivity.AddToBillAsync(modules, BuildClosed(vote, seimasFor, pool), newRecordOnly: true, cancellationToken);
             if (record is not { } id)
             {
                 continue;
             }
 
-            var closed = await InventedRecord.CloseAsync(connectionString, vote.BillNumber, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
+            var closed = await InventedRecord.CloseAsync(modules, vote.BillNumber, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
             if (outcome == InventedRecordOutcome.Created || closed)
             {
                 closedWritten++;
@@ -150,8 +150,8 @@ public static class DemoActivity
             closedRecords.Add(id);
         }
 
-        var daily = await InventedActivity.AggregateDaysAsync(connectionString, records.Select(r => r.Record).Concat(closedRecords).ToList(), now, cancellationToken);
-        var summaries = await WriteSummariesAsync(connectionString, records, active, now, scope.PastSummaries, cancellationToken);
+        var daily = await InventedActivity.AggregateDaysAsync(modules, records.Select(r => r.Record).Concat(closedRecords).ToList(), cancellationToken);
+        var summaries = await WriteSummariesAsync(modules, records, active, now, scope.PastSummaries, cancellationToken);
         return new Outcome(created, written, already, left, missing, closedWritten, closedAlready, organisations, summaries, daily);
     }
 
@@ -313,7 +313,7 @@ public static class DemoActivity
     /// and were new to the summaries or changed by at least the notable share since the last one that held them.
     /// </summary>
     private static async Task<int> WriteSummariesAsync(
-        string connectionString, List<(Guid Record, string Bill)> records, IReadOnlyDictionary<string, string> titles, DateTimeOffset now, int weeks, CancellationToken cancellationToken)
+        DemoModules modules, List<(Guid Record, string Bill)> records, IReadOnlyDictionary<string, string> titles, DateTimeOffset now, int weeks, CancellationToken cancellationToken)
     {
         if (records.Count == 0 || weeks == 0)
         {
@@ -321,8 +321,8 @@ public static class DemoActivity
         }
 
         var today = VilniusTime.DateOf(now);
-        var sitting = await ParliamentMaintenance.SittingDaysAsync(connectionString, today.AddDays(-7 * 12), today, cancellationToken);
-        var mondays = sitting.Select(d => d.AddDays(-(((int)d.DayOfWeek + 6) % 7))).Distinct()
+        var sitting = await ParliamentFacts.SittingDaysAsync(modules, today.AddDays(-7 * 12), today, cancellationToken);
+        var mondays = sitting.Select(DigestRules.WeekStart).Distinct()
             .Where(m => VilniusTime.StartOf(m).AddHours(7) < now.AddHours(-1)).OrderBy(m => m).TakeLast(weeks).ToList();
         var threshold = SettingKeys.DigestThresholdDefault.Default;
         var notable = SettingKeys.DigestNotableChange.Default;
@@ -331,10 +331,10 @@ public static class DemoActivity
         foreach (var monday in mondays)
         {
             var at = VilniusTime.StartOf(monday).AddHours(7);
-            var snapshot = await InventedActivity.SnapshotAsync(connectionString, records.Select(r => r.Record).ToList(), at, cancellationToken);
+            var snapshot = await InventedActivity.SnapshotAsync(modules, records.Select(r => r.Record).ToList(), at, cancellationToken);
             var items = snapshot
                 .Where(s => s.For + s.Against >= threshold)
-                .Where(s => !last.TryGetValue(s.RecordId, out var before) || Math.Abs(s.For + s.Against - before) >= before * notable)
+                .Where(s => DigestRules.ChangedNotably(s.For + s.Against, last.TryGetValue(s.RecordId, out var before) ? (int?)before : null, notable))
                 .OrderByDescending(s => s.For + s.Against)
                 .Select(s => new InventedDigestItem(s.RecordId, s.BillNumber, titles[s.BillNumber], s.For, s.ForOlderThan30Days, s.Against, s.AgainstOlderThan30Days,
                     s.ForReasons, s.AgainstReasons, s.Reasons))
@@ -347,8 +347,8 @@ public static class DemoActivity
             runs.Add(new InventedDigestRun(new Guid($"{InventedActivity.IdPrefix}7a1a-7000-b000-0000{monday:yyyyMMdd}"), monday, at, items));
         }
 
-        var mps = await ParliamentMaintenance.SittingMpsWithAddressAsync(connectionString, today, cancellationToken);
-        return await InventedDigests.WriteDryRunsAsync(connectionString, runs, mps, cancellationToken);
+        var mps = await ParliamentFacts.SummaryRecipientsAsync(modules, cancellationToken);
+        return await InventedDigests.WriteDryRunsAsync(modules, runs, mps, cancellationToken);
     }
 
     private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;

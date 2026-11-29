@@ -15,6 +15,8 @@
     <ProjectReference Include="..\Modules\Lt2.Notifications\Lt2.Notifications.csproj" />
     <ProjectReference Include="..\Modules\Lt2.Audit\Lt2.Audit.csproj" />
     <ProjectReference Include="..\Modules\Lt2.Usage\Lt2.Usage.csproj" />
+    <!-- The demonstration commands (local stack and trial only, each under its own refusals). -->
+    <ProjectReference Include="..\Lt2.DemoData\Lt2.DemoData.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />

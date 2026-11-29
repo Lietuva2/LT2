@@ -6,7 +6,7 @@ early November 2026, with per-MP ballots for every MP of the invented parliament
 groups voting along their lines; the totals are the ballots'. Three are adopted by consensus (no ballots) and four
 rejected (the majority of those who voted not "for"; XVP-0706 with more than half "prieš", the others without a majority).
 XVP-0707 is adopted at a sitting nine days before today. The migrator's --demo-appeal gives these bills invented
-positions and closes their records (src/Lt2.Migrator/DemoClosedBills.cs holds the same numbers).
+positions and closes their records (src/Lt2.DemoData/DemoClosedBills.cs holds the same numbers).
 
 The sittings are listed in the overlay's answer for the autumn session (99000102), whatever their date: the import asks
 for a closed session's sittings only once, so a stack that imported the spring session before would never see sittings
@@ -69,7 +69,7 @@ SITTINGS = [
     ("2026-11-03", 256, 2),
 ]
 
-# XVP-0707 (src/Lt2.Migrator/DemoAppeal.cs ClosedBill): adopted at an unscheduled sitting nine days before today, in the
+# XVP-0707 (src/Lt2.DemoData/DemoAppeal.cs ClosedBill): adopted at an unscheduled sitting nine days before today, in the
 # evening after the day's sittings, so it never takes the place of a recent sitting day.
 CLOSED_0707 = ("XVP-0707", "Viešųjų pirkimų įstatymo pataisa")
 RELATIVE_0707 = ("{{day:N}} is today plus N days (yyyy-MM-dd), so the local stack has a bill whose adoption vote was nine days ago "

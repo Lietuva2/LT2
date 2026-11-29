@@ -17,7 +17,7 @@
             <ul class="tl-items">
                 @foreach (var item in View.Shown)
                 {
-                    <TimelineItem Item="item" Day="Day" Member="Member" Numbers="Numbers" />
+                    <TimelineItem Item="item" Day="Day" Member="Member" />
                 }
             </ul>
         }
@@ -52,9 +52,6 @@
 
     /// <summary>Rendered for a signed-in member: the rows' islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
-
-    /// <summary>Every bill the page shows, for the members' islands to ask about.</summary>
-    [Parameter] public IReadOnlyList<string> Numbers { get; set; } = [];
 
     private string Id => Page.PlannedDayId(Day);
 

@@ -1,0 +1,40 @@
+@using Lt2.Api.Contracts.Parliament
+@inject IStringLocalizer<UiText> T
+
+@* The Seimas's result of a voted row, the first block of its side column (owner, 2026-11-23: the numbers stand in the right
+   column of every row, each block under a word that says whose numbers they are: "Seimas" here, "Dalyviai" for the
+   participants' figures, RecordFigures). The majority of those who voted (MajorityTag; design 8.18, "The majority") as a chip
+   before the numbers, the numbers and the bar; the consensus mark alone for a vote without numbers; "Rezultatų dar nėra"
+   until the per-MP results are read. Plain markup, the same for everyone; in the client project, so a member's voted row,
+   whose side column is part of its island (MyAgendaItem), draws it as the server's rows do (VotedItemResult). *@
+<div class="tl-block">
+    <span class="label">@T["Seimas.Label"]</span>
+    @if (IsConsensus)
+    {
+        <span class="row result-line"><MajorityTag IsConsensus="true" /></span>
+    }
+    else if (!HasResult)
+    {
+        <span class="small">@T["Seimas.NoResult"]</span>
+    }
+    else
+    {
+        <span class="row result-line">
+            <MajorityTag Majority="@Majority" />
+            <span class="small num">@T.Format("Seimas.Result", Display.Number(Totals.For), Display.Number(Totals.Against), Display.Number(Totals.Abstain))</span>
+        </span>
+        <SplitBar For="Totals.For" Against="Totals.Against" Abstain="Totals.Abstain" Small="true" />
+    }
+</div>
+
+@code {
+    [Parameter] public bool IsConsensus { get; set; }
+
+    /// <summary>False until the per-MP results are read; the totals come with them.</summary>
+    [Parameter] public bool HasResult { get; set; } = true;
+
+    [Parameter, EditorRequired] public VoteTotalsResponse Totals { get; set; } = default!;
+
+    /// <summary>The majority of those who voted, as the server counted it (VoteMajorityTag.Of); null for none.</summary>
+    [Parameter] public string? Majority { get; set; }
+}
