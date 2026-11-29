@@ -9,7 +9,8 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   `ReasonsToComeSteps` with `VilniusToday` and `MondayInWeeks`, `SettingsSteps`,
   `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
   setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
-  age and the terms of use, `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
+  age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
+  link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
 - **Mail in end-to-end tests.** Read a message the test has just caused by count, not as whatever is newest: count the
   query first, act, then `Mailpit.NewAsync(query, before)` (a sign-in code: `Mailpit.NewCodeAsync(email, before)` with

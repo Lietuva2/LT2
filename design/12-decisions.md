@@ -409,8 +409,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   `/paskyra/sekimas`, `/paskyra/dalyvavimas` and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
 - "Statistika" is in the main menu, at `/statistika` (8.26, 2026-11-17).
-- The history of votes is the tab "Balsavimai" of "Projektai": "Darbotvarkė", "Projektai", "Balsavimai", "Suvestinės";
-  the history has the tab row under its heading (8.18, 2026-11-19).
+- The menu item is "Seimas", with four tabs: "Projektai" (its views "Darbotvarkė", "Aktyvūs", "Uždaryti"), "Balsavimai",
+  "Suvestinės", "Seimo nariai"; the history of votes has the tab row under its heading (8.18, 2026-11-19).
 - The footer, on every page, repeats the menu's sections in the menu's order and words, as plain links (8.7,
   2026-11-19).
 

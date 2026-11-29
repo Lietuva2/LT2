@@ -6,13 +6,14 @@ namespace Lt2.E2E;
 /// <summary>
 /// Design 8.5.1 to 8.5.3 against the running stack, whose open data is the stand-in's (invented MPs) and whose email is
 /// caught by Mailpit: a person registers with a stand-in MP's official address without an invitation (the local stack has
-/// <c>Registration:OfficialAddressesWithoutInvitation</c> on, migrator <c>--official-addresses-without-invitation</c>), sees
-/// the offer, takes the profile over with the link read from Mailpit and a passkey made by the virtual authenticator, sees
+/// <c>Registration:OfficialAddressesWithoutInvitation</c> on, migrator <c>--official-addresses-without-invitation</c>), gets
+/// the take-over link in place of the code and completes the registration with it, sees the offer until the take-over,
+/// takes the profile over with the same link and a passkey made by the virtual authenticator, sees
 /// the line on the profile and adds an office member by a one-time link. Screenshots at 1280 and 390 px go to
 /// <c>output/mp/shots</c>. The MP's account is deleted at the end, whatever happened (which ends the link); the office
 /// member is an ordinary <c>@pavyzdys.test</c> account, deleted when the test is over (<see cref="E2ETest"/>).
 /// </summary>
-public sealed partial class MpTakeoverTests : E2ETest
+public sealed class MpTakeoverTests : E2ETest
 {
     /// <summary>An invented MP of the stand-in's open data; this address exists only there and in Mailpit.</summary>
     private const string Official = "pavyzdys.gintare.sermuksnyte@lrs.lt";
@@ -32,20 +33,18 @@ public sealed partial class MpTakeoverTests : E2ETest
         var page = mp.Page;
         try
         {
-            // 1. Registration without an invitation: the official address is the proof.
+            // 1. Registration without an invitation: the official address is the proof. Its email is the take-over link
+            // (design 8.5.2), which signs the pending account in and completes the registration on the take-over page.
             await page.GotoAsync(Base + "/prisijungti?registruotis=true");
-            await E2ESteps.RegisterHereAsync(page, Official, Name);
-            await page.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            var link = await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
 
-            // 2. Told so at once, with one button (design 8.21: the MP part is on "Dalyvavimas").
+            // 2. Until the profile is taken over, the account's pages say so, with one button (design 8.5.1, 8.21: the MP part
+            // is on "Dalyvavimas").
+            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
             var offer = page.Locator("#mp-offer");
             await Assertions.Expect(offer).ToContainTextAsync($"Prisijungėte oficialiu Seimo nario adresu. Seimo narys: {Name}.", new() { Timeout = E2ESteps.Slow });
             await E2ESteps.ShootBothAsync(page, Shots, "offer", offer);
-            var claim = page.Locator("#mp-claim");
-            await Assertions.Expect(claim).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
-            await claim.ClickAsync();
-            await Assertions.Expect(page.Locator("#mp-link-sent")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#mp-claim")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
 
             // Nothing is public before the take-over is finished.
             using (var http = new HttpClient(new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true }))
@@ -55,10 +54,7 @@ public sealed partial class MpTakeoverTests : E2ETest
                 html.ShouldNotContain("Profilį tvarko");
             }
 
-            // 3. The link from the official mailbox, opened in this browser: what taking over means, then the passkey.
-            var mail = await Mailpit.MailAsync(Official, "Seimo nario profilio perėmimas");
-            var link = TakeoverLink().Match(mail).Value;
-            link.ShouldStartWith(Base + "/seimo-narys/perimti#", Case.Sensitive, "design 6.8: the token after the #");
+            // 3. The registration's link again: what taking over means, then the passkey.
             await page.GotoAsync(link);
             var takeover = page.Locator("#takeover");
             await Assertions.Expect(takeover).ToContainTextAsync("pozicijos dabar bus atsiimtos", new() { Timeout = E2ESteps.Slow });
@@ -146,7 +142,4 @@ public sealed partial class MpTakeoverTests : E2ETest
             }
         }
     }
-
-    [GeneratedRegex(@"https://\S+/seimo-narys/perimti#[A-Za-z0-9_-]+")]
-    private static partial Regex TakeoverLink();
 }

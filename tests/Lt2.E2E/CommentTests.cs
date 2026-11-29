@@ -12,7 +12,7 @@ namespace Lt2.E2E;
 /// in <c>output/comments</c>. The accounts are deleted by <see cref="E2ETest"/> (which deletes their own comments and marks); the
 /// moderators' actions on the comments, the organisation and the MP's response are removed in a <c>finally</c>.
 /// </summary>
-public sealed partial class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E2ETest, IClassFixture<AppealFlowTests.ModeratorFixture>
+public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E2ETest, IClassFixture<AppealFlowTests.ModeratorFixture>
 {
     private const string Bill = "XVP-0412";
     private const string ResponseBill = "XVP-0618";
@@ -154,16 +154,9 @@ public sealed partial class CommentTests(AppealFlowTests.ModeratorFixture modera
         {
             await PasskeyTests.RegisterAsync(member.Page, "Atsakymą Skaitanti");
 
-            // Step one's take-over, as MpResponseTests does it: the official address, the link from Mailpit, the passkey.
+            // The take-over at registration (design 8.5.2): the official address, its registration email's link, the passkey.
             await page.GotoAsync(Base + "/prisijungti?registruotis=true");
-            await E2ESteps.RegisterHereAsync(page, Official, MpName);
-            await page.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
-            var claim = page.Locator("#mp-claim");
-            await Assertions.Expect(claim).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
-            await claim.ClickAsync();
-            var mail = await Mailpit.MailAsync(Official, "Seimo nario profilio perėmimas");
-            await page.GotoAsync(TakeoverLink().Match(mail).Value);
+            await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, MpName);
             var submit = page.Locator("#takeover-submit");
             await Assertions.Expect(submit).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             await submit.ClickAsync();
@@ -272,9 +265,6 @@ public sealed partial class CommentTests(AppealFlowTests.ModeratorFixture modera
         var context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         return new Visitor(playwright, browser, await context.NewPageAsync());
     }
-
-    [GeneratedRegex(@"https?://[^\s]+/seimo-narys/perimti#[^\s]+")]
-    private static partial Regex TakeoverLink();
 
     private sealed record Visitor(IPlaywright Playwright, IBrowser Browser, IPage Page) : IAsyncDisposable
     {

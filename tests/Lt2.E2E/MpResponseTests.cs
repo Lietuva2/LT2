@@ -4,8 +4,9 @@ using Microsoft.Playwright;
 namespace Lt2.E2E;
 
 /// <summary>
-/// Design 8.5.5 to 8.5.7 against the running stack: an MP takes the profile over (step one's flow, with the link from
-/// Mailpit and a passkey from the virtual authenticator), reaches "Projektai, dėl kurių į jus kreipiamasi" from the account
+/// Design 8.5.5 to 8.5.7 against the running stack: an MP registers with the official address (its email's link
+/// completes the registration, design 8.5.2) and takes the profile over with "Perimti profilį", its link read from Mailpit
+/// and a passkey from the virtual authenticator, reaches "Projektai, dėl kurių į jus kreipiamasi" from the account
 /// page, publishes a response on a bill's page in the passkey session, sees it on the bill's page and on the profile as a
 /// visitor without JavaScript, changes it and sees the earlier version, and withdraws it; at 1280 and 390 px, the part also in
 /// the dark theme. A member who followed the bill gets the email "Seimo narių atsakymai" (design 8.20.1) in Mailpit, with the MP's
@@ -51,16 +52,19 @@ public sealed partial class MpResponseTests : E2ETest
             followed.ShouldBe(204, followBody);
             await SqlAsync($"update notify.follow set created_at = created_at - interval '2 days' where user_id = (select id from identity.\"user\" where email = '{followerEmail}')");
 
-            // 1. Step one's take-over: registration with the official address, the link from the mailbox, the passkey.
+            // 1. The take-over: registration with the official address, completed through its email's link (design 8.5.2);
+            // the profile is then taken over through "Perimti profilį" and its own link (steps 1 to 3), read by count from the
+            // official mailbox, which holds earlier runs' and other tests' mail, and the passkey.
             await page.GotoAsync(Base + "/prisijungti?registruotis=true");
-            await E2ESteps.RegisterHereAsync(page, Official, Name);
-            await page.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
+            await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
             await page.GotoAsync(Base + "/paskyra/dalyvavimas");
             var claim = page.Locator("#mp-claim");
             await Assertions.Expect(claim).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+            var claimQuery = $"to:\"{Official}\" subject:\"Seimo nario profilio perėmimas\"";
+            var claims = await Mailpit.CountAsync(claimQuery);
             await claim.ClickAsync();
             await Assertions.Expect(page.Locator("#mp-link-sent")).ToBeVisibleAsync();
-            var mail = await Mailpit.MailAsync(Official, "Seimo nario profilio perėmimas");
+            var (_, _, mail, _, _) = await Mailpit.NewAsync(claimQuery, claims);
             await page.GotoAsync(TakeoverLink().Match(mail).Value);
             var submit = page.Locator("#takeover-submit");
             await Assertions.Expect(submit).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
