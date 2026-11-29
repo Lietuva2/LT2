@@ -31,7 +31,8 @@ Read before touching the Parliament module's client or import. The design is [07
   `projectRegistrationNo`, `title`, `url`, `currentStatus`, `itemType`; about one in six documents is a Seimas bill
   (`XVP-…`, revisions as `XVP-1334(2)`). The parser reads only `Document` and its number, title and url.
 - The upcoming agenda is not in the open data: the sittings are listed without a start time and their agendas are
-  empty until approved. Staff enter it from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and `e-seimas.lrs.lt`
+  empty until approved; once a sitting's agenda lists a bill, it replaces that day's entered draft in `planned_item`
+  (`approved` rows, design 8.4 "The approved agenda"). Staff enter it from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and `e-seimas.lrs.lt`
   answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not.
 - The proceedings preserve the official decision as part of `aprasas`. `Sprendimas nepriimtas` reports no decision
   on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).

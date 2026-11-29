@@ -195,8 +195,11 @@ public sealed record BillRecordResponse(
     string? PlainTitle = null,
     bool DescriptionReported = false);
 
-/// <summary>The bill's planned date on the Seimas agenda (design 8.4): shown as "Planuojama …", never a countdown.</summary>
-public sealed record PlannedDateResponse(DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator);
+/// <summary>
+/// The bill's planned date on the Seimas agenda (design 8.4): shown as "Planuojama …", never a countdown. <c>Approved</c>: the
+/// Seimas approved the sitting's agenda with the bill on it, as the open data lists it.
+/// </summary>
+public sealed record PlannedDateResponse(DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Approved = false);
 
 /// <summary>"The date is wrong" (<c>date-wrong</c>) or "this is being voted sooner" (<c>sooner</c>), with a link.</summary>
 public sealed record FlagRequest

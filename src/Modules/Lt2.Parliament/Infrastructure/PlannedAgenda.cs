@@ -70,13 +70,18 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
     }
 
     /// <summary>
-    /// The moderator's row if there is one, otherwise the row seen most recently, the watcher's or an entered one (design 8.4:
-    /// between them the one seen last wins).
+    /// The moderator's row if there is one, then the approved agenda's, otherwise the row seen most recently, the watcher's or an
+    /// entered one (design 8.4: between them the one seen last wins).
     /// </summary>
     internal static PlannedItem Current(IEnumerable<PlannedItem> rows) =>
-        rows.OrderByDescending(p => p.Source == PlannedSources.Moderator).ThenByDescending(p => p.LastSeen).ThenBy(p => p.PlannedDate).First();
+        rows.OrderByDescending(p => p.Source == PlannedSources.Moderator)
+            .ThenByDescending(p => p.Source == PlannedSources.Approved)
+            .ThenByDescending(p => p.LastSeen)
+            .ThenBy(p => p.PlannedDate)
+            .First();
 
-    private static PlannedDate ToDate(PlannedItem p) => new(p.BillNumber, p.PlannedDate, p.Stage, p.SourceUrl, p.Source == PlannedSources.Moderator, p.Source == PlannedSources.Entry);
+    private static PlannedDate ToDate(PlannedItem p) => new(
+        p.BillNumber, p.PlannedDate, p.Stage, p.SourceUrl, p.Source == PlannedSources.Moderator, p.Source == PlannedSources.Entry, p.Source == PlannedSources.Approved);
 
     private DateOnly Today() => VilniusTime.Today(clock);
 }

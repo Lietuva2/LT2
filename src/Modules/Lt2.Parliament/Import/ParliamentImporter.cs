@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Agenda;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.Parliament.Infrastructure;
@@ -455,6 +456,88 @@ internal sealed class ParliamentImporter(
         var ids = parsed.Select(i => i.Id).ToList();
         var items = await db.AgendaItems.Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
         await UpsertAgendaItems(sittingId, parsed, items, fromAgenda: true, ct);
+        await ApplyApprovedAgendaAsync(sittingId, parsed, ct);
+    }
+
+    /// <summary>
+    /// Design 8.4, "The approved agenda": a sitting's agenda has items only once the Seimas approved it, so from then on its
+    /// day's bills are the approved ones, read from every sitting of the day the import holds. The day's rows of the approved
+    /// agenda follow the list as an entered day does (<see cref="AgendaEntryRules.Diff"/>); the day's entered and watched
+    /// rows are taken off; a moderator's rows are not touched and still win (<see cref="PlannedAgenda.Current"/>).
+    /// </summary>
+    private async Task ApplyApprovedAgendaAsync(long sittingId, IReadOnlyList<ParsedAgendaItem> parsed, CancellationToken ct)
+    {
+        var startsAt = await db.Sittings.Where(s => s.Id == sittingId).Select(s => (DateTimeOffset?)s.StartsAt).FirstOrDefaultAsync(ct);
+        if (startsAt is null)
+        {
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        var day = VilniusTime.DateOf(startsAt.Value);
+        var today = VilniusTime.DateOf(now);
+        if (day < today)
+        {
+            return;
+        }
+
+        // This sitting's bills are this answer's (an item the agenda no longer lists stays stored, for its votes); the day's
+        // other sittings' are their items as stored.
+        var dayStart = VilniusTime.StartOf(day);
+        var dayEnd = VilniusTime.StartOf(day.AddDays(1));
+        var stored = await (from i in db.AgendaItems.AsNoTracking()
+                            join s in db.Sittings.AsNoTracking() on i.SittingId equals s.Id
+                            join b in db.Bills.AsNoTracking() on i.BillId equals b.Id
+                            where s.StartsAt >= dayStart && s.StartsAt < dayEnd && s.Id != sittingId
+                            select new { b.Number, i.Stage })
+            .ToListAsync(ct);
+        var bills = ApprovedAgendaRules.Bills(parsed.Select(i => (i.BillNumber, i.Stage)).Concat(stored.Select(i => ((string?)i.Number, (string?)i.Stage))));
+        if (!ApprovedAgendaRules.Decides(day, today, bills.Count))
+        {
+            return;
+        }
+
+        var rows = await db.PlannedItems
+            .Where(p => p.PlannedDate == day && p.GoneAt == null && p.Source != PlannedSources.Moderator)
+            .ToListAsync(ct);
+        var approved = rows.Where(p => p.Source == PlannedSources.Approved).ToList();
+        var diff = AgendaEntryRules.Diff(approved.Select(r => new EnteredRow(r.BillNumber, r.Stage)).ToList(), bills);
+        var rowOf = approved.GroupBy(r => r.BillNumber, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var change in diff.Bills)
+        {
+            if (change.Change == AgendaEntryChanges.Unchanged)
+            {
+                rowOf[change.Line.Number].LastSeen = now;
+                continue;
+            }
+
+            if (change.Change == AgendaEntryChanges.StageChanged)
+            {
+                rowOf[change.Line.Number].GoneAt = now;
+            }
+
+            db.PlannedItems.Add(new PlannedItem
+            {
+                Id = Ids.New(clock),
+                BillNumber = change.Line.Number,
+                PlannedDate = day,
+                Stage = change.Line.Stage,
+                Source = PlannedSources.Approved,
+                FirstSeen = now,
+                LastSeen = now,
+            });
+        }
+
+        foreach (var row in approved.Where(r => diff.Removed.Contains(r.BillNumber)))
+        {
+            row.GoneAt = now;
+        }
+
+        // The draft of the day, entered or watched, gives way to the approved agenda.
+        foreach (var row in rows.Where(r => r.Source is PlannedSources.Entry or PlannedSources.Agenda))
+        {
+            row.GoneAt = now;
+        }
     }
 
     private async Task UpsertAgendaItems(long sittingId, IReadOnlyList<ParsedAgendaItem> parsed, Dictionary<long, AgendaItem> items,

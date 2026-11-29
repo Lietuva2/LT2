@@ -1,0 +1,36 @@
+using Lt2.Parliament.Import.Parsing;
+using Lt2.Parliament.Infrastructure;
+
+namespace Lt2.Parliament.Domain;
+
+/// <summary>
+/// Design 8.4, "The approved agenda": the open data lists a sitting's agenda items only once the Seimas has approved the
+/// agenda, at the sitting's start. From then on the day's bills are the approved ones: they replace the draft entered for the
+/// day (or read by the watcher), and a moderator's date still wins. Pure; the import applies it
+/// (<c>ParliamentImporter.ApplyApprovedAgendaAsync</c>).
+/// </summary>
+internal static class ApprovedAgendaRules
+{
+    /// <summary>
+    /// The day's bills from the agenda items of its sittings, as (bill number, the item's stage text): each bill once, at the
+    /// furthest stage the day lists for it (a bill presented and considered the same day is "svarstymas"), in number order.
+    /// Items without a bill are left out.
+    /// </summary>
+    public static IReadOnlyList<EntryLine> Bills(IEnumerable<(string? Number, string? Stage)> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return items
+            .Where(i => !string.IsNullOrEmpty(i.Number))
+            .GroupBy(i => i.Number!, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new EntryLine(0, g.Key, Codes.Of(g.Select(i => VoteRules.Stage(i.Stage)).Max()), ""))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whether a sitting's approved agenda decides its day's planned bills: the day is today or later (a past day's dates are
+    /// shown nowhere) and the day's agendas list at least one bill (an empty answer never takes a bill off, as an empty page
+    /// changes nothing for the watcher, design 6.8).
+    /// </summary>
+    public static bool Decides(DateOnly day, DateOnly today, int bills) => day >= today && bills > 0;
+}

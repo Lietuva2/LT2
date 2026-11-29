@@ -14,7 +14,7 @@ namespace Lt2.Web.Endpoints.Parliament;
 /// <c>POST …/agenda/preview</c> says what saving a day's lines would do and stores nothing; <c>PUT …/agenda/{day}</c> reads the
 /// lines again and applies them as the day's whole entered agenda, audited (<c>agenda.entered</c>). Refusals:
 /// <c>agenda-entry.day</c>, <c>agenda-entry.source</c>, <c>agenda-entry.lines</c>, <c>agenda-entry.empty</c>,
-/// <c>agenda-entry.too-long</c> (400).
+/// <c>agenda-entry.too-long</c>, <c>agenda-entry.approved</c> (400).
 /// </summary>
 internal static class AgendaEntryEndpoints
 {

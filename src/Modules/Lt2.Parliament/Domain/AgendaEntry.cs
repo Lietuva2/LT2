@@ -12,6 +12,12 @@ internal static class PlannedSources
     /// <summary>Entered by staff a day at a time from the day's agenda document (design 8.4, "Entering a day's agenda").</summary>
     public const string Entry = "entry";
 
+    /// <summary>
+    /// The sitting's agenda as the Seimas approved it, from the open data (design 8.4, "The approved agenda"): it replaces the
+    /// day's entered and watched rows, and only a moderator's row wins over it.
+    /// </summary>
+    public const string Approved = "approved";
+
     /// <summary>A moderator's correction of one bill's date; it takes precedence for that bill.</summary>
     public const string Moderator = "moderator";
 }

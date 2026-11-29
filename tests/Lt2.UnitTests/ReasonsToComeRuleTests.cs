@@ -117,11 +117,14 @@ public sealed class FollowRuleTests
     private static readonly DateTimeOffset Now = new(2026, 11, 13, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void A_planned_date_already_past_when_first_seen_is_never_sent()
+    public void A_planned_date_first_seen_on_its_sitting_day_or_later_is_never_sent()
     {
         FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 12), Now).ShouldBeFalse();
-        FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 13), Now).ShouldBeTrue();
+        FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 13), Now).ShouldBeFalse();
+        FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 14), Now).ShouldBeTrue();
         FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 19), Now).ShouldBeTrue();
+        // 23:30 in Vilnius on the 13th is still the day before the 14th.
+        FollowRules.PlannedIsSendable(new DateOnly(2026, 11, 14), new DateTimeOffset(2026, 11, 13, 21, 30, 0, TimeSpan.Zero)).ShouldBeTrue();
     }
 
     [Fact]

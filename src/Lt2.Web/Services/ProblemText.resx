@@ -244,4 +244,5 @@
   <data name="agenda-entry.lines" xml:space="preserve"><value>Kai kurios eilutės netinka, todėl niekas neįrašyta. Peržiūrėkite eilutes.</value></data>
   <data name="agenda-entry.empty" xml:space="preserve"><value>Šiai dienai jau įvesta projektų, todėl tuščio sąrašo įrašyti negalima.</value></data>
   <data name="agenda-entry.too-long" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
+  <data name="agenda-entry.approved" xml:space="preserve"><value>Šios dienos darbotvarkę Seimas jau patvirtino, ją imame iš atvirųjų Seimo duomenų.</value></data>
 </root>

@@ -78,6 +78,8 @@ is changed on either site.
 4. **Preview on Lietuva 2.0.** Open `https://<host>/moderavimas/darbotvarke`. Fill `#agenda-day` with the day (`yyyy-MM-dd`),
    `#agenda-source` with the document address, and `#agenda-lines` with the script's `lines`, using `form_input` so
    the page sees the change. Press `#agenda-preview` ("Peržiūrėti") and read `#agenda-result` and `#agenda-errors`.
+   If the page answers "Šios dienos darbotvarkę Seimas jau patvirtino…", the Seimas has approved the day and Lietuva 2.0
+   reads it from the open data: do not enter it; report the day as "patvirtinta, iš atvirųjų duomenų".
 
 5. **Check before saving.** Save only when all hold; otherwise do not save that day, and report why:
    - `#agenda-errors` is empty;

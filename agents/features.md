@@ -395,10 +395,12 @@ the outcome) and `SaveAsync` (one transaction under the day's advisory lock `lt2
 `planned_item` rows with source `entry` of that day: seen again, replaced on a changed stage, `gone_at` when missing; unknown
 bills inserted `ON CONFLICT DO NOTHING` with the line's title and no e-seimas link; `parliament.agenda_entry` keeps the text
 as sent and the counts; audit `agenda.entered`, target `agenda:{day}`, the address and counts). Refusals
-`AgendaEntryProblems` (`agenda-entry.day`, `.source`, `.lines`, `.empty`, `.too-long`, each on its field). The source values
+`AgendaEntryProblems` (`agenda-entry.day`, `.source`, `.lines`, `.empty`, `.too-long`, each on its field; `.approved` on
+`day` when the day has `approved` rows). The source values
 of `planned_item` are `PlannedSources` (`Domain/AgendaEntry.cs`; module-internal, the watcher's own literals untouched);
-`PlannedAgenda.Current` keeps the moderator's row first, then the row seen last, and `PlannedDate.Entered` says an entered
-date. Reads: `AgendaReadAsync` is the later of the watcher's last good read and the last save (`AgendaReadInfo.WatcherUrl`
+`PlannedAgenda.Current` keeps the moderator's row first, then an `approved` row, then the row seen last, and
+`PlannedDate.Entered` says an entered date, `PlannedDate.Approved` (and `PlannedDateResponse.Approved`) one from the
+approved agenda. Reads: `AgendaReadAsync` is the later of the watcher's last good read and the last save (`AgendaReadInfo.WatcherUrl`
 keeps the watcher's own address), and `ParliamentReads.BillAsync` links an entered date's own document as `PlannedAgendaUrl`.
 Routes `ParliamentRoutes.AgendaEntries`, `AgendaEntryPreview`, `AgendaEntryDay` (`Endpoints/Parliament/AgendaEntryEndpoints`,
 policy `Moderator`), contracts and validators in `Lt2.Api.Contracts/Parliament/AgendaEntryDtos.cs`, `IAgendaEntryApi`
@@ -409,6 +411,15 @@ that created bills; `HttpAgendaEntryApi`). The page `/moderavimas/darbotvarke` (
 exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#agenda-counts`, `#agenda-bills` with
 `data-change`/`data-created`, `#agenda-removed`), `#agenda-errors` (`data-line`, `data-reason`), `#agenda-days`. Tests: unit
 `AgendaEntryRulesTests`; integration `AgendaEntryTests`.
+
+**The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29).** In the import,
+`ParliamentImporter.ApplyAgenda` calls `ApplyApprovedAgendaAsync` in the same transaction: for a sitting of today or later
+whose day lists a bill (pure `ApprovedAgendaRules.Bills`, `.Decides` in `Domain/ApprovedAgendaRules.cs`; this answer's items
+and the stored items of the day's other sittings, each bill at its furthest stage), the day's `PlannedSources.Approved` rows
+follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get `gone_at`; moderator rows untouched. `source_url` is null,
+so `ParliamentReads.BillAsync` links no agenda page and the bill page's hint answers `Planned.Answer.approved`.
+`FollowRules.PlannedIsSendable` sends no date first seen on its own sitting day. Tests: unit `ApprovedAgendaRulesTests`,
+`FollowRuleTests`; import `ApprovedAgendaTests`; integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
 
 **MPs on the platform (design 8.5, built 2026-11-15: the link 8.5.1–8.5.4, then the response 8.5.5–8.5.7).**
 - The official address: an "El. p." contact of open data on `lrs.lt` (not a sub-domain), compared ignoring case, of an MP

@@ -538,10 +538,10 @@
             {
                 @* Design 8.4, 8.15 (owner, 2026-11-16; under the stages since 2026-11-18, option A): where the planned date
                    comes from, under the stages that show it: one hint, and the agenda page it was read from (only an https
-                   address; the local stand-in's is not). A moderator's date says so instead. *@
+                   address; the local stand-in's is not). A moderator's date says so instead, and so does the approved agenda's. *@
                 <p class="small" id="planned-source">
                     <Lt2.Web.Client.Components.Hint Id="planned-from" Text="@A["Planned.Hint"]"
-                        Answer="@(source.SetByModerator ? A["Planned.Answer.moderator"] : A["Planned.Answer.agenda"])" More="/metodika#planned-dates" />
+                        Answer="@(source.SetByModerator ? A["Planned.Answer.moderator"] : source.Approved ? A["Planned.Answer.approved"] : A["Planned.Answer.agenda"])" More="/metodika#planned-dates" />
                     @if (!source.SetByModerator && b.PlannedAgendaUrl is { } agendaPage && agendaPage.StartsWith("https://", StringComparison.Ordinal))
                     {
                         @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@agendaPage" Id="planned-agenda">@A["Planned.AgendaLink"]</Lt2.Web.Client.Components.OfficialLink>
