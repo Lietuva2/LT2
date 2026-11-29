@@ -10,7 +10,7 @@ namespace Lt2.Web.Endpoints.Appeals;
 
 /// <summary>
 /// <c>GET /api/v1/bills/{number}/record/mine</c>: the caller's own side, "Man svarbu" marks and arguments on this bill.
-/// The only answer that holds a side, and only the caller's; never cached.
+/// The only answer that holds a side, and only the caller's; never cached. Also whether the caller follows the bill.
 /// </summary>
 internal static class GetMyRecordEndpoint
 {
@@ -22,9 +22,10 @@ internal static class GetMyRecordEndpoint
             .Produces<MyBillRecordResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(string number, ClaimsPrincipal user, IAppealsModule appeals, ErrorMapper errors, CancellationToken cancellationToken)
+    private static async Task<IResult> HandleAsync(
+        string number, ClaimsPrincipal user, IAppealsModule appeals, Lt2.Notifications.IFollows follows, ErrorMapper errors, CancellationToken cancellationToken)
     {
-        var result = await appeals.MineAsync(number, user.UserId()!.Value, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value)) : errors.ToResult(result.Error!);
+        var result = await AppealMapping.MineAsync(appeals, follows, number, user.UserId()!.Value, cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
     }
 }
