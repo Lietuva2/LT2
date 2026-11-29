@@ -43,7 +43,10 @@ internal static class AppealMapping
     public static BillListResponse Map(BillListPage p) => new(
         p.Items.Select(i => new BillListItemResponse(i.Id, new BillRefResponse(i.Bill.Number, i.Bill.Title, i.PlainTitle), i.Status, Map(i.Counts), Map(i.Threshold), Map(i.Planned), i.Arguments, i.LastActivityAt)).ToList(),
         p.Total,
-        p.NextCursor);
+        p.NextCursor)
+    {
+        OtherTotal = p.OtherTotal,
+    };
 
     public static MyBillRecordResponse Map(MyBillRecord m) =>
         new(m.Side, m.Endorsed, m.EndorsementsLeft, m.MyReasons.Select(Map).ToList(), m.ReasonsLeft, m.HasPositionConsent) { Editable = m.Editable, HiddenStatements = m.HiddenStatements, Uncounted = m.Uncounted };

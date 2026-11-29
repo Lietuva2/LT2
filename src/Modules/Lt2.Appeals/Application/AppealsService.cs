@@ -63,19 +63,20 @@ internal sealed class AppealsService(
                 return new BillListItem(a.Id, closedFacts.GetValueOrDefault(a.BillNumber) ?? new BillFacts(a.BillNumber, a.BillNumber), a.Status, shown,
                     AppealReads.Threshold(a, shown, threshold), null, closedArguments.GetValueOrDefault(a.Id), PlainTitle: a.PlainTitle);
             }).ToList();
-            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total));
+
+            // The same search's count in the active tab: only which bills are open, none of their numbers.
+            var activeTotal = found is null ? (int?)null : (await OpenActiveAsync(db, found, cancellationToken)).Bills.Count;
+            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total)) { OtherTotal = activeTotal };
         }
 
         // Active bills (design 8.12.1): in the catalogue and not finished; a bill whose record is hidden or closed is not
         // offered here. Composed in memory, not paged in the database: the bills, their titles and planned dates are the
         // Parliament module's and the sides and arguments this module's, and no module reads another's tables (AGENTS.md).
-        // Only the requested page is mapped and sent.
-        var active = (await records.ActiveAsync(db, cancellationToken)).Where(b => found is null || found.Contains(b.Number)).ToList();
-        var numbers = active.Select(b => b.Number).ToList();
-        var recordsOnBills = await db.BillRecords.AsNoTracking().Records()
-            .Where(a => numbers.Contains(a.BillNumber))
-            .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
-        var openIds = recordsOnBills.Values.Where(a => a.Status == BillRecordStatuses.Open).Select(a => a.Id).ToList();
+        // Every order and its ties (design 8.12.5) need each bill's participants, arguments, followers, planned date and last
+        // activity, so those are read for every active bill the search keeps; only the requested page becomes rows.
+        var (open, recordsOnBills) = await OpenActiveAsync(db, found, cancellationToken);
+        var numbers = open.Select(b => b.Number).ToList();
+        var openIds = recordsOnBills.Values.Select(a => a.Id).ToList();
         var counts = await reads.CountsAsync(db, openIds, cancellationToken);
         var arguments = await AppealReads.ArgumentCountsAsync(db, openIds, cancellationToken);
 
@@ -84,22 +85,54 @@ internal sealed class AppealsService(
         var following = await followers.BillsAsync(numbers, cancellationToken);
         var planned = await agenda.ForBillsAsync(numbers, cancellationToken);
         var soon = VilniusTime.Today(clock).AddDays(SoonDays);
-        var candidates = active
-            .Where(b => !recordsOnBills.TryGetValue(b.Number, out var r) || r.Status == BillRecordStatuses.Open)
+        var candidates = open
             .Where(b => !query.PlannedOnly || (planned.TryGetValue(b.Number, out var p) && p.Date <= soon))
             .Select(b =>
             {
                 var record = recordsOnBills.GetValueOrDefault(b.Number);
-                var c = record is null ? SideCounts.None : counts[record.Id];
-                return new BillListItem(
-                    record?.Id, b, BillRecordStatuses.Open, c, AppealReads.Threshold(record, c, threshold), planned.GetValueOrDefault(b.Number),
-                    record is null ? 0 : arguments.GetValueOrDefault(record.Id), record?.LastActivityAt, record?.PlainTitle);
+                return new ActiveRow(
+                    b, record, record is null ? SideCounts.None : counts[record.Id], record is null ? 0 : arguments.GetValueOrDefault(record.Id),
+                    following.GetValueOrDefault(b.Number), planned.GetValueOrDefault(b.Number));
             });
         var ordered = BillListRules.Order(
-            candidates, BillSorts.Of(query.Sort), i => i.Counts.Total, i => i.Arguments, i => following.GetValueOrDefault(i.Bill.Number), i => i.Planned?.Date,
-            i => i.Bill.Number, i => i.LastActivityAt);
-        var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size).ToList();
-        return new BillListPage(page, ordered.Count, Next(offset, page.Count, ordered.Count));
+            candidates, BillSorts.Of(query.Sort), r => r.Counts.Total, r => r.Arguments, r => r.Followers, r => r.Planned?.Date, r => r.Bill.Number,
+            r => r.Record?.LastActivityAt);
+        var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size)
+            .Select(r => new BillListItem(
+                r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.Counts, AppealReads.Threshold(r.Record, r.Counts, threshold), r.Planned, r.Arguments,
+                r.Record?.LastActivityAt, r.Record?.PlainTitle))
+            .ToList();
+
+        // The same search's count in the closed tab, counted in the database.
+        var closedTotal = found is null ? (int?)null : await ClosedRecords(db, found).CountAsync(cancellationToken);
+        return new BillListPage(page, ordered.Count, Next(offset, page.Count, ordered.Count)) { OtherTotal = closedTotal };
+    }
+
+    /// <summary>An active bill as the list orders it: what every order and its ties need (design 8.12.5), before it is a row.</summary>
+    private sealed record ActiveRow(BillFacts Bill, BillRecord? Record, SideCounts Counts, int Arguments, int Followers, PlannedDate? Planned);
+
+    /// <summary>
+    /// The active bills the list offers (design 8.12.1), kept by the search (<paramref name="found"/>, null for no search): in the
+    /// catalogue, not finished, and without a hidden or closed record; with the open records among them, by bill number.
+    /// </summary>
+    private async Task<(List<BillFacts> Bills, Dictionary<string, BillRecord> OpenRecords)> OpenActiveAsync(
+        AppealsDb db, HashSet<string>? found, CancellationToken ct)
+    {
+        var active = (await records.ActiveAsync(db, ct)).Where(b => found is null || found.Contains(b.Number)).ToList();
+        var numbers = active.Select(b => b.Number).ToList();
+        var recordsOnBills = await db.BillRecords.AsNoTracking().Records()
+            .Where(a => numbers.Contains(a.BillNumber))
+            .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
+        var open = active.Where(b => !recordsOnBills.TryGetValue(b.Number, out var r) || r.Status == BillRecordStatuses.Open).ToList();
+        var openRecords = recordsOnBills.Values.Where(a => a.Status == BillRecordStatuses.Open).ToDictionary(a => a.BillNumber, StringComparer.Ordinal);
+        return (open, openRecords);
+    }
+
+    /// <summary>The closed records, narrowed to the bills a search kept (<paramref name="numbers"/>, null for no search).</summary>
+    private static IQueryable<BillRecord> ClosedRecords(AppealsDb db, IReadOnlyCollection<string>? numbers)
+    {
+        var closed = db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Closed);
+        return numbers is null ? closed : closed.Where(a => numbers.Contains(a.BillNumber));
     }
 
     /// <summary>
@@ -108,12 +141,7 @@ internal sealed class AppealsService(
     /// </summary>
     private static async Task<(List<BillRecord> Page, int Total)> ClosedPageAsync(AppealsDb db, IReadOnlyCollection<string>? numbers, int offset, int size, CancellationToken ct)
     {
-        var closed = db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Closed);
-        if (numbers is not null)
-        {
-            closed = closed.Where(a => numbers.Contains(a.BillNumber));
-        }
-
+        var closed = ClosedRecords(db, numbers);
         return (await closed.OrderByDescending(a => a.ClosedAt).ThenBy(a => a.Id).Skip(offset).Take(size).ToListAsync(ct), await closed.CountAsync(ct));
     }
 
