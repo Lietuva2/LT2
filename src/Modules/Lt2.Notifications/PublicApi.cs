@@ -372,6 +372,14 @@ public interface IFollows
     Task<MyFollows> MineAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether the person follows one thing (the follow button, design 8.11.2): <paramref name="kind"/> is a
+    /// <see cref="FollowKinds"/> value, <paramref name="key"/> the bill's number, the MP's or the organisation's profile slug or
+    /// the member's public profile id, as the follow operations take them; an unknown thing is not followed, an unknown kind is
+    /// <c>not-found</c>. Their own only.
+    /// </summary>
+    Task<Lt2.SharedKernel.Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The bills the person follows, in one read (design 8.7, the front page), each with when the person last opened its page
     /// (design 8.11.8); their own only.
     /// </summary>

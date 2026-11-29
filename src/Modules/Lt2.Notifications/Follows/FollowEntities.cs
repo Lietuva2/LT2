@@ -1,3 +1,5 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Notifications.Follows;
 
 /// <summary>
@@ -9,7 +11,7 @@ internal sealed class Follow
 {
     public Guid UserId { get; set; }
 
-    /// <summary><see cref="FollowKinds.Bill"/>, <see cref="FollowKinds.Mp"/> or <see cref="FollowKinds.Organisation"/>.</summary>
+    /// <summary><see cref="FollowKinds"/>: a bill, an MP, an organisation or a member.</summary>
     public string Kind { get; set; } = "";
 
     public string Key { get; set; } = "";
@@ -21,16 +23,6 @@ internal sealed class Follow
     /// written after it is new to them. Nothing about any other page; goes with the follow.
     /// </summary>
     public DateTimeOffset LastSeenAt { get; set; }
-}
-
-internal static class FollowKinds
-{
-    public const string Bill = "bill";
-    public const string Mp = "mp";
-    public const string Organisation = "organisation";
-
-    /// <summary>A member with a public profile (design 8.25.5); key: the public profile id. Ended when it is switched off.</summary>
-    public const string Member = "member";
 }
 
 /// <summary><c>notify.notice_setting</c>: which follow emails a person gets; no row means all on (design 8.11.2, 8.14.14, 8.20.1).</summary>

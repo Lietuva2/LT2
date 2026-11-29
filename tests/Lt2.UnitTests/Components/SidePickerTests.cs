@@ -53,8 +53,7 @@ public sealed class SidePickerTests : BunitContext
 
     private static ThresholdResponse Threshold(int participants) => new(100, "default", null, participants, false, false);
 
-    private static ApiResult<MyFollowsResponse> Follows(params string[] bills) =>
-        ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([.. bills.Select(b => new FollowedBillResponse(b, "Gyventojų pajamų mokesčio įstatymo pataisa", null, null))], [], []));
+    private static ApiResult<FollowingResponse> Following(bool following) => ApiResult<FollowingResponse>.Ok(new FollowingResponse(following));
 
     /// <summary>
     /// Owner, 2026-11-17: taking a side does not reload the page. The counts, the surge note (design 6.6), the threshold's
@@ -68,7 +67,7 @@ public sealed class SidePickerTests : BunitContext
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(new BillRecordResponse(
             Guid.NewGuid(), new BillRefResponse(Bill, "Gyventojų pajamų mokesčio įstatymo pataisa"), "open", "", null,
             new SideCountsResponse(1, 0, 0, 0), Threshold(1), [], Surge: new SurgeResponse(100, 24))));
-        _follows.OnEach("GetMineAsync", Follows(), Follows(Bill));
+        _follows.OnEach("GetFollowingAsync", Following(false), Following(true));
 
         var figures = Render<SideFigures>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
         var threshold = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(0)));
@@ -89,6 +88,32 @@ public sealed class SidePickerTests : BunitContext
         follow.WaitForAssertion(() => follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("true"));
         follow.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 3");
         Services.GetRequiredService<BunitNavigationManager>().History.ShouldBeEmpty("the page is not reloaded");
+    }
+
+    /// <summary>
+    /// The follow button asks only whether this bill is followed, and a side changed on a bill already followed does not ask
+    /// again: changing or withdrawing a side unfollows nothing (design 8.11.2).
+    /// </summary>
+    [Fact]
+    public void A_side_changed_on_a_followed_bill_does_not_ask_about_the_follow_again()
+    {
+        _appeals.OnEach("GetMineAsync", Mine("for"), Mine("against"));
+        _appeals.On("TakePositionAsync", ApiResult.Ok());
+        _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(new BillRecordResponse(
+            Guid.NewGuid(), new BillRefResponse(Bill, "Gyventojų pajamų mokesčio įstatymo pataisa"), "open", "", null,
+            new SideCountsResponse(0, 1, 0, 0), Threshold(1), [])));
+        _follows.On("GetFollowingAsync", Following(true));
+
+        var follow = Render<FollowButton>(p => p.Add(c => c.Kind, "bill").Add(c => c.Key, Bill).Add(c => c.Followers, 2));
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("true");
+
+        picker.Find("#side-against").Click();
+
+        picker.WaitForAssertion(() => picker.Find("#side-against").GetAttribute("aria-pressed").ShouldBe("true"));
+        _follows.Calls.ShouldBe(["GetFollowingAsync"]);
+        _follows.Arguments.Single().Take(2).ShouldBe(["bill", Bill]);
+        follow.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 2");
     }
 
     /// <summary>
@@ -159,7 +184,7 @@ public sealed class SidePickerTests : BunitContext
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(new BillRecordResponse(
             Guid.NewGuid(), new BillRefResponse(Bill, "Gyventojų pajamų mokesčio įstatymo pataisa"), "open", "", null,
             new SideCountsResponse(100, 0, 0, 0), new ThresholdResponse(100, "default", null, 100, true, false), [])));
-        _follows.OnEach("GetMineAsync", Follows(), Follows(Bill));
+        _follows.OnEach("GetFollowingAsync", Following(false), Following(true));
         _digests.On("GetRecordNextDigestAsync", ApiResult<Lt2.Api.Contracts.Digests.RecordNextDigestResponse>.Ok(new(new DateOnly(2026, 11, 23))));
 
         var threshold = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(99)));

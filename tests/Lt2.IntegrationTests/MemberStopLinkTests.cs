@@ -130,6 +130,41 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
         }
     }
 
+    /// <summary>
+    /// The stop link pressed twice at once (a mail program's one-click POST and the page's button, or a double click) on an
+    /// account with no switches stored: every press succeeds, and one row is made with every switch off.
+    /// </summary>
+    [Fact]
+    public async Task Presses_of_the_link_at_once_all_succeed_and_make_one_row_with_every_switch_off()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        var token = await LinkAsync(email);
+        var userId = await UserIdAsync(email);
+        using var mail = MailProgram();
+
+        var pressed = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => mail.PostAsync(NoticeStopRoutes.StopOf(token), OneClickBody(), TestContext.Current.CancellationToken)));
+        foreach (var response in pressed)
+        {
+            response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            response.Dispose();
+        }
+
+        (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff);
+
+        for (var round = 0; round < 5; round++)
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.notice_setting WHERE user_id = @u", ("u", userId));
+            await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+            {
+                await using var scope = Factory.Services.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<IFollows>().StopByLinkAsync(token, null, TestContext.Current.CancellationToken);
+            }));
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.notice_setting WHERE user_id = @u", ("u", userId))).ShouldBe(1, $"round {round + 1}");
+            (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff, $"round {round + 1}");
+        }
+    }
+
     [Fact]
     public async Task A_gathered_email_carries_the_same_link()
     {
