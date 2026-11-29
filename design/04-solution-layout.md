@@ -25,7 +25,7 @@ src/
     Lt2.Audit/                 the audit log and the runtime settings (Settings/)
     Lt2.Usage/                 the site's usage statistics (Counting/)
   Lt2.Jobs/                    the Hangfire job classes: run by the worker, loaded by the web host's dashboard (3, 6.3)
-  Lt2.Worker/                  Hangfire server: recurring jobs, outbox dispatcher
+  Lt2.Worker/                  Hangfire servers: recurring jobs (the import on its own queue), outbox dispatcher
   Lt2.Migrator/                creates roles, applies migrations for every module, grants; seeds invitations and
                                (only where Demo:Allowed) the invented demonstration data; run once per deploy
 tests/

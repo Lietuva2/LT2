@@ -10,6 +10,7 @@ namespace Lt2.Web.Endpoints.Me;
 
 /// <summary>
 /// Following (design 8.11.2), a member's own: <c>GET /me/follows</c> (followed bills, MPs and organisations; never cached, as every <c>/api</c> answer that does not say otherwise),
+/// <c>GET /me/follows/{kind}/{key}</c> (whether they follow one thing: the follow button),
 /// <c>PUT/DELETE /bills/{number}/follow</c>, <c>PUT/DELETE /mps/{slug}/follow</c>, <c>PUT/DELETE /organisations/{slug}/follow</c>,
 /// <c>GET/PUT /me/notices</c>. No endpoint answers who follows anything. There is no limit on how much a person follows; following and
 /// unfollowing share the per-account request limit <see cref="RateLimitPolicies.Participation"/> with taking sides and "Man svarbu".
@@ -20,6 +21,8 @@ internal static class FollowEndpoints
     {
         api.MapGet(ApiEndpoints.Relative(FollowRoutes.Mine), MineAsync)
             .WithName("GetMyFollows").WithTags("Me").RequireAuthorization(Policies.Member).Produces<MyFollowsResponse>();
+        api.MapGet(ApiEndpoints.Relative(FollowRoutes.MineOne), GetFollowingAsync)
+            .WithName("GetMyFollow").WithTags("Me").RequireAuthorization(Policies.Member).Produces<FollowingResponse>().ProducesProblem(StatusCodes.Status404NotFound);
         api.MapPut(ApiEndpoints.Relative(FollowRoutes.Bill), (string number, ClaimsPrincipal user, IFollows f, ErrorMapper e, CancellationToken ct) =>
                 RunAsync(user, e, id => f.FollowBillAsync(id, number, ct)))
             .WithName("FollowBill").WithTags("Me").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
@@ -50,6 +53,22 @@ internal static class FollowEndpoints
 
     private static async Task<IResult> MineAsync(ClaimsPrincipal user, IFollows follows, IBillNews news, Lt2.Appeals.IAppealsModule appeals, CancellationToken ct) =>
         TypedResults.Ok(await FollowMapping.MineAsync(follows, news, appeals, user.UserId()!.Value, ct));
+
+    private static async Task<IResult> GetFollowingAsync(string kind, string key, ClaimsPrincipal user, IFollows follows, ErrorMapper errors, CancellationToken ct)
+    {
+        var result = await FollowingAsync(follows, user.UserId()!.Value, kind, key, ct);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
+    }
+
+    /// <summary>
+    /// Whether the caller follows one thing (the follow button, design 8.11.2): one read of their own follow, not the whole list;
+    /// also the server-side client's (<see cref="ServerFollowsApi"/>).
+    /// </summary>
+    internal static async Task<Result<FollowingResponse>> FollowingAsync(IFollows follows, Guid userId, string kind, string key, CancellationToken ct)
+    {
+        var result = await follows.IsFollowingAsync(userId, kind, key, ct);
+        return result.IsSuccess ? new FollowingResponse(result.Value) : result.Error!;
+    }
 
     private static async Task<IResult> NoticesAsync(ClaimsPrincipal user, IFollows follows, CancellationToken ct)
     {

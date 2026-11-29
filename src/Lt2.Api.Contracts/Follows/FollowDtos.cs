@@ -31,6 +31,12 @@ public sealed record MyFollowsResponse(
     IReadOnlyList<FollowedOrganisationResponse> Organisations,
     IReadOnlyList<FollowedMemberResponse>? Members = null);
 
+/// <summary>
+/// Whether the caller follows one thing (design 8.8 <c>GET /me/follows/{kind}/{key}</c>): the follow button's answer, without
+/// the whole list. Never cached.
+/// </summary>
+public sealed record FollowingResponse(bool Following);
+
 /// <summary>A member with a public profile the caller follows (design 8.25.5).</summary>
 public sealed record FollowedMemberResponse(string ProfileId, string DisplayName);
 
@@ -69,6 +75,14 @@ public sealed record NoticeSettingsRequest
 public static class FollowRoutes
 {
     public const string Mine = ApiRoutes.Prefix + "/me/follows";
+
+    /// <summary>
+    /// Whether the caller follows one thing: <c>{kind}</c> a <see cref="FollowKinds"/> value, <c>{key}</c> the bill's number,
+    /// the MP's or the organisation's slug or the member's public profile id.
+    /// </summary>
+    public const string MineOne = ApiRoutes.Prefix + "/me/follows/{kind}/{key}";
+
+    public static string MineOneOf(string kind, string key) => $"{ApiRoutes.Prefix}/me/follows/{Uri.EscapeDataString(kind)}/{Uri.EscapeDataString(key)}";
     public const string Notices = ApiRoutes.Prefix + "/me/notices";
     public const string Bill = ApiRoutes.Prefix + "/bills/{number}/follow";
     public const string Mp = ApiRoutes.Prefix + "/mps/{slug}/follow";
@@ -90,6 +104,12 @@ public static class FollowRoutes
 public interface IFollowsApi
 {
     Task<ApiResult<MyFollowsResponse>> GetMineAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether the caller follows one thing (the follow button): <paramref name="kind"/> a <see cref="FollowKinds"/> value; an
+    /// unknown thing is not followed, an unknown kind is <c>not-found</c>.
+    /// </summary>
+    Task<ApiResult<FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default);
 
     Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default);
 

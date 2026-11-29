@@ -54,16 +54,16 @@
     private bool _own;
 
     /// <summary>What is followed, <see cref="Kind"/>: a bill (by its number).</summary>
-    public const string Bill = "bill";
+    public const string Bill = Lt2.Api.Contracts.Follows.FollowKinds.Bill;
 
     /// <summary>An MP, by the profile's slug.</summary>
-    public const string Mp = "mp";
+    public const string Mp = Lt2.Api.Contracts.Follows.FollowKinds.Mp;
 
     /// <summary>An organisation, by the profile's slug.</summary>
-    public const string Organisation = "organisation";
+    public const string Organisation = Lt2.Api.Contracts.Follows.FollowKinds.Organisation;
 
     /// <summary>A member's public profile, by its id.</summary>
-    public const string Member = "member";
+    public const string Member = Lt2.Api.Contracts.Follows.FollowKinds.Member;
 
     /// <summary><see cref="Bill"/>, <see cref="Mp"/>, <see cref="Organisation"/> or <see cref="Member"/>.</summary>
     [Parameter, EditorRequired] public string Kind { get; set; } = Bill;
@@ -103,15 +103,11 @@
             _own = Own == true;
         }
 
-        if (_signedIn && !_own && Following is null && (await Follows.GetMineAsync()).Value is { } mine)
+        // Only whether the person follows this one thing, not their whole list; read while the server prerenders and kept
+        // for the browser (PersistentState), so the button works before WebAssembly starts.
+        if (_signedIn && !_own && Following is null && (await Follows.GetFollowingAsync(Kind, Key)).Value is { } answer)
         {
-            Following = Kind switch
-            {
-                Mp => mine.Mps.Any(m => m.Slug == Key),
-                Organisation => mine.Organisations.Any(o => o.Slug == Key),
-                Member => (mine.Members ?? []).Any(m => m.ProfileId == Key),
-                _ => mine.Bills.Any(b => string.Equals(b.Number, Key, StringComparison.OrdinalIgnoreCase)),
-            };
+            Following = answer.Following;
         }
 
         if (_signedIn && Kind == Bill && RendererInfo.IsInteractive)
@@ -122,10 +118,13 @@
 
     public void Dispose() => BillState.Changed -= OnBillChanged;
 
-    /// <summary>A first side taken on the bill's page follows the bill (design 8.11.2): the button and the number show it.</summary>
+    /// <summary>
+    /// A first side taken on the bill's page follows the bill (design 8.11.2): the button and the number show it. Changing or
+    /// withdrawing a side unfollows nothing, so a bill already followed is not asked about again.
+    /// </summary>
     private void OnBillChanged(BillChange change)
     {
-        if (change.ByModerator || !change.Concerns(Key, this))
+        if (change.ByModerator || !change.Concerns(Key, this) || Following == true)
         {
             return;
         }
@@ -134,9 +133,7 @@
         {
             try
             {
-                if ((await Follows.GetMineAsync()).Value is { } mine
-                    && mine.Bills.Any(b => string.Equals(b.Number, Key, StringComparison.OrdinalIgnoreCase)) is var now
-                    && now != (Following == true))
+                if ((await Follows.GetFollowingAsync(Kind, Key)).Value is { Following: var now } && now != (Following == true))
                 {
                     Following = now;
                     _moved += now ? 1 : -1;

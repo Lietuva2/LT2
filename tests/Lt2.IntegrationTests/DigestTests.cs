@@ -29,6 +29,9 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, @s, 'agenda', now(), now())",
             ("b", bill), ("d", date), ("s", stage));
 
+    /// <summary>The bills of the summaries made.</summary>
+    private static IEnumerable<string> Bills(IReadOnlyList<DigestRunInfo> runs) => runs.SelectMany(r => r.Items).Select(i => i.BillNumber);
+
     private async Task<IReadOnlyList<DigestRunInfo>> RunDueAsync(DateTimeOffset now)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -235,7 +238,6 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             using var _s = second;
             (await second.TakeSideAsync(AppealSteps.ThirdBill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-            static IEnumerable<string> Bills(IReadOnlyList<DigestRunInfo> runs) => runs.SelectMany(r => r.Items).Select(i => i.BillNumber);
             Bills(await RunDueAsync(At(first, 7, 5))).ShouldContain("XVP-0618", "never in a summary yet: 2 participants");
 
             var (third, _) = await Factory.MemberAsync();
@@ -387,7 +389,8 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             }
 
             (await moderator.GetJsonAsync<Lt2.Api.Contracts.Appeals.ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Records.Single(a => a.Id == record.Id).Held.ShouldBeTrue();
-            (await RunDueAsync(At(monday, 7, 10))).ShouldBeEmpty("a held record enters no summary");
+            // Another class's record above the threshold of 1 may make a summary that week; this one must not be in it.
+            Bills(await RunDueAsync(At(monday, 7, 10))).ShouldNotContain("XVP-0618", "a held record enters no summary");
 
             // Design 6.2: approving an urgent summary needs the staff passkey confirmed in the last ten minutes.
             await staff.ConfirmFreshAsync();

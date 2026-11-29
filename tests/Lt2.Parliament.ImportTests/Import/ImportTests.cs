@@ -189,6 +189,26 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_statistics_streamed_one_mp_at_a_time_are_those_of_reading_the_whole_term_at_once()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+
+        // Every MP's counts as the recompute gave them when it read every ballot of the term into memory.
+        (await database.RowsAsync(
+            "SELECT p.seimas_person_id, s.votes_held, s.votes_taken_part, s.votes_with_faction_position, s.voted_with_faction, s.free_votes " +
+            "FROM parliament.mp_stat s JOIN parliament.person p ON p.id = s.person_id ORDER BY 1"))
+            .ShouldBe(
+            [
+                "99000001 | 7 | 7 | 7 | 5 | 0", "99000002 | 7 | 7 | 7 | 7 | 0", "99000003 | 7 | 6 | 6 | 6 | 0",
+                "99000004 | 7 | 6 | 6 | 6 | 0", "99000005 | 7 | 7 | 6 | 5 | 1", "99000006 | 7 | 7 | 6 | 5 | 1",
+                "99000007 | 7 | 6 | 4 | 3 | 2", "99000008 | 7 | 7 | 6 | 5 | 1", "99000009 | 7 | 7 | 4 | 4 | 3",
+                "99000010 | 7 | 7 | 4 | 4 | 3", "99000011 | 3 | 2 | 1 | 1 | 1", "99000012 | 7 | 6 | 3 | 3 | 3",
+                "99000013 | 4 | 4 | 2 | 2 | 2", "99000014 | 7 | 7 | 3 | 3 | 0",
+            ]);
+    }
+
+    [Fact]
     public async Task Importing_twice_changes_nothing_even_when_every_response_is_fetched_again()
     {
         await using var import = new ImportHarness(database);
