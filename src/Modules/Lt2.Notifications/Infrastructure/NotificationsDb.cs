@@ -55,6 +55,9 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.Property(x => x.Payload).HasColumnType("jsonb");
             b.HasIndex(x => x.DueAt).HasFilter("failed_at IS NULL");
             b.HasIndex(x => x.ClaimedUntil).HasFilter("claimed_until IS NOT NULL");
+            b.Property(x => x.AboutMembers).HasDefaultValueSql("'{}'::text[]");
+            b.HasIndex(x => x.Recipient);
+            b.HasIndex(x => x.AboutMembers).HasMethod("gin");
         });
         modelBuilder.Entity<StreamSend>(b =>
         {

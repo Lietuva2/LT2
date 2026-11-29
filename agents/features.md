@@ -32,7 +32,10 @@ Voting with delegation is not designed; do not build towards it.
   and nothing is rewritten or tracked. An email of the member's rhythm is built by `EmailLayout.BuildNotice` (design 8.24.1):
   its footer holds the reason (`*.Reason` keys, no link), "Keisti periodiškumą arba atsisakyti laiškų" (`Email.Notices.*`;
   plain part "Keisti periodiškumą: … · Atsisakyti laiškų: …") and the privacy line, with the stop headers.
-  Deleting an account or purging a pending one calls `IOutbox.ForgetAsync` in the same transaction.
+  Deleting an account or purging a pending one calls `IOutbox.ForgetAsync` in the same transaction; it deletes by the row's
+  `recipient`, which `OutboxWriter` writes from the payload's `to`. An email that names a member sets
+  `OutboxMessage.AboutMembers` (stored in `about_members`, also on each `GatheredNotice`): `IMemberFollowEnd` takes such emails
+  out by that column (`OutboxWriter.ForgetAboutMemberAsync`), so a new kind naming a member must set it.
 - **Three streams (design 8.19.3, owner 2026-11-19).** The stream of an outbox kind is chosen in one table, `EmailStreams`
   (Notifications/Outbox), and the dispatcher stamps it on the message (`EmailMessage.Stream`); `EmailStreamTests` fails until a
   new kind is in the table. **`codes`** (sender `Email:Smtp:FromAddress`, account `Email:Smtp`): `email.sign-in-code`,

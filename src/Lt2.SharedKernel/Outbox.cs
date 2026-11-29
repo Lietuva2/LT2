@@ -9,6 +9,13 @@ namespace Lt2.SharedKernel;
 /// <param name="DueAt">Earliest dispatch time; <c>null</c> means now.</param>
 public sealed record OutboxMessage(string Kind, JsonElement Payload, DateTimeOffset? DueAt = null)
 {
+    /// <summary>
+    /// The members' public profiles (their ids) the message is about (design 8.25.1): when a profile is switched off or deleted,
+    /// a message about it still waiting is not sent. The outbox stores them in the row's <c>about_members</c>; a kind whose
+    /// email names a member sets them when it makes the message.
+    /// </summary>
+    public IReadOnlyList<string> AboutMembers { get; init; } = [];
+
     public static OutboxMessage Create<T>(string kind, T payload, DateTimeOffset? dueAt = null) =>
         new(kind, JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web), dueAt);
 }

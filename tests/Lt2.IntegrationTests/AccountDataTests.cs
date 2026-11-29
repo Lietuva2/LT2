@@ -186,8 +186,8 @@ public sealed class AccountDataTests(DatabaseFixture database) : ApiTest(databas
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' = @e", ("e", email))).ShouldBeGreaterThan(0, "the sign-in code is still waiting");
         await Database.ExecuteAsync(
             """
-            INSERT INTO notify.outbox (id, kind, payload, created_at, due_at, attempts, failed_at, last_error)
-            VALUES (gen_random_uuid(), 'email.feedback-reply', jsonb_build_object('to', upper(@e), 'reply', 'Ačiū', 'excerpt', 'x'), now(), now(), 8, now(), 'SmtpCommandException 550')
+            INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts, failed_at, last_error)
+            VALUES (gen_random_uuid(), 'email.feedback-reply', jsonb_build_object('to', upper(@e), 'reply', 'Ačiū', 'excerpt', 'x'), lower(@e), now(), now(), 8, now(), 'SmtpCommandException 550')
             """,
             ("e", email));
 

@@ -67,7 +67,7 @@ internal sealed class MemberNotices(
                         NoticeDelivery.AccountPath,
                         argument.Kind,
                         VilniusTime.DateOf(argument.PublishedAt),
-                        to.StopToken))));
+                        to.StopToken)) with { AboutMembers = [author.ProfileId] }));
                 }
             }
 

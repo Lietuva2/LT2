@@ -122,7 +122,11 @@ internal sealed class NoticeDelivery(
             var message = messages.Count == 1
                 ? messages[0]
                 : OutboxMessage.Create(MessageKinds.GatheredNoticesEmail, new GatheredNoticesEmail(
-                    member.Email, RhythmOf(person.Select(d => d.Pass)), messages.Select(m => new GatheredNotice(m.Kind, m.Payload)).ToList(), AccountPath, address.StopToken));
+                    member.Email,
+                    RhythmOf(person.Select(d => d.Pass)),
+                    messages.Select(m => new GatheredNotice(m.Kind, m.Payload, m.AboutMembers.Count == 0 ? null : m.AboutMembers)).ToList(),
+                    AccountPath,
+                    address.StopToken)) with { AboutMembers = messages.SelectMany(m => m.AboutMembers).Distinct(StringComparer.Ordinal).ToList() };
             emails.Add(message);
         }
 
