@@ -105,7 +105,7 @@ public sealed class ServerWriteTests
     [Fact]
     public void Each_listed_form_write_is_sent_by_its_form()
     {
-        var components = Path.Combine(RepositoryRoot().FullName, "src", "Lt2.Web", "Components");
+        var components = Path.Combine(Lt2.Tests.Repository.Root.FullName, "src", "Lt2.Web", "Components");
         foreach (var (write, form) in FormWrites)
         {
             File.ReadAllText(Path.Combine(components, form)).ShouldContain("." + write.Split('.')[1] + "(", customMessage: $"{form} sends {write}");
@@ -196,18 +196,5 @@ public sealed class ServerWriteTests
             Method ??= request.Method;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") });
         }
-    }
-
-    private static DirectoryInfo RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir;
-            }
-        }
-
-        throw new InvalidOperationException("The repository root was not found.");
     }
 }

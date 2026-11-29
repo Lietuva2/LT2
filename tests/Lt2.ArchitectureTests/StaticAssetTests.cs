@@ -8,7 +8,7 @@ namespace Lt2.ArchitectureTests;
 /// </summary>
 public sealed partial class StaticAssetTests
 {
-    private static readonly DirectoryInfo WebRoot = new(Path.Combine(RepositoryRoot().FullName, "src", "Lt2.Web", "wwwroot"));
+    private static readonly DirectoryInfo WebRoot = new(Path.Combine(Lt2.Tests.Repository.Root.FullName, "src", "Lt2.Web", "wwwroot"));
 
     [Fact]
     public void Every_font_face_points_at_a_font_file_that_is_shipped()
@@ -59,26 +59,13 @@ public sealed partial class StaticAssetTests
     [Fact]
     public void The_root_layout_links_the_fonts_before_the_main_stylesheet()
     {
-        var app = File.ReadAllText(Path.Combine(RepositoryRoot().FullName, "src", "Lt2.Web", "Components", "App.razor"));
+        var app = File.ReadAllText(Path.Combine(Lt2.Tests.Repository.Root.FullName, "src", "Lt2.Web", "Components", "App.razor"));
         var fonts = app.IndexOf("fonts/fonts.css", StringComparison.Ordinal);
         var main = app.IndexOf("css/lt2.css", StringComparison.Ordinal);
         fonts.ShouldBeGreaterThan(-1);
         fonts.ShouldBeLessThan(main);
         app.ShouldNotContain("googleapis", Case.Insensitive);
         app.ShouldNotContain("gstatic", Case.Insensitive);
-    }
-
-    private static DirectoryInfo RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found above " + AppContext.BaseDirectory);
     }
 
     [GeneratedRegex("""url\(\s*["']?(?<url>[^"')]+)["']?\s*\)""")]

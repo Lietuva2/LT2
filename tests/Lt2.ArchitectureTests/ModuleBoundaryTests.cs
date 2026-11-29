@@ -112,7 +112,7 @@ public sealed class ModuleBoundaryTests
     [MemberData(nameof(EachModule))]
     public void Raw_sql_in_a_module_names_only_its_own_schemas(Module module)
     {
-        var folder = Path.Combine(RepositoryRoot(), "src", "Modules", module.Name);
+        var folder = Path.Combine(Lt2.Tests.Repository.RootPath, "src", "Modules", module.Name);
         var foreign = AllSchemas.Except(module.Schemas).ToArray();
         var pattern = new Regex(@"\b(" + string.Join("|", foreign) + @")\.[a-z_""]", RegexOptions.CultureInvariant);
         var offences = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
@@ -179,17 +179,6 @@ public sealed class ModuleBoundaryTests
         var builder = (DbContextOptionsBuilder)Activator.CreateInstance(builderType)!;
         builder.UseNpgsql("Host=unused").UseSnakeCaseNamingConvention();
         return (DbContext)Activator.CreateInstance(contextType, builder.Options)!;
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "LT2.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 
     private static string Describe(NetArchTest.Rules.TestResult result) =>

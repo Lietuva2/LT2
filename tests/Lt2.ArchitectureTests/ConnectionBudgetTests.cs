@@ -15,7 +15,7 @@ public sealed partial class ConnectionBudgetTests
     /// <summary>Web instances that can run at once: two behind Caddy (design 9.1), and two new ones during a deploy (9.3).</summary>
     private const int WebInstances = 4;
 
-    private static string Root { get; } = FindRoot();
+    private static string Root { get; } = Lt2.Tests.Repository.RootPath;
 
     private static int Setting(string host, string key)
     {
@@ -56,15 +56,4 @@ public sealed partial class ConnectionBudgetTests
 
     [GeneratedRegex(@"Database__(Hangfire)?MaxPoolSize")]
     private static partial Regex PoolOverride();
-
-    private static string FindRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "LT2.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
 }

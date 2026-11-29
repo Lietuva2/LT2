@@ -78,15 +78,6 @@ public static class ParliamentSeed
         await scope.ServiceProvider.GetRequiredService<IBillCards>().RefreshAsync(CancellationToken.None);
     }
 
-    private static string SyntheticDirectory()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "LT2.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("Repository root not found."),
-            "tests", "Lt2.Parliament.ImportTests", "Seimas", "Synthetic");
-    }
+    private static string SyntheticDirectory() =>
+        Path.Combine(Lt2.Tests.Repository.RootPath, "tests", "Lt2.Parliament.ImportTests", "Seimas", "Synthetic");
 }

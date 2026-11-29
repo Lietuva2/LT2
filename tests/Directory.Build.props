@@ -14,6 +14,8 @@
   <ItemGroup>
     <!-- The order the tests run in, chosen by LT2_TEST_ORDER (agents/testing.md). -->
     <Compile Include="$(MSBuildThisFileDirectory)Shared/TestOrder.cs" Link="Shared/TestOrder.cs" />
+    <!-- The repository's root, for tests that read the sources or the deployment files. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/RepositoryRoot.cs" Link="Shared/RepositoryRoot.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

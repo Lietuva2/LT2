@@ -32,7 +32,7 @@ public sealed partial class ResourceKeyTests
     /// </summary>
     private static readonly HashSet<string> NotLocalizers = [];
 
-    private static readonly Lazy<Scan> Scanned = new(() => new Scan(RepositoryRoot()));
+    private static readonly Lazy<Scan> Scanned = new(() => new Scan(Lt2.Tests.Repository.RootPath));
 
     [Fact]
     public void Every_key_the_code_asks_a_localizer_for_is_in_its_resource_file()
@@ -106,19 +106,6 @@ public sealed partial class ResourceKeyTests
         scan.MarkerProblems.ShouldBeEmpty(string.Join("\n", scan.MarkerProblems));
         scan.Sources.Where(s => s.Text.Contains("ResourcesPath", StringComparison.Ordinal)).Select(s => s.File)
             .ShouldBeEmpty("a ResourcesPath changes where the localizer looks for every resource file");
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found above " + AppContext.BaseDirectory);
     }
 
     private sealed record Source(string Path, string File, string Project, bool IsRazor, string Text);

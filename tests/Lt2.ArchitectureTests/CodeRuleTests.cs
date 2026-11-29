@@ -12,7 +12,7 @@ namespace Lt2.ArchitectureTests;
 /// </summary>
 public sealed class CodeRuleTests
 {
-    private static readonly string Root = RepositoryRoot();
+    private static readonly string Root = Lt2.Tests.Repository.RootPath;
 
     /// <summary>Every product assembly beside the tests: the hosts, the modules and the libraries they share.</summary>
     private static readonly AssemblyDefinition[] Product = Directory.EnumerateFiles(AppContext.BaseDirectory, "Lt2.*.dll")
@@ -135,15 +135,4 @@ public sealed class CodeRuleTests
         path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
         || path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
         || path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "LT2.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
 }

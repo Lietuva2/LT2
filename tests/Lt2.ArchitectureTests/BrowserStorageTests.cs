@@ -12,7 +12,7 @@ namespace Lt2.ArchitectureTests;
 /// </summary>
 public sealed partial class BrowserStorageTests
 {
-    private static readonly DirectoryInfo Root = RepositoryRoot();
+    private static readonly DirectoryInfo Root = Lt2.Tests.Repository.Root;
 
     [GeneratedRegex(@"\b(localStorage|sessionStorage|document\.cookie|indexedDB|caches\.open)\b")]
     private static partial Regex Storage();
@@ -73,17 +73,4 @@ public sealed partial class BrowserStorageTests
     /// <summary>Comments explain storage; only code counts.</summary>
     private static string StripComments(string text) =>
         Regex.Replace(Regex.Replace(Regex.Replace(text, @"/\*.*?\*/", "", RegexOptions.Singleline), @"@\*.*?\*@", "", RegexOptions.Singleline), @"//[^\n]*", "");
-
-    private static DirectoryInfo RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found above " + AppContext.BaseDirectory);
-    }
 }
