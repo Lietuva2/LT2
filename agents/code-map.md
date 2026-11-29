@@ -207,11 +207,11 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   them for every caller. A moderator's statement goes through `StatementRules` in Appeals and `StaffStatements` elsewhere
   (the same rule); a moderator's action endpoint runs through
   `ModeratorEndpoint.ActAsync` (`src/Lt2.Web/Endpoints/Moderation`).
-- **One handler per operation** (done for Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
+- **One handler per operation** (every area: Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
   entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; for Auth
   and Me: `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
   `MpResponseReads`, `MpMailReads`, `DigestReads`, `FollowReads`, `MemberReads`, `MyProfileForms`, `MyBillsReads`,
-  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`; the other areas follow it area by area). Each `/api/v1` operation's logic is
+  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`). Each `/api/v1` operation's logic is
   written once, in a
   host handler class in `src/Lt2.Web/Services` named `<Area>Reads` or `<Area>Writes` (`ParliamentReads`,
   `VoteClassificationReads`, `AgendaEntryWrites`, `AgendaReads`, `AnalyticsReads`): it takes typed parameters and reads
