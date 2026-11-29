@@ -45,17 +45,11 @@ internal static class OrganisationEndpoints
             .Produces<OrganisationManagementResponse>().ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> ListAsync(HttpContext http, string? q, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken) =>
-        PublicJson.From(http, errors, Result<OrganisationListResponse>.Success(OrganisationMapping.Map(await organisations.ListAsync(q, cancellationToken))), maxAgeSeconds: 0);
+    private static async Task<IResult> ListAsync(HttpContext http, string? q, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.ListAsync(q, cancellationToken), maxAgeSeconds: 0);
 
-    private static async Task<IResult> ProfileAsync(
-        HttpContext http, string slug, IOrganisations organisations, IFollowerCounts followers, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await organisations.ProfileAsync(slug, cancellationToken);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Result<OrganisationProfileResponse>.Success(await OrganisationMapping.MapAsync(result.Value!, followers, cancellationToken)), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ProfileAsync(HttpContext http, string slug, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.ProfileAsync(slug, cancellationToken), maxAgeSeconds: 0);
 
     private static async Task<IResult> RegisterAsync(OrganisationRequest request, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken)
     {
@@ -68,14 +62,11 @@ internal static class OrganisationEndpoints
     private static async Task<IResult> ChangeAsync(string slug, OrganisationRequest request, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken) =>
         Outcome(await organisations.ChangeAsync(slug, user.UserId()!.Value, OrganisationMapping.ToModule(request), cancellationToken), errors);
 
-    private static async Task<IResult> MineAsync(ClaimsPrincipal user, IOrganisations organisations, CancellationToken cancellationToken) =>
-        TypedResults.Ok((await organisations.MineAsync(user.UserId()!.Value, cancellationToken)).Select(OrganisationMapping.Map).ToList());
+    private static async Task<IResult> MineAsync(OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.MineAsync(cancellationToken));
 
-    private static async Task<IResult> ManagementAsync(string slug, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await organisations.ManagementAsync(slug, user.UserId()!.Value, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(OrganisationMapping.Map(result.Value)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ManagementAsync(string slug, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.ManagementAsync(slug, cancellationToken));
 
     internal static IResult Outcome(Result<Unit> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
 }
@@ -138,20 +129,16 @@ internal static class OrganisationRepresentativeEndpoints
             .Produces<OrganisationInvitationResponse>().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> InvitationAsync(
-        HttpContext http, string slug, ClaimsPrincipal user, IOrganisations organisations, Lt2.Identity.IOrganisationInvitations codes, IConfiguration configuration, ErrorMapper errors, CancellationToken cancellationToken)
+    private static async Task<IResult> InvitationAsync(HttpContext http, string slug, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken)
     {
         http.Response.Headers.CacheControl = "no-store";
-        var result = await OrganisationInvitationMapping.GetAsync(organisations, codes, configuration, slug, user.UserId()!.Value, replace: false, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
+        return errors.ToResult(await reads.InvitationAsync(slug, replace: false, cancellationToken));
     }
 
-    private static async Task<IResult> ReplaceInvitationAsync(
-        HttpContext http, string slug, ClaimsPrincipal user, IOrganisations organisations, Lt2.Identity.IOrganisationInvitations codes, IConfiguration configuration, ErrorMapper errors, CancellationToken cancellationToken)
+    private static async Task<IResult> ReplaceInvitationAsync(HttpContext http, string slug, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken)
     {
         http.Response.Headers.CacheControl = "no-store";
-        var result = await OrganisationInvitationMapping.GetAsync(organisations, codes, configuration, slug, user.UserId()!.Value, replace: true, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
+        return errors.ToResult(await reads.InvitationAsync(slug, replace: true, cancellationToken));
     }
 
     private static async Task<IResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken) =>
@@ -217,19 +204,11 @@ internal static class StatementEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> OnBillAsync(HttpContext http, string number, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await organisations.OnBillAsync(number, cancellationToken);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Result<BillStatementsResponse>.Success(OrganisationMapping.Map(result.Value)), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> OnBillAsync(HttpContext http, string number, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.OnBillAsync(number, cancellationToken), maxAgeSeconds: 0);
 
-    private static async Task<IResult> MineAsync(string number, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await organisations.MineOnBillAsync(number, user.UserId()!.Value, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value.Select(OrganisationMapping.Map).ToList()) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> MineAsync(string number, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.MineOnBillAsync(number, cancellationToken));
 
     private static async Task<IResult> SaveAsync(
         string number, string slug, OrganisationStatementRequest request, ClaimsPrincipal user, IOrganisations organisations, ErrorMapper errors, CancellationToken cancellationToken)

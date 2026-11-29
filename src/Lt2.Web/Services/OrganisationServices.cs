@@ -19,10 +19,6 @@ internal static class OrganisationMapping
     public static OrganisationListResponse Map(OrganisationListPage p) =>
         new(p.Items.Select(i => new OrganisationSummaryResponse(i.Slug, i.Name, Map(i.Label), i.Status)).ToList(), p.Total);
 
-    /// <summary>The profile with how many follow the organisation (design 8.11.2): a number only.</summary>
-    public static async Task<OrganisationProfileResponse> MapAsync(OrganisationProfile p, IFollowerCounts followers, CancellationToken ct) =>
-        Map(p) with { Followers = await followers.OrganisationAsync(p.Id, ct) };
-
     public static OrganisationProfileResponse Map(OrganisationProfile p) => new(
         p.Id, p.Slug, p.Name, p.Description, p.Website, p.Website is { } website ? UserLink.Host(website) : null, p.LegalCode, p.DeclaredLobbyist, Map(p.Label),
         p.Status, p.BlockStatement, p.RegisteredAt, p.ClosedAt,
@@ -77,15 +73,60 @@ internal static class OrganisationMapping
 }
 
 /// <summary>
-/// The organisation's invitation code for its representatives (design 8.14.14, stage B), composed by the host: the Appeals
-/// module says whether the caller represents the organisation, whether it is active and which bills it has public statements
-/// on; the Identity module keeps the code, which knows only the organisation's id. Nothing here is logged.
+/// The handler of the organisations' reads (design 8.14.14), the one place each is written: the endpoints
+/// (<c>Endpoints/Organisations</c>) and the server clients (<see cref="ServerOrganisationsApi"/>,
+/// <see cref="ServerOrganisationModerationApi"/>) both call it. The caller's own answers apply the members' policy to the
+/// current request (<c>auth.required</c> without a session, <c>forbidden</c> without the policy); the moderators' reads apply the moderators' policy to the current request themselves
+/// (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal static class OrganisationInvitationMapping
+internal sealed class OrganisationReads(
+    IOrganisations organisations, IOrganisationModeration moderation, IOrganisationInvitations codes, IFollowerCounts followers, IConfiguration configuration,
+    IHttpContextAccessor accessor)
 {
-    public static async Task<Result<OrganisationInvitationResponse>> GetAsync(
-        IOrganisations organisations, IOrganisationInvitations codes, IConfiguration configuration, string slug, Guid userId, bool replace, CancellationToken ct)
+    private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
+    private static readonly Error Forbidden = Error.Forbidden("forbidden");
+
+    public async Task<Result<OrganisationListResponse>> ListAsync(string? search, CancellationToken ct) =>
+        OrganisationMapping.Map(await organisations.ListAsync(search, ct));
+
+    /// <summary>The public profile with how many follow the organisation (design 8.11.2): a number only.</summary>
+    public async Task<Result<OrganisationProfileResponse>> ProfileAsync(string slug, CancellationToken ct)
     {
+        var found = await organisations.ProfileAsync(slug, ct);
+        return found.IsSuccess
+            ? OrganisationMapping.Map(found.Value!) with { Followers = await followers.OrganisationAsync(found.Value!.Id, ct) }
+            : found.Error!;
+    }
+
+    public async Task<Result<BillStatementsResponse>> OnBillAsync(string number, CancellationToken ct) =>
+        Map(await organisations.OnBillAsync(number, ct), OrganisationMapping.Map);
+
+    public async Task<Result<IReadOnlyList<MyOrganisationResponse>>> MineAsync(CancellationToken ct) =>
+        await MemberAsync() is { } id
+            ? Result<IReadOnlyList<MyOrganisationResponse>>.Success((await organisations.MineAsync(id, ct)).Select(OrganisationMapping.Map).ToList())
+            : Refused();
+
+    public async Task<Result<OrganisationManagementResponse>> ManagementAsync(string slug, CancellationToken ct) =>
+        await MemberAsync() is { } id ? Map(await organisations.ManagementAsync(slug, id, ct), OrganisationMapping.Map) : Refused();
+
+    public async Task<Result<IReadOnlyList<MyBillOrganisationResponse>>> MineOnBillAsync(string number, CancellationToken ct) =>
+        await MemberAsync() is { } id
+            ? Map(await organisations.MineOnBillAsync(number, id, ct), list => (IReadOnlyList<MyBillOrganisationResponse>)list.Select(OrganisationMapping.Map).ToList())
+            : Refused();
+
+    /// <summary>
+    /// The organisation's invitation code for its representatives (design 8.14.14, stage B), composed by the host: the Appeals
+    /// module says whether the caller represents the organisation, whether it is active and which bills it has public statements
+    /// on; the Identity module keeps the code, which knows only the organisation's id. <paramref name="replace"/> makes a new
+    /// code (the write <c>POST …/invitation/replace</c>, sent only from the browser). Nothing here is logged.
+    /// </summary>
+    public async Task<Result<OrganisationInvitationResponse>> InvitationAsync(string slug, bool replace, CancellationToken ct)
+    {
+        if (await MemberAsync() is not { } userId)
+        {
+            return Refused();
+        }
+
         var access = await organisations.CodeAccessAsync(slug, userId, ct);
         if (!access.IsSuccess)
         {
@@ -111,38 +152,54 @@ internal static class OrganisationInvitationMapping
                 .ToList();
         return new OrganisationInvitationResponse(c.Code, link, c.Completed, c.Usable, c.On, c.OffWithOrganisation, bills, c.On ? null : AppealMapping.Contact(configuration));
     }
+
+    public async Task<Result<OrganisationModerationResponse>> QueueAsync(CancellationToken ct) =>
+        await IsModeratorAsync() ? OrganisationMapping.Map(await moderation.QueueAsync(ct)) : Forbidden;
+
+    public async Task<Result<HiddenOrganisationsResponse>> HiddenAsync(CancellationToken ct) =>
+        await IsModeratorAsync() ? OrganisationMapping.Map(await moderation.HiddenAsync(ct)) : Forbidden;
+
+    public async Task<Result<IReadOnlyList<QueueStatementResponse>>> ModerationOnBillAsync(string number, CancellationToken ct) =>
+        await IsModeratorAsync()
+            ? Map(await moderation.OnBillAsync(number, ct), list => (IReadOnlyList<QueueStatementResponse>)list.Select(OrganisationMapping.Map).ToList())
+            : Forbidden;
+
+    public async Task<Result<AuthorViewResponse>> StatementWriterAsync(Guid statementId, CancellationToken ct) =>
+        await IsModeratorAsync() ? Map(await moderation.WriterOfStatementAsync(statementId, ct), AppealMapping.Map) : Forbidden;
+
+    private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
+
+    private Guid? UserId => accessor.HttpContext?.User.UserId();
+
+    private async Task<Guid?> MemberAsync() =>
+        UserId is { } id && await ServerStaff.IsAllowedAsync(accessor, Policies.Member) ? id : null;
+
+    private Error Refused() => UserId is null ? SignInRequired : Forbidden;
+
+    private static Result<TOut> Map<TIn, TOut>(Result<TIn> result, Func<TIn, TOut> map) => result.IsSuccess ? map(result.Value) : result.Error!;
 }
 
 /// <summary>
 /// Server-side <see cref="IOrganisationsApi"/> (design 3.1): the server-rendered pages and the prerendered islands read through
-/// the module in-process, as the signed-in person of the current request; every write is sent by the browser over HTTP
-/// (<see cref="ServerWrites"/>).
+/// <see cref="OrganisationReads"/> in-process, as the signed-in person of the current request; every write is sent by the
+/// browser over HTTP (<see cref="ServerWrites"/>).
 /// </summary>
-internal sealed class ServerOrganisationsApi(
-    IOrganisations organisations, IOrganisationInvitations codes, IFollowerCounts followers, IConfiguration configuration, IHttpContextAccessor accessor, ErrorMapper errors) : IOrganisationsApi
+internal sealed class ServerOrganisationsApi(OrganisationReads reads, ErrorMapper errors) : IOrganisationsApi
 {
     public async Task<ApiResult<OrganisationInvitationResponse>> GetInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await OrganisationInvitationMapping.GetAsync(organisations, codes, configuration, slug, id, replace: false, cancellationToken), r => r)
-            : ApiResult<OrganisationInvitationResponse>.Fail(errors.ToProblem(SignInRequired));
+        errors.ToApiResult(await reads.InvitationAsync(slug, replace: false, cancellationToken));
 
     public Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
-    private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
-
-    private Guid? UserId => accessor.HttpContext?.User.UserId();
-
     public async Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, CancellationToken cancellationToken = default) =>
-        ApiResult<OrganisationListResponse>.Ok(OrganisationMapping.Map(await organisations.ListAsync(search, cancellationToken)));
+        errors.ToApiResult(await reads.ListAsync(search, cancellationToken));
 
     public async Task<ApiResult<OrganisationProfileResponse>> GetProfileAsync(string slug, CancellationToken cancellationToken = default) =>
-        await organisations.ProfileAsync(slug, cancellationToken) is var found && found.IsSuccess
-            ? ApiResult<OrganisationProfileResponse>.Ok(await OrganisationMapping.MapAsync(found.Value!, followers, cancellationToken))
-            : errors.ToApiResult(found, OrganisationMapping.Map);
+        errors.ToApiResult(await reads.ProfileAsync(slug, cancellationToken));
 
     public async Task<ApiResult<BillStatementsResponse>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await organisations.OnBillAsync(number, cancellationToken), OrganisationMapping.Map);
+        errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken));
 
     public Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
@@ -151,14 +208,10 @@ internal sealed class ServerOrganisationsApi(
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public async Task<ApiResult<IReadOnlyList<MyOrganisationResponse>>> GetMineAsync(CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? ApiResult<IReadOnlyList<MyOrganisationResponse>>.Ok((await organisations.MineAsync(id, cancellationToken)).Select(OrganisationMapping.Map).ToList())
-            : ApiResult<IReadOnlyList<MyOrganisationResponse>>.Fail(errors.ToProblem(SignInRequired));
+        errors.ToApiResult(await reads.MineAsync(cancellationToken));
 
     public async Task<ApiResult<OrganisationManagementResponse>> GetManagementAsync(string slug, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.ManagementAsync(slug, id, cancellationToken), OrganisationMapping.Map)
-            : ApiResult<OrganisationManagementResponse>.Fail(errors.ToProblem(SignInRequired));
+        errors.ToApiResult(await reads.ManagementAsync(slug, cancellationToken));
 
     public Task<ApiResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
@@ -185,9 +238,7 @@ internal sealed class ServerOrganisationsApi(
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
     public async Task<ApiResult<IReadOnlyList<MyBillOrganisationResponse>>> GetMineOnBillAsync(string number, CancellationToken cancellationToken = default) =>
-        UserId is { } id
-            ? errors.ToApiResult(await organisations.MineOnBillAsync(number, id, cancellationToken), list => (IReadOnlyList<MyBillOrganisationResponse>)list.Select(OrganisationMapping.Map).ToList())
-            : ApiResult<IReadOnlyList<MyBillOrganisationResponse>>.Fail(errors.ToProblem(SignInRequired));
+        errors.ToApiResult(await reads.MineOnBillAsync(number, cancellationToken));
 
     public Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
@@ -196,26 +247,17 @@ internal sealed class ServerOrganisationsApi(
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 }
 
-/// <summary>Server-side <see cref="IOrganisationModerationApi"/>, for the prerendered moderation pages.</summary>
-internal sealed class ServerOrganisationModerationApi(
-    IOrganisationModeration moderation, IHttpContextAccessor accessor, ErrorMapper errors) : IOrganisationModerationApi
+/// <summary>Server-side <see cref="IOrganisationModerationApi"/>, for the prerendered moderation pages: <see cref="OrganisationReads"/>, which applies the policy.</summary>
+internal sealed class ServerOrganisationModerationApi(OrganisationReads reads, ErrorMapper errors) : IOrganisationModerationApi
 {
-    private static readonly Error Forbidden = Error.Forbidden("forbidden");
-
     public async Task<ApiResult<OrganisationModerationResponse>> GetQueueAsync(CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? ApiResult<OrganisationModerationResponse>.Ok(OrganisationMapping.Map(await moderation.QueueAsync(cancellationToken)))
-            : ApiResult<OrganisationModerationResponse>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.QueueAsync(cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<QueueStatementResponse>>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? errors.ToApiResult(await moderation.OnBillAsync(number, cancellationToken), list => (IReadOnlyList<QueueStatementResponse>)list.Select(OrganisationMapping.Map).ToList())
-            : ApiResult<IReadOnlyList<QueueStatementResponse>>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.ModerationOnBillAsync(number, cancellationToken));
 
     public async Task<ApiResult<HiddenOrganisationsResponse>> GetHiddenAsync(CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? ApiResult<HiddenOrganisationsResponse>.Ok(OrganisationMapping.Map(await moderation.HiddenAsync(cancellationToken)))
-            : ApiResult<HiddenOrganisationsResponse>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.HiddenAsync(cancellationToken));
 
     public Task<ApiResult> KeepAsync(Guid organisationId, ModerationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
@@ -251,12 +293,8 @@ internal sealed class ServerOrganisationModerationApi(
         throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 
     public async Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid statementId, CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? errors.ToApiResult(await moderation.WriterOfStatementAsync(statementId, cancellationToken), AppealMapping.Map)
-            : ApiResult<AuthorViewResponse>.Fail(errors.ToProblem(Forbidden));
+        errors.ToApiResult(await reads.StatementWriterAsync(statementId, cancellationToken));
 
     public Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
 }
