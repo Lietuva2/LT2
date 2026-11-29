@@ -12,16 +12,18 @@ public sealed class ClientAssembly;
 
 public static class ClientServices
 {
-    public const string HttpClientName = "lt2-api";
-
     /// <summary>The browser implementations of the typed API clients: plain HTTP calls to <c>/api/v1</c>.</summary>
     public static IServiceCollection AddLt2HttpApiClients(this IServiceCollection services, Uri baseAddress)
     {
-        services.AddTransient<AntiforgeryHandler>();
         services.AddSingleton<AntiforgeryTokenCache>();
-        services.AddHttpClient(HttpClientName, client => client.BaseAddress = baseAddress)
-            .AddHttpMessageHandler<AntiforgeryHandler>();
-        services.AddScoped(sp => new ApiHttp(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName)));
+        // One HttpClient for the page, built here rather than by IHttpClientFactory: in the browser every request is a
+        // fetch call, so there are no connections for a factory to pool or renew, and the factory's package is not worth
+        // its download for one handler.
+        services.AddScoped(sp => new ApiHttp(new HttpClient(
+            new AntiforgeryHandler(sp.GetRequiredService<AntiforgeryTokenCache>()) { InnerHandler = new HttpClientHandler() })
+        {
+            BaseAddress = baseAddress,
+        }));
         services.AddScoped<IAuthApi, HttpAuthApi>();
         services.AddScoped<IMeApi, HttpMeApi>();
         services.AddScoped<Lt2.Api.Contracts.Mps.IMpApi, HttpMpApi>();
