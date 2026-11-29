@@ -157,6 +157,30 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
+    public async Task The_terms_gate_asks_its_question_in_one_statement_per_write()
+    {
+        using var commands = new CommandCounter();
+        var (older, _) = await OlderMemberAsync();
+        using var _o = older;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var consent = new PositionConsentRequest { TextVersion = PositionConsent.TextVersion };
+
+        var (refused, refusedSql) = await commands.SendWithCommandsAsync(older, HttpMethod.Put, ApiRoutes.Me.PositionConsent, consent);
+        await refused.ShouldBeProblemAsync(HttpStatusCode.Forbidden, TermsOfUse.RequiredCode);
+        var (written, writtenSql) = await commands.SendWithCommandsAsync(member, HttpMethod.Put, ApiRoutes.Me.PositionConsent, consent);
+        written.StatusCode.ShouldBe(HttpStatusCode.NoContent, await written.Content.ReadAsStringAsync());
+
+        // The member's profile and the newest accepted version, read together; nothing else about the terms.
+        foreach (var sql in new[] { refusedSql, writtenSql })
+        {
+            var asked = sql.Where(s => s.Contains("identity.consent", StringComparison.Ordinal) && s.Contains("'terms'", StringComparison.Ordinal)).ToList();
+            asked.Count.ShouldBe(1, string.Join("\n---\n", sql));
+            asked[0].ShouldContain("FROM identity.profile");
+        }
+    }
+
+    [Fact]
     public async Task An_account_that_accepted_an_earlier_version_is_asked_again()
     {
         var (member, email) = await Factory.MemberAsync();

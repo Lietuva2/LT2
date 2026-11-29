@@ -84,7 +84,7 @@ internal sealed class InvitationHandlers(IDbContextFactory<IdentityDb> contexts,
             .ToListAsync(cancellationToken);
 
         // An organisation's code leaves only its level on the profile (design 8.14.14), so "without a code" is "without a level".
-        var withoutCode = await db.Profiles.AsNoTracking().CountAsync(p => p.RegisteredAt != null && p.InvitationId == null && p.InvitationLevel == null, cancellationToken);
+        var withoutCode = await db.Profiles.AsNoTracking().Registered().CountAsync(p => p.InvitationId == null && p.InvitationLevel == null, cancellationToken);
 
         return new InvitationStats(
             from,
@@ -267,7 +267,7 @@ internal sealed class InvitationHandlers(IDbContextFactory<IdentityDb> contexts,
     }
 
     private static Task<bool> IsMemberAsync(IdentityDb db, Guid userId, CancellationToken ct) =>
-        db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, ct);
+        Members.IsMemberAsync(db, userId, ct);
 
     private async Task<MyInvitation> InfoAsync(IdentityDb db, Guid userId, Invitation current, CancellationToken ct)
     {

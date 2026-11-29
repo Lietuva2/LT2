@@ -84,7 +84,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await ParliamentSeed.EnsureAsync(this);
     }
 
-    public async ValueTask DisposeAsync() => await _container.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        RouteCoverage.WriteReport();
+        await _container.DisposeAsync();
+    }
 
     public async Task<T?> ScalarAsync<T>(string sql, params (string Name, object Value)[] parameters)
     {

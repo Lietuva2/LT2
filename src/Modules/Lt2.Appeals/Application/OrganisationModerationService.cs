@@ -122,7 +122,7 @@ internal sealed class OrganisationModerationService(
         var keptOut = await KeptOut(db).OrderByDescending(o => o.KeptOutOfSummariesAt).ToListAsync(cancellationToken);
         var hidden = await HiddenStatements(db).ToListAsync(cancellationToken);
         var targets = hidden.Select(s => s.Id).ToList();
-        var hides = (await db.ModerationActions.AsNoTracking().Where(m => targets.Contains(m.TargetId) && m.Action == "hide").ToListAsync(cancellationToken))
+        var hides = (await db.ModerationActions.AsNoTracking().Where(m => m.TargetKind == ReportTargets.Statement && targets.Contains(m.TargetId) && m.Action == "hide").ToListAsync(cancellationToken))
             .GroupBy(m => m.TargetId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.CreatedAt).First());
         var organisationIds = hidden.Select(s => s.OrganisationId).Distinct().ToList();

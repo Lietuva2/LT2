@@ -119,7 +119,10 @@ A bill's page is built from a few reads, however many arguments and marks it has
 its final vote, its rejection and its planned date are each read once per GET or HEAD request and shared by the page, its
 islands, the summaries' lines and every module that asks (`RecordOfRequest` and the Appeals module's `RecordsOfRequest`,
 the web host's `CatalogueOfRequest` and `AgendaOfRequest`; one request's, nothing kept after it; any other request reads
-afresh); the arguments' order counts the bill's marks once, over that bill's positions only; the discussions of a list
+afresh); the arguments' order counts the bill's marks once, over that bill's positions only, and both sides' first pages
+are read together, with their authors' names, profiles and comment counts read once; whether bills are finished, and an
+MP's ballots at their final votes, are read for the bills asked about in one query each, never bill by bill or from the
+whole list of active bills; the discussions of a list
 come in one request, their targets read in one query per kind (8.23). `BillPageReadTests` holds the page's count of
 database commands where it was measured. The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
 once per request, and shared by every check in it; a change to them in the request makes the next check read again.

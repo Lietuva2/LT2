@@ -8,7 +8,7 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   `IntroduceAsync`, settings after a fresh passkey confirmation, the MP mail in the outbox and its links' tokens),
   `ReasonsToComeSteps` with `VilniusToday` and `MondayInWeeks`, `SettingsSteps`,
   `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
-  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, or one step's requests through a client, ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
+  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, one step's requests through a client, or a job called in the test's process ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
   age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
   link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
@@ -90,6 +90,9 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   gathered email) or `InboxAsync` (`ReasonsToComeSteps`), runs the job at times it chose in a week of its own
   (`EmailRhythmTests`, `MondayInWeeks(21)`), and moves a choice's moment by SQL (`frequency_since`) when it must come after
   events the test placed in that week.
+- **Routes no test reached.** After an integration run, `output/route-coverage.txt` beside the test assembly lists the
+  `/api/v1` routes no request reached and those only ever answered 400 or above (`RouteCoverage`, noted by every
+  `Lt2Factory`). It is a report, not a gate, and means something only after the whole project ran.
 - **Waits:** no fixed sleeps. In end-to-end tests a step after a navigation or a sign-in waits up to `E2ESteps.Slow`
   (60 s); Playwright's default of 5 s failed when an integration run shared the machine.
 - **Resource keys:** `ResourceKeyTests` (unit) reads `src` and fails when a literal key given to a localizer (`T["Key"]`,

@@ -136,6 +136,17 @@ public sealed class ModuleBoundaryTests
         result.IsSuccessful.ShouldBeTrue(Describe(result));
     }
 
+    /// <summary>AGENTS.md, "The API is complete": a page reads through the client interfaces in Lt2.Api.Contracts, never a module's interface.</summary>
+    [Fact]
+    public void Pages_do_not_depend_on_a_module()
+    {
+        var result = Types.InAssembly(typeof(Lt2.Web.Components.PageText).Assembly)
+            .That().ResideInNamespaceStartingWith("Lt2.Web.Components")
+            .ShouldNot().HaveDependencyOnAny(Modules.Select(m => m.Name).ToArray())
+            .GetResult();
+        result.IsSuccessful.ShouldBeTrue(Describe(result));
+    }
+
     [Fact]
     public void The_browser_client_depends_only_on_the_api_contracts()
     {
