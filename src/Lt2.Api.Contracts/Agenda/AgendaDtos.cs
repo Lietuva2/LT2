@@ -47,7 +47,18 @@ public sealed record AgendaItemResponse(
 /// activity (participants plus published arguments plus followers, design 8.12.5; the number is in no row), then stage (adoption, consideration, presentation), then number; items
 /// without a title last.
 /// </summary>
-public sealed record AgendaDayResponse(DateOnly Date, IReadOnlyList<AgendaItemResponse> Items);
+/// <param name="Approved">For a day whose agenda the Seimas approved, what the approval added and left out against the draft
+/// (design 8.11.1); null for a day not yet approved or that had no draft.</param>
+public sealed record AgendaDayResponse(DateOnly Date, IReadOnlyList<AgendaItemResponse> Items, AgendaDayChangesResponse? Approved = null);
+
+/// <summary>A bill named in a day's changes: its number, its official title (when the site knows it) and its readable title.</summary>
+public sealed record AgendaBillResponse(string Number, string? Title, string? PlainTitle);
+
+/// <summary>
+/// What the Seimas's approval of a day's agenda changed against the draft the site held (design 8.4, 8.11.1): the bills
+/// added and those left out, each in number order.
+/// </summary>
+public sealed record AgendaDayChangesResponse(IReadOnlyList<AgendaBillResponse> Added, IReadOnlyList<AgendaBillResponse> Dropped);
 
 /// <summary>A stage result of the last seven days, with the bill's public numbers.</summary>
 public sealed record AgendaVoteResponse(
