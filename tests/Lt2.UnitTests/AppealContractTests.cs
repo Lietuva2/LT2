@@ -110,4 +110,17 @@ public sealed class AppealContractTests
         validator.Validate(new ReasonRequest { Side = "for", Text = new string('a', Lt2.Api.Contracts.MemberTextLimits.Ceiling + 1) })
             .Errors.Single().ErrorMessage.ShouldBe("Argumentas per ilgas: ne daugiau kaip 20 000 ženklų.");
     }
+
+    [Theory]
+    [InlineData(null, 20)]
+    [InlineData(0, 20)]
+    [InlineData(-5, 20)]
+    [InlineData(1, 1)]
+    [InlineData(200, 200)]
+    [InlineData(100000, 200)]
+    public void A_bill_list_limit_the_server_passes_is_read_as_the_api_reads_its_text(int? limit, int expected)
+    {
+        BillListLimits.Of(limit).ShouldBe(expected);
+        BillListLimits.Of(limit?.ToString(System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(expected);
+    }
 }

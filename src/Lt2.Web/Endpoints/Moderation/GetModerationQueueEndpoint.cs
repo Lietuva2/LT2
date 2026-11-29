@@ -30,11 +30,9 @@ internal static class GetModerationQueueEndpoint
             .Produces<ModerationCountsResponse>();
     }
 
-    private static async Task<IResult> HandleAsync([FromQuery] string? list, IAppealsModeration moderation, ErrorMapper errors, CancellationToken cancellationToken) =>
-        list is null or QueueLists.Records or QueueLists.Reasons
-            ? TypedResults.Ok(AppealMapping.Map(await moderation.QueueAsync(list is null or QueueLists.Records, list is null or QueueLists.Reasons, cancellationToken)))
-            : errors.ToResult(Lt2.SharedKernel.Error.Validation("queue.list-invalid", "list"));
+    private static async Task<IResult> HandleAsync([FromQuery] string? list, ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.QueueAsync(list, cancellationToken));
 
-    private static async Task<IResult> CountsAsync(ModerationCountReads counts, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await counts.CountsAsync(cancellationToken));
+    private static async Task<IResult> CountsAsync(ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.CountsAsync(cancellationToken));
 }

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Me;
@@ -16,9 +15,6 @@ internal static class GetSessionsEndpoint
             .RequireAuthorization()
             .Produces<IReadOnlyList<SessionResponse>>();
 
-    private static async Task<Ok<List<SessionResponse>>> HandleAsync(ClaimsPrincipal user, IIdentityModule identity, CancellationToken cancellationToken)
-    {
-        var sessions = await identity.GetSessionsAsync(user, cancellationToken);
-        return TypedResults.Ok(sessions.Select(Mapping.ToResponse).ToList());
-    }
+    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, MeReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.SessionsAsync(user, cancellationToken));
 }

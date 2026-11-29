@@ -93,7 +93,10 @@ internal static class WebHost
         services.AddCascadingAuthenticationState();
         services.AddHttpContextAccessor();
         services.AddScoped<Islands>();
+        services.AddScoped<AuthWrites>();
         services.AddServerApi<IAuthApi, ServerAuthApi>();
+        services.AddScoped<MeReads>();
+        services.AddScoped<MeWrites>();
         services.AddServerApi<IMeApi, ServerMeApi>();
         services.AddScoped<MpReads>();
         services.AddServerApi<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
@@ -111,8 +114,10 @@ internal static class WebHost
         services.AddScoped<AgendaEntryWrites>();
         services.AddServerApi<IAgendaEntryApi, ServerAgendaEntryApi>();
         services.AddScoped<RecordOfRequest>();
+        services.AddScoped<AppealsReads>();
         services.AddServerApi<IAppealsApi, ServerAppealsApi>();
         services.AddScoped<ModerationCountReads>();
+        services.AddScoped<ModerationReads>();
         services.AddServerApi<IModerationApi, ServerModerationApi>();
         services.AddScoped<OrganisationReads>();
         services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ServerOrganisationsApi>();
@@ -142,6 +147,7 @@ internal static class WebHost
         services.AddSingleton<FeedbackLimiter>();
         services.AddScoped<FeedbackReads>();
         services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
+        services.AddScoped<AdminReads>();
         services.AddServerApi<IAdminApi, ServerAdminApi>();
         services.AddScoped<UsageReads>();
         services.AddServerApi<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();

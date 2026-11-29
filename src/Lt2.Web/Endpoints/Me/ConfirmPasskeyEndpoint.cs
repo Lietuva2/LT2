@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -24,13 +23,6 @@ internal static class ConfirmPasskeyEndpoint
             .Produces(StatusCodes.Status204NoContent);
 
     private static async Task<IResult> HandleAsync(
-        PasskeyCredentialRequest request,
-        ClaimsPrincipal user,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.ConfirmPasskeyAsync(user, request.Credential, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+        PasskeyCredentialRequest request, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.ConfirmPasskeyAsync(request, user, cancellationToken));
 }

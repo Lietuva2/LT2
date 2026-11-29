@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -23,13 +22,6 @@ internal static class AcceptTermsEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
 
     private static async Task<IResult> HandleAsync(
-        TermsAcceptanceRequest request,
-        ClaimsPrincipal user,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.AcceptTermsAsync(user, request.TextVersion, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+        TermsAcceptanceRequest request, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.AcceptTermsAsync(request, user, cancellationToken));
 }

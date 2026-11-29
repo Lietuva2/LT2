@@ -19,6 +19,6 @@ internal static class GetUndescribedEndpoint
             .RequireAuthorization(Policies.Moderator)
             .Produces<UndescribedBillsResponse>();
 
-    private static async Task<IResult> HandleAsync(IAppealsModeration moderation, CancellationToken cancellationToken) =>
-        TypedResults.Ok(AppealMapping.Map(await moderation.UndescribedAsync(cancellationToken)));
+    private static async Task<IResult> HandleAsync(ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.UndescribedAsync(cancellationToken));
 }

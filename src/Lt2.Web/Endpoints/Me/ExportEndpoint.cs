@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Lt2.Api.Contracts;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -19,9 +18,9 @@ internal static class ExportEndpoint
             .RequireAuthorization()
             .Produces(StatusCodes.Status200OK, contentType: "application/json");
 
-    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken cancellationToken)
+    private static async Task<IResult> HandleAsync(ClaimsPrincipal user, MeReads reads, ErrorMapper errors, CancellationToken cancellationToken)
     {
-        var result = await identity.ExportAsync(user, cancellationToken);
+        var result = await reads.ExportAsync(user, cancellationToken);
         if (!result.IsSuccess)
         {
             return errors.ToResult(result.Error!);

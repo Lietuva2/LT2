@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -17,9 +16,6 @@ internal static class PasskeyRequestOptionsEndpoint
             .RequireRateLimiting(RateLimitPolicies.SignIn)
             .Produces<string>(StatusCodes.Status200OK, "application/json");
 
-    private static async Task<IResult> HandleAsync(IIdentityModule identity, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await identity.GetPasskeyRequestOptionsAsync(cancellationToken);
-        return result.IsSuccess ? TypedResults.Content(result.Value, "application/json") : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.Json(errors, await writes.PasskeyRequestOptionsAsync(cancellationToken));
 }

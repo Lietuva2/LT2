@@ -23,11 +23,6 @@ internal static class GetRecordEndpoint
             .Produces(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(HttpContext http, IAppealsModule appeals, ErrorMapper errors, string number, CancellationToken cancellationToken)
-    {
-        var result = await appeals.GetAsync(number, cancellationToken);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Lt2.SharedKernel.Result<BillRecordResponse>.Success(AppealMapping.Map(result.Value)), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(HttpContext http, AppealsReads reads, ErrorMapper errors, string number, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.RecordAsync(number, cancellationToken), maxAgeSeconds: 0);
 }

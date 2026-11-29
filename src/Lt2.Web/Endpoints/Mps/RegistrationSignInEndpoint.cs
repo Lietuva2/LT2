@@ -1,7 +1,6 @@
 using Lt2.Api.Contracts.Mps;
 using Lt2.Identity;
 using Lt2.SharedKernel;
-using Lt2.Web.Endpoints.Auth;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -32,6 +31,6 @@ internal static class RegistrationSignInEndpoint
     {
         var before = context.User.UserId();
         var result = await politicians.SignInWithRegistrationLinkAsync(request.Token, cancellationToken);
-        return result.IsSuccess ? SignInEndpoint.Answer(result.Value, before, analytics) : errors.ToResult(result.Error!);
+        return result.IsSuccess ? TypedResults.Ok(AuthWrites.SignedIn(result.Value, before, analytics)) : errors.ToResult(result.Error!);
     }
 }

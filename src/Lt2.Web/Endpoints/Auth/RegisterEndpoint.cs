@@ -1,7 +1,6 @@
+using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
-using Lt2.SharedKernel;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -25,26 +24,9 @@ internal static class RegisterEndpoint
             .Produces<RegisterResponse>(StatusCodes.Status202Accepted);
 
     private static async Task<IResult> HandleAsync(
-        RegisterRequest request,
-        HttpContext context,
-        IIdentityModule identity,
-        AnalyticsCopies analytics,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
+        RegisterRequest request, ClaimsPrincipal user, AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken)
     {
-        var before = context.User.UserId();
-        var result = await identity.RegisterAsync(Mapping.ToRegistration(request), cancellationToken);
-        if (!result.IsSuccess)
-        {
-            return errors.ToResult(result.Error!);
-        }
-
-        // As after a sign-in: another account's session ended, and its kept analytics comparison with it (design 8.26.6).
-        if (result.Value!.AccountChanged && before is { } previous)
-        {
-            analytics.Forget(previous);
-        }
-
-        return TypedResults.Json(new RegisterResponse(result.Value.SignedIn, result.Value.AccountChanged), statusCode: StatusCodes.Status202Accepted);
+        var result = await writes.RegisterAsync(request, user, cancellationToken);
+        return result.IsSuccess ? TypedResults.Json(result.Value, statusCode: StatusCodes.Status202Accepted) : errors.ToResult(result.Error!);
     }
 }

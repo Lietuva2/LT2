@@ -20,9 +20,6 @@ internal static class GetReasonAuthorEndpoint
             .Produces<AuthorViewResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(Guid id, IAppealsModeration moderation, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await moderation.AuthorOfReasonAsync(id, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value!)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(Guid id, ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.AuthorOfReasonAsync(id, cancellationToken));
 }

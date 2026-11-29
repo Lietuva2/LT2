@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Me;
@@ -27,15 +26,9 @@ internal static class KnownBrowserEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> ListAsync(ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await identity.GetKnownBrowsersAsync(user, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(Mapping.ToKnownBrowsers(result.Value)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ListAsync(ClaimsPrincipal user, MeReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.KnownBrowsersAsync(user, cancellationToken));
 
-    private static async Task<IResult> ForgetAsync(Guid id, ClaimsPrincipal user, IIdentityModule identity, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await identity.ForgetKnownBrowserAsync(user, id, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> ForgetAsync(Guid id, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.ForgetKnownBrowserAsync(id, user, cancellationToken));
 }

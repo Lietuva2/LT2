@@ -63,7 +63,7 @@ internal static class ModerationRecordEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(AppealRoutes.Ai), (IAppealsModeration moderation) => TypedResults.Ok(new AiStatusResponse(moderation.DraftAvailable, moderation.ReadsOfficialTexts)))
+        api.MapGet(ApiEndpoints.Relative(AppealRoutes.Ai), async (ModerationReads reads, ErrorMapper errors) => errors.ToResult(await reads.AiAsync()))
             .WithName("GetAiStatus")
             .WithTags("Moderation")
             .RequireAuthorization(Policies.Moderator)
@@ -79,11 +79,8 @@ internal static class ModerationRecordEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> GetAsync(string number, IAppealsModeration moderation, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await moderation.BillStateAsync(number, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value!)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> GetAsync(string number, ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.BillAsync(number, cancellationToken));
 
     private static async Task<IResult> EnsureRecordAsync(string number, IAppealsModeration moderation, ErrorMapper errors, CancellationToken cancellationToken)
     {
