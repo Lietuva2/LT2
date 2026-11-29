@@ -32,7 +32,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
         ("the planned date", sql => sql.Contains("FROM parliament.planned_item", StringComparison.Ordinal)),
     ];
 
-    /// <summary>The second of two requests, so the count is the page's own (the first warms the settings' cache and the session).</summary>
+    /// <summary>The second of two requests, so the count is the page's own (the first warms the session; setting reads are not counted).</summary>
     private static async Task<IReadOnlyList<string>> CommandsAsync(CommandCounter counter, TestBrowser browser, string path)
     {
         (await counter.GetAsync(browser.Client, path)).Response.Dispose();
@@ -42,8 +42,14 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
             response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         }
 
-        return commands;
+        return commands.Where(s => !SettingRead(s)).ToList();
     }
+
+    /// <summary>
+    /// A runtime setting's read is left out: the settings are cached for the process (<c>SettingsReader.CacheDuration</c>) and
+    /// the cache is emptied when any test sets one, so whether the second request reads one depends on what ran beside it.
+    /// </summary>
+    private static bool SettingRead(string sql) => sql.Contains("FROM config.setting AS s", StringComparison.Ordinal);
 
     private static void ShouldReadOnceEach(IReadOnlyList<string> commands, int bound)
     {
