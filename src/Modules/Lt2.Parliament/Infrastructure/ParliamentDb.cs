@@ -68,7 +68,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
         {
             e.ToTable("agenda_snapshot");
             e.HasKey(s => s.Id);
-            e.HasIndex(s => s.FetchedAt);
+            e.HasIndex(s => s.LastFetchedAt);
+            e.HasIndex(s => s.Synthetic).HasFilter("synthetic");
         });
 
         modelBuilder.Entity<AgendaEntry>(e =>
