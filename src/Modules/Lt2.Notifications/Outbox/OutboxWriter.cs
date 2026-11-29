@@ -29,6 +29,47 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task EnqueueManyAsync(IReadOnlyList<OutboxMessage> messages, DbTransaction transaction, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        var npgsql = OpenTransaction(transaction);
+        if (messages.Count == 0)
+        {
+            return;
+        }
+
+        var ids = new Guid[messages.Count];
+        var kinds = new string[messages.Count];
+        var payloads = new string[messages.Count];
+        var created = new DateTimeOffset[messages.Count];
+        var due = new DateTimeOffset[messages.Count];
+        for (var i = 0; i < messages.Count; i++)
+        {
+            var message = messages[i] ?? throw new ArgumentException("A message is missing.", nameof(messages));
+            var now = clock.GetUtcNow();
+            ids[i] = Ids.New(clock);
+            kinds[i] = message.Kind;
+            payloads[i] = message.Payload.GetRawText();
+            created[i] = now;
+            due[i] = (message.DueAt ?? now).ToUniversalTime();
+        }
+
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO notify.outbox (id, kind, payload, created_at, due_at, attempts)
+            SELECT id, kind, payload, created_at, due_at, 0
+            FROM unnest(@ids, @kinds, @payloads, @created, @due) AS m(id, kind, payload, created_at, due_at)
+            """,
+            npgsql.Connection,
+            npgsql);
+        command.Parameters.AddWithValue("ids", ids);
+        command.Parameters.AddWithValue("kinds", kinds);
+        command.Parameters.Add(new NpgsqlParameter("payloads", NpgsqlDbType.Array | NpgsqlDbType.Jsonb) { Value = payloads });
+        command.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = created });
+        command.Parameters.Add(new NpgsqlParameter("due", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = due });
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<int> ForgetAsync(IReadOnlyCollection<string> addresses, DbTransaction transaction, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(addresses);

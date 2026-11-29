@@ -40,6 +40,16 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         await Database.FreeBillAsync(bill);
     }
 
+    /// <summary>
+    /// A run that writes one email per MP reads the MPs' links in one query and writes the outbox rows in one command, whatever
+    /// the number of MPs.
+    /// </summary>
+    private static void FixedRoundTrips(IReadOnlyList<string> commands, string what)
+    {
+        commands.Count(c => c.Contains("INSERT INTO notify.outbox", StringComparison.Ordinal)).ShouldBe(1, what + ": one command writes every email");
+        commands.Count(c => c.Contains("FROM notify.mp_mail_token", StringComparison.Ordinal)).ShouldBe(1, what + ": one query reads the links");
+    }
+
     [Fact]
     public async Task With_sending_off_a_summary_stays_a_dry_run_and_nothing_for_an_mp_reaches_the_outbox()
     {
@@ -72,10 +82,12 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
     {
         await Database.ResetMpMailAsync();
         var (moderator, admin, bill, monday) = await SummaryWeekAsync(24);
+        using var counter = new CommandCounter();
         try
         {
-            var introduced = await admin.IntroduceAsync();
-            introduced.ShouldBeGreaterThan(0);
+            var (introduced, introductionCommands) = await counter.TracedAsync(admin.Browser.Client, () => admin.IntroduceAsync());
+            introduced.ShouldBeGreaterThan(2, "several MPs, so the round trips below would show a query per MP");
+            FixedRoundTrips(introductionCommands, "the introduction letter");
             await admin.SetFreshAsync("Digest:Sending", "automatic");
             var since = await Database.ScalarAsync<DateTime>("SELECT clock_timestamp()");
 
@@ -118,8 +130,10 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             (await Factory.RunDueAsync(MpSendingSteps.At(monday, 6, 55))).ShouldBeEmpty("approved, it still waits for its time");
             (await Database.MpMailAsync(kind: "email.mp-digest")).ShouldBeEmpty();
 
-            var run = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            var (runs, goCommands) = await counter.RunTracedAsync(() => Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5)));
+            var run = runs.Single();
             run.Status.ShouldBe("sent");
+            FixedRoundTrips(goCommands, "the summary going");
             run.SentCount.ShouldBe(introduced);
             var weekly = run;
 
