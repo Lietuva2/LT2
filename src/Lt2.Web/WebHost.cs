@@ -95,6 +95,7 @@ internal static class WebHost
         services.AddScoped<Islands>();
         services.AddServerApi<IAuthApi, ServerAuthApi>();
         services.AddServerApi<IMeApi, ServerMeApi>();
+        services.AddScoped<MpReads>();
         services.AddServerApi<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
         services.AddScoped<MpResponseReads>();
         services.AddServerApi<Lt2.Api.Contracts.Mps.IMpResponsesApi, ServerMpResponsesApi>();

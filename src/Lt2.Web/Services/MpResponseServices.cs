@@ -27,11 +27,15 @@ internal static class MpResponseMapping
 /// MPs' responses composed by the host (design 8.5.5 to 8.5.7): Identity says whom the signed-in account speaks for and
 /// whether the session may write (read from the database on every request); Parliament gives the MPs' names, factions and
 /// whether the mandate has ended; Appeals keeps the responses by the Seimas person number and the bill's number. No answer
-/// or log here names the account that wrote a response.
+/// or log here names the account that wrote a response. It is the one handler of each response operation
+/// (<c>Endpoints/Mps/MpResponseEndpoints</c> and <see cref="ServerMpResponsesApi"/>, <see cref="ServerMpResponseModerationApi"/>
+/// call it); the account's own reads apply the members' policy and the moderators' read the moderators' policy to the current
+/// request themselves (<c>auth.required</c>, <c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c>
+/// answers first. The writes are the endpoints' alone.
 /// </summary>
 internal sealed class MpResponseReads(
     IMpResponses responses, IMpResponseModeration moderation, IPoliticians politicians, IMpDirectory mps, IParliamentQueries queries, IDigestSource digests,
-    IPlannedAgenda agenda, IFollows follows, ILogger<MpResponseReads> logger)
+    IPlannedAgenda agenda, IFollows follows, IHttpContextAccessor accessor, ILogger<MpResponseReads> logger)
 {
     public static readonly Error NotLinked = Error.NotFound("mp.not-linked");
     public static readonly Error MandateEnded = Error.Conflict("response.mandate-ended");
@@ -73,8 +77,13 @@ internal sealed class MpResponseReads(
         return new MpAnswersResponse(mp.Slug, answers.Select(a => new MpAnswerResponse(AppealMapping.Map(a.Bill), a.BillOpen, MpResponseMapping.Map(a.Response))).ToList());
     }
 
-    public async Task<Result<MyMpResponseResponse>> MineAsync(ClaimsPrincipal user, string number, CancellationToken ct)
+    public async Task<Result<MyMpResponseResponse>> MineAsync(string number, CancellationToken ct)
     {
+        if (await MemberAsync() is not { } user)
+        {
+            return Refused();
+        }
+
         if (await politicians.SpeakerAsync(user, ct) is not { } speaker || await LinkAsync(speaker, ct) is not { } link)
         {
             return NotLinked;
@@ -137,8 +146,13 @@ internal sealed class MpResponseReads(
     /// though I've written my response") every other bill this MP has a response on, in any state the MP's own view shows,
     /// newest change first, without the summaries' counts. A code session may read it. Nothing about other MPs.
     /// </summary>
-    public async Task<Result<MpBillsResponse>> MyBillsAsync(ClaimsPrincipal user, CancellationToken ct)
+    public async Task<Result<MpBillsResponse>> MyBillsAsync(CancellationToken ct)
     {
+        if (await MemberAsync() is not { } user)
+        {
+            return Refused();
+        }
+
         if (await politicians.SpeakerAsync(user, ct) is not { } speaker || await LinkAsync(speaker, ct) is not { } link)
         {
             return NotLinked;
@@ -160,8 +174,13 @@ internal sealed class MpResponseReads(
                 .ToList());
     }
 
-    public async Task<MpResponseModerationResponse> ModerationAsync(CancellationToken ct)
+    public async Task<Result<MpResponseModerationResponse>> ModerationAsync(CancellationToken ct)
     {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
         var items = await moderation.ItemsAsync(ct);
         var who = await RespondersAsync(items.Queue.Select(q => q.SeimasPersonId).Concat(items.Hidden.Select(h => h.SeimasPersonId)).Distinct().ToList(), ct);
         MpResponderResponse Mp(long person) => who.GetValueOrDefault(person) ?? Unknown(person);
@@ -193,6 +212,12 @@ internal sealed class MpResponseReads(
 
         return await SittingAsync(link.Slug, ct) ? speaker : MandateEnded;
     }
+
+    /// <summary>The signed-in person of the current request when the members' policy lets them in.</summary>
+    private async Task<ClaimsPrincipal?> MemberAsync() =>
+        accessor.HttpContext?.User is { } user && user.UserId() is not null && await ServerStaff.IsAllowedAsync(accessor, Policies.Member) ? user : null;
+
+    private Error Refused() => accessor.HttpContext?.User.UserId() is null ? Error.Unauthorized("auth.required") : Error.Forbidden("forbidden");
 
     private async Task<MpLinkResponse?> LinkAsync(MpSpeaker speaker, CancellationToken ct) =>
         (await mps.MpsAsync([speaker.SeimasPersonId], ct)).TryGetValue(speaker.SeimasPersonId, out var mp)
@@ -236,16 +261,16 @@ internal static class PoliticianAccessCodes
 /// Server-side <see cref="IMpResponsesApi"/>: the pages rendered on the server and prerendered islands read through the same
 /// composition in-process, as the signed-in person of the request; a response is written from the browser over HTTP.
 /// </summary>
-internal sealed class ServerMpResponsesApi(MpResponseReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IMpResponsesApi
+internal sealed class ServerMpResponsesApi(MpResponseReads reads, ErrorMapper errors) : IMpResponsesApi
 {
     public async Task<ApiResult<BillMpResponsesResponse>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken), r => r);
+        errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken));
 
     public async Task<ApiResult<MpAnswersResponse>> GetOfMpAsync(string slug, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.OfMpAsync(slug, cancellationToken), r => r);
+        errors.ToApiResult(await reads.OfMpAsync(slug, cancellationToken));
 
     public async Task<ApiResult<MyMpResponseResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MineAsync(User, number, cancellationToken), r => r);
+        errors.ToApiResult(await reads.MineAsync(number, cancellationToken));
 
     public Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpResponsesApi>();
@@ -254,19 +279,14 @@ internal sealed class ServerMpResponsesApi(MpResponseReads reads, IHttpContextAc
         throw ServerWrites.BrowserOnly<IMpResponsesApi>();
 
     public async Task<ApiResult<MpBillsResponse>> GetMyBillsAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MyBillsAsync(User, cancellationToken), r => r);
-
-    private ClaimsPrincipal User => accessor.HttpContext?.User ?? new ClaimsPrincipal();
+        errors.ToApiResult(await reads.MyBillsAsync(cancellationToken));
 }
 
-/// <summary>Server-side <see cref="IMpResponseModerationApi"/>: the queue, for moderators in a staff-passkey session, as the HTTP endpoint.</summary>
-internal sealed class ServerMpResponseModerationApi(
-    MpResponseReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IMpResponseModerationApi
+/// <summary>Server-side <see cref="IMpResponseModerationApi"/>: the queue, for moderators in a staff-passkey session, through <see cref="MpResponseReads"/>.</summary>
+internal sealed class ServerMpResponseModerationApi(MpResponseReads reads, ErrorMapper errors) : IMpResponseModerationApi
 {
     public async Task<ApiResult<MpResponseModerationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? ApiResult<MpResponseModerationResponse>.Ok(await reads.ModerationAsync(cancellationToken))
-            : ApiResult<MpResponseModerationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
 
     public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
