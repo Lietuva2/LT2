@@ -3,7 +3,12 @@
     <RootNamespace>Lt2.Web.Client</RootNamespace>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
-    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+    <!-- The browser gets no ICU data (about 320 KB compressed): every island writes numbers and dates through Display or
+         the invariant culture and compares text ordinally, so nothing it shows depends on culture data; Lithuanian
+         collation (BallotList) runs only on the server. The culture keeps the name lt-LT (Program.cs), so the resources
+         and the validators' messages are looked up as before. BrowserGlobalizationTests keeps the client to that. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
