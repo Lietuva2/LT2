@@ -33,10 +33,11 @@ internal sealed class NoticeDelivery(
 
     public async Task<int> RecordAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var run = new NoticeRun(now);
         var recorded = 0;
         foreach (var kind in kinds)
         {
-            recorded += await kind.RecordAsync(now, cancellationToken);
+            recorded += await kind.RecordAsync(run, cancellationToken);
         }
 
         return recorded;
@@ -50,7 +51,9 @@ internal sealed class NoticeDelivery(
 
         // One delivery at a time, so two runs at once never tell one thing twice.
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.follows.delivery"], cancellationToken);
-        var choices = await db.NoticeSettings.AsNoTracking().ToDictionaryAsync(n => n.UserId, cancellationToken);
+        // The passes share the run's reads (the same bills, dates, votes and people are asked about in each) and each person's
+        // switches, read for the people the kinds find.
+        var run = new NoticeRun(now);
         Pass[] passes = [Pass.Immediate, Pass.Early, Pass.Daily, Pass.Weekly];
         var due = new List<(Pass Pass, DueNotice Notice)>();
         foreach (var which in passes)
@@ -75,7 +78,7 @@ internal sealed class NoticeDelivery(
 
                 db.RhythmPasses.Add(new RhythmPassMade { Pass = kind, Period = period, MadeAt = now });
             }
-            var pass = new NoticePass(which, now, cut, morningAt, db, choices);
+            var pass = new NoticePass(which, cut, morningAt, db, run);
             foreach (var kind in kinds)
             {
                 due.AddRange((await kind.TakeAsync(pass, cancellationToken)).Select(n => (which, n)));

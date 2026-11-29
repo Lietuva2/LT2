@@ -1,0 +1,112 @@
+using Lt2.Notifications.Infrastructure;
+using Lt2.Notifications.Rhythm;
+using Lt2.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lt2.Notifications.Follows;
+
+/// <summary>
+/// New comments under a member's own arguments (design 8.23.9; kind <c>comment</c>, one record per argument per run that found
+/// some, key: <see cref="FollowRules.CommentKey"/>): the bill and the link to the argument, never a comment's text, its writer,
+/// how many or "Sutinku". Each run reads the comments of its window (<see cref="FollowRules.CommentsWindow"/>). The author is
+/// not a follower: the argument's own author is told, by the switch <c>comments</c>, in their rhythm (design 8.24). An email
+/// holds one line per argument however many runs found comments on it, with the day of the latest; an argument whose
+/// comments in those windows are all deleted or hidden by the time the email is made, or that is no longer shown, is left out.
+/// </summary>
+internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ICommentFeed comments)
+    : FollowNoticeKind(bills, titles)
+{
+    protected override string Kind => BillEventKinds.Comment;
+
+    public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        var now = run.Now;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Under one lock, so two runs at once read one window and record it once.
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.follows.comments"], cancellationToken);
+        var last = await db.BillEvents.AsNoTracking().Where(e => e.Kind == BillEventKinds.Comment).MaxAsync(e => (DateTimeOffset?)e.FirstSeen, cancellationToken);
+        if (last >= now)
+        {
+            return 0;
+        }
+
+        var (since, until) = FollowRules.CommentsWindow(last, now);
+        var commented = since >= until ? [] : await comments.CommentedArgumentsAsync(since, until, cancellationToken);
+        foreach (var argument in commented)
+        {
+            FollowEvents.Record(db, argument.BillNumber, BillEventKinds.Comment, FollowRules.CommentKey(argument.ReasonId, now), now, sendable: true);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return commented.Count;
+    }
+
+    protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
+    {
+        // Each run's window again (the record holds no person), from one read of the comments of all of them: what is still
+        // shown, and whose argument it is. A window never reaches further back than three days, so older records only say
+        // "not the first run".
+        var runs = events.Select(e => e.FirstSeen).Distinct().Order().ToList();
+        var horizon = runs[0] - FollowRules.VoteSendWindow;
+        var lastRun = runs[^1];
+        var earlier = await pass.Db.BillEvents.AsNoTracking()
+            .Where(e => e.Kind == BillEventKinds.Comment && e.FirstSeen >= horizon && e.FirstSeen < lastRun)
+            .Select(e => e.FirstSeen)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var older = await pass.Db.BillEvents.AsNoTracking().AnyAsync(e => e.Kind == BillEventKinds.Comment && e.FirstSeen < horizon, cancellationToken);
+        var windows = runs.ToDictionary(r => r, r => FollowRules.CommentsWindow(earlier.Where(t => t < r).Select(t => (DateTimeOffset?)t).DefaultIfEmpty(older ? horizon : null).Max(), r));
+        var times = await comments.CommentTimesAsync(windows.Values.Min(w => w.Since), windows.Values.Max(w => w.Until), cancellationToken);
+        var still = new Dictionary<(string Number, string Key), CommentedArgumentAt>();
+        foreach (var (run, (since, until)) in windows)
+        {
+            // The earliest comment of each run's window under each argument: the email links to the first new one (8.23.14).
+            foreach (var comment in times.Where(c => c.At >= since && c.At < until).OrderByDescending(c => c.At).ThenByDescending(c => c.CommentId))
+            {
+                still[(comment.BillNumber, FollowRules.CommentKey(comment.ReasonId, run))] = comment;
+            }
+        }
+
+        // One line per argument and person in this pass, whatever the number of runs that found comments on it.
+        var told = new Dictionary<(Guid Author, Guid Reason), (CommentedArgumentAt Argument, DateTimeOffset FirstSeen, DateTimeOffset LastSeen)>();
+        foreach (var e in events)
+        {
+            if (still.GetValueOrDefault((e.BillNumber, e.Key)) is not { } argument)
+            {
+                FollowEvents.Dropped(e, pass);
+                continue;
+            }
+
+            var key = (argument.AuthorUserId, argument.ReasonId);
+            told[key] = told.TryGetValue(key, out var seen)
+                ? (argument.At < seen.Argument.At ? argument : seen.Argument, seen.FirstSeen < e.FirstSeen ? seen.FirstSeen : e.FirstSeen, seen.LastSeen > e.FirstSeen ? seen.LastSeen : e.FirstSeen)
+                : (argument, e.FirstSeen, e.FirstSeen);
+            FollowEvents.Taken(e, pass);
+        }
+
+        // The arguments' authors are told, not followers: their switches are read here.
+        await pass.KnowAsync(told.Keys.Select(k => k.Author), cancellationToken);
+        var facts = await BillsAsync(pass, told.Values.Select(t => t.Argument.BillNumber), cancellationToken);
+        var due = new List<DueNotice>();
+        foreach (var (argument, firstSeen, lastSeen) in told.Values.OrderBy(t => t.Argument.BillNumber, StringComparer.Ordinal))
+        {
+            if (!pass.Tells(argument.AuthorUserId, firstSeen, n => n.Comments))
+            {
+                continue;
+            }
+
+            var bill = Bill(facts, argument.BillNumber);
+            // The link lands in the discussion, on the first new comment the email reports (design 8.23.6, 8.23.14 point 4): the
+            // argument shown, its "Aptarimas" open, that comment marked; one no longer shown leaves the page as usual.
+            var line = new CommentedArgumentLine(bill.Number, bill.Title, BillTextLinks.ToComment(bill.Number, argument.CommentId), VilniusTime.DateOf(lastSeen));
+            due.Add(new DueNotice(argument.AuthorUserId, firstSeen, to => OutboxMessage.Create(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(
+                to.To, [line], NoticeDelivery.AccountPath, to.StopToken))));
+        }
+
+        return due;
+    }
+}

@@ -1,6 +1,7 @@
 using Lt2.Notifications.Follows;
 using Lt2.Notifications.Infrastructure;
 using Lt2.SharedKernel;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lt2.Notifications.Rhythm;
 
@@ -23,9 +24,10 @@ internal interface IMemberNoticeKind
 {
     /// <summary>
     /// Records what is new since the last run, once per event, with no person in the record (design 8.11.2), and returns how
-    /// many events were recorded. Every kind records before any email of the run is made.
+    /// many events were recorded. Every kind records before any email of the run is made; the kinds share the run's reads
+    /// (<see cref="NoticeRun"/>).
     /// </summary>
-    Task<int> RecordAsync(DateTimeOffset now, CancellationToken cancellationToken);
+    Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken);
 
     /// <summary>
     /// What this kind has for the people one pass serves (<see cref="NoticePass.Tells"/>): one notice per person and thing,
@@ -52,16 +54,19 @@ internal sealed record NoticeAddress(string To, string StopToken);
 
 /// <summary>
 /// One pass of a run of the follow job, as a kind sees it: which emails are being made, the moment, the cut of a gathered
-/// email, and the people's switches and choices, read once for the whole run.
+/// email, and the people's switches and choices. A kind makes the people it may tell known (<see cref="KnowAsync"/>) before it
+/// asks whether it tells them; each person's switches are read once for the whole run.
 /// </summary>
-internal sealed class NoticePass(
-    Pass which, DateTimeOffset now, DateTimeOffset? cut, TimeOnly morningAt, NotificationsDb db, IReadOnlyDictionary<Guid, NoticeSetting> settings)
+internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morningAt, NotificationsDb db, NoticeRun run)
 {
     private static readonly NoticeSetting Defaults = new();
 
     public Pass Which => which;
 
-    public DateTimeOffset Now => now;
+    public DateTimeOffset Now => run.Now;
+
+    /// <summary>The run, with what it has read already.</summary>
+    public NoticeRun Run => run;
 
     /// <summary>A gathered email's moment (design 8.24): it holds what was first seen before it. Null for the other passes.</summary>
     public DateTimeOffset? Cut => cut;
@@ -71,6 +76,22 @@ internal sealed class NoticePass(
 
     /// <summary>The run's database context, in the delivery's transaction; a kind marks its events here.</summary>
     public NotificationsDb Db => db;
+
+    /// <summary>Reads the switches and choices of those of <paramref name="userIds"/> the run has not read yet.</summary>
+    public async Task KnowAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var missing = userIds.Where(u => !run.Settings.ContainsKey(u)).Distinct().ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        var found = await db.NoticeSettings.AsNoTracking().Where(n => missing.Contains(n.UserId)).ToDictionaryAsync(n => n.UserId, cancellationToken);
+        foreach (var userId in missing)
+        {
+            run.Settings[userId] = found.GetValueOrDefault(userId);
+        }
+    }
 
     /// <summary>Whether a gathered pass may take an event first seen at <paramref name="seen"/>; the other passes take any.</summary>
     public bool Takes(DateTimeOffset seen) => cut is not { } c || RhythmRules.InGathered(seen, c);
@@ -85,10 +106,15 @@ internal sealed class NoticePass(
     public bool Tells(Guid userId, DateTimeOffset seen, Func<NoticeSetting, bool> switchOn)
     {
         ArgumentNullException.ThrowIfNull(switchOn);
-        return switchOn(settings.GetValueOrDefault(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
+        return switchOn(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
     }
 
-    private RhythmChoice Choice(Guid userId) => settings.GetValueOrDefault(userId) is { } s
+    private RhythmChoice Choice(Guid userId) => Setting(userId) is { } s
         ? new RhythmChoice(s.Frequency, s.FrequencySince, s.PreviousFrequency, s.PreviousSince)
         : RhythmChoice.Default;
+
+    // A person not made known would silently get the defaults: a kind's mistake, never a choice.
+    private NoticeSetting? Setting(Guid userId) => run.Settings.TryGetValue(userId, out var s)
+        ? s
+        : throw new InvalidOperationException("A notice kind asked about a person it did not make known (NoticePass.KnowAsync).");
 }
