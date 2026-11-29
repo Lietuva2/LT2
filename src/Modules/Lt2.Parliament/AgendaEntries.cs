@@ -44,6 +44,12 @@ public static class AgendaEntryProblems
 
     /// <summary>The text is longer than a day can be (field <c>lines</c>).</summary>
     public const string TooLong = "agenda-entry.too-long";
+
+    /// <summary>
+    /// The Seimas has approved the day's agenda and the open data lists it, so the approved agenda decides the day's bills
+    /// (design 8.4, "The approved agenda"; field <c>day</c>).
+    /// </summary>
+    public const string Approved = "agenda-entry.approved";
 }
 
 /// <summary>
@@ -61,7 +67,8 @@ public interface IAgendaEntries
 
     /// <summary>
     /// What saving would do; stores nothing. Refused lines are listed in the outcome. Refusals: <c>agenda-entry.day</c>,
-    /// <c>agenda-entry.source</c>, <c>agenda-entry.too-long</c>, <c>agenda-entry.empty</c>.
+    /// <c>agenda-entry.source</c>, <c>agenda-entry.too-long</c>, <c>agenda-entry.empty</c>,
+    /// <c>agenda-entry.approved</c>.
     /// </summary>
     Task<Result<AgendaEntryOutcome>> PreviewAsync(DateOnly day, string sourceUrl, string lines, CancellationToken cancellationToken);
 

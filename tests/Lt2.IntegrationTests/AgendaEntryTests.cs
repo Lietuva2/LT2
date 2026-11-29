@@ -305,10 +305,37 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
             ("d", Day));
 
     /// <summary>Removes what the tests made: the entered days, the rows and bills of XVP-91xx, their search cards.</summary>
+    [Fact]
+    public async Task A_day_whose_approved_agenda_the_open_data_lists_is_refused_in_a_preview_and_a_save()
+    {
+        // Design 8.4, "The approved agenda": the approved agenda decides the day, so staff no longer enter it.
+        using var moderator = await ModeratorAsync();
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), 'XVP-9107', @d, 'presentation', 'approved', now(), now())",
+            ("d", NextDay));
+        const string lines = "XVP-9108 | pateikimas | Išgalvoto įstatymo projektas";
+
+        using (var preview = await moderator.Browser.PostAsync(ParliamentRoutes.AgendaEntryPreview, new AgendaEntryPreviewRequest { Day = NextDay, SourceUrl = Document, Lines = lines }))
+        {
+            await preview.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "agenda-entry.approved");
+        }
+
+        using (var save = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.AgendaEntryDayOf(NextDay), new AgendaEntryRequest { SourceUrl = Document, Lines = lines }))
+        {
+            await save.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "agenda-entry.approved");
+        }
+
+        (await EnteredRowsAsync(NextDay)).ShouldBe(0);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.bill WHERE number = 'XVP-9108'")).ShouldBe(0);
+
+        // Another day is entered as usual.
+        (await SaveAsync(moderator.Browser, Day, Document, lines)).Saved.ShouldBeTrue();
+    }
+
     private async Task ForgetAsync()
     {
         await Database.ExecuteAsync("DELETE FROM parliament.agenda_entry");
-        await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number LIKE 'XVP-91%' OR source = 'entry'");
+        await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number LIKE 'XVP-91%' OR source IN ('entry', 'approved')");
         await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-91%'");
         await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-91%'");
     }

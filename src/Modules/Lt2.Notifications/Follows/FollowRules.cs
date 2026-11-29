@@ -81,8 +81,12 @@ internal static class FollowRules
         var since = (lastTold ?? now - CommentsFirstLookBack) - CommentsMargin;
         return (since < now - VoteSendWindow ? now - VoteSendWindow : since, now - CommentsMargin);
     }
-    /// <summary>A planned date already in the past when first seen is recorded and never sent (so a backfill sends nothing).</summary>
-    public static bool PlannedIsSendable(DateOnly plannedDate, DateTimeOffset firstSeen) => plannedDate >= VilniusTime.DateOf(firstSeen);
+    /// <summary>
+    /// A planned date first seen on its sitting day or later is recorded and never sent: a past one so a backfill sends
+    /// nothing, the day itself because by then a member has nothing left to do about it (design 8.11.2; owner, 2026-11-29:
+    /// a bill the approved agenda adds on the sitting day gets no "planned" email).
+    /// </summary>
+    public static bool PlannedIsSendable(DateOnly plannedDate, DateTimeOffset firstSeen) => plannedDate > VilniusTime.DateOf(firstSeen);
 
     /// <summary>A vote held more than three days before it was first seen is recorded and never sent.</summary>
     public static bool VoteIsSendable(DateTimeOffset heldAt, DateTimeOffset firstSeen) => firstSeen - heldAt <= VoteSendWindow;

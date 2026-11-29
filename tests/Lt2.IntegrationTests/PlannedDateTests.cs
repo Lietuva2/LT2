@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.IntegrationTests.Infrastructure;
@@ -11,6 +12,36 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(database)
 {
+    [Fact]
+    public async Task A_date_from_the_approved_agenda_says_so_and_links_no_agenda_page()
+    {
+        // Design 8.4, "The approved agenda": the row comes from the open data, which has no page to link.
+        var today = ReasonsToComeSteps.VilniusToday();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source_url, source, first_seen, last_seen)
+            VALUES (gen_random_uuid(), 'XVP-0618', @d, 'consideration', NULL, 'approved', now() + interval '1 day', now() + interval '1 day')
+            """,
+            ("d", today));
+        try
+        {
+            using var stranger = NewBrowser();
+            var bill = await stranger.Client.GetFromJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(Lt2.Api.Contracts.ParliamentRoutes.BillByNumber("XVP-0618"));
+            bill!.Planned.ShouldBe(new PlannedDateResponse(today, "consideration", null, false, true));
+            bill.PlannedAgendaUrl.ShouldBeNull();
+
+            using var page = await stranger.Client.GetAsync("/seimas/XVP-0618");
+            var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
+            AppealPageTests.HintOf(html, "planned-from").Answer
+                .ShouldBe("Seimas šios dienos darbotvarkę patvirtino posėdžio pradžioje; ją imame iš atvirųjų Seimo duomenų. Posėdžio metu ji dar gali keistis.");
+            html.ShouldNotContain("id=\"planned-agenda\"");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = 'XVP-0618' AND source = 'approved'");
+        }
+    }
+
     [Fact]
     public async Task A_planned_date_is_shown_flagged_by_participants_and_corrected_by_a_moderator()
     {

@@ -36,7 +36,7 @@ internal static class AppealMapping
 
     public static ReasonOnBillResponse Map(ReasonOnBill r) => new(r.BillNumber, Map(r.Reason), r.Cards.Select(Map).ToList());
 
-    public static PlannedDateResponse? Map(PlannedDate? p) => p is null ? null : new(p.Date, p.Stage, p.SourceUrl, p.SetByModerator);
+    public static PlannedDateResponse? Map(PlannedDate? p) => p is null ? null : new(p.Date, p.Stage, p.SourceUrl, p.SetByModerator, p.Approved);
 
     public static SurgeResponse? Map(SurgeInfo? s) => s is null ? null : new(s.SharePercent, s.WindowHours);
 

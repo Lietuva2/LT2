@@ -220,7 +220,8 @@ public sealed record BillRejection(long VoteId, DateTimeOffset HeldAt, string So
 /// <param name="SourceUrl">For an entered date, the day's agenda document.</param>
 /// <param name="SetByModerator">A moderator entered or corrected it.</param>
 /// <param name="Entered">Staff entered it with the day's agenda (design 8.4, "Entering a day's agenda").</param>
-public sealed record PlannedDate(string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false);
+/// <param name="Approved">The Seimas approved the sitting's agenda with the bill on it, as the open data lists it (design 8.4).</param>
+public sealed record PlannedDate(string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false);
 
 /// <summary>Planned dates of bills. Implemented by the Parliament module.</summary>
 public interface IPlannedAgenda

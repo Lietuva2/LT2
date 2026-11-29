@@ -124,10 +124,11 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
 
         // Design 8.4 (owner, 2026-11-16, 2026-11-25): an entered date's source is the day's agenda document, its row's address;
         // a date the watcher read is published on the agenda page it reads (one address, assumption A7), kept with every
-        // snapshot, since that row's own link is the bill's document (A5) and shows no date. A moderator's date has none.
+        // snapshot, since that row's own link is the bill's document (A5) and shows no date. A moderator's date has none, nor
+        // has the approved agenda's: it comes from the open data, which has no page to show.
         var agendaPage = planned switch
         {
-            null or { SetByModerator: true } => null,
+            null or { SetByModerator: true } or { Approved: true } => null,
             { Entered: true } => planned.SourceUrl,
             _ => (await queries.AgendaReadAsync(ct)).WatcherUrl,
         };

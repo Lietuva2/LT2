@@ -52,6 +52,11 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
         var source = AgendaEntryRules.Source(sourceUrl)!;
         var parse = AgendaEntryRules.Parse(lines);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await ApprovedAsync(db, day, cancellationToken))
+        {
+            return Error.Validation(AgendaEntryProblems.Approved, "day");
+        }
+
         var current = await EnteredAsync(db, day, cancellationToken);
         if (parse.Refused.Count == 0 && parse.Lines.Count == 0 && current.Count > 0)
         {
@@ -86,6 +91,11 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
             "SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))",
             [new NpgsqlParameter("key", "lt2.agenda-entry:" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))],
             cancellationToken);
+        if (await ApprovedAsync(db, day, cancellationToken))
+        {
+            return Error.Validation(AgendaEntryProblems.Approved, "day");
+        }
+
         var current = await EnteredAsync(db, day, cancellationToken, tracked: true);
         if (parse.Lines.Count == 0 && current.Count > 0)
         {
@@ -213,6 +223,10 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
         var rows = db.PlannedItems.Where(p => p.Source == PlannedSources.Entry && p.PlannedDate == day && p.GoneAt == null);
         return (tracked ? rows : rows.AsNoTracking()).ToListAsync(cancellationToken);
     }
+
+    /// <summary>Whether the open data lists the day's approved agenda: it then decides the day's bills (design 8.4).</summary>
+    private static Task<bool> ApprovedAsync(ParliamentDb db, DateOnly day, CancellationToken cancellationToken) =>
+        db.PlannedItems.AnyAsync(p => p.Source == PlannedSources.Approved && p.PlannedDate == day && p.GoneAt == null, cancellationToken);
 
     /// <summary>The listed numbers the site knows.</summary>
     private static async Task<HashSet<string>> KnownAsync(ParliamentDb db, IReadOnlyList<EntryLine> lines, CancellationToken cancellationToken)
