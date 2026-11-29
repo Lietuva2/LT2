@@ -44,10 +44,23 @@ builder.Services.AddAiAssistant(configuration);
 builder.Services.AddAppealsModule();
 
 // A job runs as long as it needs: the sliding invisibility timeout keeps a long one (the first import, or a forced full
-// re-read by hand, design 7.2) from being fetched a second time by the other worker after the 30 minutes a fetched job
-// otherwise stays invisible.
-builder.Services.AddHangfire(hangfire => UseHangfireStorage(hangfire, connectionString, configuration, prepareSchema: true));
-builder.Services.AddHangfireServer(options => options.WorkerCount = 2);
+// re-read by hand, design 7.2) from being fetched a second time by another worker after the 30 minutes a fetched job
+// otherwise stays invisible. Design 9.1: the Seimas import has its own queue and server, so however long it runs the
+// other jobs keep their two workers; the import's second worker lets a run that finds the import busy say so at once (7.2).
+// A job marked [SingleRun] skips a run while an earlier one is still running instead of waiting for it (SingleRunFilter).
+builder.Services.AddSingleton<SingleRunFilter>();
+builder.Services.AddHangfire((services, hangfire) =>
+    UseHangfireStorage(hangfire, connectionString, configuration, prepareSchema: true).UseFilter(services.GetRequiredService<SingleRunFilter>()));
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = 2;
+    options.Queues = [JobQueues.Default];
+});
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = 2;
+    options.Queues = [JobQueues.Import];
+});
 builder.Services.Configure<OutboxLoopOptions>(configuration.GetSection(OutboxLoopOptions.Section));
 builder.Services.AddHostedService<OutboxDispatchLoop>();
 builder.Services.AddHostedService<RecurringJobs>();
@@ -56,7 +69,7 @@ await builder.Build().RunAsync();
 return 0;
 
 // The worker's Hangfire storage; the jobs command uses it too, without installing or upgrading the schema.
-static void UseHangfireStorage(IGlobalConfiguration hangfire, string connectionString, IConfiguration configuration, bool prepareSchema) => hangfire
+static IGlobalConfiguration UseHangfireStorage(IGlobalConfiguration hangfire, string connectionString, IConfiguration configuration, bool prepareSchema) => hangfire
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
     .UseRecommendedSerializerSettings()

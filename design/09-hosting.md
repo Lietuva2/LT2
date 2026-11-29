@@ -9,7 +9,7 @@ One EU VPS running Docker Compose (`deploy/compose.yaml`, project `lt2`). At lea
 |---|---|
 | `caddy` | The published HTTP and HTTPS ports (HTTP/3 too), certificates (ACME, or Caddy's own CA locally), compression, the 1 MB request limit, no `Server` header; forwards to `web`. Its logs drop client addresses and headers and replace invitation codes and the tokens of MPs' and members' mail links. |
 | `web` | API and Blazor host, with the Hangfire dashboard. One instance. |
-| `worker` | Hangfire server: imports, agenda watcher, summaries, follow emails, outbox. One instance. |
+| `worker` | Hangfire servers: imports, agenda watcher, summaries, follow emails, outbox. One instance. The Seimas import (scheduled and by hand, 7.2) has its own queue and two workers of its own, so however long it runs the other jobs keep their two; a job that finds its earlier run still running (aggregates, agenda watcher, summaries, follow emails, AI summaries) skips that run at once, saying so on its job page ("Skipped"), and its next run does the work. |
 | `migrator` | Creates roles, applies migrations and grants, then exits; `web` and `worker` start after it succeeds. |
 | `postgres` | PostgreSQL 17, reachable only on the internal network. |
 | `mailpit` | Profiles `local` and `mailpit`: catches every email. |
@@ -115,9 +115,13 @@ A host that does not set a size gets 10, never Npgsql's default of 100. Each poo
 (`lt2-web`, `lt2-worker`, `lt2-hangfire`, `lt2-migrator`) so `pg_stat_activity` shows who holds what. A burst larger
 than a pool waits for a free connection (up to Npgsql's 15-second timeout) instead of opening more.
 
-A bill's page is built from a few reads, however many arguments and marks it has: the record is read once per request
-and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, one request's); the arguments' order
-counts the bill's marks once, over that bill's positions only; the discussions of a list come in one request (8.23). The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
+A bill's page is built from a few reads, however many arguments and marks it has: the record, the bill's catalogue entry,
+its final vote, its rejection and its planned date are each read once per GET or HEAD request and shared by the page, its
+islands, the summaries' lines and every module that asks (`RecordOfRequest` and the Appeals module's `RecordsOfRequest`,
+the web host's `CatalogueOfRequest` and `AgendaOfRequest`; one request's, nothing kept after it; any other request reads
+afresh); the arguments' order counts the bill's marks once, over that bill's positions only; the discussions of a list
+come in one request, their targets read in one query per kind (8.23). `BillPageReadTests` holds the page's count of
+database commands where it was measured. The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
 once per request, and shared by every check in it; a change to them in the request makes the next check read again.
 
 **The visitors' copy.** A signed-out visitor's public page is the same for every visitor (6.8), so the web host keeps its

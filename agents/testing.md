@@ -8,7 +8,7 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   `IntroduceAsync`, settings after a fresh passkey confirmation, the MP mail in the outbox and its links' tokens),
   `ReasonsToComeSteps` with `VilniusToday` and `MondayInWeeks`, `SettingsSteps`,
   `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
-  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
+  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, or one step's requests through a client, ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
   age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
   link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
@@ -37,10 +37,13 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   order to check: `LT2_TEST_ORDER` = `forward`, `reverse`, `random` or `random:SEED` (`tests/Shared/TestOrder.cs`, compiled
   into every test project; xUnit's own order is stable per build and folder, and its `--seed` does not change it), most
   simply through `python tools/run_tests.py unit|architecture|integration|e2e --order reverse` (also `--each-class`, every
-  class alone in its own process on the stack as the others left it; `--repeat N`; `--class NAME`). The script keeps every
+  class alone in its own process on the stack as the others left it; `--repeat N`; `--class NAME`; `--shards N`, the
+  classes split by their number of tests into N processes run at the same time, each with its own database container and
+  the same order within it, so every class must also pass beside any other set of classes; CI runs the integration tests
+  with `--shards 3`; not for end-to-end tests, which share one stack). The script keeps every
   failure's full message (TRX report), the order the classes ran in and, for end-to-end runs, what tests could leave on the
   stack before and after the run (`tests/Lt2.E2E/leftovers.sql`): the two must read the same.
-- **Shared data:** the integration tests share one database and run one at a time; a test frees the bill it uses
+- **Shared data:** the integration tests of a process share one database and run one at a time; a test frees the bill it uses
   (`FreeBillAsync`) and keeps to its own summary weeks (`MondayInWeeks`). `FreeBillAsync` leaves the bill's followers, and every earlier member who took a first side or MP who wrote a first response follows it; followers count into the lists' activity (design 8.12.5), so a test that expects bills in an order, or a list unchanged by an action that follows, first frees them of followers (`UnfollowBillAsync`) or undoes the follow ("Nebesekti"). A test that sends MP mail starts and ends with
   `ResetMpMailAsync` and puts `Digest:Sending` back: the letter, the MPs' choices, the links and the suppression list are
   shared by the run. A shared staff member (`ModeratorAsync()`, `AdministratorAsync()`) comes with a fresh passkey

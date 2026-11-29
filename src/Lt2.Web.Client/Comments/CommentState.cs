@@ -6,7 +6,8 @@ namespace Lt2.Web.Client.Comments;
 /// The caller's own answer about a bill's comments (design 8.23.6), asked once per page in the browser and shared by every
 /// thread on it, as <c>MyBillState</c> is for sides; and the moderators' answer for the bill. Never asked while the server
 /// prerenders, so the page's HTML is the same for every reader. <see cref="Changed"/> tells the other threads after a member's
-/// action (the first "Sutinku" anywhere changes how every "Sutinku" asks).
+/// action (the first "Sutinku" anywhere changes how every "Sutinku" asks). A failed answer (refused, or lost on the network or
+/// timed out: null, <see cref="Components.SharedRead"/>) is not kept, so the next thread asks again.
 /// </summary>
 public sealed class CommentState(ICommentsApi comments, ICommentModerationApi moderation, Components.PageScope page)
 {
@@ -54,11 +55,11 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     private static Task<T?> Cached<T>(Dictionary<string, Task<T?>> cache, string key, Func<Task<T?>> fetch)
         where T : class
     {
-        if (cache.TryGetValue(key, out var task) && !task.IsFaulted && !(task.IsCompletedSuccessfully && task.Result is null))
+        if (cache.TryGetValue(key, out var task) && Components.SharedRead.Keeps(task))
         {
             return task;
         }
 
-        return cache[key] = fetch();
+        return cache[key] = Components.SharedRead.QuietAsync(fetch);
     }
 }

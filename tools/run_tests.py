@@ -8,7 +8,11 @@ Options:
     --class NAME      only this class (repeatable; a short name is completed with the project's namespace).
     --each-class      every class alone, one after another, each in its own process (end-to-end: on the stack as the
                       classes before it left it, without any clean-up between).
+    --shards N        the classes split into N groups, each run at the same time in a process of its own, in the chosen
+                      order within each (integration: each process starts its own database container). Classes are
+                      dealt out by their number of tests, so the groups take about as long. Fails if any group fails.
     --repeat N        run the whole thing N times in a row.
+    --configuration C build and test this configuration (Debug unless given; CI uses Release).
     --no-build        use the last build.
 
 Results go to TestResults/runs/<time>-<project>-<order>/: the console output, a TRX report with every failure's full
@@ -29,6 +33,7 @@ import os
 import random
 import subprocess
 import sys
+import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -61,18 +66,34 @@ def leftovers(compose_file: str) -> list[str]:
     return [line for line in result.stdout.splitlines() if line.strip()]
 
 
-def classes_of(project: str, env: dict[str, str]) -> list[str]:
-    """The test classes of a built project, as xUnit lists them."""
-    result = subprocess.run(
-        ["dotnet", "test", "--project", project, "--no-build", "--list-tests"],
-        capture_output=True, text=True, encoding="utf-8", cwd=ROOT, env=env)
-    names = set()
+def tests_by_class(project: str, env: dict[str, str], configuration: str | None) -> dict[str, int]:
+    """The test classes of a built project, as xUnit lists them, with their number of tests."""
+    command = ["dotnet", "test", "--project", project, "--no-build", "--list-tests"]
+    if configuration:
+        command += ["--configuration", configuration]
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", cwd=ROOT, env=env)
+    counts: dict[str, int] = {}
     for line in result.stdout.splitlines():
         line = line.strip()
         if line.startswith("Lt2.") and "." in line:
             method = line.split("(")[0]
-            names.add(method.rsplit(".", 1)[0])
-    return sorted(names)
+            name = method.rsplit(".", 1)[0]
+            counts[name] = counts.get(name, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def classes_of(project: str, env: dict[str, str], configuration: str | None) -> list[str]:
+    return list(tests_by_class(project, env, configuration))
+
+
+def shard(counts: dict[str, int], shards: int) -> list[list[str]]:
+    """The classes in groups of about equal numbers of tests: the largest class first, each to the smallest group."""
+    groups: list[tuple[int, list[str]]] = [(0, []) for _ in range(shards)]
+    for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+        index = min(range(shards), key=lambda i: (groups[i][0], i))
+        total, names = groups[index]
+        groups[index] = (total + count, names + [name])
+    return [sorted(names) for _, names in groups if names]
 
 
 def failures(trx: Path) -> list[str]:
@@ -89,30 +110,98 @@ def failures(trx: Path) -> list[str]:
     return out
 
 
-def run_once(args, project: str, assembly: str, env: dict[str, str], out: Path, name: str, classes: list[str]) -> int:
-    out.mkdir(parents=True, exist_ok=True)
-    env = dict(env)
-    env["LT2_TEST_ORDER_LOG"] = str(out / f"{name}-order.txt")
+def counts(trx: Path) -> tuple[int, int, int]:
+    """Total, passed and failed tests of a TRX report (0, 0, 0 when there is none)."""
+    if not trx.exists():
+        return (0, 0, 0)
+    ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+    counters = ET.parse(trx).getroot().find(".//t:ResultSummary/t:Counters", ns)
+    if counters is None:
+        return (0, 0, 0)
+    return tuple(int(counters.get(k, "0")) for k in ("total", "passed", "failed"))  # type: ignore[return-value]
+
+
+def command_for(args, assembly: str, out: Path, name: str, classes: list[str]) -> list[str]:
     command = ["dotnet", "test", "--project", PROJECTS[args.project][0], "--no-build",
                "--results-directory", str(out), "--report-xunit-trx", "--report-xunit-trx-filename", f"{name}.trx",
                "--output", "Detailed", "--no-ansi", "--progress", "off"]
+    if args.configuration:
+        command += ["--configuration", args.configuration]
     for c in classes:
         command += ["--filter-class", c if c.startswith(assembly + ".") else f"{assembly}.{c}"]
-    started = datetime.datetime.now()
-    print(f"== {name}: {' '.join(command[2:4])} order={env.get('LT2_TEST_ORDER', 'default')} {' '.join(classes)}", flush=True)
-    with open(out / f"{name}.log", "w", encoding="utf-8") as log:
-        process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   text=True, encoding="utf-8", errors="replace")
+    return command
+
+
+def start(args, assembly: str, env: dict[str, str], out: Path, name: str, classes: list[str]) -> subprocess.Popen:
+    out.mkdir(parents=True, exist_ok=True)
+    env = dict(env)
+    env["LT2_TEST_ORDER_LOG"] = str(out / f"{name}-order.txt")
+    command = command_for(args, assembly, out, name, classes)
+    shown = " ".join(classes) if len(classes) <= 5 else f"{len(classes)} classes"
+    print(f"== {name}: {' '.join(command[2:4])} order={env.get('LT2_TEST_ORDER', 'default')} {shown}", flush=True)
+    return subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, encoding="utf-8", errors="replace")
+
+
+def relay(process: subprocess.Popen, log_path: Path, prefix: str, lock: threading.Lock) -> None:
+    """Writes the process's output to its log, and every line but a passed or skipped test's to the console."""
+    with open(log_path, "w", encoding="utf-8") as log:
         for line in process.stdout:
             log.write(line)
             if not line.startswith(("  passed ", "passed ", "  skipped ", "skipped ")):
-                sys.stdout.write(line)
-        code = process.wait()
+                with lock:
+                    sys.stdout.write(prefix + line)
+
+
+def report(out: Path, name: str, code: int, started: datetime.datetime) -> None:
     found = failures(out / f"{name}.trx")
-    print(f"== {name}: exit {code}, {len(found)} failed, {datetime.datetime.now() - started}", flush=True)
+    total, passed, failed = counts(out / f"{name}.trx")
+    print(f"== {name}: exit {code}, {total} tests, {passed} passed, {failed} failed, {datetime.datetime.now() - started}",
+          flush=True)
     for failure in found:
         print(failure)
+
+
+def run_once(args, project: str, assembly: str, env: dict[str, str], out: Path, name: str, classes: list[str]) -> int:
+    started = datetime.datetime.now()
+    process = start(args, assembly, env, out, name, classes)
+    relay(process, out / f"{name}.log", "", threading.Lock())
+    code = process.wait()
+    report(out, name, code, started)
     return code
+
+
+def run_shards(args, project: str, assembly: str, env: dict[str, str], out: Path, name: str) -> int:
+    """The classes in args.shards groups, each in its own process at the same time; the worst exit code."""
+    selected = tests_by_class(project, env, args.configuration)
+    if args.classes:
+        wanted = {c if c.startswith(assembly + ".") else f"{assembly}.{c}" for c in args.classes}
+        selected = {c: n for c, n in selected.items() if c in wanted}
+    groups = shard(selected, args.shards)
+    if not groups:
+        print(f"== {name}: no test classes found", flush=True)
+        return 1
+    started = datetime.datetime.now()
+    lock = threading.Lock()
+    running = []
+    for index, classes in enumerate(groups, start=1):
+        shard_name = f"{name}-shard{index}"
+        process = start(args, assembly, env, out, shard_name, classes)
+        reader = threading.Thread(target=relay, args=(process, out / f"{shard_name}.log", f"[{index}] ", lock))
+        reader.start()
+        running.append((shard_name, process, reader))
+    worst = 0
+    totals = [0, 0, 0]
+    for shard_name, process, reader in running:
+        code = process.wait()
+        reader.join()
+        report(out, shard_name, code, started)
+        for i, value in enumerate(counts(out / f"{shard_name}.trx")):
+            totals[i] += value
+        worst = worst or code
+    print(f"== {name}: {len(groups)} shards, exit {worst}, {totals[0]} tests, {totals[1]} passed, {totals[2]} failed, "
+          f"{datetime.datetime.now() - started}", flush=True)
+    return worst
 
 
 def main() -> int:
@@ -121,9 +210,17 @@ def main() -> int:
     parser.add_argument("--order", default="default")
     parser.add_argument("--class", dest="classes", action="append", default=[])
     parser.add_argument("--each-class", action="store_true")
+    parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--configuration")
     parser.add_argument("--no-build", action="store_true")
     args = parser.parse_args()
+    if args.shards < 1:
+        parser.error("--shards must be at least 1")
+    if args.shards > 1 and args.each_class:
+        parser.error("--shards and --each-class do not go together")
+    if args.shards > 1 and args.project == "e2e":
+        parser.error("--shards is not for end-to-end tests: they share one stack")
 
     project, assembly = PROJECTS[args.project]
     order = args.order
@@ -133,7 +230,8 @@ def main() -> int:
     env["LT2_TEST_ORDER"] = order
 
     if not args.no_build:
-        build = subprocess.run(["dotnet", "build", project], cwd=ROOT)
+        build = subprocess.run(["dotnet", "build", project]
+                               + (["--configuration", args.configuration] if args.configuration else []), cwd=ROOT)
         if build.returncode != 0:
             return build.returncode
 
@@ -148,9 +246,12 @@ def main() -> int:
     worst = 0
     for repeat in range(1, args.repeat + 1):
         if args.each_class:
-            for c in args.classes or classes_of(project, env):
+            for c in args.classes or classes_of(project, env, args.configuration):
                 code = run_once(args, project, assembly, env, out, f"{repeat}-{c.rsplit('.', 1)[-1]}", [c])
                 worst = worst or code
+        elif args.shards > 1:
+            code = run_shards(args, project, assembly, env, out, f"run-{repeat}")
+            worst = worst or code
         else:
             code = run_once(args, project, assembly, env, out, f"run-{repeat}", args.classes)
             worst = worst or code

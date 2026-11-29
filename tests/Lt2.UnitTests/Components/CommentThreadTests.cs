@@ -333,4 +333,38 @@ public sealed class CommentThreadTests : BunitContext
         thread.FindAll("li.comment").Count.ShouldBe(3, "the discussion reads");
         thread.FindAll("button[id$='-agree'], button[id$='-delete']").ShouldBeEmpty();
     }
+    /// <summary>
+    /// One lost or timed-out read of the caller's own answer about the bill's comments, which every thread on the page shares:
+    /// no thread awaiting it fails (the page's error bar), each shows the comments without the caller's own controls, and the
+    /// next thread to read asks again.
+    /// </summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timed out")]
+    public async Task One_failed_shared_read_fails_no_thread_and_the_next_read_asks_again(string failure)
+    {
+        AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var read = new TaskCompletionSource<ApiResult<MyCommentsResponse>>();
+        _comments.OnEachTask("GetMineAsync", read.Task, Task.FromResult(ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(
+            true, false, false, [], [], [], [], 0, new Dictionary<Guid, int>()) { Editable = [PersonComment] })));
+        var first = RenderThread();
+        var second = RenderThread();
+        var person = CommentLimits.ElementId(PersonComment);
+
+        await first.InvokeAsync(() => ApiFake.Fail(read, failure));
+
+        foreach (var thread in new[] { first, second })
+        {
+            thread.WaitForAssertion(() => thread.Markup.ShouldContain("Asociacijos pastaba."));
+            thread.FindAll($"#{person}-edit").ShouldBeEmpty();
+        }
+
+        _comments.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "both awaited the one read");
+
+        var later = RenderThread();
+
+        later.WaitForAssertion(() => later.Find($"#{person}-edit").TextContent.ShouldBe("Redaguoti"));
+        _comments.Calls.Count(c => c == "GetMineAsync").ShouldBe(2, "the failed read was not kept");
+    }
 }

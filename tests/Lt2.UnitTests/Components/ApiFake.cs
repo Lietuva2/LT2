@@ -25,6 +25,30 @@ public class ApiFake : DispatchProxy
     public void OnEach<T>(string method, params ApiResult<T>[] answers) =>
         _answers[method] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
 
+    /// <summary>Answers successive calls of <paramref name="method"/> with the given tasks in turn (a failed one too); the last repeats.</summary>
+    public void OnEachTask<T>(string method, params Task<ApiResult<T>>[] answers) =>
+        _answers[method] = new Queue<object>(answers);
+
+    /// <summary>A request that never reached the server (a lost connection).</summary>
+    public static Task<ApiResult<T>> Unreachable<T>() => Task.FromException<ApiResult<T>>(new HttpRequestException("No connection."));
+
+    /// <summary>A request the browser gave up on (an <see cref="HttpClient"/> timeout is a cancellation).</summary>
+    public static Task<ApiResult<T>> TimedOut<T>() => Task.FromCanceled<ApiResult<T>>(new CancellationToken(canceled: true));
+
+    /// <summary>Ends a request that was still going as <see cref="Unreachable{T}"/> ("unreachable") or <see cref="TimedOut{T}"/> did.</summary>
+    public static void Fail<T>(TaskCompletionSource<ApiResult<T>> request, string failure)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (failure == "unreachable")
+        {
+            request.SetException(new HttpRequestException("No connection."));
+        }
+        else
+        {
+            request.SetCanceled();
+        }
+    }
+
     /// <summary>As the generic one, for a method that answers no value.</summary>
     public void OnEach(string method, params ApiResult[] answers) =>
         _answers[method] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
