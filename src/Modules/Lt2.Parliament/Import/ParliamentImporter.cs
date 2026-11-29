@@ -44,6 +44,12 @@ internal sealed class ParliamentImporter(
     /// <summary>The parts this run forces (design 7.2: an administrator's manual job); none for the scheduled run.</summary>
     private ImportParts _force;
 
+    /// <summary>
+    /// The term's MPs and faction memberships, which every vote result matches its ballots to: read once per run, at the first
+    /// result, and dropped when the MPs are applied (<see cref="ApplyMembers"/>), so a result never sees them out of date.
+    /// </summary>
+    private TermMps? _termMps;
+
     public async Task<ImportDue> DueAsync(CancellationToken cancellationToken)
     {
         var lastSuccess = await db.ImportRuns.Where(r => r.Status == "succeeded").MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
@@ -59,6 +65,7 @@ internal sealed class ParliamentImporter(
     public async Task<ImportOutcome> RunAsync(ImportParts force, CancellationToken cancellationToken)
     {
         _force = force;
+        _termMps = null;
         await db.Database.OpenConnectionAsync(cancellationToken);
         try
         {
@@ -323,6 +330,7 @@ internal sealed class ParliamentImporter(
 
     private async Task ApplyMembers(int termId, byte[] body, CancellationToken ct)
     {
+        _termMps = null;
         var parsed = SeimasParsers.Members(body);
         var seimasIds = parsed.Select(m => m.PersonId).ToList();
         var people = await db.People.Where(p => seimasIds.Contains(p.SeimasPersonId)).ToDictionaryAsync(p => p.SeimasPersonId, ct);
@@ -565,14 +573,10 @@ internal sealed class ParliamentImporter(
         vote.HasResult = true;
 
         // Who is who: by asmens_id, or by name among this term's MPs when the row has no id (register R10).
-        var termPeople = await (from p in db.People.AsNoTracking()
-                                join m in db.Mandates on p.Id equals m.PersonId
-                                where m.TermId == termId
-                                select p).ToListAsync(ct);
-        var bySeimasId = termPeople.ToDictionary(p => p.SeimasPersonId);
-        var byName = termPeople.GroupBy(p => NameKey(p.FirstName, p.LastName)).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
-        var day = VilniusTime.DateOf(vote.HeldAt);
-        var factionOf = await FactionMembershipsOnAsync(termId, day, ct);
+        var mps = await TermMpsAsync(termId, ct);
+        var bySeimasId = mps.BySeimasId;
+        var byName = mps.ByName;
+        var factionOf = mps.FactionsOn(VilniusTime.DateOf(vote.HeldAt));
 
         var existing = await db.Ballots.Where(b => b.VoteId == voteId).ToDictionaryAsync(b => b.PersonId, ct);
         var seen = new HashSet<Guid>();
@@ -647,18 +651,59 @@ internal sealed class ParliamentImporter(
         }
     }
 
-    /// <summary>
-    /// Each person's faction body on a day, from the memberships with dates. On the day of a change both the old and the
-    /// new membership cover the day: the one that began last counts.
-    /// </summary>
-    private async Task<Dictionary<Guid, Guid?>> FactionMembershipsOnAsync(int termId, DateOnly day, CancellationToken ct)
+    /// <summary>The term's MPs and faction memberships, read at the run's first vote result (<see cref="_termMps"/>).</summary>
+    private async Task<TermMps> TermMpsAsync(int termId, CancellationToken ct)
     {
-        var rows = await (from m in db.Memberships.AsNoTracking()
-                          join b in db.Bodies on m.BodyId equals b.Id
-                          where b.TermId == termId && b.Kind == BodyKind.Faction && m.From <= day && (m.To == null || m.To >= day)
-                          select new { m.PersonId, m.BodyId, m.From }).ToListAsync(ct);
-        return rows.GroupBy(r => r.PersonId)
-            .ToDictionary(g => g.Key, g => (Guid?)g.OrderByDescending(r => r.From).ThenBy(r => r.BodyId).First().BodyId);
+        if (_termMps is { } cached && cached.TermId == termId)
+        {
+            return cached;
+        }
+
+        var people = await (from p in db.People.AsNoTracking()
+                            join m in db.Mandates on p.Id equals m.PersonId
+                            where m.TermId == termId
+                            select p).ToListAsync(ct);
+        var factions = await (from m in db.Memberships.AsNoTracking()
+                              join b in db.Bodies on m.BodyId equals b.Id
+                              where b.TermId == termId && b.Kind == BodyKind.Faction
+                              select new FactionMembership(m.PersonId, m.BodyId, m.From, m.To)).ToListAsync(ct);
+        _termMps = new TermMps(
+            termId,
+            people.ToDictionary(p => p.SeimasPersonId),
+            people.GroupBy(p => NameKey(p.FirstName, p.LastName)).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single()),
+            factions);
+        return _termMps;
+    }
+
+    private sealed record FactionMembership(Guid PersonId, Guid BodyId, DateOnly From, DateOnly? To);
+
+    /// <summary>A term's MPs, by asmens_id and by unique name, and their faction memberships with dates.</summary>
+    private sealed class TermMps(int termId, Dictionary<long, Person> bySeimasId, Dictionary<string, Person> byName, List<FactionMembership> factions)
+    {
+        private readonly Dictionary<DateOnly, Dictionary<Guid, Guid?>> _factionsByDay = [];
+
+        public int TermId { get; } = termId;
+
+        public Dictionary<long, Person> BySeimasId { get; } = bySeimasId;
+
+        public Dictionary<string, Person> ByName { get; } = byName;
+
+        /// <summary>
+        /// Each person's faction body on a day, from the memberships with dates. On the day of a change both the old and the
+        /// new membership cover the day: the one that began last counts.
+        /// </summary>
+        public Dictionary<Guid, Guid?> FactionsOn(DateOnly day)
+        {
+            if (!_factionsByDay.TryGetValue(day, out var of))
+            {
+                of = factions.Where(m => m.From <= day && (m.To == null || m.To >= day))
+                    .GroupBy(m => m.PersonId)
+                    .ToDictionary(g => g.Key, g => (Guid?)g.OrderByDescending(m => m.From).ThenBy(m => m.BodyId).First().BodyId);
+                _factionsByDay[day] = of;
+            }
+
+            return of;
+        }
     }
 
     private static string NameKey(string first, string last) =>
