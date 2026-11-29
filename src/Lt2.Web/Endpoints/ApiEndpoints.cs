@@ -19,6 +19,7 @@ internal static class ApiEndpoints
     {
         var api = app.MapGroup(ApiRoutes.Prefix)
             .AddEndpointFilter<AntiforgeryAndOriginFilter>()
+            .AddEndpointFilter<VisitorCache.Eviction>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 

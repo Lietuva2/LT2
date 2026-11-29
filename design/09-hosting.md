@@ -116,9 +116,33 @@ A host that does not set a size gets 10, never Npgsql's default of 100. Each poo
 than a pool waits for a free connection (up to Npgsql's 15-second timeout) instead of opening more.
 
 A bill's page is built from a few reads, however many arguments and marks it has: the record is read once per request
-and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, never kept between requests, so the
-page stays live); the arguments' order counts the bill's marks once, over that bill's positions only; the discussions
-of a list come in one request (8.23).
+and shared by the page, its islands and the summaries' lines (`RecordOfRequest`, one request's); the arguments' order
+counts the bill's marks once, over that bill's positions only; the discussions of a list come in one request (8.23).
+
+**The visitors' copy.** A signed-out visitor's public page is the same for every visitor (6.8), so the web host keeps its
+HTML for **10 seconds** and answers other visitors from it (ASP.NET Core's output cache in the web process's memory,
+`VisitorCache`; `appsettings.json` `VisitorCache:Seconds`, an option of the host, 0 turns it off). The rules:
+
+- Only a GET or HEAD without the session cookie and without a signed-in user reads or fills it; a member's page, even one
+  whose session has ended but whose browser still sends the cookie, is always rendered.
+- Only the public pages listed in `VisitorCache.Pages` (the start page, the agenda, the lists of bills, a bill's page and
+  its history, votes, MPs, factions and committees, organisations, members' public profiles, statistics, summaries, the
+  methodology and the rules); never the API, a private, staff, MP-link, stop-link or one-time-link page, which are also
+  refused by path on every request.
+- Only an answer 200 of `text/html` with no `Set-Cookie`, nothing forbidding storage, and a request that did not end early.
+- A copy is per path (case kept), the whole query, and whether Blazor's enhanced navigation asked; a request for the same
+  page while it is being rendered waits for that render instead of rendering it again.
+- A successful write through the API evicts at once what it changed, before its answer is sent: a write about one bill
+  (its address names the bill: a side, the description, a planned date) that bill's page and history and the front page;
+  any other write (an argument, a mark, a comment, a statement, a response, a moderator's action, a profile or an account)
+  every copy. Sign-in and the bot check evict nothing. What else shows the change (the lists of bills, a member's or an
+  organisation's page after a bill's write) and what the worker changes (imports, the summary and closing jobs, the
+  members' emails' effects) shows within the 10 seconds. A visitor's page that started rendering before a write and ends
+  after it may be kept with the older numbers, for those seconds at most.
+- A page answered from the copy still counts as a view (8.27) and still carries the security headers.
+
+The copy is per web process: with one `web` instance there is one copy. Two instances would each keep their own, and a
+write would evict only its own instance's copies; the others' would show the change within the 10 seconds.
 
 Side counts and surge notes are counted live, for a list of bills at once, from two indexes on `appeals.position`
 (`record_id, side, member_since` and `record_id, created_at` including `member_since`), so a count reads only the index
@@ -136,7 +160,8 @@ visitor has gone or the time is up, the render ends at its next read (answered 4
 Static files (the WebAssembly runtime, styles, scripts, images) are answered straight after routing, before
 authentication, so a signed-in browser's start (dozens of parallel downloads) never looks up the session in the
 database. Pages and the API still check the session on every request, so an ended session stops working at once. A
-server error is sent with `Cache-Control: no-store`, so no browser or proxy keeps it; Caddy caches nothing.
+server error is sent with `Cache-Control: no-store`, so no browser or proxy keeps it; Caddy caches nothing (the only copy of
+a page is the visitors' copy above, in the web process).
 
 ## 9.6 Email
 

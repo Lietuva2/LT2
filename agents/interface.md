@@ -102,7 +102,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   8.22.5: the title without " · Lietuva 2.0", one or two sentences, never counts or a member's own text; `Path` when the page's
   own address differs from the requested path). A page behind sign-in, a staff page or a token page puts none; such a path
   goes on `SecurityHeaders.IsPrivatePage` so it is not indexed. Only one `<HeadContent>` shows per page: a page with the
-  preview has no other.
+  preview has no other. A public page that is the same for every visitor and posts no form goes on `VisitorCache.Pages` (design
+  9.5: visitors are answered from a copy kept 10 s) and into `VisitorCacheTests.Every_kept_page_is_the_same_for_every_visitor`.
 - **Surfaces (design 8.16).** The ground carries what frames a page: title, lead, the way back, notices (`.note`), an
   introduction, a plain row of links. What a person comes to read or act on lies on a `.sheet`, one unit per sheet (a
   list, a table, a part of a bill's page, a form, a queue item); a sheet is never inside a sheet. A form or panel that

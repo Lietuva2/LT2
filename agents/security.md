@@ -143,3 +143,10 @@ code review.
   (where addresses and SMTP errors are) are sent by the outbox loop, not by Hangfire.
 - Forwarding headers count only from the proxy named in `ReverseProxy:Address`. A page answered to a signed-in session is
   `no-store`.
+- **The visitors' copy (design 9.5, 6.8)**, `Services/VisitorCache.cs`: the output cache answers and fills only for a GET or
+  HEAD without the `__Host-lt2` cookie and without a signed-in user, on a route of `VisitorCache.Pages`, never a path of
+  `IsPrivatePage`, `IsMpLinkPage`, `IsStopLinkPage` or `/api`; it keeps only a 200 `text/html` answer with no `Set-Cookie`, no
+  `no-store`/`no-cache`/`private` and a request not ended. On those pages `App` calls `VisitorCache.LeaveOutToken`, so the page
+  carries no request-forgery token (Blazor otherwise writes one into every page's persisted state). A page goes on the list
+  only when it is the same for every visitor and posts no form; `VisitorCacheTests` renders every listed page for two
+  visitors and fails on any difference, a cookie, `no-store` or a token.

@@ -76,6 +76,7 @@ internal static class WebHost
         services.AddScoped<ErrorMapper>();
         services.AddSingleton<IpHasher>();
         services.AddPageLoad(configuration);
+        services.AddVisitorCache(configuration);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
         // Blazor: static server rendering for public pages, Interactive WebAssembly for signed-in features.
@@ -201,6 +202,10 @@ internal static class WebHost
         // Design 8.27: the site's own usage statistics, after authentication so a signed-in session counts its account. It
         // looks at a request only when it is answered; static files never reach it (they are answered by routing).
         app.UseUsageCounting();
+
+        // Design 9.5: a signed-out visitor's public page may be answered from the visitors' copy, kept a few seconds; after
+        // authentication (a session never uses it) and after usage counting (a page answered from it is still counted).
+        app.UseOutputCache();
 
         // Design 8.22.2: a member who has not accepted the terms in force may write nothing but the exempt routes; before
         // authorization, so the refusal is the same whatever else the route requires.

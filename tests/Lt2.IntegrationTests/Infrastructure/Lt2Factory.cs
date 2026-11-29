@@ -54,6 +54,9 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         // Design 9.5: a page's time limit far above what a page takes on a machine that also builds and runs other suites, so
         // no test fails by the machine's speed; PageLoadTests checks the limits low on factories of their own.
         builder.UseSetting("PageLoad:TimeoutSeconds", "300");
+        // Design 9.5: the shared factory keeps no visitors' copy of a page, because tests change data under a page (by SQL too)
+        // and read it again as a visitor within seconds; VisitorCacheTests checks the copy on a factory of its own.
+        builder.UseSetting("VisitorCache:Seconds", "0");
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, ClientAddressStartupFilter>());
     }
 

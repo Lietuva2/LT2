@@ -831,7 +831,8 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `FrontPageAgenda.CacheKey` instead of waiting). A side taken, changed or withdrawn marks the copy out of date
   (`FrontPageFreshness`, marked by `TakingSides` for every API client): the first request once the copy is 2 s old reads
   the agenda again; other changes wait for the minute. The agenda page reads the same copy (`ServerAgendaApi`; a side marks
-  it out of date there too, `FrontPageFreshnessTests`); the bill's page and `GET /api/v1/agenda` stay live.
+  it out of date there too, `FrontPageFreshnessTests`); the bill's page and `GET /api/v1/agenda` read afresh. A visitor's
+  HTML of either page is kept 10 s on top (design 9.5, `VisitorCache`), not when built from a copy already marked out of date.
   **The lists' lengths (owner, 2026-11-18, real-sized parliament).** `AgendaReads` orders each day by
   `Lt2.Web.Client/Agenda/AgendaRules` (pure, `AgendaRulesTests`): activity (`BillRecordState.Activity`, which the Appeals
   module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then stage (adoption, consideration, presentation; the parser reads a combined stage as its

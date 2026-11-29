@@ -40,4 +40,10 @@
 @code {
     [Inject]
     private IStringLocalizer<PageText> T { get; set; } = default!;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    // Design 9.5: a visitor's public page carries no request-forgery token, so it is the same for every visitor.
+    protected override void OnInitialized() => Lt2.Web.Services.VisitorCache.LeaveOutToken(HttpContext);
 }
