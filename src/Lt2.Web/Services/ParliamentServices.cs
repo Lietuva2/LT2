@@ -11,8 +11,11 @@ using Microsoft.Extensions.Options;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// The parliament reads both the HTTP endpoints and the server-rendered pages use: the module's answers mapped to the
-/// API contracts, or <c>not-found</c>.
+/// The handler of the public parliament reads (design 7.4, 8.18), the one place each operation is written: the HTTP endpoints
+/// (<c>Endpoints/Parliament</c>) and the server-rendered pages (<see cref="ServerParliamentApi"/>, <see cref="ServerMetaApi"/>)
+/// both call it. It reads its parameters as the API does (a limit out of range is the default, a blank search none), maps the
+/// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
+/// <c>not-found</c> for what does not exist.
 /// </summary>
 internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers)
 {
@@ -20,12 +23,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     private static readonly Error NotFound = Error.NotFound("not-found");
 
     public async Task<Result<TermResponse>> CurrentTermAsync(CancellationToken ct) =>
-        await queries.CurrentTermAsync(ct) is { } term ? Map(term) : NotFound;
+        await queries.CurrentTermAsync(ct) is { } term ? term.ToResponse() : NotFound;
 
     public async Task<Result<MpListResponse>> MpsAsync(string? faction, string? committee, string? q, string? cursor, CancellationToken ct)
     {
         var page = await queries.MpsAsync(new MpFilter(Blank(faction), Blank(committee), Blank(q), cursor), ct);
-        return new MpListResponse(page.Items.Select(Map).ToList(), page.Total, page.NextCursor);
+        return new MpListResponse(page.Items.Select(m => m.ToResponse()).ToList(), page.Total, page.NextCursor);
     }
 
     public async Task<Result<MpProfileResponse>> MpAsync(string slug, CancellationToken ct)
@@ -35,15 +38,15 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var recent = p.RecentVotes.Select(Map).ToList();
+        var recent = p.RecentVotes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
         return new MpProfileResponse(
-                Map(p.Mp),
-                Map(p.Term),
-                new MandateResponse(p.Mandate.From, p.Mandate.To, p.Mandate.NominatingParty, p.Mandate.ElectedHow, p.Mandate.Constituency, p.Mandate.TermsServed),
-                p.Memberships.Select(m => new MembershipResponse(Map(m.Body), m.Role, m.From, m.To, m.Current)).ToList(),
-                p.Contacts.Select(c => new ContactResponse(c.Kind, c.Value)).ToList(),
-                p.Statistics is { } s ? new MpStatisticsResponse(s.VotesHeld, s.VotesTakenPart, s.Participation, s.VotesWithFactionPosition, s.VotedWithFaction, s.WithFaction, s.FreeVotes) : null,
+                p.Mp.ToResponse(),
+                p.Term.ToResponse(),
+                p.Mandate.ToResponse(),
+                p.Memberships.Select(m => m.ToResponse()).ToList(),
+                p.Contacts.Select(c => c.ToResponse()).ToList(),
+                p.Statistics?.ToResponse(),
                 recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList(),
                 await ManagedSinceAsync(slug, ct),
                 await FollowersAsync(slug, ct));
@@ -76,20 +79,21 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             ? since
             : null;
 
-    public async Task<Result<MpVotesResponse>> MpVotesAsync(string slug, string? cursor, int limit, CancellationToken ct)
+    /// <summary>The MP's votes, newest first; <paramref name="limit"/> as <see cref="MpVoteLimits.Of(int?)"/> reads it.</summary>
+    public async Task<Result<MpVotesResponse>> MpVotesAsync(string slug, string? cursor, int? limit, CancellationToken ct)
     {
-        if (await queries.MpVotesAsync(slug, cursor, limit, ct) is not { } page)
+        if (await queries.MpVotesAsync(slug, cursor, MpVoteLimits.Of(limit), ct) is not { } page)
         {
             return NotFound;
         }
 
-        var items = page.Items.Select(Map).ToList();
+        var items = page.Items.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(items.Select(i => i.Vote), ct);
         return new MpVotesResponse(items.Select(i => i with { Vote = Titled(i.Vote, titles) }).ToList(), page.NextCursor);
     }
 
     public async Task<Result<IReadOnlyList<BodyListItem>>> BodiesAsync(string kind, CancellationToken ct) =>
-        Result<IReadOnlyList<BodyListItem>>.Success((await queries.BodiesAsync(kind, ct)).Select(Map).ToList());
+        Result<IReadOnlyList<BodyListItem>>.Success((await queries.BodiesAsync(kind, ct)).Select(b => b.ToResponse()).ToList());
 
     public async Task<Result<BodyResponse>> BodyAsync(string kind, string slug, CancellationToken ct)
     {
@@ -98,19 +102,19 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var recent = b.RecentVotes.Select(v => new FactionVoteResponse(Map(v.Vote), Map(v.Split))).ToList();
+        var recent = b.RecentVotes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
         return new BodyResponse(
-            Map(b.Body),
-            Map(b.Term),
-            b.Members.Select(m => new BodyMemberResponse(Map(m.Mp), m.Role, m.From, m.To, m.Current)).ToList(),
+            b.Body.ToResponse(),
+            b.Term.ToResponse(),
+            b.Members.Select(m => m.ToResponse()).ToList(),
             recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList());
     }
 
     public async Task<Result<BillListResponse>> BillsAsync(string? q, string? cursor, CancellationToken ct)
     {
         var page = await queries.BillsAsync(await billCards.SearchAsync(Blank(q), ct), cursor, 50, ct);
-        return new BillListResponse(page.Items.Select(b => new BillListItem(b.Number, b.Title, b.LastVoteAt)).ToList(), page.Total, page.NextCursor);
+        return new BillListResponse(page.Items.Select(b => b.ToResponse()).ToList(), page.Total, page.NextCursor);
     }
 
     public async Task<Result<BillResponse>> BillAsync(string number, CancellationToken ct)
@@ -132,16 +136,15 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             { Entered: true } => planned.SourceUrl,
             _ => (await queries.AgendaReadAsync(ct)).WatcherUrl,
         };
-        var votes = b.Votes.Select(Map).ToList();
+        var votes = b.Votes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(votes.Select(v => v.Vote), ct);
         return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage);
     }
 
-    /// <summary>A vote summary as the API writes it (the agenda's recent stage results use it too).</summary>
-    public static VoteTotalsResponse Totals(VoteSummary v) =>
-        new(v.Totals.For, v.Totals.Against, v.Totals.Abstain, v.Totals.Voted, v.Totals.Seats);
-
-    /// <summary>Design 8.18: the history of votes; the kind and the search are read as <see cref="VoteListQuery"/> reads them.</summary>
+    /// <summary>
+    /// Design 8.18: the history of votes; the kind, the search and the limit are read as <see cref="VoteListQuery"/> reads them
+    /// (an unknown kind the stage results, a limit out of range the default).
+    /// </summary>
     public async Task<Result<VoteListResponse>> VotesAsync(string? q, string? kind, DateOnly? until, int? limit, string? cursor, CancellationToken ct)
     {
         var historyKind = VoteListQuery.Kind(kind) switch
@@ -150,9 +153,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             VoteListQuery.Adoptions => VoteHistoryKind.Adoptions,
             _ => VoteHistoryKind.StageResults,
         };
-        var size = limit is { } n ? Math.Clamp(n, 1, VoteListQuery.MaxLimit) : VoteListQuery.DefaultLimit;
-        var page = await queries.VoteHistoryAsync(new VoteHistoryFilter(await billCards.SearchAsync(VoteListQuery.Query(q), ct), historyKind, until, cursor, size), ct);
-        var items = page.Items.Select(i => new VoteListItem(Map(i.Summary), i.AgendaItemTitle)).ToList();
+        var page = await queries.VoteHistoryAsync(
+            new VoteHistoryFilter(await billCards.SearchAsync(VoteListQuery.Query(q), ct), historyKind, until, cursor, VoteListQuery.Limit(limit)), ct);
+        var items = page.Items.Select(i => i.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(items.Select(i => i.Summary.Vote), ct);
         return new VoteListResponse(items.Select(i => i with { Summary = Titled(i.Summary, titles) }).ToList(), page.Total, page.NextCursor);
     }
@@ -165,104 +168,95 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var summary = Map(v.Summary);
+        var summary = v.Summary.ToResponse();
         var titles = await PlainTitlesAsync([summary.Vote], ct);
         return new VoteResponse(
             Titled(summary, titles),
             v.SittingStartsAt,
             v.AgendaItemTitle,
-            v.Factions.Select(Map).ToList(),
-            v.Ballots.Select(b => new BallotResponse(Map(b.Mp), b.FactionLabel, b.Choice)).ToList(),
+            v.Factions.Select(f => f.ToResponse()).ToList(),
+            v.Ballots.Select(b => b.ToResponse()).ToList(),
             v.ClassificationCorrected);
     }
 
     public async Task<Result<ImportsResponse>> ImportsAsync(CancellationToken ct)
     {
         var info = await queries.ImportsAsync(ct);
-        return new ImportsResponse([new ImportSourceResponse(ImportSource, info.LastSuccessAt, info.LastRunAt, info.LastRunStatus)], info.ParliamentDataInvented,
-            await inventedMembers.HoldsInventedMembersAsync(ct));
+        return new ImportsResponse([info.ToResponse(ImportSource)], info.ParliamentDataInvented, await inventedMembers.HoldsInventedMembersAsync(ct));
     }
 
-    /// <summary>Design 7.2: a vote's classification as the moderators see it.</summary>
-    public static VoteClassificationResponse Map(VoteClassificationState s) =>
-        new(s.VoteId, s.Kind, s.Stage, s.RulesKind, s.RulesStage, s.Corrected, s.CorrectedAt, s.Statement, s.ClosesRecord);
-
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
-    private static TermResponse Map(TermInfo t) => new(t.Id, t.Name, t.From, t.To);
-
-    private static BodyLink Map(BodyRef b) => new(b.Slug, b.Name, b.Kind);
-
-    private static MpLink Map(MpRef m) => new(m.Slug, m.FirstName, m.LastName);
-
-    private static MpListItem Map(MpSummary m) => new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction is { } f ? Map(f) : null, m.NominatingParty);
-
-    private static BodyListItem Map(BodySummary b) => new(b.Slug, b.Name, b.Kind, b.Members);
-
-    private static VoteLink Map(VoteRef v) =>
-        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null);
-
-    private static FactionSplitResponse Map(FactionSplit s) =>
-        new(s.Label, s.Faction is { } f ? Map(f) : null, s.Position, s.For, s.Against, s.Abstain, s.DidNotVote);
-
-    private static MpVoteResponse Map(MpVote v) => new(Map(v.Vote), v.Choice, v.Faction is { } f ? Map(f) : null);
-
-    private static VoteSummaryResponse Map(VoteSummary v) =>
-        new(Map(v.Vote), Totals(v), v.OfficialNote);
-}
-
-/// <summary>Server-side <see cref="IParliamentApi"/> for the server-rendered pages: the same reads as the endpoints, in-process.</summary>
-internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper errors) : IParliamentApi
-{
-    public async Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.CurrentTermAsync(cancellationToken), x => x);
-
-    public async Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpsAsync(faction, committee, q, cursor, cancellationToken), x => x);
-
-    public async Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpAsync(slug, cancellationToken), x => x);
-
-    public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(string slug, string? cursor = null, int? limit = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpVotesAsync(slug, cursor, Math.Clamp(limit ?? MpVoteLimits.Default, 1, MpVoteLimits.Max), cancellationToken), x => x);
-
-    public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Faction, cancellationToken), x => x);
-
-    public async Task<ApiResult<BodyResponse>> GetFactionAsync(string slug, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BodyAsync(BodyKinds.Faction, slug, cancellationToken), x => x);
-
-    public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetCommitteesAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Committee, cancellationToken), x => x);
-
-    public async Task<ApiResult<BodyResponse>> GetCommitteeAsync(string slug, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BodyAsync(BodyKinds.Committee, slug, cancellationToken), x => x);
-
-    public async Task<ApiResult<BillListResponse>> GetBillsAsync(string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BillsAsync(q, cursor, cancellationToken), x => x);
-
-    public async Task<ApiResult<BillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BillAsync(number, cancellationToken), x => x);
-
-    public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
-        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, cancellationToken), x => x);
-
-    public async Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.VoteAsync(id, cancellationToken), x => x);
 }
 
 /// <summary>
-/// Server-side <see cref="IVoteModerationApi"/> (design 7.2), for the vote page prerendered for a moderator: the classification,
-/// under the same policy as the endpoint, applied to the current request. A correction is sent by the browser over HTTP.
+/// The handler of <c>GET /api/v1/moderation/votes/{id}/classification</c> (design 7.2): the endpoint and the vote page
+/// prerendered for a moderator (<see cref="ServerVoteModerationApi"/>) both call it. It applies the moderators' policy to the
+/// current request itself (<c>forbidden</c>), so no caller reads it without; over HTTP the endpoint's
+/// <c>RequireAuthorization</c> answers first, as it always has.
 /// </summary>
-internal sealed class ServerVoteModerationApi(
-    IVoteClassifications classifications, IHttpContextAccessor accessor, ErrorMapper errors) : IVoteModerationApi
+internal sealed class VoteClassificationReads(IVoteClassifications classifications, IHttpContextAccessor accessor)
+{
+    public async Task<Result<VoteClassificationResponse>> StateAsync(long voteId, CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var result = await classifications.StateAsync(voteId, ct);
+        return result.IsSuccess ? result.Value.ToResponse() : result.Error!;
+    }
+}
+
+/// <summary>Server-side <see cref="IParliamentApi"/> for the server-rendered pages: <see cref="ParliamentReads"/>, in-process.</summary>
+internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper errors) : IParliamentApi
+{
+    public async Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.CurrentTermAsync(cancellationToken));
+
+    public async Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpsAsync(faction, committee, q, cursor, cancellationToken));
+
+    public async Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpAsync(slug, cancellationToken));
+
+    public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(string slug, string? cursor = null, int? limit = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpVotesAsync(slug, cursor, limit, cancellationToken));
+
+    public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Faction, cancellationToken));
+
+    public async Task<ApiResult<BodyResponse>> GetFactionAsync(string slug, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BodyAsync(BodyKinds.Faction, slug, cancellationToken));
+
+    public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetCommitteesAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Committee, cancellationToken));
+
+    public async Task<ApiResult<BodyResponse>> GetCommitteeAsync(string slug, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BodyAsync(BodyKinds.Committee, slug, cancellationToken));
+
+    public async Task<ApiResult<BillListResponse>> GetBillsAsync(string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillsAsync(q, cursor, cancellationToken));
+
+    public async Task<ApiResult<BillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
+
+    public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
+        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, cancellationToken));
+
+    public async Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.VoteAsync(id, cancellationToken));
+}
+
+/// <summary>
+/// Server-side <see cref="IVoteModerationApi"/> (design 7.2), for the vote page prerendered for a moderator:
+/// <see cref="VoteClassificationReads"/>, which applies the policy. A correction is sent by the browser over HTTP.
+/// </summary>
+internal sealed class ServerVoteModerationApi(VoteClassificationReads reads, ErrorMapper errors) : IVoteModerationApi
 {
     public async Task<ApiResult<VoteClassificationResponse>> GetClassificationAsync(long voteId, CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Lt2.Web.Security.Policies.Moderator)
-            ? errors.ToApiResult(await classifications.StateAsync(voteId, cancellationToken), ParliamentReads.Map)
-            : ApiResult<VoteClassificationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await reads.StateAsync(voteId, cancellationToken));
 
     public Task<ApiResult> CorrectClassificationAsync(long voteId, VoteClassificationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IVoteModerationApi>();
@@ -271,14 +265,17 @@ internal sealed class ServerVoteModerationApi(
         throw ServerWrites.BrowserOnly<IVoteModerationApi>();
 }
 
-/// <summary>Server-side <see cref="IMetaApi"/>. A failure to read it must not take the page down with it.</summary>
-internal sealed class ServerMetaApi(ParliamentReads reads, ILogger<ServerMetaApi> logger) : IMetaApi
+/// <summary>
+/// Server-side <see cref="IMetaApi"/>: <see cref="ParliamentReads.ImportsAsync"/>. The layout asks on every page, so here (not
+/// over HTTP) a failure to read it is logged and answered as no notice: it must not take the page down with it.
+/// </summary>
+internal sealed class ServerMetaApi(ParliamentReads reads, ErrorMapper errors, ILogger<ServerMetaApi> logger) : IMetaApi
 {
     public async Task<ApiResult<ImportsResponse>> GetImportsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return ApiResult<ImportsResponse>.Ok((await reads.ImportsAsync(cancellationToken)).Value);
+            return errors.ToApiResult(await reads.ImportsAsync(cancellationToken));
         }
 #pragma warning disable CA1031 // The layout asks on every page; an unreadable notice must not break the page.
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -46,11 +46,8 @@ internal static class VoteClassificationEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> GetAsync(long id, IVoteClassifications classifications, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await classifications.StateAsync(id, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(ParliamentReads.Map(result.Value)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> GetAsync(long id, VoteClassificationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.StateAsync(id, cancellationToken));
 
     private static Task<IResult> CorrectAsync(long id, VoteClassificationRequest request, HttpContext context, IVoteClassifications classifications, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => classifications.CorrectAsync(id, request.Kind, request.Stage, request.Statement, m, cancellationToken));

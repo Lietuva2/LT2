@@ -166,10 +166,14 @@ internal sealed class AnalyticsReads(
     /// The answer for a period, the accounts counted and the list's query. The kept copy is per period and accounts only and
     /// holds every closed bill of the period; the list's filters, order and length are applied to it in memory on each
     /// request (<see cref="Select"/>), so they make no copy of their own and never count anything again: a term holds at
-    /// most a few hundred closed bills (design 8.26.6).
+    /// most a few hundred closed bills (design 8.26.6). The handler of <c>GET /api/v1/analytics</c> for the endpoint and the
+    /// server-rendered page alike: the list's query is read as the API reads it (<see cref="AnalyticsBillQuery.Normalised"/>),
+    /// whoever made it.
     /// </summary>
     public async Task<AnalyticsResponse> ReadAsync(int? year, bool olderAccounts, AnalyticsBillQuery bills, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(bills);
+        bills = bills.Normalised();
         var version = await DataVersionAsync(ct);
         var key = string.Create(CultureInfo.InvariantCulture, $"{year?.ToString(CultureInfo.InvariantCulture) ?? "term"}|{olderAccounts}|{version}");
         var whole = await copies.PublicAsync(key, services => services.GetRequiredService<AnalyticsReads>().BuildAsync(year, olderAccounts, CancellationToken.None));

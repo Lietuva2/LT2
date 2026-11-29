@@ -20,5 +20,5 @@ internal static class GetMpVotesEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<IResult> HandleAsync(HttpContext http, ParliamentReads reads, ErrorMapper errors, string slug, string? cursor, string? limit, CancellationToken ct) =>
-        PublicJson.From(http, errors, await reads.MpVotesAsync(slug, cursor, MpVoteLimits.Of(limit), ct));
+        PublicJson.From(http, errors, await reads.MpVotesAsync(slug, cursor, VoteListQuery.Number(limit), ct));
 }

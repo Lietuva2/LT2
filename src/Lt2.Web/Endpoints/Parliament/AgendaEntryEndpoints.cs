@@ -41,14 +41,11 @@ internal static class AgendaEntryEndpoints
             .Produces<AgendaEntryResponse>();
     }
 
-    private static async Task<IResult> DaysAsync(AgendaEntryWrites writes, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await writes.DaysAsync(cancellationToken));
+    private static async Task<IResult> DaysAsync(AgendaEntryWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await writes.DaysAsync(cancellationToken));
 
-    private static async Task<IResult> PreviewAsync(AgendaEntryPreviewRequest request, AgendaEntryWrites writes, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await writes.PreviewAsync(request, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> PreviewAsync(AgendaEntryPreviewRequest request, AgendaEntryWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await writes.PreviewAsync(request, cancellationToken));
 
     private static async Task<IResult> SaveAsync(
         string day, AgendaEntryRequest request, HttpContext context, AgendaEntryWrites writes, ErrorMapper errors, CancellationToken cancellationToken)
@@ -58,7 +55,6 @@ internal static class AgendaEntryEndpoints
             return errors.ToResult(Error.Validation(AgendaEntryProblems.Day, "day"));
         }
 
-        var result = await writes.SaveAsync(date, request, await ModeratorEndpoint.ModeratorAsync(context), cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
+        return errors.ToResult(await writes.SaveAsync(date, request, await ModeratorEndpoint.ModeratorAsync(context), cancellationToken));
     }
 }

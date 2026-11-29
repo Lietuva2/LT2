@@ -55,6 +55,13 @@ internal sealed class ErrorMapper(IStringLocalizer<ProblemText> l)
             : l[key].Value;
     }
 
+    /// <summary>A handler's answer as an endpoint returns it: 200 with the value, or the error's problem.</summary>
+    public IResult ToResult<T>(Result<T> result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : ToResult(result.Error!);
+    }
+
     public IResult ToResult(Error error)
     {
         var problem = ToProblem(error);
