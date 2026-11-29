@@ -537,6 +537,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 9. Hosting
 
+- A signed-out visitor's public page may be answered from a copy kept 10 seconds in the web process, evicted by the
+  API's writes; never for a session, a private, token or API address (9.5, 6.8, 2026-11-29).
+
 - Email goes by plain SMTP, for now `smtp.hostinger.com`, configurable; sign-in codes (with every account-security
   email), members' and the team's notices, and MP mail are three streams, each on its own address and mailbox, with a
   daily ceiling a runtime setting, so a flood of notices can never stop sign-in codes; the provider's own limit never

@@ -221,10 +221,12 @@ summary is sent.
   neighbours are not the proxy: the application believes the forwarding headers only from the proxy's own address,
   named in its configuration (`ReverseProxy:Address`), not from a whole network.
 - **A signed-in page is not stored.** HTML pages answered to a signed-in session carry `Cache-Control: no-store`,
-  as `/api` does: such a page can hold the person's own side or invitation code (6.4). The site's own headers leave a
-  visitor's page alone (`SecurityHeaders`: it is the same for everyone and may be kept), but a page with an island
-  issues an antiforgery token, which ASP.NET Core marks `no-cache, no-store`, so in practice visitors' pages are not
-  stored either; making them cacheable would be its own change.
+  as `/api` does: such a page can hold the person's own side or invitation code (6.4), and its request-forgery token. A
+  visitor's public page is the same for everyone: it carries no request-forgery token (Blazor would put one in every
+  page's state; a visitor's page leaves it out, it starts no WebAssembly and posts no form), so the web host keeps a copy
+  of it for a few seconds for other visitors (9.5). Only a request without the session cookie and without a signed-in
+  user is answered from that copy or fills it, never a private, staff, MP, token or API address, and never an answer that
+  sets a cookie or forbids storing.
 - **A page that parses to nothing changes nothing.** When the agenda watcher finds sitting dates but no bill at all
   while planned items exist, it keeps the items, records the run as failed and alerts (8.3, 8.4).
 

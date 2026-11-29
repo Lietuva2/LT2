@@ -18,6 +18,11 @@ Read before changing a page, a component or an island. The rules behind it are d
   `aside.bill-body__aside` share the first row on a wide screen, every other part spans both columns; the side column is
   last in the markup (only `SourceLine` follows), so a phone shows it after the votes without CSS `order`. A new part of
   the page goes between the main column and the votes, never after the side column.
+- **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
+  (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
+  that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
+  with a page rendered without its data (`ComponentBase` ignores a cancelled task). Register a new server client the same way;
+  a page that reads outside them wraps the read in `RequestCancellation.ReadAsync` (`Home`). `PageCancellationTests`.
 - **One way to do each thing in the interface.** An interactive component inherits `InteractiveBase<TText>`
   (`Lt2.Web.Client/Components`; `TText` is its resource marker; every API client it injects needs its `Http…Api` in
   `ClientServices.AddLt2HttpApiClients`, because the browser builds the island from those, not from the server's
@@ -97,7 +102,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   8.22.5: the title without " · Lietuva 2.0", one or two sentences, never counts or a member's own text; `Path` when the page's
   own address differs from the requested path). A page behind sign-in, a staff page or a token page puts none; such a path
   goes on `SecurityHeaders.IsPrivatePage` so it is not indexed. Only one `<HeadContent>` shows per page: a page with the
-  preview has no other.
+  preview has no other. A public page that is the same for every visitor and posts no form goes on `VisitorCache.Pages` (design
+  9.5: visitors are answered from a copy kept 10 s) and into `VisitorCacheTests.Every_kept_page_is_the_same_for_every_visitor`.
 - **Surfaces (design 8.16).** The ground carries what frames a page: title, lead, the way back, notices (`.note`), an
   introduction, a plain row of links. What a person comes to read or act on lies on a `.sheet`, one unit per sheet (a
   list, a table, a part of a bill's page, a form, a queue item); a sheet is never inside a sheet. A form or panel that

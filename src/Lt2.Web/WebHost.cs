@@ -75,65 +75,70 @@ internal static class WebHost
         services.AddLt2Validators();
         services.AddScoped<ErrorMapper>();
         services.AddSingleton<IpHasher>();
+        services.AddPageLoad(configuration);
+        services.AddVisitorCache(configuration);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
         // Blazor: static server rendering for public pages, Interactive WebAssembly for signed-in features.
         services.AddRazorComponents()
             .AddInteractiveWebAssemblyComponents()
             .AddAuthenticationStateSerialization();
+
+        // Design 6.8, 9.5: the page's request-forgery token, left out of a visitor's public page (PageAntiforgeryStateProvider).
+        PageAntiforgeryStateProvider.Register(services);
         services.AddCascadingAuthenticationState();
         services.AddHttpContextAccessor();
         services.AddScoped<Islands>();
-        services.AddScoped<IAuthApi, ServerAuthApi>();
-        services.AddScoped<IMeApi, ServerMeApi>();
-        services.AddScoped<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
+        services.AddServerApi<IAuthApi, ServerAuthApi>();
+        services.AddServerApi<IMeApi, ServerMeApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
         services.AddScoped<MpResponseReads>();
-        services.AddScoped<Lt2.Api.Contracts.Mps.IMpResponsesApi, ServerMpResponsesApi>();
-        services.AddScoped<Lt2.Api.Contracts.Mps.IMpResponseModerationApi, ServerMpResponseModerationApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Mps.IMpResponsesApi, ServerMpResponsesApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Mps.IMpResponseModerationApi, ServerMpResponseModerationApi>();
         services.AddScoped<CommentReads>();
-        services.AddScoped<Lt2.Api.Contracts.Comments.ICommentsApi, ServerCommentsApi>();
-        services.AddScoped<Lt2.Api.Contracts.Comments.ICommentModerationApi, ServerCommentModerationApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Comments.ICommentsApi, ServerCommentsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Comments.ICommentModerationApi, ServerCommentModerationApi>();
         services.AddScoped<ParliamentReads>();
-        services.AddScoped<IMetaApi, ServerMetaApi>();
-        services.AddScoped<IParliamentApi, ServerParliamentApi>();
-        services.AddScoped<IVoteModerationApi, ServerVoteModerationApi>();
+        services.AddServerApi<IMetaApi, ServerMetaApi>();
+        services.AddServerApi<IParliamentApi, ServerParliamentApi>();
+        services.AddServerApi<IVoteModerationApi, ServerVoteModerationApi>();
         services.AddScoped<AgendaEntryWrites>();
-        services.AddScoped<IAgendaEntryApi, ServerAgendaEntryApi>();
+        services.AddServerApi<IAgendaEntryApi, ServerAgendaEntryApi>();
         services.AddScoped<RecordOfRequest>();
-        services.AddScoped<IAppealsApi, ServerAppealsApi>();
+        services.AddServerApi<IAppealsApi, ServerAppealsApi>();
         services.AddScoped<ModerationCountReads>();
-        services.AddScoped<IModerationApi, ServerModerationApi>();
-        services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ServerOrganisationsApi>();
-        services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, ServerOrganisationModerationApi>();
+        services.AddServerApi<IModerationApi, ServerModerationApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ServerOrganisationsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, ServerOrganisationModerationApi>();
         services.AddScoped<RowSummaries>();
         services.AddScoped<BillListReads>();
         services.AddScoped<AgendaReads>();
-        services.AddScoped<Lt2.Api.Contracts.Agenda.IAgendaApi, ServerAgendaApi>();
-        services.AddScoped<Lt2.Api.Contracts.Follows.IFollowsApi, ServerFollowsApi>();
-        services.AddScoped<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, ServerNoticeFrequencyApi>();
-        services.AddScoped<Lt2.Api.Contracts.Follows.INoticeStopApi, ServerNoticeStopApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Agenda.IAgendaApi, ServerAgendaApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Follows.IFollowsApi, ServerFollowsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, ServerNoticeFrequencyApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Follows.INoticeStopApi, ServerNoticeStopApi>();
 
         // Design 8.25: public profiles, the page composed from Identity, Notifications and Appeals.
         services.AddScoped<MemberReads>();
         services.AddScoped<MyProfileForms>();
-        services.AddScoped<Lt2.Api.Contracts.Me.IProfilesApi, ServerProfilesApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Me.IProfilesApi, ServerProfilesApi>();
         services.AddScoped<MyBillsReads>();
         services.AddScoped<TakingSides>();
-        services.AddScoped<Lt2.Api.Contracts.Me.IMyBillsApi, ServerMyBillsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Me.IMyBillsApi, ServerMyBillsApi>();
         services.AddSingleton<AnalyticsCopies>();
         services.AddScoped<AnalyticsReads>();
         services.AddScoped<MyAgreementReads>();
-        services.AddScoped<Lt2.Api.Contracts.Analytics.IAnalyticsApi, ServerAnalyticsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Analytics.IAnalyticsApi, ServerAnalyticsApi>();
         services.AddScoped<FrontPageAgenda>();
         services.AddSingleton<FrontPageFreshness>();
         services.AddSingleton<FeedbackLimiter>();
-        services.AddScoped<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
-        services.AddScoped<IAdminApi, ServerAdminApi>();
-        services.AddScoped<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();
-        services.AddScoped<Lt2.Api.Contracts.Digests.IDigestsApi, ServerDigestsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
+        services.AddServerApi<IAdminApi, ServerAdminApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Digests.IDigestsApi, ServerDigestsApi>();
         services.AddScoped<MpMailHost>();
-        services.AddScoped<Lt2.Api.Contracts.Digests.IMpMailApi, ServerMpMailApi>();
-        services.AddScoped<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, ServerMpSendingAdminApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Digests.IMpMailApi, ServerMpMailApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, ServerMpSendingAdminApi>();
         services.AddScoped<Lt2.Web.Components.Parliament.Formats>();
         services.AddSingleton<Previews.VotePreviewImages>();
         services.AddSingleton<Previews.BillPreviewImages>();
@@ -184,7 +189,7 @@ internal static class WebHost
 
         // Design 8.19.4: the path of an MP's link holds its token; every log line keeps the path without it (Lt2.Hosting's
         // SecretPaths, applied to all log events and to the traces).
-        app.UseSerilogRequestLogging();
+        app.UseSerilogRequestLogging(options => options.GetLevel = RequestLogLevel);
 
         var lithuanian = new CultureInfo("lt-LT");
         app.UseRequestLocalization(new RequestLocalizationOptions
@@ -201,12 +206,21 @@ internal static class WebHost
         // looks at a request only when it is answered; static files never reach it (they are answered by routing).
         app.UseUsageCounting();
 
+        // Design 9.5: a signed-out visitor's public page may be answered from the visitors' copy, kept a few seconds; after
+        // authentication (a session never uses it) and after usage counting (a page answered from it is still counted).
+        app.UseOutputCache();
+
         // Design 8.22.2: a member who has not accepted the terms in force may write nothing but the exempt routes; before
         // authorization, so the refusal is the same whatever else the route requires.
         app.UseMiddleware<TermsGate>();
         app.UseAuthorization();
         app.UseRateLimiter();
         app.UseAntiforgery();
+
+        // Design 9.5: pages render a few at a time, each within its time, and the rest are answered 503 at once (PageLoad); a
+        // page whose request ended (its client went away) stops at its next read and is answered 499 (RequestCancellation).
+        app.UseRequestTimeouts();
+        app.UsePageLoad();
 
         // Static files (the WebAssembly runtime, styles, scripts, images) are answered by the routing step itself, before
         // authentication: a signed-in browser's dozens of parallel downloads must not each look up the session in the
@@ -225,6 +239,7 @@ internal static class WebHost
         app.MapRazorComponents<App>()
             .AddInteractiveWebAssemblyRenderMode()
             .AddAdditionalAssemblies(typeof(ClientAssembly).Assembly)
+            .WithRequestTimeout(PageLoad.Policy)
             .Add(AnswerHead);
     }
 
@@ -257,6 +272,17 @@ internal static class WebHost
         app.MapGet("/kreipimaisi/naujas", () => Results.Redirect("/projektai", permanent: true)).ExcludeFromDescription();
         app.MapGet("/kreipimaisi", (HttpRequest request) => Results.Redirect("/projektai" + request.QueryString, permanent: true)).ExcludeFromDescription();
     }
+
+    /// <summary>
+    /// Serilog's levels (an exception or a server error is an error), except that a request its client gave up on is not: its
+    /// reads stop with the request's cancellation (<see cref="RequestCancellation"/>), which is the intended end of it.
+    /// </summary>
+    internal static Serilog.Events.LogEventLevel RequestLogLevel(HttpContext context, double elapsed, Exception? exception) =>
+        context.RequestAborted.IsCancellationRequested && exception is null or OperationCanceledException
+            ? Serilog.Events.LogEventLevel.Information
+            : exception is not null || context.Response.StatusCode >= StatusCodes.Status500InternalServerError
+                ? Serilog.Events.LogEventLevel.Error
+                : Serilog.Events.LogEventLevel.Information;
 
     private static bool IsApi(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
