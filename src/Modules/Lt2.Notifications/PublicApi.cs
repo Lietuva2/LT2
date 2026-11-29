@@ -6,8 +6,9 @@ namespace Lt2.Notifications;
 public interface INotificationsDispatcher
 {
     /// <summary>
-    /// Claims one batch of due messages, sign-in and confirmation codes first (design 6.8), sends them over one connection
-    /// with no transaction open, finishes each in its own, and returns how many were handled (sent or failed).
+    /// Claims one batch of due messages, sign-in and confirmation codes first (design 6.8), sends them with no transaction open
+    /// over a connection kept from the previous batch (closed when a call finds nothing to send), finishes each in its own, and
+    /// returns how many were handled (sent or failed). A code that comes due meanwhile ends the batch after the message being sent.
     /// </summary>
     Task<int> DispatchDueAsync(CancellationToken cancellationToken);
 
@@ -34,14 +35,14 @@ public interface IEmailTransport
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A connection for one batch: every message sent through it shares it. Without an override each message is sent on
-    /// its own (<see cref="SendAsync"/>).
+    /// A connection for a run of batches: every message sent through it shares it, until it is disposed. Without an override
+    /// each message is sent on its own (<see cref="SendAsync"/>).
     /// </summary>
     Task<IEmailConnection> ConnectAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IEmailConnection>(new Transports.MessageByMessage(this));
 }
 
-/// <summary>A connection to the mail server, held for one batch of messages.</summary>
+/// <summary>A connection to the mail server, held by the dispatcher while messages are due.</summary>
 public interface IEmailConnection : IAsyncDisposable
 {
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken);
