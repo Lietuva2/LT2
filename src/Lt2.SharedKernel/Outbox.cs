@@ -22,6 +22,12 @@ public interface IOutbox
     Task EnqueueAsync(OutboxMessage message, DbTransaction transaction, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes <paramref name="messages"/> in one command, in the caller's transaction: what <see cref="EnqueueAsync"/> does for
+    /// each, for a run that writes one email per recipient.
+    /// </summary>
+    Task EnqueueManyAsync(IReadOnlyList<OutboxMessage> messages, DbTransaction transaction, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deletes every message addressed to <paramref name="addresses"/> that was not sent, waiting or failed (design 6.8:
     /// the outbox forgets a deleted account and an unfinished registration), in the caller's transaction. Returns how many.
     /// </summary>
