@@ -13,10 +13,9 @@ public sealed class HintTests : E2ETest
 
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task Hover_opens_the_hint_and_leaving_the_word_and_the_panel_closes_it()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: true);
         var page = session.Page;
         var (trigger, panel) = (page.Locator("#threshold-what"), page.Locator("#threshold-what-panel"));
@@ -29,7 +28,7 @@ public sealed class HintTests : E2ETest
 
         // The pointer can move into the panel and stay there.
         await panel.HoverAsync();
-        await page.WaitForTimeoutAsync(800);
+        await page.Clock.RunForAsync(800);
         await Assertions.Expect(panel).ToBeVisibleAsync();
         await Assertions.Expect(panel.Locator("a[href='/metodika#threshold']")).ToBeVisibleAsync();
 
@@ -37,10 +36,9 @@ public sealed class HintTests : E2ETest
         await Assertions.Expect(panel).ToBeHiddenAsync();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Keyboard_focus_opens_the_hint_its_link_is_reached_by_tab_and_escape_closes_it_back_on_the_word()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: true);
         var page = session.Page;
         var (trigger, panel) = (page.Locator("#threshold-what"), page.Locator("#threshold-what-panel"));
@@ -59,7 +57,7 @@ public sealed class HintTests : E2ETest
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(panel).ToBeHiddenAsync();
         await Assertions.Expect(trigger).ToBeFocusedAsync();
-        await page.WaitForTimeoutAsync(800);
+        await page.Clock.RunForAsync(800);
         await Assertions.Expect(panel).ToBeHiddenAsync(new() { Timeout = 1 });
 
         // Enter opens it again and keeps it open.
@@ -68,10 +66,9 @@ public sealed class HintTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_press_keeps_the_hint_open_until_a_press_elsewhere_and_a_second_press_closes_it()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: true);
         var page = session.Page;
         var (trigger, panel) = (page.Locator("#threshold-what"), page.Locator("#threshold-what-panel"));
@@ -79,7 +76,7 @@ public sealed class HintTests : E2ETest
         await trigger.ClickAsync();
         await Assertions.Expect(panel).ToBeVisibleAsync();
         await page.Mouse.MoveAsync(5, 5);
-        await page.WaitForTimeoutAsync(1000);
+        await page.Clock.RunForAsync(1000);
         await Assertions.Expect(panel).ToBeVisibleAsync();
 
         await page.Locator("h1").ClickAsync();
@@ -98,12 +95,11 @@ public sealed class HintTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Theory]
+    [E2ETheory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task On_a_390_px_screen_a_tap_opens_the_hint_inside_the_screen_with_or_without_javascript(bool javaScript)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(390, 844, javaScript);
         var page = session.Page;
         var (trigger, panel) = (page.Locator("#threshold-what"), page.Locator("#threshold-what-panel"));
@@ -130,14 +126,13 @@ public sealed class HintTests : E2ETest
 
     private static async Task<Session> PageAsync(int width, int height, bool javaScript)
     {
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         var context = await browser.NewContextAsync(new()
         {
             IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = javaScript, ViewportSize = new() { Width = width, Height = height },
         });
         var page = await context.NewPageAsync();
-        var session = new Session(playwright, browser, page);
+        var session = new Session(page);
         page.Console += (_, message) =>
         {
             if (message.Type == "error")
@@ -145,12 +140,19 @@ public sealed class HintTests : E2ETest
                 session.ConsoleErrors.Add(message.Text);
             }
         };
+        if (javaScript)
+        {
+            // The page's timers on Playwright's clock: a test that checks the hint stays as it is past its delays moves the
+            // clock on instead of waiting (time still passes as usual otherwise).
+            await page.Clock.InstallAsync();
+        }
+
         await page.GotoAsync(Base + Bill);
         await Assertions.Expect(page.Locator("#threshold-what")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         return session;
     }
 
-    private sealed class Session(IPlaywright playwright, IBrowser browser, IPage page) : IAsyncDisposable
+    private sealed class Session(IPage page) : IAsyncDisposable
     {
         public IPage Page { get; } = page;
 
@@ -159,8 +161,7 @@ public sealed class HintTests : E2ETest
         public async ValueTask DisposeAsync()
         {
             await E2ETest.KeepScreenAsync(Page);
-            await browser.DisposeAsync();
-            playwright.Dispose();
+            await Page.Context.DisposeAsync();
         }
     }
 }

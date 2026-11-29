@@ -459,12 +459,17 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
                 "INSERT INTO appeals.revision (id, entity_kind, entity_id, field, old_value, new_value, changed_by_user_id, changed_at) VALUES (gen_random_uuid(), 'record', @a, 'description', NULL, @t, gen_random_uuid(), now())");
 
             var run = RunAsync(Summaries);
-            for (var waited = 0; waited < 100 && await Database.ScalarAsync<long>("SELECT count(*) FROM pg_locks WHERE NOT granted") == 0; waited++)
+
+            // A request waiting for this bill's lock, not any lock in the cluster.
+            Task<long> WaitingAsync() => Database.ScalarAsync<long>(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(@k, 0)",
+                ("k", "lt2.appeal-bill:" + AppealSteps.ThirdBill));
+            for (var waited = 0; waited < 100 && await WaitingAsync() == 0; waited++)
             {
                 await Task.Delay(100);
             }
 
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM pg_locks WHERE NOT granted")).ShouldBeGreaterThan(0, "the job waits for the moderator's save");
+            (await WaitingAsync()).ShouldBeGreaterThan(0, "the job waits for the moderator's save");
             await transaction.CommitAsync();
             (await run).Made.ShouldBe(0);
 
