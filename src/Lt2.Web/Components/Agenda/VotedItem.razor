@@ -5,29 +5,31 @@
    recently voted (8.11.1). The vote's main column (VotedItemMain: the title leads to the vote's page, the number to the
    bill; owner, 2026-11-23: as the history's rows), and beside it the numbers (owner, 2026-11-23: the right column of every
    row): the Seimas's result ("Seimas", VotedItemResult), then the bill's public numbers under "Dalyviai", when it has
-   any. A member's row, on both pages (owner, 2026-11-19: the rows look the same), also carries the mark under the title and,
-   on a bill nobody took part in yet, the participants' block as an island that leaves out "nobody yet" for a member with a
-   side of their own (filled in the browser, keyed by the row's place). *@
+   any. A member's row, on both pages (owner, 2026-11-19: the rows look the same), is one island (MyAgendaItem, filled in the
+   browser, keyed by the row's place): the mark under the title (the island stands after the main column and the row's grid
+   puts the mark under it) and, on a bill nobody took part in yet, the whole side column, whose participants' block leaves
+   out "nobody yet" for a member with a side of their own. *@
 <li class="tl-item" id="@Lt2.Web.Client.Agenda.AgendaPaging.VotedRowId(Vote.VoteId)">
-    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" OfficialNote="@Vote.OfficialNote">
-        @if (Member)
-        {
-            <MyAgendaMark @key="Place" Number="@Vote.Number" Numbers="Numbers" Place="@Place" @rendermode="Islands.Mode" />
-        }
-    </VotedItemMain>
-    <div class="tl-item__side">
-        <VotedItemResult IsConsensus="Vote.IsConsensus" Totals="Vote.Totals" />
-        @if (Member && Vote.Record is { Status: BillRecordStatuses.Open, Counts: { For: 0, Against: 0 } } nobodyYet)
-        {
-            @* "Nobody yet" is left out in the browser for a member who has just taken a side (the page's agenda is up to a minute
-               old); the votes' rows offer no sides (design 8.7). *@
-            <MyAgendaSide @key="Place" Number="@Vote.Number" Numbers="Numbers" Place="@Place" Record="nobodyYet" Voted="true" @rendermode="Islands.Mode" />
-        }
-        else if (Vote.Record is { Status: not BillRecordStatuses.Rejected } record)
-        {
-            <RecordFigures Record="record" Id="@Place" BillNumber="@Vote.Number" />
-        }
-    </div>
+    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" OfficialNote="@Vote.OfficialNote" />
+    @if (Member)
+    {
+        @* "Nobody yet" is left out in the browser for a member who has just taken a side (the page's agenda is up to a minute
+           old): the side column is then the island's, the Seimas's result in it; the votes' rows offer no sides (design 8.7). *@
+        <Lt2.Web.Client.Agenda.MyAgendaItem @key="Place" Number="@Vote.Number" Place="@Place" Mark="true" Record="NobodyYet" Voted="true"
+                                            SeimasConsensus="Vote.IsConsensus" SeimasTotals="@(NobodyYet is null ? null : Vote.Totals)"
+                                            SeimasMajority="@(NobodyYet is null ? null : Lt2.Web.Components.Parliament.VoteMajorityTag.Of(Vote.IsConsensus, true, Vote.Totals.For, Vote.Totals.Against, Vote.Totals.Abstain))"
+                                            @rendermode="Islands.Mode" />
+    }
+    @if (!Member || NobodyYet is null)
+    {
+        <div class="tl-item__side">
+            <VotedItemResult IsConsensus="Vote.IsConsensus" Totals="Vote.Totals" />
+            @if (Vote.Record is { Status: not BillRecordStatuses.Rejected } record)
+            {
+                <RecordFigures Record="record" Id="@Place" BillNumber="@Vote.Number" />
+            }
+        </div>
+    }
 </li>
 
 @code {
@@ -36,8 +38,8 @@
     /// <summary>Rendered for a signed-in member: the mark and the side become islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
 
-    /// <summary>Every bill the page shows, for the members' islands to ask about in one request.</summary>
-    [Parameter] public IReadOnlyList<string> Numbers { get; set; } = [];
+    /// <summary>A member's row on a bill nobody took part in yet: its side column is part of the row's island.</summary>
+    private AgendaRecordResponse? NobodyYet => Member && Vote.Record is { Status: BillRecordStatuses.Open, Counts: { For: 0, Against: 0 } } nobody ? nobody : null;
 
     private string Place => $"voted-{Vote.VoteId}";
 }

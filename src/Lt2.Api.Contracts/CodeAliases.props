@@ -36,6 +36,7 @@
     <Using Include="Lt2.Api.Contracts.Parliament.BillStages" Alias="BillStages" />
     <Using Include="Lt2.Api.Contracts.Parliament.BodyKinds" Alias="BodyKinds" />
     <Using Include="Lt2.Api.Contracts.Parliament.FactionPositions" Alias="FactionPositions" />
+    <Using Include="Lt2.Api.Contracts.Parliament.SeimasMajorities" Alias="SeimasMajorities" />
     <Using Include="Lt2.Api.Contracts.Parliament.VoteKinds" Alias="VoteKinds" />
   </ItemGroup>
 </Project>

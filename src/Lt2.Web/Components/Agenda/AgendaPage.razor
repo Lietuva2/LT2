@@ -74,12 +74,6 @@
     /// <summary>The page has no voted days (the votes held are in the vote history), so none is grown in its links.</summary>
     private static readonly IReadOnlyDictionary<DateOnly, int> NoVoted = new Dictionary<DateOnly, int>();
 
-    /// <summary>
-    /// The bills of the rows shown, each once, for a member's islands to ask about (<c>/me/bills</c>, in requests of
-    /// <see cref="Lt2.Api.Contracts.Me.MyBillsQuery.MaxNumbers"/>; more with a day grown).
-    /// </summary>
-    private IReadOnlyList<string> _numbers = [];
-
     [SupplyParameterFromQuery(Name = AgendaPaging.PlannedParameter)] public string[]? Planned { get; set; }
 
     protected override async Task OnParametersSetAsync()
@@ -94,7 +88,6 @@
             .Select(d => (d.Date, Cut(d.Items, i => i.Title is not null, planned.GetValueOrDefault(d.Date))))
             .ToList();
         _planned = AgendaPaging.Grown(_coming.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.PagePerDay);
-        _numbers = AgendaRules.Asked(_coming.SelectMany(d => d.View.Shown.Select(i => i.Number)));
     }
 
     /// <summary>A day cut for this page: its first ten known rows, or as many as the address asks.</summary>
@@ -105,7 +98,7 @@
     {
         foreach (var (day, view) in _coming)
         {
-            <PlannedDay Page="AgendaPaging.Agenda" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member" Numbers="_numbers" />
+            <PlannedDay Page="AgendaPaging.Agenda" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member" />
         }
     };
 }

@@ -88,16 +88,13 @@ public sealed class AgendaRulesTests
     }
 
     [Fact]
-    public void The_front_pages_islands_ask_about_each_shown_bill_once_in_requests_the_api_takes()
+    public void The_front_pages_islands_ask_about_their_bills_in_requests_the_api_takes()
     {
-        AgendaRules.Asked(["XVP-0001", "xvp-0001", "XVP-0002"]).ShouldBe(["XVP-0001", "XVP-0002"]);
-
         // Two planned and two voting days of five rows each: one request, with room to spare.
         (2 * AgendaRules.FrontDays * AgendaRules.FrontPerDay).ShouldBeLessThanOrEqualTo(MyBillsQuery.MaxNumbers);
 
         // A day grown by "Rodyti daugiau" adds its rows: every one is asked about, a request per thirty.
-        var many = AgendaRules.Asked(Enumerable.Range(1, MyBillsQuery.MaxNumbers + 10).Select(i => $"XVP-{i:0000}"));
-        many.Count.ShouldBe(MyBillsQuery.MaxNumbers + 10);
+        var many = Enumerable.Range(1, MyBillsQuery.MaxNumbers + 10).Select(i => $"XVP-{i:0000}").ToList();
         MyAgendaState.Requests(many).Select(r => r.Count).ShouldBe([MyBillsQuery.MaxNumbers, 10]);
     }
 

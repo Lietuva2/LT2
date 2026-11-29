@@ -1,0 +1,31 @@
+@using Lt2.Api.Contracts.Parliament
+@inject IStringLocalizer<UiText> T
+
+@* How a vote went, beside its numbers (design 8.18, "The majority"; owner, 2026-11-18): the chip itself, for a majority the
+   caller has counted (VoteMajorityTag on the server pages, AnalyticsRules.SeimasMajority). In the client project, so a
+   server-rendered page and an island (a member's voted row on the front page, MyAgendaItem) draw it alike. "Dauguma už",
+   "Dauguma prieš" or "Nėra daugumos"; a consensus is "Pritarta bendru sutarimu", the data's own words. A neutral chip: a vote
+   without a majority for has the outlined chip (dashed when there is no majority at all), so they differ at a glance without
+   colour. Nothing when there is no majority to say (no numbers yet). *@
+@if (IsConsensus)
+{
+    <span class="tag tag--outcome" data-majority="consensus">@T["Majority.Consensus"]</span>
+}
+else if (Majority is { } majority)
+{
+    <span class="@Class(majority)" data-majority="@majority">@T["Majority." + majority]</span>
+}
+
+@code {
+    [Parameter] public bool IsConsensus { get; set; }
+
+    /// <summary>The majority of those who voted (<c>SeimasMajorities</c>); null for none to say.</summary>
+    [Parameter] public string? Majority { get; set; }
+
+    private static string Class(string majority) => majority switch
+    {
+        SeimasMajorities.For => "tag tag--outcome",
+        SeimasMajorities.Against => "tag tag--outcome tag--outline",
+        _ => "tag tag--outcome tag--outline tag--dashed",
+    };
+}

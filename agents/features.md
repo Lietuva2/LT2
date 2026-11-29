@@ -818,12 +818,14 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   notice's edges, the turning logo centred to their right from 54rem (across the invented-data notice too, which on this
   page is the head's first row, not the layout's), beside the headline on a phone. "Kas yra riba?" is one hint beside the note under the timeline, as on `/darbotvarke`. A coming bill with an open record offers "Prašau balsuoti" with "už" and "prieš" in its row (owner,
   2026-11-15), on the front page and `/darbotvarke` alike (one `TimelineItem`, owner 2026-11-19): a visitor's are
-  `LandingPath.SignInLink` links to the bill's page; a member's side column is one island
-  (`MyAgendaSide`, disabled before it starts) that takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
+  `LandingPath.SignInLink` links to the bill's page; a member's row is one island (`MyAgendaItem`: the mark, then the side
+  column; it stands after the main column and the row's grid puts the mark under it, lt2.css "A member's row"), whose side
+  column (`MyAgendaSide`, disabled before it starts) takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
   request, asks the first-time consent across the row with the shared `<PositionConsentForm>` (also in `SidePicker`), then
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.
-  The islands (`MyAgendaSide`, `MyAgendaMark`) are keyed by the row's place (`@key`), so a day grown in place keeps
-  each on its row and starts the rows added. A first side follows the bill and the mark's "Sekate" lights up; no status line
+  The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
+  added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
+  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server). A first side follows the bill and the mark's "Sekate" lights up; no status line
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,
@@ -875,14 +877,16 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
   `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
   on both pages;
-  rows `TimelineItem` and `VotedItem` with `Member` and `Numbers` as on the front page (owner, 2026-11-19: the same rows;
+  rows `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
   `AgendaPage` renders them through `AuthorizeView`, carries `<NeedsScript />` for a member, and has no "Jūsų projektai"),
   heads `TimelineDate` (date in words, weekday, count via `AgendaWords`).
   The agenda answer is still built and cached whole (the order needs every row's activity); only the rendering is cut.
-  The islands ask `/me/bills` about
-  the shown rows only (`AgendaRules.Asked`; `MyAgendaState` splits them into requests of `MyBillsQuery.MaxNumbers`, sent side by side); "Jūsų projektai" (`MyAgendaPanel`,
+  Each row's island asks `/me/bills` about its own bill only (no list of the page's bills in its parameters):
+  `MyAgendaState` gathers the numbers asked in the same turn into one request (split into requests of
+  `MyBillsQuery.MaxNumbers`, sent side by side) and keeps each bill's answer for the page, so the rows "Rodyti daugiau" adds
+  ask only about theirs; "Jūsų projektai" (`MyAgendaPanel`,
   `MyAgendaState.PanelAsync`) lists the followed bills of the whole agenda and last week from `GET /me/follows`
-  (`OnTheAgenda`) and asks `/me/bills` about those not shown, 30 a request (`Requests`); its `h2#h-my-agenda` is in a sticky
+  (`OnTheAgenda`) and asks `/me/bills` about those the rows did not ask about, 30 a request (`Requests`); its `h2#h-my-agenda` is in a sticky
   `div.row.list-head` in both of its sheets (`#my-agenda`, `#my-agenda-failed`; design 8.16.5).
   **The greeting and the new member's start (design 8.28.3).** `MyStart` (`Lt2.Web.Client/Agenda`, an island) renders the
   member's `h1#home-title`: "Sveiki" as served and before the island runs, then "Sveiki prisijungę" with the start
@@ -896,9 +900,10 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `#profilis-issaugotas` (`AccountScreens.ProfileSavedHome`): `MyStart` says "Profilis išsaugotas." once in a status region and
   takes the mark out of the address (`history.replaceState`). Tests: unit `MyStartTests`; E2E `StartPageTests`.
   **How a vote went (design 8.18, "The majority"; the owner asked for "Priimta", open in 12-open).** `<VoteMajorityTag>`
-  (`Components/Parliament`) shows `AnalyticsRules.SeimasMajority` calculated from the ballot totals as
+  (`Components/Parliament`) counts `AnalyticsRules.SeimasMajority` from the ballot totals (`VoteMajorityTag.Of`) and the
+  client's `<MajorityTag>` draws it as
   `span.tag.tag--outcome` with `data-majority` (`for` filled, `against` `tag--outline`, `none` also `tag--dashed`;
-  `ParliamentText` `Majority.*`: "Dauguma už", "Dauguma prieš", "Nėra daugumos"), the consensus as "Pritarta bendru
+  `UiText` `Majority.*`: "Dauguma už", "Dauguma prieš", "Nėra daugumos"), the consensus as "Pritarta bendru
   sutarimu", nothing without numbers; used by `VotedItemResult` (front page, agenda and the shared `VoteTimeline` on
   `/seimas/balsavimai` and the bill page), the bill's closing vote and `VotePage`; `<MajorityHint>` ("Kas yra balsavusiųjų dauguma?") stands once
   beside the history of votes, on the vote's page and on the bill's page; the agenda's lists carry none (owner, 2026-11-21).
