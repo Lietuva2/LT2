@@ -23,7 +23,8 @@ public sealed class TestBrowser(HttpClient client, Lt2Factory factory) : IDispos
         return response!.Token;
     }
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string uri, object? body = null, bool antiforgery = true)
+    public async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string uri, object? body = null, bool antiforgery = true, Action<HttpRequestMessage>? prepare = null)
     {
         body = await this.WithBotCheckAsync(body);
         using var request = new HttpRequestMessage(method, uri);
@@ -39,6 +40,7 @@ public sealed class TestBrowser(HttpClient client, Lt2Factory factory) : IDispos
             request.Headers.Add(ApiHeaders.Antiforgery, await AntiforgeryTokenAsync());
         }
 
+        prepare?.Invoke(request);
         return await Client.SendAsync(request);
     }
 

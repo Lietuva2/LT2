@@ -214,7 +214,8 @@ internal sealed class RoleAdministration(IDbContextFactory<IdentityDb> contexts,
     private static async Task<(Guid UserId, string Email)?> FindAccountByIdAsync(IdentityDb db, Guid userId, CancellationToken cancellationToken)
     {
         var account = await db.Profiles.AsNoTracking()
-            .Where(p => p.UserId == userId && p.RegisteredAt != null)
+            .Registered()
+            .Where(p => p.UserId == userId)
             .Join(db.Users, p => p.UserId, u => u.Id, (p, u) => new { p.UserId, u.Email })
             .FirstOrDefaultAsync(cancellationToken);
         return account is null ? null : (account.UserId, account.Email!);
@@ -230,7 +231,8 @@ internal sealed class RoleAdministration(IDbContextFactory<IdentityDb> contexts,
         }
 
         var account = await db.Profiles.AsNoTracking()
-            .Where(p => p.NormalizedEmail == normalized && p.RegisteredAt != null)
+            .Registered()
+            .Where(p => p.NormalizedEmail == normalized)
             .Join(db.Users, p => p.UserId, u => u.Id, (p, u) => new { p.UserId, u.Email })
             .FirstOrDefaultAsync(cancellationToken);
         return account is null ? null : (account.UserId, account.Email!);
