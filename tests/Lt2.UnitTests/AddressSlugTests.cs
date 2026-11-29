@@ -34,8 +34,4 @@ public sealed class AddressSlugTests
     [InlineData("abcdefgh23", "abcdefgh23")]
     [InlineData("kitas-vardas-abcdefgh23", "abcdefgh23")]
     public void The_id_is_what_follows_the_last_hyphen(string segment, string id) => MemberAddress.IdOf(segment).ShouldBe(id);
-
-    [Fact]
-    public void The_contracts_and_the_shared_kernel_compile_the_same_rule() =>
-        Lt2.Api.Contracts.MemberAddress.Page("abcdefgh23", "Žydrūnė Ą.").ShouldBe(MemberAddress.Page("abcdefgh23", "Žydrūnė Ą."));
 }

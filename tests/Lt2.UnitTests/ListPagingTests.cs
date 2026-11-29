@@ -17,7 +17,7 @@ namespace Lt2.UnitTests;
 /// <summary>
 /// Design 8.16.4 (owner, 2026-11-19): with "show more" the first page stays as small as each list says, and every further page
 /// is larger: a list of rows adds 50 a press, a list of members' long texts 20. One place holds both numbers
-/// (<see cref="ListPaging"/>), the same file in the contracts and the modules; each list's first press is checked here.
+/// (<see cref="ListPaging"/>, Lt2.Vocabulary), for the contracts and the modules; each list's first press is checked here.
 /// </summary>
 public sealed class ListPagingTests
 {
@@ -25,7 +25,6 @@ public sealed class ListPagingTests
     public void A_list_of_rows_grows_by_fifty_and_a_list_of_texts_by_twenty()
     {
         (ListPaging.RowStep, ListPaging.TextStep).ShouldBe((50, 20));
-        (Lt2.SharedKernel.ListPaging.RowStep, Lt2.SharedKernel.ListPaging.TextStep).ShouldBe((ListPaging.RowStep, ListPaging.TextStep), "the modules' copy is the same file");
     }
 
     [Theory]

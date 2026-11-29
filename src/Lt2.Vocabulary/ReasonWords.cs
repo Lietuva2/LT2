@@ -1,13 +1,8 @@
-// One source file, compiled twice (owner, 2026-11-17): into Lt2.SharedKernel for the Appeals module, where pre-screening
-// decides, and, linked by Lt2.Web.Client.csproj with LT2_CLIENT defined, into the browser's assembly for the writing form,
-// which asks before publishing. The same count in both places (see TextExcerpt.cs for why the file is shared this way).
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
-
+// One count (owner, 2026-11-17) for the Appeals module, where pre-screening decides, and the browser's writing form, which
+// asks before publishing.
 using System.Text.RegularExpressions;
+
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// A too short argument (owner, 2026-11-17): fewer words than the setting <c>Appeals:MinReasonWords</c> (3; 0 = off). A word is a

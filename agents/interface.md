@@ -38,7 +38,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `L.Format(key, …)`; numbers and dates are `Display` (`Number`, `Day`, `DayTime`, `Today(TimeProvider)`), on the
   server pages too. The browser has no ICU data (`InvariantGlobalization`): client code never formats through the
   culture, compares or sorts text by culture (`StringComparer.Ordinal`) or normalises it; Lithuanian collation
-  (`BallotList`) runs only on the server; `BrowserGlobalizationTests` (architecture) reads the compiled client and contracts; the moderators' contact address is `Configuration.ModeratorContact()`. A link to a part of the
+  (`BallotList`) runs only on the server; `BrowserGlobalizationTests` (architecture) reads the compiled client, contracts and vocabulary; the moderators' contact address is `Configuration.ModeratorContact()`. A link to a part of the
   same page carries the page's path (`/metodika#following`, never a bare `#following`): the pages carry `<base href="/">`, so
   a bare fragment leads to the front page; `NavigationTests` (integration) walks the served pages and fails on one. Under every member's text (argument, statement, MP's response, comment) the
   actions are one action row (design 8.16.1, the designer's proposal of 2026-11-17): `<div class="act">` holding the toggles
@@ -86,7 +86,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `IdPrefix`).
 - **A version history shows what changed (design 8.16.2, owner 2026-11-18).** Each version of a text is
   `<TextChanges Old="the version before" New="this one" Class="…" />` (`Lt2.Web.Client/Components`; on server pages
-  `<Lt2.Web.Client.Components.TextChanges …/>`): `TextDiff` (SharedKernel, also compiled into the client) compares the two
+  `<Lt2.Web.Client.Components.TextChanges …/>`): `TextDiff` (Lt2.Vocabulary) compares the two
   laid-out texts line by line and word by word; the component renders `<ins>`/`<del>` (neutral, `.text-changes` in
   `lt2.css`) with hidden "pridėta:"/"pašalinta:", keeps paragraphs and lists, and puts the text before the change whole under
   "Rodyti tekstą prieš pakeitimą" (`details.more`; the text after it is already on the page). The oldest version (`Old`
@@ -172,8 +172,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `{Id}-shown`) and `a.show-more__link`, a plain text link (owner 2026-11-19: not a button's look), to `Href`, the same page
   grown by the address (null: every row shown, no link). How much a press adds is one rule
   (design 8.16.4, owner 2026-11-19): the first page as each list states it, then a list of rows +50
-  (`ListPaging.RowStep`), a list of members' long texts +20 (`ListPaging.TextStep`; `Lt2.SharedKernel/ListPaging.cs`, linked
-  into the contracts as `BillTextLinks` is); a list's own `Step` constant names one of the two, never a literal. Further links of the list (an
+  (`ListPaging.RowStep`), a list of members' long texts +20 (`ListPaging.TextStep`; `Lt2.Vocabulary/ListPaging.cs`); a list's own `Step` constant names one of the two, never a literal. Further links of the list (an
   older page) as its child content, plain `<a>` too. Never
   hidden rows in the page. On a server-rendered page that is all: enhanced navigation (blazor.web.js) fetches the link
   without a reload or a scroll reset (`VoteHistory`, `BillListPaging`, `MpVotePaging`, `AnalyticsList`, `ResponsePaging`, `BallotList`, the

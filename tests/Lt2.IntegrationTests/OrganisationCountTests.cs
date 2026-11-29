@@ -10,6 +10,8 @@ using Lt2.Appeals;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
 using Lt2.SharedKernel;
+using Lt2.Web.Services;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
@@ -44,7 +46,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
         var before = new Dictionary<string, string>();
         foreach (var route in routes)
         {
-            before[route] = Seen(route, await visitor.Client.GetStringAsync(route));
+            before[route] = await SeenAsync(visitor, route);
         }
 
         var candidatesBefore = await CandidatesAsync();
@@ -61,7 +63,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
 
         foreach (var route in routes)
         {
-            Seen(route, await visitor.Client.GetStringAsync(route)).ShouldBe(before[route], route);
+            (await SeenAsync(visitor, route)).ShouldBe(before[route], route);
         }
 
         (await CandidatesAsync()).ShouldBe(candidatesBefore, "what the summaries read");
@@ -219,6 +221,17 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
         route.StartsWith(AppealRoutes.Appeals, StringComparison.Ordinal)
             ? System.Text.RegularExpressions.Regex.Replace(Stable(body), "\"organisations\":\\[[^\\]]*\\]", "\"organisations\":…")
             : Stable(body);
+
+    /// <summary>
+    /// A route as a visitor sees it (<see cref="Seen"/>), the front page built afresh from the database: its copy of the agenda
+    /// is kept a minute (<see cref="FrontPageAgenda"/>), so a copy an earlier test left, or the one the first read made, would
+    /// compare a cache rather than what the statements could change.
+    /// </summary>
+    private async Task<string> SeenAsync(TestBrowser visitor, string route)
+    {
+        Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
+        return Seen(route, await visitor.Client.GetStringAsync(route));
+    }
 
     private async Task<string> CandidatesAsync()
     {

@@ -32,7 +32,7 @@ public sealed class ProfileRuleTests
         ProfileRules.CheckAbout(new string('a', 2000), 2000).ShouldBeNull();
         ProfileRules.CheckAbout(new string('a', 2001), 2000).ShouldBe("about.too-long");
         ProfileRules.CheckAbout(new string('a', 2001), 0).ShouldBeNull("0 = no limit but the technical ceiling");
-        ProfileRules.CheckAbout(new string('a', Lt2.SharedKernel.MemberTextLength.Ceiling + 1), 0).ShouldBe("about.too-long");
+        ProfileRules.CheckAbout(new string('a', Lt2.Vocabulary.MemberTextLength.Ceiling + 1), 0).ShouldBe("about.too-long");
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class ProfileRuleTests
 
     [Fact]
     public void A_profile_report_offers_impersonation_first() =>
-        ReportGrounds.Profile.ShouldBe(["impersonation", "illegal", "personal-data", "insult", "spam", "other"], "the wire format; the browser's and the server's copy are the same file");
+        ReportGrounds.Profile.ShouldBe(["impersonation", "illegal", "personal-data", "insult", "spam", "other"], "the wire format");
 
     [Theory]
     [InlineData(null, 10)]

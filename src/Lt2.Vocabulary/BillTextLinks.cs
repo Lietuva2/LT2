@@ -1,13 +1,8 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (the links in follow emails) and, linked by
-// Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share (the
-// member's page, the moderators' lists). Every link the site makes to a comment or an argument on a bill's page is made here.
+// Every link the site makes to a comment or an argument on a bill's page is made here: the follow emails, the member's page,
+// the moderators' lists.
 using System.Globalization;
 
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Comments;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// A link that lands on one comment or one argument on its bill's page (design 8.23.6, 8.12.1; the designer's proposal of

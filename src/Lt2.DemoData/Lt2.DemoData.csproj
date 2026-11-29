@@ -3,6 +3,9 @@
     <RootNamespace>Lt2.DemoData</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="Lt2.Vocabulary" />
+  </ItemGroup>
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>

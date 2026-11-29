@@ -1,13 +1,6 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (MP addresses, the links in follow emails) and, linked
-// by Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share
-// (ProfileRoutes.Page).
 using System.Text;
 
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// A readable part of a public address (design 3, 8.25.2): <c>Jonas Petraitis</c> → <c>jonas-petraitis</c>. Lithuanian letters

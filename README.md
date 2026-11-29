@@ -15,6 +15,7 @@ A modular monolith on .NET 10 (design sections 2–4):
 | `src/Lt2.Web` | ASP.NET Core host: `/api/v1` minimal-API endpoints (one per file), Blazor server rendering, security plumbing |
 | `src/Lt2.Web.Client` | Blazor WebAssembly: the islands of the signed-in features, sign-in, registration and the account screens; HTTP implementations of the API clients |
 | `src/Lt2.Api.Contracts` | DTOs, routes, typed client interfaces, FluentValidation validators shared by browser and server |
+| `src/Lt2.Vocabulary` | The closed sets of codes and the pure text, address and paging helpers every layer shares; the base library only |
 | `src/Lt2.SharedKernel` | Result type, identifiers, outbox, audit and settings abstractions, the outbound allowlist |
 | `src/Lt2.Hosting` | What the web host and the worker set up the same way: Serilog and OpenTelemetry (`AddLt2Observability`) |
 | `src/Modules/Lt2.Identity` | Accounts, registration by invitation, emailed sign-in codes, passkeys, sessions — schema `identity` |

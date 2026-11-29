@@ -335,9 +335,13 @@
         "type": "Project",
         "dependencies": {
           "EFCore.NamingConventions": "[10.0.1, )",
+          "Lt2.Vocabulary": "[1.0.0, )",
           "Npgsql": "[10.0.4, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
+      },
+      "lt2.vocabulary": {
+        "type": "Project"
       },
       "Anthropic": {
         "type": "CentralTransitive",

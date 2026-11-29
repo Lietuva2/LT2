@@ -217,8 +217,8 @@ summary is sent.
   minutes, on every request that presents such a code, a registration with an office invitation included), **not per
   code:** a wrong code finds no invitation, so there is nothing to count against, and the code's 59 bits with that limit
   put guessing out of reach (at the limit, one address would need on the order of 10¹¹ years for an even chance against
-  one code). One helper makes, shapes and hashes every such code (`OneTimeCode`, SharedKernel, also compiled into the
-  browser's assembly).
+  one code). One helper makes, shapes and hashes every such code (`OneTimeCode`, in the vocabulary
+  assembly the modules and the browser share).
 - **Forwarded addresses are believed only from the proxy itself.** On a shared Docker network the proxy's
   neighbours are not the proxy: the application believes the forwarding headers only from the proxy's own address,
   named in its configuration (`ReverseProxy:Address`), not from a whole network.

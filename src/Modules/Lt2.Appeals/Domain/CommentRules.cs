@@ -156,7 +156,7 @@ internal static class CommentRules
     public const int First = 10;
 
     /// <summary>The comments "Rodyti daugiau komentarų" adds (owner, 2026-11-19: a list of texts, 20 a press).</summary>
-    public const int Step = Lt2.SharedKernel.ListPaging.TextStep;
+    public const int Step = Lt2.Vocabulary.ListPaging.TextStep;
 }
 
 /// <summary>Where a comment's target stands (<see cref="CommentRules.Target"/>).</summary>

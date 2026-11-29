@@ -22,12 +22,11 @@ public sealed class AppealContractTests
         foreach (var setting in new[] { 0, 1, 2000, 20_000, 50_000 })
         {
             Lt2.Api.Contracts.MemberTextLimits.Allowed(setting).ShouldBe(MemberTextLength.Allowed(setting));
-            Lt2.Web.Client.MemberTextLength.Allowed(setting).ShouldBe(MemberTextLength.Allowed(setting), "the browser's copy is the same file");
         }
 
         AppealLimits.DescriptionMaxLength.ShouldBe(AppealRules.DescriptionMaxLength);
         AppealLimits.PlainTitleMaxLength.ShouldBe(AppealRules.PlainTitleMaxLength);
-        Sides.All.ShouldBe(["for", "against"], "the wire format; the browser's and the server's copy are the same file");
+        Sides.All.ShouldBe(["for", "against"], "the wire format");
     }
 
     [Fact]

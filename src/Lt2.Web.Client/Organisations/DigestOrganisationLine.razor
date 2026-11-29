@@ -17,7 +17,7 @@
                 <p class="small" id="@($"{Id}-{stance}")">@(L["Digest.Organisations." + stance] + " ")@for (var i = 0; i < of.Count; i++)
                     {
                         var o = of[i];
-                        <text>@(i == 0 ? "" : ", ")</text><a href="@Lt2.Api.Contracts.Comments.BillTextLinks.ToStatement(BillNumber, o.StatementId)">@o.Name</a>
+                        <text>@(i == 0 ? "" : ", ")</text><a href="@Lt2.Vocabulary.BillTextLinks.ToStatement(BillNumber, o.StatementId)">@o.Name</a>
                     }.</p>
             }
         }

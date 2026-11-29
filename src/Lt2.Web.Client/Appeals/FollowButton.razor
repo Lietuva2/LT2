@@ -54,16 +54,16 @@
     private bool _own;
 
     /// <summary>What is followed, <see cref="Kind"/>: a bill (by its number).</summary>
-    public const string Bill = Lt2.Api.Contracts.Follows.FollowKinds.Bill;
+    public const string Bill = Lt2.Vocabulary.FollowKinds.Bill;
 
     /// <summary>An MP, by the profile's slug.</summary>
-    public const string Mp = Lt2.Api.Contracts.Follows.FollowKinds.Mp;
+    public const string Mp = Lt2.Vocabulary.FollowKinds.Mp;
 
     /// <summary>An organisation, by the profile's slug.</summary>
-    public const string Organisation = Lt2.Api.Contracts.Follows.FollowKinds.Organisation;
+    public const string Organisation = Lt2.Vocabulary.FollowKinds.Organisation;
 
     /// <summary>A member's public profile, by its id.</summary>
-    public const string Member = Lt2.Api.Contracts.Follows.FollowKinds.Member;
+    public const string Member = Lt2.Vocabulary.FollowKinds.Member;
 
     /// <summary><see cref="Bill"/>, <see cref="Mp"/>, <see cref="Organisation"/> or <see cref="Member"/>.</summary>
     [Parameter, EditorRequired] public string Kind { get; set; } = Bill;

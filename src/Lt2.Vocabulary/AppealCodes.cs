@@ -1,11 +1,5 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (what they store and compare) and, linked by
-// Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests share. The
-// codes of taking part on a bill (design 8.2, 8.12, 8.13): stored as text, carried by the API as they are.
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts.Appeals;
-#else
-namespace Lt2.SharedKernel;
-#endif
+// The codes of taking part on a bill (design 8.2, 8.12, 8.13): stored as text, carried by the API as they are.
+namespace Lt2.Vocabulary;
 
 /// <summary>The two sides of a bill a member takes (design 8.2). Abstaining is not a request to an MP, so it is not offered.</summary>
 public static class Sides

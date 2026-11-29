@@ -1,11 +1,4 @@
-// One source file, compiled twice: into Lt2.SharedKernel for the modules (the API's pages of arguments and comments) and,
-// linked by Lt2.Api.Contracts.csproj with LT2_CONTRACTS defined, into the contracts the server, the browser and the tests
-// share (every "Rodyti daugiau" of the pages).
-#if LT2_CONTRACTS
-namespace Lt2.Api.Contracts;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>
 /// How a long list grows by its one "show more" (design 8.16.4; owner, 2026-11-19): the first page stays as small as each list

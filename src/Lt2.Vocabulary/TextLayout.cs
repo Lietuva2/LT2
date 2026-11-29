@@ -1,10 +1,4 @@
-// One source file, compiled twice, as TextExcerpt.cs: into Lt2.SharedKernel for the modules (the introduction letter's email)
-// and, linked by Lt2.Web.Client.csproj with LT2_CLIENT defined, into the browser's assembly for the pages.
-#if LT2_CLIENT
-namespace Lt2.Web.Client;
-#else
-namespace Lt2.SharedKernel;
-#endif
+namespace Lt2.Vocabulary;
 
 /// <summary>What a block of a typed text is: a paragraph, a bulleted list or a numbered list.</summary>
 public enum TextBlockKind
