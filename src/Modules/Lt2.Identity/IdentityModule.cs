@@ -91,7 +91,7 @@ public static class IdentityModule
             })
             .AddRoles<Role>()
             .AddEntityFrameworkStores<IdentityDb>()
-            .AddSignInManager();
+            .AddSignInManager<Application.Staff.LockAwareSignInManager>();
         services.Configure<IdentityPasskeyOptions>(configuration.GetSection("Passkeys"));
 
         services.AddDataProtection()
@@ -116,6 +116,7 @@ public static class IdentityModule
         services.AddScoped<CompleteRegistrationHandler>();
         services.AddScoped<RequestCodeHandler>();
         services.AddScoped<CodeSignInHandler>();
+        services.AddScoped<PasskeyCeremony>();
         services.AddScoped<PasskeyHandlers>();
         services.AddScoped<AccountHandlers>();
 

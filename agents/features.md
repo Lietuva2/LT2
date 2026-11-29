@@ -182,9 +182,17 @@ set by a conditional update (`account.locked` / `account.not-locked` when it cha
 its open codes used up, audit `account.locked` (`statement`, `sessionsEnded`) or `account.unlocked` (target the id, no address),
 and an `AccountNoticeEmail` (`AccountNotices.AccountLocked|AccountUnlocked` with `Statement` and `Contact` = `Moderation:ContactAddress`;
 `AccountNoticeTemplate`: the lock's text says to write to the team and that erasure is asked for by writing, no "was it you"
-line). The lock is read where the account would sign in or be sent a code: `AccountLocks.IsLockedAsync` in `SignInCodeIssuer.IssueAsync`
-(code request, registration of an existing address, email-change code: nothing sent, same answer), `CodeSignInHandler` (`auth.code-invalid`)
-and `PasskeyHandlers.SignInAsync` (`passkey.invalid`); public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
+line). The lock is read where the account would sign in or be sent a code. Every sign-in asks `SignInManager.CanSignInAsync`, which is
+`LockAwareSignInManager` (registered in place of Identity's own) and refuses a locked account; every passkey ceremony goes through
+`PasskeyCeremony` (Application/Passkeys: `VerifyAssertionAsync` checks the assertion, `CanSignInAsync`, the expected account and passkey,
+then stores the signature counter; `VerifyAttestationAsync` checks the attestation, the account and `CanSignInAsync`, and the flow stores
+the passkey with `StoreAsync` in its own transaction), so passkey sign-in (`passkey.invalid`), the passkey and staff sessions started in
+place (`passkey.invalid`, `passkey.staff-required`), the fresh confirmation (`passkey.staff-required`), adding a passkey, the MP's
+take-over and the office acceptance (`passkey.not-added` for a passkey made now, `passkey.invalid` for one the account has) all refuse it,
+each with its own answer for any failure (`AccountLockTests`). Where the decision comes before that check, `AccountLocks` is read
+directly: `IsLockedAsync` in `SignInCodeIssuer.IssueAsync` (code request, registration of an existing address, email-change code:
+nothing sent, same answer) and `RegistrationTakeoverLinks`, `IsLocked(profile)` in `CodeSignInHandler` before the code is used up
+(`auth.code-invalid`) and in `RegisterHandler`'s trial sign-in; public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
 query, `FindAsync` answers `Retired` so the page and `GET /members/{id}` say 410) and `ProfileModerationHandlers.ReportAsync`;
 follow emails by `ParticipantFacts.IsLocked` (`ParticipantDirectory`), skipped in `NoticeDelivery.WriteAsync`. Statements of reasons
 and report notices still reach a locked account (they use `IParticipants.FindAsync`, not the follow path). The screen is
