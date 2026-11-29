@@ -183,6 +183,12 @@ summary is sent.
   emails, 8.19.3) before any other waiting email, and a stream at its ceiling or paused is left out of the batch, so a
   large batch of follow emails cannot delay a code past its lifetime (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
+- **An email goes at least once, and no transaction waits for the mail server.** The dispatcher claims a batch in one
+  short transaction (each row taken with `FOR UPDATE SKIP LOCKED` and given a lease of 15 minutes, during which it is due
+  to no other worker), sends each row with no transaction open, and finishes each in its own short transaction (deleted
+  and counted, or rescheduled). A row whose finish failed, or whose worker stopped, comes due again when its lease runs
+  out, so a duplicate is possible only for that one row; a row not started within 10 minutes of the claim goes back
+  untried. Deleting an account never waits for a send.
 - **Redirects stay inside the allowlist.** An outbound request does not follow a redirect to a host that is not on
   the allowlist (6.4).
 - **Codes and tokens are not sent in addresses.** A link the site makes carries its secret after the `#`: the

@@ -22,6 +22,12 @@ internal sealed class OutboxRow
 
     /// <summary>Set when the message gave up after the last retry; it then waits for a person.</summary>
     public DateTimeOffset? FailedAt { get; set; }
+
+    /// <summary>
+    /// Until when a dispatcher has claimed the row to send it (design 6.8); null when nobody has. A claimed row is not due to anyone
+    /// else until then, and a row whose sender stopped before finishing it comes due again when the claim runs out.
+    /// </summary>
+    public DateTimeOffset? ClaimedUntil { get; set; }
 }
 
 internal sealed class OutboxOptions
