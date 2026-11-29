@@ -32,7 +32,11 @@ Read before touching the Parliament module's client or import. The design is [07
   (`XVP-…`, revisions as `XVP-1334(2)`). The parser reads only `Document` and its number, title and url.
 - The upcoming agenda is not in the open data: the sittings are listed without a start time and their agendas are
   empty until approved. Staff enter it from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and `e-seimas.lrs.lt`
-  answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not.
+  answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not. The watcher
+  (`AgendaWatcher`, off while `Agenda:BaseAddress` is empty) keeps its pages in `agenda_snapshot`, not `raw_document`:
+  a fetch identical to the address's latest row (hash, stand-in mark, failure) only moves its `last_fetched_at`, and each
+  run first deletes rows not fetched for `AgendaWatcher.Retention` (90 days), even while it is off. Nothing re-parses
+  them; only the latest good one's time and address ("last read", design 8.4) and the stand-in checks read them.
 - The proceedings preserve the official decision as part of `aprasas`. `Sprendimas nepriimtas` reports no decision
   on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).
 - `BillCatalogue.RejectionsAsync` recognises the confirmed plenary wording for an approved motion to reject a specific

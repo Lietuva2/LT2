@@ -276,7 +276,7 @@ internal sealed class AppealsService(
             facts?.HasPositionConsent == true)
         {
             Editable = await EditableAsync(db, record, userId, facts, mine, cancellationToken),
-            HiddenStatements = await HideStatementsAsync(db, mine.Where(r => r.Status == ReasonStatuses.Hidden).Select(r => r.Id).ToList(), cancellationToken),
+            HiddenStatements = await HideStatementsAsync(db, ReportTargets.Reason, mine.Where(r => r.Status == ReasonStatuses.Hidden).Select(r => r.Id).ToList(), cancellationToken),
             Uncounted = uncounted,
         };
     }
@@ -285,7 +285,8 @@ internal sealed class AppealsService(
     /// The moderator's statement of the latest hiding of each given target (design 8.3: the one emailed to its author), for the
     /// author's own answer only (owner, 2026-11-17: the author sees their hidden text with it). Never who hid it.
     /// </summary>
-    internal static async Task<IReadOnlyDictionary<Guid, string>> HideStatementsAsync(AppealsDb db, List<Guid> targetIds, CancellationToken ct)
+    /// <param name="kind">The targets' kind (<see cref="ReportTargets"/>), so the lookup uses the actions' index on kind and target.</param>
+    internal static async Task<IReadOnlyDictionary<Guid, string>> HideStatementsAsync(AppealsDb db, string kind, List<Guid> targetIds, CancellationToken ct)
     {
         if (targetIds.Count == 0)
         {
@@ -293,7 +294,7 @@ internal sealed class AppealsService(
         }
 
         var hides = await db.ModerationActions.AsNoTracking()
-            .Where(m => targetIds.Contains(m.TargetId) && m.Action == "hide")
+            .Where(m => m.TargetKind == kind && targetIds.Contains(m.TargetId) && m.Action == "hide")
             .Select(m => new { m.TargetId, m.Statement, m.CreatedAt })
             .ToListAsync(ct);
         return hides.GroupBy(h => h.TargetId)
@@ -1027,7 +1028,7 @@ internal sealed class AppealsService(
         {
             // Taking part is closed by the moderators (design 8.12.3): the bill and the statement, nothing of the record.
             var statement = await db.ModerationActions.AsNoTracking()
-                .Where(m => m.TargetId == record.Id && m.Action == "hide")
+                .Where(m => m.TargetKind == ReportTargets.Record && m.TargetId == record.Id && m.Action == "hide")
                 .OrderByDescending(m => m.CreatedAt)
                 .Select(m => m.Statement)
                 .FirstOrDefaultAsync(ct);
@@ -1040,10 +1041,11 @@ internal sealed class AppealsService(
 
         // Owner, 2026-11-19: the answer carries each side's first page only (two, design 8.12.1) and how many each side has; the
         // rest is read a page at a time (ReasonsAsync), so a bill with many arguments is not sent whole. Both sides come from
-        // one list of the record's arguments and one count of its marks.
+        // one list of the record's arguments and one count of its marks, and their rows, names, profiles and comment counts are
+        // read once for both pages.
         var order = await ReasonOrderAsync(db, record.Id, side: null, ct);
-        var forPage = await ReasonPageAsync(db, order, Sides.For, 0, ReasonPages.First, ct);
-        var againstPage = await ReasonPageAsync(db, order, Sides.Against, 0, ReasonPages.First, ct);
+        var pages = await ReasonPagesAsync(db, order, [Sides.For, Sides.Against], 0, ReasonPages.First, ct);
+        var (forPage, againstPage) = (pages[0], pages[1]);
 
         // Design 8.13.1, "Off the site" (owner, 2026-11-26): while a report about the description is open, the link preview
         // carries neither the description nor the readable title. Only that there is one, never what or by whom.
@@ -1066,7 +1068,7 @@ internal sealed class AppealsService(
             record.ClosedAt,
             record.Status == BillRecordStatuses.Closed ? null : (await agenda.ForBillsAsync([record.BillNumber], ct)).GetValueOrDefault(record.BillNumber),
             null,
-            forPage.Cards.Concat(againstPage.Cards).DistinctBy(c => c.ProfileId).OrderBy(c => c.ProfileId, StringComparer.Ordinal).ToList(),
+            forPage.Cards,
             new ReasonTotals(forPage.Total, againstPage.Total),
             record.Status == BillRecordStatuses.Closed ? record.ClosedReason : null,
             record.Status == BillRecordStatuses.Closed ? record.ClosedDecidedOn : null,
@@ -1090,7 +1092,7 @@ internal sealed class AppealsService(
             return Error.NotFound("record.not-found");
         }
 
-        return await ReasonPageAsync(db, await ReasonOrderAsync(db, record.Id, side, cancellationToken), side, ReasonPages.Offset(cursor), ReasonPages.Limit(limit), cancellationToken);
+        return (await ReasonPagesAsync(db, await ReasonOrderAsync(db, record.Id, side, cancellationToken), [side], ReasonPages.Offset(cursor), ReasonPages.Limit(limit), cancellationToken))[0];
     }
 
     public async Task<Result<ReasonOnBill>> ReasonAsync(Guid reasonId, CancellationToken cancellationToken)
@@ -1136,21 +1138,26 @@ internal sealed class AppealsService(
         return new ReasonOrder(ordered, marks);
     }
 
-    /// <summary>One page of a side's published arguments in <paramref name="order"/>; only the page's own rows are read in full.</summary>
-    private async Task<ReasonPage> ReasonPageAsync(AppealsDb db, ReasonOrder order, string side, int offset, int limit, CancellationToken ct)
+    /// <summary>
+    /// The same page of each side's published arguments in <paramref name="order"/>, one per side in the order given; only the
+    /// pages' own rows are read in full, together, with their names, profiles and comment counts read once for all of them.
+    /// Every page carries the cards of all the pages' authors.
+    /// </summary>
+    private async Task<IReadOnlyList<ReasonPage>> ReasonPagesAsync(AppealsDb db, ReasonOrder order, IReadOnlyList<string> sides, int offset, int limit, CancellationToken ct)
     {
-        var ofSide = order.Rows.Where(r => r.Side == side).ToList();
-        var total = ofSide.Count;
-        var ids = ofSide.Skip(offset).Take(limit).Select(r => r.Id).ToList();
-        List<Reason> page = [];
-        if (ids.Count > 0)
-        {
-            var found = await db.Reasons.AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
-            page = ids.Where(found.ContainsKey).Select(id => found[id]).ToList();
-        }
-
-        var (items, cards) = await ReasonInfosAsync(db, page, ct, order.Marks);
-        return new ReasonPage(side, items, total, ReasonPages.NextCursor(offset, page.Count, total), cards);
+        var ofSides = sides.Select(side => order.Rows.Where(r => r.Side == side).ToList()).ToList();
+        var idsOf = ofSides.Select(rows => rows.Skip(offset).Take(limit).Select(r => r.Id).ToList()).ToList();
+        var ids = idsOf.SelectMany(i => i).ToList();
+        var found = ids.Count == 0 ? [] : await db.Reasons.AsNoTracking().Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
+        var (items, cards) = await ReasonInfosAsync(db, ids.Where(found.ContainsKey).Select(id => found[id]).ToList(), ct, order.Marks);
+        var itemOf = items.ToDictionary(i => i.Id);
+        return sides.Select((side, i) =>
+            {
+                var page = idsOf[i].Where(itemOf.ContainsKey).Select(id => itemOf[id]).ToList();
+                var total = ofSides[i].Count;
+                return new ReasonPage(side, page, total, ReasonPages.NextCursor(offset, page.Count, total), cards);
+            })
+            .ToList();
     }
 
     private sealed record ReasonOrderRow(Guid Id, string Side, DateTimeOffset CreatedAt);

@@ -32,7 +32,7 @@ internal sealed class FeedbackHandlers(IDbContextFactory<IdentityDb> contexts, I
 
         // A member, not a pending account. A writing restriction (design 8.3) does not stop feedback.
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        if (!await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, cancellationToken))
+        if (!await Members.IsMemberAsync(db, userId, cancellationToken))
         {
             return Error.Forbidden("member.required");
         }

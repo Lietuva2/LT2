@@ -38,6 +38,7 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
         (await member.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine)).Bills.Select(b => b.Number).ShouldBe([Bill]);
         var mine = await member.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?" + new MyBillsQuery { Numbers = [Bill] }.ToQueryString());
         mine.Bills.ShouldBe([new MyBillResponse(Bill, "for", true)]);
+        (await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill))).Following.ShouldBeTrue("the person's own answer on the bill says so too");
 
         // The follow row holds nothing about the side: exactly these columns (design 8.11.8: when the page was last opened).
         var columns = await Database.ScalarAsync<string>(
@@ -78,7 +79,9 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
             unfollow.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         }
 
-        (await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill))).Side.ShouldBe("for", "unfollowing keeps the side");
+        var unfollowed = await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill));
+        unfollowed.Side.ShouldBe("for", "unfollowing keeps the side");
+        unfollowed.Following.ShouldBeFalse();
         using (var changed = await member.TakeSideAsync(Bill, "against"))
         {
             changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -94,7 +97,9 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
         }
 
         (await FollowRowsAsync(email)).ShouldBe(1);
-        (await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill))).Side.ShouldBeNull();
+        var withdrawnMine = await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill));
+        withdrawnMine.Side.ShouldBeNull();
+        withdrawnMine.Following.ShouldBeTrue("withdrawing a side unfollows nothing");
     }
 
     [Fact]
@@ -125,7 +130,9 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
             took.StatusCode.ShouldBe(HttpStatusCode.NoContent, "the side is never refused because of the follow");
         }
 
-        (await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill))).Side.ShouldBe("for");
+        var mine = await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill));
+        mine.Side.ShouldBe("for");
+        mine.Following.ShouldBeFalse();
         (await FollowRowsAsync(email)).ShouldBe(0);
     }
 
@@ -137,7 +144,7 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
         "SELECT created_at FROM notify.follow WHERE kind = 'bill' AND key = @b AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
         ("b", Bill), ("e", email));
 
-    /// <summary>The web application with following broken: every follow fails with an exception.</summary>
+    /// <summary>The web application with following broken: every follow fails with an exception; nothing reads as followed.</summary>
     private sealed class FailingFollowsFactory(DatabaseFixture database) : Lt2Factory(database)
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -153,7 +160,7 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
 
         public Task<MyFollows> MineAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 
-        public Task<Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken) => throw Broken();
+        public Task<Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken) => Task.FromResult<Result<bool>>(false);
 
         public Task<IReadOnlyDictionary<string, DateTimeOffset>> FollowedBillsAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 

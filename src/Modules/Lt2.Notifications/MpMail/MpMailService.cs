@@ -402,6 +402,9 @@ internal sealed class MpMailService(
         };
         db.DigestRuns.Add(run);
         await db.SaveChangesAsync(cancellationToken);
+        await sender.KnowTokensAsync(
+            db, plan.Where(p => p.Status == DeliveryStatuses.Queued).Select(p => (p.Mp.SeimasPersonId, TokenKinds.Preferences, p.Pref?.TokenGeneration ?? 0)), cancellationToken);
+        var emails = new List<OutboxMessage>();
         foreach (var p in plan)
         {
             db.DigestDeliveries.Add(new DigestDelivery
@@ -410,9 +413,11 @@ internal sealed class MpMailService(
             });
             if (p.Status == DeliveryStatuses.Queued)
             {
-                await sender.EnqueueIntroductionAsync(db, letter, p.Mp, p.Address, p.Pref, run.Id, cancellationToken);
+                emails.Add(await sender.IntroductionAsync(db, letter, p.Mp, p.Address, p.Pref, run.Id, cancellationToken));
             }
         }
+
+        await sender.EnqueueManyAsync(db, emails, cancellationToken);
 
         letter.SentAt ??= now;
         await db.SaveChangesAsync(cancellationToken);

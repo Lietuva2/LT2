@@ -64,6 +64,28 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, BillFinalVote>> FinalVotesAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
+    {
+        var list = numbers.Select(Normalise).Distinct().ToList();
+        if (list.Count == 0)
+        {
+            return new Dictionary<string, BillFinalVote>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        // The rule of FinalVoteAsync for each bill: its latest stage result at the adoption stage.
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await (from b in db.Bills.AsNoTracking()
+                          join v in db.Votes.AsNoTracking() on b.Id equals v.BillId
+                          where list.Contains(b.Number) && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption
+                          select new { b.Number, v.Id, v.HeldAt })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.Number, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(r => r.HeldAt).ThenByDescending(r => r.Id).Select(r => new BillFinalVote(r.Id, r.HeldAt)).First(),
+                StringComparer.OrdinalIgnoreCase);
+    }
+
     public async Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
     {
         var list = numbers.Select(Normalise).Distinct().ToList();
@@ -127,6 +149,27 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                           select new { p.SeimasPersonId, b.Choice })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(r => r.SeimasPersonId, r => Codes.Of(r.Choice));
+    }
+
+    public async Task<IReadOnlyDictionary<long, IReadOnlyDictionary<long, string>>> ChoicesAsync(
+        IReadOnlyCollection<long> voteIds, IReadOnlyCollection<long> seimasPersonIds, CancellationToken cancellationToken)
+    {
+        var votes = voteIds.Distinct().ToList();
+        var ids = seimasPersonIds.Distinct().ToList();
+        if (votes.Count == 0 || ids.Count == 0)
+        {
+            return new Dictionary<long, IReadOnlyDictionary<long, string>>();
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await (from b in db.Ballots.AsNoTracking()
+                          join p in db.People.AsNoTracking() on b.PersonId equals p.Id
+                          where votes.Contains(b.VoteId) && ids.Contains(p.SeimasPersonId)
+                          select new { b.VoteId, p.SeimasPersonId, b.Choice })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.VoteId).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyDictionary<long, string>)g.ToDictionary(r => r.SeimasPersonId, r => Codes.Of(r.Choice)));
     }
 
     private static StageVoteFacts Facts(string number, Domain.Vote v) =>

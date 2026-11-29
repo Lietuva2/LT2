@@ -853,6 +853,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fetched_at");
 
+                    b.Property<DateTimeOffset>("LastFetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_fetched_at");
+
                     b.Property<int>("Rows")
                         .HasColumnType("integer")
                         .HasColumnName("rows");
@@ -874,8 +878,12 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_agenda_snapshot");
 
-                    b.HasIndex("FetchedAt")
-                        .HasDatabaseName("ix_agenda_snapshot_fetched_at");
+                    b.HasIndex("LastFetchedAt")
+                        .HasDatabaseName("ix_agenda_snapshot_last_fetched_at");
+
+                    b.HasIndex("Synthetic")
+                        .HasDatabaseName("ix_agenda_snapshot_synthetic")
+                        .HasFilter("synthetic");
 
                     b.ToTable("agenda_snapshot", "parliament");
                 });

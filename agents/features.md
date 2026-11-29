@@ -55,7 +55,7 @@ Voting with delegation is not designed; do not build towards it.
   5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
   due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
   go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, fake transport).
-- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, Notifications/Outbox) queues one email of every
+- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
   payload types and `OutboxMessage.Create` through `OutboxWriter`, so the worker renders them with the real renderers and Mailpit
   lists them by name. Refuses unless `Demo:Allowed` and `Email:Caught` are both true (the migrator gets `Email__Caught` from
@@ -100,8 +100,8 @@ version is a consent of kind `terms` (`TermsOfUse.Version`, SharedKernel; the cl
 text gets a new, later version: every member is asked again. A member whose accepted version is missing or behind
 (`TermsOfUse.NeedsAcceptance`; `GET /me` says `termsRequired`) is sent to `/taisykles/sutikimas` after signing in and by
 any island refused with `terms.required` (`InteractiveBase`); until they accept, reads work and every API write is refused in
-one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; `TermsTests` sweeps every
-mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
+one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; one statement per write,
+`TermsHandlers.RequiredAsync`, the rule `TermsHandlers.Required`; `TermsTests` sweeps every mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
 member's stop link `POST /notices/{token}/stop`, the old address's link back `POST /me/email/restore` (design 6.2), and
 (owner, 2026-11-17) withdrawing a consent: `DELETE /me/profile/public`, `DELETE /me/consents/positions`,
 `DELETE /me/party-support`, `DELETE /me/party-support/public`; giving one again stays refused, and so does the "Profilis"
@@ -945,8 +945,12 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   own "Kas yra sekėjai?" only where it stands without the button (`WithHint`: a closed organisation, the member's own page).
   The button reads only whether the person follows its one thing, `GET /me/follows/{kind}/{key}` (`IFollowsApi.GetFollowingAsync`,
   `IFollows.IsFollowingAsync`, kinds `FollowKinds` in `FollowCodes.cs`), while the server prerenders (kept by `[PersistentState]`);
-  on the bill's page it asks again after a side taken only while the bill is not followed (a first side follows it; changing or
-  withdrawing one unfollows nothing). Test: `FollowTests.A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own`.
+  on the bill's page, after a side taken, it asks nothing of its own: the person's own answer (`GET /record/mine`,
+  `MyBillRecordResponse.Following`, composed in `AppealMapping.MineAsync`), which `MyBillState` reads once for the page's
+  islands after the change, says whether the first side followed the bill. After a side the page's islands make the write
+  and two reads (the record, the person's own answer); `RecordReasons` rebuilds a column that shows only its first page from
+  the record and reads a pinned argument on its own only when the pages read lack it; `OrganisationPositions` reads only the
+  public statements (`SideRequestsTests`). Test: `FollowTests.A_member_asks_whether_they_follow_one_thing_and_hears_only_of_their_own`.
 - "Seimo narių atsakymai" (design 8.20.1, the fourth switch `responses`), in the person's rhythm (design 8.24): one part per
   followed bill listing the MPs whose response became public or changed stance (`appeals.mp_response.announced_at`,
   `ResponseRules.Announces`; a changed explanation with the same stance is no event) and are still public, with name,
@@ -1071,15 +1075,20 @@ from `--demo-appeal`'s own invented accounts (`DemoClosedBills`, `InventedMember
 (`DemoSides`) gives one named account with the consent in force (a real account consents itself, never by a script)
 random sides on them and adds them to the frozen counts (`InventedRecord.GiveClosedSidesAsync`), the address never logged.
 Integration: `DemoAppealTests`, `DemoSidesTests`.
+All of it is `src/Lt2.DemoData` (the migrator's `--demo-*` commands call it): `DemoModules` registers the modules as the
+worker does, reads go through their interfaces (`ParliamentFacts`: `IBillCatalogue.FinalVoteAsync` is the one final-vote rule,
+`IMpDirectory` the sitting days and summary recipients), writes through their own model and rules (`InternalsVisibleTo`
+from Identity, Appeals and Notifications); a record closes by `ClosingRules.Close` with `AppealReads.CountsAsync` at the
+closing moment (the clock held there). No module holds a `Demo*` or `Invented*` type (`ModuleBoundaryTests`).
 Invented members' activity on the trial's real data (design 8.26.5, owner 2026-11-26): `--demo-activity` (`DemoActivity`,
 content in `DemoActivityBills`; refuses unless `Demo:Allowed` and `Email:Caught` and `ParliamentMaintenance.IsDataRealAsync`).
 3 200 members `demo.bandymas.NNNNN@pavyzdys.test` with identifiers `0193b000-7a1a-…` (`InventedActivity.IdPrefix` is every
 invented account's prefix: a record with any position, argument or comment outside it is a real account's and is left);
 `InventedActivity.AddToBillAsync` writes sides, arguments with spread marks and comments on a free open record (made with
 an empty description when none) or, `newRecordOnly`, a finished bill's record, then `InventedRecord.CloseAsync`;
-`AggregateDaysAsync` backfills `daily_stat`; `SnapshotAsync` gives the numbers at a past moment, which
+`AggregateDaysAsync` backfills `daily_stat` through the module's own `IAppealsMaintenance.AggregateDayAsync`, day by day; `SnapshotAsync` gives the numbers at a past moment, which
 `InventedDigests.WriteDryRunsAsync` stores as weekly dry runs with a dry-run delivery per sitting MP
-(`ParliamentMaintenance.SittingMpsWithAddressAsync`), never an outbox row. The notice: Identity's `IInventedMembersNotice`
+(the recipients `IMpDirectory.SittingMpsAsync` gives with an official address), never an outbox row. The notice: Identity's `IInventedMembersNotice`
 (any profile `demo.%@pavyzdys.test`, cached a minute) → `ImportsResponse.MembersInvented` → `InventedDataNotice`
 (`InventedData.Parliament` wins over `Members`), text `Notice.InventedMembers`. Integration: `DemoActivityTests`.
 **Organisations (design 8.14, 8.14.14).**

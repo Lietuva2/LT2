@@ -19,6 +19,9 @@ internal sealed class MpSender(IMpMailAddresses addresses, IOutbox outbox, MailK
 {
     private readonly Dictionary<(long, string), string> _tokens = [];
 
+    /// <summary>Token hashes whose row is known: true when stored or added to the context, false when read as missing.</summary>
+    private readonly Dictionary<string, bool> _stored = [];
+
     /// <summary>The official addresses of the given MPs, for sending only.</summary>
     public Task<IReadOnlyDictionary<long, string>> AddressesAsync(IEnumerable<long> seimasPersonIds, CancellationToken ct) =>
         addresses.OfficialAddressesForSendingAsync(seimasPersonIds.Distinct().ToList(), ct);
@@ -64,11 +67,38 @@ internal sealed class MpSender(IMpMailAddresses addresses, IOutbox outbox, MailK
         await TokenAsync(db, seimasPersonId, TokenKinds.ExtraStop, generation, ct);
 
     /// <summary>Writes one MP email to the outbox in the caller's transaction.</summary>
-    public async Task EnqueueAsync(NotificationsDb db, string kind, object payload, CancellationToken ct)
-    {
-        var transaction = db.Database.CurrentTransaction?.GetDbTransaction()
+    public async Task EnqueueAsync(NotificationsDb db, string kind, object payload, CancellationToken ct) =>
+        await outbox.EnqueueAsync(Message(kind, payload), Transaction(db), ct);
+
+    /// <summary>Writes a run's MP emails to the outbox in one command, in the caller's transaction, in the order given.</summary>
+    public async Task EnqueueManyAsync(NotificationsDb db, IReadOnlyList<OutboxMessage> messages, CancellationToken ct) =>
+        await outbox.EnqueueManyAsync(messages, Transaction(db), ct);
+
+    /// <summary>One MP email as an outbox message, for <see cref="EnqueueManyAsync"/>.</summary>
+    public static OutboxMessage Message(string kind, object payload) =>
+        new(kind, System.Text.Json.JsonSerializer.SerializeToElement(payload, payload.GetType(), System.Text.Json.JsonSerializerOptions.Web));
+
+    private static System.Data.Common.DbTransaction Transaction(NotificationsDb db) =>
+        db.Database.CurrentTransaction?.GetDbTransaction()
             ?? throw new InvalidOperationException("MP mail is queued inside the change's transaction.");
-        await outbox.EnqueueAsync(new OutboxMessage(kind, System.Text.Json.JsonSerializer.SerializeToElement(payload, payload.GetType(), System.Text.Json.JsonSerializerOptions.Web)), transaction, ct);
+
+    /// <summary>
+    /// Reads in one query which of these MPs' links are stored, so that the tokens a run then asks for need no query each.
+    /// </summary>
+    public async Task KnowTokensAsync(NotificationsDb db, IEnumerable<(long SeimasPersonId, string Kind, int Generation)> wanted, CancellationToken ct)
+    {
+        var hashes = wanted.Select(w => MailKeys.TokenHash(keys.DerivedToken(w.SeimasPersonId, w.Kind, w.Generation)))
+            .Where(h => !_stored.ContainsKey(h)).Distinct().ToList();
+        if (hashes.Count == 0)
+        {
+            return;
+        }
+
+        var stored = (await db.MpMailTokens.Where(t => hashes.Contains(t.TokenHash)).Select(t => t.TokenHash).ToListAsync(ct)).ToHashSet();
+        foreach (var hash in hashes)
+        {
+            _stored[hash] = stored.Contains(hash);
+        }
     }
 
     /// <summary>The latest version of the introduction letter that was sent (what an MP joining later gets).</summary>
@@ -76,16 +106,14 @@ internal sealed class MpSender(IMpMailAddresses addresses, IOutbox outbox, MailK
         db.IntroductionLetters.AsNoTracking().Where(l => l.SentAt != null).OrderByDescending(l => l.Version).FirstOrDefaultAsync(ct);
 
     /// <summary>The introduction letter to one MP, with the MP's preferences link and one-click stop.</summary>
-    public async Task EnqueueIntroductionAsync(NotificationsDb db, IntroductionLetter letter, MpRecipient mp, string address, MpEmailPref? pref, Guid runId, CancellationToken ct)
+    public async Task<OutboxMessage> IntroductionAsync(NotificationsDb db, IntroductionLetter letter, MpRecipient mp, string address, MpEmailPref? pref, Guid runId, CancellationToken ct)
     {
         var token = await PreferencesTokenAsync(db, mp.SeimasPersonId, pref?.TokenGeneration ?? 0, ct);
-        await EnqueueAsync(
-            db,
+        return Message(
             MpMailKinds.Introduction,
             new MpIntroductionEmail(
                 address, letter.Version, letter.Subject, letter.Text, letter.SignerName, letter.SignerRole,
-                MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), Test: false, new DeliveryRef(runId, mp.Slug, Recipients.Official)),
-            ct);
+                MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), Test: false, new DeliveryRef(runId, mp.Slug, Recipients.Official)));
     }
 
     private async Task<string> TokenAsync(NotificationsDb db, long seimasPersonId, string kind, int generation, CancellationToken ct)
@@ -97,7 +125,7 @@ internal sealed class MpSender(IMpMailAddresses addresses, IOutbox outbox, MailK
 
         var token = keys.DerivedToken(seimasPersonId, kind, generation);
         var hash = MailKeys.TokenHash(token);
-        if (!await db.MpMailTokens.AnyAsync(t => t.TokenHash == hash, ct))
+        if (!(_stored.TryGetValue(hash, out var stored) ? stored : await db.MpMailTokens.AnyAsync(t => t.TokenHash == hash, ct)))
         {
             db.MpMailTokens.Add(new MpMailToken
             {
@@ -109,6 +137,7 @@ internal sealed class MpSender(IMpMailAddresses addresses, IOutbox outbox, MailK
             });
         }
 
+        _stored[hash] = true;
         _tokens[(seimasPersonId, kind + "\n" + generation.ToString(System.Globalization.CultureInfo.InvariantCulture))] = token;
         return token;
     }

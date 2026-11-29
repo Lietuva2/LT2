@@ -340,11 +340,42 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
         return active.Where(b => !IsPendingRejection(records.GetValueOrDefault(b.Number), rejections.GetValueOrDefault(b.Number), now)).ToList();
     }
 
-    /// <summary>Whether the bill has finished, including between the import and the hourly closing job.</summary>
-    public async Task<bool> IsFinishedAsync(BillRecord? record, string billNumber, CancellationToken ct) =>
-        record?.Status == BillRecordStatuses.Closed
-        || await bills.FinalVoteAsync(billNumber, ct) is not null
-        || await PendingRejectionAsync(record, billNumber, ct) is not null;
+    /// <summary>Whether the bill has finished, including between the import and the hourly closing job (<see cref="FinishedAsync"/>).</summary>
+    public async Task<bool> IsFinishedAsync(BillRecord? record, string billNumber, CancellationToken ct)
+    {
+        var number = AppealReads.NormaliseBillNumber(billNumber);
+        return (await FinishedAsync(new Dictionary<string, BillRecord?>(StringComparer.Ordinal) { [number] = record }, ct)).Contains(number);
+    }
+
+    /// <summary>
+    /// Which of the given bills (normalised numbers, each with its record or null) the Seimas has finished, including between the
+    /// import and the hourly closing job: the record is closed, the bill has a final vote, or a rejection is pending
+    /// (<see cref="RecordRules.IsFinished"/>). Two queries at most however many bills: the final votes of the bills whose record
+    /// is not closed, then the rejections of those without one. Asks the catalogue only for these bills, never for the whole
+    /// active list.
+    /// </summary>
+    public async Task<IReadOnlySet<string>> FinishedAsync(IReadOnlyDictionary<string, BillRecord?> recordsOf, CancellationToken ct)
+    {
+        var finished = recordsOf.Where(r => RecordRules.IsFinished(r.Value?.Status, finalVoteRecorded: false)).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        var undecided = recordsOf.Keys.Where(n => !finished.Contains(n)).ToList();
+        if (undecided.Count == 0)
+        {
+            return finished;
+        }
+
+        var finals = await bills.FinalVotesAsync(undecided, ct);
+        finished.UnionWith(undecided.Where(finals.ContainsKey));
+        var rest = undecided.Where(n => !finals.ContainsKey(n)).ToList();
+        if (rest.Count == 0)
+        {
+            return finished;
+        }
+
+        var rejections = await bills.RejectionsAsync(rest, ct);
+        var now = clock.GetUtcNow();
+        finished.UnionWith(rest.Where(n => IsPendingRejection(recordsOf[n], rejections.GetValueOrDefault(n), now)));
+        return finished;
+    }
 
     public async Task<BillRejection?> PendingRejectionAsync(BillRecord? record, string billNumber, CancellationToken ct)
     {
