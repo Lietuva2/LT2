@@ -481,6 +481,9 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasKey("ReasonId", "UserId")
                         .HasName("pk_endorsement");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_endorsement_user_id");
+
                     b.HasIndex("RecordId", "UserId")
                         .HasDatabaseName("ix_endorsement_record_id_user_id");
 

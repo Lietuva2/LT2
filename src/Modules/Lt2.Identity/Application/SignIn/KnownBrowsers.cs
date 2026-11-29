@@ -38,7 +38,7 @@ internal sealed class KnownBrowsers(IdentityDb db, IDbContextFactory<IdentityDb>
     public async Task RememberAsync(Guid userId, CancellationToken cancellationToken)
     {
         if (!keys.Configured || accessor.HttpContext is not { } context
-            || !await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, cancellationToken))
+            || !await Members.IsMemberAsync(db, userId, cancellationToken))
         {
             return;
         }
