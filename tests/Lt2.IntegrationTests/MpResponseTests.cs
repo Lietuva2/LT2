@@ -432,8 +432,7 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
     public async Task No_answer_page_or_log_says_which_account_wrote_a_response_and_the_part_is_the_same_for_everyone()
     {
         const string Text = "Biuras atsako Seimo nario vardu dėl šio projekto.";
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         await Database.FreeBillAsync(Bill);
         using var mp = await logged.MpAccountAsync(MpSteps.Ievaite);
         var (member, memberKey, memberEmail) = await logged.OfficeMemberAsync(mp, "Slapta Biuro Narė");

@@ -5,6 +5,7 @@ public abstract class ApiTest(DatabaseFixture database)
 {
     private static readonly Lock Gate = new();
     private static Lt2Factory? _shared;
+    private static SharedFactory<SiteFactory>? _site;
 
     protected DatabaseFixture Database { get; } = database;
 
@@ -18,6 +19,23 @@ public abstract class ApiTest(DatabaseFixture database)
             }
         }
     }
+
+    /// <summary>The run's one <see cref="SiteFactory"/>, its memory cache emptied for the test.</summary>
+    protected SiteFactory SiteHost
+    {
+        get
+        {
+            lock (Gate)
+            {
+                _site ??= new SharedFactory<SiteFactory>(() => new SiteFactory(Database));
+            }
+
+            return _site.Take();
+        }
+    }
+
+    /// <summary>The run's one host that collects every log line, and the lines it logs from now on (<see cref="SharedLogging"/>).</summary>
+    protected (LoggingFactory Logged, LogWindow Sink) LoggedHost() => SharedLogging.Take(Database);
 
     protected TestBrowser NewBrowser() => Factory.NewBrowser();
 

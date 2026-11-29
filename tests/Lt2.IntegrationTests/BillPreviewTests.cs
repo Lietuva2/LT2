@@ -7,7 +7,6 @@ using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Web.Components;
 using Lt2.Web.Components.Parliament;
 using Lt2.Web.Previews;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using SkiaSharp;
@@ -19,26 +18,13 @@ namespace Lt2.IntegrationTests;
 /// the preview names, the stage line and, while the record is open, one line inviting people to take part. Never the counts.
 /// Drawn when first asked for, kept, and served at an address that changes with the picture.
 /// </summary>
-public sealed partial class BillPreviewTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+public sealed partial class BillPreviewTests(DatabaseFixture database) : ApiTest(database)
 {
-    private const string Site = "https://lt2.test";
+    private const string Site = SiteFactory.Address;
     private const string Bill = "XVP-0412";
 
     [GeneratedRegex("<meta (property|name)=\"([^\"]+)\" content=\"([^\"]*)\"")]
     private static partial Regex Meta();
-
-    private sealed class SiteFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting("Site:Address", Site);
-        }
-    }
-
-    public async ValueTask InitializeAsync() => await ParliamentSeed.EnsureAsync(Database);
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private static (int Width, int Height) SizeOf(byte[] png)
     {
@@ -49,7 +35,7 @@ public sealed partial class BillPreviewTests(DatabaseFixture database) : ApiTest
     [Fact]
     public async Task A_bills_preview_image_is_its_title_card_served_as_a_kept_png()
     {
-        await using var site = new SiteFactory(Database);
+        var site = SiteHost;
         using var visitor = site.NewBrowser();
         var html = await visitor.Client.GetStringAsync($"/seimas/{Bill}", TestContext.Current.CancellationToken);
         var tags = Meta().Matches(html).ToDictionary(m => m.Groups[2].Value, m => WebUtility.HtmlDecode(m.Groups[3].Value), StringComparer.Ordinal);

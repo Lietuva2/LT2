@@ -417,8 +417,7 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
     [Fact]
     public async Task Log_lines_carry_no_email_address_and_no_side()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         using var setup = logged.NewBrowser();
 
         var (moderator, _) = await StaffAsync();

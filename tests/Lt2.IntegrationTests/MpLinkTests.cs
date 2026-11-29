@@ -550,8 +550,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
     [Fact]
     public async Task No_public_answer_page_or_log_names_the_linked_account_or_the_office_members()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         using var mp = await logged.MpAccountAsync(MpSteps.Klevinskas);
         var (member, memberKey, memberEmail) = await logged.PasskeyMemberAsync("Slaptas Biuro Narys");
         using var _m = member;

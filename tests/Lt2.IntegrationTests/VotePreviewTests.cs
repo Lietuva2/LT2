@@ -6,7 +6,6 @@ using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Web.Components;
 using Lt2.Web.Components.Parliament;
 using Lt2.Web.Previews;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using SkiaSharp;
@@ -18,26 +17,13 @@ namespace Lt2.IntegrationTests;
 /// and its image is the seat map coloured by each MP's choice with the title and the legend, drawn when first asked for, kept,
 /// and served at an address that changes with the picture. A vote without per-MP ballots keeps the site's image.
 /// </summary>
-public sealed partial class VotePreviewTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+public sealed partial class VotePreviewTests(DatabaseFixture database) : ApiTest(database)
 {
-    private const string Site = "https://lt2.test";
+    private const string Site = SiteFactory.Address;
     private const long Vote = ReasonsToComeSteps.TaxConsiderationVote;
 
     [GeneratedRegex("<meta (property|name)=\"([^\"]+)\" content=\"([^\"]*)\"")]
     private static partial Regex Meta();
-
-    private sealed class SiteFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting("Site:Address", Site);
-        }
-    }
-
-    public async ValueTask InitializeAsync() => await ParliamentSeed.EnsureAsync(Database);
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private static async Task<Dictionary<string, string>> TagsAsync(TestBrowser browser, string path)
     {
@@ -54,7 +40,7 @@ public sealed partial class VotePreviewTests(DatabaseFixture database) : ApiTest
     [Fact]
     public async Task A_votes_preview_has_the_numbers_as_its_text_and_its_own_seat_map_image_served_as_a_kept_png()
     {
-        await using var site = new SiteFactory(Database);
+        var site = SiteHost;
         using var visitor = site.NewBrowser();
         var tags = await TagsAsync(visitor, $"/seimas/balsavimai/{Vote}");
 

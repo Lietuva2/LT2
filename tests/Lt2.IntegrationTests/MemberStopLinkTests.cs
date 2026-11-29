@@ -311,8 +311,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
     [Fact]
     public async Task Logs_keep_the_links_paths_without_the_token()
     {
-        var sink = new CollectingSink();
-        await using var logging = new LoggingFactory(Database, sink);
+        var (logging, sink) = LoggedHost();
         var (member, email) = await logging.MemberAsync();
         using var _m = member;
         var token = await LinkAsync(email);
