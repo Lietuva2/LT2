@@ -232,7 +232,7 @@ internal sealed class CommentsService(
     private static async Task<IReadOnlyList<MyHiddenComment>> HiddenOfAsync(AppealsDb db, List<Comment> written, CancellationToken ct)
     {
         var hidden = written.Where(c => c.Status == CommentStatuses.Hidden).OrderBy(c => c.CreatedAt).ToList();
-        var statements = await AppealsService.HideStatementsAsync(db, hidden.Select(c => c.Id).ToList(), ct);
+        var statements = await AppealsService.HideStatementsAsync(db, Kind, hidden.Select(c => c.Id).ToList(), ct);
         return hidden.Select(c => new MyHiddenComment(c.Id, c.TargetKind, c.TargetId, c.Text, c.CreatedAt, statements.GetValueOrDefault(c.Id))).ToList();
     }
 
