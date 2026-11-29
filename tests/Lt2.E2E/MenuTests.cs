@@ -4,8 +4,8 @@ using Microsoft.Playwright;
 namespace Lt2.E2E;
 
 /// <summary>
-/// Design 8.21 against the stack: the menu (logo, "Seimas", "Statistika", "Prisijungti" or "Paskyra") on one line at 360, 390
-/// and 1280 px in both themes, for a visitor and a member; the four tabs of "Seimas" reaching each other,
+/// Design 8.21 against the stack: the menu (logo, "Pradžia" from 54rem up only, "Seimas", "Statistika", "Prisijungti" or
+/// "Paskyra") on one line at 360, 390 and 1280 px in both themes, for a visitor and a member; the four tabs of "Seimas" reaching each other,
 /// and its dropdown (owner, 2026-11-17; "Balsavimai" a tab again, 2026-11-19); the account
 /// item with the keyboard, its name and links filled in the browser only. Screenshots go to <c>output/menu</c>.
 /// </summary>
@@ -15,15 +15,21 @@ public sealed class MenuTests : E2ETest
 
     private static string Shots => Path.Combine("output", "menu");
 
-    /// <summary>Null when the brand and every visible item of the menu share one line; otherwise what is wrong.</summary>
+    /// <summary>
+    /// Null when the brand and every visible item of the menu share one line, "Pradžia" first from 54rem up and hidden under it
+    /// (owner, 2026-11-26); otherwise what is wrong.
+    /// </summary>
     private static Task<string?> MenuProblemAsync(IPage page) =>
         page.EvaluateAsync<string?>(
             """
             () => {
               const brand = document.querySelector('.top__brand').getBoundingClientRect();
-              const items = [...document.querySelectorAll('.top__nav > *')].map(e => e.matches('details') ? e.querySelector('summary') : e)
-                .flatMap(e => [...e.getClientRects()]).filter(r => r.width > 0);
-              if (items.length !== 3) return 'expected three menu items, found ' + items.length;
+              const shown = [...document.querySelectorAll('.top__nav > *')].map(e => e.matches('details') ? e.querySelector('summary') : e)
+                .filter(e => [...e.getClientRects()].some(r => r.width > 0));
+              const wide = !matchMedia('(max-width: 54rem)').matches;
+              if (shown.length !== (wide ? 4 : 3)) return 'expected ' + (wide ? 'four' : 'three') + ' menu items, found ' + shown.length;
+              if (wide !== (shown[0].id === 'nav-home')) return wide ? '"Pradžia" is not first' : '"Pradžia" shown under 54rem';
+              const items = shown.flatMap(e => [...e.getClientRects()]).filter(r => r.width > 0);
               const middles = [brand, ...items].map(r => Math.round(r.top + r.height / 2));
               if (Math.max(...middles) - Math.min(...middles) > 8) return 'not one line: ' + middles.join(',');
               if (Math.min(...items.map(r => r.left)) < brand.right) return 'an item runs into the brand';

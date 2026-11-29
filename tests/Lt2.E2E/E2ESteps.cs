@@ -80,6 +80,9 @@ internal static partial class Mailpit
         return await FullAsync(query);
     }
 
+    /// <summary>The Mailpit query for the registration emails to an MP's official address (design 8.5.2: the take-over link).</summary>
+    public static string MpRegistrationQuery(string email) => $"to:\"{email}\" subject:\"registracija Seimo nario adresu\"";
+
     /// <summary>The Mailpit query for the sign-in code emails to <paramref name="email"/>.</summary>
     public static string CodeQuery(string email) => $"to:\"{email}\" subject:\"prisijungimo kodas\"";
 
@@ -132,7 +135,7 @@ internal static partial class Mailpit
 }
 
 /// <summary>Steps and checks the end-to-end classes share.</summary>
-internal static class E2ESteps
+internal static partial class E2ESteps
 {
     /// <summary>
     /// The longest a step after a full navigation may take: the sign-in, a page rendered on the server, an island starting.
@@ -224,12 +227,14 @@ internal static class E2ESteps
             await page.GetByLabel("Kvietimo kodas").FillAsync(invitation);
         }
 
-        // An MP's official address may hold an earlier code (another test's registration) and other mail: only the new code.
+        // An address may hold an earlier code (another test's sign-in) and other mail: only the new code. An MP's official
+        // address gets the take-over link instead (RegisterWithOfficialAddressHereAsync).
         var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(email));
         await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
-        await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
-        // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest).
+        // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest), also
+        // when the code never comes.
         await TestAccounts.RegisteredAsync(email, page.Context);
+        await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Dar keli dalykai" })).ToBeVisibleAsync(new() { Timeout = Slow });
         await SignUpTests.WaitForInteractivityAsync(page);
@@ -240,6 +245,50 @@ internal static class E2ESteps
         await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/prisijungti", StringComparison.Ordinal), new() { Timeout = Slow });
         await TestAccounts.SessionOfAsync(page.Context);
     }
+
+    /// <summary>
+    /// Design 8.5.2, "Registering with the official address is the take-over": the registration form already open on
+    /// <paramref name="page"/>, an MP's official address, the registration email (the take-over link, no six-digit code)
+    /// read from Mailpit by count, the link opened in this browser, and the name, the age and the terms of use on the
+    /// take-over page. Leaves the page on the take-over itself (<c>#takeover</c>, the passkey not yet made) and returns the
+    /// link, which is still good for the take-over.
+    /// </summary>
+    public static async Task<string> RegisterWithOfficialAddressHereAsync(IPage page, string official, string displayName)
+    {
+        await SignUpTests.WaitForInteractivityAsync(page);
+        await page.GetByLabel("El. paštas").FillAsync(official);
+
+        // The official address may hold the mail of earlier runs and of other tests: only the email this registration sends.
+        var query = Mailpit.MpRegistrationQuery(official);
+        var links = await Mailpit.CountAsync(query);
+        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(official));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
+        // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest).
+        await TestAccounts.RegisteredAsync(official, page.Context);
+        await Assertions.Expect(page.Locator("#code-official-address")).ToBeVisibleAsync(new() { Timeout = Slow });
+        var (_, subject, text, _, _) = await Mailpit.NewAsync(query, links);
+        subject.ShouldBe("Lietuva 2.0: registracija Seimo nario adresu");
+        var link = TakeoverLink().Match(text).Value;
+        link.ShouldStartWith(Base + "/seimo-narys/perimti#", Case.Sensitive, "design 6.8: the token after the #");
+
+        // The link signs the pending account in; the same page completes the registration and comes back to the take-over.
+        await page.GotoAsync(link);
+        var registration = page.Locator("#takeover-registration");
+        await Assertions.Expect(registration.GetByRole(AriaRole.Heading, new() { Name = "Dar keli dalykai" })).ToBeVisibleAsync(new() { Timeout = Slow });
+        await TestAccounts.SessionOfAsync(page.Context);
+        await SignUpTests.WaitForInteractivityAsync(page);
+        await registration.GetByLabel("Vardas, kurį matys kiti").FillAsync(displayName);
+        await registration.GetByLabel("Man yra 18 metų arba daugiau").CheckAsync();
+        await registration.GetByLabel("Sutinku su naudojimo taisyklėmis").CheckAsync();
+        await registration.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#takeover")).ToBeVisibleAsync(new() { Timeout = Slow });
+        page.Url.ShouldStartWith(Base + "/seimo-narys/perimti", Case.Sensitive, "the take-over follows on the same page");
+        (await Mailpit.CountAsync(Mailpit.CodeQuery(official))).ShouldBe(codes, "design 8.5.2: no six-digit code is sent with the link");
+        return link;
+    }
+
+    [GeneratedRegex(@"https://\S+/seimo-narys/perimti#[A-Za-z0-9_-]+")]
+    private static partial Regex TakeoverLink();
 
     /// <summary>
     /// SQL against the stack's database (the compose project's <c>postgres</c> service), for set-ups the product offers no way to
