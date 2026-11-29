@@ -61,7 +61,10 @@ code review.
 - **A locked account (design 8.3, owner 2026-11-19).** An administrator's full lock (`POST /admin/accounts/lock`, a staff-passkey
   session with a fresh confirmation, a statement) ends every session and the open codes in the same transaction and sets
   `identity.profile.locked_at`. No sign-in then works, and no answer differs from that for an address nobody holds: the code request
-  answers 202 and sends nothing (`SignInCodeIssuer`), a typed code is `auth.code-invalid`, a passkey `passkey.invalid`; the public profile
+  answers 202 and sends nothing (`SignInCodeIssuer`), a typed code is `auth.code-invalid` (checked before the code is used up), a
+  passkey `passkey.invalid`. Every sign-in asks `CanSignInAsync`, which is `LockAwareSignInManager` and refuses a locked account, and
+  every passkey ceremony goes through `PasskeyCeremony`, so a step in a session the account still holds (a passkey or staff session
+  started in place, the fresh confirmation, the take-over, the office acceptance) is refused as any failed passkey of that step; the public profile
   is 410 as if switched off; follow emails are skipped (`ParticipantFacts.IsLocked`). A staff account holding an active role and the
   administrator's own account are never locked. The audit entry and the notice email hold the statement and no address.
   The lock is also reached from an item its person wrote (`POST /admin/accounts/lock-author`, `{targetKind, targetId, statement}`:

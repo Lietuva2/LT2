@@ -19,6 +19,7 @@ internal sealed class StaffHandlers(
     IdentityDb db,
     UserManager<User> users,
     SignInManager<User> signIn,
+    Lt2.Identity.Application.Passkeys.PasskeyCeremony ceremony,
     StaffAccess access,
     AccountEvents events,
     TimeProvider clock,
@@ -31,6 +32,18 @@ internal sealed class StaffHandlers(
 
     /// <summary>A passkey of another account offered to make this account's session a passkey session (owner, 2026-11-17).</summary>
     internal static readonly Error OtherAccountsPasskey = Error.Forbidden("passkey.other-account");
+
+    /// <summary>The fresh confirmation: only the session's own account's staff passkey counts.</summary>
+    private static readonly Lt2.Identity.Application.Passkeys.AssertionAnswers ConfirmationAnswers =
+        new("Passkey confirmation", "Passkey confirmation refused", Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey, StaffPasskeyRequired, StaffPasskeyRequired);
+
+    /// <summary>A staff session started in place: anything but the account's own staff passkey is <see cref="StaffPasskeyRequired"/>.</summary>
+    private static readonly Lt2.Identity.Application.Passkeys.AssertionAnswers StaffSessionAnswers =
+        new("Passkey session", "Passkey session refused", Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey, StaffPasskeyRequired, StaffPasskeyRequired);
+
+    /// <summary>A passkey session started in place: another account's passkey has its own answer.</summary>
+    private static readonly Lt2.Identity.Application.Passkeys.AssertionAnswers PasskeySessionAnswers =
+        new("Passkey session", "Passkey session refused", Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey, Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey, OtherAccountsPasskey);
 
     public async Task<Result<Unit>> ActivateAsync(ClaimsPrincipal principal, string code, string? ipHash, CancellationToken cancellationToken)
     {
@@ -119,29 +132,11 @@ internal sealed class StaffHandlers(
             return StaffPasskeyRequired;
         }
 
-        PasskeyAssertionResult<User> assertion;
-        try
+        // A staff passkey session's account has its staff passkey; an empty id matches no passkey, so none counts without it.
+        var confirmed = await ceremony.VerifyAssertionAsync(credentialJson, ConfirmationAnswers, state.UserId, state.Profile.StaffPasskeyId ?? []);
+        if (!confirmed.IsSuccess)
         {
-            assertion = await signIn.PerformPasskeyAssertionAsync(credentialJson);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogInformation(ex, "Passkey confirmation without a pending challenge");
-            return Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey;
-        }
-
-        if (!assertion.Succeeded
-            || assertion.User.Id != state.UserId
-            || !assertion.Passkey.CredentialId.AsSpan().SequenceEqual(state.Profile.StaffPasskeyId))
-        {
-            logger.LogInformation("Passkey confirmation refused: {Reason}", assertion.Failure?.Message ?? "not the staff passkey");
-            return StaffPasskeyRequired;
-        }
-
-        // The new signature counter must be stored, or the confirmation does not count (as at sign-in).
-        if (!(await users.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey)).Succeeded)
-        {
-            return Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey;
+            return confirmed.Error!;
         }
 
         var now = clock.GetUtcNow();
@@ -187,37 +182,16 @@ internal sealed class StaffHandlers(
             return StaffPasskeyRequired;
         }
 
-        PasskeyAssertionResult<User> assertion;
-        try
+        var verified = await ceremony.VerifyAssertionAsync(
+            credentialJson, staffOnly ? StaffSessionAnswers : PasskeySessionAnswers, state.UserId, staffOnly ? staffPasskey : null);
+        if (!verified.IsSuccess)
         {
-            assertion = await signIn.PerformPasskeyAssertionAsync(credentialJson);
-        }
-        catch (InvalidOperationException ex)
-        {
-            logger.LogInformation(ex, "Passkey session without a pending challenge");
-            return Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey;
+            return verified.Error!;
         }
 
-        var isStaffPasskey = assertion.Succeeded && staffPasskey is not null && assertion.Passkey.CredentialId.AsSpan().SequenceEqual(staffPasskey);
-        if (!assertion.Succeeded || !await signIn.CanSignInAsync(assertion.User))
-        {
-            logger.LogInformation("Passkey session refused: {Reason}", assertion.Failure?.Message ?? "the account cannot sign in");
-            return staffOnly ? StaffPasskeyRequired : Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey;
-        }
-
-        if (assertion.User.Id != state.UserId || (staffOnly && !isStaffPasskey))
-        {
-            logger.LogInformation("Passkey session refused: {Reason}", assertion.User.Id != state.UserId ? "another account's passkey" : "not this account's staff passkey");
-            return staffOnly ? StaffPasskeyRequired : OtherAccountsPasskey;
-        }
-
-        // The new signature counter must be stored, or the assertion does not count (as at sign-in).
-        if (!(await users.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey)).Succeeded)
-        {
-            return Lt2.Identity.Application.Passkeys.PasskeyHandlers.InvalidPasskey;
-        }
-
-        var used = assertion.Passkey.CredentialId;
+        var (user, passkey) = verified.Value;
+        var isStaffPasskey = staffPasskey is not null && passkey.CredentialId.AsSpan().SequenceEqual(staffPasskey);
+        var used = passkey.CredentialId;
         var role = isStaffPasskey ? (state.AccountActiveRoles.Contains(Roles.Administrator) ? Roles.Administrator : state.AccountActiveRoles[0]) : Roles.Member;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -236,7 +210,7 @@ internal sealed class StaffHandlers(
 
         // A new session key on the change of privilege: the current row is deleted and a passkey session stored, whose passkey
         // counts as just confirmed (SessionTicketStore.StoreAsync). The sessions list shows one session for this browser.
-        await SessionSignIn.SignInAsync(signIn, assertion.User, AuthenticationMethods.Passkey, used);
+        await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, used);
 
         // Design 8.20.2: the browser stays known to the account, renewed as at every sign-in.
         await browsers.RememberAsync(state.UserId, CancellationToken.None);

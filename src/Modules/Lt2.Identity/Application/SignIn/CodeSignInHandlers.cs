@@ -105,8 +105,9 @@ internal sealed class CodeSignInHandler(
             return InvalidCode;
         }
 
-        // Design 8.3: a locked account's code is refused as any wrong code is.
-        if (profile.LockedAt is not null
+        // Design 8.3: a locked account's code is refused as any wrong code is, before the code is used up, so a code asked for
+        // before the lock is not spent by a guess.
+        if (Staff.AccountLocks.IsLocked(profile)
             || !await SignInCodeUse.ConsumeAsync(db, browsers, profile.UserId, code, clock.GetUtcNow(), cancellationToken))
         {
             return InvalidCode;
