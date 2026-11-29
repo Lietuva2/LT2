@@ -26,7 +26,6 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
 
     public async ValueTask InitializeAsync()
     {
-        await ParliamentSeed.EnsureAsync(Database);
         await ForgetAsync(Amendment);
     }
 

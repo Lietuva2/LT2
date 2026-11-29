@@ -22,7 +22,6 @@ public sealed class BillSearchTests(DatabaseFixture database) : ApiTest(database
 
     public async ValueTask InitializeAsync()
     {
-        await ParliamentSeed.EnsureAsync(Database);
         await RemoveAsync();
 
         // Inserted by SQL, so no import refreshed the copy: the test does, as the worker would (the search never writes it).

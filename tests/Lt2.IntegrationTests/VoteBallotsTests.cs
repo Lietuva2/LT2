@@ -18,7 +18,6 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
 
     public async ValueTask InitializeAsync()
     {
-        await ParliamentSeed.EnsureAsync(Database);
         await RemoveAsync();
         await Database.ExecuteAsync(
             """

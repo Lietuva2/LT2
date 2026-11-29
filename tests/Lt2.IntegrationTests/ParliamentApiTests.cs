@@ -8,12 +8,8 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>Design 7.4: every public parliament operation over HTTP, on the invented parliament.</summary>
-public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(database)
 {
-    public async ValueTask InitializeAsync() => await ParliamentSeed.EnsureAsync(Database);
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
     private async Task<T> GetAsync<T>(string url)
     {
         using var browser = NewBrowser();
