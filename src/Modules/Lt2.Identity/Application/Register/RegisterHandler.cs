@@ -167,7 +167,7 @@ internal sealed class RegisterHandler(
     /// </summary>
     private async Task SendAsync(User user, bool pending, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction, CancellationToken cancellationToken)
     {
-        if (pending && await takeoverLinks.TryIssueAsync(user, transaction, cancellationToken))
+        if (await takeoverLinks.TryIssueAsync(user, pending, transaction, cancellationToken))
         {
             return;
         }

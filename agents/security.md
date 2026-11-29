@@ -52,7 +52,11 @@ code review.
   registration there) has its own five an hour and ten a day, the same two settings counted separately
   (`KnownBrowserRules`), and a code it asked for (`sign_in_code.known_device_id`) is accepted only from it: requests and wrong guesses elsewhere neither use it up nor cancel
   it. The rules are pure functions (`SignInCodeRules`, `KnownBrowserRules.CodesToTry`); the answers to a code request and a
-  wrong code are the same whether the address has an account and whether the browser is known. The account page lists
+  wrong code are the same whether the address has an account and whether the browser is known. So is the work behind them,
+  so the time does not tell either: an unknown address (and, for a code, a locked or limited account) runs the same reads,
+  lock and update against an id no account has (`SignInCodeIssuer.IssueToNobodyAsync`, `CodeSignInHandler`), and a
+  registration of a member's address asks the take-over question as a new one does; only the rows a real answer writes (the
+  code and its email, a new account) differ (`UnknownAddressWorkTests`, which compares the statements, not the clock). The account page lists
   "Žinomos naršyklės" beside the sessions with "Pamiršti" (`GET|DELETE /me/known-browsers`), at most 20 per account, deleted
   after a year unseen, exported and deleted with the account; `identity.known_device` is withheld from `lt2_readonly`.
 - **Bot check (design 6.2, 6.4).** A proof of work in the ALTCHA protocol, written here (`BotCheckRules`, pure: challenge,
