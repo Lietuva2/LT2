@@ -397,8 +397,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var last = await db.AgendaSnapshots.AsNoTracking()
             .Where(s => s.Failure == null)
-            .OrderByDescending(s => s.FetchedAt)
-            .Select(s => new { s.FetchedAt, s.Url })
+            .OrderByDescending(s => s.LastFetchedAt)
+            .Select(s => new { FetchedAt = s.LastFetchedAt, s.Url })
             .FirstOrDefaultAsync(cancellationToken);
         var entered = await db.AgendaEntries.AsNoTracking()
             .OrderByDescending(e => e.EnteredAt)

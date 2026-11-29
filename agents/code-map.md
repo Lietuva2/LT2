@@ -112,7 +112,7 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            long job is not fetched twice; design 9.1: two workers on the default queue, two on the import's,
                            JobQueues; SingleRunFilter skips a [SingleRun] job's run while an earlier one holds its advisory lock): outbox dispatch loop, the parliament import (and its manual
                            jobs, run only by "Trigger now"), the agenda watcher (lrs.lt
-                           pages; off unless Agenda:BaseAddress is set), the daily aggregates and closing of the bills' records, summaries
+                           pages; off unless Agenda:BaseAddress is set; each run first deletes kept pages unread for 90 days), the daily aggregates and closing of the bills' records, summaries
                            (every 15 minutes: prepared Digest:ReviewHours before their time, moderators emailed, then
                            gone at their time: a dry run or sent by Digest:Sending), the follow emails (every 15 minutes, in each member's rhythm: at once, the morning from Follows:ResponsesAt, or Monday), the AI summaries
                            of bills (hourly; makes nothing until a text reader and a provider exist), a daily identity
