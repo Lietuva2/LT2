@@ -60,7 +60,8 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            both copies imports Lt2.Api.Contracts/CodeAliases.props); no clock of its own (TimeProvider
                            is used)
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
-                           import, statistics, a moderator's correction of a vote's classification: Domain/VoteClassification,
+                           import, statistics (Statistics/: FactionRule, MpStatisticsRule, and FactionMembershipRule,
+                           an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,
                            Application/VoteCorrections, design 7.2; staff's entry of a day's agenda: Domain/AgendaEntryRules,
                            Application/AgendaEntries, table agenda_entry, design 8.4); Lt2.Appeals (bills' records, positions, arguments, endorsements,
                            reports, moderation, rule-based pre-screening, flags, summaries content, descriptions written
