@@ -133,8 +133,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   screen's sticky `.tl-date` under it, and `--list-landing` (plus `--list-wrap` under 54rem) is the `scroll-margin-top`
   of every element with an id after the row, so a new anchor in the list needs nothing. Not for prose, a record's
   details, forms or the bill page's side columns. **A list page whose list's sheet has no heading of its own** sticks
-  its page head instead: the h1 and a `<ProjectTabs>` right under it in `div.page-head#page-head` (`.stack` with the
-  tabs), a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
+  its page head instead: on the tab pages of "Seimas" the tab row of `<SeimasHead>` in `div.page-head#page-head` (the heading "Seimas"
+  above it scrolls away), a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
   rule; a label or crumbs above it stay outside, and the lead and the filters follow in `div.stack.page-head__rest`. Its
   margins assume `main`'s `.stack--loose` gap. `--page-head` (one line of title, with or without the tabs, through
   `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. The count line in the

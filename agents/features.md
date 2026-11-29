@@ -60,20 +60,21 @@ Voting with delegation is not designed; do not build towards it.
 
 **Navigation (design 8.21, built 2026-11-16; owner, 2026-11-17, 2026-11-19; 8.28.2).** **One list,** `MenuSections.Items`
 (`Lt2.Web.Client/Components`), holds every item of the menu and the footer: its address, its `MenuPlace` (the dropdown of
-"Projektai", the menu's line, the account item, the footer's "Apie" and "Dalyvauti"), and its texts in `UiText`:
+"Seimas", the menu's line, the account item, the footer's "Apie" and "Dalyvauti"), and its texts in `UiText`:
 `Menu.{Key}` the name and `Menu.{Key}.Line` the one line that says what the page is. The dropdown, the menu's line, the tab
 row, the footer and "Kur ką rasti" on `/metodika` (`Components/Parliament/WhereToFind`, `#where-to-find`, 8.28.4) are drawn
 from it; element ids are `nav-{Slug}`, `{Slug}` (tab row), `foot-{Slug}`, `where-{Slug}`. Unit `MenuTests` fails for an item
 without a name or a line. Each dropdown entry shows its line under its name (`.drop__label`, `.drop__desc`; `.drop--desc`, the
-panel as wide as the page under 32rem); the menu's line, the tab row and the footer show names only. The menu is the logo, "Projektai", "Seimo nariai", "Statistika"
-(`/statistika`, design 8.26) and "Prisijungti" or the account item "Paskyra"; one line from 360 px (`MenuTests`, E2E). "Projektai" is
+panel as wide as the page under 32rem); the menu's line, the tab row and the footer show names only. The menu is the logo, "Pradžia" (`#nav-home`, from 54rem up), "Seimas", "Statistika"
+(`/statistika`, design 8.26) and "Prisijungti" or the account item "Paskyra"; one line from 340 px (`MenuTests`, E2E). "Seimas" is
 one item `div.drop#projects-menu` (owner, 2026-11-19): where the device can hover (`@media (hover: hover) and (pointer: fine)`) the
 link `#nav-projects` to `/darbotvarke` and the panel `#projects-panel` on `:hover` and `:has(:focus-visible)` (Escape sets
 `data-dismissed`, `js/lt2-account.js`); on a touch screen the `<details>` `#projects-touch` (`#nav-projects-touch`) whose open
 state shows the panel beside it (`.drop__touch[open] ~ .drop__panel`), closed by `js/lt2-account.js` like the account item.
-The panel holds its four tabs (links `#nav-tab-…` with their lines) and is current (`aria-current` on its summary) on them and everything under them (`MenuSections`); the four tabs ("Darbotvarkė",
-"Projektai", "Balsavimai", "Suvestinės") are also `<ProjectTabs>` (`#tab-…`) under the heading of `/darbotvarke`, `/projektai`,
-`/seimas/balsavimai`, `/suvestines`. "Balsavimai" is a tab again (owner, 2026-11-19; out from 2026-11-16); the link under the
+The panel holds its four tabs (links `#nav-tab-…` with their lines) and is current (`aria-current` on its summary) on them and everything under them (`MenuSections`); the four tabs ("Projektai",
+"Balsavimai", "Suvestinės", "Seimo nariai") are also `<SeimasHead>` (`#tab-…`, under the heading "Seimas") on `/darbotvarke`,
+`/projektai`, `/projektai/uzdaryti`, `/seimas/balsavimai`, `/suvestines`, `/seimo-nariai`; the tab "Projektai" has the views
+"Darbotvarkė", "Aktyvūs", "Uždaryti" (`<ProjectViews>`). "Balsavimai" is a tab again (owner, 2026-11-19; out from 2026-11-16); the link under the
 agenda's voted list to it stays. A page under a tab (a vote, a summary's date page) has no tab row and no marked dropdown item,
 only the current menu item and its breadcrumb. The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
@@ -327,8 +328,8 @@ then 50 more, its state in the address (`q`, `frakcija`, `balsas`, `rodyti`) wit
 links to it. The history of votes (`/seimas/balsavimai`, design 8.18: `VoteHistoryPage`, its address state in
 `VoteHistory` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
 Vilnius day, 30 then 50 more up to 300, with no participants' numbers; its rows share `VotedItemMain` with the start
-page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (the h1 and `ProjectTabs`, a child of
-`main`) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
+page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (the tab row of `SeimasHead`, a child of
+`main`; the heading "Seimas" above it scrolls away) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
 (`MpVotes`) have the h1 alone in it, the crumbs above it.
 
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
@@ -784,7 +785,7 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `ModerationActionsTests` (unit).
 
 **Reasons to come (design 8.11).**
-- The agenda (`/darbotvarke`, where the menu item "Projektai" leads) and the front page's "Artimiausiu metu Seime" come from one public,
+- The agenda (`/darbotvarke`, where the menu item "Seimas" leads) and the front page's "Artimiausiu metu Seime" come from one public,
   cacheable answer that holds nothing about the caller, and show both sides for every bill (a bill nobody took part in
   says so only in a row without side buttons, owner 2026-11-19); the answer also names, per bill, the organisations with a public statement (as on the bill's page, never
   counted). The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
@@ -891,7 +892,7 @@ exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#age
   `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
-  so the h1 and `ProjectTabs` are its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
+  so the tab row of `SeimasHead` is its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
   the latest-activity order "Paskutinė veikla {yyyy-MM-dd HH:mm}". The last activity is one time per bill,
   `appeals.bill_record.last_activity_at`, set by `RecordActivity` (Appeals) in the same transaction as a side taken, changed or
   withdrawn, an argument published, a comment written, an organisation's statement or an MP's response made public or
