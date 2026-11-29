@@ -25,7 +25,10 @@ internal sealed class AgendaReads(
         var planned = await agenda.BetweenAsync(today, DateOnly.MaxValue, ct);
         // Owner, 2026-11-26: the last voting days, however long ago, not a fixed window (design 8.7, "Paskutiniai balsavimai").
         var recent = await parliament.StageResultsOfLastDaysAsync(AgendaRules.FrontDays, ct);
-        var numbers = planned.Select(p => p.BillNumber).Concat(recent.Select(v => v.Vote.Bill!.Number)).Distinct().ToList();
+        // Design 8.11.1: an approved day says what the approval added and left out against the draft.
+        var approved = (await agenda.ApprovedChangesAsync(today, DateOnly.MaxValue, ct)).ToDictionary(c => c.Day);
+        var numbers = planned.Select(p => p.BillNumber).Concat(recent.Select(v => v.Vote.Bill!.Number))
+            .Concat(approved.Values.SelectMany(c => c.Dropped)).Distinct().ToList();
         var facts = numbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(numbers, ct);
         var states = await appeals.BillStatesAsync(numbers, ct);
         var plainTitles = await appeals.PlainTitlesAsync(numbers, ct); // design 8.13.1: one call for every row
@@ -61,7 +64,8 @@ internal sealed class AgendaReads(
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber));
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Stage, i => i.Number)
-                    .ToList()))
+                    .ToList(),
+                approved.TryGetValue(g.Key, out var change) ? Changes(change) : null))
             .ToList();
         var votes = recent
             .Select(v => new AgendaVoteResponse(
@@ -72,6 +76,12 @@ internal sealed class AgendaReads(
             .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), v => v.Stage, v => v.Number))
             .ToList();
         return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl);
+
+        AgendaDayChangesResponse Changes(ApprovedDayChanges c)
+        {
+            AgendaBillResponse Bill(string number) => new(number, facts.GetValueOrDefault(number)?.Title, PlainOf(number));
+            return new AgendaDayChangesResponse(c.Added.Select(Bill).ToList(), c.Dropped.Select(Bill).ToList());
+        }
     }
 
     /// <summary>

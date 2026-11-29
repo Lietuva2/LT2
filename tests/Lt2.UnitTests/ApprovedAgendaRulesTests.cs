@@ -45,4 +45,20 @@ public sealed class ApprovedAgendaRulesTests
         ApprovedAgendaRules.Decides(Today.AddDays(-1), Today, 3).ShouldBeFalse();
         ApprovedAgendaRules.Decides(Today, Today, 0).ShouldBeFalse();
     }
+
+    [Fact]
+    public void The_changes_are_the_approved_bills_the_draft_lacked_and_the_drafts_bills_the_approval_left_out()
+    {
+        var changes = ApprovedAgendaRules.Changes(["XVP-0533", "XVP-0412", "XVP-0600"], ["XVP-0700", "XVP-0412", "XVP-0650"]);
+        changes.ShouldNotBeNull();
+        changes.Value.Added.ShouldBe(["XVP-0650", "XVP-0700"]);
+        changes.Value.Dropped.ShouldBe(["XVP-0533", "XVP-0600"]);
+        ApprovedAgendaRules.Changes(["XVP-0412"], ["XVP-0412"])!.Value.Added.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_day_without_a_draft_has_no_changes_to_show()
+    {
+        ApprovedAgendaRules.Changes([], ["XVP-0412"]).ShouldBeNull();
+    }
 }
