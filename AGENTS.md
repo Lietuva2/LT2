@@ -97,8 +97,10 @@ measurements, timing) is deleted, not patched again.
 
 - **Modules.** Everything in a module is `internal` except its interface, DTOs and events. No module reads another
   module's tables; effects across modules go through outbox events in the same transaction.
-- **The API is complete.** The UI uses only `/api/v1`, through client interfaces in `Lt2.Api.Contracts` (HTTP in the
-  browser, the same handler in-process on the server). Every operation has an integration test over HTTP.
+- **The API is complete.** The UI uses only `/api/v1`, through client interfaces in `Lt2.Api.Contracts`: HTTP in the
+  browser; on the server the clients only read, in-process. A write runs on the server only for a server-rendered form
+  (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; every other server write throws
+  (`ServerWrites`, `ServerWriteTests`). Every operation has an integration test over HTTP.
 - **Public pages work without JavaScript** and are server-rendered; only signed-in features use WebAssembly. An action
   never reloads the page. UI conventions: `agents/interface.md`.
 - **Counted rules are pure functions** with unit tests named as the rule (statistics, thresholds, eligibility, `GroupRules`).

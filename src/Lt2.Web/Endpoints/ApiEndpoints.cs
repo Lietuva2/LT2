@@ -181,21 +181,28 @@ internal class ValidationFilter<T>(IValidator<T> validator, ErrorMapper errors) 
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        var argument = context.Arguments.OfType<T>().FirstOrDefault();
+        var invalid = await ErrorsAsync(validator, context.Arguments.OfType<T>().FirstOrDefault(), context.HttpContext.RequestAborted);
+        return invalid is null ? await next(context) : errors.ValidationFailed(invalid);
+    }
+
+    /// <summary>
+    /// The validator's refusals by field (the JSON name), or null when the request is valid; a missing body is refused as
+    /// <c>body</c>. Shared with the server-rendered forms' writes (<see cref="ServerWrites.RefusalAsync{T}"/>).
+    /// </summary>
+    public static async Task<Dictionary<string, string[]>?> ErrorsAsync(IValidator<T> validator, T? argument, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(validator);
         if (argument is null)
         {
-            return errors.ValidationFailed(new Dictionary<string, string[]> { ["body"] = ["?"] });
+            return new Dictionary<string, string[]> { ["body"] = ["?"] };
         }
 
-        var result = await validator.ValidateAsync(argument, context.HttpContext.RequestAborted);
-        if (result.IsValid)
-        {
-            return await next(context);
-        }
-
-        return errors.ValidationFailed(result.Errors
-            .GroupBy(e => JsonName(e.PropertyName))
-            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray()));
+        var result = await validator.ValidateAsync(argument, ct);
+        return result.IsValid
+            ? null
+            : result.Errors
+                .GroupBy(e => JsonName(e.PropertyName))
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
     }
 
     private static string JsonName(string property) =>

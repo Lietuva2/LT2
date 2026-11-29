@@ -10,7 +10,7 @@ namespace Lt2.Web.Services;
 
 /// <summary>
 /// Design 8.4, "Entering a day's agenda": the host's side of <see cref="IAgendaEntries"/>, shared by the endpoints and the
-/// server-side <see cref="IAgendaEntryApi"/>. A save that created bills makes the Appeals module's search copy of the bills
+/// server-side <see cref="IAgendaEntryApi"/> (the days). A save that created bills makes the Appeals module's search copy of the bills
 /// current at once (design 8.12.5), so a created bill is found as soon as its page exists; a failure there is logged and
 /// never fails the save (the next import or search makes the copy again).
 /// </summary>
@@ -68,31 +68,21 @@ internal sealed class AgendaEntryWrites(IAgendaEntries entries, Lt2.Appeals.IBil
 }
 
 /// <summary>
-/// Server-side <see cref="IAgendaEntryApi"/> (design 8.4), for the entry page prerendered for a moderator: the same policy as
-/// the endpoints, applied to the current request, and a save run as that moderator.
+/// Server-side <see cref="IAgendaEntryApi"/> (design 8.4), for the entry page prerendered for a moderator: the days, under the
+/// same policy as the endpoint, applied to the current request. The preview and the save are sent by the browser over HTTP
+/// (<see cref="ServerWrites"/>).
 /// </summary>
 internal sealed class ServerAgendaEntryApi(
-    AgendaEntryWrites writes, IIdentityModule identity, IHttpContextAccessor accessor, IpHasher ipHasher, ErrorMapper errors) : IAgendaEntryApi
+    AgendaEntryWrites writes, IHttpContextAccessor accessor, ErrorMapper errors) : IAgendaEntryApi
 {
     public async Task<ApiResult<AgendaEntryDaysResponse>> GetDaysAsync(CancellationToken cancellationToken = default) =>
         await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
             ? ApiResult<AgendaEntryDaysResponse>.Ok(await writes.DaysAsync(cancellationToken))
             : ApiResult<AgendaEntryDaysResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
 
-    public async Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? errors.ToApiResult(await writes.PreviewAsync(request, cancellationToken), r => r)
-            : ApiResult<AgendaEntryResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+    public Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAgendaEntryApi>();
 
-    public async Task<ApiResult<AgendaEntryResponse>> SaveAsync(DateOnly day, AgendaEntryRequest request, CancellationToken cancellationToken = default)
-    {
-        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
-        {
-            return ApiResult<AgendaEntryResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
-
-        var http = accessor.HttpContext!;
-        var staff = await AppealMapping.ModeratorAsync(identity, http.User, ipHasher.Hash(http), http.RequestAborted);
-        return errors.ToApiResult(await writes.SaveAsync(day, request, staff, cancellationToken), r => r);
-    }
+    public Task<ApiResult<AgendaEntryResponse>> SaveAsync(DateOnly day, AgendaEntryRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAgendaEntryApi>();
 }

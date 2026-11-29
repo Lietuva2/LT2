@@ -22,7 +22,12 @@ Read before changing a page, a component or an island. The rules behind it are d
   (`Lt2.Web.Client/Components`; `TText` is its resource marker; every API client it injects needs its `Http…Api` in
   `ClientServices.AddLt2HttpApiClients`, because the browser builds the island from those, not from the server's
   implementations: a missing one prerenders fine, never starts, and shows as "No root component exists with SSR component ID N"
-  in the console when the page is left; `ClientServicesTests` fails on it, `BrowsingConsoleTests` walks Back and Forward): `RunAsync` for every action (one at a time, failures
+  in the console when the page is left; `ClientServicesTests` fails on it, `BrowsingConsoleTests` walks Back and Forward). On
+  the server those clients only read: a write there throws (`ServerWrites.BrowserOnly`), so an island writes only from the
+  browser (an event, or a lifecycle method behind `RendererInfo.IsInteractive`). A new server-rendered form that writes
+  (`[SupplyParameterFromForm]`, as the feedback form and the MP mail pages) goes on `ServerWriteTests`' list, calls its
+  endpoint's handler and applies its checks through `ServerWrites.RefusalAsync` (policy, validator), and its page carries
+  the endpoint's rate limit. `RunAsync` for every action (one at a time, failures
   become the message), `Succeeded`/`Show` for an answer, `Valid` for the shared validator, `IsSignedInAsync`, and
   `ErrorClass`/`Invalid`/`DescribedBy` with `<FieldError For="input-id">` for field errors. A text with placeholders is
   `L.Format(key, …)`; numbers and dates are `Display` (`Number`, `Day`, `DayTime`, `Today(TimeProvider)`), on the
