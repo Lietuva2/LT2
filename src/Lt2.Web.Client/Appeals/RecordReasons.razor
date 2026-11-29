@@ -664,6 +664,18 @@
         return column;
     }
 
+    /// <summary>
+    /// The side's order through as many as its column has read: the fresh record's own first page when that is all the column
+    /// has read (no request), its pages read again otherwise; null when they could not be read.
+    /// </summary>
+    private Task<ReasonPageResponse?> FreshColumnAsync(string side, BillRecordResponse? record)
+    {
+        var read = ReasonPaging.Read(Column(side));
+        return record is not null && read <= ReasonLimits.First
+            ? Task.FromResult<ReasonPageResponse?>(ReasonPaging.FromRecord(record, side))
+            : FirstPagesAsync(side, read);
+    }
+
     /// <summary>The side's order from its first argument through <paramref name="count"/> of them (at least the first page), as one page.</summary>
     private async Task<ReasonPageResponse?> FirstPagesAsync(string side, int count) =>
         (await Appeals.GetReasonsAsync(Number, side, null, Math.Clamp(count, ReasonLimits.First, ReasonLimits.Max))).Value is { } first
@@ -1046,28 +1058,43 @@
         await ReadAgainAsync(threads: true);
     }
 
-    /// <summary>The record, the person's own answer and, for a moderator, the moderators' one, as the shared state has them now.</summary>
+    /// <summary>
+    /// The record, the person's own answer and, for a moderator, the moderators' one, as the shared state has them now. A column
+    /// that shows only its side's first page is that page of the fresh record (<see cref="ReasonPaging.FromRecord"/>); only a
+    /// column grown by "Rodyti daugiau argumentų" reads its pages again, and a pinned argument is read on its own only when the
+    /// pages read do not bring it. What is read is asked at once.
+    /// </summary>
     private async Task ReadAgainAsync(bool threads)
     {
-        Record = await State.RecordAsync(Number) ?? Record;
+        var record = await State.RecordAsync(Number);
+        Record = record ?? Record;
         if (Columns is not null && Record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed })
         {
             var pinned = Pinned;
+            var sides = Sides.All.ToList();
+            var pages = await Task.WhenAll(sides.Select(side => FreshColumnAsync(side, record)));
             var columns = new Dictionary<string, ReasonPageResponse>();
-            foreach (var side in Sides.All)
+            for (var i = 0; i < sides.Count; i++)
             {
-                var column = Column(side);
-                columns[side] = await FirstPagesAsync(side, ReasonPaging.Read(column)) is { } fresh ? ReasonPaging.Refresh(column, fresh, pinned) : column;
+                var column = Column(sides[i]);
+                columns[sides[i]] = pages[i] is { } fresh ? ReasonPaging.Refresh(column, fresh, pinned) : column;
             }
 
-            // A pinned argument stands outside the pages read: read on its own, it goes if it is no longer shown (withdrawn, hidden).
+            // A pinned argument stands outside the pages read: it goes if it is no longer shown (withdrawn, hidden).
+            var inPages = pages.OfType<ReasonPageResponse>()
+                .SelectMany(page => page.Items.Select(reason => new ReasonOnBillResponse(Number, reason, page.Cards)))
+                .DistinctBy(found => found.Reason.Id)
+                .ToDictionary(found => found.Reason.Id);
+            var readAlone = await Task.WhenAll(pinned.Where(id => !inPages.ContainsKey(id))
+                .Select(async id => (Id: id, Found: (await Appeals.GetReasonAsync(id)).Value)));
+            var found = readAlone.ToDictionary(r => r.Id, r => r.Found);
             foreach (var id in pinned)
             {
-                var found = (await Appeals.GetReasonAsync(id)).Value;
-                foreach (var side in Sides.All)
+                var reason = inPages.GetValueOrDefault(id) ?? found.GetValueOrDefault(id);
+                foreach (var side in sides)
                 {
-                    columns[side] = found is not null && found.Reason.Side == side && string.Equals(found.BillNumber, Number, StringComparison.OrdinalIgnoreCase)
-                        ? ReasonPaging.Pin(columns[side], found.Reason, found.Cards, first: id == _written || columns[side].Items.All(r => r.Id != id))
+                    columns[side] = reason is not null && reason.Reason.Side == side && string.Equals(reason.BillNumber, Number, StringComparison.OrdinalIgnoreCase)
+                        ? ReasonPaging.Pin(columns[side], reason.Reason, reason.Cards, first: id == _written || columns[side].Items.All(r => r.Id != id))
                         : ReasonPaging.Without(columns[side], id);
                 }
             }

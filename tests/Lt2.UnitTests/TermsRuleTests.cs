@@ -39,6 +39,16 @@ public sealed class TermsRuleTests
     }
 
     [Fact]
+    public void A_pending_account_is_never_asked_to_accept_the_terms_and_a_member_is_asked_by_the_version_rule()
+    {
+        Lt2.Identity.Application.Consents.TermsHandlers.Required(member: false, acceptedVersion: null).ShouldBeFalse();
+        Lt2.Identity.Application.Consents.TermsHandlers.Required(member: false, acceptedVersion: "2020-01-01").ShouldBeFalse();
+        Lt2.Identity.Application.Consents.TermsHandlers.Required(member: true, acceptedVersion: null).ShouldBeTrue();
+        Lt2.Identity.Application.Consents.TermsHandlers.Required(member: true, acceptedVersion: "2020-01-01").ShouldBeTrue();
+        Lt2.Identity.Application.Consents.TermsHandlers.Required(member: true, acceptedVersion: TermsOfUse.Version).ShouldBeFalse();
+    }
+
+    [Fact]
     public void The_browser_accepts_the_version_the_server_holds_in_force() =>
         TermsText.Version.ShouldBe(TermsOfUse.Version);
 

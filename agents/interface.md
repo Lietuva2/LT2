@@ -70,7 +70,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   every island awaiting it keeps what it shows, none reaches the error bar, and the next read asks again. A new
   state that keeps the person's answers does both. **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
-  (`Changed`); what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,
+  (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
+  for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,
   with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the counts, the threshold's progress and the share line are islands on `LiveRecordBase` (`SideFigures`,
   `ThresholdProgress`, `ShareLine`) that take the bill's live answer (`OnLiveAsync` reads more after it: `ThresholdProgress`
   swaps its ruler for the words of design 8.12.2 once the threshold is reached, with the next summary's day the page reads

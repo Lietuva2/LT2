@@ -689,16 +689,8 @@ internal sealed class PoliticianHandlers(
         return state is null || PoliticianRules.MayChangePasskeys(state.Link is not null, state.PasskeySession) ? null : PoliticianAccess.PasskeyRequired;
     }
 
-    private async Task<User?> MemberAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
-    {
-        if (principal.UserId() is not { } userId)
-        {
-            return null;
-        }
-
-        var complete = await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, cancellationToken);
-        return complete ? await users.FindByIdAsync(userId.ToString()) : null;
-    }
+    private async Task<User?> MemberAsync(ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+        await Members.SignedInMemberAsync(db, principal, cancellationToken) is { } userId ? await users.FindByIdAsync(userId.ToString()) : null;
 
     /// <summary>The MP's account in a passkey session, or null.</summary>
     private async Task<PoliticianState?> MpWriterAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)

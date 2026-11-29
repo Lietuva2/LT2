@@ -252,6 +252,58 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
     }
 
     [Fact]
+    public async Task An_mps_profile_reads_the_ballots_of_all_its_finished_bills_at_once()
+    {
+        const string Other = AppealSteps.SecondBill;
+        const long vote = 99199803;
+        const long otherVote = 99199804;
+        await Database.FreeBillAsync(Bill);
+        await Database.FreeBillAsync(Other);
+        await Database.RemoveVoteAsync(vote);
+        await Database.RemoveVoteAsync(otherVote);
+        using var mp = await Factory.MpAccountAsync(MpSteps.Sermuksnyte);
+        using var visitor = NewBrowser();
+        using var counter = new CommandCounter();
+        try
+        {
+            await mp.Browser.RespondOkAsync(Bill, "for", "Balsuosiu už, nes tai teisinga.");
+            await mp.Browser.RespondOkAsync(Other, "against", "Balsuosiu prieš, nes per anksti.");
+            await Database.AddAdoptionVoteAsync(vote, BillVote);
+            await Database.AddAdoptionVoteAsync(otherVote, BillVote, onBill: Other);
+            await Database.AddBallotAsync(vote, MpSteps.Sermuksnyte.SeimasPersonId, "Against");
+            await Database.AddBallotAsync(otherVote, MpSteps.Sermuksnyte.SeimasPersonId, "For");
+
+            (await counter.GetAsync(visitor.Client, "/p/" + mp.Slug)).Response.Dispose();
+            var (response, commands) = await counter.GetWithCommandsAsync(visitor.Client, "/p/" + mp.Slug);
+            string part;
+            using (response)
+            {
+                response.StatusCode.ShouldBe(HttpStatusCode.OK);
+                part = MpResponseSteps.ResponsesPart(WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+            }
+
+            part.ShouldContain("Atsakė: balsuos už. Balsavo: prieš.");
+            part.ShouldContain("Atsakė: balsuos prieš. Balsavo: už.");
+
+            // The finished bills' final votes, their stage results and the MP's ballots: one query each, not one per bill.
+            var all = string.Join("\n----\n", commands);
+            commands.Count(sql => sql.Contains("v.stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS v", StringComparison.Ordinal))
+                .ShouldBe(1, all);
+            commands.Count(sql => sql.Contains("FROM parliament.ballot AS b", StringComparison.Ordinal) && sql.Contains("p.seimas_person_id = ANY", StringComparison.Ordinal))
+                .ShouldBe(1, all);
+            commands.Count(sql => sql.Contains("komiteto siūlymo atmesti", StringComparison.Ordinal)).ShouldBe(0, "a bill with a final vote needs no rejection read:\n" + all);
+        }
+        finally
+        {
+            await Database.RemoveVoteAsync(vote);
+            await Database.RemoveVoteAsync(otherVote);
+            await EndAsync(mp);
+            await Database.FreeBillAsync(Bill);
+            await Database.FreeBillAsync(Other);
+        }
+    }
+
+    [Fact]
     public async Task A_moderator_hides_a_response_with_a_public_statement_emailed_to_the_mp_and_restores_it_while_the_bill_is_open()
     {
         const long vote = 99199802;

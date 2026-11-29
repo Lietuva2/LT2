@@ -10,9 +10,11 @@ namespace Lt2.Identity.Application.SignIn;
 
 /// <summary>
 /// Requests a sign-in code. Succeeds whether or not the address is registered, so the answer never tells; the one refusal is the
-/// proof of work's (design 6.4), checked first, before the address is looked at.
+/// proof of work's (design 6.4), checked first, before the address is looked at. An unknown address goes through the same reads,
+/// locks and update as a registered one (<see cref="SignInCodeIssuer.IssueToNobodyAsync"/>), so the time it takes does not tell
+/// either.
 /// </summary>
-internal sealed class RequestCodeHandler(IdentityDb db, UserManager<User> users, SignInCodeIssuer codes, BotCheck botCheck)
+internal sealed class RequestCodeHandler(IdentityDb db, SignInCodeIssuer codes, BotCheck botCheck)
 {
     public async Task<Result<Unit>> HandleAsync(string email, string? solution, CancellationToken cancellationToken)
     {
@@ -28,13 +30,17 @@ internal sealed class RequestCodeHandler(IdentityDb db, UserManager<User> users,
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var userId = await db.Profiles.AsNoTracking()
+        var user = await db.Profiles.AsNoTracking()
             .Where(p => p.NormalizedEmail == normalized)
-            .Select(p => p.UserId)
+            .Join(db.Users.AsNoTracking(), p => p.UserId, u => u.Id, (_, u) => u)
             .FirstOrDefaultAsync(cancellationToken);
-        if (userId != Guid.Empty && await users.FindByIdAsync(userId.ToString()) is { } user)
+        if (user is not null)
         {
             await codes.IssueAsync(user, transaction, cancellationToken);
+        }
+        else
+        {
+            await codes.IssueToNobodyAsync(transaction, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -60,14 +66,12 @@ internal static class SignInCodeUse
         var current = tried.FirstOrDefault(c => SignInCodeRules.Check(c, code, now) == CodeCheck.Valid);
         if (current is null)
         {
+            // Run whether or not a code was tried, so a wrong code takes the same statements for an address with an open code, one
+            // without and one no account has.
             var mismatched = tried.Where(c => SignInCodeRules.Check(c, code, now) == CodeCheck.Mismatch).Select(c => c.Id).ToList();
-            if (mismatched.Count > 0)
-            {
-                await db.SignInCodes
-                    .Where(c => mismatched.Contains(c.Id) && c.FailedAttempts < SignInCodeRules.MaxAttempts)
-                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1), cancellationToken);
-            }
-
+            await db.SignInCodes
+                .Where(c => mismatched.Contains(c.Id) && c.FailedAttempts < SignInCodeRules.MaxAttempts)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1), cancellationToken);
             return false;
         }
 
@@ -99,16 +103,14 @@ internal sealed class CodeSignInHandler(
             return InvalidCode;
         }
 
+        // An unknown address, and a locked account (design 8.3: its code is refused as any wrong code is, and a code asked for
+        // before the lock is not spent by a guess), try the code against an id no account has: the same statements run, so the
+        // time the refusal takes does not tell whether the address is registered.
         var profile = await db.Profiles.FirstOrDefaultAsync(p => p.NormalizedEmail == normalized, cancellationToken);
-        if (profile is null)
-        {
-            return InvalidCode;
-        }
-
-        // Design 8.3: a locked account's code is refused as any wrong code is, before the code is used up, so a code asked for
-        // before the lock is not spent by a guess.
-        if (Staff.AccountLocks.IsLocked(profile)
-            || !await SignInCodeUse.ConsumeAsync(db, browsers, profile.UserId, code, clock.GetUtcNow(), cancellationToken))
+        var refused = profile is null || Staff.AccountLocks.IsLocked(profile);
+        var tryFor = refused ? Ids.New(clock) : profile!.UserId;
+        var used = await SignInCodeUse.ConsumeAsync(db, browsers, tryFor, code, clock.GetUtcNow(), cancellationToken);
+        if (profile is null || refused || !used)
         {
             return InvalidCode;
         }
