@@ -49,7 +49,8 @@ public sealed class SidePickerTests : BunitContext
 
     private const string Bill = "XVP-0412";
 
-    private static ApiResult<MyBillRecordResponse> Mine(string? side) => ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(side, [], null, [], null, true));
+    private static ApiResult<MyBillRecordResponse> Mine(string? side, bool following = false) =>
+        ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(side, [], null, [], null, true) { Following = following });
 
     private static ThresholdResponse Threshold(int participants) => new(100, "default", null, participants, false, false);
 
@@ -62,12 +63,12 @@ public sealed class SidePickerTests : BunitContext
     [Fact]
     public void A_first_side_shows_in_the_counts_the_threshold_and_the_follow_button_without_reloading_the_page()
     {
-        _appeals.OnEach("GetMineAsync", Mine(null), Mine("for"));
+        _appeals.OnEach("GetMineAsync", Mine(null), Mine("for", following: true));
         _appeals.On("TakePositionAsync", ApiResult.Ok());
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(new BillRecordResponse(
             Guid.NewGuid(), new BillRefResponse(Bill, "Gyventojų pajamų mokesčio įstatymo pataisa"), "open", "", null,
             new SideCountsResponse(1, 0, 0, 0), Threshold(1), [], Surge: new SurgeResponse(100, 24))));
-        _follows.OnEach("GetFollowingAsync", Following(false), Following(true));
+        _follows.On("GetFollowingAsync", Following(false));
 
         var figures = Render<SideFigures>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
         var threshold = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(0)));
@@ -87,17 +88,18 @@ public sealed class SidePickerTests : BunitContext
         threshold.WaitForAssertion(() => threshold.Find("p.num b").TextContent.ShouldBe("1"));
         follow.WaitForAssertion(() => follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("true"));
         follow.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 3");
+        _follows.Calls.ShouldBe(["GetFollowingAsync"], "after the side the person's own answer says the bill is followed");
         Services.GetRequiredService<BunitNavigationManager>().History.ShouldBeEmpty("the page is not reloaded");
     }
 
     /// <summary>
-    /// The follow button asks only whether this bill is followed, and a side changed on a bill already followed does not ask
-    /// again: changing or withdrawing a side unfollows nothing (design 8.11.2).
+    /// The follow button asks only whether this bill is followed, and after a side it asks nothing of its own: the person's own
+    /// answer, read again for the page's islands anyway, says it (changing or withdrawing a side unfollows nothing, design 8.11.2).
     /// </summary>
     [Fact]
     public void A_side_changed_on_a_followed_bill_does_not_ask_about_the_follow_again()
     {
-        _appeals.OnEach("GetMineAsync", Mine("for"), Mine("against"));
+        _appeals.OnEach("GetMineAsync", Mine("for", following: true), Mine("against", following: true));
         _appeals.On("TakePositionAsync", ApiResult.Ok());
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(new BillRecordResponse(
             Guid.NewGuid(), new BillRefResponse(Bill, "Gyventojų pajamų mokesčio įstatymo pataisa"), "open", "", null,

@@ -272,7 +272,9 @@
             try
             {
                 Statements = (await Organisations.GetOnBillAsync(Number)).Value ?? Statements;
-                if (_signedIn)
+
+                // The caller's own organisations' part moves only with a moderator's action, never with a side.
+                if (_signedIn && change.ByModerator)
                 {
                     Mine = (await Organisations.GetMineOnBillAsync(Number)).Value?.ToList() ?? Mine;
                 }
