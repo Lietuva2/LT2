@@ -60,7 +60,7 @@ internal static class MpSendingAdminEndpoints
     }
 
     private static async Task<IResult> TestAsync(
-        ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MpMailHost host, ErrorMapper errors, CancellationToken ct) =>
+        ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MpMailReads host, ErrorMapper errors, CancellationToken ct) =>
         Done(await host.TestAsync(user, Actor(user, context, ipHasher), ct), errors);
 
     private static async Task<IResult> SendAsync(

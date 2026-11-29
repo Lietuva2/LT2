@@ -25,67 +25,7 @@ internal static class DigestMapping
 
     public static IntroductionVersionResponse Map(IntroductionVersion v) => new(v.Version, v.Subject, v.Text, v.SignerName, v.SignerRole, v.WrittenAt, v.SentAt);
 
-    /// <summary>The moderators' summaries screen (design 8.19.2): sending now, the prepared summaries first, then the latest gone.</summary>
-    public static async Task<DigestModerationResponse> ModerationAsync(IDigests digests, CancellationToken ct)
-    {
-        var sending = await digests.SendingAsync(ct);
-        var runs = await digests.ReviewAsync(ct);
-        return new DigestModerationResponse(sending.Mode, sending.Setting, sending.Lock, runs.Select(Map).ToList());
-    }
-
-    /// <summary>
-    /// The summaries that held the bill on <paramref name="number"/> (design 8.7); none for an active bill without a record,
-    /// not found like the bill itself, and not found for a hidden record.
-    /// </summary>
-    public static async Task<Result<List<RecordDigestResponse>>> ForRecordAsync(
-        RecordOfRequest records, IDigests digests, string number, CancellationToken ct)
-    {
-        var record = await records.GetAsync(number, ct);
-        if (!record.IsSuccess)
-        {
-            return record.Error!;
-        }
-
-        if (record.Value.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed))
-        {
-            return Error.NotFound("record.not-found");
-        }
-
-        if (record.Value.Id is not { } id)
-        {
-            return new List<RecordDigestResponse>();
-        }
-
-        // Each run of ForRecordAsync carries exactly this record's item.
-        return (await digests.ForRecordAsync(id, ct))
-            .Select(r => new RecordDigestResponse(r.Id, r.Kind, r.RunDate, r.SittingDate, r.Status, r.MpCount, Map(r.Items.Single())))
-            .ToList();
-    }
-
-    /// <summary>
-    /// The day the next summary holding the bill's record on <paramref name="number"/> goes (design 8.12.2, owner 2026-11-18);
-    /// none for a bill without a record or a closed one; not found like the bill itself, and for a hidden record.
-    /// </summary>
-    public static async Task<Result<RecordNextDigestResponse>> NextForRecordAsync(
-        RecordOfRequest records, IDigests digests, string number, CancellationToken ct)
-    {
-        var record = await records.GetAsync(number, ct);
-        if (!record.IsSuccess)
-        {
-            return record.Error!;
-        }
-
-        if (record.Value.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed))
-        {
-            return Error.NotFound("record.not-found");
-        }
-
-        return record.Value is { Status: BillRecordStatuses.Open, Id: { } id }
-            ? new RecordNextDigestResponse(await digests.NextForRecordAsync(id, ct))
-            : new RecordNextDigestResponse(null);
-    }
-
-    private static DigestItemResponse Map(DigestItemInfo i) => new(
+    public static DigestItemResponse Map(DigestItemInfo i) => new(
         i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.For, i.ForOlderThan30Days, i.Against, i.AgainstOlderThan30Days,
         i.SurgeSharePercent, i.SurgeWindowHours,
         i.Reasons.Select(x => new DigestReasonResponse(x.Side, x.Text, x.Endorsements)).ToList(),
@@ -98,15 +38,17 @@ internal static class DigestMapping
         organisations?.Select(o => new DigestOrganisationResponse(o.Stance, o.OrganisationId, o.Slug, o.Name, o.StatementId)).ToList();
 }
 
-/// <summary>Server-side <see cref="IDigestsApi"/> for the pages; the moderators' calls need an active moderator role.</summary>
-internal sealed class ServerDigestsApi(
-    IDigests digests, IMpMailAdministration mpMail, RecordOfRequest records, ISettings settings, IHttpContextAccessor accessor, ErrorMapper errors) : IDigestsApi
+/// <summary>
+/// The handler of the summaries' reads (design 8.7, 8.12.2, 8.19), the one place each is written: <c>Endpoints/Digests</c> and
+/// <see cref="ServerDigestsApi"/> both call it. The moderators' screen applies the moderators' policy to the current request
+/// itself (<c>forbidden</c>); over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
+/// </summary>
+internal sealed class DigestReads(IDigests digests, IMpMailAdministration mpMail, RecordOfRequest records, ISettings settings, IHttpContextAccessor accessor)
 {
-    public async Task<ApiResult<DigestRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default) =>
-        ApiResult<DigestRulesResponse>.Ok(await RulesAsync(settings, digests, cancellationToken));
+    private static readonly Error DigestNotFound = Error.NotFound("digest.not-found");
 
     /// <summary>The current values of every rule that decides what MPs receive, and sending as it is now (design 8.19.1).</summary>
-    public static async Task<DigestRulesResponse> RulesAsync(ISettings settings, IDigests digests, CancellationToken ct)
+    public async Task<Result<DigestRulesResponse>> RulesAsync(CancellationToken ct)
     {
         var minimum = await settings.GetAsync(SettingKeys.DigestThresholdMinimum, ct);
         var sending = await digests.SendingAsync(ct);
@@ -128,14 +70,99 @@ internal sealed class ServerDigestsApi(
             ReviewHours: await settings.GetAsync(SettingKeys.DigestReviewHours, ct));
     }
 
+    /// <summary>The introduction letters sent to MPs (design 8.19.5), public.</summary>
+    public async Task<Result<IReadOnlyList<IntroductionLetterResponse>>> IntroductionAsync(CancellationToken ct) =>
+        Result<IReadOnlyList<IntroductionLetterResponse>>.Success((await mpMail.SentIntroductionsAsync(ct)).Select(DigestMapping.Public).ToList());
+
+    /// <summary>The moderators' summaries screen (design 8.19.2): sending now, the prepared summaries first, then the latest gone.</summary>
+    public async Task<Result<DigestModerationResponse>> ModerationAsync(CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var sending = await digests.SendingAsync(ct);
+        var runs = await digests.ReviewAsync(ct);
+        return new DigestModerationResponse(sending.Mode, sending.Setting, sending.Lock, runs.Select(DigestMapping.Map).ToList());
+    }
+
+    public async Task<Result<IReadOnlyList<DigestRunResponse>>> DigestsAsync(CancellationToken ct) =>
+        Result<IReadOnlyList<DigestRunResponse>>.Success((await digests.ListAsync(ct)).Select(DigestMapping.Map).ToList());
+
+    /// <summary>The summaries of one day; <c>digest.not-found</c> for a day without one, or none (<see cref="Day"/>).</summary>
+    public async Task<Result<IReadOnlyList<DigestRunResponse>>> OnDateAsync(DateOnly? date, CancellationToken ct)
+    {
+        var runs = date is { } day ? await digests.OnDateAsync(day, ct) : [];
+        return runs.Count == 0 ? DigestNotFound : Result<IReadOnlyList<DigestRunResponse>>.Success(runs.Select(DigestMapping.Map).ToList());
+    }
+
+    /// <summary>The day in the address (<c>yyyy-MM-dd</c>), or none: a day that cannot be read has no summary.</summary>
+    public static DateOnly? Day(string text) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
+    /// <summary>
+    /// The summaries that held the bill on <paramref name="number"/> (design 8.7); none for an active bill without a record,
+    /// not found like the bill itself, and not found for a hidden record.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<RecordDigestResponse>>> ForRecordAsync(string number, CancellationToken ct)
+    {
+        var record = await records.GetAsync(number, ct);
+        if (!record.IsSuccess)
+        {
+            return record.Error!;
+        }
+
+        if (record.Value.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed))
+        {
+            return Error.NotFound("record.not-found");
+        }
+
+        if (record.Value.Id is not { } id)
+        {
+            return Result<IReadOnlyList<RecordDigestResponse>>.Success([]);
+        }
+
+        // Each run of ForRecordAsync carries exactly this record's item.
+        return Result<IReadOnlyList<RecordDigestResponse>>.Success((await digests.ForRecordAsync(id, ct))
+            .Select(r => new RecordDigestResponse(r.Id, r.Kind, r.RunDate, r.SittingDate, r.Status, r.MpCount, DigestMapping.Map(r.Items.Single())))
+            .ToList());
+    }
+
+    /// <summary>
+    /// The day the next summary holding the bill's record on <paramref name="number"/> goes (design 8.12.2, owner 2026-11-18);
+    /// none for a bill without a record or a closed one; not found like the bill itself, and for a hidden record.
+    /// </summary>
+    public async Task<Result<RecordNextDigestResponse>> NextForRecordAsync(string number, CancellationToken ct)
+    {
+        var record = await records.GetAsync(number, ct);
+        if (!record.IsSuccess)
+        {
+            return record.Error!;
+        }
+
+        if (record.Value.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed))
+        {
+            return Error.NotFound("record.not-found");
+        }
+
+        return record.Value is { Status: BillRecordStatuses.Open, Id: { } id }
+            ? new RecordNextDigestResponse(await digests.NextForRecordAsync(id, ct))
+            : new RecordNextDigestResponse(null);
+    }
+}
+
+/// <summary>Server-side <see cref="IDigestsApi"/> for the pages, through <see cref="DigestReads"/>; the moderators' writes are sent by the browser.</summary>
+internal sealed class ServerDigestsApi(DigestReads reads, ErrorMapper errors) : IDigestsApi
+{
+    public async Task<ApiResult<DigestRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.RulesAsync(cancellationToken));
+
     public async Task<ApiResult<IReadOnlyList<IntroductionLetterResponse>>> GetIntroductionAsync(CancellationToken cancellationToken = default) =>
-        ApiResult<IReadOnlyList<IntroductionLetterResponse>>.Ok(
-            (await mpMail.SentIntroductionsAsync(cancellationToken)).Select(DigestMapping.Public).ToList());
+        errors.ToApiResult(await reads.IntroductionAsync(cancellationToken));
 
     public async Task<ApiResult<DigestModerationResponse>> GetModerationAsync(CancellationToken cancellationToken = default) =>
-        await IsModeratorAsync()
-            ? ApiResult<DigestModerationResponse>.Ok(await DigestMapping.ModerationAsync(digests, cancellationToken))
-            : ApiResult<DigestModerationResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
 
     public Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IDigestsApi>();
@@ -144,26 +171,14 @@ internal sealed class ServerDigestsApi(
         throw ServerWrites.BrowserOnly<IDigestsApi>();
 
     public async Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestsAsync(CancellationToken cancellationToken = default) =>
-        ApiResult<IReadOnlyList<DigestRunResponse>>.Ok((await digests.ListAsync(cancellationToken)).Select(DigestMapping.Map).ToList());
+        errors.ToApiResult(await reads.DigestsAsync(cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestAsync(DateOnly date, CancellationToken cancellationToken = default) =>
-        ApiResult<IReadOnlyList<DigestRunResponse>>.Ok((await digests.OnDateAsync(date, cancellationToken)).Select(DigestMapping.Map).ToList());
+        errors.ToApiResult(await reads.OnDateAsync(date, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<RecordDigestResponse>>> GetRecordDigestsAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await DigestMapping.ForRecordAsync(records, digests, number, cancellationToken), list => (IReadOnlyList<RecordDigestResponse>)list);
+        errors.ToApiResult(await reads.ForRecordAsync(number, cancellationToken));
 
     public async Task<ApiResult<RecordNextDigestResponse>> GetRecordNextDigestAsync(string number, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await DigestMapping.NextForRecordAsync(records, digests, number, cancellationToken), next => next);
-
-    private async Task<bool> IsModeratorAsync()
-    {
-        var http = accessor.HttpContext;
-        if (http is null)
-        {
-            return false;
-        }
-
-        var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-        return (await authorization.AuthorizeAsync(http.User, http, Policies.Moderator)).Succeeded;
-    }
+        errors.ToApiResult(await reads.NextForRecordAsync(number, cancellationToken));
 }

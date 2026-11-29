@@ -18,6 +18,6 @@ internal static class GetRecordDigestsEndpoint
             .Produces<IReadOnlyList<RecordDigestResponse>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(HttpContext http, string number, RecordOfRequest records, IDigests digests, ErrorMapper errors, CancellationToken ct) =>
-        PublicJson.From(http, errors, await DigestMapping.ForRecordAsync(records, digests, number, ct), maxAgeSeconds: 0);
+    private static async Task<IResult> HandleAsync(HttpContext http, string number, DigestReads reads, ErrorMapper errors, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.ForRecordAsync(number, ct), maxAgeSeconds: 0);
 }

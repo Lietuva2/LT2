@@ -70,55 +70,40 @@ internal static class MpMailEndpoints
             .Produces<MpOfficeCopiesResponse>().ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> OfficeCopiesAsync(ClaimsPrincipal user, MpMailHost host, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await host.OfficeCopiesAsync(user, null, ct);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> OfficeCopiesAsync(MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.OfficeCopiesAsync(ct));
 
-    private static async Task<IResult> SetOfficeCopiesAsync(ClaimsPrincipal user, MpMailFrequencyRequest request, MpMailHost host, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await host.OfficeCopiesAsync(user, request.Frequency, ct);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> SetOfficeCopiesAsync(ClaimsPrincipal user, MpMailFrequencyRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.SetOfficeCopiesAsync(user, request.Frequency, ct));
 
-    private static async Task<IResult> GetAsync(string token, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Choice(await mail.GetAsync(token, ct), errors);
+    private static async Task<IResult> GetAsync(string token, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.GetAsync(token, ct));
 
-    private static async Task<IResult> SetAsync(string token, MpMailFrequencyRequest request, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Choice(await mail.SetFrequencyAsync(token, request.Frequency, ct), errors);
+    private static async Task<IResult> SetAsync(string token, MpMailFrequencyRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.SetFrequencyAsync(token, request.Frequency, ct));
 
-    private static async Task<IResult> RenewAsync(string token, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Done(await mail.RenewAsync(token, ct), errors);
+    private static async Task<IResult> RenewAsync(string token, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        Done(await reads.RenewAsync(token, ct), errors);
 
-    private static async Task<IResult> AskExtraAsync(string token, MpMailExtraRequest request, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Choice(await mail.AskExtraAsync(token, request.Address, ct), errors);
+    private static async Task<IResult> AskExtraAsync(string token, MpMailExtraRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.AskExtraAsync(token, request.Address, ct));
 
-    private static async Task<IResult> RemoveExtraAsync(string token, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Choice(await mail.RemoveExtraAsync(token, ct), errors);
+    private static async Task<IResult> RemoveExtraAsync(string token, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.RemoveExtraAsync(token, ct));
 
-    private static async Task<IResult> ConfirmExtraAsync(MpMailTokenRequest request, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Choice(await mail.ConfirmExtraAsync(request.Token, ct), errors);
+    private static async Task<IResult> ConfirmExtraAsync(MpMailTokenRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.ConfirmExtraAsync(request.Token, ct));
 
-    private static async Task<IResult> StopCopiesAsync(MpMailTokenRequest request, IMpMail mail, ErrorMapper errors, CancellationToken ct) =>
-        Done(await mail.StopCopiesAsync(request.Token, ct), errors);
+    private static async Task<IResult> StopCopiesAsync(MpMailTokenRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        Done(await reads.StopCopiesAsync(request.Token, ct), errors);
 
-    private static async Task<IResult> MineAsync(ClaimsPrincipal user, MpMailHost host, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await host.MineAsync(user, ct);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> MineAsync(MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.MineAsync(ct));
 
-    private static async Task<IResult> SetMineAsync(ClaimsPrincipal user, MpMailFrequencyRequest request, MpMailHost host, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await host.SetMineAsync(user, request.Frequency, ct);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> SetMineAsync(ClaimsPrincipal user, MpMailFrequencyRequest request, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.SetMineAsync(user, request.Frequency, ct));
 
-    private static IResult Choice(Result<MpMailChoice> result, ErrorMapper errors) =>
-        result.IsSuccess ? TypedResults.Ok(MpMailHost.Map(result.Value)) : errors.ToResult(result.Error!);
-
-    private static IResult Done(Result<Unit> result, ErrorMapper errors) =>
+    internal static IResult Done(Result<Unit> result, ErrorMapper errors) =>
         result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
 }
 
@@ -136,9 +121,6 @@ internal static class OneClickStopEndpoint
             .DisableAntiforgery()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(string token, IMpMail mail, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await mail.StopAsync(token, ct);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(string token, MpMailReads reads, ErrorMapper errors, CancellationToken ct) =>
+        MpMailEndpoints.Done(await reads.StopAsync(token, ct), errors);
 }

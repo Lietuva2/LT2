@@ -142,8 +142,9 @@ internal static class WebHost
         services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
         services.AddServerApi<IAdminApi, ServerAdminApi>();
         services.AddServerApi<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();
+        services.AddScoped<DigestReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IDigestsApi, ServerDigestsApi>();
-        services.AddScoped<MpMailHost>();
+        services.AddScoped<MpMailReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpMailApi, ServerMpMailApi>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, ServerMpSendingAdminApi>();
         services.AddScoped<Lt2.Web.Components.Parliament.Formats>();

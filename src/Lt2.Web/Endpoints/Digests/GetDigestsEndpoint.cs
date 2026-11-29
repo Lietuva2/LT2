@@ -14,6 +14,6 @@ internal static class GetDigestsEndpoint
             .AllowAnonymous()
             .Produces<IReadOnlyList<DigestRunResponse>>();
 
-    private static async Task<IResult> HandleAsync(HttpContext http, IDigests digests, ErrorMapper errors, CancellationToken ct) =>
-        PublicJson.From(http, errors, Lt2.SharedKernel.Result<List<DigestRunResponse>>.Success((await digests.ListAsync(ct)).Select(DigestMapping.Map).ToList()), maxAgeSeconds: 0);
+    private static async Task<IResult> HandleAsync(HttpContext http, DigestReads reads, ErrorMapper errors, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.DigestsAsync(ct), maxAgeSeconds: 0);
 }
