@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Me;
+using Lt2.DemoData;
 using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.SharedKernel;
@@ -156,6 +157,30 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
+    public async Task The_terms_gate_asks_its_question_in_one_statement_per_write()
+    {
+        using var commands = new CommandCounter();
+        var (older, _) = await OlderMemberAsync();
+        using var _o = older;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var consent = new PositionConsentRequest { TextVersion = PositionConsent.TextVersion };
+
+        var (refused, refusedSql) = await commands.SendWithCommandsAsync(older, HttpMethod.Put, ApiRoutes.Me.PositionConsent, consent);
+        await refused.ShouldBeProblemAsync(HttpStatusCode.Forbidden, TermsOfUse.RequiredCode);
+        var (written, writtenSql) = await commands.SendWithCommandsAsync(member, HttpMethod.Put, ApiRoutes.Me.PositionConsent, consent);
+        written.StatusCode.ShouldBe(HttpStatusCode.NoContent, await written.Content.ReadAsStringAsync());
+
+        // The member's profile and the newest accepted version, read together; nothing else about the terms.
+        foreach (var sql in new[] { refusedSql, writtenSql })
+        {
+            var asked = sql.Where(s => s.Contains("identity.consent", StringComparison.Ordinal) && s.Contains("'terms'", StringComparison.Ordinal)).ToList();
+            asked.Count.ShouldBe(1, string.Join("\n---\n", sql));
+            asked[0].ShouldContain("FROM identity.profile");
+        }
+    }
+
+    [Fact]
     public async Task An_account_that_accepted_an_earlier_version_is_asked_again()
     {
         var (member, email) = await Factory.MemberAsync();
@@ -242,9 +267,10 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
     {
         var since = DateTimeOffset.UtcNow.AddDays(-90);
         var members = Enumerable.Range(0, 3).Select(_ => new InventedMember(Guid.NewGuid(), $"sutartis.{Guid.NewGuid():N}@pavyzdys.test", null, since)).ToList();
+        await using var modules = DemoModules.Open(Database.MigratorConnectionString);
         try
         {
-            (await InventedMembers.CreateAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(3);
+            (await InventedMembers.CreateAsync(modules, members, CancellationToken.None)).ShouldBe(3);
             foreach (var m in members)
             {
                 (await TermsConsentsAsync(m.Email)).ShouldBe(1, "a new invented member is made with the terms");
@@ -252,9 +278,9 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
 
             // Members made before the terms (an older local database): removing their terms, then running the command again.
             await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = ANY(@u)", ("u", members.Select(m => m.Id).ToArray()));
-            (await InventedMembers.CreateAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(0);
-            (await InventedMembers.AcceptTermsAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(3);
-            (await InventedMembers.AcceptTermsAsync(Database.MigratorConnectionString, members, CancellationToken.None)).ShouldBe(0, "repeatable");
+            (await InventedMembers.CreateAsync(modules, members, CancellationToken.None)).ShouldBe(0);
+            (await InventedMembers.AcceptTermsAsync(modules, members, CancellationToken.None)).ShouldBe(3);
+            (await InventedMembers.AcceptTermsAsync(modules, members, CancellationToken.None)).ShouldBe(0, "repeatable");
             foreach (var m in members)
             {
                 (await TermsConsentsAsync(m.Email)).ShouldBe(1);

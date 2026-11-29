@@ -277,6 +277,12 @@ public sealed record MyBillRecordResponse(
     /// other side's argument; shown pressed with a short note. Never in any public answer.
     /// </summary>
     public IReadOnlyList<Guid> Uncounted { get; init; } = [];
+
+    /// <summary>
+    /// Whether the caller follows the bill (design 8.11.2): read with the rest, so the bill page's follow button learns from
+    /// the same answer what a first side taken on the page did, without a request of its own.
+    /// </summary>
+    public bool Following { get; init; }
 }
 
 /// <summary>

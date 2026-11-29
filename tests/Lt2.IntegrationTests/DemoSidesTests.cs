@@ -1,5 +1,5 @@
 using Lt2.IntegrationTests.Infrastructure;
-using Lt2.Migrator;
+using Lt2.DemoData;
 using Microsoft.Extensions.Configuration;
 
 namespace Lt2.IntegrationTests;

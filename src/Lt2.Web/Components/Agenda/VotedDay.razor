@@ -12,7 +12,7 @@
         <ul class="tl-items">
             @foreach (var v in View.Shown)
             {
-                <VotedItem Vote="v" Member="Member" Numbers="Numbers" />
+                <VotedItem Vote="v" Member="Member" />
             }
         </ul>
         @if (AgendaRules.Paged(First, View.Known))
@@ -42,9 +42,6 @@
 
     /// <summary>Rendered for a signed-in member: the rows' islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
-
-    /// <summary>Every bill the page shows, for the members' islands to ask about.</summary>
-    [Parameter] public IReadOnlyList<string> Numbers { get; set; } = [];
 
     private string Id => Page.VotedDayId(Day);
 

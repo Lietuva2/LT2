@@ -105,7 +105,7 @@ internal sealed class NoticeDelivery(
         var people = due.Select(d => d.Notice.UserId).Distinct().ToList();
         var members = await participants.FindManyAsync(people, ct);
         var linked = (await db.MemberMailTokens.Where(t => people.Contains(t.UserId)).Select(t => t.UserId).ToListAsync(ct)).ToHashSet();
-        var written = 0;
+        var emails = new List<OutboxMessage>();
         foreach (var person in due.GroupBy(d => d.Notice.UserId))
         {
             // Design 8.3: a locked account's follows send nothing.
@@ -120,12 +120,13 @@ internal sealed class NoticeDelivery(
                 ? messages[0]
                 : OutboxMessage.Create(MessageKinds.GatheredNoticesEmail, new GatheredNoticesEmail(
                     member.Email, RhythmOf(person.Select(d => d.Pass)), messages.Select(m => new GatheredNotice(m.Kind, m.Payload)).ToList(), AccountPath, address.StopToken));
-            await outbox.EnqueueAsync(message, transaction.GetDbTransaction(), ct);
-            written++;
+            emails.Add(message);
         }
 
+        // One command for every email of the run, in the delivery's transaction.
+        await outbox.EnqueueManyAsync(emails, transaction.GetDbTransaction(), ct);
         await db.SaveChangesAsync(ct);
-        return written;
+        return emails.Count;
     }
 
     /// <summary>The account's stop link token (generation 0); its hash is added to the run's context when the account has none.</summary>

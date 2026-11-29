@@ -61,8 +61,8 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
         var snapshot = Guid.NewGuid();
         await Database.ExecuteAsync(
             """
-            INSERT INTO parliament.agenda_snapshot (id, url, sha256, body, synthetic, fetched_at, failure, rows)
-            VALUES (@id, 'https://www.lrs.lt/pavyzdys/darbotvarke', '', '\x'::bytea, true, now() + interval '1 day', NULL, 1)
+            INSERT INTO parliament.agenda_snapshot (id, url, sha256, body, synthetic, fetched_at, last_fetched_at, failure, rows)
+            VALUES (@id, 'https://www.lrs.lt/pavyzdys/darbotvarke', '', '\x'::bytea, true, now() + interval '1 day', now() + interval '1 day', NULL, 1)
             """,
             ("id", snapshot));
         try

@@ -60,15 +60,18 @@ public static partial class MpResponseSteps
         return browser;
     }
 
-    /// <summary>An adoption vote on the bill, after its last vote; returns nothing, the caller removes it with <see cref="RemoveVoteAsync"/>.</summary>
-    public static Task AddAdoptionVoteAsync(this DatabaseFixture database, long voteId, long fromVoteId, bool consensus = false) =>
+    /// <summary>
+    /// An adoption vote on the bill of <paramref name="fromVoteId"/> (or on <paramref name="onBill"/>, in that vote's sitting),
+    /// after that vote; returns nothing, the caller removes it with <see cref="RemoveVoteAsync"/>.
+    /// </summary>
+    public static Task AddAdoptionVoteAsync(this DatabaseFixture database, long voteId, long fromVoteId, bool consensus = false, string? onBill = null) =>
         database.ExecuteAsync(
             """
             INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
-            SELECT @id, agenda_item_id, bill_id, held_at + interval '7 days', 'Priėmimas', type, 'StageResult', 'Adoption', @consensus, NOT @consensus, "for", against, abstain, voted, seats
+            SELECT @id, agenda_item_id, COALESCE((SELECT id FROM parliament.bill WHERE number = @bill), bill_id), held_at + interval '7 days', 'Priėmimas', type, 'StageResult', 'Adoption', @consensus, NOT @consensus, "for", against, abstain, voted, seats
             FROM parliament.vote WHERE id = @from
             """,
-            ("id", voteId), ("from", fromVoteId), ("consensus", consensus));
+            ("id", voteId), ("from", fromVoteId), ("consensus", consensus), ("bill", (object?)onBill ?? DBNull.Value));
 
     /// <summary>One MP's ballot in a vote (<c>For</c>, <c>Against</c>, <c>Abstain</c>, <c>DidNotVote</c>).</summary>
     public static Task AddBallotAsync(this DatabaseFixture database, long voteId, long seimasPersonId, string choice) =>

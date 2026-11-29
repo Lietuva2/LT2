@@ -252,12 +252,16 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             kept = kept.Where(b => billNumbers.Contains(b.Number));
         }
 
-        var bills = await kept
+        // Sorted, counted and cut in SQL: the latest vote first, bills with no vote last, then by number as ordinal text.
+        var offset = Offset(cursor);
+        limit = Math.Clamp(limit, 1, 100);
+        var total = await kept.CountAsync(cancellationToken);
+        var query = kept
             .Select(b => new { b.Number, b.Title, Last = db.Votes.Where(v => v.BillId == b.Id).Max(v => (DateTimeOffset?)v.HeldAt) })
-            .ToListAsync(cancellationToken);
-        IEnumerable<BillSummary> list = bills.Select(b => new BillSummary(b.Number, b.Title, b.Last));
-        var ordered = list.OrderByDescending(b => b.LastVoteAt).ThenBy(b => b.Number, StringComparer.Ordinal).ToList();
-        return Page(ordered, cursor, Math.Clamp(limit, 1, 100), (items, total, next) => new BillPage(items, total, next));
+            .OrderBy(b => b.Last == null).ThenByDescending(b => b.Last).ThenBy(b => EF.Functions.Collate(b.Number, "C"))
+            .Skip(offset).Take(limit);
+        var items = (await query.ToListAsync(cancellationToken)).Select(b => new BillSummary(b.Number, b.Title, b.Last)).ToList();
+        return new BillPage(items, total, offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null);
     }
 
     public async Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken)
@@ -393,8 +397,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var last = await db.AgendaSnapshots.AsNoTracking()
             .Where(s => s.Failure == null)
-            .OrderByDescending(s => s.FetchedAt)
-            .Select(s => new { s.FetchedAt, s.Url })
+            .OrderByDescending(s => s.LastFetchedAt)
+            .Select(s => new { FetchedAt = s.LastFetchedAt, s.Url })
             .FirstOrDefaultAsync(cancellationToken);
         var entered = await db.AgendaEntries.AsNoTracking()
             .OrderByDescending(e => e.EnteredAt)

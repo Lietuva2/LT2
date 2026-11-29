@@ -119,12 +119,13 @@
     public void Dispose() => BillState.Changed -= OnBillChanged;
 
     /// <summary>
-    /// A first side taken on the bill's page follows the bill (design 8.11.2): the button and the number show it. Changing or
-    /// withdrawing a side unfollows nothing, so a bill already followed is not asked about again.
+    /// A first side taken on the bill's page follows the bill (design 8.11.2): the button and the number show it. The person's
+    /// own answer on the bill, which the page's other islands read again after the change anyway (<see cref="MyBillState"/>, one
+    /// request for all of them), says whether the bill is followed, so the button asks nothing of its own.
     /// </summary>
     private void OnBillChanged(BillChange change)
     {
-        if (change.ByModerator || !change.Concerns(Key, this) || Following == true)
+        if (change.ByModerator || !change.Concerns(Key, this))
         {
             return;
         }
@@ -133,7 +134,7 @@
         {
             try
             {
-                if ((await Follows.GetFollowingAsync(Kind, Key)).Value is { Following: var now } && now != (Following == true))
+                if (await BillState.MineAsync(Key) is { Following: var now } && now != (Following == true))
                 {
                     Following = now;
                     _moved += now ? 1 : -1;

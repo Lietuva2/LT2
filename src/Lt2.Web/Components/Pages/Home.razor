@@ -27,8 +27,8 @@
     <Authorized>
         @* Design 8.28.3: the greeting ("Sveiki" as served, completed in the browser) and, for a member who has never taken a
            side, the start on the ground between the greeting and the agenda, both from the member's own answer. *@
-        <MyStart Numbers="_numbers" Sending="@_sending" @rendermode="Islands.Mode" />
-        <MyAgendaPanel Numbers="_numbers" @rendermode="Islands.Mode" />
+        <MyStart Sending="@_sending" @rendermode="Islands.Mode" />
+        <MyAgendaPanel @rendermode="Islands.Mode" />
     </Authorized>
     <NotAuthorized>
         @* Owner, 2026-11-17: the headline is what the site does (the header already names it), and under it the trial note
@@ -121,9 +121,6 @@
     /// <summary>The voted days shown grown (<c>?balsuota=</c>).</summary>
     private IReadOnlyDictionary<DateOnly, int> _grownVoted = new Dictionary<DateOnly, int>();
 
-    /// <summary>The bills of the rows shown, for the members' islands to ask about (each once; in requests of thirty).</summary>
-    private IReadOnlyList<string> _numbers = [];
-
     /// <summary>Sending as it is now (design 8.19.1); the trial note says nothing is sent only while that is so.</summary>
     private string _sending = "off";
 
@@ -155,8 +152,6 @@
             .ToList();
         _grownPlanned = AgendaPaging.Grown(_coming.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.FrontPerDay);
         _grownVoted = AgendaPaging.Grown(_voted.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.FrontPerDay);
-        _numbers = AgendaRules.Asked(
-            _coming.SelectMany(d => d.View.Shown.Select(i => i.Number)).Concat(_voted.SelectMany(d => d.View.Shown.Select(v => v.Number))));
     }
 
     /// <summary>A day cut for the front page: its first five known rows, or as many as the address asks.</summary>
@@ -167,7 +162,7 @@
     {
         foreach (var (day, view) in _coming)
         {
-            <PlannedDay Page="AgendaPaging.Front" Day="day" View="view" First="AgendaRules.FrontPerDay" Planned="_grownPlanned" Voted="_grownVoted" Member="member" Numbers="_numbers" />
+            <PlannedDay Page="AgendaPaging.Front" Day="day" View="view" First="AgendaRules.FrontPerDay" Planned="_grownPlanned" Voted="_grownVoted" Member="member" />
         }
     };
 
@@ -175,7 +170,7 @@
     {
         foreach (var (day, view) in _voted)
         {
-            <VotedDay Page="AgendaPaging.Front" Day="day" View="view" First="AgendaRules.FrontPerDay" Planned="_grownPlanned" Voted="_grownVoted" Member="member" Numbers="_numbers" />
+            <VotedDay Page="AgendaPaging.Front" Day="day" View="view" First="AgendaRules.FrontPerDay" Planned="_grownPlanned" Voted="_grownVoted" Member="member" />
         }
     };
 }

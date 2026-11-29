@@ -1,10 +1,11 @@
-using Lt2.Appeals;
-using Lt2.Identity;
+using Lt2.Appeals.Application;
+using Lt2.Appeals.Domain;
 using Lt2.Parliament;
 using Lt2.SharedKernel;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
-namespace Lt2.Migrator;
+namespace Lt2.DemoData;
 
 /// <summary>
 /// <c>--demo-appeal</c>: fills the record of XVP-0412 with invented accounts, so the local bill page shows the
@@ -14,7 +15,8 @@ namespace Lt2.Migrator;
 /// <para>
 /// It refuses unless both hold: the configuration says <c>Demo:Allowed=true</c> (only <c>deploy/.env</c>, the local
 /// defaults, sets it), and the parliament data is the stand-in's (<see cref="ParliamentMaintenance.IsDataInventedAsync"/>):
-/// a database that ever imported from the real Seimas service can never be given invented participants.
+/// a database that ever imported from the real Seimas service can never be given invented participants. It writes through the
+/// modules (<see cref="DemoModules"/>): no rule of theirs is copied here.
 /// </para>
 /// </summary>
 public static class DemoAppeal
@@ -63,57 +65,58 @@ public static class DemoAppeal
             throw new InvalidOperationException("Refused: --demo-appeal needs the Seimas stand-in's invented parliament data, and this database holds none or real data.");
         }
 
-        if (await ParliamentMaintenance.BillTitleAsync(connectionString, Bill, cancellationToken) is null)
+        await using var modules = DemoModules.Open(connectionString, clock);
+        if (await ParliamentFacts.TitleAsync(modules, Bill, cancellationToken) is null)
         {
             throw new InvalidOperationException($"Refused: bill {Bill} is not in the parliament data yet; let the worker import from the stand-in first.");
         }
 
-        if (await ParliamentMaintenance.BillTitleAsync(connectionString, AiBill, cancellationToken) is not { } aiBillTitle)
+        if (await ParliamentFacts.TitleAsync(modules, AiBill, cancellationToken) is null)
         {
             throw new InvalidOperationException($"Refused: bill {AiBill} is not in the parliament data yet; let the worker import from the stand-in first.");
         }
 
-        var now = clock.GetUtcNow();
+        var now = modules.Clock.GetUtcNow();
         var people = Build(now);
-        var created = await InventedMembers.CreateAsync(connectionString, people.Members, cancellationToken);
+        var created = await InventedMembers.CreateAsync(modules, people.Members, cancellationToken);
 
         // Design 8.22.2: accounts made by an earlier run, before the terms of use (or before their newest version), accept them
         // now, so re-running this command brings an existing local database up to date.
-        var termsAccepted = await InventedMembers.AcceptTermsAsync(connectionString, people.Members, cancellationToken);
+        var termsAccepted = await InventedMembers.AcceptTermsAsync(modules, people.Members, cancellationToken);
 
         // Design 6.5: likewise the positions consent's newest text (2026-11-18: it covers "Man svarbu" too), so the invented
         // sides and marks rest on the consent in force and the closed bills still find these accounts.
-        var consentsGiven = await InventedMembers.GivePositionConsentAsync(connectionString, people.Members, cancellationToken);
-        var outcome = await InventedRecord.SeedAsync(connectionString, people.Record, cancellationToken);
+        var consentsGiven = await InventedMembers.GivePositionConsentAsync(modules, people.Members, cancellationToken);
+        var outcome = await InventedRecord.SeedAsync(modules, people.Record, cancellationToken);
         if (outcome == InventedRecordOutcome.BillTaken)
         {
             throw new InvalidOperationException($"Refused: {Bill} already has a record that people took part on; the demonstration fills only a bill nobody took part in.");
         }
 
         // The invented AI summary links to the bill's own e-seimas address from the (invented) parliament data.
-        var address = await ParliamentMaintenance.BillAddressAsync(connectionString, AiBill, cancellationToken);
-        var summary = await InventedRecord.SeedAiDescriptionAsync(connectionString, AiBill, aiBillTitle, AiDescription, AiPlainTitle, address, now.AddDays(-2), cancellationToken);
+        var address = await ParliamentFacts.AddressAsync(modules, AiBill, cancellationToken);
+        var summary = await InventedRecord.SeedAiDescriptionAsync(modules, AiBill, AiDescription, AiPlainTitle, address, now.AddDays(-2), cancellationToken);
 
         // Design 8.14.14: invented organisations with statements on the bill, so "Organizacijų pozicijos" can be seen. Their
         // representatives are invented accounts of their own, with no side on any bill.
         var organisations = Organisations();
-        await InventedMembers.CreateAsync(connectionString, OrganisationMembers(now), cancellationToken);
-        termsAccepted += await InventedMembers.AcceptTermsAsync(connectionString, OrganisationMembers(now), cancellationToken);
-        consentsGiven += await InventedMembers.GivePositionConsentAsync(connectionString, OrganisationMembers(now), cancellationToken);
-        var organisationsCreated = await InventedOrganisations.SeedAsync(connectionString, organisations, now, cancellationToken);
+        await InventedMembers.CreateAsync(modules, OrganisationMembers(now), cancellationToken);
+        termsAccepted += await InventedMembers.AcceptTermsAsync(modules, OrganisationMembers(now), cancellationToken);
+        consentsGiven += await InventedMembers.GivePositionConsentAsync(modules, OrganisationMembers(now), cancellationToken);
+        var organisationsCreated = await InventedOrganisations.SeedAsync(modules, organisations, now, cancellationToken);
 
         // Design 8.23: invented comments and "Sutinku" under the first argument and the first statement, by the organisations'
         // invented representatives as persons, so "Aptarimas" and its controls can be seen and walked before the islands start.
-        await SeedCommentsAsync(connectionString, now, cancellationToken);
+        await SeedCommentsAsync(modules, now, cancellationToken);
 
         // Design 8.26.5: a bill the Seimas voted on finally, with invented positions, so the analytics page's comparison can be seen.
-        var (closedBill, closedCreated, closedTerms, closedConsents) = await SeedClosedBillAsync(connectionString, cancellationToken);
+        var (closedBill, closedCreated, closedTerms, closedConsents) = await SeedClosedBillAsync(modules, cancellationToken);
         created += closedCreated;
         termsAccepted += closedTerms;
         consentsGiven += closedConsents;
 
         // Design 8.26.5: thirty more invented closed bills, sides only from the invented accounts made above.
-        var closedBills = await DemoClosedBills.SeedAsync(connectionString, cancellationToken);
+        var closedBills = await DemoClosedBills.SeedAsync(modules, cancellationToken);
         return new Outcome(
             outcome == InventedRecordOutcome.Created ? "created" : "already there",
             created,
@@ -131,61 +134,53 @@ public static class DemoAppeal
     }
 
     /// <summary>Two comments under the bill's first published argument and one under its first statement, with "Sutinku"; repeatable.</summary>
-    private static async Task SeedCommentsAsync(string connectionString, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task SeedCommentsAsync(DemoModules modules, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
-        await connection.OpenAsync(cancellationToken);
-        await using (var command = new Npgsql.NpgsqlCommand(
-            """
-            WITH reason AS (
-                SELECT r.id FROM appeals.reason r JOIN appeals.bill_record a ON a.id = r.record_id
-                WHERE a.bill_number = @bill AND r.status = 'published' ORDER BY r.created_at, r.id LIMIT 1),
-            statement AS (
-                SELECT s.id FROM appeals.organisation_statement s WHERE s.bill_number = @bill AND s.status = 'published' ORDER BY s.id LIMIT 1)
-            INSERT INTO appeals.comment (id, target_kind, target_id, bill_number, speaks_as, author_user_id, text, status, created_at)
-            SELECT c.id, c.kind, c.target, @bill, 'person', c.author, c.text, 'published', c.at
-            FROM (
-                SELECT @c1 AS id, 'reason' AS kind, (SELECT id FROM reason) AS target, @m1 AS author,
-                       'Ar skaičiuota, kiek tai kainuotų savivaldybėms? Būtų gerai matyti šaltinį.' AS text, @t1 AS at
-                UNION ALL SELECT @c2, 'reason', (SELECT id FROM reason), @m2, 'Šaltinis: https://pavyzdys.test/tyrimas (išgalvotas).', @t2
-                UNION ALL SELECT @c3, 'statement', (SELECT id FROM statement), @m3, 'Ar asociacija skaičiavo poveikį mažoms įmonėms?', @t3
-            ) c
-            WHERE c.target IS NOT NULL
-            ON CONFLICT (id) DO NOTHING
-            """,
-            connection))
+        await using var scope = modules.Scope();
+        await using var db = await InventedRecord.Context(scope, cancellationToken);
+        var record = await AppealReads.FindRecordAsync(db, Bill, tracking: false, cancellationToken);
+        var reason = record is null
+            ? null
+            : await db.Reasons.AsNoTracking().Where(r => r.RecordId == record.Id && r.Status == ReasonStatuses.Published)
+                .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Select(r => (Guid?)r.Id).FirstOrDefaultAsync(cancellationToken);
+        var statement = await db.OrganisationStatements.AsNoTracking().Where(s => s.BillNumber == Bill && s.Status == StatementStatuses.Published)
+            .OrderBy(s => s.Id).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(cancellationToken);
+        var comments = new (Guid Id, string Kind, Guid? Target, Guid Author, string Text, DateTimeOffset At)[]
         {
-            command.Parameters.AddWithValue("bill", Bill);
-            command.Parameters.AddWithValue("c1", Comment(1));
-            command.Parameters.AddWithValue("c2", Comment(2));
-            command.Parameters.AddWithValue("c3", Comment(3));
-            command.Parameters.AddWithValue("m1", OrganisationMember(1));
-            command.Parameters.AddWithValue("m2", OrganisationMember(2));
-            command.Parameters.AddWithValue("m3", OrganisationMember(3));
-            command.Parameters.AddWithValue("t1", now.AddDays(-3));
-            command.Parameters.AddWithValue("t2", now.AddDays(-2));
-            command.Parameters.AddWithValue("t3", now.AddDays(-1));
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            (Comment(1), CommentKinds.Reason, reason, OrganisationMember(1), "Ar skaičiuota, kiek tai kainuotų savivaldybėms? Būtų gerai matyti šaltinį.", now.AddDays(-3)),
+            (Comment(2), CommentKinds.Reason, reason, OrganisationMember(2), "Šaltinis: https://pavyzdys.test/tyrimas (išgalvotas).", now.AddDays(-2)),
+            (Comment(3), CommentKinds.Statement, statement, OrganisationMember(3), "Ar asociacija skaičiavo poveikį mažoms įmonėms?", now.AddDays(-1)),
+        };
+        var ids = comments.Select(c => c.Id).ToList();
+        var there = (await db.Comments.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => c.Id).ToListAsync(cancellationToken)).ToHashSet();
+        foreach (var c in comments.Where(c => c.Target is not null && !there.Contains(c.Id)))
+        {
+            db.Comments.Add(new Lt2.Appeals.Domain.Comment
+            {
+                Id = c.Id,
+                TargetKind = c.Kind,
+                TargetId = c.Target!.Value,
+                BillNumber = Bill,
+                SpeaksAs = CommentVoices.Person,
+                AuthorUserId = c.Author,
+                Text = c.Text,
+                Status = CommentStatuses.Published,
+                CreatedAt = c.At,
+            });
+            there.Add(c.Id);
         }
 
-        await using var agreements = new Npgsql.NpgsqlCommand(
-            """
-            INSERT INTO appeals.comment_agreement (comment_id, user_id, created_at)
-            SELECT c.comment, c.person, @at FROM (VALUES (@c1, @m2), (@c1, @m3), (@c2, @m1)) AS c(comment, person)
-            WHERE EXISTS (SELECT 1 FROM appeals.comment WHERE id = c.comment)
-            ON CONFLICT DO NOTHING
-            """,
-            connection);
-        agreements.Parameters.AddWithValue("c1", Comment(1));
-        agreements.Parameters.AddWithValue("c2", Comment(2));
-        agreements.Parameters.AddWithValue("m1", OrganisationMember(1));
-        agreements.Parameters.AddWithValue("m2", OrganisationMember(2));
-        agreements.Parameters.AddWithValue("m3", OrganisationMember(3));
-        agreements.Parameters.AddWithValue("at", now.AddHours(-12));
-        await agreements.ExecuteNonQueryAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        var agreements = new[] { (Comment(1), OrganisationMember(2)), (Comment(1), OrganisationMember(3)), (Comment(2), OrganisationMember(1)) };
+        var given = (await db.CommentAgreements.AsNoTracking().Where(a => ids.Contains(a.CommentId)).Select(a => new { a.CommentId, a.UserId }).ToListAsync(cancellationToken))
+            .Select(a => (a.CommentId, a.UserId)).ToHashSet();
+        db.CommentAgreements.AddRange(agreements.Where(a => there.Contains(a.Item1) && !given.Contains(a))
+            .Select(a => new CommentAgreement { CommentId = a.Item1, UserId = a.Item2, CreatedAt = now.AddHours(-12) }));
+        await db.SaveChangesAsync(cancellationToken);
 
         static Guid Comment(int n) => new($"0193b000-0412-7000-a000-{n:D12}");
     }
+
     /// <summary>The invented organisations' representatives: accounts of their own, never given a side.</summary>
     public static IReadOnlyList<InventedMember> OrganisationMembers(DateTimeOffset now) =>
     [
@@ -316,24 +311,24 @@ public static class DemoAppeal
         "Viešųjų pirkimų sutartys ir jų pakeitimai būtų skelbiami per tris darbo dienas nuo pasirašymo, o mažos vertės pirkimų riba pakelta iki 15 000 eurų.";
 
     /// <summary>Seeds and closes <see cref="ClosedBill"/>; "not imported yet" while the stand-in's vote is not in the data.</summary>
-    private static async Task<(string Status, int Created, int TermsAccepted, int ConsentsGiven)> SeedClosedBillAsync(string connectionString, CancellationToken cancellationToken)
+    private static async Task<(string Status, int Created, int TermsAccepted, int ConsentsGiven)> SeedClosedBillAsync(DemoModules modules, CancellationToken cancellationToken)
     {
-        if (await ParliamentMaintenance.FinalVoteAsync(connectionString, ClosedBill, cancellationToken) is not { } vote)
+        if (await ParliamentFacts.FinalVoteAsync(modules, ClosedBill, cancellationToken) is not { } vote)
         {
             return ("not imported yet", 0, 0, 0);
         }
 
         var (members, record) = BuildClosed(vote.HeldAt);
-        var created = await InventedMembers.CreateAsync(connectionString, members, cancellationToken);
-        var terms = await InventedMembers.AcceptTermsAsync(connectionString, members, cancellationToken);
-        var consents = await InventedMembers.GivePositionConsentAsync(connectionString, members, cancellationToken);
-        var seeded = await InventedRecord.SeedAsync(connectionString, record, cancellationToken);
+        var created = await InventedMembers.CreateAsync(modules, members, cancellationToken);
+        var terms = await InventedMembers.AcceptTermsAsync(modules, members, cancellationToken);
+        var consents = await InventedMembers.GivePositionConsentAsync(modules, members, cancellationToken);
+        var seeded = await InventedRecord.SeedAsync(modules, record, cancellationToken);
         if (seeded == InventedRecordOutcome.BillTaken)
         {
             return ("left as it is", created, terms, consents);
         }
 
-        var closed = await InventedRecord.CloseAsync(connectionString, ClosedBill, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
+        var closed = await InventedRecord.CloseAsync(modules, ClosedBill, vote.VoteId, vote.HeldAt.AddHours(1), cancellationToken);
         return (closed ? "created and closed" : "already there", created, terms, consents);
     }
 

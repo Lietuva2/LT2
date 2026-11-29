@@ -48,6 +48,23 @@ internal static class AppealMapping
         OtherTotal = p.OtherTotal,
     };
 
+    /// <summary>
+    /// The caller's own part on the bill (<c>GET /record/mine</c>, for the endpoint and the server-side API alike), with whether
+    /// they follow it, composed here from the Notifications module as <c>/me/bills</c> is.
+    /// </summary>
+    public static async Task<Result<MyBillRecordResponse>> MineAsync(
+        IAppealsModule appeals, Lt2.Notifications.IFollows follows, string number, Guid userId, CancellationToken ct)
+    {
+        var mine = await appeals.MineAsync(number, userId, ct);
+        if (!mine.IsSuccess)
+        {
+            return mine.Error!;
+        }
+
+        var following = await follows.IsFollowingAsync(userId, FollowKinds.Bill, number, ct);
+        return Map(mine.Value) with { Following = following.IsSuccess && following.Value };
+    }
+
     public static MyBillRecordResponse Map(MyBillRecord m) =>
         new(m.Side, m.Endorsed, m.EndorsementsLeft, m.MyReasons.Select(Map).ToList(), m.ReasonsLeft, m.HasPositionConsent) { Editable = m.Editable, HiddenStatements = m.HiddenStatements, Uncounted = m.Uncounted };
 
@@ -125,7 +142,7 @@ internal static class AppealMapping
 /// the browser over HTTP (<see cref="ServerWrites"/>).
 /// </summary>
 internal sealed class ServerAppealsApi(
-    IAppealsModule appeals, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, IHttpContextAccessor accessor, ErrorMapper errors) : IAppealsApi
+    IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, IHttpContextAccessor accessor, ErrorMapper errors) : IAppealsApi
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -151,7 +168,7 @@ internal sealed class ServerAppealsApi(
 
     public async Task<ApiResult<MyBillRecordResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         UserId is { } id
-            ? errors.ToApiResult(await appeals.MineAsync(number, id, cancellationToken), AppealMapping.Map)
+            ? errors.ToApiResult(await AppealMapping.MineAsync(appeals, follows, number, id, cancellationToken), mine => mine)
             : ApiResult<MyBillRecordResponse>.Fail(errors.ToProblem(SignInRequired));
 
     public Task<ApiResult> TakePositionAsync(string number, PositionRequest request, CancellationToken cancellationToken = default) =>

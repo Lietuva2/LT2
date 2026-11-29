@@ -126,7 +126,7 @@ internal sealed class OrganisationsService(
                           orderby s.PublishedAt, s.Id
                           select new { s, o })
             .ToListAsync(cancellationToken);
-        var counts = (await reads.CountsAsync(db, [bill.Bill.Number], cancellationToken))[bill.Bill.Number];
+        var counts = await reads.CountsAsync(db, bill, cancellationToken);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Statement, rows.Select(r => r.s.Id).ToList(), cancellationToken);
         return new BillStatements(
             bill.Bill.Number,
@@ -718,10 +718,10 @@ internal sealed class OrganisationsService(
         var statements = await db.OrganisationStatements.AsNoTracking()
             .Where(s => ids.Contains(s.OrganisationId) && s.BillNumber == bill.Bill.Number && s.Status != StatementStatuses.Withdrawn)
             .ToListAsync(cancellationToken);
-        var counts = (await reads.CountsAsync(db, [bill.Bill.Number], cancellationToken))[bill.Bill.Number];
+        var counts = await reads.CountsAsync(db, bill, cancellationToken);
         var restricted = await WritingRestrictionReads.IsRestrictedAsync(db, userId, clock.GetUtcNow(), cancellationToken);
         var hideStatements = await AppealsService.HideStatementsAsync(
-            db, statements.Where(s => s.Status == StatementStatuses.Hidden).Select(s => s.Id).ToList(), cancellationToken);
+            db, ReportTargets.Statement, statements.Where(s => s.Status == StatementStatuses.Hidden).Select(s => s.Id).ToList(), cancellationToken);
         return organisations.Select(o =>
         {
             var statement = statements.FirstOrDefault(s => s.OrganisationId == o.Id);

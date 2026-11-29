@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\Modules\Lt2.Parliament\Lt2.Parliament.csproj" />
     <ProjectReference Include="..\..\src\Modules\Lt2.Appeals\Lt2.Appeals.csproj" />
     <ProjectReference Include="..\..\src\Modules\Lt2.Usage\Lt2.Usage.csproj" />
+    <ProjectReference Include="..\..\src\Lt2.DemoData\Lt2.DemoData.csproj" />
   </ItemGroup>
   <!-- The code classes seen twice (Lt2.SharedKernel and Lt2.Api.Contracts) mean the contracts' copy. -->
   <Import Project="..\..\src\Lt2.Api.Contracts\CodeAliases.props" />

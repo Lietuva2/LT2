@@ -170,6 +170,9 @@ public interface IBillCatalogue
     /// </summary>
     Task<BillFinalVote?> FinalVoteAsync(string number, CancellationToken cancellationToken);
 
+    /// <summary><see cref="FinalVoteAsync"/> for many bills in one query, by bill number; a bill without a final vote is missing.</summary>
+    Task<IReadOnlyDictionary<string, BillFinalVote>> FinalVotesAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
+
     /// <summary>Explicit rejections in the full sitting proceedings, keyed by bill number.</summary>
     Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
@@ -184,6 +187,13 @@ public interface IBillCatalogue
     /// <c>did-not-vote</c>; an MP without a ballot is missing. Public data about a public office.
     /// </summary>
     Task<IReadOnlyDictionary<long, string>> ChoicesAsync(long voteId, IReadOnlyCollection<long> seimasPersonIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="ChoicesAsync(long, IReadOnlyCollection{long}, CancellationToken)"/> for many votes in one query, by vote; a vote
+    /// without a ballot of any of the given MPs is missing.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, IReadOnlyDictionary<long, string>>> ChoicesAsync(
+        IReadOnlyCollection<long> voteIds, IReadOnlyCollection<long> seimasPersonIds, CancellationToken cancellationToken);
 }
 
 /// <summary>

@@ -70,15 +70,14 @@ internal sealed class MpResponsesService(
 
         var billsOf = await bills.BillsAsync(db, rows.Select(r => r.BillNumber).ToList(), cancellationToken);
         var versions = await VersionsAsync(db, rows, cancellationToken);
-        var result = new List<PersonResponse>(rows.Count);
-        foreach (var r in rows)
-        {
-            var bill = billsOf.GetValueOrDefault(r.BillNumber);
-            var vote = bill is null ? null : (await VotesAsync(bill, [seimasPersonId], cancellationToken)).GetValueOrDefault(seimasPersonId);
-            result.Add(new PersonResponse(bill?.Bill ?? new BillFacts(r.BillNumber, r.BillNumber), bill?.Open == true, View(r, versions.GetValueOrDefault(r.Id) ?? [], vote)));
-        }
-
-        return result;
+        var votes = await VotesAsync(billsOf.Values.ToList(), [seimasPersonId], cancellationToken);
+        return rows.Select(r =>
+            {
+                var bill = billsOf.GetValueOrDefault(r.BillNumber);
+                var vote = bill is null ? null : votes.GetValueOrDefault(bill.Bill.Number)?.GetValueOrDefault(seimasPersonId);
+                return new PersonResponse(bill?.Bill ?? new BillFacts(r.BillNumber, r.BillNumber), bill?.Open == true, View(r, versions.GetValueOrDefault(r.Id) ?? [], vote));
+            })
+            .ToList();
     }
 
     public async Task<Result<OwnResponse>> OwnAsync(string billNumber, long seimasPersonId, CancellationToken cancellationToken)
@@ -460,27 +459,57 @@ internal sealed class MpResponsesService(
     /// After the adoption vote, each given MP's ballot at it (design 8.5.5): <c>consensus</c> for a vote without per-MP ballots,
     /// <c>did-not-vote</c> for an MP without a ballot. Nothing while the bill is open, or while the vote's ballots are not read.
     /// </summary>
-    private async Task<Dictionary<long, ResponseVote>> VotesAsync(BillForStatements bill, List<long> persons, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<long, ResponseVote>> VotesAsync(BillForStatements bill, List<long> persons, CancellationToken ct) =>
+        (await VotesAsync([bill], persons, ct)).GetValueOrDefault(bill.Bill.Number) ?? new Dictionary<long, ResponseVote>();
+
+    /// <summary>
+    /// <see cref="VotesAsync(BillForStatements, List{long}, CancellationToken)"/> for many bills, by bill number, in three queries
+    /// to the catalogue however many bills: their final votes, those votes' stage results, and the MPs' ballots at them.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<long, ResponseVote>>> VotesAsync(
+        IReadOnlyCollection<BillForStatements> billsOf, List<long> persons, CancellationToken ct)
     {
-        var none = new Dictionary<long, ResponseVote>();
-        if (!bill.Finished || persons.Count == 0 || await catalogue.FinalVoteAsync(bill.Bill.Number, ct) is not { } final)
+        var result = new Dictionary<string, IReadOnlyDictionary<long, ResponseVote>>(StringComparer.Ordinal);
+        var people = persons.Distinct().ToList();
+        var finished = billsOf.Where(b => b.Finished).Select(b => b.Bill.Number).Distinct(StringComparer.Ordinal).ToList();
+        if (people.Count == 0 || finished.Count == 0)
         {
-            return none;
+            return result;
         }
 
-        var facts = (await catalogue.StageResultsAsync([bill.Bill.Number], final.HeldAt, ct)).FirstOrDefault(v => v.VoteId == final.VoteId);
-        if (facts is { IsConsensus: true })
+        var finals = await catalogue.FinalVotesAsync(finished, ct);
+        if (finals.Count == 0)
         {
-            return persons.Distinct().ToDictionary(p => p, _ => new ResponseVote(final.VoteId, final.HeldAt, "consensus"));
+            return result;
         }
 
-        if (facts is { HasResult: false })
+        var finalIds = finals.Values.Select(f => f.VoteId).ToHashSet();
+        var facts = (await catalogue.StageResultsAsync(finals.Keys.ToList(), finals.Values.Min(f => f.HeldAt), ct))
+            .Where(v => finalIds.Contains(v.VoteId))
+            .DistinctBy(v => v.VoteId)
+            .ToDictionary(v => v.VoteId);
+        var balloted = finals.Values.Where(f => facts.GetValueOrDefault(f.VoteId) is not ({ IsConsensus: true } or { HasResult: false })).Select(f => f.VoteId).ToList();
+        var choices = balloted.Count == 0 ? new Dictionary<long, IReadOnlyDictionary<long, string>>() : await catalogue.ChoicesAsync(balloted, people, ct);
+        foreach (var number in finished)
         {
-            return none;
+            if (finals.GetValueOrDefault(number) is not { } final)
+            {
+                continue;
+            }
+
+            var vote = facts.GetValueOrDefault(final.VoteId);
+            if (vote is { IsConsensus: true })
+            {
+                result[number] = people.ToDictionary(p => p, _ => new ResponseVote(final.VoteId, final.HeldAt, "consensus"));
+            }
+            else if (vote is not { HasResult: false })
+            {
+                var ofVote = choices.GetValueOrDefault(final.VoteId);
+                result[number] = people.ToDictionary(p => p, p => new ResponseVote(final.VoteId, final.HeldAt, ofVote?.GetValueOrDefault(p) ?? BallotChoices.DidNotVote));
+            }
         }
 
-        var choices = await catalogue.ChoicesAsync(final.VoteId, persons.Distinct().ToList(), ct);
-        return persons.Distinct().ToDictionary(p => p, p => new ResponseVote(final.VoteId, final.HeldAt, choices.GetValueOrDefault(p) ?? BallotChoices.DidNotVote));
+        return result;
     }
 
     /// <summary>A version as kept: its stance and text, when it was written, and whether it was the text withdrawn.</summary>
