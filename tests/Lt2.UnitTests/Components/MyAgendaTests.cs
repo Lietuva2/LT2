@@ -709,12 +709,12 @@ public sealed class MyAgendaTests : BunitContext
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
 
         side.WaitForAssertion(() => Flat(side.Markup).ShouldContain("suvestinė planuojama 2026-11-30"));
-        _digests.Calls.Count(c => c == "GetRecordNextDigestAsync").ShouldBe(1);
+        _digests.Calls.CountOf("GetRecordNextDigestAsync").ShouldBe(1);
 
         // Another press reads the live numbers again; the row keeps its summary and asks nothing more.
         side.Find("#home-against-2026-11-19-XVP-0618").Click();
         side.WaitForAssertion(() => Flat(side.Markup).ShouldContain("suvestinė planuojama 2026-11-30"));
-        _digests.Calls.Count(c => c == "GetRecordNextDigestAsync").ShouldBe(1);
+        _digests.Calls.CountOf("GetRecordNextDigestAsync").ShouldBe(1);
     }
 
     /// <summary>
@@ -755,12 +755,12 @@ public sealed class MyAgendaTests : BunitContext
         navigation.NavigateTo("/seimas/XVP-0412");
         await state.MineAsync(Sided);
         await state.MineAsync(Sided);
-        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "the page's islands share one answer");
+        _appeals.Calls.CountOf("GetMineAsync").ShouldBe(1, "the page's islands share one answer");
 
         navigation.NavigateTo("/projektai");
         navigation.NavigateTo("/seimas/XVP-0412");
         await state.MineAsync(Sided);
-        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(2);
+        _appeals.Calls.CountOf("GetMineAsync").ShouldBe(2);
     }
 
     /// <summary>The text with every run of white space (the numbers' own spaces included) as one space.</summary>

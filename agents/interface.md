@@ -70,7 +70,11 @@ Read before changing a page, a component or an island. The rules behind it are d
   when `PageScope.Number` moves on (another path or query; owner, 2026-11-28: Back to the list showed the old sides). A read
   through them that is lost on the network or times out answers null, as a refused one does, and is not kept (`SharedRead`):
   every island awaiting it keeps what it shows, none reaches the error bar, and the next read asks again. A new
-  state that keeps the person's answers does both. **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
+  state that keeps the person's answers does both; a state that keeps them by bill keeps them in a `PageCache`. The
+  person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
+  once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
+  `AddLt2ClientComponents`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
+  into the page once per island). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,

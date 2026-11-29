@@ -237,7 +237,7 @@ public sealed class LockAuthorTests : BunitContext
         menu.Find($"#lock-statement-{Item:N}").Input(Statement);
         menu.Find($"#lock-{Item:N}").Submit();
 
-        menu.WaitForAssertion(() => _admin.Calls.Count(c => c == "LockAuthorAsync").ShouldBe(2));
+        menu.WaitForAssertion(() => _admin.Calls.CountOf("LockAuthorAsync").ShouldBe(2));
         _me.Calls.ShouldContain("ConfirmPasskeyAsync");
         var request = (AuthorLockRequest)_admin.Arguments[_admin.Calls.LastIndexOf("LockAuthorAsync")][0]!;
         (request.TargetKind, request.TargetId, request.Statement).ShouldBe(("reason", Item, Statement));
@@ -261,7 +261,7 @@ public sealed class LockAuthorTests : BunitContext
         menu.Find($"#lock-{Item:N}").Submit();
 
         menu.WaitForAssertion(() => menu.Markup.ShouldContain(Text("Acc.Passkey.Cancelled")));
-        _admin.Calls.Count(c => c == "LockAuthorAsync").ShouldBe(1);
+        _admin.Calls.CountOf("LockAuthorAsync").ShouldBe(1);
         menu.Find($"#lock-statement-{Item:N}").GetAttribute("value").ShouldBe(Statement);
     }
 }

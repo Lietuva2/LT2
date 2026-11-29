@@ -66,8 +66,8 @@ public sealed class SharedReadTests : BunitContext
 
         (await state.MineAsync(Bill)).ShouldBe(mine);
         (await state.RestrictionAsync()).ShouldNotBeNull();
-        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(2, "one read shared, the failed one asked again");
-        _appeals.Calls.Count(c => c == "GetMyRestrictionAsync").ShouldBe(2);
+        _appeals.Calls.CountOf("GetMineAsync").ShouldBe(2, "one read shared, the failed one asked again");
+        _appeals.Calls.CountOf("GetMyRestrictionAsync").ShouldBe(2);
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class SharedReadTests : BunitContext
 
         (await state.MineAsync(Bill)).ShouldBeNull();
         (await state.MineAsync(Bill)).ShouldBe(mine);
-        _comments.Calls.Count(c => c == "GetMineAsync").ShouldBe(2);
+        _comments.Calls.CountOf("GetMineAsync").ShouldBe(2);
     }
 
     [Theory]
@@ -99,7 +99,7 @@ public sealed class SharedReadTests : BunitContext
 
         (await state.MineAsync([Bill]))!.Bills[Bill].Side.ShouldBe("for");
         (await state.PanelAsync()).ShouldBe([]);
-        _bills.Calls.Count(c => c == "GetAsync").ShouldBe(2);
+        _bills.Calls.CountOf("GetAsync").ShouldBe(2);
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class SharedReadTests : BunitContext
 
         (await state.IsMpAccountAsync(interactive: true)).ShouldBeFalse();
         (await state.IsMpAccountAsync(interactive: true)).ShouldBeTrue();
-        _me.Calls.Count(c => c == "GetAsync").ShouldBe(2);
+        _me.Calls.CountOf("GetAsync").ShouldBe(2);
     }
 
     [Fact]
@@ -140,6 +140,65 @@ public sealed class SharedReadTests : BunitContext
         SharedRead.Keeps(Task.FromResult<string?>(null)).ShouldBeFalse();
         SharedRead.Keeps(Task.FromException<string?>(new InvalidOperationException())).ShouldBeFalse();
         SharedRead.Keeps(Task.FromCanceled<string?>(new CancellationToken(canceled: true))).ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// The person's own answer and restriction read while the server prerendered the bill's page are carried into the page once
+    /// (<see cref="MyBillState.CarriedMine"/>): the islands starting in the browser take them from there and ask nothing.
+    /// </summary>
+    [Fact]
+    public async Task The_answers_the_server_read_are_carried_once_and_the_islands_ask_nothing_again()
+    {
+        var mine = new MyBillRecordResponse("for", [], null, [], null, true);
+        var restricted = new MyRestrictionResponse(false, null, null);
+        _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(mine));
+        _appeals.On("GetMyRestrictionAsync", ApiResult<MyRestrictionResponse>.Ok(restricted));
+        var server = Services.GetRequiredService<MyBillState>();
+        server.CarriedMine.ShouldBeNull("nothing read, nothing carried");
+        await server.MineAsync(Bill);
+        await server.RestrictionAsync();
+        var carried = server.CarriedMine!;
+        var carriedRestriction = server.CarriedRestriction;
+        carried[Bill].ShouldBe(mine);
+        carriedRestriction.ShouldBe(restricted);
+
+        using var browser = new BunitContext();
+        browser.Services.AddLt2ClientComponents();
+        var appeals = DispatchProxy.Create<IAppealsApi, ApiFake>();
+        browser.Services.AddSingleton(appeals);
+        browser.Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
+        var state = browser.Services.GetRequiredService<MyBillState>();
+        state.CarriedMine = carried;
+        state.CarriedRestriction = carriedRestriction;
+
+        (await state.MineAsync(Bill)).ShouldBe(mine);
+        (await state.MineAsync(Bill)).ShouldBe(mine);
+        (await state.RestrictionAsync()).ShouldBe(restricted);
+        ((ApiFake)(object)appeals).Calls.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// What the server carried arrives with the page's change of address, just before it or just after: it is kept over one
+    /// change and forgotten at the next, so a later page never shows it.
+    /// </summary>
+    [Fact]
+    public async Task A_carried_answer_not_taken_is_forgotten_after_the_next_page()
+    {
+        var mine = new MyBillRecordResponse("for", [], null, [], null, true);
+        _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(mine with { Side = "against" }));
+        var navigation = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var state = Services.GetRequiredService<MyBillState>();
+        state.CarriedMine = new Dictionary<string, MyBillRecordResponse> { [Bill] = mine };
+
+        navigation.NavigateTo("/seimas/" + Bill);
+        (await state.MineAsync(Bill)).ShouldBe(mine, "carried just before the address changed");
+        _appeals.Calls.ShouldBeEmpty();
+
+        state.CarriedMine = new Dictionary<string, MyBillRecordResponse> { [Bill] = mine };
+        navigation.NavigateTo("/projektai");
+        navigation.NavigateTo("/seimas/" + Bill);
+        (await state.MineAsync(Bill))!.Side.ShouldBe("against", "read again: the carried answer belonged to an earlier page");
+        _appeals.Calls.ShouldBe(["GetMineAsync"]);
     }
 
     private ApiFake Add<TApi>()

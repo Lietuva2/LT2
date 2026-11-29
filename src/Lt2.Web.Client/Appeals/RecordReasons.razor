@@ -494,10 +494,11 @@
     /// <summary>How many comments of an argument the page shows open: "Rodyti daugiau komentarų" or a link to one; null: closed.</summary>
     private int? AskedFor(Guid reasonId) => CommentPaging.Asked(CommentsShown, reasonId, Linked);
 
-    [PersistentState] public MyBillRecordResponse? Mine { get; set; }
+    /// <summary>The person's own answer on the bill, shared through <see cref="MyBillState"/> (carried from the server once for the page).</summary>
+    private MyBillRecordResponse? Mine { get; set; }
 
     /// <summary>The person's own writing restriction (design 8.3): the writing box gives way to the notice.</summary>
-    [PersistentState] public MyRestrictionResponse? Restriction { get; set; }
+    private MyRestrictionResponse? Restriction { get; set; }
 
 
     /// <summary>An argument may be written for either side, with or without a side of one's own (design 8.2).</summary>
@@ -520,8 +521,8 @@
         Threads ??= await ThreadsAsync();
         if (_signedIn)
         {
-            Mine ??= await State.MineAsync(Number);
-            Restriction ??= await State.RestrictionAsync();
+            Mine = await State.MineAsync(Number);
+            Restriction = await State.RestrictionAsync();
             _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
         }
 

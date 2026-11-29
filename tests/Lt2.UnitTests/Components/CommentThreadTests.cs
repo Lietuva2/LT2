@@ -360,11 +360,11 @@ public sealed class CommentThreadTests : BunitContext
             thread.FindAll($"#{person}-edit").ShouldBeEmpty();
         }
 
-        _comments.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "both awaited the one read");
+        _comments.Calls.CountOf("GetMineAsync").ShouldBe(1, "both awaited the one read");
 
         var later = RenderThread();
 
         later.WaitForAssertion(() => later.Find($"#{person}-edit").TextContent.ShouldBe("Redaguoti"));
-        _comments.Calls.Count(c => c == "GetMineAsync").ShouldBe(2, "the failed read was not kept");
+        _comments.Calls.CountOf("GetMineAsync").ShouldBe(2, "the failed read was not kept");
     }
 }

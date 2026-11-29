@@ -129,6 +129,35 @@ public sealed class WhatsNewTests : BunitContext
         _myBills.Calls.ShouldBeEmpty();
     }
 
+    /// <summary>Every island showing the bill renders again when the news changes; on a first start that is once, with the answer.</summary>
+    [Fact]
+    public void The_page_tells_its_islands_once_when_the_visits_answer_arrives()
+    {
+        SeenAnswers();
+        var told = 0;
+        Services.GetRequiredService<MyBillState>().NewsChanged += _ => told++;
+
+        Render<WhatsNew>(p => p.Add(c => c.Number, Bill));
+
+        told.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_page_opened_again_forgets_the_earlier_visits_answer_and_tells_the_islands()
+    {
+        SeenAnswers();
+        var state = Services.GetRequiredService<MyBillState>();
+        state.SetNews(Bill, new NewTexts(new BillSeenResponse(true, LastVisit, [First], [], [], [])));
+        var told = 0;
+        state.NewsChanged += _ => told++;
+
+        state.SetNews(Bill, null);
+        state.SetNews(Bill, null);
+
+        told.ShouldBe(1, "forgetting what was kept tells the islands; forgetting nothing tells nobody");
+        state.News(Bill).ShouldBeNull();
+    }
+
     [Fact]
     public void A_new_comment_is_marked_in_its_discussion()
     {

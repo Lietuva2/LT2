@@ -97,7 +97,7 @@ public sealed class ModerationPageTests : BunitContext
         page.Find($"#lift-statement-{id}").Change("Apribojimas baigiamas.");
         page.Find($"#lift-submit-{id}").Click();
 
-        Moderation.Calls.Count(c => c == "GetCountsAsync").ShouldBe(2);
+        Moderation.Calls.CountOf("GetCountsAsync").ShouldBe(2);
         page.Find($"#tab-count-{ModerationTabs.Restrictions}").TextContent.ShouldBe("(0)");
     }
 }
