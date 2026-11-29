@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -64,14 +65,12 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
     /// <summary>A new browser: its own cookies, sending this site's Origin like a real browser does.</summary>
     public TestBrowser NewBrowser()
     {
-        var client = CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri(Origin),
-            AllowAutoRedirect = false,
-            HandleCookies = true,
-        });
+        // The browser's cookie jar is its own (as CreateClient's HandleCookies would make it), so the browser can tell when its
+        // session changed and its antiforgery token with it.
+        var cookies = new CookieContainer();
+        var client = CreateDefaultClient(new Uri(Origin), new CookieContainerHandler(cookies));
         client.DefaultRequestHeaders.Add("Origin", Origin);
-        return new TestBrowser(client, this);
+        return new TestBrowser(client, this, cookies);
     }
 
     /// <summary>

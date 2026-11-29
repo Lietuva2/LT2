@@ -110,7 +110,7 @@ public sealed class AccountSwitchTests(DatabaseFixture database) : ApiTest(datab
         var cookies = new CookieContainer();
         var client = Factory.CreateDefaultClient(new Uri(Lt2Factory.Origin), new CookieContainerHandler(cookies));
         client.DefaultRequestHeaders.Add("Origin", Lt2Factory.Origin);
-        return (new TestBrowser(client, Factory), cookies);
+        return (new TestBrowser(client, Factory, cookies), cookies);
     }
 
     private static string SessionCookie(CookieContainer cookies) =>
