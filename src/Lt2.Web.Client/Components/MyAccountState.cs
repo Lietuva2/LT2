@@ -46,23 +46,11 @@ public sealed class MyAccountState(IMeApi me, PageScope page)
             _me = null;
         }
 
-        if (_me is null || _me.IsFaulted || (_me.IsCompletedSuccessfully && _me.Result is null))
+        if (!SharedRead.Keeps(_me))
         {
-            _me = FetchAsync();
+            _me = SharedRead.QuietAsync(async () => (await me.GetAsync()).Value);
         }
 
         return _me;
-    }
-
-    private async Task<MeResponse?> FetchAsync()
-    {
-        try
-        {
-            return (await me.GetAsync()).Value;
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
     }
 }

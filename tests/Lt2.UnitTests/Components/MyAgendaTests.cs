@@ -653,4 +653,36 @@ public sealed class MyAgendaTests : BunitContext
 
     /// <summary>The text with every run of white space (the numbers' own spaces included) as one space.</summary>
     private static string Flat(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+    /// <summary>
+    /// One lost or timed-out read of the member's own answer, which every island of the timeline awaits: none of them fails
+    /// (the page's error bar), each stays as for a member with no answer yet, and the next read asks again.
+    /// </summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timed out")]
+    public async Task One_failed_shared_read_fails_no_island_and_the_next_read_asks_again(string failure)
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var read = new TaskCompletionSource<ApiResult<MyBillsResponse>>();
+        _bills.OnEachTask("GetAsync", read.Task,
+            Task.FromResult(Answer(consent: true, new MyBillResponse(Followed, null, true), new MyBillResponse(Sided, "for", true))));
+        var mark = Mark(Sided, "2026-11-19-XVP-0412");
+        var side = Side(Sided, "2026-11-19-XVP-0412");
+        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+
+        await side.InvokeAsync(() => ApiFake.Fail(read, failure));
+
+        mark.WaitForAssertion(() => mark.Markup.Trim().ShouldBeEmpty());
+        side.WaitForAssertion(() => side.FindAll(".tl-ask__sides[aria-busy]").ShouldBeEmpty("no longer waiting"));
+        side.Find("#home-for-2026-11-19-XVP-0412").HasAttribute("disabled").ShouldBeTrue("no answer, no press");
+        side.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("false");
+        panel.WaitForAssertion(() => panel.Find("#my-agenda-failed").ShouldNotBeNull());
+        _bills.Calls.ShouldBe(["GetAsync"], "the islands awaited the one read");
+
+        await side.InvokeAsync(() => Services.GetRequiredService<MyAgendaState>().RefreshAsync());
+
+        mark.WaitForAssertion(() => mark.Find(".choice--for").TextContent.ShouldBe(Text("Mine.Side.for")));
+        side.WaitForAssertion(() => side.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("true"));
+        _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
+    }
 }

@@ -203,4 +203,73 @@ public sealed class DigestReviewTests(DatabaseFixture database) : ApiTest(databa
             await Database.FreeBillAsync(AppealSteps.ThirdBill);
         }
     }
+
+    /// <summary>
+    /// The summary's reading of an open bill's numbers, as a command's SQL: every open record, or only those of a list.
+    /// </summary>
+    private static bool ReadsOpenRecords(string sql) =>
+        sql.Contains("FROM appeals.bill_record", StringComparison.Ordinal) && sql.Contains("'open'", StringComparison.Ordinal);
+
+    private static bool ReadsEveryOpenRecord(string sql) => ReadsOpenRecords(sql) && !sql.Contains("ANY (", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The review screen, declining a prepared summary and an urgent one read the numbers of their own bills, not of every open
+    /// bill: only choosing a summary's bills reads them all.
+    /// </summary>
+    [Fact]
+    public async Task Reviewing_declining_and_an_urgent_summary_read_only_their_own_bills()
+    {
+        await Database.ForgetPreparedAsync();
+        var (moderator, admin) = await StaffAsync();
+        await admin.Browser.SetSettingAsync("Digest:ThresholdMinimum", 1);
+        var monday = ReasonsToComeSteps.MondayInWeeks(48);
+        using var counter = new CommandCounter();
+        try
+        {
+            var (initiator, _) = await Factory.MemberAsync();
+            using var _i = initiator;
+            var record = await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "against", threshold: 1);
+            await Database.PlanAsync(AppealSteps.ThirdBill, monday.AddDays(3));
+            var prepared = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5))).Single();
+            prepared.Status.ShouldBe("prepared");
+
+            void OnlyItsOwn(IReadOnlyList<string> commands, string path)
+            {
+                var all = string.Join("\n---\n", commands.Where(ReadsOpenRecords));
+                commands.ShouldNotContain(c => ReadsEveryOpenRecord(c), path + ": " + all);
+                commands.ShouldContain(c => ReadsOpenRecords(c), path + " reads its bills' numbers");
+            }
+
+            var (review, reviewCommands) = await counter.TracedAsync(moderator.Browser.Client, () => moderator.Browser.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation));
+            review.Runs.Single(r => r.Id == prepared.Id).Items.ShouldContain(i => i.BillNumber == AppealSteps.ThirdBill && !i.Gone);
+            OnlyItsOwn(reviewCommands, "review");
+
+            var (cancelled, cancelCommands) = await counter.TracedAsync(moderator.Browser.Client, async () =>
+            {
+                using var response = await moderator.Browser.PostAsync(DigestRoutes.CancelOf(prepared.Id), new CancelDigestRequest { Statement = "Bandymas: suvestinė atšaukiama, skaičiuojamos užklausos." });
+                response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+                return await response.ReadAsync<DigestRunResponse>();
+            });
+            cancelled.Status.ShouldBe("cancelled");
+            OnlyItsOwn(cancelCommands, "cancel");
+
+            // Approving an urgent summary needs the staff passkey confirmed in the last ten minutes (design 6.2); it goes at once.
+            await moderator.ConfirmFreshAsync();
+            var (urgent, urgentCommands) = await counter.TracedAsync(moderator.Browser.Client, async () =>
+            {
+                using var response = await moderator.Browser.PostAsync(AppealRoutes.With(DigestRoutes.Urgent, record.Id), new UrgentDigestRequest { Statement = "Bandymas: skaičiuojamos užklausos." });
+                response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+                return await response.ReadAsync<DigestRunResponse>();
+            });
+            urgent.Items.Select(i => i.BillNumber).ShouldBe([AppealSteps.ThirdBill]);
+            OnlyItsOwn(urgentCommands, "urgent");
+        }
+        finally
+        {
+            await Database.ForgetPreparedAsync();
+            await admin.Browser.ResetSettingAsync("Digest:ThresholdMinimum");
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
+            await Database.FreeBillAsync(AppealSteps.ThirdBill);
+        }
+    }
 }

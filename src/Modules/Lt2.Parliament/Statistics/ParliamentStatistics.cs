@@ -62,27 +62,54 @@ internal sealed class ParliamentStatistics(ParliamentDb db, TimeProvider clock) 
             .ToDictionary(p => (p.VoteId, p.FactionLabel), p => p.Position);
 
         var mandates = await db.Mandates.AsNoTracking().Where(m => m.TermId == termId).ToListAsync(cancellationToken);
+        var mandatesOf = mandates.ToLookup(m => m.PersonId);
         var stats = await db.MpStats.Where(s => s.TermId == termId).ToDictionaryAsync(s => s.PersonId, cancellationToken);
 
-        // Every ballot of the term's recorded votes at once, grouped by person.
-        var ballotsByPerson = (await (from b in db.Ballots.AsNoTracking()
+        // The ballots of the term's recorded votes, streamed in the order of persons and folded one MP at a time: only
+        // one MP's ballots are held at once, never the whole term's.
+        var computed = new Dictionary<Mandate, MpStatistics>(ReferenceEqualityComparer.Instance);
+        var ballots = new Dictionary<long, (string? FactionLabel, BallotChoice Choice)>();
+        Guid? current = null;
+        await foreach (var ballot in (from b in db.Ballots.AsNoTracking()
                                       join v in db.Votes on b.VoteId equals v.Id
                                       join i in db.AgendaItems on v.AgendaItemId equals i.Id
                                       join s in db.Sittings on i.SittingId equals s.Id
                                       join ses in db.Sessions on s.SessionId equals ses.Id
                                       where ses.TermId == termId && v.HasResult && !v.IsConsensus
-                                      select new { b.PersonId, b.VoteId, b.FactionLabel, b.Choice }).ToListAsync(cancellationToken))
-            .ToLookup(b => b.PersonId);
-        var now = clock.GetUtcNow();
-        foreach (var mandate in mandates)
+                                      orderby b.PersonId
+                                      select new { b.PersonId, b.VoteId, b.FactionLabel, b.Choice }).AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
-            var ballots = ballotsByPerson[mandate.PersonId].ToDictionary(b => b.VoteId);
+            if (ballot.PersonId != current)
+            {
+                Fold();
+                current = ballot.PersonId;
+            }
 
-            var facts = voteDays
+            ballots[ballot.VoteId] = (ballot.FactionLabel, ballot.Choice);
+        }
+
+        Fold();
+
+        // Each mandate of the person whose ballots were just read; the dictionary is then emptied for the next MP.
+        void Fold()
+        {
+            if (current is { } person)
+            {
+                foreach (var mandate in mandatesOf[person])
+                {
+                    computed[mandate] = Compute(mandate, ballots);
+                }
+            }
+
+            ballots.Clear();
+        }
+
+        MpStatistics Compute(Mandate mandate, Dictionary<long, (string? FactionLabel, BallotChoice Choice)> ballotsOfMp) =>
+            MpStatisticsRule.Compute(voteDays
                 .Where(v => v.Value >= mandate.From && (mandate.To is null || v.Value <= mandate.To))
                 .Select(v =>
                 {
-                    if (!ballots.TryGetValue(v.Key, out var ballot))
+                    if (!ballotsOfMp.TryGetValue(v.Key, out var ballot))
                     {
                         return new MpVoteFact(BallotChoice.DidNotVote, null);
                     }
@@ -90,8 +117,16 @@ internal sealed class ParliamentStatistics(ParliamentDb db, TimeProvider clock) 
                     FactionPosition? position = string.IsNullOrWhiteSpace(ballot.FactionLabel) ? null
                         : positions.TryGetValue((v.Key, ballot.FactionLabel.Trim()), out var p) ? p : null;
                     return new MpVoteFact(ballot.Choice, position);
-                });
-            var computed = MpStatisticsRule.Compute(facts);
+                }));
+
+        var now = clock.GetUtcNow();
+        foreach (var mandate in mandates)
+        {
+            // An MP of the term without a single ballot: every vote of the mandate was missed.
+            if (!computed.TryGetValue(mandate, out var counts))
+            {
+                counts = Compute(mandate, []);
+            }
 
             if (!stats.Remove(mandate.PersonId, out var row))
             {
@@ -99,15 +134,15 @@ internal sealed class ParliamentStatistics(ParliamentDb db, TimeProvider clock) 
                 db.MpStats.Add(row);
             }
 
-            if (row.VotesHeld != computed.VotesHeld || row.VotesTakenPart != computed.VotesTakenPart
-                || row.VotesWithFactionPosition != computed.VotesWithFactionPosition || row.VotedWithFaction != computed.VotedWithFaction
-                || row.FreeVotes != computed.FreeVotes || db.Entry(row).State == EntityState.Added)
+            if (row.VotesHeld != counts.VotesHeld || row.VotesTakenPart != counts.VotesTakenPart
+                || row.VotesWithFactionPosition != counts.VotesWithFactionPosition || row.VotedWithFaction != counts.VotedWithFaction
+                || row.FreeVotes != counts.FreeVotes || db.Entry(row).State == EntityState.Added)
             {
-                row.VotesHeld = computed.VotesHeld;
-                row.VotesTakenPart = computed.VotesTakenPart;
-                row.VotesWithFactionPosition = computed.VotesWithFactionPosition;
-                row.VotedWithFaction = computed.VotedWithFaction;
-                row.FreeVotes = computed.FreeVotes;
+                row.VotesHeld = counts.VotesHeld;
+                row.VotesTakenPart = counts.VotesTakenPart;
+                row.VotesWithFactionPosition = counts.VotesWithFactionPosition;
+                row.VotedWithFaction = counts.VotedWithFaction;
+                row.FreeVotes = counts.FreeVotes;
                 row.ComputedAt = now;
             }
         }
