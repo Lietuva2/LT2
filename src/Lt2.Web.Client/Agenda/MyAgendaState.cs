@@ -19,53 +19,85 @@ public sealed record MyAgendaRow(FollowedBillResponse Bill, string? Side);
 public sealed record MyAgendaAnswer(IReadOnlyDictionary<string, MyBillResponse> Bills, bool HasPositionConsent, bool MpAccount = false);
 
 /// <summary>
-/// The member's own answers for the front page (design 8.7) and the agenda page (8.11.1, owner 2026-11-19: the same rows),
-/// asked once in the browser and shared by the page's islands (the front page's panel "Jūsų projektai", the marks under the
-/// titles and the side columns of the timeline's rows): <c>/me/bills</c> for all the bills shown (one request per
-/// <see cref="MyBillsQuery.MaxNumbers"/>, side by side) and the member's follows for the panel (owner, 2026-11-19: the panel
-/// has no share link; the bill's page keeps it). Never asked while the server prerenders, so nothing of it is in the page's
-/// HTML. A failed answer (refused, or lost on the network or timed out: null, <see cref="SharedRead"/>) is not kept, so
-/// the next island asks again. After a member's own action in a row the answers are
-/// read again (<see cref="RefreshAsync"/>) and <see cref="Changed"/> tells every island.
+/// The member's own answers for the front page (design 8.7), the agenda page (8.11.1, owner 2026-11-19: the same rows) and the
+/// list of bills (8.12.5), asked in the browser and shared by the page's islands (the front page's panel "Jūsų projektai" and
+/// start, and each row's island with its mark and side column): <c>/me/bills</c> for the bills the islands ask about and the
+/// member's follows for the panel (owner, 2026-11-19: the panel has no share link; the bill's page keeps it). Each island
+/// asks only for its own bill: the numbers asked in the same turn (the islands of a page start together) go in one request
+/// (one per <see cref="MyBillsQuery.MaxNumbers"/>, side by side), and each bill's answer is kept, so rows added later ("Rodyti
+/// daugiau") ask only for theirs. Never asked while the server prerenders, so nothing of it is in the page's HTML. A failed
+/// answer (refused, or lost on the network or timed out: null, <see cref="SharedRead"/>) is not kept, so the next island asks
+/// again. After a member's own action in a row the answers are read again (<see cref="RefreshAsync"/>) and
+/// <see cref="Changed"/> tells every island.
 /// </summary>
 public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAccountState account, TimeProvider clock, PageScope page)
 {
     /// <summary>"Voted on in the last week": the agenda's recent votes reach this far back (design 8.11.1).</summary>
     public const int RecentDays = 7;
 
-    private IReadOnlyList<string> _numbers = [];
-    private string? _key;
-    private Task<MyAgendaAnswer?>? _mine;
+    /// <summary>Each bill's answer for this page, by number: the request that carries it (still going, or answered).</summary>
+    private readonly Dictionary<string, Task<MyAgendaAnswer?>> _asked = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The numbers asked in this turn, not sent yet.</summary>
+    private Gathered? _gathering;
+
+    /// <summary>The newest answer read for this page: the consent and whether the caller is an MP's own account.</summary>
+    private MyAgendaAnswer? _latest;
+
+    private int _sent;
+    private int _latestSent;
     private Task<IReadOnlyList<MyAgendaRow>?>? _panel;
     private int _page;
 
     /// <summary>The member's own answer changed (a side taken, changed or withdrawn): read it again.</summary>
     public event Action? Changed;
 
-    /// <summary>The caller's own answer for the given bills; null when it failed.</summary>
+    /// <summary>The caller's own answer for one bill (its row's island); null when it failed.</summary>
+    public Task<MyAgendaAnswer?> MineAsync(string number) => MineAsync([number]);
+
+    /// <summary>
+    /// The caller's own answer for the given bills, with the consent and whether the caller is an MP's own account; none (the
+    /// front page's start) asks only for those, with the islands of the same turn. Null when it failed.
+    /// </summary>
     public Task<MyAgendaAnswer?> MineAsync(IReadOnlyList<string> numbers)
     {
         ArgumentNullException.ThrowIfNull(numbers);
         ForgetEarlierPage();
-        var key = string.Join(",", numbers);
-        if (_key != key || !SharedRead.Keeps(_mine))
+        var reads = new List<Task<MyAgendaAnswer?>>();
+        foreach (var number in numbers)
         {
-            _key = key;
-            _numbers = numbers;
-            _mine = SharedRead.QuietAsync(() => FetchAsync(numbers));
+            if (!_asked.TryGetValue(number, out var read) || !SharedRead.Keeps(read))
+            {
+                read = Gather(number);
+            }
+
+            if (!reads.Contains(read))
+            {
+                reads.Add(read);
+            }
         }
 
-        return _mine;
+        if (reads.Count == 0)
+        {
+            if (_latest is { } latest)
+            {
+                return Task.FromResult<MyAgendaAnswer?>(latest with { Bills = new Dictionary<string, MyBillResponse>(StringComparer.OrdinalIgnoreCase) });
+            }
+
+            reads.Add(Gather(null));
+        }
+
+        return CombineAsync(numbers, reads);
     }
 
     /// <summary>
-    /// Reads the caller's own answer again after their action in a row (the server may also have followed the bill, design
-    /// 8.11.2) and tells every island. A failed read keeps the answer before it.
+    /// Reads the caller's own answer again for every bill the page asked about, after their action in a row (the server may
+    /// also have followed the bill, design 8.11.2), and tells every island. A failed read keeps the answers before it.
     /// </summary>
     public async Task RefreshAsync()
     {
         ForgetEarlierPage();
-        if (_key is null)
+        if (_asked.Count == 0)
         {
             return;
         }
@@ -74,9 +106,17 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         {
             // Taking a side may also have followed the bill (design 8.11.2): the panel reads the follows again.
             _panel = null;
-            if (await SharedRead.QuietAsync(() => FetchAsync(_numbers)) is { } fresh)
+            var numbers = _asked.Keys.ToList();
+            var (forPage, sent) = (_page, ++_sent);
+            if (await SharedRead.QuietAsync(() => FetchAsync(numbers)) is { } fresh && forPage == _page)
             {
-                _mine = Task.FromResult<MyAgendaAnswer?>(fresh);
+                var read = Task.FromResult<MyAgendaAnswer?>(fresh);
+                foreach (var number in numbers)
+                {
+                    _asked[number] = read;
+                }
+
+                Note(fresh, sent);
             }
         }
         finally
@@ -88,16 +128,16 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     /// <summary>
     /// "Jūsų projektai" (design 8.7, owner 2026-11-17: followed only): the bills the member follows that are on the agenda
     /// (a planned date from today on) or were voted on in the last week, whichever days and rows the page shows; planned ones
-    /// first by date, then by their last vote, newest first. Their own side comes from the page's shared answer for a bill
-    /// the page shows, and from <c>/me/bills</c> for the others, a request per <see cref="MyBillsQuery.MaxNumbers"/> bills.
-    /// Null when an answer failed.
+    /// first by date, then by their last vote, newest first. Their own side comes from the answers the page's rows asked for,
+    /// and from <c>/me/bills</c> for the others (a request per <see cref="MyBillsQuery.MaxNumbers"/> bills). Null when an
+    /// answer failed.
     /// </summary>
-    public Task<IReadOnlyList<MyAgendaRow>?> PanelAsync(IReadOnlyList<string> shown)
+    public Task<IReadOnlyList<MyAgendaRow>?> PanelAsync()
     {
         ForgetEarlierPage();
         if (!SharedRead.Keeps(_panel))
         {
-            _panel = SharedRead.QuietAsync(() => PanelFetchAsync(shown));
+            _panel = SharedRead.QuietAsync(PanelFetchAsync);
         }
 
         return _panel;
@@ -167,7 +207,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         }
     }
 
-    private async Task<IReadOnlyList<MyAgendaRow>?> PanelFetchAsync(IReadOnlyList<string> shownNumbers)
+    private async Task<IReadOnlyList<MyAgendaRow>?> PanelFetchAsync()
     {
         if ((await follows.GetMineAsync()).Value is not { } mine)
         {
@@ -180,33 +220,13 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             return [];
         }
 
-        var shown = await MineAsync(shownNumbers);
-        if (shown is null)
+        // The bills the rows asked about are answered already (or on their way); only the others are asked.
+        if (await MineAsync(listed.Select(b => b.Number).ToList()) is not { } own)
         {
             return null;
         }
 
-        var sides = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (number, own) in shown.Bills)
-        {
-            sides[number] = own.Side;
-        }
-
-        var asked = new HashSet<string>(shownNumbers, StringComparer.OrdinalIgnoreCase);
-        foreach (var part in Requests(listed.Select(b => b.Number).Where(n => !asked.Contains(n)).ToList()))
-        {
-            if ((await bills.GetAsync(new MyBillsQuery { Numbers = part })).Value is not { } answer)
-            {
-                return null;
-            }
-
-            foreach (var own in answer.Bills)
-            {
-                sides[own.Number] = own.Side;
-            }
-        }
-
-        return listed.Select(b => new MyAgendaRow(b, sides.GetValueOrDefault(b.Number))).ToList();
+        return listed.Select(b => new MyAgendaRow(b, own.Bills.GetValueOrDefault(b.Number)?.Side)).ToList();
     }
 
     /// <summary>
@@ -223,9 +243,11 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     public void SetConsent(bool given)
     {
         ForgetEarlierPage();
-        if (_mine is { IsCompletedSuccessfully: true, Result: { } answer } && answer.HasPositionConsent != given)
+        if (_latest is { } latest && latest.HasPositionConsent != given)
         {
-            _mine = Task.FromResult<MyAgendaAnswer?>(answer with { HasPositionConsent = given });
+            // Newer than any answer still on its way: only a request sent after this one replaces it.
+            _latest = latest with { HasPositionConsent = given };
+            _latestSent = _sent + 1;
         }
     }
 
@@ -241,13 +263,91 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         }
 
         _page = page.Number;
-        _key = null;
-        _numbers = [];
-        _mine = null;
+        _asked.Clear();
+        _gathering = null;
+        _latest = null;
         _panel = null;
     }
 
-    private async Task<MyAgendaAnswer?> FetchAsync(IReadOnlyList<string> numbers)
+    /// <summary>Adds a bill (none: only the consent) to the numbers asked in this turn, and gives the request that will carry it.</summary>
+    private Task<MyAgendaAnswer?> Gather(string? number)
+    {
+        var gathered = _gathering;
+        var first = gathered is null;
+        gathered ??= _gathering = new Gathered(_page);
+        if (number is not null && !gathered.Numbers.Contains(number, StringComparer.OrdinalIgnoreCase))
+        {
+            gathered.Numbers.Add(number);
+        }
+
+        if (first)
+        {
+            // Started once the first number is in: the request leaves after this turn.
+            gathered.Answer = SharedRead.QuietAsync(() => SendAsync(gathered));
+        }
+
+        if (number is not null)
+        {
+            _asked[number] = gathered.Answer;
+        }
+
+        return gathered.Answer;
+    }
+
+    private async Task<MyAgendaAnswer?> SendAsync(Gathered gathered)
+    {
+        // The islands that start in the same turn (a page's rows, the front page's start and panel) add their numbers first,
+        // so the page asks once; the request leaves once that turn has run.
+        await Task.Yield();
+        if (_gathering == gathered)
+        {
+            _gathering = null;
+        }
+
+        var sent = ++_sent;
+        var answer = await FetchAsync([.. gathered.Numbers]);
+        if (answer is not null && gathered.Page == _page)
+        {
+            Note(answer, sent);
+        }
+
+        return answer;
+    }
+
+    /// <summary>Keeps the consent and the MP's own account from the newest request answered, whichever ends first.</summary>
+    private void Note(MyAgendaAnswer answer, int sent)
+    {
+        if (sent >= _latestSent)
+        {
+            _latest = answer;
+            _latestSent = sent;
+        }
+    }
+
+    /// <summary>The answers of the given bills from the requests that carry them; null when one failed.</summary>
+    private async Task<MyAgendaAnswer?> CombineAsync(IReadOnlyList<string> numbers, List<Task<MyAgendaAnswer?>> reads)
+    {
+        var own = new Dictionary<string, MyBillResponse>(StringComparer.OrdinalIgnoreCase);
+        foreach (var read in reads)
+        {
+            if (await read is not { } answer)
+            {
+                return null;
+            }
+
+            foreach (var number in numbers)
+            {
+                if (answer.Bills.TryGetValue(number, out var bill))
+                {
+                    own[number] = bill;
+                }
+            }
+        }
+
+        return _latest is { } latest ? new MyAgendaAnswer(own, latest.HasPositionConsent, latest.MpAccount) : null;
+    }
+
+    private async Task<MyAgendaAnswer?> FetchAsync(List<string> numbers)
     {
         if (numbers.Count == 0)
         {
@@ -276,5 +376,16 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
 
         var first = answers[0].Value!;
         return new MyAgendaAnswer(all, first.HasPositionConsent, first.MpAccount);
+    }
+
+    /// <summary>The bill numbers asked in one turn and the one request that answers them.</summary>
+    private sealed class Gathered(int page)
+    {
+        /// <summary>The page the numbers were asked for (<see cref="PageScope.Number"/>).</summary>
+        public int Page { get; } = page;
+
+        public List<string> Numbers { get; } = [];
+
+        public Task<MyAgendaAnswer?> Answer { get; set; } = Task.FromResult<MyAgendaAnswer?>(null);
     }
 }

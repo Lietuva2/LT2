@@ -91,3 +91,16 @@ public static class FactionPositions
     public const string Free = "free";
     public const string NobodyVoted = "nobody-voted";
 }
+
+/// <summary>The three values of the Seimas's majority of those who voted (design 8.26.2), as the API carries them.</summary>
+public static class SeimasMajorities
+{
+    /// <summary>The votes for are more than half of for, against and abstain; or a consensus.</summary>
+    public const string For = "for";
+
+    /// <summary>The votes against are more than half of for, against and abstain.</summary>
+    public const string Against = "against";
+
+    /// <summary>Neither side has more than half of those who voted.</summary>
+    public const string None = "none";
+}

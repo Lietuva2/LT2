@@ -129,17 +129,11 @@
 @code {
     private BillListResponse? _page;
 
-    /// <summary>
-    /// The bills of the rows shown, each once, for a member's islands to ask about in one request (<c>/me/bills</c>, in requests of
-    /// <see cref="Lt2.Api.Contracts.Me.MyBillsQuery.MaxNumbers"/>); "Rodyti daugiau" adds rows whose islands start in place.
-    /// </summary>
-    private IReadOnlyList<string> _numbers = [];
-
     private RenderFragment Rows(bool member) => __builder =>
     {
         foreach (var item in _page!.Items.Take(_shown))
         {
-            <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" Member="member" Numbers="_numbers">
+            <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" Member="member">
                 <Tags>
                     @if (item.Planned is { } plan)
                     {
@@ -213,7 +207,6 @@
         _offset = BillListPaging.Offset(From);
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, Closed ? null : ApiSorts[Sort], _shown)).Value;
         _other = _page?.OtherTotal ?? 0;
-        _numbers = AgendaRules.Asked((_page?.Items ?? []).Take(_shown).Select(i => i.Bill.Number));
     }
 
     /// <summary>The same search in the other view: only the search is carried, not the order or the filter.</summary>

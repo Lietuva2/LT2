@@ -1,31 +1,11 @@
 @using Lt2.Api.Contracts.Parliament
-@inject IStringLocalizer<PageText> T
-@inject Formats F
+@using Lt2.Web.Components.Parliament
 
-@* The Seimas's result of a voted row, the first block of its side column (owner, 2026-11-23: the numbers stand in the right
-   column of every row, each block under a word that says whose numbers they are: "Seimas" here, "Dalyviai" for the
-   participants' figures, RecordFigures). The majority of those who voted (VoteMajorityTag; design 8.18, "The majority")
-   as a chip before the numbers, the numbers and the bar; the consensus mark alone for a vote without numbers; "NoResult"
-   until the per-MP results are read. Plain markup, the same for everyone. *@
-<div class="tl-block">
-    <span class="label">@T["Row.Seimas"]</span>
-    @if (IsConsensus)
-    {
-        <span class="row result-line"><VoteMajorityTag IsConsensus="true" /></span>
-    }
-    else if (!HasResult)
-    {
-        <span class="small">@F.T["NoResult"]</span>
-    }
-    else
-    {
-        <span class="row result-line">
-            <VoteMajorityTag For="Totals.For" Against="Totals.Against" Abstain="Totals.Abstain" />
-            <span class="small num">@T.Format("Agenda.Result", Display.Number(Totals.For), Display.Number(Totals.Against), Display.Number(Totals.Abstain))</span>
-        </span>
-        <SplitBar For="Totals.For" Against="Totals.Against" Abstain="Totals.Abstain" Small="true" />
-    }
-</div>
+@* The Seimas's result of a voted row (the history of votes, design 8.18; a visitor's row of the front page and the agenda,
+   8.7): the client's SeimasResult, which a member's voted row draws in its island too, with the majority counted here
+   (VoteMajorityTag.Of). *@
+<Lt2.Web.Client.Agenda.SeimasResult IsConsensus="IsConsensus" HasResult="HasResult" Totals="Totals"
+                                    Majority="@VoteMajorityTag.Of(IsConsensus, HasResult, Totals.For, Totals.Against, Totals.Abstain)" />
 
 @code {
     [Parameter] public bool IsConsensus { get; set; }

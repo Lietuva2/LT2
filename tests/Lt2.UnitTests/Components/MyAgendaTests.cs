@@ -1,5 +1,6 @@
 using System.Reflection;
 using Bunit;
+using Bunit.Rendering;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Appeals;
@@ -31,8 +32,6 @@ public sealed class MyAgendaTests : BunitContext
     private const string Sided = "XVP-0412";
     private const string Followed = "XVP-0533";
     private const string Other = "XVP-0618";
-
-    private static readonly IReadOnlyList<string> Numbers = [Followed, Sided, Other];
 
     /// <summary>A followed bill on the agenda that the page's rows do not show (owner, 2026-11-18: a few rows a day).</summary>
     private const string Beyond = "XVP-0700";
@@ -95,11 +94,80 @@ public sealed class MyAgendaTests : BunitContext
 
     private string Text(string key) => Services.GetRequiredService<IStringLocalizer<AppealUi>>()[key];
 
-    private IRenderedComponent<MyAgendaSide> Side(string number, string place, bool voted = false) => Render<MyAgendaSide>(p => p
-        .Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Numbers, Numbers).Add(c => c.Record, NobodyYet).Add(c => c.Voted, voted));
+    /// <summary>A row's side column alone, rendered in a turn of its own and settled (its request answered and shown).</summary>
+    private IRenderedComponent<MyAgendaSide> Side(string number, string place, bool voted = false, AgendaRecordResponse? record = null)
+    {
+        var side = Render<MyAgendaSide>(p => p
+            .Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Record, record ?? NobodyYet).Add(c => c.Voted, voted));
+        Settle();
+        return side;
+    }
 
-    private IRenderedComponent<MyAgendaMark> Mark(string number, string place) => Render<MyAgendaMark>(p => p
-        .Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Numbers, Numbers));
+    /// <summary>A row's mark alone, rendered in a turn of its own and settled.</summary>
+    private IRenderedComponent<MyAgendaMark> Mark(string number, string place)
+    {
+        var mark = Render<MyAgendaMark>(p => p.Add(c => c.Number, number).Add(c => c.Place, place));
+        Settle();
+        return mark;
+    }
+
+    /// <summary>"Jūsų projektai" alone, rendered in a turn of its own and settled.</summary>
+    private IRenderedComponent<MyAgendaPanel> Panel()
+    {
+        var panel = Render<MyAgendaPanel>();
+        Settle();
+        return panel;
+    }
+
+    /// <summary>One row's island as the page places it: the mark and, with a record, the side column.</summary>
+    private sealed record Row(string Number, string Place, AgendaRecordResponse? Record = null, bool Mark = true);
+
+    /// <summary>
+    /// A page's islands starting in the same turn, as the browser starts them: "Jūsų projektai" (when asked) and each row's
+    /// island; settled.
+    /// </summary>
+    private IRenderedComponent<ContainerFragment> Page(bool panel, params Row[] rows)
+    {
+        var page = Render(b =>
+        {
+            if (panel)
+            {
+                b.OpenComponent<MyAgendaPanel>(0);
+                b.CloseComponent();
+            }
+
+            foreach (var row in rows)
+            {
+                b.OpenComponent<MyAgendaItem>(1);
+                b.SetKey(row.Place);
+                b.AddComponentParameter(2, nameof(MyAgendaItem.Number), row.Number);
+                b.AddComponentParameter(3, nameof(MyAgendaItem.Place), row.Place);
+                b.AddComponentParameter(4, nameof(MyAgendaItem.Mark), row.Mark);
+                b.AddComponentParameter(5, nameof(MyAgendaItem.Record), row.Record);
+                b.CloseComponent();
+            }
+        });
+        Settle();
+        return page;
+    }
+
+    private static IRenderedComponent<MyAgendaSide> SideOf(IRenderedComponent<ContainerFragment> page, string place) =>
+        page.FindComponents<MyAgendaSide>().Single(c => c.Instance.Place == place);
+
+    private static IRenderedComponent<MyAgendaMark> MarkOf(IRenderedComponent<ContainerFragment> page, string place) =>
+        page.FindComponents<MyAgendaMark>().Single(c => c.Instance.Place == place);
+
+    /// <summary>
+    /// Lets the turn the islands started in end: the shared state sends the numbers gathered in it once that turn has run (a
+    /// work item posted to the renderer), and the fakes answer at once, so one more item on the renderer's queue runs after it.
+    /// </summary>
+    private void Settle()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            Renderer.Dispatcher.InvokeAsync(() => { }).GetAwaiter().GetResult();
+        }
+    }
 
     /// <summary>
     /// Owner, 2026-11-19 ("the same like start page"): the row's mark says what is new on a followed bill, as "Jūsų projektai"
@@ -112,13 +180,12 @@ public sealed class MyAgendaTests : BunitContext
         _bills.On("GetAsync", Answer(consent: true,
             new MyBillResponse(Followed, null, true, new BillNewsCountsResponse(1, 3, 0, 0)), new MyBillResponse(Sided, "for", true)));
 
-        var followed = Mark(Followed, "2026-11-19-XVP-0533");
-        var quiet = Mark(Sided, "2026-11-19-XVP-0412");
+        var page = Page(panel: false, new Row(Followed, "2026-11-19-XVP-0533"), new Row(Sided, "2026-11-19-XVP-0412"));
 
-        var news = followed.Find("#home-new-2026-11-19-XVP-0533");
+        var news = page.Find("#home-new-2026-11-19-XVP-0533");
         news.TextContent.ShouldBe("1 naujas argumentas · 3 nauji komentarai");
         news.GetAttribute("href").ShouldBe("/seimas/XVP-0533");
-        quiet.FindAll("a").ShouldBeEmpty("nothing new, no line");
+        MarkOf(page, "2026-11-19-XVP-0412").FindAll("a").ShouldBeEmpty("nothing new, no line");
         _bills.Calls.ShouldBe(["GetAsync"], "the marks share the page's one answer");
     }
 
@@ -127,7 +194,7 @@ public sealed class MyAgendaTests : BunitContext
     {
         SetRendererInfo(new RendererInfo("Server", isInteractive: false));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
         var mark = Mark(Sided, "2026-11-19-XVP-0412");
         var side = Side(Sided, "2026-11-19-XVP-0412");
 
@@ -175,7 +242,7 @@ public sealed class MyAgendaTests : BunitContext
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0533", "my-agenda-XVP-0412"], "the member's own, by planned date");
         var followed = panel.Find("#my-agenda-XVP-0533");
@@ -188,8 +255,8 @@ public sealed class MyAgendaTests : BunitContext
         // Design 8.16.5 (owner, 2026-11-21): the heading row is the sheet's first child and stays at the top of the screen.
         panel.Find("#my-agenda > .row.list-head:first-child > #h-my-agenda").TextContent.ShouldBe(Text("Mine.Title"));
         _me.Calls.ShouldNotContain("GetInvitationAsync", "the panel reads no invitation");
-        _bills.Calls.ShouldBe(["GetAsync"], "every listed bill is among the rows shown: one request");
-        ((MyBillsQuery)_bills.Arguments[0][0]!).Numbers.ShouldBe(Numbers);
+        _bills.Calls.ShouldBe(["GetAsync"], "one request for the bills it lists");
+        ((MyBillsQuery)_bills.Arguments[0][0]!).Numbers.ShouldBe([Followed, Sided]);
     }
 
     /// <summary>The member's own answer did not come: the panel says so under its heading, which stays at the top as ever.</summary>
@@ -199,7 +266,7 @@ public sealed class MyAgendaTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _follows.On("GetMineAsync", ApiResult<MyFollowsResponse>.Fail(new ApiProblem { Status = 500, Code = "server-error" }));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.WaitForAssertion(() => panel.Find("#my-agenda-failed > .row.list-head:first-child > #h-my-agenda").TextContent.ShouldBe(Text("Mine.Title")));
         panel.FindAll("#my-agenda").ShouldBeEmpty();
@@ -214,18 +281,24 @@ public sealed class MyAgendaTests : BunitContext
     public void The_panel_finds_followed_bills_of_the_agenda_beyond_the_rows_shown()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _follows.On("GetMineAsync", Follows(
-            Bill(Beyond, plannedIn: 5), Bill("XVP-0800", voted: DateTimeOffset.UtcNow.AddDays(-30)), Bill(Followed, voted: TwoDaysAgo), Bill(Sided, plannedIn: 3)));
         _bills.OnEach("GetAsync",
             Answer(consent: true, new MyBillResponse(Followed, null, true), new MyBillResponse(Sided, "for", true)),
             Answer(consent: true, new MyBillResponse(Beyond, "against", true)));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        // The follows come after the rows' islands have asked, as over the network.
+        var followsRead = new TaskCompletionSource<ApiResult<MyFollowsResponse>>();
+        _follows.OnTask("GetMineAsync", followsRead.Task);
+        var page = Page(panel: true, new Row(Followed, "2026-11-19-XVP-0533"), new Row(Sided, "2026-11-19-XVP-0412"), new Row(Other, "2026-11-19-XVP-0618"));
+        _ = page.InvokeAsync(() => followsRead.SetResult(Follows(
+            Bill(Beyond, plannedIn: 5), Bill("XVP-0800", voted: DateTimeOffset.UtcNow.AddDays(-30)), Bill(Followed, voted: TwoDaysAgo), Bill(Sided, plannedIn: 3))));
+        Settle();
+        var panel = page.FindComponent<MyAgendaPanel>();
 
         panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Select(li => li.Id)
             .ShouldBe(["my-agenda-XVP-0412", "my-agenda-XVP-0700", "my-agenda-XVP-0533"], "planned by date, then voted"));
         panel.Find("#my-agenda-XVP-0700 .choice--against").TextContent.ShouldBe(Text("Mine.Side.against"));
         _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
+        ((MyBillsQuery)_bills.Arguments[0][0]!).Numbers.ShouldBe([Followed, Sided, Other], "the rows' one request");
         ((MyBillsQuery)_bills.Arguments[1][0]!).Numbers.ShouldBe([Beyond], "only the bills the rows did not ask about");
     }
 
@@ -255,7 +328,7 @@ public sealed class MyAgendaTests : BunitContext
         _bills.On("GetAsync", Answer(consent: true, new MyBillResponse(Followed, null, true), new MyBillResponse(Sided, "for", false)));
         _follows.On("GetMineAsync", Follows(Bill(Followed, plannedIn: 1)));
 
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var panel = Panel();
 
         panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0533"]);
         var mark = Mark(Sided, "2026-11-19-XVP-0412");
@@ -267,11 +340,13 @@ public sealed class MyAgendaTests : BunitContext
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
 
-        var sidedMark = Mark(Sided, "2026-11-19-XVP-0412");
-        var sidedSide = Side(Sided, "2026-11-19-XVP-0412");
-        var followedMark = Mark(Followed, "2026-11-17-XVP-0533");
-        var followedSide = Side(Followed, "2026-11-17-XVP-0533");
-        var otherMark = Mark(Other, "2026-11-19-XVP-0618");
+        var page = Page(panel: false,
+            new Row(Sided, "2026-11-19-XVP-0412", NobodyYet), new Row(Followed, "2026-11-17-XVP-0533", NobodyYet), new Row(Other, "2026-11-19-XVP-0618"));
+        var sidedMark = MarkOf(page, "2026-11-19-XVP-0412");
+        var sidedSide = SideOf(page, "2026-11-19-XVP-0412");
+        var followedMark = MarkOf(page, "2026-11-17-XVP-0533");
+        var followedSide = SideOf(page, "2026-11-17-XVP-0533");
+        var otherMark = MarkOf(page, "2026-11-19-XVP-0618");
 
         sidedMark.Find(".tag").TextContent.ShouldBe(Text("Mine.Following"));
         sidedMark.Find(".choice--for").TextContent.ShouldBe(Text("Mine.Side.for"));
@@ -295,6 +370,44 @@ public sealed class MyAgendaTests : BunitContext
 
         otherMark.Markup.Trim().ShouldBeEmpty("not the member's bill");
         _bills.Calls.ShouldBe(["GetAsync"], "one request for the whole page");
+        ((MyBillsQuery)_bills.Arguments[0][0]!).Numbers.ShouldBe([Sided, Followed, Other], "each bill once, the mark and the side column of a row asking alike");
+        page.FindComponents<MyAgendaItem>().Count.ShouldBe(3, "one island a row");
+    }
+
+    /// <summary>
+    /// A row is one island that carries only its own bill: the islands that start in the same turn (a page's rows) ask in one
+    /// request, and each bill's answer is kept, so the rows that start later ("Rodyti daugiau" adds rows in place) ask only for
+    /// the bills not asked yet.
+    /// </summary>
+    [Fact]
+    public void The_rows_that_start_together_ask_in_one_request_and_rows_added_later_ask_only_for_their_new_bills()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+
+        Page(panel: false, new Row(Followed, "2026-11-19-XVP-0533", NobodyYet), new Row(Sided, "2026-11-19-XVP-0412", NobodyYet), new Row(Other, "2026-11-19-XVP-0618", NobodyYet));
+
+        _bills.Calls.ShouldBe(["GetAsync"]);
+        ((MyBillsQuery)_bills.Arguments[0][0]!).Numbers.ShouldBe([Followed, Sided, Other]);
+
+        // Rows added later: a bill already asked about (planned on another day too) is not asked again.
+        var added = Page(panel: false, new Row(Sided, "2026-11-26-XVP-0412", NobodyYet), new Row(Beyond, "2026-11-26-XVP-0700", NobodyYet), new Row("XVP-0701", "2026-11-26-XVP-0701", NobodyYet));
+
+        _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
+        ((MyBillsQuery)_bills.Arguments[1][0]!).Numbers.ShouldBe([Beyond, "XVP-0701"], "only the bills not asked yet");
+        SideOf(added, "2026-11-26-XVP-0412").Find("#home-for-2026-11-26-XVP-0412").GetAttribute("aria-pressed").ShouldBe("true", "from the answer kept");
+    }
+
+    [Fact]
+    public void Rows_that_start_together_beyond_one_requests_limit_ask_side_by_side_each_bill_once()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var numbers = Enumerable.Range(1, MyBillsQuery.MaxNumbers + 1).Select(i => $"XVP-{i:0000}").ToList();
+
+        Page(panel: false, [.. numbers.Select(n => new Row(n, n, NobodyYet))]);
+
+        _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
+        _bills.Arguments.Select(a => ((MyBillsQuery)a[0]!).Numbers.Count).ShouldBe([MyBillsQuery.MaxNumbers, 1]);
+        _bills.Arguments.SelectMany(a => ((MyBillsQuery)a[0]!).Numbers).ShouldBe(numbers);
     }
 
     /// <summary>
@@ -337,8 +450,7 @@ public sealed class MyAgendaTests : BunitContext
         // No request in any other case: no side of their own, or a copy that already has numbers.
         _appeals.Calls.Clear();
         Side(Followed, "2026-11-17-XVP-0533");
-        Render<MyAgendaSide>(p => p.Add(c => c.Number, Sided).Add(c => c.Place, "2026-11-20-XVP-0412").Add(c => c.Numbers, Numbers)
-            .Add(c => c.Record, NobodyYet with { Counts = new SideCountsResponse(5, 4, 2, 2) }));
+        Side(Sided, "2026-11-20-XVP-0412", record: NobodyYet with { Counts = new SideCountsResponse(5, 4, 2, 2) });
         _appeals.Calls.ShouldBeEmpty();
     }
 
@@ -350,9 +462,11 @@ public sealed class MyAgendaTests : BunitContext
             Answer(consent: true, new MyBillResponse(Sided, "for", true)),
             Answer(consent: true, new MyBillResponse(Sided, "for", true), new MyBillResponse(Other, "for", true)));
         _follows.OnEach("GetMineAsync", Follows(Bill(Sided, plannedIn: 1)), Follows(Bill(Sided, plannedIn: 1), Bill(Other, plannedIn: 2)));
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
-        var mark = Mark(Other, "2026-11-19-XVP-0618");
-        var side = Side(Other, "2026-11-19-XVP-0618");
+        var page = Page(panel: true, new Row(Other, "2026-11-19-XVP-0618", NobodyYet));
+        var panel = page.FindComponent<MyAgendaPanel>();
+        var mark = MarkOf(page, "2026-11-19-XVP-0618");
+        var side = SideOf(page, "2026-11-19-XVP-0618");
+        _bills.Calls.ShouldBe(["GetAsync"], "the panel and the row in one request");
         side.FindAll("#home-counts-2026-11-19-XVP-0618").ShouldBeEmpty("the page's copy before the press: nobody yet");
 
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
@@ -521,9 +635,8 @@ public sealed class MyAgendaTests : BunitContext
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(Live(Other, 7, 3)));
-        var side = Render<MyAgendaSide>(p => p
-            .Add(c => c.Number, Other).Add(c => c.Place, "2026-11-19-XVP-0618").Add(c => c.Numbers, Numbers)
-            .Add(c => c.Record, new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(1, 0, 1, 0), new ThresholdResponse(1000, "default", null, 2, false, false)) { Arguments = 4 }));
+        var side = Side(Other, "2026-11-19-XVP-0618",
+            record: new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(1, 0, 1, 0), new ThresholdResponse(1000, "default", null, 2, false, false)) { Arguments = 4 });
         Flat(side.Find("#home-side-2026-11-19-XVP-0618").TextContent).ShouldContain("argumentų 4 ·", customMessage: "the page's copy");
 
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
@@ -589,9 +702,8 @@ public sealed class MyAgendaTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _digests.On("GetRecordNextDigestAsync", ApiResult<RecordNextDigestResponse>.Ok(new RecordNextDigestResponse(new DateOnly(2026, 11, 30))));
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(Live(Other, 600, 400) with { Threshold = new ThresholdResponse(1000, "default", null, 1000, true, false) }));
-        var side = Render<MyAgendaSide>(p => p
-            .Add(c => c.Number, Other).Add(c => c.Numbers, Numbers).Add(c => c.Place, "2026-11-19-XVP-0618")
-            .Add(c => c.Record, new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(600, 0, 399, 0), new ThresholdResponse(1000, "default", null, 999, false, false))));
+        var side = Side(Other, "2026-11-19-XVP-0618",
+            record: new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(600, 0, 399, 0), new ThresholdResponse(1000, "default", null, 999, false, false)));
         side.Markup.ShouldNotContain("suvestinė");
 
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
@@ -619,7 +731,7 @@ public sealed class MyAgendaTests : BunitContext
         Side(Sided, "XVP-0412").WaitForAssertion(() => _bills.Calls.ShouldBe(["GetAsync"]));
 
         navigation.NavigateTo("/projektai#sort");
-        await Services.GetRequiredService<MyAgendaState>().MineAsync(Numbers);
+        await Renderer.Dispatcher.InvokeAsync(() => Services.GetRequiredService<MyAgendaState>().MineAsync(Sided));
         _bills.Calls.ShouldBe(["GetAsync"], "the same page keeps its answer");
 
         // On the bill's page the member changes to "prieš", then goes back to the list.
@@ -666,9 +778,10 @@ public sealed class MyAgendaTests : BunitContext
         var read = new TaskCompletionSource<ApiResult<MyBillsResponse>>();
         _bills.OnEachTask("GetAsync", read.Task,
             Task.FromResult(Answer(consent: true, new MyBillResponse(Followed, null, true), new MyBillResponse(Sided, "for", true))));
-        var mark = Mark(Sided, "2026-11-19-XVP-0412");
-        var side = Side(Sided, "2026-11-19-XVP-0412");
-        var panel = Render<MyAgendaPanel>(p => p.Add(c => c.Numbers, Numbers));
+        var page = Page(panel: true, new Row(Sided, "2026-11-19-XVP-0412", NobodyYet));
+        var mark = MarkOf(page, "2026-11-19-XVP-0412");
+        var side = SideOf(page, "2026-11-19-XVP-0412");
+        var panel = page.FindComponent<MyAgendaPanel>();
 
         await side.InvokeAsync(() => ApiFake.Fail(read, failure));
 
