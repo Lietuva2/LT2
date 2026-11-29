@@ -1,6 +1,5 @@
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Admin;
-using Lt2.Usage;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -14,8 +13,8 @@ internal static class UsageEndpoint
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.Usage), async (int? days, IUsageReport report, CancellationToken cancellationToken) =>
-                TypedResults.Ok(UsageMapping.Map(await report.ReportAsync(days ?? UsageRoutes.DefaultRange, cancellationToken))))
+        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.Usage), async (int? days, UsageReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.ReportAsync(days, cancellationToken)))
             .WithName("GetUsage")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)

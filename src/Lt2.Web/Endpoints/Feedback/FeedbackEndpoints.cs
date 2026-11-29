@@ -17,9 +17,9 @@ internal static class FeedbackEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapPost(ApiEndpoints.Relative(FeedbackRoutes.Send), async (FeedbackRequest request, ClaimsPrincipal user, IFeedback feedback, FeedbackLimiter limiter, ErrorMapper errors, CancellationToken cancellationToken) =>
+        api.MapPost(ApiEndpoints.Relative(FeedbackRoutes.Send), async (FeedbackRequest request, ClaimsPrincipal user, FeedbackReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
             {
-                var result = await ServerFeedbackApi.SendAsync(feedback, limiter, user.UserId()!.Value, request, cancellationToken);
+                var result = await reads.SendAsync(user.UserId()!.Value, request, cancellationToken);
                 return result.IsSuccess ? Results.NoContent() : errors.ToResult(result.Error!);
             })
             .WithName("SendFeedback")
@@ -29,8 +29,8 @@ internal static class FeedbackEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(FeedbackRoutes.Staff), async (string? kind, string? status, IFeedback feedback, CancellationToken cancellationToken) =>
-                TypedResults.Ok((await feedback.ListAsync(kind, status, cancellationToken)).Select(ServerFeedbackApi.Map).ToList()))
+        api.MapGet(ApiEndpoints.Relative(FeedbackRoutes.Staff), async (string? kind, string? status, FeedbackReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.ListAsync(kind, status, cancellationToken)))
             .WithName("ListFeedback")
             .WithTags("Feedback")
             .RequireAuthorization(Policies.Moderator)

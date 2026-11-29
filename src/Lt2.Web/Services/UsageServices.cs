@@ -73,20 +73,22 @@ internal static class UsageMapping
     private static UsagePeriodResponse Map(UsageTotal t) => new(t.Starts, t.Visitors, t.Members, t.VisitorViews, t.MemberViews, t.CrawlerViews);
 }
 
-/// <summary>Server-side <see cref="IUsageApi"/> for the screen's first render: the same answer, the same administrator check.</summary>
-internal sealed class ServerUsageApi(IUsageReport report, IHttpContextAccessor accessor, ErrorMapper errors) : IUsageApi
+/// <summary>
+/// The handler of the usage statistics (design 8.27): <c>UsageEndpoint</c> and <see cref="ServerUsageApi"/> call it. It applies
+/// the administrators' policy to the current request itself (<c>forbidden</c>); over HTTP the endpoint's
+/// <c>RequireAuthorization</c> answers first.
+/// </summary>
+internal sealed class UsageReads(IUsageReport report, IHttpContextAccessor accessor)
 {
-    public async Task<ApiResult<UsageResponse>> GetAsync(int days = UsageRoutes.DefaultRange, CancellationToken cancellationToken = default)
-    {
-        var http = accessor.HttpContext;
-        if (http is null)
-        {
-            return ApiResult<UsageResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-        }
+    public async Task<Result<UsageResponse>> ReportAsync(int? days, CancellationToken ct) =>
+        await ServerStaff.IsAllowedAsync(accessor, Policies.Administrator)
+            ? UsageMapping.Map(await report.ReportAsync(days ?? UsageRoutes.DefaultRange, ct))
+            : Error.Forbidden("forbidden");
+}
 
-        var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-        return (await authorization.AuthorizeAsync(http.User, http, Policies.Administrator)).Succeeded
-            ? ApiResult<UsageResponse>.Ok(UsageMapping.Map(await report.ReportAsync(days, cancellationToken)))
-            : ApiResult<UsageResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-    }
+/// <summary>Server-side <see cref="IUsageApi"/> for the screen's first render, through <see cref="UsageReads"/>.</summary>
+internal sealed class ServerUsageApi(UsageReads reads, ErrorMapper errors) : IUsageApi
+{
+    public async Task<ApiResult<UsageResponse>> GetAsync(int days = UsageRoutes.DefaultRange, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.ReportAsync(days, cancellationToken));
 }

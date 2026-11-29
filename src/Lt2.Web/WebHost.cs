@@ -140,13 +140,16 @@ internal static class WebHost
         services.AddScoped<FrontPageAgenda>();
         services.AddSingleton<FrontPageFreshness>();
         services.AddSingleton<FeedbackLimiter>();
+        services.AddScoped<FeedbackReads>();
         services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
         services.AddServerApi<IAdminApi, ServerAdminApi>();
+        services.AddScoped<UsageReads>();
         services.AddServerApi<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();
         services.AddScoped<DigestReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IDigestsApi, ServerDigestsApi>();
         services.AddScoped<MpMailReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpMailApi, ServerMpMailApi>();
+        services.AddScoped<MpSendingAdminReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, ServerMpSendingAdminApi>();
         services.AddScoped<Lt2.Web.Components.Parliament.Formats>();
         services.AddSingleton<Previews.VotePreviewImages>();

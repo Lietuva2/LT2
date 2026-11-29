@@ -33,12 +33,40 @@ internal sealed class FeedbackLimiter : IDisposable
 }
 
 /// <summary>
-/// Server-side <see cref="IFeedbackApi"/>: the server-rendered form sends here (design 8.10), and the prerendered staff page
-/// reads here. The form's write has the endpoint's checks in the endpoint's order (the terms of use, <see cref="Policies.Member"/>,
-/// the shared validator) and its handler (<see cref="SendAsync(IFeedback, FeedbackLimiter, Guid, FeedbackRequest, CancellationToken)"/>);
-/// the staff's writes are sent by the browser over HTTP.
+/// The handler of feedback (design 8.10), the one place each operation the server runs is written: <c>FeedbackEndpoints</c> and
+/// <see cref="ServerFeedbackApi"/> call it. Sending is the daily limit, then the module (the endpoint and the server-rendered
+/// form alike, each after the endpoint's checks); the staff's list applies the moderators' policy to the current request
+/// itself (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limiter, IHttpContextAccessor accessor, ErrorMapper errors) : IFeedbackApi
+internal sealed class FeedbackReads(IFeedback feedback, FeedbackLimiter limiter, IHttpContextAccessor accessor)
+{
+    public async Task<Result<Unit>> SendAsync(Guid userId, FeedbackRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!limiter.TryTake(userId))
+        {
+            return Error.Conflict("feedback.limit");
+        }
+
+        return await feedback.SendAsync(userId, new NewFeedback(request.Text, request.Kind, request.PagePath, request.Browser, request.MayReply), ct);
+    }
+
+    public async Task<Result<IReadOnlyList<FeedbackItemResponse>>> ListAsync(string? kind, string? status, CancellationToken ct) =>
+        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
+            ? Result<IReadOnlyList<FeedbackItemResponse>>.Success((await feedback.ListAsync(kind, status, ct)).Select(Map).ToList())
+            : Error.Forbidden("forbidden");
+
+    public static FeedbackItemResponse Map(FeedbackInfo f) => new(
+        f.Id, f.Kind, f.Text, f.Status, f.Note, f.PagePath, f.Browser, f.CreatedOn, f.Linked, f.DisplayName,
+        f.Replies.Select(r => new FeedbackReplyResponse(r.At, r.Text)).ToList());
+}
+
+/// <summary>
+/// Server-side <see cref="IFeedbackApi"/>: the server-rendered form sends here (design 8.10), and the prerendered staff page
+/// reads here, both through <see cref="FeedbackReads"/>. The form's write has the endpoint's checks in the endpoint's order
+/// (the terms of use, <see cref="Policies.Member"/>, the shared validator); the staff's writes are sent by the browser over HTTP.
+/// </summary>
+internal sealed class ServerFeedbackApi(FeedbackReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IFeedbackApi
 {
     public async Task<ApiResult> SendAsync(FeedbackRequest request, CancellationToken cancellationToken = default)
     {
@@ -55,13 +83,11 @@ internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limi
             return ApiResult.Fail(refused);
         }
 
-        return errors.ToApiResult(await SendAsync(feedback, limiter, http!.User.UserId()!.Value, request, cancellationToken));
+        return errors.ToApiResult(await reads.SendAsync(http!.User.UserId()!.Value, request, cancellationToken));
     }
 
     public async Task<ApiResult<IReadOnlyList<FeedbackItemResponse>>> ListAsync(string? kind = null, string? status = null, CancellationToken cancellationToken = default) =>
-        await IsStaffAsync()
-            ? ApiResult<IReadOnlyList<FeedbackItemResponse>>.Ok((await feedback.ListAsync(kind, status, cancellationToken)).Select(Map).ToList())
-            : ApiResult<IReadOnlyList<FeedbackItemResponse>>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await reads.ListAsync(kind, status, cancellationToken));
 
     public Task<ApiResult> UpdateAsync(Guid id, FeedbackUpdateRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IFeedbackApi>();
@@ -69,33 +95,6 @@ internal sealed class ServerFeedbackApi(IFeedback feedback, FeedbackLimiter limi
     public Task<ApiResult> ReplyAsync(Guid id, FeedbackReplyRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IFeedbackApi>();
 
-    /// <summary>The daily limit, then the module. Used by the endpoint and the form alike.</summary>
-    public static async Task<Result<Unit>> SendAsync(IFeedback feedback, FeedbackLimiter limiter, Guid userId, FeedbackRequest request, CancellationToken ct)
-    {
-        if (!limiter.TryTake(userId))
-        {
-            return Error.Conflict("feedback.limit");
-        }
-
-        return await feedback.SendAsync(userId, new NewFeedback(request.Text, request.Kind, request.PagePath, request.Browser, request.MayReply), ct);
-    }
-
-    public static FeedbackItemResponse Map(FeedbackInfo f) => new(
-        f.Id, f.Kind, f.Text, f.Status, f.Note, f.PagePath, f.Browser, f.CreatedOn, f.Linked, f.DisplayName,
-        f.Replies.Select(r => new FeedbackReplyResponse(r.At, r.Text)).ToList());
-
     /// <summary>Asked only with a request.</summary>
     private IIdentityModule Identity => accessor.HttpContext!.RequestServices.GetRequiredService<IIdentityModule>();
-
-    private async Task<bool> IsStaffAsync()
-    {
-        var http = accessor.HttpContext;
-        if (http is null)
-        {
-            return false;
-        }
-
-        var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-        return (await authorization.AuthorizeAsync(http.User, http, Policies.Moderator)).Succeeded;
-    }
 }

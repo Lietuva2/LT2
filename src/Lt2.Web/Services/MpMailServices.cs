@@ -179,14 +179,27 @@ internal sealed class ServerMpMailApi(MpMailReads reads, IHttpContextAccessor ac
         throw ServerWrites.BrowserOnly<IMpMailApi>();
 }
 
-/// <summary>Server-side <see cref="IMpSendingAdminApi"/> for the administrators' screens' first render: reads only.</summary>
-internal sealed class ServerMpSendingAdminApi(
-    IMpMailAdministration admin, IHttpContextAccessor accessor, ErrorMapper errors) : IMpSendingAdminApi
+/// <summary>
+/// The handler of the administrators' MP mail reads (design 8.19.5, 8.19.6): <c>MpSendingAdminEndpoints</c> and
+/// <see cref="ServerMpSendingAdminApi"/> call it. It applies the administrators' policy to the current request itself
+/// (<c>forbidden</c>); over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
+/// </summary>
+internal sealed class MpSendingAdminReads(IMpMailAdministration admin, IHttpContextAccessor accessor)
+{
+    public async Task<Result<IntroductionResponse>> IntroductionAsync(CancellationToken ct) =>
+        await IsAdministratorAsync() ? MpSendingMapping.Map(await admin.IntroductionAsync(ct)) : Error.Forbidden("forbidden");
+
+    public async Task<Result<SuppressionResponse>> SuppressionAsync(CancellationToken ct) =>
+        await IsAdministratorAsync() ? MpSendingMapping.Map(await admin.SuppressionAsync(ct)) : Error.Forbidden("forbidden");
+
+    private Task<bool> IsAdministratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Administrator);
+}
+
+/// <summary>Server-side <see cref="IMpSendingAdminApi"/> for the administrators' screens' first render: reads only, through <see cref="MpSendingAdminReads"/>.</summary>
+internal sealed class ServerMpSendingAdminApi(MpSendingAdminReads reads, ErrorMapper errors) : IMpSendingAdminApi
 {
     public async Task<ApiResult<IntroductionResponse>> GetIntroductionAsync(CancellationToken cancellationToken = default) =>
-        !await IsAdministratorAsync()
-            ? Refused<IntroductionResponse>()
-            : ApiResult<IntroductionResponse>.Ok(MpSendingMapping.Map(await admin.IntroductionAsync(cancellationToken)));
+        errors.ToApiResult(await reads.IntroductionAsync(cancellationToken));
 
     public Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
@@ -198,29 +211,13 @@ internal sealed class ServerMpSendingAdminApi(
         throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
     public async Task<ApiResult<SuppressionResponse>> GetSuppressionAsync(CancellationToken cancellationToken = default) =>
-        !await IsAdministratorAsync()
-            ? Refused<SuppressionResponse>()
-            : ApiResult<SuppressionResponse>.Ok(MpSendingMapping.Map(await admin.SuppressionAsync(cancellationToken)));
+        errors.ToApiResult(await reads.SuppressionAsync(cancellationToken));
 
     public Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 
     public Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
-
-    private ApiResult<T> Refused<T>() => ApiResult<T>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
-
-    private async Task<bool> IsAdministratorAsync()
-    {
-        var http = accessor.HttpContext;
-        if (http is null)
-        {
-            return false;
-        }
-
-        var authorization = http.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
-        return (await authorization.AuthorizeAsync(http.User, http, Policies.Administrator)).Succeeded;
-    }
 }
 
 internal static class MpSendingMapping

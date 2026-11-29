@@ -49,8 +49,8 @@ internal static class MpSendingAdminEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> GetAsync(IMpMailAdministration admin, CancellationToken ct) =>
-        TypedResults.Ok(MpSendingMapping.Map(await admin.IntroductionAsync(ct)));
+    private static async Task<IResult> GetAsync(MpSendingAdminReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.IntroductionAsync(ct));
 
     private static async Task<IResult> SaveAsync(
         IntroductionRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IMpMailAdministration admin, ErrorMapper errors, CancellationToken ct)
@@ -76,8 +76,8 @@ internal static class MpSendingAdminEndpoints
         return result.IsSuccess ? TypedResults.Ok(new IntroductionSentResponse(result.Value)) : errors.ToResult(result.Error!);
     }
 
-    private static async Task<IResult> SuppressionAsync(IMpMailAdministration admin, CancellationToken ct) =>
-        TypedResults.Ok(MpSendingMapping.Map(await admin.SuppressionAsync(ct)));
+    private static async Task<IResult> SuppressionAsync(MpSendingAdminReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.SuppressionAsync(ct));
 
     private static async Task<IResult> SuppressAsync(
         SuppressRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IMpMailAdministration admin, ErrorMapper errors, CancellationToken ct) =>
