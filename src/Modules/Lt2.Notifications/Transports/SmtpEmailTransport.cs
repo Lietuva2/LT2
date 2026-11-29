@@ -59,8 +59,9 @@ internal sealed class NoticesStreamOptions
 }
 
 /// <summary>
-/// Sends email over SMTP with MailKit. Locally this delivers to the Mailpit container. A batch shares one connection per
-/// stream, made when its first message is sent and made again if the server dropped it; notices and MP mail go on their own
+/// Sends email over SMTP with MailKit. Locally this delivers to the Mailpit container. A connection (the dispatcher keeps one
+/// from batch to batch while messages are due) holds one SMTP connection per stream, made when its first message is sent and
+/// made again, once, if the server dropped it; notices and MP mail go on their own
 /// streams (design 8.19.3), so a refusal, a quota or an outage there does not stop sign-in codes on the common one.
 /// </summary>
 internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions<MpStreamOptions> mp, IOptions<NoticesStreamOptions> notices) : IEmailTransport
@@ -127,19 +128,41 @@ internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions
 
             mime.Body = new BodyBuilder { TextBody = message.TextBody, HtmlBody = message.HtmlBody }.ToMessageBody();
 
-            if (!_client.IsConnected)
+            var kept = _client.IsConnected;
+            if (!kept)
             {
-                await _client.ConnectAsync(settings.Host, settings.Port, settings.Security, cancellationToken);
-                if (!string.IsNullOrEmpty(settings.UserName))
-                {
-                    await _client.AuthenticateAsync(settings.UserName, settings.Password ?? "", cancellationToken);
-                }
+                await ConnectAsync(cancellationToken);
             }
 
-            await _client.SendAsync(new SmtpSendRequest(mime), cancellationToken);
+            try
+            {
+                await _client.SendAsync(new SmtpSendRequest(mime), cancellationToken);
+            }
+            catch (Exception ex) when (kept && Dropped(ex))
+            {
+                // The server closed a connection kept from earlier messages (an idle timeout, a cap on messages a connection):
+                // connect again, once. A drop before the server's last reply could mean it took the message; it is then sent
+                // twice, as it would be by the outbox's retry.
+                await CloseAsync();
+                await ConnectAsync(cancellationToken);
+                await _client.SendAsync(new SmtpSendRequest(mime), cancellationToken);
+            }
         }
 
-        public async ValueTask DisposeAsync()
+        /// <summary>A failure that says the connection is gone, not that the server refused anything.</summary>
+        private static bool Dropped(Exception error) =>
+            error is MailKit.ServiceNotConnectedException or MailKit.Net.Smtp.SmtpProtocolException or IOException;
+
+        private async Task ConnectAsync(CancellationToken cancellationToken)
+        {
+            await _client.ConnectAsync(settings.Host, settings.Port, settings.Security, cancellationToken);
+            if (!string.IsNullOrEmpty(settings.UserName))
+            {
+                await _client.AuthenticateAsync(settings.UserName, settings.Password ?? "", cancellationToken);
+            }
+        }
+
+        private async Task CloseAsync()
         {
             if (_client.IsConnected)
             {
@@ -153,7 +176,11 @@ internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions
                 {
                 }
             }
+        }
 
+        public async ValueTask DisposeAsync()
+        {
+            await CloseAsync();
             _client.Dispose();
         }
     }
