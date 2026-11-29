@@ -79,9 +79,13 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(a => a.ClosedSourceUrl).HasMaxLength(RecordRules.ClosingUrlMaxLength);
 
             // One record per bill (design 8.12.1): two people arriving together make one row.
-            e.HasIndex(a => a.BillNumber).IsUnique().HasFilter("status IN ('open', 'closed', 'rejected')").HasDatabaseName("ix_bill_record_bill_number");
+            e.HasIndex(a => a.BillNumber).IsUnique().HasDatabaseName("ix_bill_record_bill_number");
             e.HasIndex(a => a.Status);
-            e.ToTable(t => t.HasCheckConstraint("ck_bill_record_threshold_positive", "threshold > 0"));
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_bill_record_threshold_positive", "threshold > 0");
+                t.HasCheckConstraint("ck_bill_record_status", "status IN ('open', 'closed', 'rejected')");
+            });
         });
 
         // The search copy of the bill catalogue (design 8.12.5): the folded texts are written with the row, the two search columns

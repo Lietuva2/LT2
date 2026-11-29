@@ -271,14 +271,15 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 
                     b.HasIndex("BillNumber")
                         .IsUnique()
-                        .HasDatabaseName("ix_bill_record_bill_number")
-                        .HasFilter("status IN ('open', 'closed', 'rejected')");
+                        .HasDatabaseName("ix_bill_record_bill_number");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_bill_record_status");
 
                     b.ToTable("bill_record", "appeals", t =>
                         {
+                            t.HasCheckConstraint("ck_bill_record_status", "status IN ('open', 'closed', 'rejected')");
+
                             t.HasCheckConstraint("ck_bill_record_threshold_positive", "threshold > 0");
                         });
                 });

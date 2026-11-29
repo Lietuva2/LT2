@@ -55,7 +55,7 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
         var numbers = since.Keys.ToList();
         var earliest = since.Values.Min();
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var hiddenBills = (await db.BillRecords.AsNoTracking().Records()
+        var hiddenBills = (await db.BillRecords.AsNoTracking()
                 .Where(a => numbers.Contains(a.BillNumber) && a.Status == BillRecordStatuses.Rejected)
                 .Select(a => a.BillNumber).ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
@@ -67,8 +67,8 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
         // Candidates after the earliest moment, then each bill's own moment and the member's own texts, in memory.
         var reasons = await (
                 from r in db.Reasons.AsNoTracking()
-                join a in db.BillRecords.AsNoTracking() on r.RecordId equals a.Id
-                where r.Status == ReasonStatuses.Published && (a.Status == BillRecordStatuses.Open || a.Status == BillRecordStatuses.Closed)
+                join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+                where r.Status == ReasonStatuses.Published
                       && numbers.Contains(a.BillNumber) && ((r.FirstPublicAt ?? r.CreatedAt) > earliest || r.EditedAt > earliest)
                 select new { r.Id, a.BillNumber, At = r.FirstPublicAt ?? r.CreatedAt, r.EditedAt, r.AuthorUserId })
             .ToListAsync(ct);

@@ -50,9 +50,9 @@ public sealed class RecordRuleTests
     [Theory]
     [InlineData(BillRecordStatuses.Open, true)]
     [InlineData(BillRecordStatuses.Closed, true)]
-    [InlineData(BillRecordStatuses.Rejected, true)]
-    public void Open_closed_and_hidden_rows_are_the_bills_record(string status, bool record) =>
-        RecordRules.IsRecord(status).ShouldBe(record);
+    [InlineData(BillRecordStatuses.Rejected, false)]
+    public void Open_and_closed_records_are_shown_and_a_hidden_one_is_not(string status, bool shown) =>
+        RecordRules.IsShown(status).ShouldBe(shown);
 
     [Fact]
     public void A_hidden_record_comes_back_as_it_was()

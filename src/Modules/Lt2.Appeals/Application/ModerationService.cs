@@ -231,7 +231,7 @@ internal sealed class ModerationService(
     public Task<Result<Unit>> HideRecordAsync(Guid recordId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
         Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "hide", statement, answersReports: true, (_, record, _) =>
         {
-            if (record.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed))
+            if (!RecordRules.IsShown(record.Status))
             {
                 return Task.FromResult<Result<Unit>>(Error.Conflict("moderation.wrong-state"));
             }
@@ -327,7 +327,7 @@ internal sealed class ModerationService(
                 var record = recordOf[r.RecordId];
                 return new HiddenReason(
                     r.Id, Bill(record.BillNumber), r.Side, r.Text, names.GetValueOrDefault(r.AuthorUserId), hide?.CreatedAt,
-                    hide is null ? null : names.GetValueOrDefault(hide.ModeratorUserId), hide?.Statement, record.Status is BillRecordStatuses.Open or BillRecordStatuses.Closed);
+                    hide is null ? null : names.GetValueOrDefault(hide.ModeratorUserId), hide?.Statement, RecordRules.IsShown(record.Status));
             })
             .OrderByDescending(r => r.HiddenAt ?? DateTimeOffset.MinValue)
             .Take(QueueLimit * 2)
@@ -855,11 +855,6 @@ internal sealed class ModerationService(
 
         await AdvisoryLocks.BillAsync(db, number, ct);
         var record = await db.BillRecords.FirstAsync(a => a.Id == recordId, ct);
-        if (!RecordRules.IsRecord(record.Status))
-        {
-            return Error.NotFound("record.not-found");
-        }
-
         var now = clock.GetUtcNow();
         var outcome = await apply(db, record, now);
         if (!outcome.IsSuccess)

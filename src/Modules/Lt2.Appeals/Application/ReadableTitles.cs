@@ -18,8 +18,8 @@ internal sealed class ReadableTitles(IDbContextFactory<AppealsDb> contexts) : IR
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var found = await db.BillRecords.AsNoTracking()
-            .Where(r => billNumbers.Contains(r.BillNumber) && (r.Status == BillRecordStatuses.Open || r.Status == BillRecordStatuses.Closed)
+        var found = await db.BillRecords.AsNoTracking().Shown()
+            .Where(r => billNumbers.Contains(r.BillNumber)
                 && r.PlainTitle != null && r.Description != ""
                 && !db.Reports.Any(p => p.Status == "open" && p.TargetId == r.Id))
             .Select(r => new { r.BillNumber, r.PlainTitle })
