@@ -22,8 +22,12 @@ public sealed class CommandCounter : IDisposable
             {
                 if (activity.Source.Name == "Npgsql")
                 {
-                    var text = activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement");
-                    _commands.GetOrAdd(activity.TraceId, _ => new()).Enqueue(text as string ?? "");
+                    // Only commands: Npgsql also reports opening a physical connection, with no SQL, and whether a request
+                    // opens one depends on the pool's state, so counting those made the counts vary between runs.
+                    if ((activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement")) is string { Length: > 0 } text)
+                    {
+                        _commands.GetOrAdd(activity.TraceId, _ => new()).Enqueue(text);
+                    }
                 }
             },
         };

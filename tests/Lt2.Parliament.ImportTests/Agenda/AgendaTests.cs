@@ -97,8 +97,7 @@ public sealed class AgendaWatcherTests(ImportDatabase database) : IAsyncLifetime
         await using var harness = new ImportHarness(database, responses);
 
         (await harness.RunAgendaAsync()).ShouldBe(new AgendaOutcome("succeeded", 3, 3, null));
-        (await harness.RunAgendaAsync()).Changes.ShouldBe(0, "nothing moved");
-        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.agenda_snapshot WHERE synthetic")).ShouldBe(2);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.agenda_snapshot WHERE synthetic")).ShouldBe(1);
         var planned = await harness.PlannedAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31));
         planned.Select(p => p.BillNumber).ShouldBe(["XVP-0533", "XVP-0777", "XVP-0412"]);
 
@@ -109,6 +108,57 @@ public sealed class AgendaWatcherTests(ImportDatabase database) : IAsyncLifetime
         (await harness.RunAgendaAsync()).Changes.ShouldBe(3, "one new row for the moved bill; its old row, and XVP-0777's, gone");
         planned = await harness.PlannedAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 31));
         planned.Select(p => (p.BillNumber, p.Date)).ShouldBe([("XVP-0412", new DateOnly(2026, 11, 17)), ("XVP-0533", new DateOnly(2026, 11, 17))]);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.agenda_snapshot")).ShouldBe(2, "a changed page is kept");
+    }
+
+    [Fact]
+    public async Task An_unchanged_page_is_not_kept_again_and_only_its_last_read_moves()
+    {
+        await using var harness = new ImportHarness(database);
+        (await harness.RunAgendaAsync()).Status.ShouldBe("succeeded");
+        var first = harness.Clock.Now;
+
+        harness.Clock.Advance(TimeSpan.FromHours(1));
+        (await harness.RunAgendaAsync()).Changes.ShouldBe(0, "nothing moved");
+
+        (await database.RowsAsync("SELECT fetched_at = @first::timestamptz, last_fetched_at - fetched_at FROM parliament.agenda_snapshot"
+                .Replace("@first", $"'{first:O}'", StringComparison.Ordinal)))
+            .ShouldBe(["True | 01:00:00"], "one row: first fetched at the first run, last read at the second");
+    }
+
+    [Fact]
+    public async Task Kept_pages_not_fetched_for_ninety_days_are_deleted_and_nothing_else()
+    {
+        await using var harness = new ImportHarness(database);
+        (await harness.RunAsync()).Status.ShouldBe("succeeded");
+        (await harness.RunAgendaAsync()).Status.ShouldBe("succeeded");
+        var now = $"'{harness.Clock.Now:O}'::timestamptz";
+        await database.ScalarAsync<long>(
+            $"""
+            WITH aged AS (UPDATE parliament.raw_document SET first_fetched_at = {now} - interval '1 year', last_fetched_at = {now} - interval '1 year' RETURNING 1)
+            SELECT count(*) FROM aged
+            """);
+        await database.ScalarAsync<long>(
+            $"""
+            WITH aged AS (UPDATE parliament.agenda_snapshot SET fetched_at = {now} - interval '91 days', last_fetched_at = {now} - interval '90 days 1 minute' RETURNING 1)
+            SELECT count(*) FROM aged
+            """);
+        await database.ScalarAsync<long>(
+            $"""
+            WITH kept AS (
+              INSERT INTO parliament.agenda_snapshot (id, url, sha256, body, synthetic, fetched_at, last_fetched_at, failure, rows)
+              VALUES (gen_random_uuid(), 'http://seimas-standin.test/kita', 'kept', '\x'::bytea, true, {now} - interval '1 year', {now} - interval '89 days', NULL, 0)
+              RETURNING 1)
+            SELECT count(*) FROM kept
+            """);
+        var raw = await database.ScalarAsync<long>("SELECT count(*) FROM parliament.raw_document");
+
+        (await harness.RunAgendaAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync("SELECT sha256 = 'kept', last_fetched_at = fetched_at FROM parliament.agenda_snapshot ORDER BY sha256 = 'kept'"))
+            .ShouldBe(["False | True", "True | False"], "the aged page went and the run kept the page anew; the one read 89 days ago stays");
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.raw_document")).ShouldBe(raw, "stored Seimas responses are never purged");
+        raw.ShouldBeGreaterThan(0);
     }
 
     [Fact]
