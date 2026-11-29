@@ -55,7 +55,7 @@ Voting with delegation is not designed; do not build towards it.
   5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
   due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
   go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, fake transport).
-- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, Notifications/Outbox) queues one email of every
+- **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
   payload types and `OutboxMessage.Create` through `OutboxWriter`, so the worker renders them with the real renderers and Mailpit
   lists them by name. Refuses unless `Demo:Allowed` and `Email:Caught` are both true (the migrator gets `Email__Caught` from
@@ -1075,15 +1075,20 @@ from `--demo-appeal`'s own invented accounts (`DemoClosedBills`, `InventedMember
 (`DemoSides`) gives one named account with the consent in force (a real account consents itself, never by a script)
 random sides on them and adds them to the frozen counts (`InventedRecord.GiveClosedSidesAsync`), the address never logged.
 Integration: `DemoAppealTests`, `DemoSidesTests`.
+All of it is `src/Lt2.DemoData` (the migrator's `--demo-*` commands call it): `DemoModules` registers the modules as the
+worker does, reads go through their interfaces (`ParliamentFacts`: `IBillCatalogue.FinalVoteAsync` is the one final-vote rule,
+`IMpDirectory` the sitting days and summary recipients), writes through their own model and rules (`InternalsVisibleTo`
+from Identity, Appeals and Notifications); a record closes by `ClosingRules.Close` with `AppealReads.CountsAsync` at the
+closing moment (the clock held there). No module holds a `Demo*` or `Invented*` type (`ModuleBoundaryTests`).
 Invented members' activity on the trial's real data (design 8.26.5, owner 2026-11-26): `--demo-activity` (`DemoActivity`,
 content in `DemoActivityBills`; refuses unless `Demo:Allowed` and `Email:Caught` and `ParliamentMaintenance.IsDataRealAsync`).
 3 200 members `demo.bandymas.NNNNN@pavyzdys.test` with identifiers `0193b000-7a1a-…` (`InventedActivity.IdPrefix` is every
 invented account's prefix: a record with any position, argument or comment outside it is a real account's and is left);
 `InventedActivity.AddToBillAsync` writes sides, arguments with spread marks and comments on a free open record (made with
 an empty description when none) or, `newRecordOnly`, a finished bill's record, then `InventedRecord.CloseAsync`;
-`AggregateDaysAsync` backfills `daily_stat`; `SnapshotAsync` gives the numbers at a past moment, which
+`AggregateDaysAsync` backfills `daily_stat` through the module's own `IAppealsMaintenance.AggregateDayAsync`, day by day; `SnapshotAsync` gives the numbers at a past moment, which
 `InventedDigests.WriteDryRunsAsync` stores as weekly dry runs with a dry-run delivery per sitting MP
-(`ParliamentMaintenance.SittingMpsWithAddressAsync`), never an outbox row. The notice: Identity's `IInventedMembersNotice`
+(the recipients `IMpDirectory.SittingMpsAsync` gives with an official address), never an outbox row. The notice: Identity's `IInventedMembersNotice`
 (any profile `demo.%@pavyzdys.test`, cached a minute) → `ImportsResponse.MembersInvented` → `InventedDataNotice`
 (`InventedData.Parliament` wins over `Members`), text `Notice.InventedMembers`. Integration: `DemoActivityTests`.
 **Organisations (design 8.14, 8.14.14).**

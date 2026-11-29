@@ -106,7 +106,7 @@ An email's look is checked by eye, on all of them, whenever a template or `Email
 
 1. `migrator --demo-emails` (README: refuses unless `LT2_DEMO_DATA` and `LT2_MAIL_CAUGHT` are true) queues one email of every
    outbox kind and variant from invented data, to `NAME@pavyzdys.test`; the worker sends them and Mailpit lists them by name.
-   `DemoEmails` (Notifications) builds them with the same payload types and `OutboxMessage.Create` as the code that sends each
+   `DemoEmailSet` (`src/Lt2.DemoData`) builds them with the same payload types and `OutboxMessage.Create` as the code that sends each
    kind. `DemoEmailTests` fails until a new kind in `EmailStreams` has a demonstration, renders every one through the real
    renderers, and checks the first things an eye finds: no address of over 40 characters printed in the HTML part (the pages a
    letter says to type are the one exception), every address the HTML links to also in the plain part, no placeholder or

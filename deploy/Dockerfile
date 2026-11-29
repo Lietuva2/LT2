@@ -19,6 +19,7 @@ COPY src/Lt2.Web/Lt2.Web.csproj src/Lt2.Web/packages.lock.json src/Lt2.Web/
 COPY src/Lt2.Web.Client/Lt2.Web.Client.csproj src/Lt2.Web.Client/packages.lock.json src/Lt2.Web.Client/
 COPY src/Lt2.Worker/Lt2.Worker.csproj src/Lt2.Worker/packages.lock.json src/Lt2.Worker/
 COPY src/Lt2.Migrator/Lt2.Migrator.csproj src/Lt2.Migrator/packages.lock.json src/Lt2.Migrator/
+COPY src/Lt2.DemoData/Lt2.DemoData.csproj src/Lt2.DemoData/packages.lock.json src/Lt2.DemoData/
 COPY src/Modules/Lt2.Appeals/Lt2.Appeals.csproj src/Modules/Lt2.Appeals/packages.lock.json src/Modules/Lt2.Appeals/
 COPY src/Modules/Lt2.Audit/Lt2.Audit.csproj src/Modules/Lt2.Audit/packages.lock.json src/Modules/Lt2.Audit/
 COPY src/Modules/Lt2.Identity/Lt2.Identity.csproj src/Modules/Lt2.Identity/packages.lock.json src/Modules/Lt2.Identity/
