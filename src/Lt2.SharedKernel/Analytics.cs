@@ -47,19 +47,6 @@ public enum ComparedBillOrder
 /// <param name="Positions">The members' positions counted by the accounts filter.</param>
 public sealed record ComparedBillKey(DateTimeOffset VotedAt, string Number, decimal? Difference, int Positions);
 
-/// <summary>The three values of the Seimas's majority of those who voted (design 8.26.2), as the API carries them.</summary>
-public static class SeimasMajorities
-{
-    /// <summary>The votes for are more than half of for, against and abstain; or a consensus.</summary>
-    public const string For = "for";
-
-    /// <summary>The votes against are more than half of for, against and abstain.</summary>
-    public const string Against = "against";
-
-    /// <summary>Neither side has more than half of those who voted.</summary>
-    public const string None = "none";
-}
-
 /// <summary>
 /// The counted rules of the analytics page (design 8.26), as pure functions. One sample size for every number on it, 20,
 /// fixed by the owner (2026-11-16), not a setting.

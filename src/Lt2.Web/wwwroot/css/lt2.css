@@ -1269,6 +1269,11 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-ask__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .tl-ask__sides .btn { padding-inline: var(--sp-2); }
 .tl-item__consent { grid-column: 1 / -1; min-width: 0; }
+/* A member's row: the mark is the first part of the row's island, which stands after the main column (MyAgendaItem), so the
+   grid puts it under the main column, as near to it as the main column's own lines, with the side column beside both. */
+.tl-item:has(> .mine) { grid-template-rows: auto 1fr; }
+.tl-item > .mine { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
+.tl-item > .mine ~ .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
 
 /* "Jūsų projektai" (from variant C): the member's own bills, filled in the browser. */
 .my-agenda__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: var(--sp-5); }
@@ -1293,6 +1298,8 @@ html[data-mine-only] #appeal-results, html[data-mine-only] #sort { display: none
   .tl-day + .tl-day { margin-block-start: var(--sp-4); }
   .tl-date b { font-size: var(--fs-4); }
   .tl-item { grid-template-columns: minmax(0, 1fr); }
+  .tl-item:has(> .mine) { grid-template-rows: none; }
+  .tl-item > .mine, .tl-item > .mine ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
   .tl-ask { max-width: none; }
 }

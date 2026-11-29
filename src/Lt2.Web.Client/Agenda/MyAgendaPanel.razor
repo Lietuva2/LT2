@@ -56,9 +56,6 @@ else if (Message is not null)
     /// <summary>When the panel was read: a vote since then less the agenda's week is "the last week's".</summary>
     private DateTimeOffset Since { get; set; }
 
-    /// <summary>Every bill the page shows (the timeline's marks ask with the same list, so the page asks once).</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<string> Numbers { get; set; } = [];
-
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
@@ -77,7 +74,7 @@ else if (Message is not null)
 
     private async Task ReadAsync()
     {
-        if (await State.PanelAsync(Numbers) is not { } rows)
+        if (await State.PanelAsync() is not { } rows)
         {
             Message = L["Error.Generic"];
             return;
@@ -85,7 +82,7 @@ else if (Message is not null)
 
         Message = null;
         Since = Clock.GetUtcNow().AddDays(-MyAgendaState.RecentDays);
-        _startShown = rows.Count == 0 && await State.MineAsync(Numbers) is { } mine && MyAgendaState.ShowsStart(mine);
+        _startShown = rows.Count == 0 && await State.MineAsync([]) is { } mine && MyAgendaState.ShowsStart(mine);
         _rows = rows;
     }
 

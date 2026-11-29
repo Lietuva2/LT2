@@ -25,8 +25,8 @@
    votes (Voted) offers no sides, only the numbers; nor does a row for an MP's own account (design 8.5.4,
    known from the browser's answer), which keeps the numbers only.
 
-   Rendered straight into the row (the side column and, while asked, the consent as the row's last part; in a vote's row
-   the numbers are a block of the side column that the row holds, under the Seimas's result). While the server
+   Part of the row's island (MyAgendaItem), rendered straight into the row (the side column and, while asked, the consent
+   as the row's last part; in a vote's row the numbers are a block of the island's side column, under the Seimas's result). While the server
    prerenders and before the island has started the numbers are the page's and the buttons are disabled: the same HTML
    for every member, nothing of the member's own in it. *@
 <div class="@(Voted ? "tl-block" : "tl-item__side")" id="home-side-@Place">
@@ -75,9 +75,6 @@
     private string? _consentFor;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
-
-    /// <summary>Every bill the page shows, so all the islands share one request.</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<string> Numbers { get; set; } = [];
 
     /// <summary>The row's place, for the element ids (see MyAgendaMark).</summary>
     [Parameter, EditorRequired] public string Place { get; set; } = "";
@@ -134,7 +131,7 @@
 
     private async Task ReadAsync()
     {
-        _answer = await State.MineAsync(Numbers);
+        _answer = await State.MineAsync(Number);
         _mine = _answer?.Bills.GetValueOrDefault(Number);
     }
 

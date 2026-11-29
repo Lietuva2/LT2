@@ -15,9 +15,11 @@
    full label is on the bill's page and the profile), ordered as on the bill's page and never counted; and, on a bill whose
    record is open, "Prašau balsuoti" with "už" and "prieš" ("Taking a side in the row"), with no line saying nobody took
    part yet beside them (owner, 2026-11-19: "minimise non-essential texts"). A visitor's two are links to sign in that come
-   back to the bill's page; a member's side column is an island (MyAgendaSide) that takes the side in the row, and the mark
-   under the title is another (MyAgendaMark), both filled in the browser and keyed by the row's place, so a day grown
-   in place ("Rodyti daugiau") keeps each island on its own row and starts those of the rows added; everything here is public and the same for everyone. A closed record
+   back to the bill's page; a member's row has one island (MyAgendaItem), keyed by the row's place, with the mark under the
+   title (MyAgendaMark; the island stands after the main column and the row's grid puts the mark under it) and, on an open
+   record, the side column that takes the side in the row (MyAgendaSide), both filled in the browser, so a day grown in
+   place ("Rodyti daugiau") keeps each island on its own row and starts those of the rows added; everything here is public
+   and the same for everyone. A closed record
    says "Niekas nedalyvavo" when nobody did; a closed or hidden record and a bill the open data does not know yet have no
    sides to take; the last shows what the agenda says and its source.
 
@@ -72,16 +74,12 @@
                 }
             </p>
         }
-        @if (Member && Item.Title is not null)
-        {
-            <MyAgendaMark @key="Place" Number="@Item.Number" Numbers="Numbers" Place="@Place" @rendermode="Islands.Mode" />
-        }
     </div>
-    @if (Member && Item.Record is { Status: BillRecordStatuses.Open } open)
+    @if (Member && (Item.Title is not null || OpenRecord is not null))
     {
-        <MyAgendaSide @key="Place" Number="@Item.Number" Numbers="Numbers" Place="@Place" Record="open" @rendermode="Islands.Mode" />
+        <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Mark="@(Item.Title is not null)" Record="OpenRecord" @rendermode="Islands.Mode" />
     }
-    else
+    @if (!Member || OpenRecord is null)
     {
         <div class="tl-item__side">
             @if (Item.Record is not { } record)
@@ -134,9 +132,8 @@
     /// <summary>Rendered for a signed-in member: the mark and the side column become islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
 
-    /// <summary>Every bill the page shows, for the members' islands to ask about in one request.</summary>
-    [Parameter] public IReadOnlyList<string> Numbers { get; set; } = [];
-
+    /// <summary>A record open to take a side on: a member's side column is part of the row's island.</summary>
+    private AgendaRecordResponse? OpenRecord => Item.Record is { Status: BillRecordStatuses.Open } open ? open : null;
 
     private string BillPath => "/seimas/" + Uri.EscapeDataString(Item.Number);
 

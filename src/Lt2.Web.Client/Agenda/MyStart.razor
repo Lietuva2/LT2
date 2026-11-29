@@ -53,9 +53,6 @@
     private MyAgendaAnswer? _answer;
     private bool _saved;
 
-    /// <summary>Every bill the page shows (the rows ask with the same list, so the page asks once).</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<string> Numbers { get; set; } = [];
-
     /// <summary>Sending as it is now (design 8.19.1): step 4 says that nothing is sent only while that is so.</summary>
     [Parameter] public string Sending { get; set; } = "off";
 
@@ -73,7 +70,7 @@
         }
 
         State.Changed += OnChanged;
-        _answer = await State.MineAsync(Numbers);
+        _answer = await State.MineAsync([]);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -97,7 +94,7 @@
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
-        _answer = await State.MineAsync(Numbers) ?? _answer;
+        _answer = await State.MineAsync([]) ?? _answer;
         StateHasChanged();
     });
 }
