@@ -818,6 +818,16 @@ internal sealed class DigestService(
     {
         var letter = await MpSender.SentLetterAsync(db, ct);
         var responses = await source.PublishedResponsesAsync(info.Items.Select(i => i.BillNumber).ToList(), ct);
+
+        // A fixed number of round trips whatever the number of MPs: the links read in one query, the emails written in one.
+        await sender.KnowTokensAsync(
+            db,
+            plan.Where(p => p.Official is DeliveryStatuses.Queued or DeliveryStatuses.Introduced)
+                .Select(p => (p.Mp.SeimasPersonId, TokenKinds.Preferences, p.Pref?.TokenGeneration ?? 0))
+                .Concat(plan.Where(p => p.Extra == DeliveryStatuses.Queued && p.Pref is { ExtraAddress: not null })
+                    .Select(p => (p.Mp.SeimasPersonId, TokenKinds.ExtraStop, p.Pref!.ExtraGeneration))),
+            ct);
+        var emails = new List<OutboxMessage>();
         foreach (var p in plan)
         {
             var json = partyJson(p.Mp.Slug);
@@ -836,16 +846,14 @@ internal sealed class DigestService(
             if (official == DeliveryStatuses.Queued)
             {
                 var token = await sender.PreferencesTokenAsync(db, p.Mp.SeimasPersonId, p.Pref?.TokenGeneration ?? 0, ct);
-                await sender.EnqueueAsync(
-                    db,
+                emails.Add(MpSender.Message(
                     MpMailKinds.Digest,
                     Email(info, p.Mp, p.Address!, Recipients.Official, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
-                        MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), null, new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Official)),
-                    ct);
+                        MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), null, new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Official))));
             }
             else if (official == DeliveryStatuses.Introduced)
             {
-                await sender.EnqueueIntroductionAsync(db, letter!, p.Mp, p.Address!, p.Pref, run.Id, ct);
+                emails.Add(await sender.IntroductionAsync(db, letter!, p.Mp, p.Address!, p.Pref, run.Id, ct));
             }
 
             if (p.Extra is { } extra && p.Pref is { ExtraAddress: { } extraAddress } pref)
@@ -857,31 +865,30 @@ internal sealed class DigestService(
                 if (extra == DeliveryStatuses.Queued)
                 {
                     var stop = await sender.ExtraStopTokenAsync(db, p.Mp.SeimasPersonId, pref.ExtraGeneration, ct);
-                    await sender.EnqueueAsync(
-                        db,
+                    emails.Add(MpSender.Message(
                         MpMailKinds.Digest,
                         Email(info, p.Mp, extraAddress, Recipients.Extra, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
-                            null, null, MpMailPaths.StopCopies(stop), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Extra)),
-                        ct);
+                            null, null, MpMailPaths.StopCopies(stop), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Extra))));
                 }
             }
         }
 
-        await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, ct);
+        await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, emails, ct);
+        await sender.EnqueueManyAsync(db, emails, ct);
         run.Status = DigestRunStatuses.Sent;
         run.SentCount = plan.Count(p => p.Official == DeliveryStatuses.Queued);
         await source.MarkSummarisedAsync(recordIds, now, db.Database.CurrentTransaction!.GetDbTransaction(), ct);
     }
 
     /// <summary>
-    /// The copies for the MPs' offices (design 8.19.3, owner 2026-11-17), in the caller's transaction: every office member linked
+    /// The copies for the MPs' offices (design 8.19.3, owner 2026-11-17), added to the run's <paramref name="emails"/>: every office member linked
     /// now to an MP the summary went out for gets a copy at their own address, whatever the MP's own choice, by the member's own
     /// choice, weekly ceiling and the suppression list; one delivery row per member (never the address), the member's own
     /// one-click stop. Not counted as MPs anywhere public.
     /// </summary>
     private async Task OfficeCopiesAsync(
         NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson,
-        IReadOnlyList<MpStance> responses, CancellationToken ct)
+        IReadOnlyList<MpStance> responses, List<OutboxMessage> emails, CancellationToken ct)
     {
         var byPerson = plan.GroupBy(p => p.Mp.SeimasPersonId).ToDictionary(g => g.Key, g => g.First());
         var members = await links.OfficeMembersAsync(byPerson.Keys.ToList(), ct);
@@ -922,12 +929,10 @@ internal sealed class DigestService(
             var token = keys.DerivedToken(member.SeimasPersonId, OfficeStopKind(member.UserId), choice.Generation);
             choice.StopTokenHash = MailKeys.TokenHash(token);
             var party = JsonSerializer.Deserialize<List<DeliveryParty>>(json, JsonSerializerOptions.Web) ?? [];
-            await sender.EnqueueAsync(
-                db,
+            emails.Add(MpSender.Message(
                 MpMailKinds.Digest,
                 Email(info, p.Mp, member.Email, Recipients.Office, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
-                    null, MpMailPaths.OneClick(token), MpMailPaths.StopCopies(token), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Office, member.UserId)),
-                ct);
+                    null, MpMailPaths.OneClick(token), MpMailPaths.StopCopies(token), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Office, member.UserId))));
         }
     }
 

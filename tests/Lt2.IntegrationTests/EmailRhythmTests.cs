@@ -204,6 +204,44 @@ public sealed class EmailRhythmTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>
+    /// A run that writes several members' emails writes them in one command and reads their stop links in one query, whatever the
+    /// number of members; each still gets the email of their own.
+    /// </summary>
+    [Fact]
+    public async Task A_run_with_several_followers_writes_their_emails_in_a_fixed_number_of_commands()
+    {
+        var vote = await SetUpAsync(Monday.AddDays(10));
+        using var counter = new CommandCounter();
+        var followers = new List<(TestBrowser Browser, string Email)>();
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                followers.Add(await FollowerAsync());
+            }
+
+            var (_, commands) = await counter.RunTracedAsync(async () =>
+            {
+                await RunAtAsync(Seen);
+                return 0;
+            });
+            foreach (var (_, email) in followers)
+            {
+                var (kind, _) = (await FollowMailAsync(email)).ShouldHaveSingleItem("one email per person per run");
+                kind.ShouldBe(MessageKinds.GatheredNoticesEmail);
+            }
+
+            commands.Count(c => c.Contains("INSERT INTO notify.outbox", StringComparison.Ordinal)).ShouldBe(1, "one command writes every email");
+            commands.Count(c => c.Contains("FROM notify.member_mail_token", StringComparison.Ordinal)).ShouldBe(1, "one query reads the stop links");
+        }
+        finally
+        {
+            followers.ForEach(f => f.Browser.Dispose());
+            await TearDownAsync(vote);
+        }
+    }
+
     [Fact]
     public async Task Karta_per_diena_sends_one_morning_email_with_everything_since_and_a_sign_in_code_at_once()
     {

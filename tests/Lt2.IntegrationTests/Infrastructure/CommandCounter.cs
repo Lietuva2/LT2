@@ -92,5 +92,28 @@ public sealed class CommandCounter : IDisposable
         }
     }
 
+    /// <summary>
+    /// What <paramref name="run"/> returns and the SQL of every command it ran in this process (a job called directly, not
+    /// through HTTP): it runs under an activity of its own trace id, which the commands' activities inherit.
+    /// </summary>
+    public async Task<(T Result, IReadOnlyList<string> Commands)> RunTracedAsync<T>(Func<Task<T>> run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        var trace = ActivityTraceId.CreateRandom();
+        var previous = Activity.Current;
+        using var activity = new Activity("test.run").SetParentId(trace, ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
+        activity.Start();
+        try
+        {
+            var result = await run();
+            return (result, _commands.TryGetValue(trace, out var commands) ? commands.ToList() : []);
+        }
+        finally
+        {
+            activity.Stop();
+            Activity.Current = previous;
+        }
+    }
+
     public void Dispose() => _listener.Dispose();
 }
