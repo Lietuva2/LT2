@@ -145,7 +145,8 @@ internal sealed class EmailChangeHandlers(
         // Another member's account has the address: that account is told and gets no code. An account still pending on it
         // (never proven) does not hold it: the code goes as to a free address (design 6.2).
         var holder = await db.Profiles.AsNoTracking()
-            .Where(p => p.NormalizedEmail == normalized && p.UserId != user.Id && p.RegisteredAt != null)
+            .Registered()
+            .Where(p => p.NormalizedEmail == normalized && p.UserId != user.Id)
             .Join(db.Users, p => p.UserId, u => u.Id, (_, u) => u.Email)
             .FirstOrDefaultAsync(cancellationToken);
         var id = Ids.New(clock);
@@ -357,13 +358,9 @@ internal sealed class EmailChangeHandlers(
     /// <summary>The signed-in account when it is a member (a completed registration), or null.</summary>
     private async Task<User?> MemberAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        if (principal.UserId() is not { } userId
-            || !await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.RegisteredAt != null, cancellationToken))
-        {
-            return null;
-        }
-
-        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        return await Members.SignedInMemberAsync(db, principal, cancellationToken) is { } userId
+            ? await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            : null;
     }
 
     /// <summary>The proof this session gives (<see cref="EmailChangeRules.Proof"/>), the refusal when it gives none, and its key.</summary>

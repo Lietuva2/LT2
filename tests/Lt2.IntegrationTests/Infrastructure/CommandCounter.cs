@@ -49,5 +49,27 @@ public sealed class CommandCounter : IDisposable
         return (response, _commands.TryGetValue(trace, out var commands) ? commands.ToList() : []);
     }
 
+    /// <summary>A POST, as <see cref="SendWithCommandsAsync"/>.</summary>
+    public Task<(HttpResponseMessage Response, IReadOnlyList<string> Commands)> PostWithCommandsAsync(TestBrowser browser, string path, object body) =>
+        SendWithCommandsAsync(browser, HttpMethod.Post, path, body);
+
+    /// <summary>
+    /// The response to a write <paramref name="browser"/> sends as the client does (antiforgery, proof of work) and the SQL of every
+    /// command answering the write itself ran; the token's and the proof's own requests are not counted.
+    /// </summary>
+    public async Task<(HttpResponseMessage Response, IReadOnlyList<string> Commands)> SendWithCommandsAsync(
+        TestBrowser browser, HttpMethod method, string path, object body)
+    {
+        ArgumentNullException.ThrowIfNull(browser);
+        var trace = ActivityTraceId.CreateRandom();
+        var response = await browser.SendAsync(
+            method,
+            path,
+            body,
+            prepare: request => request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01"));
+        await response.Content.LoadIntoBufferAsync();
+        return (response, _commands.TryGetValue(trace, out var commands) ? commands.ToList() : []);
+    }
+
     public void Dispose() => _listener.Dispose();
 }

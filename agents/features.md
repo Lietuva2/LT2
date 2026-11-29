@@ -100,8 +100,8 @@ version is a consent of kind `terms` (`TermsOfUse.Version`, SharedKernel; the cl
 text gets a new, later version: every member is asked again. A member whose accepted version is missing or behind
 (`TermsOfUse.NeedsAcceptance`; `GET /me` says `termsRequired`) is sent to `/taisykles/sutikimas` after signing in and by
 any island refused with `terms.required` (`InteractiveBase`); until they accept, reads work and every API write is refused in
-one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; `TermsTests` sweeps every
-mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
+one place, `Security/TermsGate` (before authorization, so a new write route is covered by default; one statement per write,
+`TermsHandlers.RequiredAsync`, the rule `TermsHandlers.Required`; `TermsTests` sweeps every mapped write), except `TermsExemptions.Routes` (accepting, signing out, deleting the account, the MP mail token routes, a
 member's stop link `POST /notices/{token}/stop`, the old address's link back `POST /me/email/restore` (design 6.2), and
 (owner, 2026-11-17) withdrawing a consent: `DELETE /me/profile/public`, `DELETE /me/consents/positions`,
 `DELETE /me/party-support`, `DELETE /me/party-support/public`; giving one again stays refused, and so does the "Profilis"

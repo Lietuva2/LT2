@@ -26,16 +26,19 @@ internal sealed class RegistrationTakeoverLinks(
     /// Sends the take-over link instead of the code when the address is an MP's official address and the profile is free; false
     /// when it is not (the caller sends the ordinary code). Must be called inside <paramref name="transaction"/>, so the token and
     /// its email commit together. Beyond the limits nothing is sent, and the answer is true all the same, as for a code.
+    /// A completed account (<paramref name="pending"/> false) never gets the link, but its registration asks the same first two
+    /// questions, so that registering a completed account's address takes as long as a new or pending one's.
     /// </summary>
-    public async Task<bool> TryIssueAsync(User user, IDbContextTransaction transaction, CancellationToken cancellationToken)
+    public async Task<bool> TryIssueAsync(User user, bool pending, IDbContextTransaction transaction, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(user);
         if (await Staff.AccountLocks.IsLockedAsync(db, user.Id, cancellationToken))
         {
             return false;
         }
 
         var mp = await mps.OfficialAddressOwnerAsync(user.Email!, cancellationToken);
-        if (mp is null)
+        if (mp is null || !pending)
         {
             return false;
         }
