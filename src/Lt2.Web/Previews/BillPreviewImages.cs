@@ -28,7 +28,8 @@ internal sealed class BillPreviewImages : IDisposable
             return null;
         }
 
-        var record = (await appeals.GetRecordAsync(bill.Number, cancellationToken)).Value;
+        // Only the record's description: the image never draws the counts or the arguments.
+        var record = (await appeals.GetRecordDescriptionAsync(bill.Number, cancellationToken)).Value;
         return BillPreview.Of(bill, record, formats, text);
     }
 

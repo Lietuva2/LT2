@@ -140,6 +140,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
             var path = "/seimas/" + Bill;
             var official = (await visitor.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(Lt2.Api.Contracts.ParliamentRoutes.BillByNumber(Bill))).Title;
             (await PreviewAsync(visitor, path, path))["og:title"].ShouldBe($"{Bill} · {official}", "without a readable title");
+            await DescriptionReadAgreesAsync(visitor, Bill, "without a description");
 
             using (var described = await moderator.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.AppealRoutes.BillDescriptionOf(Bill),
                        new Lt2.Api.Contracts.Appeals.ModeratorDescriptionRequest { Description = Description, Statement = "Bandymas.", PlainTitle = Readable }))
@@ -153,6 +154,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
                 var tags = await PreviewAsync(visitor, path, path);
                 tags["og:title"].ShouldBe($"{Bill} · {Readable}", source);
                 tags["og:description"].ShouldBe(Description, source);
+                await DescriptionReadAgreesAsync(visitor, Bill, source);
             }
 
             // An open report about the description: the official title and the generic line, though the page itself is unchanged.
@@ -164,6 +166,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
             }
 
             (await visitor.GetJsonAsync<Lt2.Api.Contracts.Appeals.BillRecordResponse>(Lt2.Api.Contracts.AppealRoutes.RecordOf(Bill))).DescriptionReported.ShouldBeTrue();
+            await DescriptionReadAgreesAsync(visitor, Bill, "reported");
             var withheld = await PreviewAsync(visitor, path, path);
             withheld["og:title"].ShouldBe($"{Bill} · {official}");
             withheld.Values.ShouldAllBe(v => !v.Contains(Readable, StringComparison.Ordinal) && !v.Contains(Description, StringComparison.Ordinal));
@@ -178,6 +181,21 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
 
             await Database.FreeBillAsync(Bill);
         }
+    }
+
+    /// <summary>
+    /// The link previews' own read (<c>GET /record/description</c>) answers what the whole record says of the description, and
+    /// the bill's page names the image the image's address draws from it (no redirect to another version).
+    /// </summary>
+    private static async Task DescriptionReadAgreesAsync(TestBrowser visitor, string bill, string because)
+    {
+        var record = await visitor.GetJsonAsync<Lt2.Api.Contracts.Appeals.BillRecordResponse>(Lt2.Api.Contracts.AppealRoutes.RecordOf(bill));
+        (await visitor.GetJsonAsync<Lt2.Api.Contracts.Appeals.RecordDescriptionResponse>(Lt2.Api.Contracts.AppealRoutes.DescriptionOf(bill)))
+            .ShouldBe(Lt2.Api.Contracts.Appeals.RecordDescriptionResponse.Of(record), because);
+
+        var image = (await PreviewAsync(visitor, "/seimas/" + bill, "/seimas/" + bill))["og:image"][Site.Length..];
+        using var served = await visitor.Client.GetAsync(image, TestContext.Current.CancellationToken);
+        served.StatusCode.ShouldBe(HttpStatusCode.OK, $"the page and the image read the same description ({because})");
     }
 
     [Fact]

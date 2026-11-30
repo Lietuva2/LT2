@@ -104,6 +104,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             // The moderators' screen lists it first, with the sending state and what it would hold, the MPs only counted.
             var screen = await moderator.Browser.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation);
             (screen.Sending, screen.SendingSetting, screen.Lock).ShouldBe(("automatic", "automatic", null));
+            (await stranger.GetJsonAsync<DigestSendingResponse>(DigestRoutes.Sending)).Sending.ShouldBe("automatic", "the pages' own read of sending, public");
             screen.Runs[0].Id.ShouldBe(prepared.Id);
             screen.Runs[0].MpCount.ShouldBe(introduced);
             screen.Runs[0].Items.ShouldContain(i => i.BillNumber == AppealSteps.ThirdBill);
@@ -287,6 +288,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             (await Database.MpMailAsync()).ShouldBeEmpty();
             using var stranger = NewBrowser();
             (await stranger.GetJsonAsync<DigestRulesResponse>(DigestRoutes.Rules)).Sending.ShouldBe("off");
+            (await stranger.GetJsonAsync<DigestSendingResponse>(DigestRoutes.Sending)).Sending.ShouldBe("off", "the pages' own read says the same");
         }
         finally
         {

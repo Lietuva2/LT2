@@ -28,7 +28,7 @@ internal sealed record BillPreview(string Number, string Title, string Label, st
     /// The title the preview names a bill by (design 8.13.1): its readable title, whoever wrote it, while the record is open or
     /// closed and no report about the description is open; otherwise the official title.
     /// </summary>
-    public static string TitleOf(BillResponse bill, BillRecordResponse? record)
+    public static string TitleOf(BillResponse bill, RecordDescriptionResponse? record)
     {
         ArgumentNullException.ThrowIfNull(bill);
         return record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed, DescriptionReported: false, PlainTitle: { Length: > 0 } plain }
@@ -36,7 +36,7 @@ internal sealed record BillPreview(string Number, string Title, string Label, st
             : bill.Title;
     }
 
-    public static BillPreview Of(BillResponse bill, BillRecordResponse? record, Formats formats, IStringLocalizer<PageText> text)
+    public static BillPreview Of(BillResponse bill, RecordDescriptionResponse? record, Formats formats, IStringLocalizer<PageText> text)
     {
         ArgumentNullException.ThrowIfNull(bill);
         ArgumentNullException.ThrowIfNull(formats);
@@ -59,7 +59,7 @@ internal sealed record BillPreview(string Number, string Title, string Label, st
     /// The header's stage tags in one line (design 8.12.1): the planned stage and "Planuojama yyyy-MM-dd", else the latest
     /// stage the Seimas voted on; "Uždarytas" for a closed record. Null when there is none of them.
     /// </summary>
-    private static string? StageLine(BillResponse bill, BillRecordResponse? record, Formats formats, IStringLocalizer<PageText> text)
+    private static string? StageLine(BillResponse bill, RecordDescriptionResponse? record, Formats formats, IStringLocalizer<PageText> text)
     {
         var parts = new List<string>();
         if (bill.Planned is { } plan)

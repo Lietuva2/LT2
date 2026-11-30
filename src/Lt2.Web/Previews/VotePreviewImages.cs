@@ -32,7 +32,7 @@ internal sealed class VotePreviewImages : IDisposable
         var reported = false;
         if (vote.Summary.Vote.Bill is { } bill)
         {
-            (reported, _) = VotePreview.FromRecord((await appeals.GetRecordAsync(bill.Number, cancellationToken)).Value);
+            (reported, _) = VotePreview.FromRecord((await appeals.GetRecordDescriptionAsync(bill.Number, cancellationToken)).Value);
         }
 
         return VotePreview.Of(vote, reported, formats, text);

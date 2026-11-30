@@ -78,10 +78,11 @@ public sealed partial class BillPreviewTests(DatabaseFixture database) : ApiTest
     private static BillResponse Sample(PlannedDateResponse? planned = null, IReadOnlyList<VoteSummaryResponse>? votes = null) =>
         new(Bill, Official, null, votes ?? [], planned);
 
-    private static BillRecordResponse Record(string status = BillRecordStatuses.Open, bool reported = false, int @for = 6800, int against = 4280) =>
-        new(Guid.NewGuid(), new BillRefResponse(Bill, Official, Plain), status, "Projektas keičia tarifus.", DescriptionSources.Moderator,
+    /// <summary>The description's part of a whole record, as the bill's page passes it (the image's own read has only that part).</summary>
+    private static RecordDescriptionResponse Record(string status = BillRecordStatuses.Open, bool reported = false, int @for = 6800, int against = 4280) =>
+        RecordDescriptionResponse.Of(new BillRecordResponse(Guid.NewGuid(), new BillRefResponse(Bill, Official, Plain), status, "Projektas keičia tarifus.", DescriptionSources.Moderator,
             new SideCountsResponse(@for, @for, against, against), new ThresholdResponse(100, ThresholdSetters.Default, null, @for + against, true, false), [],
-            PlainTitle: Plain, DescriptionReported: reported);
+            PlainTitle: Plain, DescriptionReported: reported));
 
     private static VoteSummaryResponse StageVote(string stage) =>
         new(new VoteLink(42, new DateTimeOffset(2026, 11, 20, 9, 30, 0, TimeSpan.Zero), "Dėl projekto", VoteKinds.StageResult, stage, false, true,

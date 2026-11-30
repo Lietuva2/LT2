@@ -137,7 +137,7 @@
     {
         _invented = await Lt2.Web.Components.Layout.InventedDataNotice.ReadAsync(HttpContext, Meta);
         _agenda = await Lt2.Web.Services.RequestCancellation.ReadAsync(HttpContext, Agenda.ReadAsync);
-        _sending = (await Digests.GetRulesAsync()).Value?.Sending ?? "off";
+        _sending = (await Digests.GetSendingAsync()).Value?.Sending ?? "off";
         var planned = AgendaPaging.Read(Planned);
         var voted = AgendaPaging.Read(Voted);
         // Owner, 2026-11-18: the next two sitting days and the last two voting days, five rows of each in the agenda's order

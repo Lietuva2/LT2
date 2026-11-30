@@ -192,7 +192,7 @@
         {
             // Design 8.13.1, "Off the site": an open report about the description keeps the readable title and the description
             // out of the preview.
-            var record = (await Appeals.GetRecordAsync(bill.Number)).Value;
+            var record = (await Appeals.GetRecordDescriptionAsync(bill.Number)).Value;
             (_reported, _billDescription) = Lt2.Web.Previews.VotePreview.FromRecord(record);
             _descriptionSource = record?.DescriptionSource;
         }

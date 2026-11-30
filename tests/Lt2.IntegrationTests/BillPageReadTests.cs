@@ -77,6 +77,40 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
         ShouldReadOnceEach(await CommandsAsync(counter, bill.ArgumentAuthor, path), MemberPageCommands);
     }
 
+    /// <summary>
+    /// The link previews take only the record's description (design 8.13.1): a vote's page and the vote's and the bill's preview
+    /// images read neither the sides' counts nor the arguments, and run no more commands than measured (17, 17 and 15 when they
+    /// read the whole record). An old version's address still makes the preview, to redirect to the current one.
+    /// </summary>
+    [Fact]
+    public async Task The_previews_read_the_records_description_without_its_counts_or_arguments()
+    {
+        using var counter = new CommandCounter();
+        var moderator = await ModeratorAsync();
+        await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, AppealSteps.TaxBill);
+        using var visitor = NewBrowser();
+        foreach (var (path, bound) in new[]
+                 {
+                     ($"/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}", 7),
+                     ($"/img/votes/{ReasonsToComeSteps.TaxConsiderationVote}/0000000000000000.png", 7),
+                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 6),
+                 })
+        {
+            (await counter.GetAsync(visitor.Client, path)).Response.Dispose();
+            var (response, commands) = await counter.GetWithCommandsAsync(visitor.Client, path);
+            using (response)
+            {
+                response.StatusCode.ShouldBe(path.StartsWith("/img/", StringComparison.Ordinal) ? HttpStatusCode.Redirect : HttpStatusCode.OK, path);
+            }
+
+            var counted = commands.Where(s => !SettingRead(s)).ToList();
+            var all = string.Join("\n----\n", counted);
+            counted.ShouldNotContain(
+                s => s.Contains("FROM appeals.position", StringComparison.Ordinal) || s.Contains("FROM appeals.reason", StringComparison.Ordinal), $"{path}:\n{all}");
+            counted.Count.ShouldBeLessThanOrEqualTo(bound, $"{path}:\n{all}");
+        }
+    }
+
     private static HttpContextAccessor Request(string method) =>
         new HttpContextAccessor { HttpContext = new DefaultHttpContext { Request = { Method = method } } };
 

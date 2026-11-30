@@ -40,6 +40,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
 
         var recent = p.RecentVotes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
+
+        // The MP's Seimas identifier, read once for the two other modules' parts (the profile's own read does not carry it).
+        var seimasPersonId = (await mps.FindMpAsync(slug, ct))?.SeimasPersonId;
         return new MpProfileResponse(
                 p.Mp.ToResponse(),
                 p.Term.ToResponse(),
@@ -48,8 +51,8 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 p.Contacts.Select(c => c.ToResponse()).ToList(),
                 p.Statistics?.ToResponse(),
                 recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList(),
-                await ManagedSinceAsync(slug, ct),
-                await FollowersAsync(slug, ct));
+                await ManagedSinceAsync(seimasPersonId, ct),
+                await FollowersAsync(seimasPersonId, ct));
     }
 
     /// <summary>
@@ -70,12 +73,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     private static VoteSummaryResponse Titled(VoteSummaryResponse v, IReadOnlyDictionary<string, string> titles) => v with { Vote = Titled(v.Vote, titles) };
 
     /// <summary>Design 8.11.2: how many follow the MP, from Notifications; a number only.</summary>
-    private async Task<int> FollowersAsync(string slug, CancellationToken ct) =>
-        await mps.FindMpAsync(slug, ct) is { } mp ? await followers.MpAsync(mp.SeimasPersonId, ct) : 0;
+    private async Task<int> FollowersAsync(long? seimasPersonId, CancellationToken ct) =>
+        seimasPersonId is { } id ? await followers.MpAsync(id, ct) : 0;
 
     /// <summary>Design 8.5.2: the one public trace of a link, composed from the Identity module (the host composes modules).</summary>
-    private async Task<DateTimeOffset?> ManagedSinceAsync(string slug, CancellationToken ct) =>
-        await mps.FindMpAsync(slug, ct) is { } mp && (await politicians.TakenOverAsync([mp.SeimasPersonId], ct)).TryGetValue(mp.SeimasPersonId, out var since)
+    private async Task<DateTimeOffset?> ManagedSinceAsync(long? seimasPersonId, CancellationToken ct) =>
+        seimasPersonId is { } id && (await politicians.TakenOverAsync([id], ct)).TryGetValue(id, out var since)
             ? since
             : null;
 
