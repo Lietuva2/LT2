@@ -18,7 +18,10 @@ public static class ConnectionStrings
     /// <summary>
     /// Reads <c>ConnectionStrings:{name}</c> and, when <paramref name="passwordKey"/> has a value, sets it as the password.
     /// The pool size is <c>Database:MaxPoolSize</c> (else <see cref="DefaultMaxPoolSize"/>, never Npgsql's 100), and
-    /// <c>Database:ApplicationName</c> names the connections in <c>pg_stat_activity</c>.
+    /// <c>Database:ApplicationName</c> names the connections in <c>pg_stat_activity</c>. <c>Database:NoResetOnClose</c> true
+    /// keeps a connection's session as it is when it goes back to the pool (no <c>DISCARD ALL</c> before its next use): only
+    /// for a host that leaves no session state behind, the web host (design 9.5); a host that takes session-level advisory
+    /// locks (the worker's import and jobs, the migrator) keeps the reset.
     /// </summary>
     public static string Build(IConfiguration configuration, string name = "Lt2", string passwordKey = "Database:Password")
     {
@@ -38,6 +41,11 @@ public static class ConnectionStrings
         if (configuration["Database:ApplicationName"] is { Length: > 0 } application && string.IsNullOrEmpty(builder.ApplicationName))
         {
             builder.ApplicationName = application;
+        }
+
+        if (configuration["Database:NoResetOnClose"] is { Length: > 0 } noReset)
+        {
+            builder.NoResetOnClose = bool.Parse(noReset);
         }
 
         return builder.ConnectionString;

@@ -354,7 +354,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
             await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-            var success = await db.ImportRuns.AsNoTracking().Where(r => r.Status == "succeeded").MaxAsync(r => r.FinishedAt, cancellationToken);
+            var success = await db.ImportRuns.AsNoTracking().Where(r => r.Status == ImportStatuses.Succeeded).MaxAsync(r => r.FinishedAt, cancellationToken);
             var last = await db.ImportRuns.AsNoTracking().OrderByDescending(r => r.StartedAt).FirstOrDefaultAsync(cancellationToken);
             return new ImportsInfo(success, last?.StartedAt, last?.Status, await notice.IsParliamentDataInventedAsync(cancellationToken));
         }))!;

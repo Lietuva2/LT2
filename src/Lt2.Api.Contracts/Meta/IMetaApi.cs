@@ -3,6 +3,7 @@ namespace Lt2.Api.Contracts.Meta;
 /// <summary>One data source and its imports.</summary>
 /// <param name="Source"><c>seimas-open-data</c>.</param>
 /// <param name="LastSuccessAt">When the last successful import finished; the pages show it with the data.</param>
+/// <param name="LastRunStatus">The last run's status, one of <see cref="ImportStatuses"/>.</param>
 public sealed record ImportSourceResponse(string Source, DateTimeOffset? LastSuccessAt, DateTimeOffset? LastRunAt, string? LastRunStatus);
 
 /// <param name="ParliamentDataInvented">The parliament data was imported from the stand-in: every page says it is invented.</param>

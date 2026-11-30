@@ -280,7 +280,7 @@ internal sealed class ImportRun
     public DateTimeOffset? FinishedAt { get; set; }
 
     /// <summary><c>running</c>, <c>succeeded</c>, <c>failed</c>.</summary>
-    public string Status { get; set; } = "running";
+    public string Status { get; set; } = ImportStatuses.Running;
 
     /// <summary>The base address imported from.</summary>
     public string Source { get; set; } = "";

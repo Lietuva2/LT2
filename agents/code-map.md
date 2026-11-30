@@ -51,7 +51,8 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            BillRecordStatuses, ClosingReasons, ReasonStatuses, ThresholdSetters, DescriptionSources,
                            ReportTargets, ReportGrounds; CommentCodes.cs; OrganisationCodes.cs; MpCodes.cs;
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
-                           entered agenda's AgendaEntryRefusals and AgendaEntryChanges; DigestCodes.cs:
+                           entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
+                           (the import runs, sent by /meta/imports) and AgendaWatchStatuses; DigestCodes.cs:
                            DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
@@ -63,7 +64,16 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            Europe/Vilnius zone and its days), the signed-in account (ClaimsPrincipal.UserId()), the
                            staff actor (StaffActor) and staff statements (StaffStatements), the outbound allowlist
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
-                           it); no clock of its own (TimeProvider is used)
+                           it); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
+                           DbTransaction (AGENTS.md "Modules"; owner, then caller): IOutbox (Notifications; any module:
+                           EnqueueAsync, EnqueueManyAsync, ForgetAsync), IAuditLog.WriteAsync (Audit; any module, the
+                           transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account
+                           taken over), IAccountData.EraseAsync (Appeals, Notifications; Identity: account deleted),
+                           IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd
+                           (Notifications; Identity: an office link ends), IOrganisationCodeSwitch (Identity; Appeals: an
+                           organisation blocked, unblocked or closed), IDigestSource.MarkSummarisedAsync (Appeals;
+                           Notifications: a summary sent), IPlannedAgenda.CorrectAsync (Parliament; Appeals: a
+                           moderator's planned date). The other ports do not join the caller's transaction.
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
                            import, statistics (Statistics/: FactionRule, MpStatisticsRule, and FactionMembershipRule,
                            an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,
