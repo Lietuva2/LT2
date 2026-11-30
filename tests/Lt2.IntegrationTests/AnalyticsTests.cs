@@ -676,8 +676,12 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
-    /// <summary>The analytics answer's commands, setting reads left out (27 before the readable titles came with the rows).</summary>
-    private const int AnalyticsAnswerCommands = 25;
+    /// <summary>
+    /// The analytics answer's commands, setting reads left out: 25 with only this test's closed record among the discussed
+    /// bills, one more for their live counts when another test's open record is among them (27 and 28 before the readable
+    /// titles came with the rows).
+    /// </summary>
+    private const int AnalyticsAnswerCommands = 26;
 
     /// <summary>The id of a bill's row in the plot.</summary>
     private static string AnalyticsListRow(string number) => Lt2.Web.Client.Analytics.AnalyticsList.Row(number);
