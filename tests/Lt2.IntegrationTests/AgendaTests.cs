@@ -624,6 +624,43 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         nav.IndexOf("id=\"nav-tab-bills\"", StringComparison.Ordinal).ShouldBeLessThan(nav.IndexOf("href=\"/statistika\"", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The agenda answer reads each bill's row state (record, counts, arguments, followers, readable title) once for every
+    /// bill it shows (code review, Appeals 9), and its whole count of database commands stays where it was measured.
+    /// </summary>
+    [Fact]
+    public async Task The_agenda_answer_reads_the_bills_records_once_and_no_more_commands_than_measured()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
+        var (initiator, _) = await Factory.MemberAsync();
+        using var _i = initiator;
+        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
+        await Database.FreeBillAsync(AppealSteps.SecondBill);
+        var today = ReasonsToComeSteps.VilniusToday();
+        await Database.PlanAsync(AppealSteps.SecondBill, today.AddDays(5), "adoption");
+        await Database.PlanAsync(AppealSteps.ThirdBill, today.AddDays(7));
+        try
+        {
+            using var counter = new CommandCounter();
+            using var visitor = NewBrowser();
+            (await counter.GetAsync(visitor.Client, AgendaRoutes.Agenda)).Response.Dispose();
+            var (response, all) = await counter.GetWithCommandsAsync(visitor.Client, AgendaRoutes.Agenda);
+            response.Dispose();
+            var commands = all.Where(s => !s.Contains("FROM config.setting AS s", StringComparison.Ordinal)).ToList();
+            var sql = string.Join("\n----\n", commands);
+            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(1, sql);
+            commands.Count.ShouldBeLessThanOrEqualTo(AgendaAnswerCommands, sql);
+        }
+        finally
+        {
+            await Database.UnplanAsync(AppealSteps.SecondBill);
+            await Database.UnplanAsync(AppealSteps.ThirdBill);
+        }
+    }
+
+    /// <summary>The agenda answer's commands, setting reads left out (15 before the readable titles came with the row states).</summary>
+    private const int AgendaAnswerCommands = 14;
+
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
 

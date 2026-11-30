@@ -8,6 +8,22 @@ namespace Lt2.Appeals.Application;
 /// <summary>The two threshold settings (design 8.12.2): the default of all bills and the administrator's minimum.</summary>
 internal sealed record ThresholdSettings(int Default, int Minimum);
 
+/// <summary>A bill's row as every list of bills shows it (design 8.12.5): the counts, the threshold and the published arguments.</summary>
+internal sealed record RowState(SideCounts Counts, ThresholdInfo Threshold, int Arguments);
+
+/// <summary>
+/// The rows' states that <see cref="AppealReads.RowStatesAsync"/> read for a set of records; <see cref="Of"/> answers for one of
+/// them, for a bill without a record (zeros and the default threshold), or for a hidden record (no numbers).
+/// </summary>
+internal sealed class RowStates(Dictionary<Guid, SideCounts> counts, Dictionary<Guid, int> arguments, ThresholdSettings threshold)
+{
+    public RowState Of(BillRecord? record)
+    {
+        var shown = record is null ? SideCounts.None : counts.GetValueOrDefault(record.Id) ?? SideCounts.None;
+        return new RowState(shown, AppealReads.Threshold(record, shown, threshold), record is null ? 0 : arguments.GetValueOrDefault(record.Id));
+    }
+}
+
 /// <summary>Query filters used by every read of bills' records.</summary>
 internal static class RecordQueries
 {
@@ -77,6 +93,19 @@ internal sealed class AppealReads(
     {
         var live = await CountsAsync(db, records.Where(r => !ClosingRules.IsFrozen(r)).Select(r => r.Id).ToList(), ct);
         return records.ToDictionary(r => r.Id, r => ClosingRules.Shown(r, live.GetValueOrDefault(r.Id) ?? SideCounts.None));
+    }
+
+    /// <summary>
+    /// The state of each given record's row in a list of bills (design 8.12.5): the counts it shows, its threshold and its
+    /// published arguments, read in one pass for all of them. The one composition the active list, the closed tab and
+    /// <see cref="IAppealsModule.BillStatesAsync"/> share. A hidden record shows no numbers (design 8.12.3): nothing of it is read.
+    /// </summary>
+    public async Task<RowStates> RowStatesAsync(AppealsDb db, IReadOnlyCollection<BillRecord> records, CancellationToken ct)
+    {
+        var shown = records.Where(r => RecordRules.IsShown(r.Status)).ToList();
+        var counts = await ShownCountsAsync(db, shown, ct);
+        var arguments = shown.Count == 0 ? [] : await ArgumentCountsAsync(db, shown.Select(r => r.Id).ToList(), ct);
+        return new RowStates(counts, arguments, await ThresholdSettingsAsync(ct));
     }
 
     /// <summary>

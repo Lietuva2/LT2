@@ -44,7 +44,6 @@ internal sealed class AppealsService(
     public async Task<BillListPage> ListAsync(BillListQuery query, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var threshold = await reads.ThresholdSettingsAsync(cancellationToken);
         var offset = int.TryParse(query.Cursor, NumberStyles.None, CultureInfo.InvariantCulture, out var o) ? o : 0;
         var size = Math.Clamp(query.Limit ?? PageSize, 1, MaxPageSize);
 
@@ -56,13 +55,12 @@ internal sealed class AppealsService(
             // The closed tab (design 8.12.5): records the Seimas finished, newest first, with their frozen counts.
             var (closedPage, total) = await ClosedPageAsync(db, found, offset, size, cancellationToken);
             var closedFacts = await reads.BillsAsync(closedPage.Select(a => a.BillNumber).ToList(), cancellationToken);
-            var shownCounts = await reads.ShownCountsAsync(db, closedPage, cancellationToken);
-            var closedArguments = await AppealReads.ArgumentCountsAsync(db, closedPage.Select(a => a.Id).ToList(), cancellationToken);
+            var closedStates = await reads.RowStatesAsync(db, closedPage, cancellationToken);
             var closedItems = closedPage.Select(a =>
             {
-                var shown = shownCounts[a.Id];
-                return new BillListItem(a.Id, closedFacts.GetValueOrDefault(a.BillNumber) ?? new BillFacts(a.BillNumber, a.BillNumber), a.Status, shown,
-                    AppealReads.Threshold(a, shown, threshold), null, closedArguments.GetValueOrDefault(a.Id), PlainTitle: a.PlainTitle);
+                var state = closedStates.Of(a);
+                return new BillListItem(a.Id, closedFacts.GetValueOrDefault(a.BillNumber) ?? new BillFacts(a.BillNumber, a.BillNumber), a.Status, state.Counts,
+                    state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle);
             }).ToList();
 
             // The same search's count in the active tab: only which bills are open, none of their numbers.
@@ -77,9 +75,7 @@ internal sealed class AppealsService(
         // activity, so those are read for every active bill the search keeps; only the requested page becomes rows.
         var (open, recordsOnBills) = await OpenActiveAsync(db, found, cancellationToken);
         var numbers = open.Select(b => b.Number).ToList();
-        var openIds = recordsOnBills.Values.Select(a => a.Id).ToList();
-        var counts = await reads.CountsAsync(db, openIds, cancellationToken);
-        var arguments = await AppealReads.ArgumentCountsAsync(db, openIds, cancellationToken);
+        var states = await reads.RowStatesAsync(db, recordsOnBills.Values, cancellationToken);
 
         // Followers count into a bill's activity (design 8.12.5, 8.11.2; owner, 2026-11-25), a bill without a record too; the
         // number orders the list and is in no row.
@@ -91,16 +87,14 @@ internal sealed class AppealsService(
             .Select(b =>
             {
                 var record = recordsOnBills.GetValueOrDefault(b.Number);
-                return new ActiveRow(
-                    b, record, record is null ? SideCounts.None : counts[record.Id], record is null ? 0 : arguments.GetValueOrDefault(record.Id),
-                    following.GetValueOrDefault(b.Number), planned.GetValueOrDefault(b.Number));
+                return new ActiveRow(b, record, states.Of(record), following.GetValueOrDefault(b.Number), planned.GetValueOrDefault(b.Number));
             });
         var ordered = BillListRules.Order(
-            candidates, BillSorts.Of(query.Sort), r => r.Counts.Total, r => r.Arguments, r => r.Followers, r => r.Planned?.Date, r => r.Bill.Number,
+            candidates, BillSorts.Of(query.Sort), r => r.State.Counts.Total, r => r.State.Arguments, r => r.Followers, r => r.Planned?.Date, r => r.Bill.Number,
             r => r.Record?.LastActivityAt);
         var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size)
             .Select(r => new BillListItem(
-                r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.Counts, AppealReads.Threshold(r.Record, r.Counts, threshold), r.Planned, r.Arguments,
+                r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.State.Counts, r.State.Threshold, r.Planned, r.State.Arguments,
                 r.Record?.LastActivityAt, r.Record?.PlainTitle))
             .ToList();
 
@@ -110,7 +104,7 @@ internal sealed class AppealsService(
     }
 
     /// <summary>An active bill as the list orders it: what every order and its ties need (design 8.12.5), before it is a row.</summary>
-    private sealed record ActiveRow(BillFacts Bill, BillRecord? Record, SideCounts Counts, int Arguments, int Followers, PlannedDate? Planned);
+    private sealed record ActiveRow(BillFacts Bill, BillRecord? Record, RowState State, int Followers, PlannedDate? Planned);
 
     /// <summary>
     /// The active bills the list offers (design 8.12.1), kept by the search (<paramref name="found"/>, null for no search): in the
@@ -1198,28 +1192,27 @@ internal sealed class AppealsService(
         var recordsOnBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
-        var shownRecords = recordsOnBills.Values.Where(a => RecordRules.IsShown(a.Status)).ToList();
-        var shownCounts = await reads.ShownCountsAsync(db, shownRecords, cancellationToken);
-        var arguments = await AppealReads.ArgumentCountsAsync(db, shownRecords.Select(a => a.Id).ToList(), cancellationToken);
-        var threshold = await reads.ThresholdSettingsAsync(cancellationToken);
+        var states = await reads.RowStatesAsync(db, recordsOnBills.Values, cancellationToken);
         var following = await followers.BillsAsync(numbers.Where(known.ContainsKey).ToList(), cancellationToken);
         return numbers.Where(known.ContainsKey).ToDictionary(
             n => n,
             n =>
             {
-                if (recordsOnBills.GetValueOrDefault(n) is not { } record)
+                var record = recordsOnBills.GetValueOrDefault(n);
+                var state = states.Of(record);
+                if (record is null)
                 {
                     return new BillRecordState(
-                        n, null, BillRecordStatuses.Open, SideCounts.None, AppealReads.Threshold(null, SideCounts.None, threshold),
+                        n, null, BillRecordStatuses.Open, state.Counts, state.Threshold,
                         Activity: BillListRules.Activity(0, 0, following.GetValueOrDefault(n)));
                 }
 
-                // A hidden record shows no numbers (design 8.12.3), and has no activity to order by.
-                var shown = shownCounts.GetValueOrDefault(record.Id) ?? SideCounts.None;
-                var argumentCount = arguments.GetValueOrDefault(record.Id);
+                // A hidden record shows no numbers and no readable title (design 8.12.3), and has no activity to order by.
+                var hidden = record.Status == BillRecordStatuses.Rejected;
                 return new BillRecordState(
-                    n, record.Id, record.Status, shown, AppealReads.Threshold(record, shown, threshold), argumentCount,
-                    record.Status == BillRecordStatuses.Rejected ? 0 : BillListRules.Activity(shown.Total, argumentCount, following.GetValueOrDefault(n)));
+                    n, record.Id, record.Status, state.Counts, state.Threshold, state.Arguments,
+                    hidden ? 0 : BillListRules.Activity(state.Counts.Total, state.Arguments, following.GetValueOrDefault(n)),
+                    hidden ? null : record.PlainTitle);
             },
             StringComparer.Ordinal);
     }
@@ -1248,7 +1241,7 @@ internal sealed class AppealsService(
             .OrderByDescending(r => r.ClosedAt).ThenBy(r => r.BillNumber)
             .ToListAsync(cancellationToken);
         var counts = await reads.ShownCountsAsync(db, closed, cancellationToken);
-        return closed.Select(r => new ClosedRecordFacts(r.BillNumber, r.ClosingVoteId!.Value, r.ClosedAt!.Value, counts[r.Id])).ToList();
+        return closed.Select(r => new ClosedRecordFacts(r.BillNumber, r.ClosingVoteId!.Value, r.ClosedAt!.Value, counts[r.Id], r.PlainTitle)).ToList();
     }
 
     public async Task<string> ClosedRecordsVersionAsync(CancellationToken cancellationToken)
