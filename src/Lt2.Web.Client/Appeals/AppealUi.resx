@@ -1018,11 +1018,14 @@
   <data name="Comments.Mark.Organisation" xml:space="preserve"><value>Organizacija</value></data>
   <data name="Comments.Mark.Mp" xml:space="preserve"><value>Seimo narys arba jo biuras</value></data>
   <data name="Comments.Agree" xml:space="preserve"><value>Sutinku</value></data>
+  <data name="Comments.Agree.Count" xml:space="preserve"><value>Sutinku · {0}</value></data>
   <data name="Comments.Agree.Hint" xml:space="preserve"><value>Jūsų vardas bus matomas</value></data>
   <data name="Comments.Agree.Confirm" xml:space="preserve"><value>Jūsų vardas bus matomas prie šio komentaro.</value></data>
   <data name="Comments.Agreed.One" xml:space="preserve"><value>Sutinka: {0}</value></data>
   <data name="Comments.Agreed.Two" xml:space="preserve"><value>Sutinka: {0}, {1}</value></data>
   <data name="Comments.Agreed.Rest" xml:space="preserve"><value>ir dar {0}</value></data>
+  <data name="Comments.Agreed.Count" xml:space="preserve"><value>Sutinkančių: {0}</value></data>
+  <data name="Comments.Agreed.Unnamed" xml:space="preserve"><value>ir dar {0} be vardo</value></data>
   <data name="Comments.Delete" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="Comments.DeleteConfirm" xml:space="preserve"><value>Ištrinti komentarą visam laikui? Kartu dings ir „Sutinku“ prie jo.</value></data>
   <data name="Comments.DeleteYes" xml:space="preserve"><value>Taip, ištrinti</value></data>

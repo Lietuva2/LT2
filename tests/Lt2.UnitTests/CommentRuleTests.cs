@@ -285,4 +285,25 @@ public sealed class CommentRuleTests
         email.TextBody.ShouldContain("Įžeidžiantis tonas.");
         email.TextBody.ShouldContain("moderatoriai@pavyzdys.test");
     }
+
+    /// <summary>
+    /// Design 8.23.10 (owner, 2026-11-30): the line under a comment names only members with a display name, the first two, and
+    /// counts everyone else in "ir dar n"; members without one are never listed by the placeholder name.
+    /// </summary>
+    [Fact]
+    public void Sutinka_names_the_first_two_with_a_name_and_counts_the_rest_with_the_unnamed()
+    {
+        var agreement = AgreedLine.Of([new(null), new("Tomas"), new(" "), new("Ona Jonaitienė", "p1"), new("Rūta Mockutė"), new(null)]);
+        agreement.Total.ShouldBe(6);
+        agreement.Named.Select(a => a.Name).ShouldBe(["Tomas", "Ona Jonaitienė", "Rūta Mockutė"], "oldest agreement first, as given");
+        agreement.Unnamed.ShouldBe(3, "a blank name is no name");
+        agreement.Shown.Select(a => a.Name).ShouldBe(["Tomas", "Ona Jonaitienė"]);
+        agreement.Rest.ShouldBe(4);
+
+        var one = AgreedLine.Of([new("Tomas")]);
+        (one.Shown.Count, one.Rest).ShouldBe((1, 0), "named on the line: nothing behind \"ir dar\"");
+        var nameless = AgreedLine.Of([new(null), new(null)]);
+        (nameless.Total, nameless.Named.Count, nameless.Rest).ShouldBe((2, 0, 2));
+        AgreedLine.Of([]).Total.ShouldBe(0);
+    }
 }

@@ -114,7 +114,7 @@ public sealed class RecordReasonsTests : BunitContext
         answer.ShouldContain("bet kurios pusės, tik ne savo parašytus");
         answer.ShouldContain("Skaičiuojamos tik žymos prie tos pusės argumentų, kurios prašote patys");
         served.Find("#endorse-what-panel .hint__more").GetAttribute("href").ShouldBe("/metodika#arguments");
-        served.Find("#h-why + #reasons-endorse-what").ShouldNotBeNull("beside the heading");
+        served.Find(".reasons__head + #reasons-endorse-what").ShouldNotBeNull("beside the heading");
 
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).FindAll("#endorse-what").Count.ShouldBe(1, "a member keeps it once the island runs");
@@ -321,6 +321,30 @@ public sealed class RecordReasonsTests : BunitContext
         var request = (ReasonRequest)sent[1]!;
         ((Guid)sent[0]!, request.Side, request.Text).ShouldBe((Second, "against", "Pataisytas argumentas."));
         _appeals.Calls.Skip(_appeals.Calls.LastIndexOf("EditReasonAsync")).ShouldContain("GetRecordAsync", "read again in place");
+    }
+
+    /// <summary>
+    /// Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, a filled button beside the heading, and its form
+    /// opens right below the heading, above both sides' columns, where it was pressed.
+    /// </summary>
+    [Fact]
+    public void Parasyti_argumenta_stands_beside_the_heading_and_its_form_opens_above_the_columns()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+
+        var add = reasons.Find(".reasons__head > h2#h-why + #add-reason");
+        add.ClassList.ShouldContain("btn");
+        add.ClassList.ShouldNotContain("btn--plain", "filled: the section's main action");
+        add.TextContent.ShouldBe("Parašyti argumentą");
+
+        add.Click();
+        reasons.WaitForAssertion(() => reasons.FindAll("#add-reason").ShouldBeEmpty("the form takes its place"));
+        var form = reasons.Find("#write-reason");
+        form.ParentElement!.Id.ShouldBe("reasons");
+        var order = form.ParentElement.Children.ToList();
+        order.IndexOf(form).ShouldBeLessThan(order.FindIndex(e => e.ClassList.Contains("pair--reasons")), "above the columns");
     }
 
     /// <summary>

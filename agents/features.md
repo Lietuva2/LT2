@@ -1286,7 +1286,12 @@ address is a link (`CommentLinks`, `rel="nofollow ugc noopener noreferrer"`). `C
 (off: no new comments, the written ones readable), `Comments:PerPersonPerTarget` (0), `RateLimits:WriteComment` (20 an hour).
 "Sutinku" is public with names, needs no positions consent, is not blocked by a writing restriction, and the first one asks
 inline; it is a toggle like "Man svarbu", the word the same in both states and its icon (`Icon` `agree`) filled while agreed;
-the names read "Sutinka: A, B ir dar 5", "ir dar 5" a `details.more` opening the full list (owner, 2026-11-17). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
+the names read "Sutinka: A, B ir dar 5", "ir dar 5" a `details.more` opening the full list (owner, 2026-11-17), on one small
+line with the time (`#comment-…-meta`); only display names are listed, members without one are counted (`AgreedLine`, unit tests in
+`CommentRuleTests`; "Sutinkančių: n" with none named, hidden by the stylesheet beside the button), and the button reads "Sutinku · n"
+(owner, 2026-11-30). A comment's text is the interface font at body size (`.comment__text`, no `voice`); "Komentuoti" is
+`btn--compact` in `.comments__write` on the thread's rule. "Parašyti argumentą" (`#add-reason`, filled) stands in `.reasons__head`
+beside "Kodėl" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
 many), hidden hides, a closed bill or a target no longer writable is read-only (`comment.read-only`; a hidden comment cannot
 be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`
 (unit tests in `CommentRuleTests`), applied by `CommentTargets`, the one read of targets (one query per kind) for the threads,
