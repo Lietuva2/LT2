@@ -30,16 +30,37 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
             .ToListAsync(cancellationToken);
         var saves = await db.AgendaEntries.AsNoTracking()
             .Where(e => e.PlannedDate >= today)
-            .OrderByDescending(e => e.EnteredAt)
-            .Select(e => new { e.PlannedDate, e.EnteredAt, e.SourceUrl })
+            .Select(e => new { e.Id, e.PlannedDate, e.EnteredAt, e.SourceUrl })
             .ToListAsync(cancellationToken);
-        var last = saves.GroupBy(s => s.PlannedDate).ToDictionary(g => g.Key, g => g.First());
+
+        // Each day's last save and the one before it: what the last one changed is the difference of the two texts.
+        var lastTwo = saves
+            .GroupBy(s => s.PlannedDate)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.EnteredAt).ThenByDescending(s => s.Id).Take(2).ToList());
+        var ids = lastTwo.Values.SelectMany(l => l.Select(s => s.Id)).ToList();
+        var bodies = await db.AgendaEntries.AsNoTracking()
+            .Where(e => ids.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id, e => e.Body, cancellationToken);
         return days
             .OrderBy(d => d.Day)
-            .Select(d => last.TryGetValue(d.Day, out var save)
-                ? new EnteredDay(d.Day, d.Bills, save.EnteredAt, save.SourceUrl)
-                : new EnteredDay(d.Day, d.Bills, null, null))
+            .Select(d =>
+            {
+                if (!lastTwo.TryGetValue(d.Day, out var two))
+                {
+                    return new EnteredDay(d.Day, d.Bills, null, null, null);
+                }
+
+                var diff = AgendaEntryRules.SaveDiff(two.Count > 1 ? bodies[two[1].Id] : null, bodies[two[0].Id]);
+                var changes = new EnteredDayChanges(
+                    Numbers(diff, AgendaEntryChanges.Added),
+                    Numbers(diff, AgendaEntryChanges.StageChanged),
+                    diff.Removed);
+                return new EnteredDay(d.Day, d.Bills, two[0].EnteredAt, two[0].SourceUrl, changes);
+            })
             .ToList();
+
+        static List<string> Numbers(EntryDiff diff, string change) =>
+            diff.Bills.Where(b => b.Change == change).Select(b => b.Line.Number).ToList();
     }
 
     public async Task<Result<AgendaEntryOutcome>> PreviewAsync(DateOnly day, string sourceUrl, string lines, CancellationToken cancellationToken)

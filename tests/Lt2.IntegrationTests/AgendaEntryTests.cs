@@ -80,6 +80,8 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
         var day = days.Days.Single(d => d.Day == Day);
         (day.Bills, day.SourceUrl).ShouldBe((2, Document));
         day.LastSaved.ShouldNotBeNull();
+        day.LastChanges.ShouldNotBeNull();
+        Changes(day.LastChanges).ShouldBe("XVP-0618 XVP-9101 /  / ", "the day's first save added every bill");
 
         // The agenda: the created bill has its title and page; the read time and link are the last save's.
         using var visitor = NewBrowser();
@@ -146,6 +148,21 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
         (same.Added, same.StageChanged, same.Unchanged, same.Removed).ShouldBe((0, 0, 1, 0));
         (await EnteredRowsAsync(Day)).ShouldBe(1);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.planned_item WHERE planned_date = @d AND source = 'entry'", ("d", Day))).ShouldBe(3);
+
+        // The days list says what each day's last save changed: here nothing; before it, a stage changed and a bill was taken off.
+        var days = await GetAsync<AgendaEntryDaysResponse>(moderator.Browser, ParliamentRoutes.AgendaEntries);
+        var unchanged = days.Days.Single(d => d.Day == Day).LastChanges!;
+        Changes(unchanged).ShouldBe(" /  / ");
+        var page = WebUtility.HtmlDecode(await moderator.Browser.Client.GetStringAsync(ParliamentRoutes.AgendaEntryPage));
+        page.ShouldContain($"id=\"agenda-days-{Day:yyyy-MM-dd}-changes\" data-changed=\"false\"");
+        await Database.ExecuteAsync(
+            "DELETE FROM parliament.agenda_entry WHERE id = (SELECT id FROM parliament.agenda_entry WHERE planned_date = @d ORDER BY entered_at DESC LIMIT 1)",
+            ("d", Day));
+        var changed = (await GetAsync<AgendaEntryDaysResponse>(moderator.Browser, ParliamentRoutes.AgendaEntries)).Days.Single(d => d.Day == Day).LastChanges!;
+        Changes(changed).ShouldBe(" / XVP-9102 / XVP-9105");
+        page = WebUtility.HtmlDecode(await moderator.Browser.Client.GetStringAsync(ParliamentRoutes.AgendaEntryPage));
+        page.ShouldContain($"id=\"agenda-days-{Day:yyyy-MM-dd}-changes-stage-changed\"");
+        page.ShouldContain($"id=\"agenda-days-{Day:yyyy-MM-dd}-changes-removed\"");
 
         // An empty list is refused for a day with entered rows, in a preview and a save; nothing changes.
         foreach (var empty in new[] { "", "  \n\n " })
@@ -302,6 +319,10 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
             FROM parliament.planned_item WHERE bill_number LIKE 'XVP-91%' AND NOT (source = 'entry' AND planned_date = @d)
             """,
             ("d", Day));
+
+    /// <summary>A day's last save's changes as one line: added / stage changed / taken off.</summary>
+    private static string Changes(AgendaEntryDayChangesResponse changes) =>
+        string.Join(" ", changes.Added) + " / " + string.Join(" ", changes.StageChanged) + " / " + string.Join(" ", changes.Removed);
 
     /// <summary>Removes what the tests made: the entered days, the rows and bills of XVP-91xx, their search cards.</summary>
     [Fact]

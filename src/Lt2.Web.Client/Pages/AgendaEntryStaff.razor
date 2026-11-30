@@ -9,7 +9,8 @@
 @* Design 8.3, 8.4 ("Entering a day's agenda"): staff enter one sitting day's agenda from its e-seimas document, one line a
    bill (number | stage | title). "Peržiūrėti" stores nothing and shows what saving would do; "Įrašyti" is offered only while
    a preview without refused lines is shown for exactly the day, address and text in the form, and sends the same text again.
-   Under the form, the days from today that have entered rows. The element ids are what a browser agent drives
+   Under the form, the days from today that have entered rows, each with what its last save changed (the numbers behind a
+   <details>, so the list stays short). The element ids are what a browser agent drives
    (.claude/skills/seimas-agenda): keep them. Moderators and administrators in a staff-passkey session; the server refuses
    anyone else. *@
 <PageTitle>@L["AgendaEntry.PageTitle"]</PageTitle>
@@ -128,6 +129,34 @@ else
                         @if (day.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
                         {
                             @(" · ")<OfficialLink Href="@source">@L["AgendaEntry.Document"]</OfficialLink>
+                        }
+                        @if (day.LastChanges is { } changes)
+                        {
+                            var id = "agenda-days-" + Display.Day(day.Day) + "-changes";
+                            @if (changes.Added.Count + changes.StageChanged.Count + changes.Removed.Count == 0)
+                            {
+                                <p class="small" id="@id" data-changed="false">@L["AgendaEntry.DayUnchanged"]</p>
+                            }
+                            else
+                            {
+                                <details class="small" id="@id" data-changed="true">
+                                    <summary class="num">@L.Format("AgendaEntry.DayChanges", Display.Number(changes.Added.Count), Display.Number(changes.StageChanged.Count), Display.Number(changes.Removed.Count))</summary>
+                                    <ul class="stack stack--tight">
+                                        @if (changes.Added.Count > 0)
+                                        {
+                                            <li id="@(id)-added">@L["AgendaEntry.DayAdded"] <span class="num">@string.Join(", ", changes.Added)</span></li>
+                                        }
+                                        @if (changes.StageChanged.Count > 0)
+                                        {
+                                            <li id="@(id)-stage-changed">@L["AgendaEntry.DayStageChanged"] <span class="num">@string.Join(", ", changes.StageChanged)</span></li>
+                                        }
+                                        @if (changes.Removed.Count > 0)
+                                        {
+                                            <li id="@(id)-removed">@L["AgendaEntry.RemovedList"] <span class="num">@string.Join(", ", changes.Removed)</span></li>
+                                        }
+                                    </ul>
+                                </details>
+                            }
                         }
                     </li>
                 }
