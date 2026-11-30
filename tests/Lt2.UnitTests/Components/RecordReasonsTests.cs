@@ -114,7 +114,7 @@ public sealed class RecordReasonsTests : BunitContext
         answer.ShouldContain("bet kurios pusės, tik ne savo parašytus");
         answer.ShouldContain("Skaičiuojamos tik žymos prie tos pusės argumentų, kurios prašote patys");
         served.Find("#endorse-what-panel .hint__more").GetAttribute("href").ShouldBe("/metodika#arguments");
-        served.Find(".reasons__head + #reasons-endorse-what").ShouldNotBeNull("beside the heading");
+        served.Find(".pair--reasons + #reasons-endorse-what").ShouldNotBeNull("under both columns: after the buttons that raise the question (owner, 2026-11-30)");
 
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).FindAll("#endorse-what").Count.ShouldBe(1, "a member keeps it once the island runs");

@@ -628,8 +628,8 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   order by marks returns on the next read) and gives the pressed button
   the focus back without scrolling. It is a toggle whose button stays neutral, only the heart (`Icon` `heart`, `.icon__fill`)
   filling in the brand's green while marked (owner, 2026-11-17); a visitor's is a `LandingPath.SignInLink` back to the bill
-  of the same look. One hint beside the arguments' heading, "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
-  2026-11-17), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
+  of the same look. One hint under both columns, "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
+  2026-11-17; placed after the buttons 2026-11-30), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
   2026-11-18), "Plačiau" to
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
