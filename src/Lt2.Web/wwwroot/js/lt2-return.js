@@ -16,6 +16,11 @@
  * page has loaded (the panel reads the member's bills, design 8.7) grow the page above the reader: for a few seconds the
  * link is kept in its place whenever the page changes (owner, 2026-11-29: Back from the first day's last bill landed at
  * the end of the second day), until the reader scrolls.
+ * An address this page has no place for (it was read before the page was loaded again: the owner, 2026-11-30, "if I
+ * reload details page, it goes back to the bottom of the list on back. Should probably better stay on top?") opens at
+ * its top, held there in the same way. The browser's own place from its history comes too late to use: it is not
+ * there yet when Back is pressed, and lands wherever the patch has moved things by then. A change of the fragment alone
+ * is left to the browser.
  * Without Blazor (no script, a full page load) the browser's own restoring is untouched.
  */
 (function () {
@@ -102,14 +107,25 @@
     followed.set(window.location.href, { href: href, part: part, nth: linksTo(href, within).indexOf(link), top: link.getBoundingClientRect().top });
   }, true);
 
+  function pageOf(href) {
+    var url = new URL(href, document.baseURI);
+    return url.origin + url.pathname + url.search;
+  }
+
+  var shown = pageOf(window.location.href);
+
   window.addEventListener('popstate', function () {
     var place = places.get(window.location.href);
     keeping = null;
     anchor = followed.get(window.location.href) || null;
     followed.delete(window.location.href);
+    var page = pageOf(window.location.href);
+    var samePage = page === shown;
+    shown = page;
     if (place === undefined) {
       anchor = null;
-      return;
+      if (samePage) return; // a fragment on the same page
+      place = 0;
     }
     holding = place;
     document.documentElement.style.setProperty('overflow-anchor', 'none');
@@ -136,6 +152,7 @@
   // Loaded after blazor.web.js (App.razor), as lt2-theme-blazor.js is.
   if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
     window.Blazor.addEventListener('enhancedload', function () {
+      shown = pageOf(window.location.href);
       // One frame more for the layout the patch left.
       window.requestAnimationFrame(release);
     });
