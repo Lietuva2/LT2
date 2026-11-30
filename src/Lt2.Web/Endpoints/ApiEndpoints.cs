@@ -80,6 +80,7 @@ internal static class ApiEndpoints
         GetReasonEndpoint.Map(api);
         GetMyRecordEndpoint.Map(api);
         GetRecordHistoryEndpoint.Map(api);
+        GetRecordDescriptionEndpoint.Map(api);
         TakePositionEndpoint.Map(api);
         ClearPositionEndpoint.Map(api);
         FindSimilarReasonsEndpoint.Map(api);
@@ -118,6 +119,7 @@ internal static class ApiEndpoints
         UrgentDigestEndpoint.Map(api);
 
         GetDigestRulesEndpoint.Map(api);
+        GetDigestSendingEndpoint.Map(api);
         GetDigestsEndpoint.Map(api);
         GetDigestEndpoint.Map(api);
         GetRecordDigestsEndpoint.Map(api);

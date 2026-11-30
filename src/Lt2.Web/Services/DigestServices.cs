@@ -70,6 +70,10 @@ internal sealed class DigestReads(IDigests digests, IMpMailAdministration mpMail
             ReviewHours: await settings.GetAsync(SettingKeys.DigestReviewHours, ct));
     }
 
+    /// <summary>Only sending as it is now (design 8.19.1), as <see cref="RulesAsync"/> answers it, without the other rules' settings.</summary>
+    public async Task<Result<DigestSendingResponse>> SendingAsync(CancellationToken ct) =>
+        new DigestSendingResponse((await digests.SendingAsync(ct)).Mode);
+
     /// <summary>The introduction letters sent to MPs (design 8.19.5), public.</summary>
     public async Task<Result<IReadOnlyList<IntroductionLetterResponse>>> IntroductionAsync(CancellationToken ct) =>
         Result<IReadOnlyList<IntroductionLetterResponse>>.Success((await mpMail.SentIntroductionsAsync(ct)).Select(DigestMapping.Public).ToList());
@@ -157,6 +161,9 @@ internal sealed class ServerDigestsApi(DigestReads reads, ErrorMapper errors) : 
 {
     public async Task<ApiResult<DigestRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RulesAsync(cancellationToken));
+
+    public async Task<ApiResult<DigestSendingResponse>> GetSendingAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.SendingAsync(cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<IntroductionLetterResponse>>> GetIntroductionAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.IntroductionAsync(cancellationToken));

@@ -12,6 +12,9 @@ internal sealed class HttpDigestsApi(ApiHttp http) : IDigestsApi
     public Task<ApiResult<DigestRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<DigestRulesResponse>(HttpMethod.Get, DigestRoutes.Rules, null, cancellationToken);
 
+    public Task<ApiResult<DigestSendingResponse>> GetSendingAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<DigestSendingResponse>(HttpMethod.Get, DigestRoutes.Sending, null, cancellationToken);
+
     public Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestAsync(DateOnly date, CancellationToken cancellationToken = default) =>
         http.SendAsync<IReadOnlyList<DigestRunResponse>>(HttpMethod.Get, DigestRoutes.DigestOn(date), null, cancellationToken);
 

@@ -89,7 +89,7 @@ internal sealed record VotePreview(long VoteId, string Title, string Label, IRea
     /// What the bill's record lends a vote's preview (design 8.13.1, "Off the site"): whether a report about the description is
     /// open, and the description while the record is open or closed and nothing is reported.
     /// </summary>
-    public static (bool Reported, string? Description) FromRecord(Lt2.Api.Contracts.Appeals.BillRecordResponse? record) =>
+    public static (bool Reported, string? Description) FromRecord(Lt2.Api.Contracts.Appeals.RecordDescriptionResponse? record) =>
         record is null ? (false, null)
             : (record.DescriptionReported,
                 record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed, DescriptionReported: false, Description.Length: > 0 } ? record.Description : null);

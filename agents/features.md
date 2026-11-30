@@ -703,7 +703,7 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   and the description whatever their source, unless a report about the description is open
   (`BillRecordResponse.DescriptionReported`, owner, 2026-11-26). The vote's page (`VotePage`, `ParliamentReads.VoteAsync` titles `VoteResponse`'s bill too):
   the readable title is the `<h1>` and the `<PageTitle>`, then `#official-title`, the wording as the lead; no source tag;
-  the link preview carries it unless `BillRecordResponse.DescriptionReported` (read with `IAppealsApi.GetRecordAsync`). The history page (`RecordHistory`) leads with it and shows a title change under "Trumpas
+  the link preview carries it unless `RecordDescriptionResponse.DescriptionReported` (read with `IAppealsApi.GetRecordDescriptionAsync`, `GET /record/description`: the record's description only, no counts or arguments; the vote's and the bill's preview images read the same, the bill's page passes `RecordDescriptionResponse.Of` its whole record; `BillPageReadTests`). The history page (`RecordHistory`) leads with it and shows a title change under "Trumpas
   pavadinimas" (and the description under "Aprašymas" when both changed). Tests: `ReadableTitleTests`, `LinkPreviewTests`,
   `AnalyticsTests` (integration); `BillTitleLinkTests`, `ModerationActionsTests` (unit).
 - **The summary job** (worker, hourly): active bills without a description, planned first (soonest first), then the most

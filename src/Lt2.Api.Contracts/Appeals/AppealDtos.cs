@@ -196,6 +196,21 @@ public sealed record BillRecordResponse(
     bool DescriptionReported = false);
 
 /// <summary>
+/// What a bill's link previews take from its record (design 8.13.1, "Off the site"; <c>GET /bills/{number}/record/description</c>):
+/// the same <c>Status</c>, <c>Description</c>, <c>DescriptionSource</c>, <c>PlainTitle</c> and <c>DescriptionReported</c> as
+/// <see cref="BillRecordResponse"/>, read without its counts or arguments.
+/// </summary>
+public sealed record RecordDescriptionResponse(string Status, string Description, string? DescriptionSource, string? PlainTitle, bool DescriptionReported)
+{
+    /// <summary>The same part of a record already read in full (the bill's own page).</summary>
+    public static RecordDescriptionResponse Of(BillRecordResponse record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new(record.Status, record.Description, record.DescriptionSource, record.PlainTitle, record.DescriptionReported);
+    }
+}
+
+/// <summary>
 /// The bill's planned date on the Seimas agenda (design 8.4): shown as "Planuojama …", never a countdown. <c>Approved</c>: the
 /// Seimas approved the sitting's agenda with the bill on it, as the open data lists it.
 /// </summary>

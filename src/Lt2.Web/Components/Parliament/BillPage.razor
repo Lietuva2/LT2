@@ -38,7 +38,7 @@
 {
     <PageTitle>@b.Number · @(PlainTitle ?? b.Title) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5 (owner, 2026-11-27): the image is the bill's title card, drawn when first asked for (Previews/BillPreviewImages). *@
-    var preview = Lt2.Web.Previews.BillPreview.Of(b, _record, F, P);
+    var preview = Lt2.Web.Previews.BillPreview.Of(b, _record is null ? null : Lt2.Api.Contracts.Appeals.RecordDescriptionResponse.Of(_record), F, P);
     <LinkPreview Title="@($"{b.Number} · {preview.Title}")" Description="@PreviewText(b)" Type="article" Path="@($"/seimas/{Uri.EscapeDataString(b.Number)}")"
                  DrawnImage="@preview.Path" ImageAlt="@preview.Alt(P)" />
     @* Owner, 2026-11-18 (option A): the header stands one step (--sp-4) above the page's first part, the parts below it a
@@ -361,7 +361,7 @@
         if (_record is { Id: not null, Status: BillRecordStatuses.Open or BillRecordStatuses.Closed })
         {
             _digests = (await Digests.GetRecordDigestsAsync(bill.Number)).Value ?? [];
-            _sending = (await Digests.GetRulesAsync()).Value?.Sending ?? "off";
+            _sending = (await Digests.GetSendingAsync()).Value?.Sending ?? "off";
             if (_record is { Status: BillRecordStatuses.Open, Threshold.Reached: true })
             {
                 _nextDigest = (await Digests.GetRecordNextDigestAsync(bill.Number)).Value?.Day;
