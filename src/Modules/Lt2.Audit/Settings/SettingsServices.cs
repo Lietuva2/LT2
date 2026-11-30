@@ -8,8 +8,9 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Lt2.Audit.Settings;
 
 /// <summary>
-/// Reads settings with a short in-memory cache; a missing row means the design default. Components of one page render
-/// concurrently in the same scope and may all miss the cache at once, so reads of the scoped context take turns.
+/// Reads settings with a short in-memory cache of the typed value (parsed once per key, not per read); a missing row means
+/// the design default. Components of one page render concurrently in the same scope and may all miss the cache at once, so
+/// reads of the scoped context take turns, and a read that waited finds the value the one before it cached.
 /// </summary>
 internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings, IDisposable
 {
@@ -22,23 +23,38 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
     public async Task<T> GetAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(key);
-        var raw = await cache.GetOrCreateAsync(CacheKey(key.Name), async entry =>
+        var cacheKey = CacheKey(key.Name);
+        if (cache.TryGetValue(cacheKey, out Cached<T>? cached) && cached is not null)
         {
-            entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-            await _gate.WaitAsync(cancellationToken);
-            try
-            {
-                return await db.Settings.AsNoTracking()
-                    .Where(s => s.Key == key.Name)
-                    .Select(s => s.Value)
-                    .FirstOrDefaultAsync(cancellationToken);
-            }
-            finally
-            {
-                _gate.Release();
-            }
-        });
+            return cached.Value;
+        }
 
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (cache.TryGetValue(cacheKey, out cached) && cached is not null)
+            {
+                return cached.Value;
+            }
+
+            var raw = await db.Settings.AsNoTracking()
+                .Where(s => s.Key == key.Name)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync(cancellationToken);
+            var value = Read(key, raw);
+            cache.Set(cacheKey, new Cached<T>(value), CacheDuration);
+            return value;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public void Dispose() => _gate.Dispose();
+
+    private static T Read<T>(SettingKey<T> key, string? raw)
+    {
         if (raw is null)
         {
             return key.Default;
@@ -48,7 +64,8 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
         return key.TryRead(document.RootElement, out var value) ? value : key.Default;
     }
 
-    public void Dispose() => _gate.Dispose();
+    /// <summary>A setting's typed value in the cache; every setting's type is immutable (bool, int, decimal, string).</summary>
+    private sealed record Cached<T>(T Value);
 }
 
 internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemoryCache cache, TimeProvider clock)

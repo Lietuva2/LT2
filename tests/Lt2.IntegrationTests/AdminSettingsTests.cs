@@ -5,6 +5,8 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Auth;
 using Lt2.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -160,6 +162,35 @@ public sealed class AdminSettingsTests(DatabaseFixture database) : ApiTest(datab
         {
             await Database.ExecuteAsync("DELETE FROM config.setting WHERE key = @k", ("k", Removed));
         }
+    }
+
+    /// <summary>
+    /// The components of one page read settings at the same time in one scope: one read of the database between them, and
+    /// later reads (another request's scope too) take the cached value until it expires or the setting changes.
+    /// </summary>
+    [Fact]
+    public async Task Reads_of_a_setting_at_once_in_one_scope_go_to_the_database_once_and_later_reads_are_cached()
+    {
+        var key = Lt2.SharedKernel.SettingKeys.AiDraftModel;
+        using var commands = new CommandCounter();
+
+        var (values, first) = await commands.RunTracedAsync(async () =>
+        {
+            Factory.Services.GetRequiredService<IMemoryCache>().Remove("setting:" + key.Name);
+            await using var scope = Factory.Services.CreateAsyncScope();
+            var settings = scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.ISettings>();
+            return await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => settings.GetAsync(key))));
+        });
+        values.ShouldAllBe(v => v == key.Default);
+        first.Count(sql => sql.Contains("config.setting", StringComparison.Ordinal)).ShouldBe(1);
+
+        var (again, second) = await commands.RunTracedAsync(async () =>
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.ISettings>().GetAsync(key);
+        });
+        again.ShouldBe(key.Default);
+        second.ShouldBeEmpty("the parsed value is cached for the process");
     }
 
     private async Task SignInWithCodeAsync(TestBrowser browser, string email)

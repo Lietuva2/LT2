@@ -17,11 +17,13 @@ namespace Lt2.Web.Security;
 /// </summary>
 internal sealed class TermsGate(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, IIdentityModule identity)
+    public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(identity);
-        if (Applies(context) && await identity.TermsRequiredAsync(context.User, context.RequestAborted))
+
+        // The Identity module is resolved only for a request the gate applies to: building it builds most of the module.
+        if (Applies(context)
+            && await context.RequestServices.GetRequiredService<IIdentityModule>().TermsRequiredAsync(context.User, context.RequestAborted))
         {
             var errors = context.RequestServices.GetRequiredService<ErrorMapper>();
             await errors.ToResult(Error.Forbidden(TermsOfUse.RequiredCode)).ExecuteAsync(context);
