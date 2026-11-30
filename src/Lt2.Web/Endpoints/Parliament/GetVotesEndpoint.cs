@@ -21,5 +21,5 @@ internal static class GetVotesEndpoint
 
     private static async Task<IResult> HandleAsync(
         HttpContext http, ParliamentReads reads, ErrorMapper errors, string? q, string? kind, string? until, string? limit, string? cursor, CancellationToken ct) =>
-        PublicJson.From(http, errors, await reads.VotesAsync(q, kind, VoteListQuery.Until(until), VoteListQuery.Limit(limit), cursor, ct));
+        PublicJson.From(http, errors, await reads.VotesAsync(q, kind, VoteListQuery.Until(until), VoteListQuery.Number(limit), cursor, ct));
 }

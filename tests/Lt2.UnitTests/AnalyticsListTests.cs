@@ -98,6 +98,16 @@ public sealed class AnalyticsListTests
     }
 
     [Fact]
+    public void A_query_the_server_passes_is_read_as_the_api_reads_its_parameters()
+    {
+        new AnalyticsBillQuery(new DateOnly(2026, 10, 31), new DateOnly(2026, 3, 1), " pajamų ", "x", "for ", "x", 0).Normalised()
+            .ShouldBe(new AnalyticsBillQuery(Search: "pajamų"));
+        new AnalyticsBillQuery(Limit: 5000).Normalised().Limit.ShouldBe(AnalyticsBillQuery.MaxLimit);
+        var asked = new AnalyticsBillQuery(new DateOnly(2026, 3, 1), new DateOnly(2026, 10, 31), "pajamų", "agreed", "against", "positions", 40);
+        asked.Normalised().ShouldBe(asked);
+    }
+
+    [Fact]
     public void The_apis_address_leaves_the_defaults_out() =>
         AnalyticsRoutes.Of(2026, true, new AnalyticsBillQuery(Search: "XVP-0412", Sort: AnalyticsBillQuery.Difference, Limit: 31))
             .ShouldBe("/api/v1/analytics?year=2026&accounts=older&q=XVP-0412&sort=difference&limit=31");

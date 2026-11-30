@@ -37,6 +37,12 @@ public static class VoteListQuery
         DateOnly.TryParseExact(until?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     /// <summary>A whole number from 1 up, at most <see cref="MaxLimit"/>; <see cref="DefaultLimit"/> for anything else.</summary>
-    public static int Limit(string? limit) =>
-        int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1 ? Math.Min(n, MaxLimit) : DefaultLimit;
+    public static int Limit(string? limit) => Limit(Number(limit));
+
+    /// <summary>As above, for a number already read (the server's client passes one): from 1 up, at most <see cref="MaxLimit"/>; <see cref="DefaultLimit"/> otherwise.</summary>
+    public static int Limit(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, MaxLimit) : DefaultLimit;
+
+    /// <summary>The digits of a parameter as a number (no sign, no spaces); null for anything else, a number too large too.</summary>
+    public static int? Number(string? text) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
 }

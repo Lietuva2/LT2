@@ -1,0 +1,65 @@
+using Lt2.Api.Contracts.Meta;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.Parliament;
+
+namespace Lt2.Web.Services;
+
+/// <summary>
+/// The Parliament module's answers as the API contracts write them: one method per module record, each field named once,
+/// so a field added to a page is the module's record, the contract's and one line here. The module and the contracts keep
+/// their own records (a module never references the contracts); what the host composes from other modules (readable titles,
+/// followers, a planned date) is added by the handlers (<see cref="ParliamentReads"/>), not here.
+/// </summary>
+internal static class ParliamentMapping
+{
+    public static TermResponse ToResponse(this TermInfo t) => new(t.Id, t.Name, t.From, t.To);
+
+    public static BodyLink ToResponse(this BodyRef b) => new(b.Slug, b.Name, b.Kind);
+
+    public static MpLink ToResponse(this MpRef m) => new(m.Slug, m.FirstName, m.LastName);
+
+    public static MpListItem ToResponse(this MpSummary m) =>
+        new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction?.ToResponse(), m.NominatingParty);
+
+    public static MandateResponse ToResponse(this MandateInfo m) =>
+        new(m.From, m.To, m.NominatingParty, m.ElectedHow, m.Constituency, m.TermsServed);
+
+    public static MembershipResponse ToResponse(this MembershipInfo m) => new(m.Body.ToResponse(), m.Role, m.From, m.To, m.Current);
+
+    public static ContactResponse ToResponse(this ContactInfo c) => new(c.Kind, c.Value);
+
+    public static MpStatisticsResponse ToResponse(this MpStatisticsInfo s) =>
+        new(s.VotesHeld, s.VotesTakenPart, s.Participation, s.VotesWithFactionPosition, s.VotedWithFaction, s.WithFaction, s.FreeVotes);
+
+    public static BodyListItem ToResponse(this BodySummary b) => new(b.Slug, b.Name, b.Kind, b.Members);
+
+    public static BodyMemberResponse ToResponse(this BodyMember m) => new(m.Mp.ToResponse(), m.Role, m.From, m.To, m.Current);
+
+    public static BillListItem ToResponse(this BillSummary b) => new(b.Number, b.Title, b.LastVoteAt);
+
+    /// <summary>A vote's bill carries no readable title here; the handler adds it (<see cref="ParliamentReads"/>, design 8.13.1).</summary>
+    public static VoteLink ToResponse(this VoteRef v) =>
+        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null);
+
+    public static FactionSplitResponse ToResponse(this FactionSplit s) =>
+        new(s.Label, s.Faction?.ToResponse(), s.Position, s.For, s.Against, s.Abstain, s.DidNotVote);
+
+    public static FactionVoteResponse ToResponse(this FactionVote v) => new(v.Vote.ToResponse(), v.Split.ToResponse());
+
+    public static MpVoteResponse ToResponse(this MpVote v) => new(v.Vote.ToResponse(), v.Choice, v.Faction?.ToResponse());
+
+    /// <summary>A vote's totals as the API writes them (the agenda's recent stage results use it too).</summary>
+    public static VoteTotalsResponse ToResponse(this VoteTotalsInfo t) => new(t.For, t.Against, t.Abstain, t.Voted, t.Seats);
+
+    public static VoteSummaryResponse ToResponse(this VoteSummary v) => new(v.Vote.ToResponse(), v.Totals.ToResponse(), v.OfficialNote);
+
+    public static VoteListItem ToResponse(this VoteHistoryItem i) => new(i.Summary.ToResponse(), i.AgendaItemTitle);
+
+    public static BallotResponse ToResponse(this BallotInfo b) => new(b.Mp.ToResponse(), b.FactionLabel, b.Choice);
+
+    public static ImportSourceResponse ToResponse(this ImportsInfo i, string source) => new(source, i.LastSuccessAt, i.LastRunAt, i.LastRunStatus);
+
+    /// <summary>Design 7.2: a vote's classification as the moderators see it.</summary>
+    public static VoteClassificationResponse ToResponse(this VoteClassificationState s) =>
+        new(s.VoteId, s.Kind, s.Stage, s.RulesKind, s.RulesStage, s.Corrected, s.CorrectedAt, s.Statement, s.ClosesRecord);
+}

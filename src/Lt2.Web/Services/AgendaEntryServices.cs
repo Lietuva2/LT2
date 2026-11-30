@@ -9,19 +9,22 @@ using Lt2.Web.Security;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// Design 8.4, "Entering a day's agenda": the host's side of <see cref="IAgendaEntries"/>, shared by the endpoints and the
-/// server-side <see cref="IAgendaEntryApi"/> (the days). A save that created bills makes the Appeals module's search copy of the bills
+/// Design 8.4, "Entering a day's agenda": the handler of its three operations over <see cref="IAgendaEntries"/>, called by
+/// the endpoints and, for the days, by the server-side <see cref="IAgendaEntryApi"/>; the days apply the moderators' policy
+/// to the current request themselves (over HTTP the endpoint's <c>RequireAuthorization</c> answers first). A save that created bills makes the Appeals module's search copy of the bills
 /// current at once (design 8.12.5), so a created bill is found as soon as its page exists; a failure there is logged and
 /// never fails the save (the next import or search makes the copy again).
 /// </summary>
-internal sealed class AgendaEntryWrites(IAgendaEntries entries, Lt2.Appeals.IBillCards billCards, ILogger<AgendaEntryWrites> logger)
+internal sealed class AgendaEntryWrites(IAgendaEntries entries, Lt2.Appeals.IBillCards billCards, IHttpContextAccessor accessor, ILogger<AgendaEntryWrites> logger)
 {
     /// <summary>The day in the address: <c>yyyy-MM-dd</c>, nothing else.</summary>
     public static bool TryDay(string? text, out DateOnly day) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
 
-    public async Task<AgendaEntryDaysResponse> DaysAsync(CancellationToken ct) =>
-        new((await entries.DaysAsync(ct)).Select(d => new AgendaEntryDayResponse(d.Day, d.Bills, d.LastSaved, d.SourceUrl)).ToList());
+    public async Task<Result<AgendaEntryDaysResponse>> DaysAsync(CancellationToken ct) =>
+        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
+            ? new AgendaEntryDaysResponse((await entries.DaysAsync(ct)).Select(d => new AgendaEntryDayResponse(d.Day, d.Bills, d.LastSaved, d.SourceUrl)).ToList())
+            : Error.Forbidden("forbidden");
 
     public async Task<Result<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken ct)
     {
@@ -68,17 +71,14 @@ internal sealed class AgendaEntryWrites(IAgendaEntries entries, Lt2.Appeals.IBil
 }
 
 /// <summary>
-/// Server-side <see cref="IAgendaEntryApi"/> (design 8.4), for the entry page prerendered for a moderator: the days, under the
-/// same policy as the endpoint, applied to the current request. The preview and the save are sent by the browser over HTTP
+/// Server-side <see cref="IAgendaEntryApi"/> (design 8.4), for the entry page prerendered for a moderator: the days from
+/// <see cref="AgendaEntryWrites"/>, which applies the policy. The preview and the save are sent by the browser over HTTP
 /// (<see cref="ServerWrites"/>).
 /// </summary>
-internal sealed class ServerAgendaEntryApi(
-    AgendaEntryWrites writes, IHttpContextAccessor accessor, ErrorMapper errors) : IAgendaEntryApi
+internal sealed class ServerAgendaEntryApi(AgendaEntryWrites writes, ErrorMapper errors) : IAgendaEntryApi
 {
     public async Task<ApiResult<AgendaEntryDaysResponse>> GetDaysAsync(CancellationToken cancellationToken = default) =>
-        await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? ApiResult<AgendaEntryDaysResponse>.Ok(await writes.DaysAsync(cancellationToken))
-            : ApiResult<AgendaEntryDaysResponse>.Fail(errors.ToProblem(Error.Forbidden("forbidden")));
+        errors.ToApiResult(await writes.DaysAsync(cancellationToken));
 
     public Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAgendaEntryApi>();

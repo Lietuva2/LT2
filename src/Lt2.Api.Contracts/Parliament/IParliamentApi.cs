@@ -8,8 +8,10 @@ public static class MpVoteLimits
     public const int Max = VoteListQuery.MaxLimit;
 
     /// <summary>A whole number from 1 up, at most <see cref="Max"/>; <see cref="Default"/> for anything else.</summary>
-    public static int Of(string? limit) =>
-        int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= 1 ? Math.Min(n, Max) : Default;
+    public static int Of(string? limit) => Of(VoteListQuery.Number(limit));
+
+    /// <summary>As above, for a number already read (the server's client passes one): from 1 up, at most <see cref="Max"/>; <see cref="Default"/> otherwise.</summary>
+    public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : Default;
 }
 
 /// <summary>Design 7.4: the public parliament API (all GET, no account needed, cached with ETags).</summary>

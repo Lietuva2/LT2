@@ -143,6 +143,21 @@ public sealed class VoteHistoryTests
     public void The_api_limit_is_at_least_1_and_at_most_300(string? limit, int expected) =>
         VoteListQuery.Limit(limit).ShouldBe(expected);
 
+    [Theory]
+    [InlineData(null, 30, 50)]
+    [InlineData(0, 30, 50)]
+    [InlineData(-5, 30, 50)]
+    [InlineData(12, 12, 12)]
+    [InlineData(300, 300, 300)]
+    [InlineData(100000, 300, 300)]
+    public void A_limit_the_server_passes_is_read_as_the_api_reads_its_text(int? limit, int votes, int mpVotes)
+    {
+        VoteListQuery.Limit(limit).ShouldBe(votes);
+        MpVoteLimits.Of(limit).ShouldBe(mpVotes);
+        VoteListQuery.Limit(limit?.ToString(System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(votes);
+        MpVoteLimits.Of(limit?.ToString(System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(mpVotes);
+    }
+
     [Fact]
     public void The_api_day_is_yyyy_mm_dd_or_none()
     {

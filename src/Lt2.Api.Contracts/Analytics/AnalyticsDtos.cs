@@ -81,17 +81,31 @@ public sealed record AnalyticsBillQuery(
     private static readonly string[] Majorities = ["for", "against", "none"];
 
     /// <summary>The query from the API's parameters; anything the API would not make is the default.</summary>
-    public static AnalyticsBillQuery Read(string? from, string? to, string? q, string? result, string? majority, string? sort, string? limit)
+    public static AnalyticsBillQuery Read(string? from, string? to, string? q, string? result, string? majority, string? sort, string? limit) =>
+        new AnalyticsBillQuery(
+            Day(from),
+            Day(to),
+            q,
+            result,
+            majority,
+            sort ?? Latest,
+            int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0).Normalised();
+
+    /// <summary>
+    /// This query as the API reads it, however it was made (the endpoint from its parameters, the server's client from the
+    /// page's state): anything the API would not make is the default.
+    /// </summary>
+    public AnalyticsBillQuery Normalised()
     {
-        var (first, last) = Days(Day(from), Day(to));
+        var (first, last) = Days(From, To);
         return new AnalyticsBillQuery(
             first,
             last,
-            string.IsNullOrWhiteSpace(q) || q.Trim().Length > MaxSearchLength ? null : q.Trim(),
-            result is Agreed or Differed ? result : null,
-            Majorities.Contains(majority) ? majority : null,
-            sort is Difference or Positions ? sort : Latest,
-            int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1 ? Math.Min(n, MaxLimit) : DefaultLimit);
+            string.IsNullOrWhiteSpace(Search) || Search.Trim().Length > MaxSearchLength ? null : Search.Trim(),
+            Result is Agreed or Differed ? Result : null,
+            Majorities.Contains(Majority) ? Majority : null,
+            Sort is Difference or Positions ? Sort : Latest,
+            Limit >= 1 ? Math.Min(Limit, MaxLimit) : DefaultLimit);
     }
 
     /// <summary>A <c>yyyy-MM-dd</c> day; null for anything else.</summary>
