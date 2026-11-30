@@ -2,8 +2,14 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Parliament;
 
-/// <summary>A day of the entered agenda from today on: how many bills it holds, and its last save (when, the document).</summary>
-public sealed record EnteredDay(DateOnly Day, int Bills, DateTimeOffset? LastSaved, string? SourceUrl);
+/// <summary>
+/// A day of the entered agenda from today on: how many bills it holds, and its last save (when, the document, and what it
+/// changed; all null if the day was never saved).
+/// </summary>
+public sealed record EnteredDay(DateOnly Day, int Bills, DateTimeOffset? LastSaved, string? SourceUrl, EnteredDayChanges? LastChanges);
+
+/// <summary>What a day's last save changed: the numbers it added, whose stage it changed and that it took off the day, each in order.</summary>
+public sealed record EnteredDayChanges(IReadOnlyList<string> Added, IReadOnlyList<string> StageChanged, IReadOnlyList<string> Removed);
 
 /// <summary>
 /// One bill of an entered day: its line, number, stage code (<see cref="BillStages"/>, or none), the title as written,
@@ -62,7 +68,7 @@ public static class AgendaEntryProblems
 /// </summary>
 public interface IAgendaEntries
 {
-    /// <summary>The days from today (Vilnius) that have entered rows, earliest first.</summary>
+    /// <summary>The days from today (Vilnius) that have entered rows, earliest first, each with what its last save changed.</summary>
     Task<IReadOnlyList<EnteredDay>> DaysAsync(CancellationToken cancellationToken);
 
     /// <summary>

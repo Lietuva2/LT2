@@ -1241,5 +1241,9 @@
   <data name="AgendaEntry.NoDays" xml:space="preserve"><value>Nuo šiandien įvestų dienų nėra.</value></data>
   <data name="AgendaEntry.DayBills" xml:space="preserve"><value>projektų: {0}</value></data>
   <data name="AgendaEntry.DaySaved" xml:space="preserve"><value>įrašyta {0}</value></data>
+  <data name="AgendaEntry.DayUnchanged" xml:space="preserve"><value>Paskutinis įrašymas dienos nepakeitė.</value></data>
+  <data name="AgendaEntry.DayChanges" xml:space="preserve"><value>Paskutinis įrašymas: pridėta {0} · pakeista stadija {1} · išimta iš dienos {2}</value></data>
+  <data name="AgendaEntry.DayAdded" xml:space="preserve"><value>Pridėta:</value></data>
+  <data name="AgendaEntry.DayStageChanged" xml:space="preserve"><value>Pakeista stadija:</value></data>
   <data name="AgendaEntry.Document" xml:space="preserve"><value>Darbotvarkės dokumentas</value></data>
 </root>

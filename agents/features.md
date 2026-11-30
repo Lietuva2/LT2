@@ -415,7 +415,10 @@ that created bills; `HttpAgendaEntryApi`). The page `/moderavimas/darbotvarke` (
 `AgendaEntry.*`, linked `#agenda-entry-link` above the queue's tabs), ids a browser agent drives: `#agenda-day` (text +
 `DatePick`), `#agenda-source`, `#agenda-lines`, `#agenda-preview`, `#agenda-save` (only for a preview without refused lines of
 exactly the form's day, address and text), `#agenda-result` (`data-saved`, `#agenda-counts`, `#agenda-bills` with
-`data-change`/`data-created`, `#agenda-removed`), `#agenda-errors` (`data-line`, `data-reason`), `#agenda-days`. Tests: unit
+`data-change`/`data-created`, `#agenda-removed`), `#agenda-errors` (`data-line`, `data-reason`), `#agenda-days` (each day's
+last save's changes, `EnteredDay.LastChanges` / `AgendaEntryDayResponse.LastChanges`, from the pure `AgendaEntryRules.SaveDiff` of
+that save's text against the day's save before it; `#agenda-days-{day}-changes` with `data-changed`, and `-added`,
+`-stage-changed`, `-removed` inside its `<details>`). Tests: unit
 `AgendaEntryRulesTests`; integration `AgendaEntryTests`.
 
 **The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29).** In the import,

@@ -53,8 +53,14 @@ public sealed record AgendaEntryResponse(
     IReadOnlyList<string> RemovedNumbers,
     IReadOnlyList<AgendaEntryRefusalResponse> Refused);
 
-/// <summary>A day from today with entered rows: how many bills, when it was last saved and its document (null if never saved).</summary>
-public sealed record AgendaEntryDayResponse(DateOnly Day, int Bills, DateTimeOffset? LastSaved, string? SourceUrl);
+/// <summary>
+/// A day from today with entered rows: how many bills, when it was last saved, its document and what that save changed (null if
+/// never saved).
+/// </summary>
+public sealed record AgendaEntryDayResponse(DateOnly Day, int Bills, DateTimeOffset? LastSaved, string? SourceUrl, AgendaEntryDayChangesResponse? LastChanges);
+
+/// <summary>What a day's last save changed: the numbers it added, whose stage it changed and that it took off the day.</summary>
+public sealed record AgendaEntryDayChangesResponse(IReadOnlyList<string> Added, IReadOnlyList<string> StageChanged, IReadOnlyList<string> Removed);
 
 /// <summary><c>GET /moderation/agenda</c>: the entered days from today, earliest first.</summary>
 public sealed record AgendaEntryDaysResponse(IReadOnlyList<AgendaEntryDayResponse> Days);

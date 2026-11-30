@@ -147,4 +147,17 @@ internal static class AgendaEntryRules
         var removed = now.Keys.Where(n => !listed.Contains(n)).Order(StringComparer.Ordinal).ToList();
         return new EntryDiff(bills, removed);
     }
+
+    /// <summary>
+    /// What a save did to its day, from the text it sent (<paramref name="body"/>) and the text the day's save before it sent
+    /// (<paramref name="previousBody"/>, none for the day's first save): until the Seimas approves a day, only saves change its
+    /// entered rows, so the rows a save found are the lines of the save before it.
+    /// </summary>
+    public static EntryDiff SaveDiff(string? previousBody, string body)
+    {
+        IReadOnlyCollection<EnteredRow> before = previousBody is null
+            ? []
+            : Parse(previousBody).Lines.Select(l => new EnteredRow(l.Number, l.Stage)).ToList();
+        return Diff(before, Parse(body).Lines);
+    }
 }

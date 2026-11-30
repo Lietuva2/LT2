@@ -143,6 +143,27 @@ public sealed class AgendaEntryRulesTests
     }
 
     [Fact]
+    public void What_a_save_did_is_its_text_against_the_days_save_before_it()
+    {
+        const string before = "XVP-0412 | pateikimas | A\nXVP-0533 | svarstymas | B\nXVP-0618 | priėmimas | C";
+        const string after = "XVP-0533 | svarstymas | B kitaip\nXVP-0412 | svarstymas | A\nXVP-9001 | pateikimas | D";
+        var diff = AgendaEntryRules.SaveDiff(before, after);
+        diff.Bills.Select(b => (b.Line.Number, b.Change)).ShouldBe(
+        [
+            ("XVP-0533", AgendaEntryChanges.Unchanged),
+            ("XVP-0412", AgendaEntryChanges.StageChanged),
+            ("XVP-9001", AgendaEntryChanges.Added),
+        ]);
+        diff.Removed.ShouldBe(["XVP-0618"]);
+
+        // The day's first save added every bill; the same text again changed nothing.
+        AgendaEntryRules.SaveDiff(null, after).Bills.ShouldAllBe(b => b.Change == AgendaEntryChanges.Added);
+        var same = AgendaEntryRules.SaveDiff(after, after);
+        same.Bills.ShouldAllBe(b => b.Change == AgendaEntryChanges.Unchanged);
+        same.Removed.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Every_refusal_and_change_has_its_text_on_the_entry_page()
     {
         var services = new ServiceCollection();

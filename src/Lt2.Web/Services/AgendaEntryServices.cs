@@ -23,7 +23,12 @@ internal sealed class AgendaEntryWrites(IAgendaEntries entries, Lt2.Appeals.IBil
 
     public async Task<Result<AgendaEntryDaysResponse>> DaysAsync(CancellationToken ct) =>
         await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator)
-            ? new AgendaEntryDaysResponse((await entries.DaysAsync(ct)).Select(d => new AgendaEntryDayResponse(d.Day, d.Bills, d.LastSaved, d.SourceUrl)).ToList())
+            ? new AgendaEntryDaysResponse((await entries.DaysAsync(ct)).Select(d => new AgendaEntryDayResponse(
+                d.Day,
+                d.Bills,
+                d.LastSaved,
+                d.SourceUrl,
+                d.LastChanges is { } c ? new AgendaEntryDayChangesResponse(c.Added, c.StageChanged, c.Removed) : null)).ToList())
             : Error.Forbidden("forbidden");
 
     public async Task<Result<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken ct)
