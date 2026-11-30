@@ -687,7 +687,7 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   MP profile, faction and committee pages), `MyBillRow` (`Mano projektai`, the front page's own bills) and the statistics
   list. The titles are composed by the host with `IAppealsModule.PlainTitlesAsync` (one call per answer; open and closed
   records only): `AgendaReads` (`AgendaItemResponse.PlainTitle`, `AgendaVoteResponse.PlainTitle`), `ParliamentReads`
-  (`BillLink.PlainTitle` on every list of votes), `FollowMapping` (`FollowedBillResponse.PlainTitle`), `AnalyticsReads`
+  (`BillLink.PlainTitle` on every list of votes), `FollowReads` (`FollowedBillResponse.PlainTitle`), `AnalyticsReads`
   (`BillComparisonResponse`, `SplitVoteResponse`); the Appeals lists carry `BillRefResponse.PlainTitle`. Not on the
   summaries (`DigestPage`), MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is

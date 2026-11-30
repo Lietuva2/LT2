@@ -23,13 +23,13 @@ internal static class MemberEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Mine), async (ClaimsPrincipal user, MyProfileForms forms, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await forms.MineAsync(user, ct), x => x, errors))
+        api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Mine), async (MyProfileForms forms, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await forms.MineAsync(ct)))
             .WithName("GetMyProfile").WithTags("Me").RequireAuthorization(Policies.Member).Produces<MyProfileResponse>();
 
         // Design 8.28.5: the whole "Profilis" form, saved whole or not at all; a refusal names every refused field.
         api.MapPut(ApiEndpoints.Relative(ProfileRoutes.Mine), async (ProfileRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ip, MyProfileForms forms, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await forms.SaveAsync(user, request, ip.Hash(context), ct), x => x, errors))
+                errors.ToResult(await forms.SaveAsync(user, request, ip.Hash(context), ct)))
             .WithName("SaveMyProfile").WithTags("Me").RequireAuthorization(Policies.Member)
             .WithValidation<ProfileRequest>().RequireRateLimiting(RateLimitPolicies.WriteReason)
             .Produces<MyProfileResponse>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
@@ -49,18 +49,18 @@ internal static class MemberEndpoints
             {
                 // Design 8.22.2: "Viešas profilis" off alone, open behind the terms; the answer is the whole form's state.
                 var off = await profiles.SwitchOffAsync(user, ip.Hash(context), ct);
-                return off.IsSuccess ? Ok(await forms.MineAsync(user, ct), x => x, errors) : errors.ToResult(off.Error!);
+                return off.IsSuccess ? errors.ToResult(await forms.MineAsync(ct)) : errors.ToResult(off.Error!);
             })
             .WithName("SwitchMyProfileOff").WithTags("Me").RequireAuthorization(Policies.Member)
             .Produces<MyProfileResponse>();
 
         api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Member), async (string id, HttpContext http, MemberReads reads, ErrorMapper errors, CancellationToken ct) =>
-                NoCache(http, Ok(await reads.MemberAsync(id, ct), x => x, errors)))
+                NoCache(http, errors.ToResult(await reads.MemberAsync(id, ct))))
             .WithName("GetMember").WithTags("Members").AllowAnonymous()
             .Produces<MemberProfileResponse>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status410Gone);
 
         api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Texts), async (string id, int? shown, HttpContext http, MemberReads reads, ErrorMapper errors, CancellationToken ct) =>
-                NoCache(http, Ok(await reads.TextsAsync(id, shown, ct), x => x, errors)))
+                NoCache(http, errors.ToResult(await reads.TextsAsync(id, shown, ct))))
             .WithName("GetMemberTexts").WithTags("Members").AllowAnonymous()
             .Produces<MemberTextsResponse>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status410Gone);
 
@@ -80,12 +80,12 @@ internal static class MemberEndpoints
             .WithValidation<MemberReportRequest>().RequireRateLimiting(RateLimitPolicies.Report)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(FollowRoutes.BillFollowers), async (string number, IFollowerCounts followers, CancellationToken ct) =>
-                TypedResults.Ok(new FollowersResponse(await followers.BillAsync(number, ct))))
+        api.MapGet(ApiEndpoints.Relative(FollowRoutes.BillFollowers), async (string number, FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.BillFollowersAsync(number, ct)))
             .WithName("GetBillFollowers").WithTags("Appeals").AllowAnonymous().Produces<FollowersResponse>();
 
-        api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Moderation), async (IMemberProfiles profiles, CancellationToken ct) =>
-                TypedResults.Ok(ProfileMapping.Map(await profiles.QueueAsync(ct))))
+        api.MapGet(ApiEndpoints.Relative(ProfileRoutes.Moderation), async (MemberReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.ModerationAsync(ct)))
             .WithName("GetProfileModeration").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces<IReadOnlyList<ProfileModerationResponse>>();
 
@@ -103,9 +103,6 @@ internal static class MemberEndpoints
             .WithName(name).WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .WithValidation<T, TValidator>()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
-
-    private static IResult Ok<TIn, TOut>(Result<TIn> result, Func<TIn, TOut> map, ErrorMapper errors) =>
-        result.IsSuccess ? TypedResults.Ok(map(result.Value!)) : errors.ToResult(result.Error!);
 
     /// <summary>A public page's answers are asked again each time: a profile switched off must go at once (design 8.25.1).</summary>
     private static IResult NoCache(HttpContext http, IResult result)

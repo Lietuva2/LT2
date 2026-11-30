@@ -1,6 +1,6 @@
 using Lt2.Api.Contracts.Follows;
-using Lt2.Notifications;
 using Lt2.Web.Security;
+using Lt2.Web.Services;
 
 namespace Lt2.Web.Endpoints.Me;
 
@@ -20,14 +20,10 @@ internal static class NoticeStopEndpoint
             .DisableAntiforgery()
             .Produces(StatusCodes.Status204NoContent);
 
-    private static async Task<IResult> HandleAsync(string token, HttpContext context, IpHasher ipHasher, IFollows follows, CancellationToken ct)
+    private static async Task<IResult> HandleAsync(string token, HttpContext context, IpHasher ipHasher, FollowReads reads, CancellationToken ct)
     {
-        await StopAsync(follows, token, ipHasher.Hash(context), ct);
+        await reads.StopByLinkAsync(token, ipHasher.Hash(context), ct);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();
     }
-
-    /// <summary>The handler, shared with the page's button (<c>ServerNoticeStopApi</c>, <c>NoticeStopPage</c>).</summary>
-    internal static Task StopAsync(IFollows follows, string token, string? ipHash, CancellationToken ct) =>
-        follows.StopByLinkAsync(token, ipHash, ct);
 }

@@ -25,8 +25,8 @@ internal static class NoticeFrequencyEndpoint
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem();
     }
 
-    private static async Task<IResult> GetAsync(ClaimsPrincipal user, IFollows follows, CancellationToken ct) =>
-        TypedResults.Ok(new NoticeFrequencyResponse(await follows.FrequencyAsync(user.UserId()!.Value, ct)));
+    private static async Task<IResult> GetAsync(FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.FrequencyAsync(ct));
 
     private static async Task<IResult> SetAsync(
         NoticeFrequencyRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IFollows follows, ErrorMapper errors, CancellationToken ct)

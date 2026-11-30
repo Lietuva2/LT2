@@ -38,16 +38,16 @@ internal static class MyBillsEndpoint
     }
 
     private static async Task<IResult> HandleAsync(
-        string? numbers, ClaimsPrincipal user, IValidator<MyBillsQuery> validator, MyBillsReads reads, ErrorMapper errors, CancellationToken ct)
+        string? numbers, IValidator<MyBillsQuery> validator, MyBillsReads reads, ErrorMapper errors, CancellationToken ct)
     {
         var query = MyBillsQuery.Parse(numbers);
         var checkedQuery = await validator.ValidateAsync(query, ct);
         if (!checkedQuery.IsValid)
         {
             // Any error is about the one query parameter, as the API names it.
-            return errors.ValidationFailed(new Dictionary<string, string[]> { ["numbers"] = checkedQuery.Errors.Select(e => e.ErrorMessage).Distinct().ToArray() });
+            return errors.ValidationFailed(MyBillsQueryRefusal.Of(checkedQuery));
         }
 
-        return TypedResults.Ok(await reads.ReadAsync(user.UserId()!.Value, query.Numbers, ct));
+        return errors.ToResult(await reads.ReadAsync(query.Numbers, ct));
     }
 }

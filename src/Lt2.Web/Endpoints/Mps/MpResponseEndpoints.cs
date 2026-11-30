@@ -29,13 +29,13 @@ internal static class MpResponseEndpoints
             .WithName("GetMpResponses").WithTags("Mps").AllowAnonymous()
             .Produces<MpAnswersResponse>().Produces(StatusCodes.Status304NotModified).ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.Mine), async (string number, ClaimsPrincipal user, MpResponseReads reads, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await reads.MineAsync(user, number, ct), errors))
+        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.Mine), async (string number, MpResponseReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.MineAsync(number, ct)))
             .WithName("GetMyMpResponse").WithTags("Mps").RequireAuthorization(Policies.Member)
             .Produces<MyMpResponseResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 
         api.MapPut(ApiEndpoints.Relative(MpResponseRoutes.Mine), async (string number, MpResponseRequest request, ClaimsPrincipal user, MpResponseReads reads, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await reads.SaveAsync(user, number, request, ct), errors))
+                errors.ToResult(await reads.SaveAsync(user, number, request, ct)))
             .WithName("SaveMpResponse").WithTags("Mps").RequireAuthorization(Policies.Member)
             .WithValidation<MpResponseRequest>().RequireRateLimiting(RateLimitPolicies.WriteReason)
             .Produces<MpResponseSavedResponse>().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
@@ -45,12 +45,12 @@ internal static class MpResponseEndpoints
             .WithName("WithdrawMpResponse").WithTags("Mps").RequireAuthorization(Policies.Member)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.MyBills), async (ClaimsPrincipal user, MpResponseReads reads, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await reads.MyBillsAsync(user, ct), errors))
+        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.MyBills), async (MpResponseReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.MyBillsAsync(ct)))
             .WithName("GetMyMpBills").WithTags("Mps").RequireAuthorization(Policies.Member)
             .Produces<MpBillsResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.Moderation), async (MpResponseReads reads, CancellationToken ct) => TypedResults.Ok(await reads.ModerationAsync(ct)))
+        api.MapGet(ApiEndpoints.Relative(MpResponseRoutes.Moderation), async (MpResponseReads reads, ErrorMapper errors, CancellationToken ct) => errors.ToResult(await reads.ModerationAsync(ct)))
             .WithName("GetResponseModeration").WithTags("Moderation").RequireAuthorization(Policies.Moderator).Produces<MpResponseModerationResponse>();
 
         Act<ModerationRequest, FluentValidation.IValidator<ModerationRequest>>(api, MpResponseRoutes.Keep, "KeepMpResponse", (m, id, r, a, _, ct) => m.KeepAsync(id, r.Statement, a, ct));
@@ -69,8 +69,6 @@ internal static class MpResponseEndpoints
             .WithName(name).WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .WithValidation<T, TValidator>()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
-
-    private static IResult Ok<T>(Result<T> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
 
     private static IResult Done(Result<Unit> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
 }

@@ -19,19 +19,16 @@ internal static class OrganisationModerationEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationQueue), async (IOrganisationModeration moderation, CancellationToken ct) =>
-                TypedResults.Ok(OrganisationMapping.Map(await moderation.QueueAsync(ct))))
+        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationQueue), async (OrganisationReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.QueueAsync(ct)))
             .WithName("GetOrganisationQueue").WithTags("Moderation").RequireAuthorization(Policies.Moderator).Produces<OrganisationModerationResponse>();
 
-        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationHidden), async (IOrganisationModeration moderation, CancellationToken ct) =>
-                TypedResults.Ok(OrganisationMapping.Map(await moderation.HiddenAsync(ct))))
+        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationHidden), async (OrganisationReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.HiddenAsync(ct)))
             .WithName("GetHiddenOrganisations").WithTags("Moderation").RequireAuthorization(Policies.Moderator).Produces<HiddenOrganisationsResponse>();
 
-        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationBill), async (string number, IOrganisationModeration moderation, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var result = await moderation.OnBillAsync(number, ct);
-                return result.IsSuccess ? TypedResults.Ok(result.Value.Select(OrganisationMapping.Map).ToList()) : errors.ToResult(result.Error!);
-            })
+        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.ModerationBill), async (string number, OrganisationReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.ModerationOnBillAsync(number, ct)))
             .WithName("GetModerationBillStatements").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces<IReadOnlyList<QueueStatementResponse>>().ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -47,11 +44,8 @@ internal static class OrganisationModerationEndpoints
         Act<StatementRequest>(api, OrganisationRoutes.HideStatement, "HideStatement", (m, id, r, a, c, ct) => m.HideStatementAsync(id, r.Statement, a, c, ct));
         Act<StatementRequest>(api, OrganisationRoutes.RestoreStatement, "RestoreStatement", (m, id, r, a, c, ct) => m.RestoreStatementAsync(id, r.Statement, a, c, ct));
 
-        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.StatementWriter), async (Guid id, IOrganisationModeration moderation, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var result = await moderation.WriterOfStatementAsync(id, ct);
-                return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value)) : errors.ToResult(result.Error!);
-            })
+        api.MapGet(ApiEndpoints.Relative(OrganisationRoutes.StatementWriter), async (Guid id, OrganisationReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.StatementWriterAsync(id, ct)))
             .WithName("GetStatementWriter").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces<AuthorViewResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 

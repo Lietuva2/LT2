@@ -21,10 +21,35 @@ internal static class MpMapping
 }
 
 /// <summary>
-/// <see cref="IMpApi"/> in-process, for components rendered on the server: the office as the module reads it. Every write is
-/// sent by the browser over HTTP (<see cref="ServerWrites"/>).
+/// The handler of the MP account's reads (design 8.5.4), the one place each is written: <c>Endpoints/Mps</c> and
+/// <see cref="ServerMpApi"/> both call it. It applies the members' policy to the current request itself (<c>auth.required</c>
+/// without a session, <c>forbidden</c> without the policy); over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class ServerMpApi(IPoliticians politicians, IHttpContextAccessor accessor, ErrorMapper errors) : IMpApi
+internal sealed class MpReads(IPoliticians politicians, IHttpContextAccessor accessor)
+{
+    /// <summary>The office of the MP the account speaks for (design 8.5.4).</summary>
+    public async Task<Result<MpOfficeResponse>> OfficeAsync(CancellationToken ct)
+    {
+        if (accessor.HttpContext?.User is not { } user || user.UserId() is null)
+        {
+            return Error.Unauthorized("auth.required");
+        }
+
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Member))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var office = await politicians.OfficeAsync(user, ct);
+        return office.IsSuccess ? MpMapping.Map(office.Value) : office.Error!;
+    }
+}
+
+/// <summary>
+/// <see cref="IMpApi"/> in-process, for components rendered on the server: the office through <see cref="MpReads"/>. Every
+/// write is sent by the browser over HTTP (<see cref="ServerWrites"/>).
+/// </summary>
+internal sealed class ServerMpApi(MpReads reads, ErrorMapper errors) : IMpApi
 {
     public Task<ApiResult> ClaimAsync(string slug, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpApi>();
@@ -39,7 +64,7 @@ internal sealed class ServerMpApi(IPoliticians politicians, IHttpContextAccessor
         throw ServerWrites.BrowserOnly<IMpApi>();
 
     public async Task<ApiResult<MpOfficeResponse>> GetOfficeAsync(CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await politicians.OfficeAsync(User, cancellationToken), MpMapping.Map);
+        errors.ToApiResult(await reads.OfficeAsync(cancellationToken));
 
     public Task<ApiResult<MpOfficeInvitationResponse>> InviteOfficeMemberAsync(MpOfficeInvitationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpApi>();
@@ -49,6 +74,4 @@ internal sealed class ServerMpApi(IPoliticians politicians, IHttpContextAccessor
 
     public Task<ApiResult<MpLinkResponse>> AcceptOfficeInvitationAsync(MpOfficeAcceptanceRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IMpApi>();
-
-    private System.Security.Claims.ClaimsPrincipal User => accessor.HttpContext?.User ?? new System.Security.Claims.ClaimsPrincipal();
 }

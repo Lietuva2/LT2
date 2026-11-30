@@ -46,11 +46,8 @@ internal static class MyMpEndpoints
         ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPoliticians politicians, ErrorMapper errors, CancellationToken cancellationToken) =>
         Done(await politicians.EndOwnAsync(user, ipHasher.Hash(context), cancellationToken), errors);
 
-    private static async Task<IResult> OfficeAsync(ClaimsPrincipal user, IPoliticians politicians, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await politicians.OfficeAsync(user, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(MpMapping.Map(result.Value)) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> OfficeAsync(MpReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.OfficeAsync(cancellationToken));
 
     private static async Task<IResult> InviteAsync(
         MpOfficeInvitationRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPoliticians politicians, ErrorMapper errors, CancellationToken cancellationToken)

@@ -70,23 +70,20 @@ internal static class CommentEndpoints
             .WithName("RemoveCommentAgreement").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Mine), async (string number, ClaimsPrincipal user, CommentReads reads, ErrorMapper errors, CancellationToken ct) =>
-                Ok(await reads.MineAsync(user, number, ct), errors))
+        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Mine), async (string number, CommentReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.MineAsync(number, ct)))
             .WithName("GetMyComments").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.OwnRead)
             .Produces<MyCommentsResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Moderation), async (CommentReads reads, CancellationToken ct) => TypedResults.Ok(await reads.ModerationAsync(ct)))
+        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Moderation), async (CommentReads reads, ErrorMapper errors, CancellationToken ct) => errors.ToResult(await reads.ModerationAsync(ct)))
             .WithName("GetCommentModeration").WithTags("Moderation").RequireAuthorization(Policies.Moderator).Produces<CommentModerationResponse>();
 
-        api.MapGet(ApiEndpoints.Relative(CommentRoutes.OnBill), async (string number, CommentReads reads, ErrorMapper errors, CancellationToken ct) => Ok(await reads.OnBillAsync(number, ct), errors))
+        api.MapGet(ApiEndpoints.Relative(CommentRoutes.OnBill), async (string number, CommentReads reads, ErrorMapper errors, CancellationToken ct) => errors.ToResult(await reads.OnBillAsync(number, ct)))
             .WithName("GetBillCommentModeration").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces<IReadOnlyList<QueueCommentResponse>>().ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Writer), async (Guid id, ICommentModeration moderation, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var result = await moderation.WriterAsync(id, ct);
-                return result.IsSuccess ? TypedResults.Ok(AppealMapping.Map(result.Value!)) : errors.ToResult(result.Error!);
-            })
+        api.MapGet(ApiEndpoints.Relative(CommentRoutes.Writer), async (Guid id, CommentReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.WriterAsync(id, ct)))
             .WithName("GetCommentWriter").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces<AuthorViewResponse>().ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -110,8 +107,6 @@ internal static class CommentEndpoints
             .WithName(name).WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .WithValidation<T, TValidator>()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
-
-    private static IResult Ok<T>(Result<T> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
 
     private static IResult Done(Result<Unit> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
 }

@@ -207,9 +207,11 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   them for every caller. A moderator's statement goes through `StatementRules` in Appeals and `StaffStatements` elsewhere
   (the same rule); a moderator's action endpoint runs through
   `ModeratorEndpoint.ActAsync` (`src/Lt2.Web/Endpoints/Moderation`).
-- **One handler per operation** (done for Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
+- **One handler per operation** (every area: Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
   entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; for Auth
-  and Me: `AuthWrites`, `MeReads`, `MeWrites`; the other areas follow it area by area). Each `/api/v1` operation's logic is
+  and Me: `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
+  `MpResponseReads`, `MpMailReads`, `DigestReads`, `FollowReads`, `MemberReads`, `MyProfileForms`, `MyBillsReads`,
+  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`). Each `/api/v1` operation's logic is
   written once, in a
   host handler class in `src/Lt2.Web/Services` named `<Area>Reads` or `<Area>Writes` (`ParliamentReads`,
   `VoteClassificationReads`, `AgendaEntryWrites`, `AgendaReads`, `AnalyticsReads`): it takes typed parameters and reads
@@ -222,4 +224,4 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   `ErrorMapper.ToResult(Result<T>)` otherwise; `AccountAnswers` for the account's 204, 202 and WebAuthn JSON), keeping its policy, rate limit and validator on the route. The server
   client (`Server<Area>Api`) calls the same handler and returns `ErrorMapper.ToApiResult(Result<T>)`; it adds only what a
   page needs around it, said in its summary (`ServerAgendaApi`: the front page's kept copy; `ServerMetaApi`: a failed read is
-  no notice), and its writes throw `ServerWrites.BrowserOnly` unless a server-rendered form sends them.
+  no notice; `ServerProfilesApi`: the own profile read once per request; `ServerMyBillsApi`: the endpoint's query validator), and its writes throw `ServerWrites.BrowserOnly` unless a server-rendered form sends them.

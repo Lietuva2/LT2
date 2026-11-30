@@ -35,8 +35,8 @@ internal static class DigestSendingEndpoints
             .Produces<IReadOnlyList<IntroductionLetterResponse>>();
     }
 
-    private static async Task<IResult> ListAsync(IDigests digests, CancellationToken ct) =>
-        TypedResults.Ok(await DigestMapping.ModerationAsync(digests, ct));
+    private static async Task<IResult> ListAsync(DigestReads reads, ErrorMapper errors, CancellationToken ct) =>
+        errors.ToResult(await reads.ModerationAsync(ct));
 
     private static async Task<IResult> ApproveAsync(Guid id, HttpContext context, IDigests digests, ErrorMapper errors, CancellationToken ct)
     {
@@ -51,10 +51,6 @@ internal static class DigestSendingEndpoints
         return result.IsSuccess ? TypedResults.Ok(DigestMapping.Map(result.Value)) : errors.ToResult(result.Error!);
     }
 
-    private static async Task<IResult> IntroductionAsync(HttpContext http, IMpMailAdministration mpMail, ErrorMapper errors, CancellationToken ct) =>
-        PublicJson.From(
-            http,
-            errors,
-            Result<List<IntroductionLetterResponse>>.Success((await mpMail.SentIntroductionsAsync(ct)).Select(DigestMapping.Public).ToList()),
-            maxAgeSeconds: 0);
+    private static async Task<IResult> IntroductionAsync(HttpContext http, DigestReads reads, ErrorMapper errors, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.IntroductionAsync(ct), maxAgeSeconds: 0);
 }
