@@ -69,7 +69,7 @@ public sealed class SettingsPageTests : BunitContext
         page.Find("#setting-Feedback-KeepMonths").Change("6");
         page.Find("#row-setting-Feedback-KeepMonths button").Click();
 
-        page.WaitForAssertion(() => Admin.Calls.Count(c => c == "UpdateSettingAsync").ShouldBe(2));
+        page.WaitForAssertion(() => Admin.Calls.CountOf("UpdateSettingAsync").ShouldBe(2));
         MeFake.Calls.ShouldBe(["ConfirmPasskeyAsync"]);
         page.WaitForAssertion(() => page.Markup.ShouldContain(L.Format("Admin.SavedOne", L["Admin.Setting.Feedback:KeepMonths"].Value)));
     }
@@ -86,7 +86,7 @@ public sealed class SettingsPageTests : BunitContext
         page.Find("#row-setting-Feedback-KeepMonths button").Click();
 
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Admin.Passkey.Cancelled"].Value));
-        Admin.Calls.Count(c => c == "UpdateSettingAsync").ShouldBe(1, "no second save without the confirmation");
+        Admin.Calls.CountOf("UpdateSettingAsync").ShouldBe(1, "no second save without the confirmation");
         MeFake.Calls.ShouldBeEmpty();
     }
 

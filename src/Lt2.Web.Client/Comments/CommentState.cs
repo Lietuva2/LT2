@@ -11,8 +11,8 @@ namespace Lt2.Web.Client.Comments;
 /// </summary>
 public sealed class CommentState(ICommentsApi comments, ICommentModerationApi moderation, Components.PageScope page)
 {
-    private readonly Dictionary<string, Task<MyCommentsResponse?>> mine = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Task<IReadOnlyList<QueueCommentResponse>?>> moderated = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Components.PageCache<MyCommentsResponse> mine = new();
+    private readonly Components.PageCache<IReadOnlyList<QueueCommentResponse>> moderated = new();
     private int shownPage;
 
     /// <summary>Raised after the caller wrote, deleted, agreed or took an agreement back, with the bill's number.</summary>
@@ -21,14 +21,14 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     public Task<MyCommentsResponse?> MineAsync(string number)
     {
         ForgetEarlierPage();
-        return Cached(mine, number, async () => (await comments.GetMineAsync(number)).Value);
+        return mine.GetAsync(number, async () => (await comments.GetMineAsync(number)).Value);
     }
 
     /// <summary>The moderators' answer for the bill; null for anyone else (the server refuses it).</summary>
     public Task<IReadOnlyList<QueueCommentResponse>?> ModerationAsync(string number)
     {
         ForgetEarlierPage();
-        return Cached(moderated, number, async () => (await moderation.GetOnBillAsync(number)).Value);
+        return moderated.GetAsync(number, async () => (await moderation.GetOnBillAsync(number)).Value);
     }
 
     /// <summary>Forgets the caller's answers about the bill and tells the other threads.</summary>
@@ -50,16 +50,5 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
         shownPage = page.Number;
         mine.Clear();
         moderated.Clear();
-    }
-
-    private static Task<T?> Cached<T>(Dictionary<string, Task<T?>> cache, string key, Func<Task<T?>> fetch)
-        where T : class
-    {
-        if (cache.TryGetValue(key, out var task) && Components.SharedRead.Keeps(task))
-        {
-            return task;
-        }
-
-        return cache[key] = Components.SharedRead.QuietAsync(fetch);
     }
 }

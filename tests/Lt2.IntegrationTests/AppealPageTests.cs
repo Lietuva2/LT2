@@ -223,6 +223,46 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         theirs.ShouldContain("Jūsų pasirinkimas nėra viešas.");
     }
 
+    /// <summary>
+    /// The member's own answer (with their arguments' texts) and writing restriction are carried into the page once for all
+    /// the islands that use them (the side buttons, the arguments, the date flag), not once per island (MyBillState.CarriedMine).
+    /// </summary>
+    [Fact]
+    public async Task The_members_own_answer_is_carried_into_the_page_once()
+    {
+        var (initiator, _) = await Factory.MemberAsync();
+        using var _i = initiator;
+        await Database.PrepareBillAsync(initiator, (await ModeratorAsync()).Browser, AppealSteps.ThirdBill, "against");
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        (await member.TakeSideAsync(AppealSteps.ThirdBill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var response = await member.Client.GetAsync("/seimas/XVP-0618");
+        var html = await response.Content.ReadAsStringAsync();
+
+        html.ShouldContain("id=\"side-for\" aria-pressed=\"true\"", Case.Sensitive, "the page as before: the side the server read");
+        var entries = PersistedEntries(html);
+        entries.Count(e => e.Contains("\"myReasons\"", StringComparison.Ordinal)).ShouldBe(1, "the own answer once, for every island");
+        entries.Count(e => e.Contains("\"restricted\"", StringComparison.Ordinal)).ShouldBe(1, "the restriction once");
+    }
+
+    /// <summary>Every value of the page's persisted WebAssembly state (base64 JSON whose values are base64 JSON), as JSON text.</summary>
+    private static List<string> PersistedEntries(string html)
+    {
+        var entries = new List<string>();
+        foreach (Match state in PersistedState().Matches(html))
+        {
+            using var outer = System.Text.Json.JsonDocument.Parse(Convert.FromBase64String(state.Groups[1].Value));
+            entries.AddRange(outer.RootElement.EnumerateObject()
+                .Select(e => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(e.Value.GetString()!))));
+        }
+
+        return entries;
+    }
+
+    [GeneratedRegex("<!--Blazor-WebAssembly-Component-State:([A-Za-z0-9+/=]+)-->")]
+    private static partial Regex PersistedState();
+
     [Fact]
     public async Task Everyone_sees_a_report_action_on_the_description_and_every_argument_and_a_visitor_is_told_how_to_report()
     {

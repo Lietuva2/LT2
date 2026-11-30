@@ -313,11 +313,11 @@ public sealed class SidePickerTests : BunitContext
             picker.FindAll("#my-side").ShouldBeEmpty();
         }
 
-        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(1, "both awaited the one read");
+        _appeals.Calls.CountOf("GetMineAsync").ShouldBe(1, "both awaited the one read");
 
         var later = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
 
         later.WaitForAssertion(() => later.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
-        _appeals.Calls.Count(c => c == "GetMineAsync").ShouldBe(2, "the failed read was not kept");
+        _appeals.Calls.CountOf("GetMineAsync").ShouldBe(2, "the failed read was not kept");
     }
 }

@@ -114,7 +114,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-unlock").Click();
 
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Lock.Unlocked"].Value));
-        Admin.Calls.Count(c => c == "UnlockAccountAsync").ShouldBe(1);
+        Admin.Calls.CountOf("UnlockAccountAsync").ShouldBe(1);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         Fill(page, Address, Statement);
         page.Find("#acc-lock").Click();
 
-        page.WaitForAssertion(() => Admin.Calls.Count(c => c == "LockAccountAsync").ShouldBe(2));
+        page.WaitForAssertion(() => Admin.Calls.CountOf("LockAccountAsync").ShouldBe(2));
         Me.Calls.ShouldContain("ConfirmPasskeyAsync");
         ((AccountLockRequest)Admin.Arguments[Admin.Calls.LastIndexOf("LockAccountAsync")][0]!).Statement.ShouldBe(Statement);
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Lock.Locked"].Value));
@@ -150,7 +150,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-lock").Click();
 
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Passkey.Cancelled"].Value));
-        Admin.Calls.Count(c => c == "LockAccountAsync").ShouldBe(1);
+        Admin.Calls.CountOf("LockAccountAsync").ShouldBe(1);
         page.Find("#acc-lock-statement").GetAttribute("value").ShouldBe(Statement);
     }
 
@@ -229,7 +229,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-unlock-statement-0193a1b2-0000-7000-8000-000000000001").Input("Klaida ištaisyta.");
         page.Find("#acc-unlock-form-0193a1b2-0000-7000-8000-000000000001").Submit();
 
-        page.WaitForAssertion(() => Admin.Calls.Count(c => c == "UnlockAccountByIdAsync").ShouldBe(2));
+        page.WaitForAssertion(() => Admin.Calls.CountOf("UnlockAccountByIdAsync").ShouldBe(2));
         Me.Calls.ShouldContain("ConfirmPasskeyAsync");
         Admin.Arguments[Admin.Calls.LastIndexOf("UnlockAccountByIdAsync")][0].ShouldBe(Locked[0].Id);
         ((StatementRequest)Admin.Arguments[Admin.Calls.LastIndexOf("UnlockAccountByIdAsync")][1]!).Statement.ShouldBe("Klaida ištaisyta.");
@@ -253,7 +253,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-unlock-form-0193a1b2-0000-7000-8000-000000000001").Submit();
 
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Passkey.Cancelled"].Value));
-        Admin.Calls.Count(c => c == "UnlockAccountByIdAsync").ShouldBe(1);
+        Admin.Calls.CountOf("UnlockAccountByIdAsync").ShouldBe(1);
         page.Find("#acc-unlock-statement-0193a1b2-0000-7000-8000-000000000001").GetAttribute("value").ShouldBe("Klaida ištaisyta.");
     }
 
@@ -307,7 +307,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-mp-statement-darius-liepaitis").Input("Susieta per klaidą.");
         page.Find("#acc-mp-form-darius-liepaitis").Submit();
 
-        page.WaitForAssertion(() => Admin.Calls.Count(c => c == "EndMpLinkAsync").ShouldBe(2));
+        page.WaitForAssertion(() => Admin.Calls.CountOf("EndMpLinkAsync").ShouldBe(2));
         Me.Calls.ShouldContain("ConfirmPasskeyAsync");
         Admin.Arguments[Admin.Calls.IndexOf("EndMpLinkAsync")][0].ShouldBe("darius-liepaitis");
         ((StatementRequest)Admin.Arguments[Admin.Calls.LastIndexOf("EndMpLinkAsync")][1]!).Statement.ShouldBe("Susieta per klaidą.");
@@ -332,7 +332,7 @@ public sealed class AccountsAdminPageTests : BunitContext
         page.Find("#acc-mp-form-darius-liepaitis").Submit();
 
         page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Passkey.Cancelled"].Value));
-        Admin.Calls.Count(c => c == "EndMpLinkAsync").ShouldBe(1);
+        Admin.Calls.CountOf("EndMpLinkAsync").ShouldBe(1);
         page.FindAll("#acc-mp-form-darius-liepaitis").Count.ShouldBe(1);
         page.Find("#acc-mp-statement-darius-liepaitis").GetAttribute("value").ShouldBe("Susieta per klaidą.");
         page.FindAll("#acc-mps > li").Count.ShouldBe(2);

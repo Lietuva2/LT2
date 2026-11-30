@@ -8,17 +8,52 @@ namespace Lt2.Web.Client.Appeals;
 /// all; in the browser the scope lives as long as the tab, so the answers are forgotten when another page arrives
 /// (<see cref="Components.PageScope"/>) and each page reads them once. A failed answer (refused, or lost on the network or timed out: null, <see cref="Components.SharedRead"/>) is not
 /// kept, so the next island asks again.
+/// The person's own answer and restriction read while the server prerendered the page are carried into the page once, for all
+/// its islands (<see cref="CarriedMine"/>, <see cref="CarriedRestriction"/>), so the islands starting in the browser ask nothing again.
 /// After an action on the bill the island that acted calls <see cref="Announce"/>, and every other island of the page reads
 /// what it shows again (<see cref="Changed"/>), in place of reloading the page; the bill's public answer read then
 /// (<see cref="RecordAsync"/>) is one request for all of them.
 /// </summary>
 public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, Components.PageScope page)
 {
-    private readonly Dictionary<string, Task<MyBillRecordResponse?>> mine = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Task<BillRecordResponse?>> records = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Task<ModerationBillResponse?>> moderated = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Components.PageCache<MyBillRecordResponse> mine = new();
+    private readonly Components.PageCache<BillRecordResponse> records = new();
+    private readonly Components.PageCache<ModerationBillResponse> moderated = new();
     private Task<MyRestrictionResponse?>? restriction;
     private int shownPage;
+
+    private Dictionary<string, MyBillRecordResponse>? carriedMine;
+    private MyRestrictionResponse? carriedRestriction;
+    private int carriedPage;
+
+    /// <summary>
+    /// The person's own answers on the bills the server read while it prerendered the page, carried into the page once for all
+    /// its islands (registered in <c>ClientServices.AddLt2ClientComponents</c>; read again with each page that enhanced navigation
+    /// brings): on the server, what was read; in the browser, set before the page's islands start, and each answer taken by the
+    /// first read that asks for it (<see cref="MineAsync"/>). Not for anything else to use.
+    /// </summary>
+    [Microsoft.AspNetCore.Components.PersistentState(AllowUpdates = true)]
+    public Dictionary<string, MyBillRecordResponse>? CarriedMine
+    {
+        get => mine.Answered() is { Count: > 0 } answered ? answered : null;
+        set
+        {
+            carriedMine = value is null ? null : new Dictionary<string, MyBillRecordResponse>(value, StringComparer.OrdinalIgnoreCase);
+            carriedPage = page.Number;
+        }
+    }
+
+    /// <summary>The person's own writing restriction as the server read it, carried as <see cref="CarriedMine"/> is.</summary>
+    [Microsoft.AspNetCore.Components.PersistentState(AllowUpdates = true)]
+    public MyRestrictionResponse? CarriedRestriction
+    {
+        get => restriction is { IsCompletedSuccessfully: true } read ? read.Result : null;
+        set
+        {
+            carriedRestriction = value;
+            carriedPage = page.Number;
+        }
+    }
 
     /// <summary>
     /// Something on the bill changed by the caller's own action (a side taken, changed or withdrawn; the positions consent given
@@ -36,6 +71,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
         Forget(number);
         moderated.Remove(number);
         restriction = null;
+        carriedRestriction = null;
         Changed?.Invoke(new BillChange(number, from, byModerator));
     }
 
@@ -43,7 +79,12 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public Task<MyBillRecordResponse?> MineAsync(string number)
     {
         ForgetEarlierPage();
-        return Cached(mine, number, async () => (await appeals.GetMineAsync(number)).Value);
+        if (carriedMine?.Remove(number, out var carried) == true && !mine.Has(number))
+        {
+            mine.Set(number, carried);
+        }
+
+        return mine.GetAsync(number, async () => (await appeals.GetMineAsync(number)).Value);
     }
 
     /// <summary>
@@ -53,13 +94,19 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public Task<BillRecordResponse?> RecordAsync(string number)
     {
         ForgetEarlierPage();
-        return Cached(records, number, async () => (await appeals.GetRecordAsync(number)).Value);
+        return records.GetAsync(number, async () => (await appeals.GetRecordAsync(number)).Value);
     }
 
     /// <summary>The person's own writing restriction (design 8.3).</summary>
     public Task<MyRestrictionResponse?> RestrictionAsync()
     {
         ForgetEarlierPage();
+        if (carriedRestriction is { } carried)
+        {
+            carriedRestriction = null;
+            restriction ??= Task.FromResult<MyRestrictionResponse?>(carried);
+        }
+
         if (!Components.SharedRead.Keeps(restriction))
         {
             restriction = Components.SharedRead.QuietAsync(async () => (await appeals.GetMyRestrictionAsync()).Value);
@@ -72,14 +119,14 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public Task<ModerationBillResponse?> ModerationAsync(string number)
     {
         ForgetEarlierPage();
-        return Cached(moderated, number, async () => (await moderation.GetBillAsync(number)).Value);
+        return moderated.GetAsync(number, async () => (await moderation.GetBillAsync(number)).Value);
     }
 
     /// <summary>Keeps a moderators' answer another island brought from the server, so the browser need not ask again.</summary>
     public void Remember(string number, ModerationBillResponse answer)
     {
         ForgetEarlierPage();
-        moderated[number] = Task.FromResult<ModerationBillResponse?>(answer);
+        moderated.Set(number, answer);
     }
 
     /// <summary>Forgets the person's answer and the bill's public answer after they changed something on it.</summary>
@@ -87,6 +134,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     {
         mine.Remove(number);
         records.Remove(number);
+        carriedMine?.Remove(number);
     }
 
     private readonly Dictionary<string, NewTexts> news = new(StringComparer.OrdinalIgnoreCase);
@@ -116,13 +164,19 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     /// <summary>Whether a text is new to the person (a "Nauja" mark beside it).</summary>
     public bool IsNew(string number, Guid id) => News(number)?.IsNew(id) == true;
 
-    /// <summary>Keeps the visit's answer (null: nothing, or forget an earlier visit's) and tells the page's islands.</summary>
+    /// <summary>
+    /// Keeps the visit's answer (null: nothing, or forget an earlier visit's) and tells the page's islands; forgetting what was
+    /// never kept tells nobody.
+    /// </summary>
     public void SetNews(string number, NewTexts? answer)
     {
         if (answer is null)
         {
-            news.Remove(number);
-            onlyNew.Remove(number);
+            var forgot = news.Remove(number);
+            if (!(onlyNew.Remove(number) | forgot))
+            {
+                return;
+            }
         }
         else
         {
@@ -150,7 +204,8 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     /// <summary>
     /// The answers were read for an earlier page of the tab (enhanced navigation keeps this state, <see cref="Components.PageScope"/>):
     /// forgotten, so this page reads the person's side, arguments and marks as they are now. What is new to the reader
-    /// (<see cref="SetNews"/>) is set by each page itself.
+    /// (<see cref="SetNews"/>) is set by each page itself. What the server carried (<see cref="CarriedMine"/>) may arrive just
+    /// before the page's change of address or just after it, so it is kept over one change and forgotten at the next.
     /// </summary>
     private void ForgetEarlierPage()
     {
@@ -164,17 +219,11 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
         records.Clear();
         moderated.Clear();
         restriction = null;
-    }
-
-    private static Task<T?> Cached<T>(Dictionary<string, Task<T?>> cache, string key, Func<Task<T?>> fetch)
-        where T : class
-    {
-        if (cache.TryGetValue(key, out var task) && Components.SharedRead.Keeps(task))
+        if (page.Number > carriedPage + 1)
         {
-            return task;
+            carriedMine = null;
+            carriedRestriction = null;
         }
-
-        return cache[key] = Components.SharedRead.QuietAsync(fetch);
     }
 }
 

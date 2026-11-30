@@ -70,12 +70,13 @@
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
-    [PersistentState] public MyBillRecordResponse? Mine { get; set; }
+    /// <summary>The person's own answer on the bill, shared through <see cref="MyBillState"/> (carried from the server once for the page).</summary>
+    private MyBillRecordResponse? Mine { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         _signedIn = await IsSignedInAsync();
-        if (_signedIn && Mine is null)
+        if (_signedIn)
         {
             Mine = await State.MineAsync(Number);
         }

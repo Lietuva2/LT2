@@ -1,33 +1,53 @@
+using System.Collections;
 using System.Reflection;
 using Lt2.Api.Contracts;
 
 namespace Lt2.UnitTests.Components;
 
-/// <summary>Answers the calls it was told about, by method name; any other call fails the test. For any API client interface.</summary>
+/// <summary>
+/// Answers the calls it was told about, by method name; any other call fails the test. For any API client interface. A name
+/// the interface does not have fails the test where it is named (<see cref="On{T}"/> and the others, and every question to
+/// <see cref="Calls"/> about one method), so a renamed method cannot leave a check that passes forever.
+/// </summary>
 public class ApiFake : DispatchProxy
 {
     private readonly Dictionary<string, object> _answers = [];
+    private HashSet<string>? _methods;
+
+    public ApiFake() => Calls = new ApiCalls(this);
 
     /// <summary>The methods called, in order.</summary>
-    public List<string> Calls { get; } = [];
+    public ApiCalls Calls { get; }
 
     /// <summary>The arguments of each call, in the order of <see cref="Calls"/>.</summary>
     public List<object?[]> Arguments { get; } = [];
 
-    public void On<T>(string method, ApiResult<T> answer) => _answers[method] = Task.FromResult(answer);
+    /// <summary><paramref name="method"/>, when the faked interface has a method of that name; otherwise the test fails.</summary>
+    public string Known(string method)
+    {
+        _methods ??= GetType().GetInterfaces()
+            .SelectMany(i => i.GetMethods())
+            .Select(m => m.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        return _methods.Contains(method)
+            ? method
+            : throw new ArgumentException($"The faked API client ({string.Join(", ", GetType().GetInterfaces().Select(i => i.Name))}) has no method {method}.", nameof(method));
+    }
 
-    public void On(string method, ApiResult answer) => _answers[method] = Task.FromResult(answer);
+    public void On<T>(string method, ApiResult<T> answer) => _answers[Known(method)] = Task.FromResult(answer);
+
+    public void On(string method, ApiResult answer) => _answers[Known(method)] = Task.FromResult(answer);
 
     /// <summary>Answers with a task the test completes itself, for a call that is still going.</summary>
-    public void OnTask<T>(string method, Task<ApiResult<T>> answer) => _answers[method] = answer;
+    public void OnTask<T>(string method, Task<ApiResult<T>> answer) => _answers[Known(method)] = answer;
 
     /// <summary>Answers successive calls of <paramref name="method"/> in turn; the last answer repeats.</summary>
     public void OnEach<T>(string method, params ApiResult<T>[] answers) =>
-        _answers[method] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
+        _answers[Known(method)] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
 
     /// <summary>Answers successive calls of <paramref name="method"/> with the given tasks in turn (a failed one too); the last repeats.</summary>
     public void OnEachTask<T>(string method, params Task<ApiResult<T>>[] answers) =>
-        _answers[method] = new Queue<object>(answers);
+        _answers[Known(method)] = new Queue<object>(answers);
 
     /// <summary>A request that never reached the server (a lost connection).</summary>
     public static Task<ApiResult<T>> Unreachable<T>() => Task.FromException<ApiResult<T>>(new HttpRequestException("No connection."));
@@ -51,10 +71,10 @@ public class ApiFake : DispatchProxy
 
     /// <summary>As the generic one, for a method that answers no value.</summary>
     public void OnEach(string method, params ApiResult[] answers) =>
-        _answers[method] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
+        _answers[Known(method)] = new Queue<object>(answers.Select(a => (object)Task.FromResult(a)));
 
     /// <summary>Answers each call of <paramref name="method"/> from its arguments.</summary>
-    public void OnCall<T>(string method, Func<object?[], ApiResult<T>> answer) => _answers[method] = (Func<object?[], object>)(a => Task.FromResult(answer(a)));
+    public void OnCall<T>(string method, Func<object?[], ApiResult<T>> answer) => _answers[Known(method)] = (Func<object?[], object>)(a => Task.FromResult(answer(a)));
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
@@ -68,6 +88,51 @@ public class ApiFake : DispatchProxy
     }
 }
 
+
+/// <summary>
+/// The methods an <see cref="ApiFake"/> was called with, in order. Every question about one method checks first that the
+/// faked interface has it (<see cref="ApiFake.Known"/>): a check that a call is absent can fail after a rename too.
+/// </summary>
+public sealed class ApiCalls(ApiFake fake) : IReadOnlyList<string>
+{
+    private readonly List<string> _calls = [];
+
+    public int Count => _calls.Count;
+
+    public string this[int index] => _calls[index];
+
+    internal void Add(string method) => _calls.Add(method);
+
+    /// <summary>Forgets the calls so far; <see cref="ApiFake.Arguments"/> keeps every call's.</summary>
+    public void Clear() => _calls.Clear();
+
+    public bool Contains(string method) => _calls.Contains(fake.Known(method));
+
+    public int IndexOf(string method) => _calls.IndexOf(fake.Known(method));
+
+    public int LastIndexOf(string method) => _calls.LastIndexOf(fake.Known(method));
+
+    /// <summary>How many times <paramref name="method"/> was called.</summary>
+    public int CountOf(string method)
+    {
+        fake.Known(method);
+        return _calls.Count(c => c == method);
+    }
+
+    public void ShouldContain(string method, string? customMessage = null) =>
+        _calls.ShouldContain(fake.Known(method), customMessage);
+
+    public void ShouldNotContain(string method, string? customMessage = null) =>
+        _calls.ShouldNotContain(fake.Known(method), customMessage);
+
+    /// <summary>The calls were exactly <paramref name="expected"/>, in order.</summary>
+    public void ShouldBe(IEnumerable<string> expected, string? customMessage = null) =>
+        _calls.ShouldBe(expected.Select(fake.Known).ToList(), customMessage);
+
+    public IEnumerator<string> GetEnumerator() => _calls.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
 
 /// <summary>
 /// The comments' API clients (design 8.23) answering an empty thread, an empty own answer and an empty moderators' answer, for

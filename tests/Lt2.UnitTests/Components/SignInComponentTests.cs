@@ -757,7 +757,7 @@ public sealed class SignInComponentTests : BunitContext
         page.Find("#profile-form").Submit();
 
         page.WaitForAssertion(() => _profiles.Calls.ShouldContain("SaveAsync"));
-        _profiles.Calls.Count(c => c == "SaveAsync").ShouldBe(1, "one request");
+        _profiles.Calls.CountOf("SaveAsync").ShouldBe(1, "one request");
         var sent = Sent();
         (sent.DisplayName, sent.About, sent.Public, sent.PublicConsentVersion).ShouldBe(("Rūta Mockutė", "Mokytoja iš Kauno. https://pavyzdys.test/ruta", true, ProfileLimits.ConsentVersion));
         (sent.Party, sent.PartyConsent, sent.PartyPublic, sent.PartyPublicConsentVersion).ShouldBe(((string?)null, false, false, (string?)null));
@@ -795,7 +795,7 @@ public sealed class SignInComponentTests : BunitContext
         SignedIn(older with { PublicProfileConsentOutdated = false });
         page.Find("#profile-consent-submit").Click();
 
-        _profiles.Calls.Count(c => c == "AcceptConsentAsync").ShouldBe(1);
+        _profiles.Calls.CountOf("AcceptConsentAsync").ShouldBe(1);
         ((ProfileConsentRequest)_profiles.Arguments[_profiles.Calls.IndexOf("AcceptConsentAsync")][0]!).TextVersion.ShouldBe(ProfileLimits.ConsentVersion);
         page.WaitForAssertion(() => page.FindAll("#profile-consent-outdated").ShouldBeEmpty());
         page.FindAll("#profile-consent").ShouldBeEmpty();
@@ -885,7 +885,7 @@ public sealed class SignInComponentTests : BunitContext
         _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(open));
         page.Find("#party-public").Change(false);
         page.Find("#profile-form").Submit();
-        page.WaitForAssertion(() => _profiles.Calls.Count(c => c == "SaveAsync").ShouldBe(2));
+        page.WaitForAssertion(() => _profiles.Calls.CountOf("SaveAsync").ShouldBe(2));
         (Sent().PartyPublic, Sent().PartyPublicConsentVersion).ShouldBe((false, (string?)null));
     }
 

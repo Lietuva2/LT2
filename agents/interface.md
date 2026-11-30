@@ -55,7 +55,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   the same popover as "⋯", never disabled; items disabled until the island runs; `data-action` on every button for tests),
   and the chosen action's form opens in place of the row with its title as `<ActionHeading>`, which takes the focus.
   `ModerationActions`, `CommentModerationActions`, `OrgModerationActions`, `ResponseModerationView` and
-  `ProfileModerationView` use it; an administrator's menu there also holds "Užrakinti autoriaus paskyrą" last (design 8.3: where the
+  `ProfileModerationView` use it, and the three hosts of one item (`ModerationActions`, `CommentModerationActions`,
+  `OrgModerationActions`) inherit `ModerationHostBase` (the open action, the statement, the confirmation, the administrator,
+  how restricting, locking and the item's own actions end); an administrator's menu there also holds "Užrakinti autoriaus paskyrą" last (design 8.3: where the
   author can be restricted, and on a reported profile; `<LockAuthor>` is its form, with the passkey asked again on the same press; the host asks
   `MyAccountState.IsAdministratorAsync` once per page, never while prerendering); E2E tests choose an action with `E2ESteps.ChooseAsync`.
   A moderator's statement field is labelled by who reads it (design 8.3): `Mod.Statement.Author`, `.Public` or `.Staff`,
@@ -70,7 +72,11 @@ Read before changing a page, a component or an island. The rules behind it are d
   when `PageScope.Number` moves on (another path or query; owner, 2026-11-28: Back to the list showed the old sides). A read
   through them that is lost on the network or times out answers null, as a refused one does, and is not kept (`SharedRead`):
   every island awaiting it keeps what it shows, none reaches the error bar, and the next read asks again. A new
-  state that keeps the person's answers does both. **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
+  state that keeps the person's answers does both; a state that keeps them by bill keeps them in a `PageCache`. The
+  person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
+  once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
+  `AddLt2ClientComponents`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
+  into the page once per island). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,

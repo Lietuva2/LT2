@@ -62,6 +62,11 @@ public static class ClientServices
         services.AddScoped<Passkeys>();
         services.AddScoped<BotCheckBrowser>();
         services.AddScoped<Appeals.MyBillState>();
+
+        // The person's own answer on a bill, read while the server prerenders the page, is carried into the page once for
+        // all its islands (MyBillState.CarriedMine), on the server and in the browser alike.
+        Microsoft.AspNetCore.Components.Infrastructure.RegisterPersistentComponentStateServiceCollectionExtensions
+            .AddPersistentServiceRegistration<Appeals.MyBillState>(services, Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveWebAssembly);
         services.AddScoped<Agenda.MyAgendaState>();
         services.AddScoped<Appeals.MineOnlyState>();
         services.AddScoped<Comments.CommentState>();
