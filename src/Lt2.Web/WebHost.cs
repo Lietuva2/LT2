@@ -93,7 +93,10 @@ internal static class WebHost
         services.AddCascadingAuthenticationState();
         services.AddHttpContextAccessor();
         services.AddScoped<Islands>();
+        services.AddScoped<AuthWrites>();
         services.AddServerApi<IAuthApi, ServerAuthApi>();
+        services.AddScoped<MeReads>();
+        services.AddScoped<MeWrites>();
         services.AddServerApi<IMeApi, ServerMeApi>();
         services.AddServerApi<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
         services.AddScoped<MpResponseReads>();

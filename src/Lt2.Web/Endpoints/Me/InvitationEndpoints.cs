@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
-using Lt2.SharedKernel;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -17,21 +15,15 @@ internal static class InvitationEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Me.Invitation), async (ClaimsPrincipal user, IInvitations invitations, IConfiguration configuration, ErrorMapper errors, CancellationToken cancellationToken) =>
-            {
-                var result = await invitations.MineAsync(user.UserId()!.Value, cancellationToken);
-                return result.IsSuccess ? Results.Ok(InvitationMapping.Map(result.Value!, configuration)) : errors.ToResult(result.Error!);
-            })
+        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Me.Invitation), async (ClaimsPrincipal user, MeReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.InvitationAsync(user, cancellationToken)))
             .WithName("GetMyInvitation")
             .WithTags("Me")
             .RequireAuthorization(Policies.Member)
             .Produces<MyInvitationResponse>();
 
-        api.MapPost(ApiEndpoints.Relative(ApiRoutes.Me.ReplaceInvitation), async (ClaimsPrincipal user, IInvitations invitations, IConfiguration configuration, ErrorMapper errors, CancellationToken cancellationToken) =>
-            {
-                var result = await invitations.ReplaceAsync(user.UserId()!.Value, cancellationToken);
-                return result.IsSuccess ? Results.Ok(InvitationMapping.Map(result.Value!, configuration)) : errors.ToResult(result.Error!);
-            })
+        api.MapPost(ApiEndpoints.Relative(ApiRoutes.Me.ReplaceInvitation), async (ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await writes.ReplaceInvitationAsync(user, cancellationToken)))
             .WithName("ReplaceMyInvitation")
             .WithTags("Me")
             .RequireAuthorization(Policies.Member)

@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -31,15 +30,9 @@ internal static class PartyWithdrawalEndpoints
             .Produces(StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> WithdrawAsync(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await identity.WithdrawPartySupportAsync(user, ipHasher.Hash(context), ct);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> WithdrawAsync(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MeWrites writes, ErrorMapper errors, CancellationToken ct) =>
+        AccountAnswers.NoContent(errors, await writes.WithdrawPartySupportAsync(user, ipHasher.Hash(context), ct));
 
-    private static async Task<IResult> HideAsync(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IIdentityModule identity, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await identity.HidePartyAsync(user, ipHasher.Hash(context), ct);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HideAsync(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MeWrites writes, ErrorMapper errors, CancellationToken ct) =>
+        AccountAnswers.NoContent(errors, await writes.HidePartyAsync(user, ipHasher.Hash(context), ct));
 }

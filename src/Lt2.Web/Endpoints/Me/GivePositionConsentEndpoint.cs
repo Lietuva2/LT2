@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -19,13 +18,6 @@ internal static class GivePositionConsentEndpoint
             .Produces(StatusCodes.Status204NoContent);
 
     private static async Task<IResult> HandleAsync(
-        PositionConsentRequest request,
-        ClaimsPrincipal user,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.GivePositionConsentAsync(user, request.TextVersion, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+        PositionConsentRequest request, ClaimsPrincipal user, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.GivePositionConsentAsync(request, user, cancellationToken));
 }

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -25,15 +24,6 @@ internal static class StartStaffSessionEndpoint
             .Produces(StatusCodes.Status204NoContent);
 
     private static async Task<IResult> HandleAsync(
-        PasskeyCredentialRequest request,
-        ClaimsPrincipal user,
-        HttpContext context,
-        IpHasher ipHasher,
-        IIdentityModule identity,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var result = await identity.StartStaffSessionAsync(user, request.Credential, ipHasher.Hash(context), cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
-    }
+        PasskeyCredentialRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, MeWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        AccountAnswers.NoContent(errors, await writes.StartStaffSessionAsync(request, user, ipHasher.Hash(context), cancellationToken));
 }

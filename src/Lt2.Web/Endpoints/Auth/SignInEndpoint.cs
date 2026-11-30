@@ -1,7 +1,6 @@
+using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
-using Lt2.Identity;
-using Lt2.SharedKernel;
 using Lt2.Web.Security;
 using Lt2.Web.Services;
 
@@ -22,29 +21,6 @@ internal static class SignInEndpoint
             .Produces<SignInResponse>();
 
     private static async Task<IResult> HandleAsync(
-        SignInRequest request,
-        HttpContext context,
-        IIdentityModule identity,
-        AnalyticsCopies analytics,
-        ErrorMapper errors,
-        CancellationToken cancellationToken)
-    {
-        var before = context.User.UserId();
-        var result = await identity.SignInWithCodeAsync(request.Email, request.Code, cancellationToken);
-        return result.IsSuccess ? Answer(result.Value, before, analytics) : errors.ToResult(result.Error!);
-    }
-
-    /// <summary>
-    /// The answer of a sign-in. The other account's session ended as by signing out, and its kept analytics comparison with it
-    /// (design 8.26.6).
-    /// </summary>
-    internal static IResult Answer(SignInOutcome outcome, Guid? before, AnalyticsCopies analytics)
-    {
-        if (outcome.AccountChanged && before is { } previous)
-        {
-            analytics.Forget(previous);
-        }
-
-        return TypedResults.Ok(new SignInResponse(outcome.AccountChanged));
-    }
+        SignInRequest request, ClaimsPrincipal user, AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await writes.SignInAsync(request, user, cancellationToken));
 }
