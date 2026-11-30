@@ -639,6 +639,46 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>
+    /// The analytics answer reads the closed records once, their readable titles with them (code review, Appeals 9), and its
+    /// whole count of database commands stays where it was measured.
+    /// </summary>
+    [Fact]
+    public async Task The_analytics_answer_reads_the_closed_records_once_and_no_more_commands_than_measured()
+    {
+        using var moderator = await ModeratorAsync();
+        var (initiator, _) = await Factory.MemberAsync();
+        using var _i = initiator;
+        await Database.PrepareBillAsync(initiator, moderator.Browser, Bill, "against");
+        try
+        {
+            await CloseAsync();
+            using var counter = new CommandCounter();
+            using var visitor = NewBrowser();
+            FreshCopies();
+            (await counter.GetAsync(visitor.Client, AnalyticsRoutes.Analytics)).Response.Dispose();
+            FreshCopies();
+            var (response, all) = await counter.GetWithCommandsAsync(visitor.Client, AnalyticsRoutes.Analytics);
+            response.Dispose();
+            var commands = all.Where(s => !s.Contains("FROM config.setting AS s", StringComparison.Ordinal)).ToList();
+            var sql = string.Join("\n----\n", commands);
+            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal) && c.Contains("b.closing_vote_id IS NOT NULL", StringComparison.Ordinal))
+                .ShouldBe(1, sql);
+            commands.Count(c => c.Contains("b.plain_title AS \"PlainTitle\"", StringComparison.Ordinal)).ShouldBe(0, "the readable titles come with the rows:\n" + sql);
+            commands.Count.ShouldBeLessThanOrEqualTo(AnalyticsAnswerCommands, sql);
+        }
+        finally
+        {
+            await Database.FreeBillAsync(Bill);
+            await RemoveFinalVoteAsync();
+            FreshCopies();
+            await initiator.DeleteAccountAsync();
+        }
+    }
+
+    /// <summary>The analytics answer's commands, setting reads left out (27 before the readable titles came with the rows).</summary>
+    private const int AnalyticsAnswerCommands = 25;
+
     /// <summary>The id of a bill's row in the plot.</summary>
     private static string AnalyticsListRow(string number) => Lt2.Web.Client.Analytics.AnalyticsList.Row(number);
 

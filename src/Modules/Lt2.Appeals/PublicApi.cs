@@ -141,7 +141,9 @@ public static class ReasonPages
 /// published arguments and followers added up, as every list of bills counts it; a bill without a record has its followers;
 /// 0 for a hidden record, which shows no numbers. Only an order: no row shows it or the follower number in it.
 /// </param>
-public sealed record BillRecordState(string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0);
+/// <param name="PlainTitle">The record's readable title (design 8.13.1), read with the row; null without one and for a hidden record.</param>
+public sealed record BillRecordState(
+    string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0, string? PlainTitle = null);
 
 /// <summary>
 /// The surge note (design 6.6): in the last <paramref name="WindowHours"/> hours, <paramref name="SharePercent"/> % of the
@@ -421,7 +423,10 @@ public interface IAppealsModule
     /// <summary>"The date is wrong" or "this is being voted sooner", with a link (design 8.4); participants only.</summary>
     Task<Result<Unit>> FlagDateAsync(string billNumber, Guid userId, NewFlag request, CancellationToken cancellationToken);
 
-    /// <summary>Each given bill's public numbers (design 8.12.5); bills not in the catalogue are missing.</summary>
+    /// <summary>
+    /// Each given bill's row as the lists show it (design 8.12.5): its public numbers and its readable title (8.13.1), read once
+    /// for all of them; bills not in the catalogue are missing.
+    /// </summary>
     Task<IReadOnlyDictionary<string, BillRecordState>> BillStatesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 
     /// <summary>
@@ -455,8 +460,11 @@ public interface IAppealsModule
 /// </summary>
 public sealed record RecordClosure(string Reason, DateOnly DecidedOn, string SourceUrl, string Statement);
 
-/// <summary>A closed record as the analytics page compares it (design 8.26.2): the vote that closed it and its frozen counts.</summary>
-public sealed record ClosedRecordFacts(string BillNumber, long ClosingVoteId, DateTimeOffset ClosedAt, SideCounts Counts);
+/// <summary>
+/// A closed record as the analytics page compares it (design 8.26.2): the vote that closed it, its frozen counts and its readable
+/// title (design 8.13.1), null without one.
+/// </summary>
+public sealed record ClosedRecordFacts(string BillNumber, long ClosingVoteId, DateTimeOffset ClosedAt, SideCounts Counts, string? PlainTitle = null);
 
 /// <summary>The caller's own side (<c>for</c> or <c>against</c>) on a closed record, and the vote that closed it (design 8.26.4).</summary>
 public sealed record MyClosedSide(string BillNumber, long ClosingVoteId, string Side);

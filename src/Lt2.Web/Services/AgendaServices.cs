@@ -30,9 +30,10 @@ internal sealed class AgendaReads(
         var numbers = planned.Select(p => p.BillNumber).Concat(recent.Select(v => v.Vote.Bill!.Number))
             .Concat(approved.Values.SelectMany(c => c.Dropped)).Distinct().ToList();
         var facts = numbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(numbers, ct);
+        // Each row's numbers and readable title (design 8.13.1), read once for every row; a bill the catalogue does not know has
+        // no record, so neither.
         var states = await appeals.BillStatesAsync(numbers, ct);
-        var plainTitles = await appeals.PlainTitlesAsync(numbers, ct); // design 8.13.1: one call for every row
-        string? PlainOf(string number) => plainTitles.TryGetValue(number, out var t) ? t.Title : null;
+        string? PlainOf(string number) => states.GetValueOrDefault(number)?.PlainTitle;
 
         // Design 8.12.2 (owner, 2026-11-21): a reached bill's row names its summary's day, read once for every row.
         var summaryOf = await summaries.OfAsync(states.Values.Select(s => (s.RecordId, s.Status, s.Threshold.Reached)), ct);

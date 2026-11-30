@@ -688,10 +688,13 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   the link, the official one in `span.tl-item__official` under it, the row's tags above; used by `TimelineItem` (front page,
   agenda, `/projektai`), `VotedItemMain` (front page and `/seimas/balsavimai` through `VoteTimeline`), `VoteRow` (MP votes,
   MP profile, faction and committee pages), `MyBillRow` (`Mano projektai`, the front page's own bills) and the statistics
-  list. The titles are composed by the host with `IAppealsModule.PlainTitlesAsync` (one call per answer; open and closed
-  records only): `AgendaReads` (`AgendaItemResponse.PlainTitle`, `AgendaVoteResponse.PlainTitle`), `ParliamentReads`
-  (`BillLink.PlainTitle` on every list of votes), `FollowReads` (`FollowedBillResponse.PlainTitle`), `AnalyticsReads`
-  (`BillComparisonResponse`, `SplitVoteResponse`); the Appeals lists carry `BillRefResponse.PlainTitle`. Not on the
+  list. The titles come from the Appeals module once per answer (open and closed records only): with each row's state where the
+  host reads one (`BillRecordState.PlainTitle` from `IAppealsModule.BillStatesAsync`, `ClosedRecordFacts.PlainTitle`), else with
+  `IAppealsModule.PlainTitlesAsync`: `AgendaReads` (`AgendaItemResponse.PlainTitle`, `AgendaVoteResponse.PlainTitle`, from the
+  states), `ParliamentReads` (`BillLink.PlainTitle` on every list of votes), `FollowReads` (`FollowedBillResponse.PlainTitle`),
+  `AnalyticsReads` (`BillComparisonResponse` from the closed records, `SplitVoteResponse` from the discussed bills' states and
+  `PlainTitlesAsync` for the rest); the Appeals lists carry `BillRefResponse.PlainTitle`. Inside the module every list's row
+  (active, closed tab, `BillStatesAsync`) is composed by one `AppealReads.RowStatesAsync` (counts, threshold, arguments). Not on the
   summaries (`DigestPage`), MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is
   open): the follow notices with `IBillCatalogue.FindManyAsync(titles, …)`, Appeals' notices with `AppealReads.MailBillAsync`. The bill's page (`BillPage`): the

@@ -242,7 +242,8 @@ internal sealed class AnalyticsReads(
 
         // The bills' figures (design 8.26.1): the bills discussed in the period and their counts as their pages show them.
         var discussed = await parliament.BillsDiscussedAsync(from, to, ct);
-        var states = (await appeals.BillStatesAsync(discussed, ct)).Values.Where(s => s.Status != BillRecordStatuses.Rejected).ToList();
+        var discussedStates = await appeals.BillStatesAsync(discussed, ct);
+        var states = discussedStates.Values.Where(s => s.Status != BillRecordStatuses.Rejected).ToList();
         var takenPart = states.Count(s => Sample(s.Counts, olderAccounts) > 0);
         var positions = states.Sum(s => Sample(s.Counts, olderAccounts));
 
@@ -250,7 +251,6 @@ internal sealed class AnalyticsReads(
         var closed = await appeals.ClosedRecordsAsync(ct);
         var votes = await parliament.VotesAsync(closed.Select(c => c.ClosingVoteId).ToList(), ct);
         var bills = new List<BillComparisonResponse>();
-        var plainTitles = await appeals.PlainTitlesAsync(closed.Select(c => c.BillNumber).ToList(), ct); // design 8.13.1
         foreach (var record in closed
                      .Where(c => votes.ContainsKey(c.ClosingVoteId))
                      .Select(c => (Record: c, Vote: votes[c.ClosingVoteId]))
@@ -281,14 +281,18 @@ internal sealed class AnalyticsReads(
                 compared.Agreed,
                 AnalyticsRules.Difference(compared.SeimasShareFor, compared.MembersShareFor),
                 string.IsNullOrWhiteSpace(vote.OfficialNote) ? null : vote.OfficialNote,
-                plainTitles.TryGetValue(record.Record.BillNumber, out var plain) ? plain.Title : null));
+                record.Record.PlainTitle));
         }
 
         var comparedCount = bills.Count(b => b.Compared);
         var agreed = bills.Count(b => b.Agreed == true);
         var factionRows = await parliament.FactionUnityAsync(from, to, ct);
+        // The split votes' readable titles (design 8.13.1): those of the bills discussed in the period came with their states; only
+        // the others are read.
         var splitNumbers = factionRows.SelectMany(f => f.MostSplit).Select(s => s.Vote.Bill?.Number).OfType<string>().Distinct().ToList();
-        var splitTitles = await appeals.PlainTitlesAsync(splitNumbers, ct);
+        var otherTitles = await appeals.PlainTitlesAsync(splitNumbers.Where(n => !discussedStates.ContainsKey(n)).ToList(), ct);
+        string? SplitTitle(string number) =>
+            discussedStates.TryGetValue(number, out var state) ? state.PlainTitle : otherTitles.GetValueOrDefault(number)?.Title;
         var factions = factionRows
             .Select(f => new FactionUnityResponse(
                 f.Faction.Slug,
@@ -300,7 +304,7 @@ internal sealed class AnalyticsReads(
                 f.SmallSample,
                 f.MostSplit.Select(s => new SplitVoteResponse(
                     s.Vote.Id, s.Vote.HeldAt, s.Vote.Bill?.Number, s.Vote.Bill?.Title ?? s.AgendaItemTitle, s.Vote.Stage, s.Position, s.For, s.Against, s.Abstain,
-                    s.Vote.Bill is { } splitBill && splitTitles.TryGetValue(splitBill.Number, out var splitPlain) ? splitPlain.Title : null)).ToList()))
+                    s.Vote.Bill is { } splitBill ? SplitTitle(splitBill.Number) : null)).ToList()))
             .ToList();
 
         return new AnalyticsResponse(
