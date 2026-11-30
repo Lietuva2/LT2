@@ -105,6 +105,13 @@ public sealed record BillRecordInfo(
     string? PlainTitle = null,
     bool DescriptionReported = false);
 
+/// <summary>
+/// What a bill's link previews take from its record (design 8.13.1, "Off the site"), read without its counts or arguments:
+/// the status, the description with its source and readable title (none without a description, none on a hidden record), and
+/// whether a report about the description is open. The same as the matching fields of <see cref="BillRecordInfo"/>.
+/// </summary>
+public sealed record RecordDescription(string Status, string Description, string? DescriptionSource, string? PlainTitle, bool DescriptionReported);
+
 /// <summary>The arguments' pages (design 8.12.1, owner 2026-11-19): the record carries the first of each side, the rest come a page at a time.</summary>
 public static class ReasonPages
 {
@@ -363,6 +370,12 @@ public interface IAppealsModule
     /// part in (the page shows the bill only).
     /// </summary>
     Task<Result<BillRecordInfo>> GetAsync(string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The record's description only (<see cref="RecordDescription"/>), for the link previews: found and not found as
+    /// <see cref="GetAsync"/>, without counting the sides or reading the arguments.
+    /// </summary>
+    Task<Result<RecordDescription>> RecordDescriptionAsync(string billNumber, CancellationToken cancellationToken);
 
     /// <summary>
     /// One page of a side's published arguments (design 8.12.1, owner 2026-11-19), public and the same for everyone, in the

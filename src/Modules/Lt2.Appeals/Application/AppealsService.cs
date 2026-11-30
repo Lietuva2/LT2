@@ -165,6 +165,39 @@ internal sealed class AppealsService(
             (await agenda.ForBillsAsync([bill.Value.Number], cancellationToken)).GetValueOrDefault(bill.Value.Number), null);
     }
 
+    public async Task<Result<RecordDescription>> RecordDescriptionAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await recordsOfRequest.FindAsync(db, billNumber, cancellationToken) is { } record)
+        {
+            if (record.Status == BillRecordStatuses.Rejected)
+            {
+                return new RecordDescription(record.Status, "", null, null, false);
+            }
+
+            var described = record.Description.Length > 0;
+            return new RecordDescription(
+                record.Status,
+                record.Description,
+                described ? record.DescriptionSource : null,
+                described ? record.PlainTitle : null,
+                described && await DescriptionReportedAsync(db, record.Id, cancellationToken));
+        }
+
+        // As GetAsync: an active bill without a record is open and undescribed; a finished one is not found.
+        var bill = await records.ActiveBillAsync(billNumber, cancellationToken);
+        return bill.IsSuccess
+            ? new RecordDescription(BillRecordStatuses.Open, "", null, null, false)
+            : bill.Error!.Code == "record.not-open" ? Error.NotFound("record.not-found") : bill.Error!;
+    }
+
+    /// <summary>
+    /// Design 8.13.1, "Off the site" (owner, 2026-11-26): whether a report about the record's description is open; while one is,
+    /// the link preview carries neither the description nor the readable title. Only that there is one, never what or by whom.
+    /// </summary>
+    private static Task<bool> DescriptionReportedAsync(AppealsDb db, Guid recordId, CancellationToken ct) =>
+        db.Reports.AsNoTracking().AnyAsync(r => r.Status == "open" && r.TargetId == recordId, ct);
+
     public async Task<Result<IReadOnlyList<DescriptionRevision>>> HistoryAsync(string billNumber, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -1041,10 +1074,7 @@ internal sealed class AppealsService(
         var pages = await ReasonPagesAsync(db, order, [Sides.For, Sides.Against], 0, ReasonPages.First, ct);
         var (forPage, againstPage) = (pages[0], pages[1]);
 
-        // Design 8.13.1, "Off the site" (owner, 2026-11-26): while a report about the description is open, the link preview
-        // carries neither the description nor the readable title. Only that there is one, never what or by whom.
-        var reported = record.Description.Length > 0
-            && await db.Reports.AsNoTracking().AnyAsync(r => r.Status == "open" && r.TargetId == record.Id, ct);
+        var reported = record.Description.Length > 0 && await DescriptionReportedAsync(db, record.Id, ct);
 
         return new BillRecordInfo(
             record.Id,

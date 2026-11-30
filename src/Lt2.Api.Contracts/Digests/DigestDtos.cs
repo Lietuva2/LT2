@@ -156,6 +156,12 @@ public sealed record DigestRulesResponse(
     int ReviewHours = 24);
 
 /// <summary>
+/// Sending as it is now (design 8.19.1: <c>off</c> or <c>automatic</c>), the same as <see cref="DigestRulesResponse.Sending"/>
+/// without the other rules: the pages that only say whether a summary is a dry run read this.
+/// </summary>
+public sealed record DigestSendingResponse(string Sending);
+
+/// <summary>
 /// The moderators' summaries screen (design 8.19.2): sending as it is now with its lock (<c>no-introduction</c>,
 /// <c>not-caught</c> or null), and the summaries, prepared ones first.
 /// </summary>
@@ -188,6 +194,9 @@ public static class DigestRoutes
 {
     public const string Digests = ApiRoutes.Prefix + "/digests";
     public const string Rules = Digests + "/rules";
+
+    /// <summary>Public: only sending as it is now (<see cref="DigestSendingResponse"/>).</summary>
+    public const string Sending = Digests + "/sending";
     public const string Digest = Digests + "/{date}";
     public const string OfRecord = ApiRoutes.Prefix + "/bills/{number}/record/digests";
     public const string NextOfRecord = OfRecord + "/next";
@@ -264,6 +273,9 @@ public interface IDigestsApi
     Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestsAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<DigestRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Only sending as it is now, for a page that says whether summaries are a dry run (public).</summary>
+    Task<ApiResult<DigestSendingResponse>> GetSendingAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestAsync(DateOnly date, CancellationToken cancellationToken = default);
 

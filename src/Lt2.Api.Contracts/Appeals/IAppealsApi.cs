@@ -37,6 +37,12 @@ public interface IAppealsApi
     Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Only the record's description, its source and readable title, its status and whether a report about it is open (the link
+    /// previews, design 8.13.1); found and not found as <see cref="GetRecordAsync"/>.
+    /// </summary>
+    Task<ApiResult<RecordDescriptionResponse>> GetRecordDescriptionAsync(string number, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Public: one page of a side's published arguments (design 8.12.1, owner 2026-11-19), <paramref name="limit"/> of them
     /// (<see cref="ReasonLimits"/>) from <paramref name="cursor"/> on, in the page's order.
     /// </summary>

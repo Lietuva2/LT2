@@ -35,6 +35,8 @@ public sealed class AppealApiTests(DatabaseFixture database) : ApiTest(database)
         record.Description.ShouldBeEmpty();
         record.DescriptionSource.ShouldBeNull();
         record.Reasons.ShouldBeEmpty();
+        (await stranger.GetJsonAsync<RecordDescriptionResponse>(AppealRoutes.DescriptionOf(AppealSteps.SecondBill)))
+            .ShouldBe(new RecordDescriptionResponse("open", "", null, null, false), "the previews' read: open and undescribed");
 
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
@@ -55,6 +57,8 @@ public sealed class AppealApiTests(DatabaseFixture database) : ApiTest(database)
         using var stranger = NewBrowser();
         using var missing = await stranger.Client.GetAsync(AppealRoutes.RecordOf("XVP-9999"));
         await missing.ShouldBeProblemAsync(HttpStatusCode.NotFound, "bill.not-found");
+        using var noDescription = await stranger.Client.GetAsync(AppealRoutes.DescriptionOf("XVP-9999"));
+        await noDescription.ShouldBeProblemAsync(HttpStatusCode.NotFound, "bill.not-found");
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
         using var side = await member.TakeSideAsync("XVP-9999", "for");

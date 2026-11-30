@@ -142,6 +142,10 @@ internal sealed class AppealsReads(
     public async Task<Result<BillRecordResponse>> RecordAsync(string number, CancellationToken ct) =>
         Mapped(await record.GetAsync(number, ct), AppealMapping.Map);
 
+    /// <summary>The record's description only (the link previews, design 8.13.1): neither its sides counted nor its arguments read.</summary>
+    public async Task<Result<RecordDescriptionResponse>> RecordDescriptionAsync(string number, CancellationToken ct) =>
+        Mapped(await appeals.RecordDescriptionAsync(number, ct), d => new RecordDescriptionResponse(d.Status, d.Description, d.DescriptionSource, d.PlainTitle, d.DescriptionReported));
+
     public async Task<Result<IReadOnlyList<DescriptionRevisionResponse>>> HistoryAsync(string number, CancellationToken ct) =>
         Mapped(await appeals.HistoryAsync(number, ct), rows => (IReadOnlyList<DescriptionRevisionResponse>)rows.Select(AppealMapping.Map).ToList());
 
@@ -206,6 +210,9 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
 
     public async Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RecordAsync(number, cancellationToken));
+
+    public async Task<ApiResult<RecordDescriptionResponse>> GetRecordDescriptionAsync(string number, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.RecordDescriptionAsync(number, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<DescriptionRevisionResponse>>> GetHistoryAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.HistoryAsync(number, cancellationToken));
