@@ -66,14 +66,14 @@ internal sealed class UndescribedBillReads(
         var candidates = active.Concat(askedElsewhere.Select(n => finished.GetValueOrDefault(n)).OfType<BillFacts>()).ToList();
 
         var numbers = candidates.Select(b => b.Number).ToList();
-        var recordsOnBills = await db.BillRecords.AsNoTracking().Records()
+        var recordsOnBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
 
         // Without a record, or with an open or closed one that wants a description; a hidden record is not listed.
         var wanted = candidates
             .Where(b => recordsOnBills.GetValueOrDefault(b.Number) is not { } r
-                || (r.Status != BillRecordStatuses.Rejected && UndescribedRules.WantsDescription(r.Description, r.DescriptionSource)))
+                || (RecordRules.IsShown(r.Status) && UndescribedRules.WantsDescription(r.Description, r.DescriptionSource)))
             .ToList();
 
         var recordIds = wanted.Select(b => recordsOnBills.GetValueOrDefault(b.Number)?.Id).OfType<Guid>().ToList();

@@ -123,7 +123,7 @@ internal static class CommentRules
     /// <param name="holderStatus">For an argument its record's status, for a statement its organisation's; unused for a response.</param>
     public static TargetVisibility Target(string kind, string status, string? holderStatus) => kind switch
     {
-        CommentKinds.Reason => TargetVisibility.Both(status == ReasonStatuses.Published && holderStatus is BillRecordStatuses.Open or BillRecordStatuses.Closed),
+        CommentKinds.Reason => TargetVisibility.Both(status == ReasonStatuses.Published && holderStatus is not null && RecordRules.IsShown(holderStatus)),
         CommentKinds.Statement => TargetVisibility.Both(OrganisationRules.IsStatementShown(status, holderStatus)),
         CommentKinds.Response => new TargetVisibility(status is ResponseStatuses.Published or ResponseStatuses.Withdrawn, status == ResponseStatuses.Published),
         _ => default,

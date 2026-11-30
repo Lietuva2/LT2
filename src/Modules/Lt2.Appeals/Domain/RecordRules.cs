@@ -11,10 +11,12 @@ internal static class RecordRules
     /// <summary>The longest official text's address (<c>record.description_url</c>).</summary>
     public const int DescriptionUrlMaxLength = 500;
 
-    /// <summary>A row in one of these statuses is the bill's record; at most one per bill (a unique index stands behind it).</summary>
-    public static readonly string[] RecordStatuses = [BillRecordStatuses.Open, BillRecordStatuses.Closed, BillRecordStatuses.Rejected];
-
-    public static bool IsRecord(string status) => RecordStatuses.Contains(status);
+    /// <summary>
+    /// Whether the site shows the record (its counts, arguments and readable title): open or closed, not hidden by a moderator
+    /// (design 8.12.3). Every row of <c>bill_record</c> is the bill's one record, in one of the three statuses (a check
+    /// constraint and a unique index stand behind it); <see cref="Application.RecordQueries.Shown"/> is the same rule in a query.
+    /// </summary>
+    public static bool IsShown(string status) => status != BillRecordStatuses.Rejected;
 
     /// <summary>
     /// Whether a member may take part on a bill now (design 8.12.1, 6.8): on its open record, or on an active bill that has

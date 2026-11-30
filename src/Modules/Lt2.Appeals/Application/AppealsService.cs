@@ -121,7 +121,7 @@ internal sealed class AppealsService(
     {
         var active = (await records.ActiveAsync(db, ct)).Where(b => found is null || found.Contains(b.Number)).ToList();
         var numbers = active.Select(b => b.Number).ToList();
-        var recordsOnBills = await db.BillRecords.AsNoTracking().Records()
+        var recordsOnBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
         var open = active.Where(b => !recordsOnBills.TryGetValue(b.Number, out var r) || r.Status == BillRecordStatuses.Open).ToList();
@@ -219,8 +219,8 @@ internal sealed class AppealsService(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var found = await db.BillRecords.AsNoTracking()
-            .Where(r => billNumbers.Contains(r.BillNumber) && (r.Status == BillRecordStatuses.Open || r.Status == BillRecordStatuses.Closed) && r.PlainTitle != null)
+        var found = await db.BillRecords.AsNoTracking().Shown()
+            .Where(r => billNumbers.Contains(r.BillNumber) && r.PlainTitle != null)
             .Select(r => new { r.BillNumber, r.PlainTitle, r.DescriptionSource })
             .ToListAsync(cancellationToken);
         return found.ToDictionary(r => r.BillNumber, r => new PlainTitleInfo(r.PlainTitle!, r.DescriptionSource ?? DescriptionSources.Moderator), StringComparer.Ordinal);
@@ -824,7 +824,7 @@ internal sealed class AppealsService(
             case ReportTargets.Record:
                 // What is reported on a bill's record is its description (design 8.13): a record without one has nothing to report.
                 var record = await db.BillRecords.AsNoTracking().FirstOrDefaultAsync(a => a.Id == request.TargetId, cancellationToken);
-                if (record is null || record.Status is not (BillRecordStatuses.Open or BillRecordStatuses.Closed) || record.Description.Length == 0)
+                if (record is null || !RecordRules.IsShown(record.Status) || record.Description.Length == 0)
                 {
                     return Error.NotFound("report.target-not-found");
                 }
@@ -1099,8 +1099,8 @@ internal sealed class AppealsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var found = await (from r in db.Reasons.AsNoTracking()
-                           join a in db.BillRecords.AsNoTracking().Records() on r.RecordId equals a.Id
-                           where r.Id == reasonId && r.Status == ReasonStatuses.Published && a.Status != BillRecordStatuses.Rejected
+                           join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+                           where r.Id == reasonId && r.Status == ReasonStatuses.Published
                            select new { Reason = r, a.BillNumber })
             .FirstOrDefaultAsync(cancellationToken);
         if (found is null)
@@ -1195,10 +1195,10 @@ internal sealed class AppealsService(
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var known = await reads.BillsAsync(numbers, cancellationToken);
-        var recordsOnBills = await db.BillRecords.AsNoTracking().Records()
+        var recordsOnBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
-        var shownRecords = recordsOnBills.Values.Where(a => a.Status != BillRecordStatuses.Rejected).ToList();
+        var shownRecords = recordsOnBills.Values.Where(a => RecordRules.IsShown(a.Status)).ToList();
         var shownCounts = await reads.ShownCountsAsync(db, shownRecords, cancellationToken);
         var arguments = await AppealReads.ArgumentCountsAsync(db, shownRecords.Select(a => a.Id).ToList(), cancellationToken);
         var threshold = await reads.ThresholdSettingsAsync(cancellationToken);
@@ -1234,8 +1234,8 @@ internal sealed class AppealsService(
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (from p in db.Positions.AsNoTracking()
-                      join r in db.BillRecords.AsNoTracking().Records() on p.RecordId equals r.Id
-                      where p.UserId == userId && numbers.Contains(r.BillNumber) && r.Status != BillRecordStatuses.Rejected
+                      join r in db.BillRecords.AsNoTracking().Shown() on p.RecordId equals r.Id
+                      where p.UserId == userId && numbers.Contains(r.BillNumber)
                       select new { r.BillNumber, p.Side })
             .ToDictionaryAsync(x => x.BillNumber, x => x.Side, StringComparer.Ordinal, cancellationToken);
     }
@@ -1243,7 +1243,7 @@ internal sealed class AppealsService(
     public async Task<IReadOnlyList<ClosedRecordFacts>> ClosedRecordsAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var closed = await db.BillRecords.AsNoTracking().Records()
+        var closed = await db.BillRecords.AsNoTracking()
             .Where(r => r.Status == BillRecordStatuses.Closed && r.ClosingVoteId != null && r.ClosedAt != null)
             .OrderByDescending(r => r.ClosedAt).ThenBy(r => r.BillNumber)
             .ToListAsync(cancellationToken);
@@ -1254,7 +1254,7 @@ internal sealed class AppealsService(
     public async Task<string> ClosedRecordsVersionAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var closed = db.BillRecords.AsNoTracking().Records().Where(r => r.Status == BillRecordStatuses.Closed);
+        var closed = db.BillRecords.AsNoTracking().Where(r => r.Status == BillRecordStatuses.Closed);
         var count = await closed.CountAsync(cancellationToken);
         var last = await closed.MaxAsync(r => (DateTimeOffset?)r.ChangedAt, cancellationToken);
         return count.ToString(CultureInfo.InvariantCulture) + "/" + (last?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "-");
@@ -1264,7 +1264,7 @@ internal sealed class AppealsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (from p in db.Positions.AsNoTracking()
-                      join r in db.BillRecords.AsNoTracking().Records() on p.RecordId equals r.Id
+                      join r in db.BillRecords.AsNoTracking() on p.RecordId equals r.Id
                       where p.UserId == userId && r.Status == BillRecordStatuses.Closed && r.ClosingVoteId != null
                       orderby r.BillNumber
                       select new MyClosedSide(r.BillNumber, r.ClosingVoteId!.Value, p.Side))

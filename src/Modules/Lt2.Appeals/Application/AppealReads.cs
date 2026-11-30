@@ -11,8 +11,8 @@ internal sealed record ThresholdSettings(int Default, int Minimum);
 /// <summary>Query filters used by every read of bills' records.</summary>
 internal static class RecordQueries
 {
-    /// <summary>The rows that are a bill's record (open, closed or hidden; <see cref="RecordRules.RecordStatuses"/>).</summary>
-    public static IQueryable<BillRecord> Records(this IQueryable<BillRecord> appeals) => appeals.Where(a => RecordRules.RecordStatuses.Contains(a.Status));
+    /// <summary>The records the site shows: open or closed, not hidden (<see cref="RecordRules.IsShown"/>).</summary>
+    public static IQueryable<BillRecord> Shown(this IQueryable<BillRecord> records) => records.Where(a => a.Status != BillRecordStatuses.Rejected);
 }
 
 /// <summary>
@@ -223,7 +223,7 @@ internal sealed class AppealReads(
     {
         var number = NormaliseBillNumber(billNumber);
         var query = tracking ? db.BillRecords : db.BillRecords.AsNoTracking();
-        return query.Records().FirstOrDefaultAsync(a => a.BillNumber == number, ct);
+        return query.FirstOrDefaultAsync(a => a.BillNumber == number, ct);
     }
 
     public static string NormaliseBillNumber(string number) => number.Trim().ToUpperInvariant();
@@ -334,7 +334,7 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
         }
 
         var numbers = rejections.Keys.ToList();
-        var records = await db.BillRecords.AsNoTracking().Records().Where(r => numbers.Contains(r.BillNumber))
+        var records = await db.BillRecords.AsNoTracking().Where(r => numbers.Contains(r.BillNumber))
             .ToDictionaryAsync(r => r.BillNumber, ct);
         var now = clock.GetUtcNow();
         return active.Where(b => !IsPendingRejection(records.GetValueOrDefault(b.Number), rejections.GetValueOrDefault(b.Number), now)).ToList();

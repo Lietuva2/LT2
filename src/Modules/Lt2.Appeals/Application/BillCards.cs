@@ -53,8 +53,8 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
         {
             // A card made now takes the readable title of the bill's open or closed record, if it has one; a card that exists keeps
             // the title its writer gave it.
-            var plains = await db.BillRecords.AsNoTracking().Records()
-                .Where(r => r.PlainTitle != null && (r.Status == BillRecordStatuses.Open || r.Status == BillRecordStatuses.Closed))
+            var plains = await db.BillRecords.AsNoTracking().Shown()
+                .Where(r => r.PlainTitle != null)
                 .Select(r => new { r.BillNumber, r.PlainTitle })
                 .ToDictionaryAsync(r => r.BillNumber, r => r.PlainTitle!, StringComparer.Ordinal, cancellationToken);
             var plainOf = all.Select(b => plains.GetValueOrDefault(b.Number)).ToArray();

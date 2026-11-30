@@ -2,6 +2,8 @@ using Lt2.Appeals.Domain;
 using Lt2.Appeals.Infrastructure;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace Lt2.Appeals.Application;
 
@@ -23,9 +25,8 @@ internal sealed class AppealsMaintenance(
         var established = CountRules.EstablishedBefore(asOf);
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var appeals = await db.BillRecords.AsNoTracking()
-            .Where(a => (a.Status == BillRecordStatuses.Open || a.Status == BillRecordStatuses.Closed)
-                && a.PublishedAt != null && a.PublishedAt < end && (a.ClosedAt == null || a.ClosedAt >= start))
+        var appeals = await db.BillRecords.AsNoTracking().Shown()
+            .Where(a => a.PublishedAt != null && a.PublishedAt < end && (a.ClosedAt == null || a.ClosedAt >= start))
             .Select(a => a.Id)
             .ToListAsync(cancellationToken);
         var computed = await db.DailyStats.AsNoTracking()
@@ -52,24 +53,46 @@ internal sealed class AppealsMaintenance(
             })
             .ToListAsync(cancellationToken);
         var byRecord = rows.ToLookup(r => r.RecordId);
-        foreach (var recordId in due)
+        var stats = due.Select(recordId =>
         {
             var mine = byRecord[recordId].ToList();
             var forRow = mine.FirstOrDefault(r => r.Side == Sides.For);
             var againstRow = mine.FirstOrDefault(r => r.Side == Sides.Against);
-            var share = SurgeRules.NewAccountShare(mine.Sum(r => r.New), mine.Sum(r => r.NewYoung));
-            await db.Database.ExecuteSqlRawAsync(
-                """
-                INSERT INTO appeals.daily_stat (record_id, day, for_count, against_count, for_older_than30days, against_older_than30days, new_account_share, computed_at)
-                VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})
-                ON CONFLICT (record_id, day) DO UPDATE SET
-                  for_count = EXCLUDED.for_count, against_count = EXCLUDED.against_count,
-                  for_older_than30days = EXCLUDED.for_older_than30days, against_older_than30days = EXCLUDED.against_older_than30days,
-                  new_account_share = EXCLUDED.new_account_share, computed_at = EXCLUDED.computed_at
-                """,
-                [recordId, day, forRow?.Total ?? 0, againstRow?.Total ?? 0, forRow?.Older ?? 0, againstRow?.Older ?? 0, share, now],
-                cancellationToken);
-        }
+            return new
+            {
+                RecordId = recordId,
+                For = forRow?.Total ?? 0,
+                Against = againstRow?.Total ?? 0,
+                ForOlder = forRow?.Older ?? 0,
+                AgainstOlder = againstRow?.Older ?? 0,
+                Share = SurgeRules.NewAccountShare(mine.Sum(r => r.New), mine.Sum(r => r.NewYoung)),
+            };
+        }).ToList();
+
+        // Every due row in one statement, in one transaction: a run writes the whole day or nothing.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO appeals.daily_stat (record_id, day, for_count, against_count, for_older_than30days, against_older_than30days, new_account_share, computed_at)
+            SELECT s.record_id, @day, s.for_count, s.against_count, s.for_older, s.against_older, s.share, @now
+            FROM unnest(@records, @for, @against, @forOlder, @againstOlder, @share) AS s(record_id, for_count, against_count, for_older, against_older, share)
+            ON CONFLICT (record_id, day) DO UPDATE SET
+              for_count = EXCLUDED.for_count, against_count = EXCLUDED.against_count,
+              for_older_than30days = EXCLUDED.for_older_than30days, against_older_than30days = EXCLUDED.against_older_than30days,
+              new_account_share = EXCLUDED.new_account_share, computed_at = EXCLUDED.computed_at
+            """,
+            [
+                new NpgsqlParameter("day", NpgsqlDbType.Date) { Value = day },
+                new NpgsqlParameter("now", NpgsqlDbType.TimestampTz) { Value = now },
+                new NpgsqlParameter("records", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = stats.Select(s => s.RecordId).ToArray() },
+                new NpgsqlParameter("for", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = stats.Select(s => s.For).ToArray() },
+                new NpgsqlParameter("against", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = stats.Select(s => s.Against).ToArray() },
+                new NpgsqlParameter("forOlder", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = stats.Select(s => s.ForOlder).ToArray() },
+                new NpgsqlParameter("againstOlder", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = stats.Select(s => s.AgainstOlder).ToArray() },
+                new NpgsqlParameter("share", NpgsqlDbType.Array | NpgsqlDbType.Numeric) { Value = stats.Select(s => s.Share).ToArray() },
+            ],
+            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return due.Count;
     }
@@ -80,13 +103,14 @@ internal sealed class AppealsMaintenance(
         var open = await db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Open)
             .Select(a => new { a.Id, a.BillNumber, a.LastAutomaticRejectionVoteId }).ToListAsync(cancellationToken);
         var rejections = await bills.RejectionsAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
+        var finals = await bills.FinalVotesAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
         var startedAt = clock.GetUtcNow();
         var closed = 0;
         foreach (var candidate in open)
         {
             // A rejection already handled (closed on, or overruled by a reopen) takes no lock; only a final vote can close it now.
             var pending = ClosingRules.IsPendingRejection(candidate.LastAutomaticRejectionVoteId, rejections.GetValueOrDefault(candidate.BillNumber), startedAt);
-            if (!pending && await bills.FinalVoteAsync(candidate.BillNumber, cancellationToken) is null)
+            if (!pending && !finals.ContainsKey(candidate.BillNumber))
             {
                 continue;
             }

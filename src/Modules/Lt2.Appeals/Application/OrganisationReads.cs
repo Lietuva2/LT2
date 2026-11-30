@@ -69,7 +69,7 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
 
         var facts = await bills.FindManyAsync(numbers, ct);
         var known = numbers.Where(facts.ContainsKey).ToList();
-        var onBills = await db.BillRecords.AsNoTracking().Records().Where(a => known.Contains(a.BillNumber)).ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
+        var onBills = await db.BillRecords.AsNoTracking().Where(a => known.Contains(a.BillNumber)).ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
         var finished = await records.FinishedAsync(known.ToDictionary(n => n, n => onBills.GetValueOrDefault(n), StringComparer.Ordinal), ct);
         return known.ToDictionary(n => n, n => new BillForStatements(facts[n], onBills.GetValueOrDefault(n), finished.Contains(n)), StringComparer.Ordinal);
     }
@@ -78,8 +78,8 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
     public async Task<Dictionary<string, SideCounts>> CountsAsync(AppealsDb db, IReadOnlyCollection<string> billNumbers, CancellationToken ct)
     {
         var numbers = billNumbers.Distinct().ToList();
-        var onBills = await db.BillRecords.AsNoTracking()
-            .Where(a => numbers.Contains(a.BillNumber) && (a.Status == BillRecordStatuses.Open || a.Status == BillRecordStatuses.Closed))
+        var onBills = await db.BillRecords.AsNoTracking().Shown()
+            .Where(a => numbers.Contains(a.BillNumber))
             .ToListAsync(ct);
         var shown = await reads.ShownCountsAsync(db, onBills, ct);
         var result = numbers.ToDictionary(n => n, _ => SideCounts.None, StringComparer.Ordinal);
@@ -93,7 +93,7 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
 
     /// <summary><see cref="CountsAsync(AppealsDb, IReadOnlyCollection{string}, CancellationToken)"/> of one bill whose record is already read.</summary>
     public async Task<SideCounts> CountsAsync(AppealsDb db, BillForStatements bill, CancellationToken ct) =>
-        bill.Record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed } record
+        bill.Record is { } record && RecordRules.IsShown(record.Status)
             ? (await reads.ShownCountsAsync(db, [record], ct))[record.Id]
             : SideCounts.None;
 

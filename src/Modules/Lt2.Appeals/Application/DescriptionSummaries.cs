@@ -146,7 +146,7 @@ internal sealed class DescriptionSummaries(
     {
         var active = await records.ActiveAsync(db, ct);
         var numbers = active.Select(b => b.Number).ToList();
-        var onBills = await db.BillRecords.AsNoTracking().Records()
+        var onBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
         var recordIds = onBills.Values.Select(a => a.Id).ToList();

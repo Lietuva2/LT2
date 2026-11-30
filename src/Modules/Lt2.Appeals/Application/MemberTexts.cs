@@ -61,8 +61,8 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
     /// <summary>Published arguments on a record that is open or closed: what the bill's page shows.</summary>
     private static IQueryable<ShownReason> Shown(AppealsDb db) =>
         from r in db.Reasons.AsNoTracking()
-        join a in db.BillRecords.AsNoTracking() on r.RecordId equals a.Id
-        where r.Status == ReasonStatuses.Published && (a.Status == BillRecordStatuses.Open || a.Status == BillRecordStatuses.Closed)
+        join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+        where r.Status == ReasonStatuses.Published
         select new ShownReason { Reason = r, BillNumber = a.BillNumber };
 
     /// <summary>
