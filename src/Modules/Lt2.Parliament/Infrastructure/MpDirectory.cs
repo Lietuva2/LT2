@@ -11,14 +11,20 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var term = await CurrentTerm.FindAsync(db, cancellationToken);
-        if (term is null)
-        {
-            return [];
-        }
+        return term is null ? [] : await SittingAsync(db, term.Id, cancellationToken);
+    }
 
+    public async Task<IReadOnlyList<MpRecipient>> SittingMpsAsync(int currentTermId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await SittingAsync(db, currentTermId, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<MpRecipient>> SittingAsync(ParliamentDb db, int termId, CancellationToken cancellationToken)
+    {
         var rows = await (from m in db.Mandates.AsNoTracking().Where(CurrentTerm.SittingOn(VilniusTime.Today(clock)))
                           join p in db.People.AsNoTracking() on m.PersonId equals p.Id
-                          where m.TermId == term.Id
+                          where m.TermId == termId
                           select new
                           {
                               p.Id,

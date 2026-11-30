@@ -147,19 +147,21 @@ public interface IParliamentQueries
     Task<AgendaReadInfo> AgendaReadAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Design 8.26.1: the numbers of the bills on the agenda of a sitting of the current term held from <paramref name="from"/>
+    /// Design 8.26.1: the numbers of the bills on the agenda of a sitting of <paramref name="term"/> held from <paramref name="from"/>
     /// to <paramref name="to"/> (Vilnius days, inclusive).
     /// </summary>
-    Task<IReadOnlyList<string>> BillsDiscussedAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+    /// <param name="term">The current term, as <see cref="CurrentTermAsync"/> gave it: the caller reads it once for all its reads.</param>
+    Task<IReadOnlyList<string>> BillsDiscussedAsync(TermInfo term, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>The given votes with their totals, by id; unknown ids are missing.</summary>
     Task<IReadOnlyDictionary<long, VoteSummary>> VotesAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Design 8.26.3: every faction of the current term with a recorded vote held in the period, its unity and the votes
+    /// Design 8.26.3: every faction of <paramref name="term"/> with a recorded vote held in the period, its unity and the votes
     /// where it split most, in order of its seats today, then by name.
     /// </summary>
-    Task<IReadOnlyList<FactionUnityInfo>> FactionUnityAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+    /// <param name="term">The current term, as <see cref="CurrentTermAsync"/> gave it: the caller reads it once for all its reads.</param>
+    Task<IReadOnlyList<FactionUnityInfo>> FactionUnityAsync(TermInfo term, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// Design 8.26.4: every MP's ballot and every faction's position at the given votes, with the MPs as the list shows them
