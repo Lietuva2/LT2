@@ -15,11 +15,21 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
         var list = numbers.ToList();
         var today = Today();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        // Rows that are gone count for when the date first came: a stage changed on the same day keeps the day's first moment.
         var rows = await db.PlannedItems.AsNoTracking()
-            .Where(p => list.Contains(p.BillNumber) && p.GoneAt == null && p.PlannedDate >= today)
+            .Where(p => list.Contains(p.BillNumber) && p.PlannedDate >= today)
             .ToListAsync(cancellationToken);
-        return rows.GroupBy(p => p.BillNumber)
-            .ToDictionary(g => g.Key, g => ToDate(Current(g)), StringComparer.Ordinal);
+        return rows.Where(p => p.GoneAt == null)
+            .GroupBy(p => p.BillNumber)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var current = Current(g);
+                    var since = rows.Where(r => r.BillNumber == current.BillNumber && r.PlannedDate == current.PlannedDate).Min(r => r.FirstSeen);
+                    return ToDate(current) with { Since = since };
+                },
+                StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)

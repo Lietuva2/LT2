@@ -963,7 +963,9 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   staff included), never combined with sides or invitations (the person's own `/me/bills` gives them both), in the export,
   deleted with the account; there is no limit on how much a person follows (owner, 2026-11-15: `Follows:MaxPerAccount` and
   `follow.limit` are gone). Emails (planned, voted; each switchable on the account page) go once per event to those who
-  followed before it; nothing older than three days, nothing about the person's side, the bill's counts or other people.
+  followed before it, and a planned date only to those who followed before the site first had it (`PlannedDate.Since`, the
+  bill's earliest row with that date; `FollowRules.IsPlannedRecipient`), so a first follower is not told of a date already on
+  the page; nothing older than three days, nothing about the person's side, the bill's counts or other people.
 - **Follower numbers (design 8.11.2, owner 2026-11-16, built with the profiles).** "Sekėjai: n", exact from 1, is shown only
   on the thing's own page: the bill's page beside "Sekti" (`GET /bills/{number}/followers`), the MP's profile and the
   organisation's profile (`followers` in their answers) and a member's page; never in list rows, a member's card or beside

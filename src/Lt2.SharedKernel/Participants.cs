@@ -221,7 +221,12 @@ public sealed record BillRejection(long VoteId, DateTimeOffset HeldAt, string So
 /// <param name="SetByModerator">A moderator entered or corrected it.</param>
 /// <param name="Entered">Staff entered it with the day's agenda (design 8.4, "Entering a day's agenda").</param>
 /// <param name="Approved">The Seimas approved the sitting's agenda with the bill on it, as the open data lists it (design 8.4).</param>
-public sealed record PlannedDate(string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false);
+/// <param name="Since">
+/// When the site first had this date for this bill (the earliest row with it, from any source), so a follower is not told of a
+/// date that was already on the bill's page when they followed (design 8.11.2). Set by <see cref="IPlannedAgenda.ForBillsAsync"/>.
+/// </param>
+public sealed record PlannedDate(
+    string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false, DateTimeOffset? Since = null);
 
 /// <summary>
 /// A sitting day whose agenda the Seimas approved, against the draft the site held for it (design 8.4, 8.11.1): the bills the
@@ -232,7 +237,7 @@ public sealed record ApprovedDayChanges(DateOnly Day, IReadOnlyList<string> Adde
 /// <summary>Planned dates of bills. Implemented by the Parliament module.</summary>
 public interface IPlannedAgenda
 {
-    /// <summary>The current planned date of each given bill that has one today or later.</summary>
+    /// <summary>The current planned date of each given bill that has one today or later, with when the site first had that date.</summary>
     Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
     /// <summary>Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>].</summary>
