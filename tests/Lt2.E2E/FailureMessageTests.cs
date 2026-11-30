@@ -31,7 +31,7 @@ public sealed class FailureMessageTests : E2ETest
         { "502", Generic },
     };
 
-    [Theory]
+    [E2ETheory]
     [MemberData(nameof(Failures))]
     public async Task Asking_for_a_code_that_is_refused_says_why(string status, string expected)
     {
@@ -44,7 +44,7 @@ public sealed class FailureMessageTests : E2ETest
         await ExpectMessageAsync(browser.Page, expected);
     }
 
-    [Theory]
+    [E2ETheory]
     [MemberData(nameof(Failures))]
     public async Task A_refused_registration_says_why(string status, string expected)
     {
@@ -58,7 +58,7 @@ public sealed class FailureMessageTests : E2ETest
         await ExpectMessageAsync(browser.Page, expected);
     }
 
-    [Theory]
+    [E2ETheory]
     [MemberData(nameof(Failures))]
     public async Task A_refused_sign_in_with_a_code_says_why(string status, string expected)
     {
@@ -74,7 +74,7 @@ public sealed class FailureMessageTests : E2ETest
         await ExpectMessageAsync(browser.Page, expected);
     }
 
-    [Theory]
+    [E2ETheory]
     [MemberData(nameof(Failures))]
     public async Task A_refused_passkey_sign_in_says_why(string status, string expected)
     {
@@ -97,23 +97,20 @@ public sealed class FailureMessageTests : E2ETest
 
     private static async Task<OpenPage> OpenAsync(string path)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         var context = await browser.NewContextAsync(new BrowserNewContextOptions { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
         await page.GotoAsync(SignUpTests.BaseUrl!.TrimEnd('/') + path);
         await SignUpTests.WaitForInteractivityAsync(page);
-        return new OpenPage(playwright, browser, page);
+        return new OpenPage(page);
     }
 
-    private sealed record OpenPage(IPlaywright Playwright, IBrowser Browser, IPage Page) : IAsyncDisposable
+    private sealed record OpenPage(IPage Page) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {
             await E2ETest.KeepScreenAsync(Page);
-            await Browser.DisposeAsync();
-            Playwright.Dispose();
+            await Page.Context.DisposeAsync();
         }
     }
 }

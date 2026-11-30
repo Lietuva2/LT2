@@ -120,8 +120,8 @@ public sealed class StaffPasskeyTests(DatabaseFixture database) : ApiTest(databa
             "SELECT (extract(epoch FROM a.expires_at - a.created_at) / 3600)::double precision FROM identity.role_activation a JOIN identity.\"user\" u ON u.id = a.user_id WHERE u.email = @e",
             ("e", email))).ShouldBe(24, 0.01);
         await Database.ExecuteAsync(
-            "UPDATE identity.role_activation SET expires_at = now() - interval '1 minute' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", email));
+            "UPDATE identity.role_activation SET expires_at = now() - interval '1 minute' WHERE user_id = @u",
+            ("u", await Database.UserIdAsync(email)));
 
         using var session = NewBrowser();
         (await session.SignInWithPasskeyAsync(key)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -384,8 +384,8 @@ public sealed class StaffPasskeyTests(DatabaseFixture database) : ApiTest(databa
         (await secondDevice.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await codeSession.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.OK, "a code session was not signed in with a passkey");
         (await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM identity.session WHERE passkey_id IS NOT NULL AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", target.Email))).ShouldBe(0);
+            "SELECT count(*) FROM identity.session WHERE passkey_id IS NOT NULL AND user_id = @u",
+            ("u", await Database.UserIdAsync(target.Email)))).ShouldBe(0);
     }
 
     [Fact]
@@ -577,7 +577,7 @@ public sealed class StaffPasskeyTests(DatabaseFixture database) : ApiTest(databa
         var cookies = new CookieContainer();
         var client = Factory.CreateDefaultClient(new Uri(Lt2Factory.Origin), new CookieContainerHandler(cookies));
         client.DefaultRequestHeaders.Add("Origin", Lt2Factory.Origin);
-        return (new TestBrowser(client, Factory), cookies);
+        return (new TestBrowser(client, Factory, cookies), cookies);
     }
 
     private static async Task<MeResponse> MeAsync(TestBrowser browser) =>
@@ -596,10 +596,10 @@ public sealed class StaffPasskeyTests(DatabaseFixture database) : ApiTest(databa
         await browser.SignInWithCodeAsync(email);
     }
 
-    private Task AgeConfirmationAsync(string email, int minutes) =>
-        Database.ExecuteAsync(
-            $"UPDATE identity.session SET passkey_confirmed_at = now() - interval '{minutes} minutes' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", email));
+    private async Task AgeConfirmationAsync(string email, int minutes) =>
+        await Database.ExecuteAsync(
+            $"UPDATE identity.session SET passkey_confirmed_at = now() - interval '{minutes} minutes' WHERE user_id = @u",
+            ("u", await Database.UserIdAsync(email)));
 
     private async Task<List<string>> NoticesAsync(string email)
     {
@@ -619,9 +619,9 @@ public sealed class StaffPasskeyTests(DatabaseFixture database) : ApiTest(databa
         return notices;
     }
 
-    private Task<long> AuditCountAsync(string email, string action) =>
-        Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
+    private async Task<long> AuditCountAsync(string email, string action) =>
+        await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u",
             ("a", action),
-            ("e", email));
+            ("u", (await Database.UserIdAsync(email)).ToString()));
 }

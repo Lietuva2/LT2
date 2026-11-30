@@ -9,25 +9,73 @@ namespace Lt2.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Behaves like the WebAssembly client: fetches an antiforgery token and sends it in the header with every
-/// state-changing call. A fresh token is fetched for each call, since a token is bound to who is signed in. A registration or a
-/// code request that carries no proof of work (`BotCheck` is `null`) gets a solved one first (design 6.4, <see cref="BotCheckSteps"/>),
-/// as the page's script does; a test of the refusal sends `BotCheck = ""` or a raw string body.
+/// state-changing call. A token is bound to who is signed in, so a browser that keeps its own cookies (<see cref="Lt2Factory.NewBrowser"/>)
+/// keeps its token while its cookies stay the same and fetches a new one when they change (a sign-in, a sign-out, a session
+/// refreshed) or when a write it sent with the kept token is refused as <c>antiforgery.invalid</c> (the session ended on the
+/// server): then it fetches a fresh token and sends the write once more. A write refused with a token fetched for it is
+/// answered as it is, so the product's check is never worked around. A browser over cookies the test holds fetches a token
+/// for every call. A registration or a code request that carries no proof of work (`BotCheck` is `null`) gets a solved one
+/// first (design 6.4, <see cref="BotCheckSteps"/>), as the page's script does; a test of the refusal sends `BotCheck = ""` or a
+/// raw string body.
 /// </summary>
-public sealed class TestBrowser(HttpClient client, Lt2Factory factory) : IDisposable
+public sealed class TestBrowser(HttpClient client, Lt2Factory factory, CookieContainer? cookies = null) : IDisposable
 {
+    private static readonly Uri Site = new(Lt2Factory.Origin);
+
+    private (string Cookies, string Token)? _kept;
+
     public HttpClient Client { get; } = client;
 
+    /// <summary>Fetches a new antiforgery token (and with it the antiforgery cookie), as the page does.</summary>
     public async Task<string> AntiforgeryTokenAsync()
     {
         var response = await Client.GetFromJsonAsync<AntiforgeryTokenResponse>(ApiRoutes.Auth.Antiforgery);
-        return response!.Token;
+        var token = response!.Token;
+        _kept = cookies is null ? null : (cookies.GetCookieHeader(Site), token);
+        return token;
+    }
+
+    /// <summary>The kept token while the cookies are the ones it was fetched with, else a fresh one; whether it was kept.</summary>
+    private async Task<(string Token, bool Kept)> TokenAsync()
+    {
+        if (cookies is not null && _kept is { } kept && kept.Cookies == cookies.GetCookieHeader(Site))
+        {
+            return (kept.Token, true);
+        }
+
+        return (await AntiforgeryTokenAsync(), false);
     }
 
     public async Task<HttpResponseMessage> SendAsync(
         HttpMethod method, string uri, object? body = null, bool antiforgery = true, Action<HttpRequestMessage>? prepare = null)
     {
         body = await this.WithBotCheckAsync(body);
-        using var request = new HttpRequestMessage(method, uri);
+        if (!antiforgery)
+        {
+            using var plain = Request(method, uri, body, token: null, prepare);
+            return await Client.SendAsync(plain);
+        }
+
+        var (token, kept) = await TokenAsync();
+        using (var request = Request(method, uri, body, token, prepare))
+        {
+            var response = await Client.SendAsync(request);
+            if (!kept || !await IsAntiforgeryRefusalAsync(response))
+            {
+                return response;
+            }
+
+            response.Dispose();
+        }
+
+        _kept = null;
+        using var again = Request(method, uri, body, await AntiforgeryTokenAsync(), prepare);
+        return await Client.SendAsync(again);
+    }
+
+    private static HttpRequestMessage Request(HttpMethod method, string uri, object? body, string? token, Action<HttpRequestMessage>? prepare)
+    {
+        var request = new HttpRequestMessage(method, uri);
         if (body is not null)
         {
             request.Content = body is string raw
@@ -35,13 +83,24 @@ public sealed class TestBrowser(HttpClient client, Lt2Factory factory) : IDispos
                 : JsonContent.Create(body, body.GetType(), options: JsonSerializerOptions.Web);
         }
 
-        if (antiforgery)
+        if (token is not null)
         {
-            request.Headers.Add(ApiHeaders.Antiforgery, await AntiforgeryTokenAsync());
+            request.Headers.Add(ApiHeaders.Antiforgery, token);
         }
 
         prepare?.Invoke(request);
-        return await Client.SendAsync(request);
+        return request;
+    }
+
+    private static async Task<bool> IsAntiforgeryRefusalAsync(HttpResponseMessage response)
+    {
+        if (response.StatusCode != HttpStatusCode.Forbidden || response.Content.Headers.ContentType?.MediaType != "application/problem+json")
+        {
+            return false;
+        }
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return document.RootElement.TryGetProperty("code", out var code) && code.GetString() == "antiforgery.invalid";
     }
 
     public Task<HttpResponseMessage> PostAsync(string uri, object? body = null, bool antiforgery = true) =>

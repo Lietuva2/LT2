@@ -34,6 +34,36 @@ public sealed class E2ERun : IAsyncLifetime
 
     public static bool Enabled => !string.IsNullOrEmpty(SignUpTests.BaseUrl);
 
+    private static readonly SemaphoreSlim BrowserGate = new(1, 1);
+    private static IPlaywright? _playwright;
+    private static IBrowser? _browser;
+
+    /// <summary>
+    /// The run's one Chromium (launching one per test took a second or two each). A test opens a context of its own on it
+    /// (its own cookies, storage and pages) and disposes that context, never the browser; a browser that is no longer
+    /// connected is launched again. Passkey browsers (<see cref="PasskeyBrowser"/>) keep a browser of their own, for the
+    /// virtual authenticator.
+    /// </summary>
+    public static async Task<IBrowser> BrowserAsync()
+    {
+        await BrowserGate.WaitAsync();
+        try
+        {
+            if (_browser is { IsConnected: true } running)
+            {
+                return running;
+            }
+
+            _playwright ??= await Playwright.CreateAsync();
+            _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = SignUpTests.Channel, Headless = true });
+            return _browser;
+        }
+        finally
+        {
+            BrowserGate.Release();
+        }
+    }
+
     public async ValueTask InitializeAsync()
     {
         if (!Enabled)
@@ -62,6 +92,12 @@ public sealed class E2ERun : IAsyncLifetime
             return;
         }
 
+        if (_browser is not null)
+        {
+            await _browser.DisposeAsync();
+        }
+
+        _playwright?.Dispose();
         var left = await TestAccounts.LeftAsync();
         if (left.Count > 0)
         {

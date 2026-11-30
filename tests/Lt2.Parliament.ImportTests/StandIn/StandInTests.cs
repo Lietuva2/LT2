@@ -92,7 +92,7 @@ public sealed class StandInTests
 /// <summary>Where the synthetic and recorded responses live in the source tree.</summary>
 internal static class StandInFixture
 {
-    public static string SeimasDirectory { get; } = Path.Combine(RepositoryRoot(), "tests", "Lt2.Parliament.ImportTests", "Seimas");
+    public static string SeimasDirectory { get; } = Path.Combine(Lt2.Tests.Repository.RootPath, "tests", "Lt2.Parliament.ImportTests", "Seimas");
 
     public static string SyntheticDirectory => Path.Combine(SeimasDirectory, "Synthetic");
 
@@ -100,15 +100,4 @@ internal static class StandInFixture
 
     /// <summary>A fresh copy of the canned answers; a test may change its own copy.</summary>
     public static StandInResponses Responses() => StandInResponses.Load(SyntheticDirectory);
-
-    public static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "LT2.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
 }

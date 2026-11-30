@@ -13,10 +13,9 @@ namespace Lt2.E2E;
 /// </summary>
 public sealed partial class EmailChangeTests : E2ETest
 {
-    [Fact]
+    [E2EFact]
     public async Task A_member_changes_the_address_with_two_codes_and_the_old_address_puts_it_back()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await using var elsewhere = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;

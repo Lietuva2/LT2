@@ -207,7 +207,7 @@ public sealed class PartyPublicTests(DatabaseFixture database) : ApiTest(databas
         using var _m = member;
         await SetPartyAsync(member, Party);
         await ShowAsync(member);
-        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(email)));
         (await member.MeAsync()).TermsRequired.ShouldBeTrue();
 
         (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.PartyPublic)).StatusCode.ShouldBe(HttpStatusCode.NoContent);

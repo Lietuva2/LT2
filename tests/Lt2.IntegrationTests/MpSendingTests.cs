@@ -113,7 +113,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
 
             // "Patvirtinti" needs no fresh passkey confirmation (it sends nothing) and is pressed once.
             await Database.ExecuteAsync(
-                "UPDATE identity.session SET passkey_confirmed_at = now() - interval '11 minutes' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", moderator.Email));
+                "UPDATE identity.session SET passkey_confirmed_at = now() - interval '11 minutes' WHERE user_id = @u", ("u", await Database.UserIdAsync(moderator.Email)));
             using (var approved = await moderator.ApproveDigestAsync(prepared.Id))
             {
                 approved.StatusCode.ShouldBe(HttpStatusCode.OK, await approved.Content.ReadAsStringAsync());

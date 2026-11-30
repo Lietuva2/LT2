@@ -11,20 +11,17 @@ public sealed class MenuSignOutTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]
     public async Task A_member_signs_out_from_the_menu_without_javascript(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         // Signing in needs a passkey or a code (JavaScript); the session is then carried into a browser without it.
         await using var member = await PasskeyBrowser.StartAsync("native", width, height);
         await PasskeyTests.RegisterAsync(member.Page, "Atsijungianti Narė");
         var state = await member.Page.Context.StorageStateAsync();
 
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             JavaScriptEnabled = false,

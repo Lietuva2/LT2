@@ -14,10 +14,9 @@ public sealed class TermsTests : E2ETest
 {
     private static string Shots => Path.Combine("output", "terms");
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_with_an_older_version_of_the_terms_sees_the_screen_after_signing_in_and_accepts()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = member.Page;
         var email = await PasskeyTests.RegisterAsync(page, "Senesnė Narė");
@@ -84,12 +83,10 @@ public sealed class TermsTests : E2ETest
         member.ConsoleErrors.Where(e => !e.Contains("403", StringComparison.Ordinal)).ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_terms_and_the_privacy_notice_are_pages_reached_from_the_footer_without_script()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
 
@@ -152,10 +149,9 @@ public sealed class TermsTests : E2ETest
         return outside;
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Nothing_is_kept_in_the_browser_outside_the_inventory_the_privacy_notice_lists()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         string[] paths = ["/", "/seimas/XVP-0412", "/p/jonas-petraitis", "/prisijungti", "/darbotvarke"];
         var outside = new List<string>();
         var seen = new HashSet<string>();

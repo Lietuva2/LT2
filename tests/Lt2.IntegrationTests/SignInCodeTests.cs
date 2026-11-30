@@ -191,8 +191,8 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
         var email = TestData.Email();
         var code = await browser.RegisterAsync(email);
         await Database.ExecuteAsync(
-            "UPDATE identity.sign_in_code SET expires_at = now() - interval '1 second' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", email));
+            "UPDATE identity.sign_in_code SET expires_at = now() - interval '1 second' WHERE user_id = @u",
+            ("u", await Database.UserIdAsync(email)));
 
         using var response = await browser.PostAsync(ApiRoutes.Auth.SignIn, new SignInRequest { Email = email, Code = code });
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");

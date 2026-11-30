@@ -37,7 +37,7 @@ public sealed class WithdrawalTests(DatabaseFixture database) : ApiTest(database
         (await ConsentsAsync(email, PartyPublicConsent.Kind)).ShouldBe(1, "the party is shown before");
         (await ConsentsAsync(email, "party-support")).ShouldBe(1, "the party consent exists before");
         (await ConsentsAsync(email, "positions")).ShouldBe(1, "the positions consent exists before");
-        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(email)));
         (await member.MeAsync()).TermsRequired.ShouldBeTrue();
 
         // Changing "Apie mane" goes through the form's route, which stays refused; so does switching on, and so does a form

@@ -683,8 +683,7 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
     [Fact]
     public async Task The_moderators_list_page_shows_a_reported_comment_and_the_hidden_list_a_hidden_one()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         var moderator = await StaffMembers.ActiveAsync(logged, Database, "moderator");
         using var _s = moderator;
         var bill = await logged.PrepareCommentedBillAsync(Database, moderator.Browser, Bill);

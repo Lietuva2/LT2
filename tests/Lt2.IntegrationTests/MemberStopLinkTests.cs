@@ -33,16 +33,13 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
         await scope.ServiceProvider.GetRequiredService<IFollows>().RunAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
     }
 
-    private Task<Guid> UserIdAsync(string email) =>
-        Database.ScalarAsync<Guid>("SELECT id FROM identity.\"user\" WHERE email = @e", ("e", email));
-
     /// <summary>The account's link as the first email of its rhythm would make it: derived, its hash stored.</summary>
     private async Task<string> LinkAsync(string email)
     {
-        var token = Keys.MemberStopToken(await UserIdAsync(email), 0);
+        var token = Keys.MemberStopToken(await Database.UserIdAsync(email), 0);
         await Database.ExecuteAsync(
             "INSERT INTO notify.member_mail_token (user_id, token_hash, generation, created_at) VALUES (@u, @h, 0, now()) ON CONFLICT DO NOTHING",
-            ("u", await UserIdAsync(email)), ("h", MailKeys.TokenHash(token)));
+            ("u", await Database.UserIdAsync(email)), ("h", MailKeys.TokenHash(token)));
         return token;
     }
 
@@ -84,8 +81,8 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             await RunJobAsync();
             using var told = JsonDocument.Parse((await Database.LatestEmailAsync("email.follow-planned", email)).ShouldNotBeNull());
             var token = told.RootElement.GetProperty("stopToken").GetString().ShouldNotBeNull();
-            token.ShouldBe(Keys.MemberStopToken(await UserIdAsync(email), 0), "derived from the account, the same in every email");
-            (await Database.ScalarAsync<string>("SELECT token_hash FROM notify.member_mail_token WHERE user_id = @u", ("u", await UserIdAsync(email))))
+            token.ShouldBe(Keys.MemberStopToken(await Database.UserIdAsync(email), 0), "derived from the account, the same in every email");
+            (await Database.ScalarAsync<string>("SELECT token_hash FROM notify.member_mail_token WHERE user_id = @u", ("u", await Database.UserIdAsync(email))))
                 .ShouldBe(MailKeys.TokenHash(token), "only the hash is kept");
 
             // The email itself: the one-click stop in its headers, the page in the footer (owner, 2026-11-17).
@@ -108,7 +105,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             (await control.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOn, "only the token's account");
             (await Database.ScalarAsync<long>(
                 "SELECT count(*) FROM audit.event WHERE action = 'notices.stopped-by-link' AND target = @t AND actor_user_id IS NULL AND details IS NULL",
-                ("t", (await UserIdAsync(email)).ToString()))).ShouldBe(1);
+                ("t", (await Database.UserIdAsync(email)).ToString()))).ShouldBe(1);
 
             // A new date: the control member is told, the member who stopped is not.
             await Database.ForgetEventsAsync(AppealSteps.SecondBill);
@@ -140,7 +137,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
         var (member, email) = await Factory.MemberAsync();
         using var _m = member;
         var token = await LinkAsync(email);
-        var userId = await UserIdAsync(email);
+        var userId = await Database.UserIdAsync(email);
         using var mail = MailProgram();
 
         var pressed = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => mail.PostAsync(NoticeStopRoutes.StopOf(token), OneClickBody(), TestContext.Current.CancellationToken)));
@@ -185,7 +182,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
                 .ShouldHaveSingleItem("both dates in one email");
             gathered.Kind.ShouldBe("email.gathered-notices");
             var token = gathered.Payload.GetProperty("stopToken").GetString().ShouldNotBeNull();
-            token.ShouldBe(Keys.MemberStopToken(await UserIdAsync(email), 0));
+            token.ShouldBe(Keys.MemberStopToken(await Database.UserIdAsync(email), 0));
             var message = Render("email.gathered-notices", gathered.Payload);
             message.Headers!["List-Unsubscribe"].ShouldBe($"<{Site}/api/v1/notices/{token}/stop>");
             message.TextBody.ShouldContain($"Šį laišką gavote pagal savo laiškų pasirinkimus Lietuva 2.0.\nKeisti periodiškumą: {Site}/paskyra/sekimas#email-frequency · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{token}\n");
@@ -280,7 +277,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
         var (member, email) = await Factory.MemberAsync();
         using var _m = member;
         var token = await LinkAsync(email);
-        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(email)));
         using (var other = await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false }))
         {
             await other.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "terms.required");
@@ -296,7 +293,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
     {
         var (member, email) = await Factory.MemberAsync();
         var token = await LinkAsync(email);
-        var userId = await UserIdAsync(email);
+        var userId = await Database.UserIdAsync(email);
         using (member)
         {
             (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -311,8 +308,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
     [Fact]
     public async Task Logs_keep_the_links_paths_without_the_token()
     {
-        var sink = new CollectingSink();
-        await using var logging = new LoggingFactory(Database, sink);
+        var (logging, sink) = LoggedHost();
         var (member, email) = await logging.MemberAsync();
         using var _m = member;
         var token = await LinkAsync(email);

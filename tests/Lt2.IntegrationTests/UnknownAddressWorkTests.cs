@@ -56,7 +56,7 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
         }
 
         await Database.ExecuteAsync(
-            "UPDATE identity.profile SET locked_at = now() WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", locked));
+            "UPDATE identity.profile SET locked_at = now() WHERE user_id = @u", ("u", await Database.UserIdAsync(locked)));
 
         using var browser = NewBrowser();
         await WarmAsync(browser);

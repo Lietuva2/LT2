@@ -13,12 +13,10 @@ public sealed partial class VoteHistoryTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task The_start_page_the_agenda_and_a_vote_lead_to_the_history_and_a_row_leads_to_its_vote_and_bill()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
         var history = page.Locator("#tab-seimas-votes[aria-current=page]");
@@ -53,12 +51,10 @@ public sealed partial class VoteHistoryTests : E2ETest
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync(title, new() { Timeout = E2ESteps.Slow });
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Without_javascript_every_vote_the_search_and_iki_work_and_nothing_scrolls_sideways_at_390_px()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false, ViewportSize = new ViewportSize { Width = 390, Height = 844 },

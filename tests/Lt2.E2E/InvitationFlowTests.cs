@@ -12,11 +12,9 @@ public sealed class InvitationFlowTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task A_members_link_opens_registration_with_the_code_and_the_count_rises_when_the_invited_person_completes()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var a = member.Page;
         await PasskeyTests.RegisterAsync(a, "Kviečianti Narė");
@@ -48,17 +46,15 @@ public sealed class InvitationFlowTests : E2ETest
         invited.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_account_page_shows_the_code_and_count_without_javascript()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var a = member.Page;
         await PasskeyTests.RegisterAsync(a, "Be Scenarijų Narė");
         var cookies = await a.Context.CookiesAsync();
 
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         await context.AddCookiesAsync(cookies.Select(c => new Cookie { Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path, Secure = c.Secure, HttpOnly = c.HttpOnly, SameSite = c.SameSite, Expires = c.Expires }));
         var page = await context.NewPageAsync();

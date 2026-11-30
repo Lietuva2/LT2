@@ -18,8 +18,7 @@ public sealed class InvitationLinkTests(DatabaseFixture database) : ApiTest(data
     [Fact]
     public async Task The_registration_link_and_a_share_link_both_register_and_neither_code_reaches_a_page_or_a_log_line()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         var (inviter, _) = await logged.MemberAsync("Kviečianti Narė");
         using var _i = inviter;
         var mine = await inviter.GetJsonAsync<MyInvitationResponse>(ApiRoutes.Me.Invitation);
@@ -65,8 +64,7 @@ public sealed class InvitationLinkTests(DatabaseFixture database) : ApiTest(data
     [Fact]
     public async Task A_representatives_link_carries_the_token_after_the_hash_and_the_api_takes_it_only_in_the_body()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         var (first, _) = await logged.MemberAsync("Pirmoji Atstovė");
         using var _f = first;
         var created = await first.RegisterOrganisationAsync();

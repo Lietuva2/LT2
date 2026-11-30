@@ -11,12 +11,10 @@ public sealed partial class ReasonsToComeTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task A_visitor_reads_the_agenda_without_javascript_on_a_phone()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false, ViewportSize = new ViewportSize { Width = 390, Height = 844 },
@@ -42,12 +40,10 @@ public sealed partial class ReasonsToComeTests : E2ETest
     /// Owner, 2026-11-18: with a real-sized parliament the lists are cut, and every way to the rest works without script: a
     /// day of the agenda fetches its other rows by the address (<c>?diena=</c>), <c>/projektai</c> grows by the address, and a bill's side of arguments grows by the address (<c>?argumentai-uz=</c>).
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task Without_javascript_a_long_day_and_the_lists_grow_by_the_address()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new()
         {
             IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false, ViewportSize = new ViewportSize { Width = 390, Height = 844 },
@@ -99,10 +95,9 @@ public sealed partial class ReasonsToComeTests : E2ETest
         }
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_finds_every_bill_open_follows_it_and_nothing_offers_asking_for_an_appeal()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native");
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Sekanti Projektą");
@@ -128,10 +123,9 @@ public sealed partial class ReasonsToComeTests : E2ETest
     /// part); the page takes the code into the tab and out of the address bar, and a sign-in link on the page opens the
     /// registration with it filled in and comes back to the bill. A sign-in link's page to come back to off the site is ignored.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task The_share_link_lands_a_new_member_on_the_bill_and_a_link_off_the_site_is_ignored()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var code = Uri.EscapeDataString(SignUpTests.Invitation);
         (await RegisterThroughAsync($"/seimas/XVP-0412#kodas={code}", fromBill: true)).ShouldEndWith("/seimas/XVP-0412");
         (await RegisterThroughAsync($"/prisijungti#kodas={code}&tikslas=%2Fseimas%2FXVP-0412")).ShouldEndWith("/seimas/XVP-0412");
@@ -142,10 +136,9 @@ public sealed partial class ReasonsToComeTests : E2ETest
     /// Design 6.9 (owner, 2026-11-15): the sign-in links on a bill's page bring the person back to the bill, whether they
     /// register from there or sign in with an account they already have.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task Registering_or_signing_in_from_a_bills_page_comes_back_to_the_bill()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         const string Bill = "/seimas/XVP-0618";
         var email = E2ESteps.NewEmail("is.projekto");
 

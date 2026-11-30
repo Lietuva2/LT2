@@ -58,7 +58,7 @@ public sealed class ConnectionUseTests(DatabaseFixture database) : ApiTest(datab
         // Ending the session (here: removed on the server, as "my sessions" or a sign-out elsewhere does) stops the API
         // at the very next request; static files never needed it.
         await Database.ExecuteAsync(
-            "DELETE FROM identity.session WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+            "DELETE FROM identity.session WHERE user_id = @u", ("u", await Database.UserIdAsync(email)));
         using (var after = await browser.Client.GetAsync(ApiRoutes.Me.Root))
         {
             after.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Lt2.Api.Contracts.Me;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Web.Components.Layout;
-using Microsoft.AspNetCore.Hosting;
 
 namespace Lt2.IntegrationTests;
 
@@ -15,23 +14,13 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest(database)
 {
-    private const string Site = "https://lt2.test";
+    private const string Site = SiteFactory.Address;
 
     [GeneratedRegex("<meta (property|name)=\"([^\"]+)\" content=\"([^\"]*)\"")]
     private static partial Regex Meta();
 
     [GeneratedRegex("<h1[^>]*>([^<]*)</h1>")]
     private static partial Regex Heading();
-
-    /// <summary>The application with the site's public address configured, as every deployment has it (design 5.6).</summary>
-    private sealed class SiteFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting("Site:Address", Site);
-        }
-    }
 
     private static Dictionary<string, string> TagsOf(string html)
     {
@@ -93,7 +82,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
     [Fact]
     public async Task The_bill_page_an_mp_and_the_front_page_carry_a_preview_with_their_own_address_and_an_image()
     {
-        await using var site = new SiteFactory(Database);
+        var site = SiteHost;
         using var visitor = site.NewBrowser();
 
         // A bill: its number and title, never counts; a share link's code after the "#" is never part of it.
@@ -146,7 +135,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
         Guid? recordId = null;
         try
         {
-            await using var site = new SiteFactory(Database);
+            var site = SiteHost;
             using var visitor = site.NewBrowser();
             var path = "/seimas/" + Bill;
             var official = (await visitor.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(Lt2.Api.Contracts.ParliamentRoutes.BillByNumber(Bill))).Title;
@@ -194,7 +183,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
     [Fact]
     public async Task A_public_members_page_has_a_preview_without_what_they_wrote_and_a_retired_or_unknown_one_has_none()
     {
-        await using var site = new SiteFactory(Database);
+        var site = SiteHost;
         var (member, _, id) = await site.PublicMemberAsync("Peržiūros Narė", about: "Mano pačios tekstas apie save.");
         using var _m = member;
         var address = (await member.GetJsonAsync<MyProfileResponse>(ProfileRoutes.Mine)).Address.ShouldNotBeNull();
@@ -218,7 +207,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
     [Fact]
     public async Task The_account_screens_and_token_pages_carry_no_preview_and_are_never_indexed()
     {
-        await using var site = new SiteFactory(Database);
+        var site = SiteHost;
         var (member, _) = await site.MemberAsync("Paskyros Narė");
         using var _m = member;
         using var visitor = site.NewBrowser();

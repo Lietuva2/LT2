@@ -14,10 +14,9 @@ public sealed class EmailRhythmTests : E2ETest
 
     private static string Shots => Environment.GetEnvironmentVariable("LT2_E2E_RHYTHM_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "email-rhythm", "shots");
 
-    [Fact]
+    [E2EFact]
     public async Task A_member_changes_how_often_emails_come_and_the_choice_stays()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Laiškų Skaitytoja");

@@ -9,7 +9,7 @@ namespace Lt2.ArchitectureTests;
 /// </summary>
 public sealed partial class DateFieldTests
 {
-    private static readonly DirectoryInfo Root = RepositoryRoot();
+    private static readonly DirectoryInfo Root = Lt2.Tests.Repository.Root;
 
     [GeneratedRegex(@"type=""date""", RegexOptions.IgnoreCase)]
     private static partial Regex DateControl();
@@ -39,18 +39,5 @@ public sealed partial class DateFieldTests
             var text = File.ReadAllText(file.FullName);
             DateRow().Count(text).ShouldBe(Regex.Count(text, @"pattern=""@Display\.DatePattern"""), file.Name);
         }
-    }
-
-    private static DirectoryInfo RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found above " + AppContext.BaseDirectory);
     }
 }

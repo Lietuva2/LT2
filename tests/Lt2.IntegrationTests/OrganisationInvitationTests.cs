@@ -99,8 +99,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
     public async Task Registering_with_an_organisations_code_leaves_nothing_on_the_new_account_that_names_the_code_or_the_organisation()
     {
         var admin = (await AdministratorAsync()).Browser;
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         const string OrganisationName = "Slaptoji Narystės Sąjunga";
         var (rep, _) = await logged.MemberAsync("Sąjungos Atstovė");
         using var _r = rep;

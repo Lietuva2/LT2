@@ -25,10 +25,10 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
     private static Task<HttpResponseMessage> UnlockAsync(StaffMember admin, string email, string statement = "Klaida ištaisyta.") =>
         admin.Browser.PostAsync(ApiRoutes.Admin.UnlockAccount, new AccountLockRequest { Email = email, Statement = statement });
 
-    private Task<long> AuditAsync(string email, string action) =>
-        Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
-            ("a", action), ("e", email));
+    private async Task<long> AuditAsync(string email, string action) =>
+        await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u",
+            ("a", action), ("u", (await Database.UserIdAsync(email)).ToString()));
 
     /// <summary>
     /// Sets the lock straight in the database, leaving the account's sessions as they are: the administrator's lock ends them
@@ -70,7 +70,7 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
 
         (await member.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "the session ended at once");
         (await second.Client.GetAsync(ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "every session of the account");
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.session WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email))).ShouldBe(0);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.session WHERE user_id = @u", ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
 
         // The answers are those of an address nobody holds.
         using var stranger = NewBrowser();
@@ -171,8 +171,8 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
         }
 
         await Database.ExecuteAsync(
-            "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("e", admin.Email));
+            "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = @u",
+            ("u", await Database.UserIdAsync(admin.Email)));
         using (var stale = await LockAsync(admin, email))
         {
             await stale.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.confirmation-required");
@@ -275,8 +275,8 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
             await (await admin.Browser.ConfirmPasskeyAsync(admin.Authenticator)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "passkey.staff-required");
             (await code.MeAsync()).PasskeySession.ShouldBeFalse("the code session stays as it was");
             (await Database.ScalarAsync<long>(
-                "SELECT count(*) FROM audit.event WHERE action IN ('staff.session-started', 'passkey.session-started') AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
-                ("e", admin.Email))).ShouldBe(0);
+                "SELECT count(*) FROM audit.event WHERE action IN ('staff.session-started', 'passkey.session-started') AND target = @u",
+                ("u", (await Database.UserIdAsync(admin.Email)).ToString()))).ShouldBe(0);
         }
         finally
         {

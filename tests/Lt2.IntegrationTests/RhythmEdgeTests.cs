@@ -43,8 +43,8 @@ public sealed class RhythmEdgeTests(DatabaseFixture database) : ApiTest(database
         using var chosen = await browser.SendAsync(HttpMethod.Put, NoticeFrequencyRoutes.Mine, new NoticeFrequencyRequest { Frequency = frequency });
         chosen.StatusCode.ShouldBe(HttpStatusCode.NoContent, await chosen.Content.ReadAsStringAsync());
         await Database.ExecuteAsync(
-            "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("at", Monday.AddDays(-30).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("e", email));
+            "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = @u",
+            ("at", Monday.AddDays(-30).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("u", await Database.UserIdAsync(email)));
         return (browser, email);
     }
 
@@ -178,8 +178,8 @@ public sealed class RhythmEdgeTests(DatabaseFixture database) : ApiTest(database
             }
 
             await Database.ExecuteAsync(
-                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-                ("at", today.AddDays(-3).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("e", readerEmail));
+                "UPDATE notify.notice_setting SET frequency_since = @at WHERE user_id = @u",
+                ("at", today.AddDays(-3).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)), ("u", await Database.UserIdAsync(readerEmail)));
 
             await changes.Browser.RespondOkAsync(ResponseBill, "for", "Pirmoji pozicija.");
             await withdraws.Browser.RespondOkAsync(ResponseBill, "against", "Atsiimsiu.");

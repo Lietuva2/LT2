@@ -14,10 +14,42 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : ApiTest(database)
 {
+    private static readonly Lock Gate = new();
+    private static SharedFactory<TrialFactory>? _on;
+    private static SharedFactory<TrialFactory>? _off;
+
+    /// <summary>The run's one host with the switch on (mail caught), its memory cache emptied for the test.</summary>
+    private TrialFactory On
+    {
+        get
+        {
+            lock (Gate)
+            {
+                _on ??= new SharedFactory<TrialFactory>(() => new TrialFactory(Database, withoutEmail: true));
+            }
+
+            return _on.Take();
+        }
+    }
+
+    /// <summary>The run's one host with the switch off.</summary>
+    private TrialFactory Off
+    {
+        get
+        {
+            lock (Gate)
+            {
+                _off ??= new SharedFactory<TrialFactory>(() => new TrialFactory(Database, withoutEmail: false));
+            }
+
+            return _off.Take();
+        }
+    }
+
     [Fact]
     public async Task A_new_address_with_an_invitation_code_is_signed_in_at_once_and_sent_no_code()
     {
-        await using var trial = new TrialFactory(Database, withoutEmail: true);
+        var trial = On;
         using var browser = trial.NewBrowser();
         var email = TestData.Email();
 
@@ -44,7 +76,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
     [Fact]
     public async Task An_official_address_with_an_invitation_code_gets_the_takeover_link_and_no_session()
     {
-        await using var trial = new TrialFactory(Database, withoutEmail: true);
+        var trial = On;
         await Database.ForgetAccountAsync(MpSteps.Berzinyte.Address);
         using var browser = trial.NewBrowser();
         try
@@ -65,7 +97,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
     [Fact]
     public async Task A_registered_address_gets_a_code_as_everywhere_and_no_session()
     {
-        await using var trial = new TrialFactory(Database, withoutEmail: true);
+        var trial = On;
         var email = TestData.Email();
         using (var owner = trial.NewBrowser())
         {
@@ -85,14 +117,14 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
     [Fact]
     public async Task A_pending_address_already_proven_gets_a_code_and_no_session()
     {
-        await using var trial = new TrialFactory(Database, withoutEmail: false);
+        var trial = Off;
         var email = TestData.Email();
         using (var owner = trial.NewBrowser())
         {
             await owner.RegisterAndSignInAsync(email, complete: false);
         }
 
-        await using var onTrial = new TrialFactory(Database, withoutEmail: true);
+        var onTrial = On;
         using var stranger = onTrial.NewBrowser();
 
         (await RegisterAsync(stranger, email)).SignedIn.ShouldBeFalse();
@@ -103,7 +135,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
     [Fact]
     public async Task A_code_that_does_not_work_is_refused_as_ever()
     {
-        await using var trial = new TrialFactory(Database, withoutEmail: true);
+        var trial = On;
         using var browser = trial.NewBrowser();
 
         using var response = await browser.PostAsync(

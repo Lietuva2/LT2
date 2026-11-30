@@ -162,9 +162,9 @@ public sealed class PasskeySessionTests(DatabaseFixture database) : ApiTest(data
     private Task<long> NoticesAsync(string email) =>
         Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE kind = 'email.account-notice' AND payload->>'to' = @e", ("e", email));
 
-    private Task<long> AuditCountAsync(string email, string action) =>
-        Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
+    private async Task<long> AuditCountAsync(string email, string action) =>
+        await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u",
             ("a", action),
-            ("e", email));
+            ("u", (await Database.UserIdAsync(email)).ToString()));
 }

@@ -8,7 +8,7 @@ namespace Lt2.ArchitectureTests;
 /// </summary>
 public sealed class BotCheckScriptTests
 {
-    private static readonly DirectoryInfo Root = RepositoryRoot();
+    private static readonly DirectoryInfo Root = Lt2.Tests.Repository.Root;
 
     private static string Script() =>
         Regex.Replace(Regex.Replace(File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web.Client", "wwwroot", "js", "lt2-botcheck.js")), @"/\*.*?\*/", "", RegexOptions.Singleline), @"//[^\n]*", "");
@@ -46,18 +46,5 @@ public sealed class BotCheckScriptTests
         Regex.Count(compose, @"Security__BotCheckKey").ShouldBe(1, "web only: the worker neither issues nor checks a proof of work");
         compose.ShouldContain("file: ${LT2_SECRETS_DIR:-./secrets}/bot_check_key");
         File.ReadAllText(Path.Combine(deploy, ".env")).ShouldNotContain("BotCheckKey");
-    }
-
-    private static DirectoryInfo RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "LT2.sln")))
-            {
-                return dir;
-            }
-        }
-
-        throw new InvalidOperationException("LT2.sln not found above " + AppContext.BaseDirectory);
     }
 }

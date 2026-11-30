@@ -18,8 +18,8 @@ public sealed class DisplayNameTests(DatabaseFixture database) : ApiTest(databas
 
     private async Task<long> AuditCountAsync(string email) =>
         await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = 'profile.display-name-changed' AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)",
-            ("e", email));
+            "SELECT count(*) FROM audit.event WHERE action = 'profile.display-name-changed' AND target = @u",
+            ("u", (await Database.UserIdAsync(email)).ToString()));
 
     [Fact]
     public async Task A_changed_name_shows_beside_the_persons_earlier_argument_at_once()

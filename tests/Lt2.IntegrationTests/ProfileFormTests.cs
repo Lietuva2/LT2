@@ -22,7 +22,7 @@ public sealed class ProfileFormTests(DatabaseFixture database) : ApiTest(databas
 
     private async Task<long> AuditsAsync(string email, string action) =>
         await Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = @a AND target = (SELECT id::text FROM identity.\"user\" WHERE email = @e)", ("a", action), ("e", email));
+            "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u", ("a", action), ("u", (await Database.UserIdAsync(email)).ToString()));
 
     private Task<long> ConsentsAsync(string email, string kind) =>
         Database.ScalarAsync<long>(
@@ -92,7 +92,7 @@ public sealed class ProfileFormTests(DatabaseFixture database) : ApiTest(databas
         var state = await member.SavedFormAsync(f => f);
 
         (state.DisplayName, state.About, state.ProfileId, state.Party).ShouldBe(((string?)null, (string?)null, (string?)null, (string?)null));
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE target = (SELECT id::text FROM identity.\"user\" WHERE email = @e) AND action LIKE 'profile.%'", ("e", email)))
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE target = @u AND action LIKE 'profile.%'", ("u", (await Database.UserIdAsync(email)).ToString())))
             .ShouldBe(0);
     }
 

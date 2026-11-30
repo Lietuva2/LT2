@@ -57,8 +57,7 @@ public sealed class AccountDataTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task Deleting_the_account_removes_positions_marks_consents_and_counts_but_not_frozen_summaries_and_logs_nothing()
     {
-        var sink = new CollectingSink();
-        await using var logged = new LoggingFactory(Database, sink);
+        var (logged, sink) = LoggedHost();
         using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
         using var admin = await StaffMembers.SharedAsync(Factory, Database, "administrator");
         await admin.Browser.SetSettingAsync("Digest:ThresholdMinimum", 1);

@@ -30,7 +30,7 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
     {
         var (member, email) = await Factory.MemberAsync();
         await Database.ExecuteAsync(
-            "DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+            "DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(email)));
         return (member, email);
     }
 
@@ -186,7 +186,7 @@ public sealed partial class TermsTests(DatabaseFixture database) : ApiTest(datab
         var (member, email) = await Factory.MemberAsync();
         using var _m = member;
         await Database.ExecuteAsync(
-            "UPDATE identity.consent SET text_version = '2026-01-01' WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+            "UPDATE identity.consent SET text_version = '2026-01-01' WHERE kind = 'terms' AND user_id = @u", ("u", await Database.UserIdAsync(email)));
 
         (await member.MeAsync()).TermsRequired.ShouldBeTrue();
         using var refused = await member.SendAsync(HttpMethod.Put, ApiRoutes.Me.PositionConsent, new PositionConsentRequest { TextVersion = PositionConsent.TextVersion });

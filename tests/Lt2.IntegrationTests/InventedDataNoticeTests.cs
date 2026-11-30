@@ -9,15 +9,11 @@ namespace Lt2.IntegrationTests;
 /// While the parliament data comes from the Seimas stand-in, every page says it is invented. The web host itself never
 /// calls the Seimas, so an open-data outage cannot take the site down.
 /// </summary>
-public sealed class InventedDataNoticeTests(DatabaseFixture database) : IAsyncLifetime
+public sealed class InventedDataNoticeTests(DatabaseFixture database)
 {
     private const string Notice = "Seimo narių ir balsavimų duomenys čia išgalvoti";
 
     private static readonly string[] Pages = ["/", "/prisijungti"];
-
-    public async ValueTask InitializeAsync() => await ParliamentSeed.EnsureAsync(database);
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
     public async Task Every_page_says_the_parliament_data_is_invented_while_the_stored_responses_come_from_the_stand_in()

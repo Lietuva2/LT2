@@ -6,13 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.IntegrationTests;
 
 /// <summary>Design 7.3: the parliament pages as the server renders them (no JavaScript involved).</summary>
-public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiTest(database)
 {
     private const string Nbsp = " ";
-
-    public async ValueTask InitializeAsync() => await ParliamentSeed.EnsureAsync(Database);
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private async Task<(HttpStatusCode Status, string Html)> PageAsync(string path)
     {

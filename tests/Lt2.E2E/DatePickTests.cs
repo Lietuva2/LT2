@@ -14,10 +14,9 @@ public sealed class DatePickTests : E2ETest
 
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task A_press_makes_the_native_date_input_over_the_field_and_a_picked_day_lands_in_the_text_field_and_is_sent()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: true);
         var page = session.Page;
         var (text, button) = (page.Locator("#votes-to"), page.Locator("button[data-date-pick='votes-to']"));
@@ -54,10 +53,9 @@ public sealed class DatePickTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Typing_a_day_by_hand_still_works_and_the_native_input_starts_empty_for_a_text_that_is_not_a_day()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: true);
         var page = session.Page;
         var (text, button) = (page.Locator("#votes-to"), page.Locator("button[data-date-pick='votes-to']"));
@@ -74,10 +72,9 @@ public sealed class DatePickTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Without_javascript_the_button_stays_hidden_and_the_field_works_as_before()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var session = await PageAsync(1280, 900, javaScript: false);
         var page = session.Page;
 
@@ -90,14 +87,13 @@ public sealed class DatePickTests : E2ETest
 
     private static async Task<Session> PageAsync(int width, int height, bool javaScript)
     {
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         var context = await browser.NewContextAsync(new()
         {
             IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = javaScript, ViewportSize = new() { Width = width, Height = height },
         });
         var page = await context.NewPageAsync();
-        var session = new Session(playwright, browser, page);
+        var session = new Session(page);
         page.Console += (_, message) =>
         {
             if (message.Type == "error")
@@ -111,7 +107,7 @@ public sealed class DatePickTests : E2ETest
         return session;
     }
 
-    private sealed class Session(IPlaywright playwright, IBrowser browser, IPage page) : IAsyncDisposable
+    private sealed class Session(IPage page) : IAsyncDisposable
     {
         public IPage Page { get; } = page;
 
@@ -120,8 +116,7 @@ public sealed class DatePickTests : E2ETest
         public async ValueTask DisposeAsync()
         {
             await E2ETest.KeepScreenAsync(Page);
-            await browser.DisposeAsync();
-            playwright.Dispose();
+            await Page.Context.DisposeAsync();
         }
     }
 }

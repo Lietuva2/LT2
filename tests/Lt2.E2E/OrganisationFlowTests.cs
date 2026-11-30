@@ -21,10 +21,9 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
 
     private static string Shots => Environment.GetEnvironmentVariable("LT2_E2E_ORG_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "organisations", "shots");
 
-    [Fact]
+    [E2EFact]
     public async Task An_organisation_is_registered_confirmed_by_a_code_states_a_position_is_blocked_and_comes_back()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         Directory.CreateDirectory(Shots);
         var mod = await moderator.PageAsync();
         var run = DateTime.UtcNow.ToString("HHmmss", System.Globalization.CultureInfo.InvariantCulture);
@@ -33,8 +32,7 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
         const string Text = "Prašome balsuoti už: pataisa sumažintų mokesčių skirtumą tarp pajamų rūšių (E2E bandymas).";
 
         // The visitor's look at the section before anything of this run, and the list.
-        using var playwright = await Playwright.CreateAsync();
-        await using var visitorBrowser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var visitorBrowser = await E2ERun.BrowserAsync();
         await using var visitorContext = await visitorBrowser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new() { Width = 1280, Height = 900 } });
         var visitor = await visitorContext.NewPageAsync();
 

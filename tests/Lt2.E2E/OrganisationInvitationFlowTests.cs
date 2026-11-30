@@ -19,10 +19,9 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
 
     private static string Shots => Environment.GetEnvironmentVariable("LT2_E2E_ORGB_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "organisations-b", "shots");
 
-    [Fact]
+    [E2EFact]
     public async Task A_new_member_comes_by_the_organisations_link_and_a_follower_is_emailed_about_its_new_statement()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var run = DateTime.UtcNow.ToString("HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var name = $"Bandomasis narių sambūris {run} {OrganisationFlowTests.Marker}";
         const string FirstText = "Prašome balsuoti prieš (E2E bandymas, kvietimo nuoroda).";

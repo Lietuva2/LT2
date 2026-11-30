@@ -16,7 +16,6 @@ public sealed class BillSeimasSwitchTests(DatabaseFixture database) : ApiTest(da
 
     public async ValueTask InitializeAsync()
     {
-        await ParliamentSeed.EnsureAsync(Database);
         await Database.DeleteBillsAsync(Empty);
         await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @n, 'Balsavimų neturintis projektas')", ("n", Empty));
     }

@@ -17,7 +17,7 @@ public sealed partial class StackTests : E2ETest
 {
     private static readonly string? BaseUrl = Environment.GetEnvironmentVariable("LT2_E2E_BASE_URL");
 
-    [Theory]
+    [E2ETheory]
     [InlineData("/")]
     [InlineData("/prisijungti")]
     [InlineData("/api/v1/auth/antiforgery")]
@@ -25,7 +25,6 @@ public sealed partial class StackTests : E2ETest
     [InlineData("/_framework/blazor.web.js")]
     public async Task Every_response_through_caddy_carries_the_security_headers(string path)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(BaseUrl), "LT2_E2E_BASE_URL is not set.");
         using var http = NewClient();
         using var response = await http.GetAsync(path);
 
@@ -43,10 +42,9 @@ public sealed partial class StackTests : E2ETest
         response.Headers.Contains("Server").ShouldBeFalse();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_antiforgery_cookie_is_host_only_secure_and_strict()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(BaseUrl), "LT2_E2E_BASE_URL is not set.");
         using var http = NewClient();
         using var response = await http.GetAsync("/api/v1/auth/antiforgery");
 
@@ -70,10 +68,9 @@ public sealed partial class StackTests : E2ETest
         response.Headers.Location!.ToString().ShouldBe(BaseUrl!.TrimEnd('/') + "/prisijungti?registruotis=true");
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Caddy_logs_no_client_address_and_no_token()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(BaseUrl), "LT2_E2E_BASE_URL is not set.");
         var since = DateTimeOffset.UtcNow.AddSeconds(-5);
         var marker = Guid.NewGuid().ToString("N");
         using var http = NewClient();

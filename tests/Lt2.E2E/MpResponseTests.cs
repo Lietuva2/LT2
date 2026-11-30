@@ -34,10 +34,9 @@ public sealed partial class MpResponseTests : E2ETest
     private static Task<string> SqlAsync(string sql) =>
         Compose.RunAsync("exec", "-T", "postgres", "sh", "-c", "psql -U \"$POSTGRES_USER\" -d lt2 -v ON_ERROR_STOP=1 -q -At -c \"$0\"", sql);
 
-    [Fact]
+    [E2EFact]
     public async Task An_mp_publishes_changes_and_withdraws_a_response_seen_by_a_visitor_without_javascript()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await RemoveAsync();
 
         await using var mp = await PasskeyBrowser.StartAsync("native", 1280, 900);
@@ -205,8 +204,7 @@ public sealed partial class MpResponseTests : E2ETest
     /// <summary>A visitor's browser with JavaScript off, at 1280 px.</summary>
     private static async Task<Visitor> VisitorAsync()
     {
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         var context = await browser.NewContextAsync(new()
         {
             JavaScriptEnabled = false,
@@ -214,7 +212,7 @@ public sealed partial class MpResponseTests : E2ETest
             Locale = "lt-LT",
             ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
         });
-        return new Visitor(playwright, browser, await context.NewPageAsync());
+        return new Visitor(await context.NewPageAsync());
     }
 
     /// <summary>
@@ -237,13 +235,12 @@ public sealed partial class MpResponseTests : E2ETest
     [GeneratedRegex(@"https://\S+/seimo-narys/perimti#[A-Za-z0-9_-]+")]
     private static partial Regex TakeoverLink();
 
-    private sealed record Visitor(IPlaywright Playwright, IBrowser Browser, IPage Page) : IAsyncDisposable
+    private sealed record Visitor(IPage Page) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {
             await E2ETest.KeepScreenAsync(Page);
-            await Browser.DisposeAsync();
-            Playwright.Dispose();
+            await Page.Context.DisposeAsync();
         }
     }
 }

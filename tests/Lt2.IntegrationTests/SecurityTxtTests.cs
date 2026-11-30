@@ -1,6 +1,5 @@
 using System.Net;
 using Lt2.IntegrationTests.Infrastructure;
-using Microsoft.AspNetCore.Hosting;
 
 namespace Lt2.IntegrationTests;
 
@@ -8,16 +7,6 @@ namespace Lt2.IntegrationTests;
 public sealed class SecurityTxtTests(DatabaseFixture database) : ApiTest(database)
 {
     private const string Path = "/.well-known/security.txt";
-
-    private sealed class ContactFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting("Site:SecurityContact", "mailto:sauga@lt2.test");
-            builder.UseSetting("Site:Address", "https://lt2.test");
-        }
-    }
 
     [Fact]
     public async Task Without_a_security_contact_there_is_no_file()
@@ -31,8 +20,7 @@ public sealed class SecurityTxtTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task With_a_security_contact_the_file_has_the_fields_of_RFC_9116()
     {
-        await using var factory = new ContactFactory(Database);
-        using var browser = factory.NewBrowser();
+        using var browser = SiteHost.NewBrowser();
         var before = DateTimeOffset.UtcNow;
         using var response = await browser.Client.GetAsync(Path, TestContext.Current.CancellationToken);
 

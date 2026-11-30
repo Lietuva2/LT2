@@ -17,21 +17,18 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
 
     private static string Shots => Environment.GetEnvironmentVariable("LT2_E2E_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "one-object", "shots");
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_visitor_no_page_scrolls_sideways_at_390_px()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
         await ShootAllAsync(page, "visitor", checkMenu: false);
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_member_the_menu_is_on_one_line_at_1280_px_and_no_page_scrolls_sideways_at_390_px()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         await PasskeyTests.RegisterAsync(member.Page, "Rodoma Narė");
         await ShootAllAsync(member.Page, "member", checkMenu: true);
@@ -54,10 +51,9 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
         member.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_moderator_the_menu_is_on_one_line_at_1280_px_and_no_page_scrolls_sideways_at_390_px()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var page = await moderator.PageAsync();
         await ShootAllAsync(page, "moderator", checkMenu: true);
         await page.SetViewportSizeAsync(1280, 900);
@@ -86,12 +82,10 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
     /// lies on more than one line was broken inside. Hyphens, dashes and slashes are break points, not part of a word;
     /// a token with "@", ":", "." or "_" inside, or longer than 24 letters, is an address or a code that may wrap.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task For_a_visitor_no_word_is_broken_inside_at_any_tested_width()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
         string[] paths = [.. Pages, "/p/jonas-petraitis", "/p/tadas-alksninis", "/seimo-nariai", "/metodika", "/seimas/balsavimai/99100002"];
@@ -138,6 +132,11 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
         broken.ShouldBeEmpty("a word broken inside means its column is narrower than the word");
     }
 
+    /// <summary>The page laid out with its fonts: the fonts loaded and two frames drawn after.</summary>
+    private static async Task SettledAsync(IPage page) =>
+        (await page.EvaluateAsync<bool>("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))"))
+            .ShouldBeTrue();
+
     private static async Task ShootAllAsync(IPage page, string who, bool checkMenu)
     {
         Directory.CreateDirectory(Shots);
@@ -148,7 +147,7 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
             {
                 await page.GotoAsync(Base + path);
                 await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-                await page.WaitForTimeoutAsync(500);
+                await SettledAsync(page);
                 (await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth"))
                     .ShouldBeLessThanOrEqualTo(0, $"{who} {path} at {width} px: no horizontal scrolling");
                 if (checkMenu && width == 1280)

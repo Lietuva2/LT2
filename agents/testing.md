@@ -8,7 +8,7 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   `IntroduceAsync`, settings after a fresh passkey confirmation, the MP mail in the outbox and its links' tokens),
   `ReasonsToComeSteps` with `VilniusToday` and `MondayInWeeks`, `SettingsSteps`,
   `FakeSmtpServer` (a loopback SMTP server that counts connections and can drop one, for the real transport), `StaffMembers` with `ConfirmFreshAsync` (a fresh passkey confirmation right before a sensitive action, design 6.2: a
-  setting, a role, an urgent summary), `LoggingFactory`, `CommandCounter` (the database commands one request, one step's requests through a client, or a job called in the test's process ran, with their SQL)). End-to-end tests: `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
+  setting, a role, an urgent summary), `LoggedHost()` (the run's one `LoggingFactory` and the lines it logs from the call on), `SiteHost` (the run's one host with `Site:Address` and a security contact; a host of another configuration is shared the same way, `SharedFactory`, its memory cache emptied for each test that takes it), `CommandCounter` (the database commands one request, one step's requests through a client, or a job called in the test's process ran, with their SQL)). End-to-end tests: `[E2EFact]`/`[E2ETheory]` (skipped without `LT2_E2E_BASE_URL`), `E2ERun.BrowserAsync()` (the run's one Chromium: a test opens and disposes a context of its own on it, never the browser; `PasskeyBrowser` keeps its own), `tests/Lt2.E2E/E2ESteps.cs` (registration from any link, ticking the
   age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
   link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
@@ -80,6 +80,10 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   a test of the refusal sends `BotCheck = ""` or a raw JSON string, and one that needs the check off uses `WithSettingAsync("BotCheck:Enabled", false)`.
   A request built by hand (`HttpRequestMessage`) takes `await browser.SolveAsync()`; end-to-end steps that post to the API take
   `E2ESteps.BotCheckAsync(client)`. The pages' own requests carry theirs.
+- **Antiforgery in integration tests.** A `TestBrowser` from `NewBrowser()` keeps its antiforgery token while its cookies stay
+  the same, fetches a new one when they change, and once more when a write sent with the kept token is refused as
+  `antiforgery.invalid`; a write refused with a token fetched for it is answered as it is. `AntiforgeryTokenAsync()` always
+  fetches. A browser over cookies the test holds (`new TestBrowser(client, factory, cookies)`) is the same; without them, a token per write.
 - **Known browsers (design 8.20.2).** A `TestBrowser` that completed a registration or signed in to a member is known to that
   account (the test factory sets `Security:DeviceHashKey`): its later code requests use the known browser's allowance and
   codes, not the shared ones. A test about the shared limits asks from a new browser (`NewBrowser()`, `CodeSessionAsync`).
@@ -93,8 +97,10 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
 - **Routes no test reached.** After an integration run, `output/route-coverage.txt` beside the test assembly lists the
   `/api/v1` routes no request reached and those only ever answered 400 or above (`RouteCoverage`, noted by every
   `Lt2Factory`). It is a report, not a gate, and means something only after the whole project ran.
-- **Waits:** no fixed sleeps. In end-to-end tests a step after a navigation or a sign-in waits up to `E2ESteps.Slow`
-  (60 s); Playwright's default of 5 s failed when an integration run shared the machine.
+- **Waits:** no fixed sleeps: wait for the condition (a lock in `pg_locks`, `document.fonts.ready`); a check that something
+  stays as it is past a page's timer moves Playwright's clock on (`page.Clock.InstallAsync()`, `RunForAsync`). In end-to-end
+  tests a step after a navigation or a sign-in waits up to `E2ESteps.Slow` (60 s); Playwright's default of 5 s failed when
+  an integration run shared the machine.
 - **Resource keys:** `ResourceKeyTests` (unit) reads `src` and fails when a literal key given to a localizer (`T["Key"]`,
   `T.Format("Key", …)`, `cond ? "A" : "B"`) is not in the `.resx` of its marker class, or when a key-like literal goes to
   something it cannot tie to a resource file (teach it the construct); keys built at runtime are not checked. A key whose

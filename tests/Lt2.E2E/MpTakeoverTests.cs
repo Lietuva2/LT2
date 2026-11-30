@@ -24,11 +24,9 @@ public sealed class MpTakeoverTests : E2ETest
 
     private static string Shots => Path.Combine("output", "mp", "shots");
 
-    [Fact]
+    [E2EFact]
     public async Task An_mp_registers_without_an_invitation_takes_the_profile_over_and_adds_an_office_member()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         await using var mp = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = mp.Page;
         try

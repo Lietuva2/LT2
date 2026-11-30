@@ -12,13 +12,10 @@ namespace Lt2.E2E;
 /// </summary>
 public sealed class FocusRingTests : E2ETest
 {
-    [Fact]
+    [E2EFact]
     public async Task The_heading_focused_on_load_has_no_ring_and_a_tabbed_link_still_has_one()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new BrowserNewContextOptions { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
 

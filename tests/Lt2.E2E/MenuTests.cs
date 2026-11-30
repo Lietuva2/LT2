@@ -66,10 +66,9 @@ public sealed class MenuTests : E2ETest
         await page.SetViewportSizeAsync(1280, 900);
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_visitor_the_menu_is_one_line_at_360_390_and_1280_px_in_both_themes()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var visitor = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = visitor.Page;
         await ShootMenuAsync(page, "visitor");
@@ -115,10 +114,9 @@ public sealed class MenuTests : E2ETest
     /// Owner, 2026-11-19: on a touch screen "Seimas" stays a disclosure, opened by a press (also without script), closed by
     /// a press outside; it never leads to a page by itself.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task On_a_touch_screen_Projektai_opens_its_dropdown_by_a_press()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var visitor = await PasskeyBrowser.StartAsync("native", 1280, 900);
         foreach (var script in new[] { true, false })
         {
@@ -156,10 +154,9 @@ public sealed class MenuTests : E2ETest
     /// Design 8.28.2, 8.28.7: the dropdown of "Seimas" shows its four entries, each with its line, opens without script,
     /// and fits at 340, 360, 390 and 1280 px with no sideways scroll; the menu is still one line. Screenshots for the owner.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task The_projects_dropdown_shows_each_entry_with_its_line_and_fits_from_340_px()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var visitor = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = visitor.Page;
         Directory.CreateDirectory(Shots);
@@ -222,10 +219,9 @@ public sealed class MenuTests : E2ETest
         visitor.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_member_the_menu_is_one_line_at_360_390_and_1280_px_in_both_themes()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await PasskeyTests.RegisterAsync(member.Page, "Meniu Narė");
         await ShootMenuAsync(member.Page, "member");
@@ -233,10 +229,9 @@ public sealed class MenuTests : E2ETest
         member.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Each_of_the_four_tabs_reaches_the_other_three_and_marks_its_page()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var visitor = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = visitor.Page;
         (string Path, string Tab, string Id)[] tabs =
@@ -291,10 +286,9 @@ public sealed class MenuTests : E2ETest
         visitor.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task The_account_item_opens_and_closes_with_the_keyboard_and_shows_the_name_only_from_the_browser()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = member.Page;
         const string Name = "Klaviatūros Narė";

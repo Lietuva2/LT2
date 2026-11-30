@@ -11,10 +11,9 @@ public sealed class ExplanatoryTextTests : E2ETest
 {
     private static string Base => SignUpTests.BaseUrl!.TrimEnd('/');
 
-    [Fact]
+    [E2EFact]
     public async Task The_registration_form_shows_one_sentence_and_the_rest_one_click_away_with_or_without_javascript()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Aiškių Tekstų Narė");
@@ -61,10 +60,9 @@ public sealed class ExplanatoryTextTests : E2ETest
     /// Design 8.15: a re-render must not close what the person opened. "Kaip tai veikia" opened while the page's island is
     /// still held back (as on a slow connection) is still open after WebAssembly has started and replaced the markup.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task A_disclosure_opened_before_the_island_starts_stays_open_after_it_starts()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Skubanti Narė");
@@ -90,12 +88,10 @@ public sealed class ExplanatoryTextTests : E2ETest
         await Assertions.Expect(page.Locator("#register-what")).ToBeHiddenAsync();
         member.ConsoleErrors.ShouldBeEmpty();
     }
-    [Fact]
+    [E2EFact]
     public async Task Every_link_to_a_part_of_the_methodology_page_lands_on_a_part_that_exists()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
 
@@ -126,10 +122,9 @@ public sealed class ExplanatoryTextTests : E2ETest
     /// account page, the summaries, an organisation's profile and the methodology's new parts. Each width is also checked
     /// for sideways scrolling.
     /// </summary>
-    [Fact]
+    [E2EFact]
     public async Task The_changed_screens_are_photographed_at_both_widths()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var shots = Environment.GetEnvironmentVariable("LT2_E2E_TEXT_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "text-audit", "shots");
         Directory.CreateDirectory(shots);
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);

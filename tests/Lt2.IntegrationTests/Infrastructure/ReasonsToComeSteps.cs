@@ -74,8 +74,8 @@ public static class ReasonsToComeSteps
     /// <summary>Makes the person's follows look older, as if they had followed long ago.</summary>
     public static async Task AgeFollowsAsync(this DatabaseFixture database, string email, TimeSpan by) =>
         await database.ExecuteAsync(
-            "UPDATE notify.follow SET created_at = created_at - @by WHERE user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)",
-            ("by", by), ("e", email));
+            "UPDATE notify.follow SET created_at = created_at - @by WHERE user_id = @u",
+            ("by", by), ("u", await database.UserIdAsync(email)));
 
     public static async Task FollowBillAsync(this TestBrowser browser, string number)
     {

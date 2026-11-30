@@ -26,7 +26,6 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
 
     public async ValueTask InitializeAsync()
     {
-        await ParliamentSeed.EnsureAsync(Database);
         await ForgetAsync();
     }
 

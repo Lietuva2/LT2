@@ -92,12 +92,10 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         }
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_visitor_public_pages_load_no_WebAssembly_and_nothing_in_an_island_can_be_used_before_it_has_started()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = SignUpTests.Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         // Owner, 2026-11-28: public pages serve a visitor their islands as plain HTML (VisitorIslandTests), so only the pages
         // that are islands themselves are checked for a visitor; the public pages are checked for a member.
@@ -120,10 +118,9 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         await page.CloseAsync();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_member_nothing_in_an_island_can_be_used_before_it_has_started()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         await PasskeyTests.RegisterAsync(member.Page, "Laukianti Pradžios");
         foreach (var path in new[]
@@ -143,10 +140,9 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         await NothingUsableBeforeStartAsync(member.Page.Context, id);
     }
 
-    [Fact]
+    [E2EFact]
     public async Task For_a_representative_and_an_invited_member_nothing_in_an_island_can_be_used_before_it_has_started()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         await using var representative = await PasskeyBrowser.StartAsync("native", 1280, 800);
         await PasskeyTests.RegisterAsync(representative.Page, "Laukianti Atstovė");
         var r = representative.Page;
@@ -179,10 +175,9 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
             await E2ESteps.CloseOrganisationAsync(r, slug);
         }    }
 
-    [Fact]
+    [E2EFact]
     public async Task For_staff_nothing_in_an_island_can_be_used_before_it_has_started()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
         var mod = await moderator.PageAsync();
         foreach (var path in new[] { "/moderavimas", "/moderavimas?skiltis=argumentai", "/moderavimas?skiltis=komentarai", "/moderavimas?skiltis=be-aprasymo", "/moderavimas?skiltis=paslepti", "/moderavimas?skiltis=apribojimai", "/moderavimas/atsiliepimai", "/moderavimas/suvestines", "/moderavimas/darbotvarke", "/seimas/XVP-0412", "/seimas/XVP-0533", "/seimas/XVP-0618" })
         {

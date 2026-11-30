@@ -22,9 +22,16 @@ public sealed class MigratorLockTests(DatabaseFixture database)
         }
 
         var run = MigrationRunner.RunAsync(database.MigratorConfiguration(), [], TestContext.Current.CancellationToken);
-        var finishedFirst = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
-        finishedFirst.ShouldNotBe(run, "the run waits while another holds the lock");
-        (await WaitingForTheLockAsync()).ShouldBeGreaterThan(0, "and it waits in PostgreSQL, for the advisory lock");
+        // Until the run is seen waiting for the lock in PostgreSQL, or has ended (which fails), or a minute passed.
+        var waiting = 0L;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (!run.IsCompleted && (waiting = await WaitingForTheLockAsync()) == 0 && watch.Elapsed < TimeSpan.FromMinutes(1))
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        run.IsCompleted.ShouldBeFalse("the run waits while another holds the lock");
+        waiting.ShouldBeGreaterThan(0, "and it waits in PostgreSQL, for the advisory lock");
 
         await using (var release = new NpgsqlCommand("SELECT pg_advisory_unlock(@key)", other))
         {

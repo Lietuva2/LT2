@@ -16,12 +16,10 @@ public sealed partial class PasskeyTests : E2ETest
     /// <summary>How <c>navigator.credentials</c> behaves in the browser.</summary>
     public static TheoryData<string> Browsers() => new("native", "password-manager-without-extension-results", "password-manager-toJSON-throws");
 
-    [Theory]
+    [E2ETheory]
     [MemberData(nameof(Browsers))]
     public async Task A_person_adds_a_passkey_on_the_hello_page_and_signs_in_with_it(string browserKind)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         await using var session = await PasskeyBrowser.StartAsync(browserKind);
         var page = session.Page;
         var email = await RegisterAsync(page);
@@ -46,11 +44,9 @@ public sealed partial class PasskeyTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task Signing_in_with_a_passkey_this_site_never_stored_says_it_did_not_work()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         // Like a passkey a password manager saved although the server refused it: the browser offers it, the server
         // does not know it.
         await using var session = await PasskeyBrowser.StartAsync("native");
@@ -65,11 +61,9 @@ public sealed partial class PasskeyTests : E2ETest
         page.Url.ShouldEndWith("/prisijungti");
     }
 
-    [Fact]
+    [E2EFact]
     public async Task When_the_server_cannot_verify_a_new_passkey_the_page_says_it_was_not_added_and_may_be_tried_again()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         await using var session = await PasskeyBrowser.StartAsync("native");
         var page = session.Page;
         await RegisterAsync(page);
@@ -92,11 +86,9 @@ public sealed partial class PasskeyTests : E2ETest
         await Assertions.Expect(page.GetByText("Sukurta prieigos raktų: 0")).ToBeVisibleAsync();
     }
 
-    [Fact]
+    [E2EFact]
     public async Task A_granted_staff_role_is_activated_with_the_code_in_a_passkey_session()
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(SignUpTests.BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
         await using var session = await PasskeyBrowser.StartAsync("native");
         var page = session.Page;
         var email = await RegisterAsync(page);

@@ -25,7 +25,7 @@ public sealed class MineOnlyTests : BunitContext
     private const string Followed = "XVP-0533";
     private const string Sided = "XVP-0412";
 
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly DateOnly Today = Display.Today(TimeProvider.System);
 
     private readonly ApiFake _bills;
     private readonly ApiFake _follows;

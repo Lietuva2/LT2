@@ -19,15 +19,12 @@ public sealed partial class SignUpTests : E2ETest
     internal static string Invitation => E2ERun.Invitation;
     internal static readonly string? Channel = Environment.GetEnvironmentVariable("LT2_E2E_BROWSER_CHANNEL");
 
-    [Theory]
+    [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]
     public async Task Register_receive_the_code_in_mailpit_sign_in_and_see_the_hello_page(int width, int height)
     {
-        Assert.SkipWhen(string.IsNullOrEmpty(BaseUrl), "LT2_E2E_BASE_URL is not set; start the stack and set it to run end-to-end tests.");
-
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = Channel, Headless = true });
+        var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = width, Height = height },

@@ -421,8 +421,7 @@ public sealed partial class MpMailTests(DatabaseFixture database) : ApiTest(data
     public async Task No_address_token_or_choice_reaches_a_log_line_or_an_audit_detail()
     {
         await Database.ResetMpMailAsync();
-        var sink = new CollectingSink();
-        await using var logging = new LoggingFactory(Database, sink);
+        var (logging, sink) = LoggedHost();
         var admin = await StaffMembers.ActiveAsync(logging, Database, "administrator");
         using var _a = admin;
         var since = await Database.ScalarAsync<DateTime>("SELECT clock_timestamp()");
