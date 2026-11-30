@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Lt2.Notifications.Infrastructure;
+using Lt2.Notifications.Outbox;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -51,8 +52,9 @@ internal sealed class FollowerCounts(IDbContextFactory<NotificationsDb> contexts
 /// <see cref="IMemberFollowEnd"/> (design 8.25.1): a member's profile switched off or deleted ends every follow of it, in the
 /// caller's transaction; followers are not told why. Under the profile's follow lock (<see cref="MemberFollowLock"/>), which
 /// following takes too, so a follow added at the same moment is either refused or ended here. Emails about the member still
-/// waiting in the outbox go too: a <c>email.follow-member</c> message is deleted, and the member's lines are taken out of a
-/// gathered email (deleted when nothing is left), so nothing about a switched-off or deleted profile is sent.
+/// waiting in the outbox go too (<see cref="OutboxWriter.ForgetAboutMemberAsync"/>, by the rows' <c>about_members</c>): a
+/// <c>email.follow-member</c> message is deleted, and the member's lines are taken out of a gathered email (deleted when
+/// nothing is left), so nothing about a switched-off or deleted profile is sent.
 /// </summary>
 internal sealed class MemberFollowEnd : IMemberFollowEnd
 {
@@ -77,29 +79,7 @@ internal sealed class MemberFollowEnd : IMemberFollowEnd
             ended = await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        // The member's page address in a payload: /nariai/{id} or /nariai/{name-slug}-{id}.
-        const string About = "(({path}) = @alone OR ({path}) LIKE @slugged)";
-        var alone = MemberAddress.Prefix + profileId;
-        var slugged = "%-" + profileId;
-        var sql = string.Join(
-            ";\n",
-            "DELETE FROM notify.outbox WHERE kind = @member AND " + About.Replace("{path}", "payload->>'profilePath'", StringComparison.Ordinal),
-            "UPDATE notify.outbox SET payload = jsonb_set(payload, '{notices}', (SELECT coalesce(jsonb_agg(n), '[]'::jsonb) FROM jsonb_array_elements(payload->'notices') n WHERE NOT (n->>'kind' = @member AND "
-                + About.Replace("{path}", "n->'payload'->>'profilePath'", StringComparison.Ordinal) + "))) "
-                + "WHERE kind = @gathered AND EXISTS (SELECT 1 FROM jsonb_array_elements(payload->'notices') n WHERE n->>'kind' = @member AND "
-                + About.Replace("{path}", "n->'payload'->>'profilePath'", StringComparison.Ordinal) + ")",
-            "DELETE FROM notify.outbox WHERE kind = @gathered AND jsonb_array_length(payload->'notices') = 0");
-#pragma warning disable CA2100 // Constant SQL; the values are parameters.
-        await using (var outbox = new NpgsqlCommand(sql, connection, npgsql))
-#pragma warning restore CA2100
-        {
-            outbox.Parameters.AddWithValue("member", MessageKinds.FollowMemberEmail);
-            outbox.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
-            outbox.Parameters.AddWithValue("alone", alone);
-            outbox.Parameters.AddWithValue("slugged", slugged);
-            await outbox.ExecuteNonQueryAsync(cancellationToken);
-        }
-
+        await OutboxWriter.ForgetAboutMemberAsync(npgsql, profileId, cancellationToken);
         return ended;
     }
 }

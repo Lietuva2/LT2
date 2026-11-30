@@ -13,6 +13,16 @@ public static class OrganisationStatuses
     public const string Closed = "closed";
 }
 
+/// <summary>How an organisation's label is confirmed (design 8.14.14); none is "Nepatvirtinta".</summary>
+public static class ConfirmationKinds
+{
+    /// <summary>"Patvirtinta per el. pašto adresą @domenas".</summary>
+    public const string Domain = "domain";
+
+    /// <summary>"Patvirtino moderatorius".</summary>
+    public const string Moderator = "moderator";
+}
+
 /// <summary>An organisation's stance on a bill (design 8.14.3): it asks to vote for, against, or makes remarks.</summary>
 public static class StatementStances
 {

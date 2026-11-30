@@ -16,14 +16,16 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         var now = clock.GetUtcNow();
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO notify.outbox (id, kind, payload, created_at, due_at, attempts)
-            VALUES (@id, @kind, @payload, @now, @due, 0)
+            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, created_at, due_at, attempts)
+            VALUES (@id, @kind, @payload, @recipient, @about, @now, @due, 0)
             """,
             npgsql.Connection,
             npgsql);
         command.Parameters.AddWithValue("id", Ids.New(clock));
         command.Parameters.AddWithValue("kind", message.Kind);
         command.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, message.Payload.GetRawText());
+        command.Parameters.Add(new NpgsqlParameter("recipient", NpgsqlDbType.Text) { Value = (object?)RecipientOf(message) ?? DBNull.Value });
+        command.Parameters.Add(new NpgsqlParameter("about", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = message.AboutMembers.ToArray() });
         command.Parameters.AddWithValue("now", now);
         command.Parameters.AddWithValue("due", message.DueAt ?? now);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -41,6 +43,8 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         var ids = new Guid[messages.Count];
         var kinds = new string[messages.Count];
         var payloads = new string[messages.Count];
+        var recipients = new string?[messages.Count];
+        var about = new string[messages.Count];
         var created = new DateTimeOffset[messages.Count];
         var due = new DateTimeOffset[messages.Count];
         for (var i = 0; i < messages.Count; i++)
@@ -50,21 +54,25 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             ids[i] = Ids.New(clock);
             kinds[i] = message.Kind;
             payloads[i] = message.Payload.GetRawText();
+            recipients[i] = RecipientOf(message);
+            about[i] = JsonSerializer.Serialize(message.AboutMembers);
             created[i] = now;
             due[i] = (message.DueAt ?? now).ToUniversalTime();
         }
 
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO notify.outbox (id, kind, payload, created_at, due_at, attempts)
-            SELECT id, kind, payload, created_at, due_at, 0
-            FROM unnest(@ids, @kinds, @payloads, @created, @due) AS m(id, kind, payload, created_at, due_at)
+            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, created_at, due_at, attempts)
+            SELECT id, kind, payload, recipient, ARRAY(SELECT jsonb_array_elements_text(about)), created_at, due_at, 0
+            FROM unnest(@ids, @kinds, @payloads, @recipients, @about, @created, @due) AS m(id, kind, payload, recipient, about, created_at, due_at)
             """,
             npgsql.Connection,
             npgsql);
         command.Parameters.AddWithValue("ids", ids);
         command.Parameters.AddWithValue("kinds", kinds);
         command.Parameters.Add(new NpgsqlParameter("payloads", NpgsqlDbType.Array | NpgsqlDbType.Jsonb) { Value = payloads });
+        command.Parameters.Add(new NpgsqlParameter("recipients", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = recipients });
+        command.Parameters.Add(new NpgsqlParameter("about", NpgsqlDbType.Array | NpgsqlDbType.Jsonb) { Value = about });
         command.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = created });
         command.Parameters.Add(new NpgsqlParameter("due", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = due });
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -79,14 +87,75 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             return 0;
         }
 
-        // Every email payload names its recipient as "to" (see MessageKinds); addresses are compared without case.
+        // The row's recipient, written with it (RecipientOf); addresses are compared without case.
         await using var command = new NpgsqlCommand(
-            "DELETE FROM notify.outbox WHERE lower(payload->>'to') = ANY(@addresses)",
+            "DELETE FROM notify.outbox WHERE recipient = ANY(@addresses)",
             npgsql.Connection,
             npgsql);
         command.Parameters.AddWithValue("addresses", addresses.Select(a => a.Trim().ToLowerInvariant()).Distinct().ToArray());
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Takes every waiting message about the member's profile out of the outbox (design 8.25.1), in the caller's transaction: a
+    /// message about it alone is deleted, and its things are taken out of a gathered email, which is deleted when nothing is
+    /// left. Found by the rows' <c>about_members</c>, never by reading payloads.
+    /// </summary>
+    public static async Task ForgetAboutMemberAsync(NpgsqlTransaction transaction, string profileId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        var connection = transaction.Connection ?? throw new ArgumentException("The outbox needs an open PostgreSQL transaction.", nameof(transaction));
+        await using (var alone = new NpgsqlCommand("DELETE FROM notify.outbox WHERE kind <> @gathered AND about_members @> ARRAY[@profile]", connection, transaction))
+        {
+            alone.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
+            alone.Parameters.AddWithValue("profile", profileId);
+            await alone.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var gathered = new List<(Guid Id, GatheredNoticesEmail Email)>();
+        await using (var read = new NpgsqlCommand("SELECT id, payload FROM notify.outbox WHERE kind = @gathered AND about_members @> ARRAY[@profile] FOR UPDATE", connection, transaction))
+        {
+            read.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
+            read.Parameters.AddWithValue("profile", profileId);
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var email = JsonSerializer.Deserialize<GatheredNoticesEmail>(reader.GetString(1), JsonSerializerOptions.Web)
+                    ?? throw new InvalidOperationException("An empty gathered email in the outbox.");
+                gathered.Add((reader.GetGuid(0), email));
+            }
+        }
+
+        foreach (var (id, email) in gathered)
+        {
+            var kept = email.Notices.Where(n => n.AboutMembers?.Contains(profileId, StringComparer.Ordinal) != true).ToList();
+#pragma warning disable CA2100 // Constant SQL; the values are parameters.
+            await using var write = new NpgsqlCommand(
+                kept.Count == 0
+                    ? "DELETE FROM notify.outbox WHERE id = @id"
+                    : "UPDATE notify.outbox SET payload = @payload, about_members = array_remove(about_members, @profile) WHERE id = @id",
+                connection,
+                transaction);
+#pragma warning restore CA2100
+            write.Parameters.AddWithValue("id", id);
+            if (kept.Count > 0)
+            {
+                write.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, JsonSerializer.Serialize(email with { Notices = kept }, JsonSerializerOptions.Web));
+                write.Parameters.AddWithValue("profile", profileId);
+            }
+
+            await write.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Whom an email goes to: every email payload names its recipient as <c>to</c> (see <see cref="MessageKinds"/>); trimmed and
+    /// in lower case, as <see cref="ForgetAsync"/> compares it. Null for a message without one.
+    /// </summary>
+    internal static string? RecipientOf(OutboxMessage message) =>
+        message.Payload.ValueKind == JsonValueKind.Object && message.Payload.TryGetProperty("to", out var to) && to.ValueKind == JsonValueKind.String
+            ? to.GetString()!.Trim().ToLowerInvariant()
+            : null;
 
     private static NpgsqlTransaction OpenTransaction(DbTransaction transaction)
     {

@@ -225,7 +225,7 @@ public static class DemoEmailSet
         var voted = new FollowVotedEmail(
             to, Bill, BillTitle, BillStages.Consideration, today.AddDays(-1), false, 71, 48, 9, "Pritarta po svarstymo.", "/seimas/" + Bill + "/balsavimas",
             [new FollowedMpChoice(Mp, BallotChoices.Against), new FollowedMpChoice(OfficialMp, BallotChoices.For), new FollowedMpChoice("Rūta Mockutė", null)], account, Token);
-        var statement = new FollowStatementEmail(to, Organisation, "domain", "pavyzdys.test", Bill, BillTitle, StatementStances.Remarks, BillPath, account, today, Token);
+        var statement = new FollowStatementEmail(to, Organisation, ConfirmationKinds.Domain, "pavyzdys.test", Bill, BillTitle, StatementStances.Remarks, BillPath, account, today, Token);
         var argumentId = Guid.Parse("0193a1b2-0000-7000-8000-0000000000bb");
         var closed = new FollowClosedEmail(to, OtherBill, OtherBillTitle, ClosingReasons.Rejected, today.AddDays(-2), "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/pavyzdys", OtherBillPath, account, Token);
         return new FollowSet(

@@ -13,8 +13,8 @@ public static class OrganisationWords
     /// <summary>"Nepatvirtinta", "Patvirtinta per el. pašto adresą @domenas" or "Patvirtino moderatorius".</summary>
     public static string LabelKey(OrganisationLabelResponse label) => label?.ConfirmedBy switch
     {
-        "domain" => "Org.Label.domain",
-        "moderator" => "Org.Label.moderator",
+        ConfirmationKinds.Domain => "Org.Label.domain",
+        ConfirmationKinds.Moderator => "Org.Label.moderator",
         _ => "Org.Label.none",
     };
 

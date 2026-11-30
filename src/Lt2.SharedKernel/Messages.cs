@@ -362,7 +362,11 @@ public sealed record FollowResponsesEmail(
 public sealed record GatheredNoticesEmail(string To, string Rhythm, IReadOnlyList<GatheredNotice> Notices, string AccountPath, string? StopToken = null);
 
 /// <summary>One thing in a gathered email: the kind of the email it would be alone, and that email's payload.</summary>
-public sealed record GatheredNotice(string Kind, System.Text.Json.JsonElement Payload);
+/// <param name="AboutMembers">
+/// The members' profiles that email is about (<see cref="OutboxMessage.AboutMembers"/>), so the outbox can take it out of the
+/// gathered email when one of them is switched off or deleted; null when none. Not shown.
+/// </param>
+public sealed record GatheredNotice(string Kind, System.Text.Json.JsonElement Payload, IReadOnlyList<string>? AboutMembers = null);
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.WritingRestrictionEmail"/>: a moderator restricted the person from writing, or lifted

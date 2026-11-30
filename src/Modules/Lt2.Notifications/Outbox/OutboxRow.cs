@@ -1,3 +1,5 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Notifications.Outbox;
 
 /// <summary>A row of <c>notify.outbox</c>. Sent rows are deleted, so the table holds only pending and failed messages.</summary>
@@ -9,6 +11,15 @@ internal sealed class OutboxRow
 
     /// <summary>JSON payload (<c>jsonb</c>).</summary>
     public string Payload { get; set; } = "{}";
+
+    /// <summary>
+    /// The address the email goes to, trimmed and in lower case, from the payload's <c>to</c> when written; null for a message
+    /// that names none. What the outbox forgets an address by (design 6.8).
+    /// </summary>
+    public string? Recipient { get; set; }
+
+    /// <summary>The members' profiles the message is about (<see cref="OutboxMessage.AboutMembers"/>, design 8.25.1).</summary>
+    public List<string> AboutMembers { get; set; } = [];
 
     public DateTimeOffset CreatedAt { get; set; }
 

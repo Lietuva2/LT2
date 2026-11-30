@@ -357,12 +357,7 @@ internal sealed class DigestService(
         }
 
         // Each record's participants in its last counting summary (none: never in one).
-        var lastCounts = (await (from i in db.DigestItems
-                                 join r in db.DigestRuns on i.RunId equals r.Id
-                                 where eligibleIds.Contains(i.RecordId) && statuses.Contains(r.Status)
-                                 select new { i.RecordId, r.CreatedAt, Count = i.ForCount + i.AgainstCount }).ToListAsync(cancellationToken))
-            .GroupBy(x => x.RecordId)
-            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.CreatedAt)!.Count);
+        var lastCounts = await LastParticipantsAsync(db, sendingOn, cancellationToken, eligibleIds);
         var sittings = (await mps.SittingDaysAsync(today, today.AddDays(DigestRules.SittingsKnownDays + 7), cancellationToken)).ToHashSet();
         var weeklyAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestWeekly, cancellationToken));
         var beforeVoteAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestBeforeVote, cancellationToken));
@@ -990,9 +985,10 @@ internal sealed class DigestService(
 
     /// <summary>
     /// Participants (both sides) of each record in the latest counting summary that held it (design 8.19.1): one row per
-    /// record, from SQL.
+    /// record, from SQL; of the given records only, when <paramref name="records"/> names them.
     /// </summary>
-    private static async Task<IReadOnlyDictionary<Guid, int>> LastParticipantsAsync(NotificationsDb db, bool sendingOn, CancellationToken ct)
+    private static async Task<IReadOnlyDictionary<Guid, int>> LastParticipantsAsync(
+        NotificationsDb db, bool sendingOn, CancellationToken ct, IReadOnlyCollection<Guid>? records = null)
     {
         var connection = db.Database.GetDbConnection();
         if (connection.State != System.Data.ConnectionState.Open)
@@ -1005,13 +1001,12 @@ internal sealed class DigestService(
             """
             SELECT DISTINCT ON (i.record_id) i.record_id, i.for_count + i.against_count
             FROM notify.digest_item i JOIN notify.digest_run r ON r.id = i.run_id
-            WHERE r.status = ANY(@statuses)
+            WHERE r.status = ANY(@statuses) AND (NOT @some OR i.record_id = ANY(@records))
             ORDER BY i.record_id, r.created_at DESC
             """;
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = "statuses";
-        parameter.Value = SendingRules.CountingStatuses(sendingOn).ToArray();
-        command.Parameters.Add(parameter);
+        Add("statuses", SendingRules.CountingStatuses(sendingOn).ToArray());
+        Add("some", records is not null);
+        Add("records", (records ?? []).ToArray());
         var result = new Dictionary<Guid, int>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
@@ -1020,6 +1015,14 @@ internal sealed class DigestService(
         }
 
         return result;
+
+        void Add(string name, object value)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value;
+            command.Parameters.Add(parameter);
+        }
     }
 
     /// <summary>Records that week's Monday summary (a counting one, prepared or gone) already holds with the same sitting date.</summary>

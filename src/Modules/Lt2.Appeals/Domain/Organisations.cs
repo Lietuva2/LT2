@@ -88,15 +88,6 @@ internal sealed class Organisation
     public DateTimeOffset ChangedAt { get; set; }
 }
 
-internal static class ConfirmationKinds
-{
-    /// <summary>"Patvirtinta per el. pašto adresą @domenas".</summary>
-    public const string Domain = "domain";
-
-    /// <summary>"Patvirtino moderatorius".</summary>
-    public const string Moderator = "moderator";
-}
-
 /// <summary>
 /// <c>appeals.organisation_representative</c>: a member who acts for an organisation. Visible only to the organisation's
 /// other representatives; ended rows are kept until the account goes, so the history of who was a representative does not
