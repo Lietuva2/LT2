@@ -53,7 +53,7 @@ public sealed class GatheredEmailTests
     public void Each_kind_has_its_part_in_the_switches_order_whatever_order_things_were_found_in()
     {
         var text = Templates().Render(Everything("immediate")).TextBody;
-        var planned = text.IndexOf("Planuojama Seime:", StringComparison.Ordinal);
+        var planned = text.IndexOf("Įtraukta į Seimo darbotvarkę:", StringComparison.Ordinal);
         var voted = text.IndexOf("Seimas balsavo:", StringComparison.Ordinal);
         var statements = text.IndexOf("Organizacijų pozicijos:", StringComparison.Ordinal);
         var answers = text.IndexOf("Seimo narių atsakymai:", StringComparison.Ordinal);
@@ -67,12 +67,41 @@ public sealed class GatheredEmailTests
     public void Every_line_says_its_day_and_links_to_its_page_with_the_full_address()
     {
         var text = Templates().Render(Everything("weekly")).TextBody;
-        text.ShouldContain("Planuojama 2026-11-19 (priėmimas).\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
+        text.ShouldContain("Planuojama 2026-11-19, etapas: priėmimas.\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
         text.ShouldContain("– 2026-11-13 XVP-0412 · " + Title + " (svarstymas). Rezultatas: už 74, prieš 44, susilaikė 10.\n  Balsavimo rezultatai: https://lietuva2.test/seimas/balsavimai/99100006");
         text.ShouldContain("Ona Jonaitienė: už");
         text.ShouldContain("– 2026-11-14 „Pavyzdžių asociacija“ (patvirtinta per el. pašto adresą @pavyzdys.test)");
         text.ShouldContain("– 2026-11-15 XVP-0412 · " + Title + ": https://lietuva2.test/seimas/XVP-0412#responses");
         text.ShouldContain("Jonas Petraitis (Reformų partija): balsuos prieš");
+    }
+
+    /// <summary>Design 8.24: the planned part says what happened on the agenda, bills put on it first and moved ones after.</summary>
+    [Fact]
+    public void The_planned_part_says_which_bills_were_put_on_the_agenda_and_which_moved_from_which_date()
+    {
+        var email = new GatheredNoticesEmail(To, "daily",
+        [
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, "XVP-0413", "Akcizų įstatymo pataisa", "consideration", new DateOnly(2026, 12, 3), "/seimas/XVP-0413", "/paskyra/sekimas#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency")),
+        ], "/paskyra/sekimas#email-frequency");
+        var text = Templates().Render(email).TextBody;
+        text.ShouldContain("Įtraukta į Seimo darbotvarkę:\n– XVP-0412 · " + Title + ". Planuojama 2026-12-01, etapas: priėmimas.\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
+        text.ShouldContain("Perkelta Seimo darbotvarkėje:\n– XVP-0413 · Akcizų įstatymo pataisa. Planuojama 2026-12-03, etapas: svarstymas (anksčiau planuota 2026-12-01).\n  Projektas: https://lietuva2.test/seimas/XVP-0413");
+        text.IndexOf("Perkelta", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("Įtraukta", StringComparison.Ordinal));
+        text.ShouldContain("data dar gali pasikeisti");
+    }
+
+    [Fact]
+    public void A_planned_part_with_only_moved_dates_has_no_heading_for_added_ones()
+    {
+        var email = new GatheredNoticesEmail(To, "weekly",
+        [
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, null, new DateOnly(2026, 12, 3), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
+            Item(MessageKinds.FollowVotedEmail, new FollowVotedEmail(To, Bill, Title, "consideration", new DateOnly(2026, 11, 13), true, null, null, null, null, "/seimas/balsavimai/99100006", [], "/paskyra/sekimas#email-frequency")),
+        ], "/paskyra/sekimas#email-frequency");
+        var text = Templates().Render(email).TextBody;
+        text.ShouldNotContain("Įtraukta į Seimo darbotvarkę:");
+        text.ShouldContain("– XVP-0412 · " + Title + ". Planuojama 2026-12-03 (anksčiau planuota 2026-12-01).");
     }
 
     [Fact]

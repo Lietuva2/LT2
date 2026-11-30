@@ -170,6 +170,7 @@ public static class DemoEmailSet
         // Notices stream: follows, each alone, and the comment notice; then the gathered email with a part of every kind.
         var follows = FollowPayloads(today);
         Add(MessageKinds.FollowPlannedEmail, "follow-planned", to => follows.Planned with { To = to });
+        Add(MessageKinds.FollowPlannedEmail, "follow-planned-moved", to => follows.PlannedMoved with { To = to });
         Add(MessageKinds.FollowVotedEmail, "follow-voted", to => follows.Voted with { To = to });
         Add(MessageKinds.FollowVotedEmail, "follow-voted-consensus", to => follows.Consensus with { To = to });
         Add(MessageKinds.FollowClosedEmail, "follow-closed-rejected", to => follows.Rejected with { To = to });
@@ -187,6 +188,7 @@ public static class DemoEmailSet
                 rhythm,
                 [
                     Part(MessageKinds.FollowPlannedEmail, follows.Planned with { To = to }),
+                    Part(MessageKinds.FollowPlannedEmail, follows.PlannedMoved with { To = to }),
                     Part(MessageKinds.FollowVotedEmail, follows.Voted with { To = to }),
                     Part(MessageKinds.FollowClosedEmail, follows.Rejected with { To = to }),
                     Part(MessageKinds.FollowStatementEmail, follows.Statement with { To = to }),
@@ -207,6 +209,7 @@ public static class DemoEmailSet
 
     private sealed record FollowSet(
         FollowPlannedEmail Planned,
+        FollowPlannedEmail PlannedMoved,
         FollowVotedEmail Voted,
         FollowVotedEmail Consensus,
         FollowClosedEmail Rejected,
@@ -230,6 +233,7 @@ public static class DemoEmailSet
         var closed = new FollowClosedEmail(to, OtherBill, OtherBillTitle, ClosingReasons.Rejected, today.AddDays(-2), "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/pavyzdys", OtherBillPath, account, Token);
         return new FollowSet(
             new FollowPlannedEmail(to, Bill, BillTitle, BillStages.Adoption, today.AddDays(3), BillPath, account, Token),
+            new FollowPlannedEmail(to, OtherBill, OtherBillTitle, BillStages.Consideration, today.AddDays(5), OtherBillPath, account, Token, today.AddDays(2)),
             voted,
             voted with { IsConsensus = true, For = null, Against = null, Abstain = null, OfficialNote = null, Mps = [] },
             closed,

@@ -19,14 +19,14 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            Format("Follow.Planned.Body", $"{model.BillNumber} · {model.BillTitle}"),
+            Format(model.MovedFrom is null ? "Follow.Planned.Body" : "Follow.Planned.Body.Moved", $"{model.BillNumber} · {model.BillTitle}"),
         };
         if (model.Stage is { } stage)
         {
             paragraphs.Add(Format("Follow.Stage", l["Stage." + stage]));
         }
 
-        paragraphs.Add(Format("Follow.Planned.Date", day));
+        paragraphs.Add(model.MovedFrom is { } before ? Format("Follow.Planned.DateMoved", day, Day(before)) : Format("Follow.Planned.Date", day));
         paragraphs.Add(l["Follow.Planned.Moves"]);
         paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
         paragraphs.Add(l[EmailText.Signature]);
@@ -158,17 +158,32 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         return Message(model.To, Format("Follow.Member.Subject." + What(model.What), model.MemberName, model.BillNumber), paragraphs, l["Follow.Member.Reason"], model.AccountPath, model.StopToken);
     }
 
-    /// <summary>The "planned" part of a gathered email (design 8.24): a line per bill with the date current when the email was made.</summary>
+    /// <summary>
+    /// The "planned" part of a gathered email (design 8.24): what happened on the Seimas agenda, bills put on it and bills whose
+    /// date moved, each a line with the date current when the email was made, its stage, and the date before for a move.
+    /// </summary>
     public string PlannedPart(IReadOnlyList<FollowPlannedEmail> items)
     {
         ArgumentNullException.ThrowIfNull(items);
-        var lines = items.Select(m => Format(
-            "Gathered.Planned.Line",
-            $"{m.BillNumber} · {m.BillTitle}",
-            m.Stage is { } stage ? Format("Gathered.Planned.DateStage", Day(m.Date), l["Stage." + stage]) : Day(m.Date))
-            + BillLinkLine(m.BillPath));
-        return l["Gathered.Planned.Title"] + "\n" + string.Join("\n", lines) + "\n" + l["Follow.Planned.Moves"];
+        var groups = new List<string>();
+        var added = items.Where(m => m.MovedFrom is null).ToList();
+        if (added.Count > 0)
+        {
+            groups.Add(l["Gathered.Planned.Title"] + "\n" + string.Join("\n", added.Select(m => Format("Gathered.Planned.Line", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m)) + BillLinkLine(m.BillPath))));
+        }
+
+        var moved = items.Where(m => m.MovedFrom is not null).ToList();
+        if (moved.Count > 0)
+        {
+            groups.Add(l["Gathered.Planned.MovedTitle"] + "\n" + string.Join("\n", moved.Select(m => Format("Gathered.Planned.MovedLine", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m), Day(m.MovedFrom!.Value)) + BillLinkLine(m.BillPath))));
+        }
+
+        groups.Add(l["Follow.Planned.Moves"]);
+        return string.Join("\n\n", groups);
     }
+
+    /// <summary>A planned line's date and, where known, its stage: "2026-12-01, etapas: svarstymas".</summary>
+    private string PlannedWhen(FollowPlannedEmail m) => m.Stage is { } stage ? Format("Gathered.Planned.DateStage", Day(m.Date), l["Stage." + stage]) : Day(m.Date);
 
     /// <summary>The "voted" part: a line per vote with its day, the result, the official note and how the followed MPs voted.</summary>
     public string VotedPart(IReadOnlyList<FollowVotedEmail> items)

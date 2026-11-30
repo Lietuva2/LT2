@@ -185,6 +185,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
                 payload.RootElement.GetProperty("date").GetString().ShouldBe(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
                 payload.RootElement.GetProperty("stage").GetString().ShouldBe("adoption");
                 payload.RootElement.GetProperty("accountPath").GetString().ShouldBe("/paskyra/sekimas#email-frequency");
+                payload.RootElement.GetProperty("movedFrom").ValueKind.ShouldBe(JsonValueKind.Null, "the bill was put on the agenda, not moved");
             }
 
             // Recorded once: a second run sends nothing more.
@@ -208,6 +209,38 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
 
             var mine = await early.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine);
             mine.Bills.Single(b => b.Number == AppealSteps.SecondBill).Planned!.Date.ShouldBe(date.AddDays(2));
+        }
+        finally
+        {
+            await Database.UnplanAsync(AppealSteps.SecondBill);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.11.2: a bill taken off a day still ahead and planned for another is a move, and the email says from which date.
+    /// </summary>
+    [Fact]
+    public async Task A_planned_date_that_moved_says_the_date_before()
+    {
+        await Database.ForgetEventsAsync(AppealSteps.SecondBill);
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.SecondBill);
+        await Database.AgeFollowsAsync(email, TimeSpan.FromDays(3));
+        var before = ReasonsToComeSteps.VilniusToday().AddDays(2);
+        var date = before.AddDays(3);
+
+        // The earlier date was seen and sent two days ago; the bill is now planned for another day.
+        await Database.ExecuteAsync(
+            "INSERT INTO notify.bill_event (bill_number, kind, key, first_seen, outcome, sent_at) VALUES (@b, 'planned', @k, now() - interval '2 days', 'sent', now() - interval '2 days')",
+            ("b", AppealSteps.SecondBill), ("k", before.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+        await Database.PlanAsync(AppealSteps.SecondBill, date, "adoption");
+        try
+        {
+            await RunJobAsync();
+            using var payload = JsonDocument.Parse((await Database.LatestEmailAsync("email.follow-planned", email))!);
+            payload.RootElement.GetProperty("date").GetString().ShouldBe(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            payload.RootElement.GetProperty("movedFrom").GetString().ShouldBe(before.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         }
         finally
         {

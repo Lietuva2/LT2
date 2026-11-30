@@ -98,6 +98,19 @@ internal static class FollowRules
         lastPlannedSentForBill is not { } last || VilniusTime.DateOf(last) < VilniusTime.DateOf(now);
 
     /// <summary>
+    /// Whether a bill's planned date moved, and from which date (design 8.11.2): the bill's latest other planned date first seen
+    /// before this one, when that date was not yet past as this one was first seen (the bill was taken off that day's agenda).
+    /// A date already past by then is not a move: its sitting came, and the bill goes on to its next stage or another sitting.
+    /// Null when the bill was put on the agenda.
+    /// </summary>
+    public static DateOnly? PlannedMovedFrom(DateOnly date, DateTimeOffset firstSeen, IEnumerable<(DateOnly Date, DateTimeOffset FirstSeen)> earlier)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        var before = earlier.Where(e => e.FirstSeen < firstSeen && e.Date != date).OrderByDescending(e => e.FirstSeen).Select(e => (DateOnly?)e.Date).FirstOrDefault();
+        return before is { } previous && previous >= VilniusTime.DateOf(firstSeen) ? previous : null;
+    }
+
+    /// <summary>
     /// A waiting planned date is sent only while it is still the bill's current one and not yet past; otherwise it is
     /// superseded (the current date is its own event) and never sent.
     /// </summary>

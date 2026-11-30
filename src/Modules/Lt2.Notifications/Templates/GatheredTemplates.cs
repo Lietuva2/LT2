@@ -7,7 +7,7 @@ namespace Lt2.Notifications.Templates;
 
 /// <summary>
 /// One kind's part of the gathered email (design 8.24): the things of that kind, each the payload of the email it would be
-/// alone, written as a heading and a line per thing. Registered with <c>AddNoticePart</c> beside the kind's own email.
+/// alone, written as a heading and a line per thing (or a few such groups, an empty line between them). Registered with <c>AddNoticePart</c> beside the kind's own email.
 /// </summary>
 internal interface INoticePart
 {
@@ -52,7 +52,8 @@ internal sealed class GatheredTemplates(IStringLocalizer<EmailTemplates> l, IOpt
                      .Select(g => (Part: _parts.GetValueOrDefault(g.Key) ?? throw new InvalidOperationException($"No part for '{g.Key}' in a gathered email."), Items: g.Select(n => n.Payload).ToList()))
                      .OrderBy(g => g.Part.Order))
         {
-            paragraphs.Add(group.Part.Render(group.Items));
+            // A part may hold more than one paragraph (the planned part's two headings), separated by an empty line.
+            paragraphs.AddRange(group.Part.Render(group.Items).Split("\n\n", StringSplitOptions.RemoveEmptyEntries));
         }
 
         paragraphs.Add(l[EmailText.Signature]);

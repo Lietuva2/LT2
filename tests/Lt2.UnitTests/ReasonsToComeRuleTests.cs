@@ -128,6 +128,24 @@ public sealed class FollowRuleTests
     }
 
     [Fact]
+    public void A_planned_date_moved_when_the_bills_date_before_was_still_ahead_as_it_was_first_seen()
+    {
+        var date = new DateOnly(2026, 11, 19);
+        FollowRules.PlannedMovedFrom(date, Now, []).ShouldBeNull("first on the agenda");
+        FollowRules.PlannedMovedFrom(date, Now, [(new DateOnly(2026, 11, 17), Now.AddDays(-2))]).ShouldBe(new DateOnly(2026, 11, 17));
+        FollowRules.PlannedMovedFrom(date, Now, [(new DateOnly(2026, 11, 13), Now.AddDays(-2))]).ShouldBe(new DateOnly(2026, 11, 13), "taken off today's sitting");
+
+        // The latest date before counts; a past one is a sitting that came, not a move.
+        FollowRules.PlannedMovedFrom(date, Now, [(new DateOnly(2026, 11, 12), Now.AddDays(-1)), (new DateOnly(2026, 11, 17), Now.AddDays(-3))])
+            .ShouldBeNull();
+        FollowRules.PlannedMovedFrom(date, Now, [(new DateOnly(2026, 11, 12), Now.AddDays(-3)), (new DateOnly(2026, 11, 17), Now.AddDays(-1))])
+            .ShouldBe(new DateOnly(2026, 11, 17));
+
+        // Only dates seen before this one, and not the same date.
+        FollowRules.PlannedMovedFrom(date, Now, [(new DateOnly(2026, 11, 17), Now.AddHours(1)), (date, Now.AddDays(-1))]).ShouldBeNull();
+    }
+
+    [Fact]
     public void A_vote_held_more_than_three_days_before_it_was_first_seen_is_never_sent()
     {
         FollowRules.VoteIsSendable(Now.AddDays(-3), Now).ShouldBeTrue();
