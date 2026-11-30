@@ -640,8 +640,8 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
-    /// The analytics answer reads the closed records once, their readable titles with them (code review, Appeals 9), and its
-    /// whole count of database commands stays where it was measured.
+    /// The analytics answer reads the closed records once, their readable titles with them (code review, Appeals 9), and the
+    /// current term once, passed to every read about it; its whole count of database commands stays where it was measured.
     /// </summary>
     [Fact]
     public async Task The_analytics_answer_reads_the_closed_records_once_and_no_more_commands_than_measured()
@@ -665,6 +665,7 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal) && c.Contains("b.closing_vote_id IS NOT NULL", StringComparison.Ordinal))
                 .ShouldBe(1, sql);
             commands.Count(c => c.Contains("b.plain_title AS \"PlainTitle\"", StringComparison.Ordinal)).ShouldBe(0, "the readable titles come with the rows:\n" + sql);
+            commands.Count(c => c.Contains("FROM parliament.term AS t", StringComparison.Ordinal)).ShouldBe(1, "the current term is read once:\n" + sql);
             commands.Count.ShouldBeLessThanOrEqualTo(AnalyticsAnswerCommands, sql);
         }
         finally
@@ -677,11 +678,11 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
-    /// The analytics answer's commands, setting reads left out: 25 with only this test's closed record among the discussed
-    /// bills, one more for their live counts when another test's open record is among them (27 and 28 before the readable
-    /// titles came with the rows).
+    /// The analytics answer's commands, setting reads left out: 22 with only this test's closed record among the discussed
+    /// bills, one more for their live counts when another test's open record is among them (25 and 26 before the current
+    /// term was read once, 27 and 28 before the readable titles came with the rows).
     /// </summary>
-    private const int AnalyticsAnswerCommands = 26;
+    private const int AnalyticsAnswerCommands = 23;
 
     /// <summary>The id of a bill's row in the plot.</summary>
     private static string AnalyticsListRow(string number) => Lt2.Web.Client.Analytics.AnalyticsList.Row(number);

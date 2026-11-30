@@ -9,15 +9,15 @@ namespace Lt2.Parliament.Infrastructure;
 /// <summary>The reads of the analytics page (design 8.26): bills discussed, votes by id, faction unity, ballots at votes.</summary>
 internal sealed partial class ParliamentQueries
 {
-    public async Task<IReadOnlyList<string>> BillsDiscussedAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> BillsDiscussedAsync(TermInfo term, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var term = await CurrentTermRowAsync(db, cancellationToken);
-        if (term is null || to < from)
+        ArgumentNullException.ThrowIfNull(term);
+        if (to < from)
         {
             return [];
         }
 
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var (start, stop) = Window(from, to);
         return await (from i in db.AgendaItems.AsNoTracking()
                       join s in db.Sittings on i.SittingId equals s.Id
@@ -41,15 +41,15 @@ internal sealed partial class ParliamentQueries
         return votes.ToDictionary(v => v.Id, v => Summary(v, bills));
     }
 
-    public async Task<IReadOnlyList<FactionUnityInfo>> FactionUnityAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FactionUnityInfo>> FactionUnityAsync(TermInfo term, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var term = await CurrentTermRowAsync(db, cancellationToken);
-        if (term is null || to < from)
+        ArgumentNullException.ThrowIfNull(term);
+        if (to < from)
         {
             return [];
         }
 
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var (start, stop) = Window(from, to);
         // Recorded votes only: a consensus vote has no ballots and no faction position (design 7.3).
         var rows = await (from fp in db.FactionPositions.AsNoTracking()

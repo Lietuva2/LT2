@@ -203,6 +203,12 @@ public interface IMpDirectory
 {
     Task<IReadOnlyList<MpRecipient>> SittingMpsAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// <see cref="SittingMpsAsync(CancellationToken)"/> for a caller that has read the current term already (the analytics,
+    /// design 8.26.1): <paramref name="currentTermId"/> is that term's id, so the term is not read again.
+    /// </summary>
+    Task<IReadOnlyList<MpRecipient>> SittingMpsAsync(int currentTermId, CancellationToken cancellationToken);
+
     /// <summary>The parties MPs of the current term were nominated by: the choices for party support.</summary>
     Task<IReadOnlyList<string>> PartiesAsync(CancellationToken cancellationToken);
 

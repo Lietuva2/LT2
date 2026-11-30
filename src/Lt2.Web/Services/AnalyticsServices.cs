@@ -223,8 +223,9 @@ internal sealed class AnalyticsReads(
     public async Task<AnalyticsResponse> BuildAsync(int? year, bool olderAccounts, CancellationToken ct)
     {
         var countedAt = clock.GetUtcNow();
+        // The current term is read once here and passed to every read that is about it.
         var term = await parliament.CurrentTermAsync(ct);
-        var sitting = await mps.SittingMpsAsync(ct);
+        IReadOnlyList<MpRecipient> sitting = term is null ? [] : await mps.SittingMpsAsync(term.Id, ct);
         var takenOver = (await politicians.TakenOverAsync(sitting.Select(m => m.SeimasPersonId).ToList(), ct)).Count;
         var memberCounts = await members.CountAsync(AnalyticsRules.RecentMembersSince(countedAt), ct);
         var organisationCount = await organisations.ActiveCountAsync(ct);
@@ -241,7 +242,7 @@ internal sealed class AnalyticsReads(
         var (from, to) = AnalyticsRules.Period(term.From, term.To, today, shownYear);
 
         // The bills' figures (design 8.26.1): the bills discussed in the period and their counts as their pages show them.
-        var discussed = await parliament.BillsDiscussedAsync(from, to, ct);
+        var discussed = await parliament.BillsDiscussedAsync(term, from, to, ct);
         var discussedStates = await appeals.BillStatesAsync(discussed, ct);
         var states = discussedStates.Values.Where(s => s.Status != BillRecordStatuses.Rejected).ToList();
         var takenPart = states.Count(s => Sample(s.Counts, olderAccounts) > 0);
@@ -286,7 +287,7 @@ internal sealed class AnalyticsReads(
 
         var comparedCount = bills.Count(b => b.Compared);
         var agreed = bills.Count(b => b.Agreed == true);
-        var factionRows = await parliament.FactionUnityAsync(from, to, ct);
+        var factionRows = await parliament.FactionUnityAsync(term, from, to, ct);
         // The split votes' readable titles (design 8.13.1): those of the bills discussed in the period came with their states; only
         // the others are read.
         var splitNumbers = factionRows.SelectMany(f => f.MostSplit).Select(s => s.Vote.Bill?.Number).OfType<string>().Distinct().ToList();
