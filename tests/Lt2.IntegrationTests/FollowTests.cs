@@ -199,6 +199,18 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             await RunJobAsync();
             (await Database.EmailsAsync("email.follow-planned", lateEmail)).ShouldBe(0);
 
+            // A bill nobody followed has a date; its first follower is not told of it either: it was on the page already.
+            await Database.ForgetEventsAsync(AppealSteps.ThirdBill);
+            await Database.PlanAsync(AppealSteps.ThirdBill, date, "consideration");
+            await Database.ExecuteAsync("UPDATE parliament.planned_item SET first_seen = now() - interval '1 hour' WHERE bill_number = @b", ("b", AppealSteps.ThirdBill));
+            var (first, firstEmail) = await Factory.MemberAsync();
+            using var _f = first;
+            await first.FollowBillAsync(AppealSteps.ThirdBill);
+            await RunJobAsync();
+            (await Database.EmailsAsync("email.follow-planned", firstEmail)).ShouldBe(0);
+            (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM notify.bill_event WHERE bill_number = @b AND kind = 'planned'", ("b", AppealSteps.ThirdBill))).ShouldBe(1, "recorded, sent to nobody");
+
             // The date moves again the same Vilnius day: recorded, and it waits for the next day.
             await Database.PlanAsync(AppealSteps.SecondBill, date.AddDays(2), "adoption");
             await RunJobAsync();
@@ -213,6 +225,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
         finally
         {
             await Database.UnplanAsync(AppealSteps.SecondBill);
+            await Database.UnplanAsync(AppealSteps.ThirdBill);
         }
     }
 

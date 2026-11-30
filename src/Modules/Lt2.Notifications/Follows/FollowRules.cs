@@ -125,6 +125,14 @@ internal static class FollowRules
         followedAt < firstSeen && (heldAt is not { } held || followedAt < held);
 
     /// <summary>
+    /// A planned date goes to those who followed the bill before the job first saw it and before the site first had the date
+    /// (<paramref name="plannedSince"/>): a date already on the bill's page when someone followed is nothing new to them, even
+    /// when they are its first follower and so the job first sees it after they follow (design 8.11.2).
+    /// </summary>
+    public static bool IsPlannedRecipient(DateTimeOffset followedAt, DateTimeOffset firstSeen, DateTimeOffset? plannedSince) =>
+        IsRecipient(followedAt, firstSeen, plannedSince);
+
+    /// <summary>
     /// An organisation's statement that first became public more than three days before the job first saw it is recorded and
     /// never sent (design 8.14.14, stage B; the window of 8.11.2).
     /// </summary>

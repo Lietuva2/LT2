@@ -184,6 +184,15 @@ public sealed class FollowRuleTests
     }
 
     [Fact]
+    public void Nobody_is_told_about_a_planned_date_that_was_on_the_bill_before_they_followed()
+    {
+        var since = Now.AddHours(-2);
+        FollowRules.IsPlannedRecipient(since.AddMinutes(-1), Now, since).ShouldBeTrue();
+        FollowRules.IsPlannedRecipient(since.AddMinutes(1), Now, since).ShouldBeFalse("the date was on the page when they followed");
+        FollowRules.IsPlannedRecipient(Now.AddMinutes(1), Now, since).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Nobody_is_told_about_a_vote_held_before_they_followed()
     {
         var held = Now.AddHours(-2);
