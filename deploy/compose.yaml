@@ -88,6 +88,9 @@ services:
       # Design 6.2: a trial site that sends no email signs a new address with a working invitation code in at registration,
       # with no code to type. Off by default; the web refuses to start with it on unless LT2_MAIL_CAUGHT is true.
       Registration__WithoutEmail: ${LT2_TRIAL_NO_EMAIL:-false}
+      # Design 8.19.1: a trial site whose mail is all caught lets summaries go before any introduction letter. Off by default;
+      # web and worker refuse to start with it on unless LT2_MAIL_CAUGHT is true.
+      Digest__WithoutIntroduction: ${LT2_TRIAL_NO_INTRODUCTION:-false}
       # The AI draft of an appeal's description (design 8.11.4): "claude" with a key in deploy/secrets/ai_api_key turns it
       # on; empty (the default) keeps it off and nothing offers a draft. Its host is then the only one the web may call.
       Ai__Provider: ${LT2_AI_PROVIDER:-}
@@ -144,6 +147,7 @@ services:
       # Design 8.19.1, as for the web: invented data sends MP mail only where all mail is caught.
       Demo__Allowed: ${LT2_DEMO_DATA:-false}
       Email__Caught: ${LT2_MAIL_CAUGHT:-false}
+      Digest__WithoutIntroduction: ${LT2_TRIAL_NO_INTRODUCTION:-false}
       # The site's own address: links in the emails the worker sends start with it (design 5.6).
       Site__Address: https://${LT2_SITE_ADDRESS:-lt2.localhost}:${LT2_HTTPS_PORT:-8443}
       # The Seimas open data. A stack using invented data can override the address and allowlist.

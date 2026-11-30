@@ -1222,7 +1222,9 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   same way, then dry runs, nothing for MPs in the outbox) or `automatic` (sent at its time; an urgent one at once). Two locks keep it off whatever
   the setting says (`SendingRules.State`, `MailLocks`): no introduction letter sent yet, and invented data (`Demo:Allowed`, or any synthetic parliament data: `IMpMailAddresses.HoldsInventedDataAsync`) without
   `Email:Caught` (deployment configuration; false in code and compose, true only in the local `.env`, where Mailpit catches
-  everything). Run statuses `prepared`, `dry-run`, `sent`, `cancelled`, `dropped`; a prepared run always counts, and while
+  everything). The trial switch `Digest:WithoutIntroduction` (owner, 2026-11-30; `LT2_TRIAL_NO_INTRODUCTION`, refused at
+  start without `Email:Caught` by `MailLocks.Check`) lifts the letter's lock: until a letter is sent, every MP gets the summary
+  itself (`SendingRules.LetterFirst`); `MpSendingTests.With_the_trial_switch_…`. Run statuses `prepared`, `dry-run`, `sent`, `cancelled`, `dropped`; a prepared run always counts, and while
   sending is on sent runs (off: dry runs too), for the ceiling, "changed notably", "covered by Monday" and "never yet in a
   summary" (`SendingRules.Counts`). A sent run marks its records summarised (`IDigestSource.MarkSummarisedAsync`, in the same transaction).
 - The moderators' screen `/moderavimas/suvestines` (`DigestModeration`): prepared first, each summary's common text once

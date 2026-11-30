@@ -64,7 +64,9 @@ internal sealed class MailKeys(IConfiguration configuration)
 /// The invented-data lock (design 8.19.1). The data is invented when the deployment says so (<c>Demo:Allowed</c>) or when the
 /// parliament data itself holds anything synthetic (asked of Parliament through <see cref="IMpMailAddresses"/>), so the lock
 /// does not depend on a flag someone can forget. <c>Email:Caught</c>: every email of this deployment lands in a catcher such as
-/// Mailpit. Both flags are deployment configuration, not runtime settings: no administrator can switch them.
+/// Mailpit. <c>Digest:WithoutIntroduction</c>: the trial switch that lets summaries go before any introduction letter (owner,
+/// 2026-11-30), refused unless <c>Email:Caught</c>. All three are deployment configuration, not runtime settings: no administrator
+/// can switch them.
 /// </summary>
 internal sealed class MailLocks(IConfiguration configuration, IMpMailAddresses parliament)
 {
@@ -72,7 +74,22 @@ internal sealed class MailLocks(IConfiguration configuration, IMpMailAddresses p
 
     public bool DemoAllowed { get; } = configuration.GetValue<bool>("Demo:Allowed");
 
+    public const string WithoutIntroductionKey = "Digest:WithoutIntroduction";
+
     public bool MailCaught { get; } = configuration.GetValue<bool>("Email:Caught");
+
+    /// <summary>Summaries do not wait for the introduction letter (design 8.19.1); only where every email is caught.</summary>
+    public bool WithoutIntroduction { get; } = configuration.GetValue<bool>(WithoutIntroductionKey);
+
+    /// <summary>Throws when the trial switch is on where email is not caught, so such a site does not start.</summary>
+    public static void Check(IConfiguration configuration)
+    {
+        if (configuration.GetValue<bool>(WithoutIntroductionKey) && !configuration.GetValue<bool>("Email:Caught"))
+        {
+            throw new InvalidOperationException(
+                $"{WithoutIntroductionKey} is on but Email:Caught is not: summaries without the introduction letter are only for a trial site whose every email is caught.");
+        }
+    }
 
     /// <summary>Whether the data is invented: <c>Demo:Allowed</c>, or any synthetic parliament data (asked once per scope).</summary>
     public async Task<bool> InventedDataAsync(CancellationToken ct) =>

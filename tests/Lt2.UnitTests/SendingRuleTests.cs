@@ -30,6 +30,26 @@ public sealed class SendingRuleTests
     }
 
     [Fact]
+    public void The_trial_switch_lets_summaries_go_before_the_introduction_letter()
+    {
+        SendingRules.State("automatic", introductionSent: false, inventedData: false, mailCaught: true, withoutIntroduction: true)
+            .ShouldBe(new SendingState("automatic", "automatic", null));
+        SendingRules.State("off", false, false, true, withoutIntroduction: true).ShouldBe(new SendingState("off", "off", null), "the setting still decides");
+        SendingRules.State("automatic", false, inventedData: true, mailCaught: false, withoutIntroduction: true).Lock
+            .ShouldBe(SendingRules.NotCaught, "the invented-data lock still holds");
+    }
+
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, false)]
+    [InlineData(false, true, true, true)]
+    [InlineData(true, true, false, false)]
+    [InlineData(true, false, true, false)]
+    public void An_mp_gets_the_letter_first_once_one_was_sent_or_while_no_switch_lifts_it(bool introduced, bool letterSent, bool withoutIntroduction, bool letterFirst) =>
+        SendingRules.LetterFirst(introduced, letterSent, withoutIntroduction).ShouldBe(letterFirst);
+
+    [Fact]
     public void Invented_data_reaches_no_mailbox_unless_the_deployment_declares_its_mail_caught()
     {
         SendingRules.State("automatic", introductionSent: true, inventedData: true, mailCaught: false).ShouldBe(new SendingState("off", "automatic", SendingRules.NotCaught));

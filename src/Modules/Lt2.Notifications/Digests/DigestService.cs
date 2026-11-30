@@ -487,7 +487,8 @@ internal sealed class DigestService(
             await settings.GetAsync(SettingKeys.DigestSending, ct),
             await db.IntroductionLetters.AnyAsync(l => l.SentAt != null, ct),
             await locks.InventedDataAsync(ct),
-            locks.MailCaught);
+            locks.MailCaught,
+            locks.WithoutIntroduction);
 
     /// <summary>How many published arguments a side of a record has in the pool: the set the shown ones are chosen from (design 8.4).</summary>
     private static int Published(IReadOnlyList<DigestPoolReason> pool, Guid recordId, string side) => pool.Count(r => r.RecordId == recordId && r.Side == side);
@@ -782,6 +783,7 @@ internal sealed class DigestService(
         var addresses = await sender.AddressesAsync(recipients.Select(m => m.SeimasPersonId), ct);
         var prefs = await MpSender.PrefsAsync(db, recipients.Select(m => m.SeimasPersonId).ToList(), ct);
         var introduced = await MpSender.IntroducedAsync(db, ct);
+        var letterSent = await db.IntroductionLetters.AnyAsync(l => l.SentAt != null, ct);
         var suppressed = await sender.SuppressedAsync(
             db, addresses.Values.Concat(prefs.Values.Select(p => p.ExtraAddress).OfType<string>()), ct);
         var plan = new List<PlannedDelivery>();
@@ -794,7 +796,8 @@ internal sealed class DigestService(
 
             var pref = prefs.GetValueOrDefault(mp.SeimasPersonId);
             var official = SendingRules.DeliveryStatus(
-                sender.IsSuppressed(suppressed, address), pref?.Frequency ?? Frequencies.Default, kind, introduced.Contains(mp.SeimasPersonId),
+                sender.IsSuppressed(suppressed, address), pref?.Frequency ?? Frequencies.Default, kind,
+                !SendingRules.LetterFirst(introduced.Contains(mp.SeimasPersonId), letterSent, locks.WithoutIntroduction),
                 counts.GetValueOrDefault(mp.Slug), maxPerWeek);
             var extra = SendingRules.ExtraStatus(official, pref is { ExtraAddress: not null, ExtraConfirmedAt: not null }, sender.IsSuppressed(suppressed, pref?.ExtraAddress));
             plan.Add(new PlannedDelivery(mp, official, extra, address, pref));

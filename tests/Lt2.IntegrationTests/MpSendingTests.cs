@@ -297,6 +297,48 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.19.1, the trial switch (owner, 2026-11-30): with <c>Digest:WithoutIntroduction</c> on where all mail is caught,
+    /// summaries do not wait for a letter, and each MP gets the summary itself; a site whose mail is not caught does not start.
+    /// </summary>
+    [Fact]
+    public async Task With_the_trial_switch_a_summary_goes_before_any_introduction_letter()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(44);
+        try
+        {
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            await using var trial = new TrialSwitchFactory(Database, withoutIntroduction: true, caught: true);
+            await using (var scope = trial.Services.CreateAsyncScope())
+            {
+                var sending = await scope.ServiceProvider.GetRequiredService<IDigests>().SendingAsync(CancellationToken.None);
+                (sending.Mode, sending.Lock).ShouldBe(("automatic", null));
+            }
+
+            (await trial.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5))).Single().Status.ShouldBe("prepared");
+            var run = (await trial.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            run.Status.ShouldBe("sent");
+            run.SentCount.ShouldBeGreaterThan(2);
+            (await Database.MpMailAsync(kind: "email.mp-digest")).Count.ShouldBe(run.SentCount, "every MP gets the summary itself");
+            (await Database.MpMailAsync(kind: "email.mp-introduction")).ShouldBeEmpty("no letter was written, so none goes");
+            (await Database.DeliveryAsync(run.Id, MpSteps.Uosyte.SeimasPersonId)).ShouldBe("queued");
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
+    [Fact]
+    public async Task A_site_whose_mail_is_not_caught_does_not_start_with_the_trial_switch_on()
+    {
+        await using var site = new TrialSwitchFactory(Database, withoutIntroduction: true, caught: false);
+
+        Should.Throw<InvalidOperationException>(() => site.CreateClient())
+            .Message.ShouldContain("Digest:WithoutIntroduction");
+    }
+
+    /// <summary>
     /// Design 8.19.1: the data speaks for itself. The test database's parliament data is the stand-in's (synthetic), so with
     /// <c>Demo:Allowed</c> false and the mail not declared caught, no MP mail of any kind leaves: no letter, no test copy, no
     /// summary, no preference email.
@@ -696,6 +738,17 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             await CleanUpAsync(admin);
             await Database.FreeBillAsync(AppealSteps.SecondBill);
             await Database.FreeBillAsync(AppealSteps.TaxBill);
+        }
+    }
+
+    /// <summary>The web application with the trial switch <c>Digest:WithoutIntroduction</c>, its mail caught or not.</summary>
+    private sealed class TrialSwitchFactory(DatabaseFixture database, bool withoutIntroduction, bool caught) : Lt2Factory(database)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("Digest:WithoutIntroduction", withoutIntroduction ? "true" : "false");
+            builder.UseSetting("Email:Caught", caught ? "true" : "false");
         }
     }
 
