@@ -33,9 +33,10 @@ internal static class SendingRules
 
     /// <summary>
     /// Sending as it is now: nothing goes before the introduction letter; where the data is invented, nothing goes unless all
-    /// mail is caught; otherwise what the setting says.
+    /// mail is caught; otherwise what the setting says. <paramref name="withoutIntroduction"/> is the trial switch
+    /// (<c>Digest:WithoutIntroduction</c>, owner 2026-11-30): summaries do not wait for the letter.
     /// </summary>
-    public static SendingState State(string setting, bool introductionSent, bool inventedData, bool mailCaught)
+    public static SendingState State(string setting, bool introductionSent, bool inventedData, bool mailCaught, bool withoutIntroduction = false)
     {
         var wanted = setting is Automatic ? setting : Off;
         if (inventedData && !mailCaught)
@@ -43,7 +44,7 @@ internal static class SendingRules
             return new SendingState(Off, wanted, wanted == Off ? null : NotCaught);
         }
 
-        if (!introductionSent)
+        if (!introductionSent && !withoutIntroduction)
         {
             return new SendingState(Off, wanted, wanted == Off ? null : NoIntroduction);
         }
@@ -90,6 +91,13 @@ internal static class SendingRules
     public static bool Introduced(string runKind, string deliveryStatus) =>
         deliveryStatus == DeliveryStatuses.Introduced
         || (runKind == Introduction && deliveryStatus is DeliveryStatuses.Queued or DeliveryStatuses.Sent);
+
+    /// <summary>
+    /// Whether an MP gets the introduction letter in place of a summary (design 8.19.5): one who has not had it, once a letter
+    /// has been sent. With the trial switch on (<c>Digest:WithoutIntroduction</c>) and no letter sent yet, the summary itself goes.
+    /// </summary>
+    public static bool LetterFirst(bool introduced, bool letterSent, bool withoutIntroduction) =>
+        !introduced && (letterSent || !withoutIntroduction);
 
     /// <summary>
     /// The MP's choice against a summary's kind (design 8.19.4): the default lets everything through; "Tik kas savaitę" the

@@ -36,7 +36,8 @@ public static class NotificationsModule
             .ValidateOnStart();
         // Design 8.19: real sending, the MPs' choices, the introduction letter and the suppression list. The preview and the
         // email share one template; the keys and the deployment's locks are configuration (Security:MailHashKey, Demo:Allowed,
-        // Email:Caught).
+        // Email:Caught, Digest:WithoutIntroduction, which is refused at start without Email:Caught).
+        MpMail.MailLocks.Check(configuration);
         services.AddSingleton<MpMailTemplates>();
         services.AddSingleton(new MpMail.MailKeys(configuration));
         services.AddScoped(sp => new MpMail.MailLocks(configuration, sp.GetRequiredService<IMpMailAddresses>()));
