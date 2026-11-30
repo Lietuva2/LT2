@@ -22,10 +22,6 @@ internal static class GetMyRecordEndpoint
             .Produces<MyBillRecordResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(
-        string number, ClaimsPrincipal user, IAppealsModule appeals, Lt2.Notifications.IFollows follows, ErrorMapper errors, CancellationToken cancellationToken)
-    {
-        var result = await AppealMapping.MineAsync(appeals, follows, number, user.UserId()!.Value, cancellationToken);
-        return result.IsSuccess ? TypedResults.Ok(result.Value) : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(string number, AppealsReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.MineAsync(number, cancellationToken));
 }

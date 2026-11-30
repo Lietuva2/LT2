@@ -20,11 +20,6 @@ internal static class GetRecordHistoryEndpoint
             .Produces<IReadOnlyList<DescriptionRevisionResponse>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(HttpContext http, string number, IAppealsModule appeals, ErrorMapper errors, CancellationToken ct)
-    {
-        var result = await appeals.HistoryAsync(number, ct);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Result<List<DescriptionRevisionResponse>>.Success(result.Value.Select(AppealMapping.Map).ToList()), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
-    }
+    private static async Task<IResult> HandleAsync(HttpContext http, string number, AppealsReads reads, ErrorMapper errors, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.HistoryAsync(number, ct), maxAgeSeconds: 0);
 }

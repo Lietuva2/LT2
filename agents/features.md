@@ -970,7 +970,7 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   The button reads only whether the person follows its one thing, `GET /me/follows/{kind}/{key}` (`IFollowsApi.GetFollowingAsync`,
   `IFollows.IsFollowingAsync`, kinds `FollowKinds` in `FollowCodes.cs`), while the server prerenders (kept by `[PersistentState]`);
   on the bill's page, after a side taken, it asks nothing of its own: the person's own answer (`GET /record/mine`,
-  `MyBillRecordResponse.Following`, composed in `AppealMapping.MineAsync`), which `MyBillState` reads once for the page's
+  `MyBillRecordResponse.Following`, composed in `AppealsReads.MineAsync`), which `MyBillState` reads once for the page's
   islands after the change, says whether the first side followed the bill. After a side the page's islands make the write
   and two reads (the record, the person's own answer); `RecordReasons` rebuilds a column that shows only its first page from
   the record and reads a pinned argument on its own only when the pages read lack it; `OrganisationPositions` reads only the

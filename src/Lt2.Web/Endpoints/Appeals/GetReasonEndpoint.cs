@@ -23,11 +23,6 @@ internal static class GetReasonEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<IResult> HandleAsync(
-        HttpContext http, IAppealsModule appeals, ErrorMapper errors, [Microsoft.AspNetCore.Mvc.FromRoute(Name = "id")] Guid reasonId, CancellationToken cancellationToken)
-    {
-        var result = await appeals.ReasonAsync(reasonId, cancellationToken);
-        return result.IsSuccess
-            ? PublicJson.From(http, errors, Lt2.SharedKernel.Result<ReasonOnBillResponse>.Success(AppealMapping.Map(result.Value)), maxAgeSeconds: 0)
-            : errors.ToResult(result.Error!);
-    }
+        HttpContext http, AppealsReads reads, ErrorMapper errors, [Microsoft.AspNetCore.Mvc.FromRoute(Name = "id")] Guid reasonId, CancellationToken cancellationToken) =>
+        PublicJson.From(http, errors, await reads.ReasonAsync(reasonId, cancellationToken), maxAgeSeconds: 0);
 }

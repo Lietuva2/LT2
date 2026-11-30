@@ -18,9 +18,6 @@ internal static class GetSettingsEndpoint
             .RequireAuthorization(Policies.Administrator)
             .Produces<IReadOnlyList<SettingResponse>>();
 
-    private static async Task<Ok<List<SettingResponse>>> HandleAsync(ISettingsAdministration settings, CancellationToken cancellationToken)
-    {
-        var values = await settings.ListAsync(cancellationToken);
-        return TypedResults.Ok(values.Select(SettingMapping.ToResponse).ToList());
-    }
+    private static async Task<IResult> HandleAsync(AdminReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+        errors.ToResult(await reads.SettingsAsync(cancellationToken));
 }

@@ -110,8 +110,10 @@ internal static class WebHost
         services.AddScoped<AgendaEntryWrites>();
         services.AddServerApi<IAgendaEntryApi, ServerAgendaEntryApi>();
         services.AddScoped<RecordOfRequest>();
+        services.AddScoped<AppealsReads>();
         services.AddServerApi<IAppealsApi, ServerAppealsApi>();
         services.AddScoped<ModerationCountReads>();
+        services.AddScoped<ModerationReads>();
         services.AddServerApi<IModerationApi, ServerModerationApi>();
         services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ServerOrganisationsApi>();
         services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, ServerOrganisationModerationApi>();
@@ -138,6 +140,7 @@ internal static class WebHost
         services.AddSingleton<FrontPageFreshness>();
         services.AddSingleton<FeedbackLimiter>();
         services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
+        services.AddScoped<AdminReads>();
         services.AddServerApi<IAdminApi, ServerAdminApi>();
         services.AddServerApi<Lt2.Api.Contracts.Admin.IUsageApi, ServerUsageApi>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IDigestsApi, ServerDigestsApi>();

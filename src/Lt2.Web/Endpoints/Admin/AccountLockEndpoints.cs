@@ -47,8 +47,8 @@ internal static class AccountLockEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.LockedAccounts), async (IIdentityAdministration administration, CancellationToken cancellationToken) =>
-                TypedResults.Ok(await AuthorLock.ListAsync(administration, cancellationToken)))
+        api.MapGet(ApiEndpoints.Relative(ApiRoutes.Admin.LockedAccounts), async (AdminReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.LockedAccountsAsync(cancellationToken)))
             .WithName("GetLockedAccounts")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)

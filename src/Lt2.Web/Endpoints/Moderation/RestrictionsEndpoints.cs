@@ -15,8 +15,8 @@ internal static class RestrictionsEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(AppealRoutes.Restrictions), async (IAppealsModeration moderation, CancellationToken cancellationToken) =>
-                TypedResults.Ok((await moderation.RestrictionsAsync(cancellationToken)).Select(AppealMapping.Map).ToList()))
+        api.MapGet(ApiEndpoints.Relative(AppealRoutes.Restrictions), async (ModerationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
+                errors.ToResult(await reads.RestrictionsAsync(cancellationToken)))
             .WithName("GetRestrictions")
             .WithTags("Moderation")
             .RequireAuthorization(Policies.Moderator)
