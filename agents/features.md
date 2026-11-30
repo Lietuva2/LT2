@@ -997,7 +997,9 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   `#email-frequency` after the switches; audited `notices.frequency-changed` without the choice). One place decides and sends:
   `Rhythm/NoticeDelivery` (Notifications) makes, each run, the run's emails, the "planned" dates that cannot wait, the daily
   email from `Follows:ResponsesAt` ("Rytinių laiškų laikas", 08:00) and Monday's, and gathers everything for one person into
-  one email per run (`GatheredNoticesEmail`; one thing alone keeps its own email). The rules are `RhythmRules` (pure); going
+  one email per run (`GatheredNoticesEmail`; one thing alone keeps its own email). A "planned" email says whether the bill was
+  put on the agenda or its date moved (`FollowPlannedEmail.MovedFrom`, from the bill's earlier `planned` rows by
+  `FollowRules.PlannedMovedFrom`; the gathered part's two headings, `FollowTemplates.PlannedPart`). The rules are `RhythmRules` (pure); going
   back to the choice just left within 15 minutes undoes the change (`RhythmRules.UndoWindow`). A daily or weekly email is made
   once per period (`notify.rhythm_pass`). `bill_event` rows older than 30 days go with the daily outbox clean-up
   (`IFollows.PurgeEventsAsync`, `FollowRules.EventRetention`; the designer's proposal). Comments are read up to two minutes

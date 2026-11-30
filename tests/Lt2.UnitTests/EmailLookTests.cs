@@ -251,7 +251,7 @@ public sealed class EmailLookTests
     {
         var email = Gathered();
 
-        email.TextBody.ShouldContain("Planuojama 2026-11-19 (priėmimas).\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
+        email.TextBody.ShouldContain("Planuojama 2026-11-19, etapas: priėmimas.\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
         email.HtmlBody!.ShouldContain("&nbsp;&nbsp;<a href=\"https://lietuva2.test/seimas/XVP-0412\" style=\"font-weight:600;color:#1f6b3a\">Projektas</a>");
         email.HtmlBody!.ShouldNotContain(">https://lietuva2.test/seimas/XVP-0412<", Case.Sensitive);
     }

@@ -9,6 +9,7 @@ namespace Lt2.Notifications.Follows;
 /// A followed bill has a planned date (design 8.11.2, kind <c>planned</c>, key: the date). Under "Iš karto" at most one email a
 /// bill a Vilnius day; for the daily and weekly choices the date current when the email is made, and at once, alone, when the
 /// sitting comes before the person's next gathered email (design 8.24). A date already past, or no longer the bill's, is left out.
+/// Each says whether the bill was put on the agenda or its date moved, and from which date.
 /// </summary>
 internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IPlannedAgenda agenda)
     : FollowNoticeKind(bills, titles)
@@ -53,6 +54,13 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
                 .ToListAsync(cancellationToken))
             .ToDictionary(x => x.Number, x => x.Last, StringComparer.Ordinal);
 
+        // Every planned date each bill had, to tell a date that moved from one first put on the agenda (design 8.11.2).
+        var earlier = (await pass.Db.BillEvents.AsNoTracking()
+                .Where(e => e.Kind == BillEventKinds.Planned && numbers.Contains(e.BillNumber))
+                .Select(e => new { e.BillNumber, e.Key, e.FirstSeen })
+                .ToListAsync(cancellationToken))
+            .ToLookup(e => e.BillNumber, e => (Date: FollowRules.PlannedDateOf(e.Key), e.FirstSeen), StringComparer.Ordinal);
+
         var due = new List<DueNotice>();
         foreach (var e in events)
         {
@@ -80,6 +88,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
 
             var bill = Bill(facts, e.BillNumber);
             var plan = current!;
+            var movedFrom = FollowRules.PlannedMovedFrom(date, e.FirstSeen, earlier[e.BillNumber]);
             foreach (var f in followers[e.BillNumber])
             {
                 if (!FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, null) || !pass.Tells(f.UserId, e.FirstSeen, n => n.Planned))
@@ -100,7 +109,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
                 if (tell)
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(
-                        to.To, bill.Number, bill.Title, plan.Stage, plan.Date, FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken))));
+                        to.To, bill.Number, bill.Title, plan.Stage, plan.Date, FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken, movedFrom))));
                 }
             }
 

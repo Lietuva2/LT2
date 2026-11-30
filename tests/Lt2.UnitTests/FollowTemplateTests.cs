@@ -29,6 +29,17 @@ public sealed class FollowTemplateTests
     }
 
     [Fact]
+    public void A_planned_email_for_a_moved_date_says_it_moved_and_the_date_before()
+    {
+        var email = Templates().Planned(new FollowPlannedEmail(
+            "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra#followed-items",
+            MovedFrom: new DateOnly(2026, 11, 17)));
+        email.TextBody.ShouldContain("XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa Seimo darbotvarkėje perkeltas į kitą dieną.");
+        email.TextBody.ShouldContain("Planuojama 2026-11-19 (anksčiau planuota 2026-11-17).");
+        email.TextBody.ShouldNotContain("įtrauktas");
+    }
+
+    [Fact]
     public void The_voted_email_has_the_result_the_note_and_how_the_followed_MPs_voted()
     {
         var email = Templates().Voted(new FollowVotedEmail(

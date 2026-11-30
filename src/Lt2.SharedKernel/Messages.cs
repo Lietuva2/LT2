@@ -260,7 +260,9 @@ public static class OrganisationNotices
 /// the person's side, the record's counts or other people.
 /// </summary>
 /// <param name="Stage"><c>presentation</c>, <c>consideration</c>, <c>adoption</c> or null.</param>
-public sealed record FollowPlannedEmail(string To, string BillNumber, string BillTitle, string? Stage, DateOnly Date, string BillPath, string AccountPath, string? StopToken = null);
+/// <param name="MovedFrom">The date the bill was planned for before, when the date moved (<c>FollowRules.PlannedMovedFrom</c>); null when the bill was put on the agenda.</param>
+public sealed record FollowPlannedEmail(
+    string To, string BillNumber, string BillTitle, string? Stage, DateOnly Date, string BillPath, string AccountPath, string? StopToken = null, DateOnly? MovedFrom = null);
 
 /// <summary>How one MP the person follows voted: <c>for</c>, <c>against</c>, <c>abstain</c>, <c>did-not-vote</c>, or null (no per-MP votes).</summary>
 public sealed record FollowedMpChoice(string Name, string? Choice);
