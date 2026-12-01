@@ -1686,3 +1686,20 @@ html:has(.nav-progress--on) { cursor: progress; }
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
 }
+
+/* ---------- Pledges (design 8.29.3) ---------- */
+
+/* The campaign's bar: the received part in the threshold's green, the pledged part after it the same green lighter, on the
+   ruler's track; the sums under it say the same in words, each beside a swatch of its part. */
+.pledge-bar { height: 1.25rem; background: var(--slate-tint); }
+.pledge-bar > svg { display: block; width: 100%; height: 100%; }
+.pledge-bar__received { fill: var(--progress); }
+.pledge-bar__pledged { fill: var(--progress); fill-opacity: 0.45; }
+.pledge-bar__mark { fill: var(--ink); }
+.pledge-steps { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: var(--sp-1); }
+.pledge-bar__legend { column-gap: var(--sp-4); }
+.pledge-bar__key { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.pledge-bar__swatch { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; background: var(--progress); }
+.pledge-bar__swatch--pledged { opacity: 0.45; }
+.pledge-strip { display: grid; gap: var(--sp-3); }
+.pledge-amounts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }

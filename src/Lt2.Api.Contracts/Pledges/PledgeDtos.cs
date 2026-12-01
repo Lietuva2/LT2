@@ -1,0 +1,220 @@
+using FluentValidation;
+using Lt2.Api.Contracts.Auth;
+using Microsoft.Extensions.Localization;
+
+namespace Lt2.Api.Contracts.Pledges;
+
+// Design 8.29: pledges towards a goal. Kinds: once | monthly (PledgeKinds). States: open | awaiting | closed (CampaignStates).
+// Outcomes: reached | not-reached (CampaignOutcomes). Nothing here ever carries a pledger's address or one pledge of another.
+
+/// <summary>
+/// The campaign and its totals: <c>Sum</c> counts a monthly pledge times its months; <c>Received</c> is what the administrators
+/// entered as come in. <c>ReceivedPercent</c> and <c>PledgedPercent</c> are the bar's two parts, together at most 100.
+/// <c>LastDay</c> null: pledges are taken until the campaign is closed. <c>TransferDetails</c>: the bank details for giving now,
+/// if offered. <c>Mine</c> is the signed-in member's own pledge on a campaign still taking pledges; null for a visitor.
+/// </summary>
+public sealed record PledgeCampaignResponse(
+    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
+    long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
+    MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones);
+
+/// <summary>
+/// A campaign's milestone (design 8.29.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
+/// bar stands for the goal, or for the highest milestone when one lies beyond it (<c>GoalPercent</c> is then under 100).
+/// </summary>
+public sealed record PledgeMilestoneResponse(int Amount, string Text, int Percent);
+
+/// <summary>A milestone as an administrator writes it.</summary>
+public sealed record PledgeMilestoneRequest
+{
+    public int Amount { get; init; }
+
+    public string Text { get; init; } = "";
+}
+
+/// <summary>A member's own pledge: whole euros, once or each month for <c>Months</c> months.</summary>
+public sealed record MyPledgeResponse(int Amount, string Kind, int Months);
+
+/// <summary>
+/// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
+/// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
+/// withdraws the address's pledge instead.
+/// </summary>
+public sealed record PledgeRequest
+{
+    public string? Email { get; init; }
+
+    public int Amount { get; init; }
+
+    public string Kind { get; init; } = PledgeKinds.Once;
+
+    /// <summary>The months of a monthly pledge (1 to 24).</summary>
+    public int? Months { get; init; }
+
+    public bool Withdraw { get; init; }
+
+    public string? BotCheck { get; init; }
+}
+
+/// <summary>A visitor's code, typed with the address it went to.</summary>
+public sealed record PledgeConfirmRequest
+{
+    public string Email { get; init; } = "";
+
+    public string Code { get; init; } = "";
+}
+
+/// <summary>An administrator's campaign (design 8.29.1).</summary>
+public sealed record PledgeCampaignRequest
+{
+    public string Title { get; init; } = "";
+
+    public string Text { get; init; } = "";
+
+    public int Goal { get; init; }
+
+    /// <summary>The last day pledges are taken, <c>yyyy-MM-dd</c> (Vilnius); none: until the campaign is closed.</summary>
+    public DateOnly? LastDay { get; init; }
+
+    /// <summary>The bank details shown on the page for giving now; none: the page offers only pledges.</summary>
+    public string? TransferDetails { get; init; }
+
+    /// <summary>Up to five steps, each a sum and what it makes possible; the goal stays the sum the outcome is decided by.</summary>
+    public IReadOnlyList<PledgeMilestoneRequest> Milestones { get; init; } = [];
+}
+
+/// <summary>Closing a campaign: the outcome and, when reached, the payment details every pledger is emailed.</summary>
+public sealed record PledgeCloseRequest
+{
+    public string Outcome { get; init; } = "";
+
+    public string? PaymentDetails { get; init; }
+}
+
+/// <summary>The sum actually received so far (transfers and paid pledges), or null to clear it.</summary>
+public sealed record PledgeReceivedRequest
+{
+    public int? Received { get; init; }
+}
+
+public sealed record PledgeCampaignCreatedResponse(Guid Id);
+
+public static class PledgeLimits
+{
+    public const int TitleMaxLength = 120;
+    public const int TextMaxLength = 4000;
+    public const int PaymentDetailsMaxLength = 2000;
+    public const int TransferDetailsMaxLength = 2000;
+    public const int GoalMax = 1_000_000;
+    public const int AmountMax = 10_000;
+    public const int MonthsMax = 24;
+    public const int MilestonesMax = 5;
+    public const int MilestoneTextMaxLength = 120;
+
+    /// <summary>The amounts the form offers first; any whole sum up to <see cref="AmountMax"/> may be typed.</summary>
+    public static readonly IReadOnlyList<int> Suggested = [5, 10, 20, 50, 100];
+
+    /// <summary>The months the form offers for a monthly pledge, 12 first.</summary>
+    public static readonly IReadOnlyList<int> MonthChoices = [12, 6, 3, 24];
+}
+
+public static class PledgeRoutes
+{
+    /// <summary>The campaign's public page (design 8.29.3).</summary>
+    public const string Page = "/parama";
+
+    /// <summary>The administrators' page.</summary>
+    public const string AdminPage = "/administravimas/parama";
+
+    public const string Campaign = ApiRoutes.Prefix + "/pledges/campaign";
+    public const string Pledge = ApiRoutes.Prefix + "/pledges";
+    public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
+    public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
+
+    public const string AdminCampaigns = ApiRoutes.Prefix + "/admin/pledges/campaigns";
+    public const string AdminCampaign = AdminCampaigns + "/{id:guid}";
+    public const string AdminClose = AdminCampaigns + "/{id:guid}/close";
+    public const string AdminReceived = AdminCampaigns + "/{id:guid}/received";
+
+    public static string AdminCampaignOf(Guid id) => $"{AdminCampaigns}/{id}";
+
+    public static string AdminCloseOf(Guid id) => $"{AdminCampaigns}/{id}/close";
+
+    public static string AdminReceivedOf(Guid id) => $"{AdminCampaigns}/{id}/received";
+}
+
+/// <summary>Design 8.29: the campaign (anyone), pledging (a member or a visitor), and the administrators' campaigns.</summary>
+public interface IPledgeApi
+{
+    /// <summary>The campaign not yet closed, or else the one closed last; 404 when there has never been one.</summary>
+    Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default);
+
+    Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>A member withdraws their pledge.</summary>
+    Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default);
+
+    Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default);
+
+    Task<ApiResult<PledgeCampaignCreatedResponse>> OpenAsync(PledgeCampaignRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult> EditAsync(Guid id, PledgeCampaignRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default);
+}
+
+public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>
+{
+    public PledgeRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        When(x => !x.Withdraw, () =>
+        {
+            RuleFor(x => x.Amount).InclusiveBetween(1, PledgeLimits.AmountMax).WithMessage(l["Pledge.Amount"]);
+            RuleFor(x => x.Kind).Must(k => PledgeKinds.All.Contains(k)).WithMessage(l["Pledge.Kind"]);
+            RuleFor(x => x.Months).Must(m => m is >= 1 and <= PledgeLimits.MonthsMax).When(x => x.Kind == PledgeKinds.Monthly).WithMessage(l["Pledge.Months"]);
+        });
+    }
+}
+
+public sealed class PledgeConfirmRequestValidator : AbstractValidator<PledgeConfirmRequest>
+{
+    public PledgeConfirmRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Email).ValidEmail(l);
+        RuleFor(x => x.Code).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(l["Code.Required"])
+            .Matches("^[0-9]{6}$").WithMessage(l["Code.Format"]);
+    }
+}
+
+public sealed class PledgeCampaignRequestValidator : AbstractValidator<PledgeCampaignRequest>
+{
+    public PledgeCampaignRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Title).Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().Length <= PledgeLimits.TitleMaxLength).WithMessage(l["Pledge.Campaign.Title"]);
+        RuleFor(x => x.Text).Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().Length <= PledgeLimits.TextMaxLength).WithMessage(l["Pledge.Campaign.Text"]);
+        RuleFor(x => x.Goal).InclusiveBetween(1, PledgeLimits.GoalMax).WithMessage(l["Pledge.Campaign.Goal"]);
+        RuleFor(x => x.TransferDetails).MaximumLength(PledgeLimits.TransferDetailsMaxLength).WithMessage(l["Pledge.TransferDetails"]);
+        RuleFor(x => x.Milestones)
+            .Must(m => m is null || (m.Count <= PledgeLimits.MilestonesMax
+                && m.All(s => s is not null && s.Amount is >= 1 and <= PledgeLimits.GoalMax && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Trim().Length <= PledgeLimits.MilestoneTextMaxLength)
+                && m.Select(s => s.Amount).Distinct().Count() == m.Count))
+            .WithMessage(l["Pledge.Milestones"]);
+    }
+}
+
+public sealed class PledgeCloseRequestValidator : AbstractValidator<PledgeCloseRequest>
+{
+    public PledgeCloseRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Outcome).Must(o => CampaignOutcomes.All.Contains(o)).WithMessage(l["Pledge.Outcome"]);
+        RuleFor(x => x.PaymentDetails)
+            .Must(d => !string.IsNullOrWhiteSpace(d) && d.Trim().Length <= PledgeLimits.PaymentDetailsMaxLength)
+            .When(x => x.Outcome == CampaignOutcomes.Reached)
+            .WithMessage(l["Pledge.PaymentDetails"]);
+    }
+}

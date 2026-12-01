@@ -1,0 +1,19 @@
+@using Lt2.Api.Contracts.Pledges
+@inject IPledgeApi Pledges
+@inject IStringLocalizer<PledgeText> T
+
+@* Design 8.29.3: while a pledge campaign takes pledges, one line on the front page's ground: its title, the bar and
+   "Prisidėti" to /parama. Nothing at all otherwise. *@
+@if (_campaign is { State: CampaignStates.Open } campaign)
+{
+    <section class="pledge-strip" aria-labelledby="home-pledge-title" id="home-pledge">
+        <p class="row"><b id="home-pledge-title">@T.Format("Strip.Title", campaign.Title)</b> <a href="@PledgeRoutes.Page" id="home-pledge-link">@T["Strip.Link"]</a></p>
+        <PledgeBar Campaign="campaign" Compact="true" IdPrefix="home-" />
+    </section>
+}
+
+@code {
+    private PledgeCampaignResponse? _campaign;
+
+    protected override async Task OnInitializedAsync() => _campaign = (await Pledges.CampaignAsync()).Value;
+}

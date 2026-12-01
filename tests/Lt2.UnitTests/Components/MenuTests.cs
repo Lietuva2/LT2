@@ -127,7 +127,7 @@ public sealed class MenuTests : BunitContext
         Names(MenuSections.In(MenuPlace.Account)).ShouldBe(["Paskyra"]);
         Names(MenuSections.Browse).ShouldBe(["Projektai", "Balsavimai", "Suvestinės", "Seimo nariai", "Statistika"]);
         Names(MenuSections.In(MenuPlace.FooterAbout)).ShouldBe(["Metodika", "Moderavimo taisyklės", "Naudojimo taisyklės", "Privatumas"]);
-        Names(MenuSections.In(MenuPlace.FooterTakePart)).ShouldBe(["Organizacijos", "Atsiliepimai"]);
+        Names(MenuSections.In(MenuPlace.FooterTakePart)).ShouldBe(["Organizacijos", "Atsiliepimai", "Paremkite"]);
     }
 
     [Theory]

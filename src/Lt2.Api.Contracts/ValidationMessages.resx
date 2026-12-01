@@ -23,6 +23,15 @@
   <data name="Setting.ValueRequired" xml:space="preserve"><value>Nurodykite reikšmę.</value></data>
 <data name="Side.Invalid" xml:space="preserve"><value>Pasirinkite: prašyti balsuoti už arba prieš.</value></data>
 <data name="Reason.Required" xml:space="preserve"><value>Parašykite argumentą.</value></data>
+<data name="Pledge.Amount" xml:space="preserve"><value>Įrašykite sumą sveikais eurais, nuo 1 iki 10 000.</value></data>
+<data name="Pledge.Kind" xml:space="preserve"><value>Pasirinkite, ar skirtumėte vieną kartą, ar kas mėnesį.</value></data>
+<data name="Pledge.Months" xml:space="preserve"><value>Pasirinkite, kiek mėnesių: nuo 1 iki 24.</value></data>
+<data name="Pledge.Campaign.Title" xml:space="preserve"><value>Įrašykite pavadinimą: ne ilgesnį kaip 120 ženklų.</value></data>
+<data name="Pledge.Campaign.Text" xml:space="preserve"><value>Parašykite, ką leis padaryti surinkta suma: ne daugiau kaip 4 000 ženklų.</value></data>
+<data name="Pledge.Campaign.Goal" xml:space="preserve"><value>Įrašykite tikslą sveikais eurais, nuo 1 iki 1 000 000.</value></data>
+<data name="Pledge.TransferDetails" xml:space="preserve"><value>Banko duomenys per ilgi: ne daugiau kaip 2 000 ženklų.</value></data>
+<data name="Pledge.Outcome" xml:space="preserve"><value>Pasirinkite, ar tikslas pasiektas.</value></data>
+<data name="Pledge.PaymentDetails" xml:space="preserve"><value>Įrašykite mokėjimo duomenis, kuriuos gaus pažadėjusieji: ne daugiau kaip 2 000 ženklų.</value></data>
 <data name="Feedback.Empty" xml:space="preserve"><value>Parašykite, ką norite pasakyti.</value></data>
 <data name="Feedback.TooLong" xml:space="preserve"><value>Per ilga žinutė: ne daugiau kaip 2 000 ženklų.</value></data>
 <data name="Feedback.Kind" xml:space="preserve"><value>Pasirinkite vieną iš pateiktų rūšių.</value></data>
@@ -83,4 +92,5 @@
   <data name="AgendaEntry.Day" xml:space="preserve"><value>Nurodykite posėdžio dieną.</value></data>
   <data name="AgendaEntry.Source" xml:space="preserve"><value>Įrašykite darbotvarkės dokumento adresą.</value></data>
   <data name="AgendaEntry.TooLong" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
+  <data name="Pledge.Milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
 </root>

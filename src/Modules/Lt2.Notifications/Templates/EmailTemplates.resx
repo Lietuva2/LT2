@@ -355,4 +355,23 @@
   <data name="EmailChange.Restored.Subject" xml:space="preserve"><value>Lietuva 2.0: grąžintas ankstesnis paskyros el. pašto adresas</value></data>
   <data name="EmailChange.Restored.Body" xml:space="preserve"><value>{0} paskyrai, kuri naudojo šį adresą, grąžintas ankstesnis el. pašto adresas: tai padaryta nuoroda, išsiųsta ankstesniuoju adresu. Visos paskyros sesijos baigtos.</value></data>
   <data name="EmailChange.Restored.NotYou" xml:space="preserve"><value>Šiuo adresu prie tos paskyros prisijungti nebegalima. Jei to nesitikėjote, praneškite Lietuva 2.0 komandai.</value></data>
+  <data name="Pledge.Code.Subject" xml:space="preserve"><value>Lietuva 2.0 pažado patvirtinimo kodas: {0}</value></data>
+  <data name="Pledge.Code.Intro" xml:space="preserve"><value>kad jūsų pažadas paremti „{0}“ būtų įskaitytas, įveskite šį kodą Lietuva 2.0 puslapyje, kuriame pažadėjote:</value></data>
+  <data name="Pledge.Withdraw.Subject" xml:space="preserve"><value>Lietuva 2.0 pažado atšaukimo kodas: {0}</value></data>
+  <data name="Pledge.Withdraw.Intro" xml:space="preserve"><value>kad atšauktumėte pažadą paremti „{0}“, įveskite šį kodą Lietuva 2.0 puslapyje:</value></data>
+  <data name="Pledge.Code.NewestOnly" xml:space="preserve"><value>Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
+  <data name="Pledge.Code.Ignore" xml:space="preserve"><value>Jei nieko nežadėjote, nieko daryti nereikia: be šio kodo jūsų adresas nebus įrašytas, o užklausa po paros ištrinama.</value></data>
+  <data name="Pledge.Confirmed.Subject" xml:space="preserve"><value>Lietuva 2.0: ačiū už pažadą</value></data>
+  <data name="Pledge.Confirmed.Body" xml:space="preserve"><value>ačiū! Jūsų pažadas paremti „{0}“ įskaitytas:</value></data>
+  <data name="Pledge.What.Once" xml:space="preserve"><value>{0} € vieną kartą.</value></data>
+  <data name="Pledge.What.Monthly" xml:space="preserve"><value>{0} € kas mėnesį, {1} mėn.</value></data>
+  <data name="Pledge.Confirmed.Next" xml:space="preserve"><value>Dabar nieko mokėti nereikia. Kai rinkimas baigsis, parašysime: jei tikslas bus pasiektas, atsiųsime banko duomenis; jei ne, daugiau nieko. Tada jūsų adresą ištrinsime.</value></data>
+  <data name="Pledge.Confirmed.Change" xml:space="preserve"><value>Pažadą pakeisti ar atšaukti galite tame pačiame puslapyje, įrašę šį adresą:</value></data>
+  <data name="Pledge.Reached.Subject" xml:space="preserve"><value>Lietuva 2.0: tikslas pasiektas, ačiū už pažadą</value></data>
+  <data name="Pledge.Reached.Body" xml:space="preserve"><value>rinkimas „{0}“ baigėsi: tikslas pasiektas. Jūs žadėjote:</value></data>
+  <data name="Pledge.Reached.How" xml:space="preserve"><value>Jei vis dar norite paremti, štai kaip tai padaryti:</value></data>
+  <data name="Pledge.Reached.Voluntary" xml:space="preserve"><value>Pažadas nieko neįpareigoja. Jūsų adresas ištrintas kartu su pažadu; daugiau laiškų dėl šio rinkimo negausite.</value></data>
+  <data name="Pledge.NotReached.Subject" xml:space="preserve"><value>Lietuva 2.0: ačiū už pažadą</value></data>
+  <data name="Pledge.NotReached.Body" xml:space="preserve"><value>rinkimas „{0}“ baigėsi: tikslo pasiekti nepavyko. Ačiū, kad pažadėjote.</value></data>
+  <data name="Pledge.NotReached.Nothing" xml:space="preserve"><value>Mokėti nieko nereikia. Jūsų adresas ištrintas kartu su pažadu; daugiau laiškų dėl šio rinkimo negausite.</value></data>
 </root>

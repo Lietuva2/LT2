@@ -1,0 +1,134 @@
+using Lt2.SharedKernel;
+
+namespace Lt2.Identity.Domain;
+
+/// <summary>Pledges and their campaign (design 8.29) as pure functions: the limits, the state and how a pledge counts.</summary>
+internal static class PledgeRules
+{
+    public const int TitleMaxLength = 120;
+    public const int TextMaxLength = 4000;
+    public const int PaymentDetailsMaxLength = 2000;
+    public const int TransferDetailsMaxLength = 2000;
+    public const int GoalMax = 1_000_000;
+    public const int AmountMax = 10_000;
+    public const int MonthsMax = 24;
+    public const int MilestonesMax = 5;
+    public const int MilestoneTextMaxLength = 120;
+
+    /// <summary>A pending visitor's request is deleted a day after it was made (design 8.29.2).</summary>
+    public static readonly TimeSpan RequestKept = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// What a pledge adds towards the goal (design 8.29.2): a one-time pledge its amount, a monthly one its amount times its
+    /// months.
+    /// </summary>
+    public static long Counted(int amount, string kind, int months) =>
+        kind == PledgeKinds.Monthly ? (long)amount * months : amount;
+
+    /// <summary>The months as stored: those given for a monthly pledge, 1 for a one-time one.</summary>
+    public static int MonthsOf(string kind, int? months) => kind == PledgeKinds.Monthly ? months ?? 0 : 1;
+
+    /// <summary>The refusal of a pledge's amount, kind and months, or null when they hold.</summary>
+    public static string? CheckPledge(int amount, string? kind, int? months)
+    {
+        if (amount is < 1 or > AmountMax)
+        {
+            return "pledge.amount";
+        }
+
+        if (kind is null || !PledgeKinds.All.Contains(kind))
+        {
+            return "pledge.kind";
+        }
+
+        return kind == PledgeKinds.Monthly && months is not (>= 1 and <= MonthsMax) ? "pledge.months" : null;
+    }
+
+    /// <summary>
+    /// The refusal of a campaign's title, text, goal, last day (none, or today or later) and bank details for giving now, or null
+    /// when they hold (design 8.29.1).
+    /// </summary>
+    public static (string Code, string Field)? CheckCampaign(string? title, string? text, int goal, DateOnly? lastDay, string? transferDetails, DateOnly today)
+    {
+        var t = (title ?? "").Trim();
+        if (t.Length == 0 || t.Length > TitleMaxLength)
+        {
+            return ("pledge.campaign-title", "title");
+        }
+
+        var body = (text ?? "").Trim();
+        if (body.Length == 0 || body.Length > TextMaxLength)
+        {
+            return ("pledge.campaign-text", "text");
+        }
+
+        if (goal is < 1 or > GoalMax)
+        {
+            return ("pledge.campaign-goal", "goal");
+        }
+
+        if (lastDay < today)
+        {
+            return ("pledge.campaign-last-day", "lastDay");
+        }
+
+        return transferDetails is { Length: > TransferDetailsMaxLength } ? ("pledge.transfer-details", "transferDetails") : null;
+    }
+
+    /// <summary>
+    /// The refusal of a campaign's milestones, or null when they hold (design 8.29.1): at most <see cref="MilestonesMax"/>, each a
+    /// sum from 1 to <see cref="GoalMax"/> with a text of up to <see cref="MilestoneTextMaxLength"/> characters, no two at one sum.
+    /// </summary>
+    public static string? CheckMilestones(IReadOnlyList<(int Amount, string? Text)>? milestones)
+    {
+        if (milestones is null || milestones.Count == 0)
+        {
+            return null;
+        }
+
+        if (milestones.Count > MilestonesMax)
+        {
+            return "pledge.milestones";
+        }
+
+        foreach (var (amount, text) in milestones)
+        {
+            var t = (text ?? "").Trim();
+            if (amount is < 1 or > GoalMax || t.Length == 0 || t.Length > MilestoneTextMaxLength)
+            {
+                return "pledge.milestones";
+            }
+        }
+
+        return milestones.Select(m => m.Amount).Distinct().Count() == milestones.Count ? null : "pledge.milestones";
+    }
+
+    /// <summary>The sum the whole bar stands for: the goal, or the highest milestone when one lies beyond it.</summary>
+    public static int Scale(int goal, IEnumerable<int> milestones) => Math.Max(goal, milestones.DefaultIfEmpty(0).Max());
+
+    /// <summary>Where a sum sits on the bar, in whole percent of its <paramref name="scale"/> (at most 100).</summary>
+    public static int Mark(int amount, int scale) => scale <= 0 ? 0 : (int)Math.Min(100, Math.Max(0, (long)amount) * 100 / scale);
+
+    /// <summary>
+    /// Where a campaign is on <paramref name="today"/> (Vilnius): closed once it has an outcome; open through its last day, or
+    /// until it is closed when it has none; awaiting its outcome after its last day.
+    /// </summary>
+    public static string State(DateTimeOffset? closedAt, DateOnly? lastDay, DateOnly today) =>
+        closedAt is not null ? CampaignStates.Closed : lastDay is null || today <= lastDay ? CampaignStates.Open : CampaignStates.Awaiting;
+
+    /// <summary>
+    /// The bar's two parts in whole percent of its scale, the goal or the highest milestone (design 8.29.3): what was received, then what is pledged after it; together
+    /// at most 100, the received part first (the sums themselves may pass the goal).
+    /// </summary>
+    public static (int Received, int Pledged) Bar(long received, long pledged, int scale)
+    {
+        if (scale <= 0)
+        {
+            return (0, 0);
+        }
+
+        var r = (int)Math.Min(100, Math.Max(0, received) * 100 / scale);
+        var both = (int)Math.Min(100, (Math.Max(0, received) + Math.Max(0, pledged)) * 100 / scale);
+        return (r, both - r);
+    }
+}

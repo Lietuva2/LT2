@@ -1249,4 +1249,38 @@
   <data name="AgendaEntry.DayAdded" xml:space="preserve"><value>Pridėta:</value></data>
   <data name="AgendaEntry.DayStageChanged" xml:space="preserve"><value>Pakeista stadija:</value></data>
   <data name="AgendaEntry.Document" xml:space="preserve"><value>Darbotvarkės dokumentas</value></data>
+  <data name="PledgeAdmin.PageTitle" xml:space="preserve"><value>Parama · Administravimas · Lietuva 2.0</value></data>
+  <data name="PledgeAdmin.Title" xml:space="preserve"><value>Paramos kampanija</value></data>
+  <data name="PledgeAdmin.Lead" xml:space="preserve"><value>Viena kampanija vienu metu. Žmonės pažada sumą, o jei tikslas pasiekiamas, gauna laišką su mokėjimo duomenimis. Puslapis:</value></data>
+  <data name="PledgeAdmin.New" xml:space="preserve"><value>Pradėti kampaniją</value></data>
+  <data name="PledgeAdmin.Edit" xml:space="preserve"><value>Dabartinė kampanija</value></data>
+  <data name="PledgeAdmin.TitleField" xml:space="preserve"><value>Pavadinimas</value></data>
+  <data name="PledgeAdmin.Text" xml:space="preserve"><value>Tekstas: kam reikia lėšų ir ką už jas padarysime</value></data>
+  <data name="PledgeAdmin.Goal" xml:space="preserve"><value>Tikslas, eurais</value></data>
+  <data name="PledgeAdmin.LastDay" xml:space="preserve"><value>Paskutinė diena (nebūtina)</value></data>
+  <data name="PledgeAdmin.LastDayHint" xml:space="preserve"><value>Be datos kampanija vyksta, kol ją uždarote.</value></data>
+  <data name="PledgeAdmin.Transfer" xml:space="preserve"><value>Duomenys pervedimui iš karto (nebūtina)</value></data>
+  <data name="PledgeAdmin.TransferHint" xml:space="preserve"><value>Gavėjas, sąskaita ir paskirtis. Jei užpildyta, puslapyje rodoma skiltis „Pervesti iš karto“.</value></data>
+  <data name="PledgeAdmin.Open" xml:space="preserve"><value>Pradėti</value></data>
+  <data name="PledgeAdmin.Save" xml:space="preserve"><value>Išsaugoti</value></data>
+  <data name="PledgeAdmin.Received" xml:space="preserve"><value>Gauta, eurais</value></data>
+  <data name="PledgeAdmin.ReceivedHint" xml:space="preserve"><value>Visa iš tikrųjų gauta suma, bet kuriuo būdu: pervedimai į sąskaitą, įvykdyti pažadai, grynieji ar kita parama. Įrašykite bendrą sumą; juostoje ji rodoma tamsesne spalva.</value></data>
+  <data name="PledgeAdmin.Close" xml:space="preserve"><value>Uždaryti kampaniją</value></data>
+  <data name="PledgeAdmin.CloseHint" xml:space="preserve"><value>Kiekvienas pažadėjęs gauna laišką su rezultatu, o pažadai ir adresai ištrinami. Atšaukti negalima.</value></data>
+  <data name="PledgeAdmin.Outcome" xml:space="preserve"><value>Rezultatas</value></data>
+  <data name="PledgeAdmin.Outcome.reached" xml:space="preserve"><value>Tikslas pasiektas</value></data>
+  <data name="PledgeAdmin.Outcome.not-reached" xml:space="preserve"><value>Tikslas nepasiektas</value></data>
+  <data name="PledgeAdmin.Payment" xml:space="preserve"><value>Mokėjimo duomenys laiške</value></data>
+  <data name="PledgeAdmin.Sure" xml:space="preserve"><value>Suprantu, kad laišką gaus {0} pažadėjusieji, o pažadai bus ištrinti.</value></data>
+  <data name="PledgeAdmin.CloseButton" xml:space="preserve"><value>Uždaryti ir išsiųsti laiškus</value></data>
+  <data name="PledgeAdmin.Closed" xml:space="preserve"><value>Ankstesnės kampanijos</value></data>
+  <data name="PledgeAdmin.Opened" xml:space="preserve"><value>Kampanija pradėta.</value></data>
+  <data name="PledgeAdmin.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
+  <data name="PledgeAdmin.ClosedDone" xml:space="preserve"><value>Kampanija uždaryta, laiškai išsiunčiami.</value></data>
+  <data name="PledgeAdmin.Milestones" xml:space="preserve"><value>Etapai (nebūtina)</value></data>
+  <data name="PledgeAdmin.MilestonesHint" xml:space="preserve"><value>Iki 5 sumų su tuo, ką jos leistų padaryti, pvz. „Paleidžiame svetainę“. Juostoje jos pažymimos. Pažadų įvykdyti prašoma tik pasiekus tikslą.</value></data>
+  <data name="PledgeAdmin.MilestoneSum" xml:space="preserve"><value>{0} etapo suma, eurais</value></data>
+  <data name="PledgeAdmin.MilestoneText" xml:space="preserve"><value>{0} etapo tekstas</value></data>
+  <data name="PledgeAdmin.MilestoneAdd" xml:space="preserve"><value>Pridėti etapą</value></data>
+  <data name="PledgeAdmin.MilestoneRemove" xml:space="preserve"><value>Pašalinti</value></data>
 </root>

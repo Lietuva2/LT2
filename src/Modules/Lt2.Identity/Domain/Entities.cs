@@ -511,3 +511,124 @@ internal sealed class PartySupport
 
     public DateTimeOffset GivenAt { get; set; }
 }
+/// <summary>
+/// <c>identity.pledge_campaign</c> (design 8.29.1): a goal VšĮ LT2.0 asks pledges for. Open until the end of its last day, then
+/// awaiting its outcome until an administrator closes it; once closed it keeps only its totals.
+/// </summary>
+internal sealed class PledgeCampaign
+{
+    public Guid Id { get; set; }
+
+    public string Title { get; set; } = "";
+
+    /// <summary>What the money makes possible: plain text, laid out as paragraphs and lists.</summary>
+    public string Text { get; set; } = "";
+
+    /// <summary>Whole euros.</summary>
+    public int Goal { get; set; }
+
+    /// <summary>The last Vilnius day pledges are taken; none: until the campaign is closed.</summary>
+    public DateOnly? LastDay { get; set; }
+
+    /// <summary>The bank details shown on the page for giving now, without a pledge; none: the page offers only pledges.</summary>
+    public string? TransferDetails { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? ClosedAt { get; set; }
+
+    /// <summary><c>reached</c> or <c>not-reached</c> once closed.</summary>
+    public string? Outcome { get; set; }
+
+    /// <summary>The totals kept when it closed (the pledges themselves are deleted then).</summary>
+    public int ClosedSum { get; set; }
+
+    public int ClosedCount { get; set; }
+
+    /// <summary>The sum actually received (transfers now and pledges paid), entered by an administrator at any time, and the day.</summary>
+    public int? Received { get; set; }
+
+    public DateOnly? ReceivedOn { get; set; }
+}
+
+/// <summary>
+/// <c>identity.pledge_milestone</c> (design 8.29.1): a step of a campaign, the sum and what it makes possible ("at 3 000 €
+/// the site goes live"); at most <see cref="PledgeRules.MilestonesMax"/>, one per sum, deleted with the campaign.
+/// </summary>
+internal sealed class PledgeMilestone
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    /// <summary>Whole euros.</summary>
+    public int Amount { get; set; }
+
+    public string Text { get; set; } = "";
+}
+
+/// <summary>
+/// <c>identity.pledge</c> (design 8.29.2): one address's promise to a campaign; one per address per campaign. Never shown to
+/// anyone, staff included; deleted when the campaign closes.
+/// </summary>
+internal sealed class Pledge
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    /// <summary>The member's account when a member pledged; the outcome goes to the account's address then.</summary>
+    public Guid? UserId { get; set; }
+
+    /// <summary>The address as typed (a visitor) or the account's (a member).</summary>
+    public string Email { get; set; } = "";
+
+    public string NormalizedEmail { get; set; } = "";
+
+    /// <summary>Whole euros: once, or each month.</summary>
+    public int Amount { get; set; }
+
+    /// <summary><c>once</c> or <c>monthly</c>.</summary>
+    public string Kind { get; set; } = PledgeKinds.Once;
+
+    /// <summary>The months of a monthly pledge; 1 for a one-time one.</summary>
+    public int Months { get; set; } = 1;
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
+/// <c>identity.pledge_request</c> (design 8.29.2): a visitor's pledge, or its withdrawal, waiting for the code emailed to the
+/// address. Typing the code applies it; the newest replaces the earlier ones; deleted after a day either way.
+/// </summary>
+internal sealed class PledgeRequest
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    public string Email { get; set; } = "";
+
+    public string NormalizedEmail { get; set; } = "";
+
+    public int Amount { get; set; }
+
+    public string Kind { get; set; } = PledgeKinds.Once;
+
+    public int Months { get; set; } = 1;
+
+    /// <summary>The code withdraws the address's pledge instead of making one.</summary>
+    public bool Withdraw { get; set; }
+
+    /// <summary>The code's hash (salted with <see cref="Id"/>); null when nothing was sent (the address's limits were used up).</summary>
+    public byte[]? CodeHash { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset ExpiresAt { get; set; }
+
+    public int FailedAttempts { get; set; }
+
+    /// <summary>Set when the code was used or replaced by a newer one.</summary>
+    public DateTimeOffset? ConsumedAt { get; set; }
+}

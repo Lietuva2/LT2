@@ -31,6 +31,9 @@ public sealed class ServerWriteTests
         ["IMpMailApi.ConfirmExtraAsync"] = "Digests/MpMailConfirmPage.razor",
         ["IMpMailApi.StopCopiesAsync"] = "Digests/MpMailCopiesPage.razor",
         ["INoticeStopApi.StopAsync"] = "Digests/NoticeStopPage.razor",
+        ["IPledgeApi.PledgeAsync"] = "Pledges/PledgePage.razor",
+        ["IPledgeApi.ConfirmAsync"] = "Pledges/PledgePage.razor",
+        ["IPledgeApi.WithdrawAsync"] = "Pledges/PledgePage.razor",
     };
 
     [Fact]

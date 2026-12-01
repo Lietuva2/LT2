@@ -32,6 +32,7 @@ public static class MenuSections
         new("privacy", "/privatumas", "Privacy", MenuPlace.FooterAbout),
         new("organisations", "/organizacijos", "Organisations", MenuPlace.FooterTakePart),
         new("feedback", "/atsiliepimai", "Feedback", MenuPlace.FooterTakePart),
+        new("support", "/parama", "Support", MenuPlace.FooterTakePart),
     ];
 
     /// <summary>The items standing in one place, in their order.</summary>

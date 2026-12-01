@@ -142,6 +142,9 @@ public static class IdentityModule
         services.AddScoped<IMemberCounts, MemberCountReads>();
         services.AddScoped<IOrganisationInvitations, Application.Invitations.OrganisationInvitationHandlers>();
         services.AddScoped<IFeedback, Application.Feedback.FeedbackHandlers>();
+
+        // Design 8.29: pledges towards a goal.
+        services.AddScoped<IPledges, Application.Pledges.PledgeHandlers>();
         services.AddSingleton<IParticipants, ParticipantDirectory>();
         services.AddSingleton<IPartySupporters, PartySupporterDirectory>();
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IStaffAddresses, StaffAddressDirectory>(services);

@@ -57,11 +57,12 @@ public static class BotCheckSteps
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
     }
 
-    /// <summary>The body with a solved challenge when it is a registration or a code request that carries none yet (<c>null</c>, not empty).</summary>
+    /// <summary>The body with a solved challenge when it is a registration, a code request or a visitor's pledge that carries none yet (<c>null</c>, not empty).</summary>
     public static async Task<object?> WithBotCheckAsync(this TestBrowser browser, object? body) => body switch
     {
         RegisterRequest { BotCheck: null } request => request with { BotCheck = await browser.SolveAsync() },
         RequestCodeRequest { BotCheck: null } request => request with { BotCheck = await browser.SolveAsync() },
+        Lt2.Api.Contracts.Pledges.PledgeRequest { BotCheck: null, Email: not null } request => request with { BotCheck = await browser.SolveAsync() },
         _ => body,
     };
 }

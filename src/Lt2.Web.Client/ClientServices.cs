@@ -43,6 +43,7 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, HttpNoticeFrequencyApi>();
         services.AddScoped<Lt2.Api.Contracts.Follows.INoticeStopApi, HttpNoticeStopApi>();
         services.AddScoped<Lt2.Api.Contracts.Feedback.IFeedbackApi, HttpFeedbackApi>();
+        services.AddScoped<Lt2.Api.Contracts.Pledges.IPledgeApi, HttpPledgeApi>();
         services.AddScoped<Lt2.Api.Contracts.Appeals.IAdminApi, HttpAdminApi>();
         services.AddScoped<Lt2.Api.Contracts.Admin.IUsageApi, HttpUsageApi>();
         services.AddScoped<Lt2.Api.Contracts.Digests.IDigestsApi, HttpDigestsApi>();

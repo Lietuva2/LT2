@@ -1,0 +1,531 @@
+using System.Text.Json;
+using Lt2.Identity.Domain;
+using Lt2.Identity.Infrastructure;
+using Lt2.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+
+namespace Lt2.Identity.Application.Pledges;
+
+/// <summary>
+/// Pledges towards a goal (design 8.29). A pledge is an address, an amount and a kind; nobody sees one, staff included: the page
+/// and the administrators get totals. A member pledges in one step; a visitor's pledge (or its withdrawal) waits in
+/// <c>pledge_request</c> for the code emailed to the address, with the sign-in code's form, lifetime, attempts and per-address
+/// limits, and the answer is the same whatever the address has. Every change of one address's pledge holds the address's lock;
+/// closing a campaign emails every pledger and deletes the pledges in one transaction. Nothing here logs an address or a code.
+/// A context of its own per operation.
+/// </summary>
+internal sealed class PledgeHandlers(
+    IDbContextFactory<IdentityDb> contexts,
+    BotCheck botCheck,
+    IOutbox outbox,
+    IAuditLog audit,
+    ISettings settings,
+    TimeProvider clock,
+    ILogger<PledgeHandlers> logger) : IPledges
+{
+    /// <summary>The campaign's page (design 8.29.3).</summary>
+    public const string PagePath = "/parama";
+
+    /// <summary>Every failure of a typed code (wrong, used, expired, exhausted, none asked for): one answer.</summary>
+    internal static readonly Error InvalidCode = Error.Validation("pledge.code-invalid", "code");
+
+    internal static readonly Error NotOpen = Error.Conflict("pledge.not-open");
+
+    private static readonly Error MemberRequired = Error.Forbidden("member.required");
+
+    public async Task<PledgeCampaignInfo?> CurrentAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaign = await CurrentCampaignAsync(db, cancellationToken);
+        return campaign is null ? null : await InfoAsync(db, campaign, cancellationToken);
+    }
+
+    public async Task<PledgeInfo?> MineAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaign = await CurrentCampaignAsync(db, cancellationToken);
+        var address = await AddressAsync(db, userId, cancellationToken);
+        if (campaign is null || campaign.ClosedAt is not null || address is null)
+        {
+            return null;
+        }
+
+        return await db.Pledges.AsNoTracking()
+            .Where(p => p.CampaignId == campaign.Id && p.NormalizedEmail == address.Value.Normalized)
+            .Select(p => new PledgeInfo(p.Amount, p.Kind, p.Months))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pledge);
+        if (PledgeRules.CheckPledge(pledge.Amount, pledge.Kind, pledge.Months) is { } refused)
+        {
+            return Error.Validation(refused, Field(refused));
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (!await Members.IsMemberAsync(db, userId, cancellationToken) || await AddressAsync(db, userId, cancellationToken) is not { } address)
+        {
+            return MemberRequired;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
+        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        {
+            return NotOpen;
+        }
+
+        await ReplaceAsync(db, campaign.Id, userId, address.Email, address.Normalized, pledge, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> WithdrawAsMemberAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (!await Members.IsMemberAsync(db, userId, cancellationToken) || await AddressAsync(db, userId, cancellationToken) is not { } address)
+        {
+            return MemberRequired;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
+        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        {
+            return NotOpen;
+        }
+
+        await db.Pledges.Where(p => p.CampaignId == campaign.Id && p.NormalizedEmail == address.Normalized).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, string? botCheckSolution, CancellationToken cancellationToken)
+    {
+        // Design 6.4: the bot check before anything about the address is looked up.
+        if (await botCheck.CheckAsync(botCheckSolution, cancellationToken) is { } notChecked)
+        {
+            return notChecked;
+        }
+
+        if (pledge is not null && PledgeRules.CheckPledge(pledge.Amount, pledge.Kind, pledge.Months) is { } refused)
+        {
+            return Error.Validation(refused, Field(refused));
+        }
+
+        var normalized = EmailAddress.Normalize(email);
+        if (normalized is null)
+        {
+            return Error.Validation("email.invalid", "email");
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        {
+            return NotOpen;
+        }
+
+        // The address's limits are the sign-in code's two settings, counted under its lock (design 6.8). Beyond them nothing is
+        // sent and the answer is the same.
+        await IdentityLocks.EmailAddressAsync(db, normalized, cancellationToken);
+        var now = clock.GetUtcNow();
+        var limits = new CodeLimits(
+            await settings.GetAsync(SettingKeys.SignInCodesPerHour, cancellationToken),
+            await settings.GetAsync(SettingKeys.SignInCodesPerDay, cancellationToken));
+        var inLastHour = await db.PledgeRequests.CountAsync(r => r.NormalizedEmail == normalized && r.CreatedAt > now - SignInCodeRules.Hour, cancellationToken);
+        var inLastDay = await db.PledgeRequests.CountAsync(r => r.NormalizedEmail == normalized && r.CreatedAt > now - SignInCodeRules.Day, cancellationToken);
+        if (!SignInCodeRules.MayIssue(inLastHour, inLastDay, limits))
+        {
+            logger.LogWarning("Pledge code limit reached for an address; no email sent");
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Ok();
+        }
+
+        // The newest request replaces the earlier ones.
+        await db.PledgeRequests
+            .Where(r => r.NormalizedEmail == normalized && r.ConsumedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ConsumedAt, now), cancellationToken);
+
+        var id = Ids.New(clock);
+        var code = SignInCodeRules.Generate();
+        var kind = pledge?.Kind ?? PledgeKinds.Once;
+        db.PledgeRequests.Add(new PledgeRequest
+        {
+            Id = id,
+            CampaignId = campaign.Id,
+            Email = email.Trim(),
+            NormalizedEmail = normalized,
+            Amount = pledge?.Amount ?? 0,
+            Kind = kind,
+            Months = pledge is null ? 1 : PledgeRules.MonthsOf(kind, pledge.Months),
+            Withdraw = pledge is null,
+            CodeHash = SignInCodeRules.Hash(id, code),
+            CreatedAt = now,
+            ExpiresAt = now + SignInCodeRules.Lifetime,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await outbox.EnqueueAsync(
+            OutboxMessage.Create(
+                MessageKinds.PledgeCodeEmail,
+                new PledgeCodeEmail(email.Trim(), code, (int)SignInCodeRules.Lifetime.TotalMinutes, campaign.Title, pledge is null)),
+            transaction.GetDbTransaction(),
+            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> ConfirmAsync(string email, string code, CancellationToken cancellationToken)
+    {
+        var normalized = EmailAddress.Normalize(email);
+        if (normalized is null || string.IsNullOrWhiteSpace(code))
+        {
+            return InvalidCode;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        var request = await db.PledgeRequests.AsNoTracking()
+            .Where(r => r.NormalizedEmail == normalized && r.ConsumedAt == null && r.CodeHash != null)
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (request is null)
+        {
+            return InvalidCode;
+        }
+
+        var check = SignInCodeRules.Check(request.Id, request.CodeHash, request.ExpiresAt, request.FailedAttempts, request.ConsumedAt, code.Trim(), now);
+        if (check == CodeCheck.Mismatch)
+        {
+            await db.PledgeRequests
+                .Where(r => r.Id == request.Id && r.FailedAttempts < SignInCodeRules.MaxAttempts)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.FailedAttempts, r => r.FailedAttempts + 1), cancellationToken);
+        }
+
+        if (check != CodeCheck.Valid)
+        {
+            return InvalidCode;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.EmailAddressAsync(db, normalized, cancellationToken);
+
+        // Used up atomically: of two requests with the right code, only one goes on.
+        var consumed = await db.PledgeRequests
+            .Where(r => r.Id == request.Id && r.ConsumedAt == null && r.FailedAttempts < SignInCodeRules.MaxAttempts)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ConsumedAt, now), cancellationToken);
+        if (consumed != 1)
+        {
+            return InvalidCode;
+        }
+
+        var campaign = await OpenCampaignAsync(db, cancellationToken);
+        if (campaign is null || campaign.Id != request.CampaignId)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return NotOpen;
+        }
+
+        if (request.Withdraw)
+        {
+            await db.Pledges.Where(p => p.CampaignId == campaign.Id && p.NormalizedEmail == normalized).ExecuteDeleteAsync(cancellationToken);
+        }
+        else
+        {
+            var pledge = new NewPledge(request.Amount, request.Kind, request.Months);
+            await ReplaceAsync(db, campaign.Id, null, request.Email, normalized, pledge, cancellationToken);
+            await outbox.EnqueueAsync(
+                OutboxMessage.Create(
+                    MessageKinds.PledgeConfirmedEmail,
+                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath)),
+                transaction.GetDbTransaction(),
+                cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<IReadOnlyList<PledgeCampaignInfo>> CampaignsAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaigns = await db.PledgeCampaigns.AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync(cancellationToken);
+        var list = new List<PledgeCampaignInfo>(campaigns.Count);
+        foreach (var campaign in campaigns)
+        {
+            list.Add(await InfoAsync(db, campaign, cancellationToken));
+        }
+
+        return list;
+    }
+
+    public async Task<Result<Guid>> OpenAsync(PledgeCampaignDraft draft, StaffActor staff, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(staff);
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        {
+            return Error.Validation(refused.Code, refused.Field);
+        }
+
+        if (PledgeRules.CheckMilestones(Steps(draft)) is { } badSteps)
+        {
+            return Error.Validation(badSteps, "milestones");
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.PledgeCampaignsAsync(db, cancellationToken);
+        if (await db.PledgeCampaigns.AnyAsync(c => c.ClosedAt == null, cancellationToken))
+        {
+            return Error.Conflict("pledge.campaign-not-closed");
+        }
+
+        var campaign = new PledgeCampaign
+        {
+            Id = Ids.New(clock),
+            Title = draft.Title.Trim(),
+            Text = draft.Text.Trim(),
+            Goal = draft.Goal,
+            LastDay = draft.LastDay,
+            TransferDetails = Optional(draft.TransferDetails),
+            CreatedAt = clock.GetUtcNow(),
+        };
+        db.PledgeCampaigns.Add(campaign);
+        AddMilestones(db, campaign.Id, draft);
+        await db.SaveChangesAsync(cancellationToken);
+        await AuditAsync("pledge.campaign-opened", campaign.Id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return campaign.Id;
+    }
+
+    public async Task<Result<Unit>> EditAsync(Guid id, PledgeCampaignDraft draft, StaffActor staff, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(staff);
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        {
+            return Error.Validation(refused.Code, refused.Field);
+        }
+
+        if (PledgeRules.CheckMilestones(Steps(draft)) is { } badSteps)
+        {
+            return Error.Validation(badSteps, "milestones");
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
+        var campaign = await db.PledgeCampaigns.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (campaign is null)
+        {
+            return Error.NotFound("pledge.campaign-not-found");
+        }
+
+        if (campaign.ClosedAt is not null)
+        {
+            return Error.Conflict("pledge.campaign-closed");
+        }
+
+        campaign.Title = draft.Title.Trim();
+        campaign.Text = draft.Text.Trim();
+        campaign.Goal = draft.Goal;
+        campaign.LastDay = draft.LastDay;
+        campaign.TransferDetails = Optional(draft.TransferDetails);
+        await db.PledgeMilestones.Where(m => m.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
+        AddMilestones(db, id, draft);
+        await db.SaveChangesAsync(cancellationToken);
+        await AuditAsync("pledge.campaign-edited", id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        if (!CampaignOutcomes.All.Contains(outcome))
+        {
+            return Error.Validation("pledge.outcome", "outcome");
+        }
+
+        var details = string.IsNullOrWhiteSpace(paymentDetails) ? null : paymentDetails.Trim();
+        if (outcome == CampaignOutcomes.Reached && details is null or { Length: > PledgeRules.PaymentDetailsMaxLength })
+        {
+            return Error.Validation("pledge.payment-details", "paymentDetails");
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
+        var campaign = await db.PledgeCampaigns.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (campaign is null)
+        {
+            return Error.NotFound("pledge.campaign-not-found");
+        }
+
+        if (campaign.ClosedAt is not null)
+        {
+            return Error.Conflict("pledge.campaign-closed");
+        }
+
+        // A member's outcome goes to the account's address at sending; a visitor's to the address confirmed.
+        var pledges = await db.Pledges.AsNoTracking()
+            .Where(p => p.CampaignId == id)
+            .GroupJoin(db.Users.AsNoTracking(), p => p.UserId, u => (Guid?)u.Id, (p, users) => new { p, users })
+            .SelectMany(x => x.users.DefaultIfEmpty(), (x, u) => new { x.p.Email, x.p.Amount, x.p.Kind, x.p.Months, Account = u == null ? null : u.Email })
+            .ToListAsync(cancellationToken);
+        var reached = outcome == CampaignOutcomes.Reached;
+        var messages = pledges
+            .Select(p => OutboxMessage.Create(
+                MessageKinds.PledgeOutcomeEmail,
+                new PledgeOutcomeEmail(p.Account ?? p.Email, campaign.Title, reached, p.Amount, p.Kind, p.Months, reached ? details : null)))
+            .ToList();
+        if (messages.Count > 0)
+        {
+            await outbox.EnqueueManyAsync(messages, transaction.GetDbTransaction(), cancellationToken);
+        }
+
+        campaign.ClosedSum = (int)Math.Min(int.MaxValue, pledges.Sum(p => PledgeRules.Counted(p.Amount, p.Kind, p.Months)));
+        campaign.ClosedCount = pledges.Count;
+        campaign.ClosedAt = clock.GetUtcNow();
+        campaign.Outcome = outcome;
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Design 8.29.4: the emails carry what they need; the pledges and the waiting requests go now.
+        await db.Pledges.Where(p => p.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.PledgeRequests.Where(r => r.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
+        await AuditAsync("pledge.campaign-closed", id, new { outcome, pledges = pledges.Count }, staff, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(staff);
+        if (received is < 0 or > PledgeRules.GoalMax)
+        {
+            return Error.Validation("pledge.received", "received");
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
+        var campaign = await db.PledgeCampaigns.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (campaign is null)
+        {
+            return Error.NotFound("pledge.campaign-not-found");
+        }
+
+        campaign.Received = received;
+        campaign.ReceivedOn = received is null ? null : VilniusTime.Today(clock);
+        await db.SaveChangesAsync(cancellationToken);
+        await AuditAsync("pledge.received", id, new { received }, staff, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    /// <summary>The daily clean-up (design 8.29.2): a visitor's request is kept a day.</summary>
+    internal static Task<int> DeleteOldRequestsAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
+        db.PledgeRequests.Where(r => r.CreatedAt < now - PledgeRules.RequestKept).ExecuteDeleteAsync(ct);
+
+    private static Task<PledgeCampaign?> CurrentCampaignAsync(IdentityDb db, CancellationToken ct) =>
+        db.PledgeCampaigns.AsNoTracking()
+            .OrderBy(c => c.ClosedAt == null ? 0 : 1)
+            .ThenByDescending(c => c.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>The campaign taking pledges today, if any.</summary>
+    private async Task<PledgeCampaign?> OpenCampaignAsync(IdentityDb db, CancellationToken ct)
+    {
+        var today = VilniusTime.Today(clock);
+        return await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.ClosedAt == null && (c.LastDay == null || c.LastDay >= today), ct);
+    }
+
+    private async Task<PledgeCampaignInfo> InfoAsync(IdentityDb db, PledgeCampaign campaign, CancellationToken ct)
+    {
+        long sum = campaign.ClosedSum;
+        var count = campaign.ClosedCount;
+        if (campaign.ClosedAt is null)
+        {
+            var pledges = await db.Pledges.AsNoTracking()
+                .Where(p => p.CampaignId == campaign.Id)
+                .Select(p => new { p.Amount, p.Kind, p.Months })
+                .ToListAsync(ct);
+            sum = pledges.Sum(p => PledgeRules.Counted(p.Amount, p.Kind, p.Months));
+            count = pledges.Count;
+        }
+
+        var milestones = await db.PledgeMilestones.AsNoTracking()
+            .Where(m => m.CampaignId == campaign.Id)
+            .OrderBy(m => m.Amount)
+            .Select(m => new { m.Amount, m.Text })
+            .ToListAsync(ct);
+        var scale = PledgeRules.Scale(campaign.Goal, milestones.Select(m => m.Amount));
+
+        // While open the bar shows what came in, then what is pledged; once closed, what came in against what was pledged.
+        var (receivedPercent, pledgedPercent) = PledgeRules.Bar(campaign.Received ?? 0, campaign.ClosedAt is null ? sum : Math.Max(0, sum - (campaign.Received ?? 0)), scale);
+        return new PledgeCampaignInfo(
+            campaign.Id, campaign.Title, campaign.Text, campaign.Goal, campaign.LastDay, campaign.TransferDetails,
+            PledgeRules.State(campaign.ClosedAt, campaign.LastDay, VilniusTime.Today(clock)), campaign.Outcome, sum, count,
+            campaign.ClosedAt is { } closed ? VilniusTime.DateOf(closed) : null, campaign.Received, campaign.ReceivedOn,
+            receivedPercent, pledgedPercent, PledgeRules.Mark(campaign.Goal, scale),
+            milestones.Select(m => new PledgeMilestoneInfo(m.Amount, m.Text, PledgeRules.Mark(m.Amount, scale))).ToList());
+    }
+
+    private static List<(int Amount, string? Text)> Steps(PledgeCampaignDraft draft) =>
+        (draft.Milestones ?? []).Select(m => (m.Amount, (string?)m.Text)).ToList();
+
+    private void AddMilestones(IdentityDb db, Guid campaignId, PledgeCampaignDraft draft)
+    {
+        foreach (var step in draft.Milestones ?? [])
+        {
+            db.PledgeMilestones.Add(new PledgeMilestone { Id = Ids.New(clock), CampaignId = campaignId, Amount = step.Amount, Text = step.Text.Trim() });
+        }
+    }
+
+    private static async Task<(string Email, string Normalized)?> AddressAsync(IdentityDb db, Guid userId, CancellationToken ct)
+    {
+        var row = await db.Profiles.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Join(db.Users.AsNoTracking(), p => p.UserId, u => u.Id, (p, u) => new { u.Email, p.NormalizedEmail })
+            .FirstOrDefaultAsync(ct);
+        return row?.Email is null ? null : (row.Email, row.NormalizedEmail);
+    }
+
+    private async Task ReplaceAsync(IdentityDb db, Guid campaignId, Guid? userId, string email, string normalized, NewPledge pledge, CancellationToken ct)
+    {
+        await db.Pledges.Where(p => p.CampaignId == campaignId && p.NormalizedEmail == normalized).ExecuteDeleteAsync(ct);
+        db.Pledges.Add(new Pledge
+        {
+            Id = Ids.New(clock),
+            CampaignId = campaignId,
+            UserId = userId,
+            Email = email,
+            NormalizedEmail = normalized,
+            Amount = pledge.Amount,
+            Kind = pledge.Kind,
+            Months = PledgeRules.MonthsOf(pledge.Kind, pledge.Months),
+            CreatedAt = clock.GetUtcNow(),
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Task AuditAsync(string action, Guid campaignId, object details, StaffActor staff, IDbContextTransaction transaction, CancellationToken ct) =>
+        audit.WriteAsync(
+            new AuditEntry(action, staff.UserId, staff.Role, "pledge-campaign:" + campaignId, JsonSerializer.SerializeToElement(details, JsonSerializerOptions.Web), staff.IpHash),
+            transaction.GetDbTransaction(),
+            ct);
+
+    private static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static string Field(string code) => code switch
+    {
+        "pledge.amount" => "amount",
+        "pledge.kind" => "kind",
+        _ => "months",
+    };
+}

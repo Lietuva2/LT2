@@ -84,6 +84,7 @@ public static class DatabaseRoles
         "identity.bot_check_use", // design 6.4: used proof-of-work challenges, random, until their expiry
         "identity.email_change", "identity.email_restore", // design 6.2: addresses an account is moving to or from
         "identity.profile_report", "identity.retired_profile_id",
+        "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_request", // design 8.29: pledgers' addresses, campaigns
         "identity.party_support", "identity.politician_link", "identity.politician_token", "identity.profile", "identity.role",
         "identity.role_activation", "identity.role_claim",
         "identity.session", "identity.sign_in_code", "identity.user", "identity.user_claim", "identity.user_login",

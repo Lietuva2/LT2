@@ -147,6 +147,8 @@ internal static class WebHost
         services.AddSingleton<FeedbackLimiter>();
         services.AddScoped<FeedbackReads>();
         services.AddServerApi<Lt2.Api.Contracts.Feedback.IFeedbackApi, ServerFeedbackApi>();
+        services.AddScoped<PledgeReads>();
+        services.AddServerApi<Lt2.Api.Contracts.Pledges.IPledgeApi, ServerPledgeApi>();
         services.AddScoped<AdminReads>();
         services.AddServerApi<IAdminApi, ServerAdminApi>();
         services.AddScoped<UsageReads>();

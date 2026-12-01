@@ -394,6 +394,11 @@ them all once, before going live.
   deliberate publication, public with name and chosen side, and withdrawable. The consent covers "Man svarbu" marks as
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
+- **8.29 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one
+  campaign's outcome), what is kept (an address, an amount, a kind, months; a member's account), the legal basis
+  (consent given on the form), and that it is deleted at closing, or a day after an unconfirmed request. Are pledges
+  and the outcome email with bank details within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's
+  wording need anything for that? The page's Lithuanian copy still needs a native speaker's reading.
 - **8.4 Summaries.** Before the first real send: are the summaries citizens' appeals, not marketing, and what does the
   notice say? The party support consent states the party group minimum as it holds when given; a later lower value
   changes what it described (under "Awaiting the owner", 8.4).

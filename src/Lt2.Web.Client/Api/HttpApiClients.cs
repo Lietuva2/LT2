@@ -373,6 +373,36 @@ internal sealed class HttpFeedbackApi(ApiHttp http) : Lt2.Api.Contracts.Feedback
         http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Feedback.FeedbackRoutes.ReplyOf(id), request, cancellationToken);
 }
 
+internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IPledgeApi
+{
+    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.Campaign, null, cancellationToken);
+
+    public Task<ApiResult> PledgeAsync(Lt2.Api.Contracts.Pledges.PledgeRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Pledge, request, cancellationToken);
+
+    public Task<ApiResult> ConfirmAsync(Lt2.Api.Contracts.Pledges.PledgeConfirmRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Confirm, request, cancellationToken);
+
+    public Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Withdraw, new { }, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<IReadOnlyList<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCampaigns, null, cancellationToken);
+
+    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeCampaignCreatedResponse>> OpenAsync(Lt2.Api.Contracts.Pledges.PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeCampaignCreatedResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCampaigns, request, cancellationToken);
+
+    public Task<ApiResult> EditAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCampaignOf(id), request, cancellationToken);
+
+    public Task<ApiResult> CloseAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCloseOf(id), request, cancellationToken);
+
+    public Task<ApiResult> SetReceivedAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminReceivedOf(id), request, cancellationToken);
+}
+
 internal sealed class HttpAnalyticsApi(ApiHttp http) : Lt2.Api.Contracts.Analytics.IAnalyticsApi
 {
     public Task<ApiResult<Lt2.Api.Contracts.Analytics.AnalyticsResponse>> GetAsync(int? year, bool olderAccounts, Lt2.Api.Contracts.Analytics.AnalyticsBillQuery? bills = null, CancellationToken cancellationToken = default) =>

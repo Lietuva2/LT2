@@ -245,4 +245,22 @@
   <data name="agenda-entry.empty" xml:space="preserve"><value>Šiai dienai jau įvesta projektų, todėl tuščio sąrašo įrašyti negalima.</value></data>
   <data name="agenda-entry.too-long" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
   <data name="agenda-entry.approved" xml:space="preserve"><value>Šios dienos darbotvarkę Seimas jau patvirtino, ją imame iš atvirųjų Seimo duomenų.</value></data>
+  <data name="pledge.amount" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų.</value></data>
+  <data name="pledge.kind" xml:space="preserve"><value>Pasirinkite, ar parama vienkartinė, ar kas mėnesį.</value></data>
+  <data name="pledge.months" xml:space="preserve"><value>Pasirinkite, kiek mėnesių remsite (nuo 1 iki 24).</value></data>
+  <data name="pledge.code-invalid" xml:space="preserve"><value>Kodas neteisingas arba nebegalioja. Paprašykite naujo.</value></data>
+  <data name="pledge.not-open" xml:space="preserve"><value>Ši kampanija nebepriima pažadų.</value></data>
+  <data name="pledge.no-campaign" xml:space="preserve"><value>Šiuo metu paramos kampanijos nėra.</value></data>
+  <data name="pledge.campaign-not-found" xml:space="preserve"><value>Tokios kampanijos nėra.</value></data>
+  <data name="pledge.campaign-not-closed" xml:space="preserve"><value>Pirmiausia uždarykite dabartinę kampaniją.</value></data>
+  <data name="pledge.campaign-closed" xml:space="preserve"><value>Kampanija jau uždaryta.</value></data>
+  <data name="pledge.campaign-title" xml:space="preserve"><value>Įrašykite pavadinimą (iki 120 ženklų).</value></data>
+  <data name="pledge.campaign-text" xml:space="preserve"><value>Įrašykite tekstą (iki 4 000 ženklų).</value></data>
+  <data name="pledge.campaign-goal" xml:space="preserve"><value>Tikslas turi būti nuo 1 iki 1 000 000 eurų.</value></data>
+  <data name="pledge.campaign-last-day" xml:space="preserve"><value>Paskutinė diena negali būti praeityje.</value></data>
+  <data name="pledge.transfer-details" xml:space="preserve"><value>Duomenys pervedimui per ilgi (iki 2 000 ženklų).</value></data>
+  <data name="pledge.outcome" xml:space="preserve"><value>Pasirinkite rezultatą.</value></data>
+  <data name="pledge.payment-details" xml:space="preserve"><value>Kai tikslas pasiektas, įrašykite mokėjimo duomenis (iki 2 000 ženklų).</value></data>
+  <data name="pledge.received" xml:space="preserve"><value>Gauta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
+  <data name="pledge.milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
 </root>

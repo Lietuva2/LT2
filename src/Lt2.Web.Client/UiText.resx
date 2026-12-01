@@ -243,6 +243,13 @@
   <data name="Menu.Organisations.Line" xml:space="preserve"><value>Organizacijos, viešai pasisakančios dėl projektų savo vardu.</value></data>
   <data name="Menu.Feedback" xml:space="preserve"><value>Atsiliepimai</value></data>
   <data name="Menu.Feedback.Line" xml:space="preserve"><value>Parašykite mums, kas neaišku ar neveikia.</value></data>
+  <data name="Menu.Support" xml:space="preserve"><value>Paremkite</value></data>
+  <data name="Pledge.Bar.Received" xml:space="preserve"><value>Gauta {0} €</value></data>
+  <data name="Pledge.Bar.Pledged" xml:space="preserve"><value>Pažadėta {0} €</value></data>
+  <data name="Pledge.Bar.Goal" xml:space="preserve"><value>Tikslas {0} €</value></data>
+  <data name="Pledge.Bar.Count" xml:space="preserve"><value>Pažadėjo: {0}</value></data>
+  <data name="Pledge.Bar.Aria" xml:space="preserve"><value>Gauta {0} €, pažadėta {1} €, tikslas {2} €</value></data>
+  <data name="Menu.Support.Line" xml:space="preserve"><value>Pažadėkite ar perveskite paramą VšĮ LT2.0.</value></data>
   <data name="Menu.Projects.Line" xml:space="preserve"><value>Keturi puslapiai apie Seimą:</value></data>
   <data name="Where.Title" xml:space="preserve"><value>Kur ką rasti</value></data>
   <data name="Where.Menu" xml:space="preserve"><value>Meniu</value></data>
@@ -349,4 +356,8 @@
 <data name="Seimas.Label" xml:space="preserve"><value>Seimas</value></data>
 <data name="Seimas.Result" xml:space="preserve"><value>už {0} · prieš {1} · susilaikė {2}</value></data>
 <data name="Seimas.NoResult" xml:space="preserve"><value>Rezultatų dar nėra</value></data>
+  <data name="Pledge.Bar.Steps" xml:space="preserve"><value>Etapai</value></data>
+  <data name="Pledge.Bar.StepSum" xml:space="preserve"><value>{0} €</value></data>
+  <data name="Pledge.Bar.GoalStep" xml:space="preserve"><value>Tikslas: surinkus tiek, prašysime įvykdyti pažadus.</value></data>
+  <data name="Pledge.Bar.IsGoal" xml:space="preserve"><value> (tikslas: surinkus tiek, prašysime įvykdyti pažadus)</value></data>
 </root>

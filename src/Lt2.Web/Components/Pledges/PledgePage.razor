@@ -1,0 +1,381 @@
+@page "/parama"
+@attribute [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Lt2.Web.Security.RateLimitPolicies.PledgeForm)]
+@using Lt2.Api.Contracts
+@using Lt2.Api.Contracts.Pledges
+@inject IPledgeApi Pledges
+@inject IStringLocalizer<PledgeText> T
+
+@* Design 8.29.3: the pledge campaign's page, public and server-rendered, with no WebAssembly: the campaign, the bar in two
+   parts (received, pledged), what a pledge is, and the forms, each posting back to the page. A member pledges, changes and
+   withdraws in one step; a visitor asks for a code (the bot check is solved by js/lt2-pledge.js before the form goes; without
+   script the server refuses it and the form says so) and types it here. Nobody's pledge but the member's own is ever shown. *@
+<PageTitle>@T["PageTitle"] · Lietuva 2.0</PageTitle>
+<LinkPreview Title="@(_campaign?.Title ?? T["PageTitle"])" Description="@T["Preview"]" />
+
+<section class="stack" aria-labelledby="pledge-title" id="pledge-page">
+    <h1 id="pledge-title">@(_campaign?.Title ?? T["PageTitle"])</h1>
+    @if (_campaign is null)
+    {
+        <p class="lead" id="pledge-none">@T["None"]</p>
+    }
+    else
+    {
+        <TypedText Text="@_campaign.Text" Class="stack stack--tight" />
+    }
+</section>
+
+@if (_campaign is { } campaign)
+{
+    <section class="sheet stack" aria-label="@T["PageTitle"]" id="pledge-state">
+        <PledgeBar Campaign="campaign" />
+        @switch (campaign.State)
+        {
+            case CampaignStates.Open:
+                <p class="small" id="pledge-last-day">@(campaign.LastDay is { } last ? T.Format("LastDay", Display.Day(last)) : T["NoLastDay"])</p>
+                break;
+            case CampaignStates.Awaiting:
+                <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
+                break;
+            default:
+                <p class="note" id="pledge-closed">@T.Format(campaign.Outcome == CampaignOutcomes.Reached ? "Closed.Reached" : "Closed.NotReached", Display.Day(campaign.ClosedOn ?? default))</p>
+                break;
+        }
+        @if (campaign.ReceivedOn is { } receivedOn)
+        {
+            <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
+        }
+    </section>
+
+    @if (campaign.State == CampaignStates.Open)
+    {
+        <section class="sheet stack" aria-labelledby="pledge-form-title" id="pledge-form-sheet">
+            <h2 id="pledge-form-title">@T["Form.Title"]</h2>
+            <p class="small" id="pledge-about">@T["About.Pledge"]</p>
+            @if (_info is { } info)
+            {
+                <p class="note" role="status" id="pledge-info">@info</p>
+            }
+            @if (_member)
+            {
+                @if (campaign.Mine is { } mine)
+                {
+                    <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
+                }
+                <EditForm Model="Member" FormName="pledge-member" OnSubmit="PledgeAsMemberAsync" class="stack" id="pledge-member-form">
+                    @Fields(Member!, "member", nameof(Member))
+                    <p class="small">@T["Form.MemberAddress"]</p>
+                    @Error("member")
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-member-submit">@(campaign.Mine is null ? T["Form.Pledge"] : T["Form.Change"])</button>
+                    </div>
+                </EditForm>
+                @if (campaign.Mine is not null)
+                {
+                    <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" id="pledge-member-withdraw-form">
+                        <button type="submit" class="btn btn--plain" id="pledge-member-withdraw">@T["Form.Withdraw"]</button>
+                    </EditForm>
+                }
+            }
+            else if (_codeFor is { } address)
+            {
+                <EditForm Model="Code" FormName="pledge-code" OnSubmit="ConfirmAsync" class="stack" id="pledge-code-form">
+                    <p id="pledge-code-sent">@T.Format(_codeWithdraws ? "Code.SentWithdraw" : "Code.Sent", address)</p>
+                    <InputText type="hidden" @bind-Value="Code!.Email" />
+                    <InputCheckbox hidden @bind-Value="Code!.Withdraw" />
+                    <div class="field @(_errorAt == "code" ? "field--error" : "")">
+                        <label for="pledge-code">@T["Code.Label"]</label>
+                        <InputText id="pledge-code" class="input input--code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @bind-Value="Code!.Code" />
+                    </div>
+                    @Error("code")
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-code-submit">@T["Code.Confirm"]</button>
+                    </div>
+                    <p class="small">@T["Code.Again"] <a href="@PledgeRoutes.Page" id="pledge-code-again">@T["Form.AskCode"]</a></p>
+                </EditForm>
+            }
+            else
+            {
+                <EditForm Model="Visitor" FormName="pledge-visitor" OnSubmit="RequestAsync" class="stack" id="pledge-visitor-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                    <div class="field">
+                        <label for="pledge-email">@T["Form.Email"]</label>
+                        <InputText id="pledge-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="Visitor!.Email" aria-describedby="pledge-email-hint" />
+                        <p class="field__hint" id="pledge-email-hint">@T["Form.EmailHint"]</p>
+                    </div>
+                    @Fields(Visitor!, "visitor", nameof(Visitor))
+                    <InputText type="hidden" data-botcheck-field @bind-Value="Visitor!.BotCheck" />
+                    <p class="small" id="pledge-consent">@T["Form.Consent"]</p>
+                    @Error("visitor")
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-visitor-submit">@T["Form.AskCode"]</button>
+                    </div>
+                </EditForm>
+                <details class="more stack stack--tight" id="pledge-visitor-change" open="@(_errorAt == "withdraw")">
+                    <summary class="linkish">@T["Visitor.Change"]</summary>
+                    <p class="small">@T["Visitor.ChangeText"]</p>
+                    <EditForm Model="VisitorWithdraw" FormName="pledge-visitor-withdraw" OnSubmit="RequestWithdrawAsync" class="stack stack--tight" id="pledge-visitor-withdraw-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                        <div class="field">
+                            <label for="pledge-withdraw-email">@T["Form.Email"]</label>
+                            <InputText id="pledge-withdraw-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="VisitorWithdraw!.Email" />
+                        </div>
+                        <InputText type="hidden" data-botcheck-field @bind-Value="VisitorWithdraw!.BotCheck" />
+                        @Error("withdraw")
+                        <div class="row">
+                            <button type="submit" class="btn btn--plain" id="pledge-visitor-withdraw">@T["Form.Withdraw"]</button>
+                        </div>
+                    </EditForm>
+                </details>
+            }
+            <p class="small" id="pledge-gpm">@T["About.Gpm"]</p>
+        </section>
+    }
+
+    @if (campaign.TransferDetails is { } details && campaign.State != CampaignStates.Closed)
+    {
+        <section class="sheet stack" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
+            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
+            <TypedText Text="@details" Class="stack stack--tight" />
+            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
+        </section>
+    }
+}
+
+@code {
+    private PledgeCampaignResponse? _campaign;
+    private bool _member;
+    private string? _info;
+    private string? _error;
+    private string? _errorAt;
+
+    /// <summary>The address a code went to, when the page shows the code's form.</summary>
+    private string? _codeFor;
+    private bool _codeWithdraws;
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-member")] public PledgeForm? Member { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-member-withdraw")] public EmptyForm? MemberWithdraw { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-visitor")] public PledgeForm? Visitor { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-visitor-withdraw")] public PledgeForm? VisitorWithdraw { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-code")] public CodeForm? Code { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Member ??= new PledgeForm();
+        MemberWithdraw ??= new EmptyForm();
+        Visitor ??= new PledgeForm();
+        VisitorWithdraw ??= new PledgeForm();
+        Code ??= new CodeForm();
+
+        // A posted code: the code's form must be on the page again for its submit to reach ConfirmAsync.
+        if (!string.IsNullOrWhiteSpace(Code.Email) && HttpMethods.IsPost(HttpContext?.Request.Method ?? "GET"))
+        {
+            _codeFor = Code.Email;
+            _codeWithdraws = Code.Withdraw;
+        }
+        _member = HttpContext?.User.IsInRole(Lt2.SharedKernel.Roles.Member) == true;
+        await LoadAsync();
+        if (_member && _campaign?.Mine is { } mine && HttpMethods.IsGet(HttpContext?.Request.Method ?? "GET"))
+        {
+            Member.Fill(mine.Amount, mine.Kind, mine.Months);
+        }
+    }
+
+    private async Task LoadAsync() => _campaign = (await Pledges.CampaignAsync()).Value;
+
+    private async Task PledgeAsMemberAsync()
+    {
+        if (Member!.Amount() is not { } amount)
+        {
+            Fail("member", T["Form.AmountMissing"]);
+            return;
+        }
+
+        var result = await Pledges.PledgeAsync(new PledgeRequest { Amount = amount, Kind = Member.Kind, Months = Member.Months });
+        if (Done(result, "member"))
+        {
+            _info = T["Form.Saved"];
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task WithdrawAsMemberAsync()
+    {
+        if (Done(await Pledges.WithdrawAsync(), "member"))
+        {
+            _info = T["Form.Withdrawn"];
+            Member = new PledgeForm();
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RequestAsync()
+    {
+        if (Visitor!.Amount() is not { } amount)
+        {
+            Fail("visitor", T["Form.AmountMissing"]);
+            return;
+        }
+
+        var result = await Pledges.PledgeAsync(new PledgeRequest
+        {
+            Email = Visitor.Email?.Trim(), Amount = amount, Kind = Visitor.Kind, Months = Visitor.Months, BotCheck = Visitor.BotCheck,
+        });
+        if (Done(result, "visitor"))
+        {
+            ShowCode(Visitor.Email!.Trim(), withdraw: false);
+        }
+    }
+
+    private async Task RequestWithdrawAsync()
+    {
+        var result = await Pledges.PledgeAsync(new PledgeRequest { Email = VisitorWithdraw!.Email?.Trim(), Withdraw = true, BotCheck = VisitorWithdraw.BotCheck });
+        if (Done(result, "withdraw"))
+        {
+            ShowCode(VisitorWithdraw.Email!.Trim(), withdraw: true);
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var result = await Pledges.ConfirmAsync(new PledgeConfirmRequest { Email = Code!.Email ?? "", Code = (Code.Code ?? "").Trim() });
+        if (Done(result, "code"))
+        {
+            _info = Code.Withdraw ? T["Code.WithdrawConfirmed"] : T["Code.Confirmed"];
+            _codeFor = null;
+            await LoadAsync();
+            return;
+        }
+
+        // A wrong code keeps the code's form, with the address it went to.
+        _codeFor = Code.Email;
+        _codeWithdraws = Code.Withdraw;
+        Code.Code = null;
+    }
+
+    private void ShowCode(string address, bool withdraw)
+    {
+        _codeFor = address;
+        _codeWithdraws = withdraw;
+        Code = new CodeForm { Email = address, Withdraw = withdraw };
+    }
+
+    private bool Done(ApiResult result, string at)
+    {
+        if (result.IsSuccess)
+        {
+            return true;
+        }
+
+        Fail(at, result.Problem?.Errors?.Values.SelectMany(v => v).FirstOrDefault() ?? result.Problem?.Detail ?? result.Problem?.Title);
+        return false;
+    }
+
+    private void Fail(string at, string? message)
+    {
+        _errorAt = at;
+        _error = message;
+    }
+
+    private string What(int amount, string kind, int months) =>
+        T.Format("What." + kind, PledgeBar.Euros(amount), Display.Number(months));
+
+    private RenderFragment Error(string at) => __builder =>
+    {
+        if (_errorAt == at && _error is { } error)
+        {
+            <p class="field__error" role="alert" id="pledge-error-@at">@error</p>
+        }
+    };
+
+    /// <summary>
+    /// The amount, the kind and the months: the same fields in the member's form and the visitor's. Each field is named after
+    /// its form's model (<paramref name="model"/>), since a name taken from this method's own parameter would not bind on post.
+    /// </summary>
+    private RenderFragment Fields(PledgeForm form, string scope, string model) => __builder =>
+    {
+        <fieldset class="stack stack--tight">
+            <legend class="label">@T["Form.Amount"]</legend>
+            <InputRadioGroup @bind-Value="form.Choice" Name="@($"{model}.{nameof(PledgeForm.Choice)}")">
+                <div class="pledge-amounts">
+                    @foreach (var amount in PledgeLimits.Suggested)
+                    {
+                        <label class="check"><InputRadio Value="@amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" id="@($"pledge-{scope}-amount-{amount}")" /><span>@T.Format("Form.AmountOption", amount)</span></label>
+                    }
+                    <label class="check"><InputRadio Value="@PledgeForm.Other" id="@($"pledge-{scope}-amount-other")" /><span>@T["Form.Other"]</span></label>
+                </div>
+            </InputRadioGroup>
+            <InputNumber id="@($"pledge-{scope}-other")" class="input pledge-other" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="form.OtherAmount" name="@($"{model}.{nameof(PledgeForm.OtherAmount)}")" aria-label="@T["Form.Other"]" />
+        </fieldset>
+        <fieldset class="stack stack--tight">
+            <legend class="label">@T["Form.Kind"]</legend>
+            <InputRadioGroup @bind-Value="form.Kind" Name="@($"{model}.{nameof(PledgeForm.Kind)}")">
+                <div class="row">
+                    @foreach (var kind in PledgeKinds.All)
+                    {
+                        <label class="check"><InputRadio Value="kind" id="@($"pledge-{scope}-kind-{kind}")" /><span>@T["Form.Kind." + kind]</span></label>
+                    }
+                </div>
+            </InputRadioGroup>
+        </fieldset>
+        <div class="field">
+            <label for="@($"pledge-{scope}-months")">@T["Form.Months"]</label>
+            <InputSelect id="@($"pledge-{scope}-months")" class="input pledge-months" @bind-Value="form.Months" name="@($"{model}.{nameof(PledgeForm.Months)}")">
+                @foreach (var months in PledgeLimits.MonthChoices)
+                {
+                    <option value="@months">@T.Format("Form.MonthsOption", months)</option>
+                }
+            </InputSelect>
+        </div>
+    };
+
+    /// <summary>A pledge's fields as the form posts them: a suggested amount or "other" with its own number.</summary>
+    public sealed class PledgeForm
+    {
+        public const string Other = "other";
+
+        public string? Email { get; set; }
+
+        public string? Choice { get; set; } = "10";
+
+        public int? OtherAmount { get; set; }
+
+        public string Kind { get; set; } = PledgeKinds.Once;
+
+        public int? Months { get; set; } = 12;
+
+        public string? BotCheck { get; set; }
+
+        /// <summary>The amount chosen, or null when "other" has no number.</summary>
+        public int? Amount() =>
+            Choice == Other ? OtherAmount
+            : int.TryParse(Choice, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var a) ? a
+            : null;
+
+        /// <summary>The member's own pledge, shown in the form to change.</summary>
+        public void Fill(int amount, string kind, int months)
+        {
+            var suggested = PledgeLimits.Suggested.Contains(amount);
+            Choice = suggested ? amount.ToString(System.Globalization.CultureInfo.InvariantCulture) : Other;
+            OtherAmount = suggested ? null : amount;
+            Kind = kind;
+            Months = kind == PledgeKinds.Monthly ? months : 12;
+        }
+    }
+
+    public sealed class CodeForm
+    {
+        public string? Email { get; set; }
+
+        public string? Code { get; set; }
+
+        public bool Withdraw { get; set; }
+    }
+
+    public sealed class EmptyForm;
+}

@@ -33,6 +33,7 @@ internal static class EmailStreams
         [MessageKinds.EmailRestoredEmail] = Codes,
         [MessageKinds.OrganisationCodeEmail] = Codes,
         [MessageKinds.MpTakeoverLinkEmail] = Codes, // the link that gives access to an MP's profile
+        [MessageKinds.PledgeCodeEmail] = Codes, // a visitor waits for it on the pledge page
 
         // notices: members and the team.
         [MessageKinds.ModerationNoticeEmail] = Notices,
@@ -40,6 +41,8 @@ internal static class EmailStreams
         [MessageKinds.WritingRestrictionEmail] = Notices,
         [MessageKinds.FeedbackReplyEmail] = Notices,
         [MessageKinds.FeedbackNoticeEmail] = Notices,
+        [MessageKinds.PledgeConfirmedEmail] = Notices,
+        [MessageKinds.PledgeOutcomeEmail] = Notices,
         [MessageKinds.FollowPlannedEmail] = Notices,
         [MessageKinds.FollowVotedEmail] = Notices,
         [MessageKinds.FollowClosedEmail] = Notices,
