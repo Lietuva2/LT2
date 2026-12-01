@@ -8,7 +8,7 @@ using Lt2.Web.Security;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// The handler of pledges (design 8.29), the one place each operation the server runs is written: <c>PledgeEndpoints</c> and
+/// The handler of pledges (design 8.30), the one place each operation the server runs is written: <c>PledgeEndpoints</c> and
 /// <see cref="ServerPledgeApi"/> call it. A member (the members' role) pledges and withdraws at once with the account's address;
 /// anyone else is a visitor, whose pledge or withdrawal waits for the emailed code. The administrators' list applies the
 /// administrators' policy to the current request itself (<c>forbidden</c>); over HTTP the endpoint answers first.
@@ -84,7 +84,7 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
 }
 
 /// <summary>
-/// Server-side <see cref="IPledgeApi"/>: the pledge page's server-rendered forms write here (design 8.29.3), with the endpoint's
+/// Server-side <see cref="IPledgeApi"/>: the pledge page's server-rendered forms write here (design 8.30.3), with the endpoint's
 /// checks in the endpoint's order (the terms of use for a signed-in session, the shared validator), and the page and the
 /// prerendered administrators' page read here, all through <see cref="PledgeReads"/>. The administrators' writes are sent by the
 /// browser over HTTP.

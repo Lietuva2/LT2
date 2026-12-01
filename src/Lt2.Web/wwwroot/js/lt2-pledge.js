@@ -1,4 +1,4 @@
-// The pledge page's visitor forms (design 8.29.2): a form marked data-botcheck carries the solved proof of work (design 6.4,
+// The pledge page's visitor forms (design 8.30.2): a form marked data-botcheck carries the solved proof of work (design 6.4,
 // js/lt2-botcheck.js) in its field marked data-botcheck-field. The work starts when the person first touches the form and is
 // done, nearly always, before they press the button; the form goes once the field is filled. Without this script the field
 // stays empty and the server refuses the form, which then says so. Nothing is stored. The listeners sit on the document, so

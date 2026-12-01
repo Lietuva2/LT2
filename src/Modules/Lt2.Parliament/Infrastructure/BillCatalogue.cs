@@ -5,7 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lt2.Parliament.Infrastructure;
 
-/// <summary><see cref="IBillCatalogue"/> for the Appeals module: bills by number, a context per call.</summary>
+/// <summary>
+/// <see cref="IBillCatalogue"/> for the Appeals module: bills by number, a context per call. A bill's votes are every vote it is
+/// on (<see cref="Domain.VoteBill"/>), so a vote on a group of items counts for each bill of the group (design 7.2).
+/// </summary>
 internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : IBillCatalogue
 {
     // Official wording confirmed in the full proceedings, e.g. vote -60862. The outcome and the motion both matter.
@@ -46,7 +49,10 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         // The same rule as FinalVoteAsync: a bill is finished once it has a stage result at the adoption stage.
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Bills.AsNoTracking()
-            .Where(b => !db.Votes.Any(v => v.BillId == b.Id && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption))
+            .Where(b => !(from l in db.VoteBills
+                          join v in db.Votes on l.VoteId equals v.Id
+                          where l.BillId == b.Id && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption
+                          select v).Any())
             .OrderBy(b => b.Number)
             .Select(b => new BillFacts(b.Number, b.Title))
             .ToListAsync(cancellationToken);
@@ -57,7 +63,8 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var normalised = Normalise(number);
         return await (from b in db.Bills.AsNoTracking()
-                      join v in db.Votes.AsNoTracking() on b.Id equals v.BillId
+                      join l in db.VoteBills.AsNoTracking() on b.Id equals l.BillId
+                      join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
                       where b.Number == normalised && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption
                       orderby v.HeldAt descending
                       select new BillFinalVote(v.Id, v.HeldAt))
@@ -75,7 +82,8 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         // The rule of FinalVoteAsync for each bill: its latest stage result at the adoption stage.
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await (from b in db.Bills.AsNoTracking()
-                          join v in db.Votes.AsNoTracking() on b.Id equals v.BillId
+                          join l in db.VoteBills.AsNoTracking() on b.Id equals l.BillId
+                          join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
                           where list.Contains(b.Number) && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption
                           select new { b.Number, v.Id, v.HeldAt })
             .ToListAsync(cancellationToken);
@@ -95,7 +103,10 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var votes = db.Votes.AsNoTracking();
+        // A bill's votes are every vote it is on, a vote on a group of items included (design 7.2).
+        var votes = from l in db.VoteBills.AsNoTracking()
+                    join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                    select new { l.BillId, v.Id, v.HeldAt, v.Wording };
         var decisions = await (from bill in db.Bills.AsNoTracking()
                                join vote in votes on bill.Id equals vote.BillId
                                where list.Contains(bill.Number) && vote.Wording == ApprovedRejection
@@ -115,7 +126,8 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         var list = numbers.Select(Normalise).Distinct().ToList();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await (from b in db.Bills.AsNoTracking()
-                          join v in db.Votes.AsNoTracking() on b.Id equals v.BillId
+                          join l in db.VoteBills.AsNoTracking() on b.Id equals l.BillId
+                          join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
                           where list.Contains(b.Number) && v.Kind == VoteKind.StageResult && v.HeldAt >= since
                           orderby v.HeldAt, v.Id
                           select new { b.Number, v })
@@ -129,8 +141,10 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await (from b in db.Bills.AsNoTracking()
                           where list.Contains(b.Number)
-                          let latest = db.Votes.AsNoTracking()
-                              .Where(v => v.BillId == b.Id && v.Kind == VoteKind.StageResult)
+                          let latest = (from l in db.VoteBills.AsNoTracking()
+                                        join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                                        where l.BillId == b.Id && v.Kind == VoteKind.StageResult
+                                        select v)
                               .OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id)
                               .FirstOrDefault()
                           where latest != null

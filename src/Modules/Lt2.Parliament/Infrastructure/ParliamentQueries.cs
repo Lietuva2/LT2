@@ -236,7 +236,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                               where fp.FactionId == body.Id
                               orderby v.HeldAt descending
                               select new { fp, v }).Take(10).ToListAsync(cancellationToken);
-            var bills = await BillsByIdAsync(db, rows.Select(r => r.v.BillId), cancellationToken);
+            var bills = await BillsOfVotesAsync(db, rows.Select(r => r.v), cancellationToken);
             recent = rows.Select(r => new FactionVote(Ref(r.v, bills), Split(r.fp, Ref(body)))).ToList();
         }
 
@@ -257,7 +257,12 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         limit = Math.Clamp(limit, 1, 100);
         var total = await kept.CountAsync(cancellationToken);
         var query = kept
-            .Select(b => new { b.Number, b.Title, Last = db.Votes.Where(v => v.BillId == b.Id).Max(v => (DateTimeOffset?)v.HeldAt) })
+            .Select(b => new
+            {
+                b.Number,
+                b.Title,
+                Last = (from l in db.VoteBills join v in db.Votes on l.VoteId equals v.Id where l.BillId == b.Id select (DateTimeOffset?)v.HeldAt).Max(),
+            })
             .OrderBy(b => b.Last == null).ThenByDescending(b => b.Last).ThenBy(b => EF.Functions.Collate(b.Number, "C"))
             .Skip(offset).Take(limit);
         var items = (await query.ToListAsync(cancellationToken)).Select(b => new BillSummary(b.Number, b.Title, b.Last)).ToList();
@@ -273,9 +278,20 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             return null;
         }
 
-        var refs = new Dictionary<Guid, BillRef> { [bill.Id] = new(bill.Number, bill.Title) };
-        var votes = await db.Votes.AsNoTracking().Where(v => v.BillId == bill.Id).OrderBy(v => v.HeldAt).ToListAsync(cancellationToken);
-        return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, refs)).ToList());
+        // Design 7.2: every vote the bill is on, a vote on a group of items included, with all of each vote's bills, in one read.
+        var rows = await (from l in db.VoteBills.AsNoTracking()
+                          join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                          join other in db.VoteBills.AsNoTracking() on v.Id equals other.VoteId
+                          join b in db.Bills.AsNoTracking() on other.BillId equals b.Id
+                          where l.BillId == bill.Id
+                          select new { v, b.Id, b.Number, b.Title }).ToListAsync(cancellationToken);
+        var votes = rows.Select(r => r.v).DistinctBy(v => v.Id).OrderBy(v => v.HeldAt).ThenBy(v => v.Id).ToList();
+        var bills = rows.GroupBy(r => r.v.Id).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyList<BillRef>)g.OrderBy(r => r.Id == r.v.BillId ? 0 : 1).ThenBy(r => r.Number, StringComparer.Ordinal)
+                .Select(r => new BillRef(r.Number, r.Title)).ToList());
+        var own = new BillRef(bill.Number, bill.Title);
+        return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList());
     }
 
     public async Task<VoteDetail?> VoteAsync(long id, CancellationToken cancellationToken)
@@ -285,13 +301,14 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                          join i in db.AgendaItems on v.AgendaItemId equals i.Id
                          join s in db.Sittings on i.SittingId equals s.Id
                          where v.Id == id
-                         select new { v, i.Title, s.StartsAt }).FirstOrDefaultAsync(cancellationToken);
+                         select new { v, i.Title, StartsAt = s.StartsAt ?? v.HeldAt, Spoke = db.Speeches.Any(x => x.AgendaItemId == v.AgendaItemId) })
+            .FirstOrDefaultAsync(cancellationToken);
         if (row is null)
         {
             return null;
         }
 
-        var bills = await BillsByIdAsync(db, [row.v.BillId], cancellationToken);
+        var bills = await BillsOfVotesAsync(db, [row.v], cancellationToken);
         var positions = await (from fp in db.FactionPositions.AsNoTracking()
                                join b in db.Bodies on fp.FactionId equals b.Id into bs
                                from b in bs.DefaultIfEmpty()
@@ -308,7 +325,52 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             .Select(x => new BallotInfo(new MpRef(x.p.Slug, x.p.FirstName, x.p.LastName), x.b.FactionLabel, Codes.Of(x.b.Choice)))
             .OrderBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
             .ToList();
-        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null);
+        var debate = row.Spoke ? await DebateAsync(db, row.v.AgendaItemId, id, cancellationToken) : null;
+        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null, debate);
+    }
+
+    /// <summary>
+    /// Design 8.29: the speakers of an agenda item with their places at <paramref name="voteId"/> (<see cref="DebateRules.Place"/>)
+    /// and their summaries; null when nobody spoke.
+    /// </summary>
+    internal static async Task<DebateInfo?> DebateAsync(ParliamentDb db, long agendaItemId, long voteId, CancellationToken cancellationToken)
+    {
+        var speeches = await db.Speeches.AsNoTracking().Where(s => s.AgendaItemId == agendaItemId).ToListAsync(cancellationToken);
+        if (speeches.Count == 0)
+        {
+            return null;
+        }
+
+        var seimasIds = speeches.Select(s => s.SeimasPersonId).OfType<long>().Distinct().ToList();
+        var known = await (from p in db.People.AsNoTracking()
+                           join b in db.Ballots.Where(b => b.VoteId == voteId) on p.Id equals b.PersonId into bs
+                           from b in bs.DefaultIfEmpty()
+                           where seimasIds.Contains(p.SeimasPersonId)
+                           select new { p, b }).ToListAsync(cancellationToken);
+        var people = known.ToDictionary(x => x.p.SeimasPersonId, x => x.p);
+        var ballots = known.Where(x => x.b is not null).ToDictionary(x => x.p.Id, x => x.b!);
+        var hasBallots = await db.Ballots.AsNoTracking().AnyAsync(b => b.VoteId == voteId, cancellationToken);
+        var debate = await db.Debates.AsNoTracking().FirstOrDefaultAsync(d => d.AgendaItemId == agendaItemId, cancellationToken);
+        var written = debate is null
+            ? new Dictionary<string, DebateSpeaker>(StringComparer.Ordinal)
+            : await db.DebateSpeakers.AsNoTracking().Where(d => d.AgendaItemId == agendaItemId).ToDictionaryAsync(d => d.SpeakerKey, StringComparer.Ordinal, cancellationToken);
+
+        var speakers = DebateRules.Speakers(speeches.Select(s => new SpeechLine(s.SeimasPersonId, s.SpeakerName, s.SpeakerRole, s.StartsAt, s.Id)))
+            .Select(line =>
+            {
+                var person = line.SeimasPersonId is { } sid && people.TryGetValue(sid, out var p) ? p : null;
+                var ballot = person is not null && ballots.TryGetValue(person.Id, out var b) ? b : null;
+                var choice = ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
+                var summary = written.GetValueOrDefault(line.Key);
+                var place = DebateRules.Place(summary?.Motive, line.SeimasPersonId is not null, choice);
+                return new DebateSpeakerInfo(
+                    line.Key, person is null ? null : new MpRef(person.Slug, person.FirstName, person.LastName), line.Name,
+                    line.SeimasPersonId is null ? line.Role : null, ballot?.FactionLabel, place.Column, place.Basis, place.Choice, summary?.Motive,
+                    string.IsNullOrWhiteSpace(summary?.Text) ? null : summary.Text, line.Speeches);
+            })
+            .ToList();
+        return new DebateInfo(
+            speeches.Min(s => s.StartsAt), speeches.Max(s => s.EndsAt), debate?.StenogramUrl, debate?.Source, debate?.WrittenAt, speakers);
     }
 
     public async Task<VoteHistoryPage> VoteHistoryAsync(VoteHistoryFilter filter, CancellationToken cancellationToken)
@@ -318,8 +380,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var votes = filter.Kind switch
         {
             VoteHistoryKind.All => db.Votes.AsNoTracking(),
-            VoteHistoryKind.Adoptions => db.Votes.AsNoTracking().Where(v => v.Kind == VoteKind.StageResult && v.BillId != null && v.Stage == BillStage.Adoption),
-            _ => db.Votes.AsNoTracking().Where(v => v.Kind == VoteKind.StageResult && v.BillId != null),
+            VoteHistoryKind.Adoptions => db.Votes.AsNoTracking().Where(v => v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption),
+            _ => db.Votes.AsNoTracking().Where(v => v.Kind == VoteKind.StageResult),
         };
 
         // "Held on that day or earlier": before the next Vilnius midnight. The last day there is has no next one.
@@ -329,24 +391,37 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             votes = votes.Where(v => v.HeldAt < stop);
         }
 
-        // The search of bills (design 8.12.5) is the Appeals module's; the host passes the numbers it kept, and the votes are
+        // One row for each bill a vote is on (a vote on a group of items is on several, design 7.2), and one for a vote without
+        // a bill, which only "Visi balsavimai" lists.
+        var rows = from v in votes
+                   join l in db.VoteBills on v.Id equals l.VoteId into links
+                   from l in links.DefaultIfEmpty()
+                   join b in db.Bills on l.BillId equals b.Id into found
+                   from b in found.DefaultIfEmpty()
+                   select new { v, b };
+        if (filter.Kind != VoteHistoryKind.All)
+        {
+            rows = rows.Where(r => r.b != null);
+        }
+
+        // The search of bills (design 8.12.5) is the Appeals module's; the host passes the numbers it kept, and the rows are
         // filtered by those bills in the database.
         if (filter.BillNumbers is { } numbers)
         {
-            var found = await db.Bills.AsNoTracking().Where(b => numbers.Contains(b.Number)).Select(b => (Guid?)b.Id).ToListAsync(cancellationToken);
-            votes = votes.Where(v => found.Contains(v.BillId));
+            rows = rows.Where(r => r.b != null && numbers.Contains(r.b.Number));
         }
 
-        var total = await votes.CountAsync(cancellationToken);
+        var total = await rows.CountAsync(cancellationToken);
         var offset = Offset(filter.Cursor);
         var limit = Math.Clamp(filter.Limit, 1, 300);
-        var rows = await (from v in votes
-                          join i in db.AgendaItems on v.AgendaItemId equals i.Id
-                          orderby v.HeldAt descending, v.Id descending
-                          select new { v, i.Title }).Skip(offset).Take(limit).ToListAsync(cancellationToken);
-        var refs = await BillsByIdAsync(db, rows.Select(r => r.v.BillId), cancellationToken);
+        var page = await (from r in rows
+                          join i in db.AgendaItems on r.v.AgendaItemId equals i.Id
+                          orderby r.v.HeldAt descending, r.v.Id descending, r.b!.Number
+                          select new { r.v, r.b, i.Title }).Skip(offset).Take(limit).ToListAsync(cancellationToken);
+        var bills = await BillsOfVotesAsync(db, page.Select(r => r.v), cancellationToken);
         var next = offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null;
-        return new VoteHistoryPage(rows.Select(r => new VoteHistoryItem(Summary(r.v, refs), r.Title)).ToList(), total, next);
+        return new VoteHistoryPage(
+            page.Select(r => new VoteHistoryItem(Summary(r.v, bills, r.b is null ? null : new BillRef(r.b.Number, r.b.Title)), r.Title)).ToList(), total, next);
     }
 
     public async Task<ImportsInfo> ImportsAsync(CancellationToken cancellationToken) =>
@@ -362,14 +437,19 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
     public async Task<IReadOnlyList<VoteSummary>> StageResultsOfLastDaysAsync(int days, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var stageResults = db.Votes.AsNoTracking().Where(v => v.Kind == VoteKind.StageResult && v.BillId != null);
+        // Stage results on bills: one for each bill a vote is on (a vote on a group of items is on several, design 7.2).
+        var stageResults = from l in db.VoteBills.AsNoTracking()
+                           join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                           join b in db.Bills.AsNoTracking() on l.BillId equals b.Id
+                           where v.Kind == VoteKind.StageResult
+                           select new { v, b };
 
         // Day by day back from the latest stage result: the start of its Vilnius day bounds the next look (one query a day).
         DateTimeOffset? since = null;
         for (var day = 0; day < days; day++)
         {
-            var earlier = since is { } before ? stageResults.Where(v => v.HeldAt < before) : stageResults;
-            var latest = await earlier.OrderByDescending(v => v.HeldAt).Select(v => (DateTimeOffset?)v.HeldAt).FirstOrDefaultAsync(cancellationToken);
+            var earlier = since is { } before ? stageResults.Where(r => r.v.HeldAt < before) : stageResults;
+            var latest = await earlier.OrderByDescending(r => r.v.HeldAt).Select(r => (DateTimeOffset?)r.v.HeldAt).FirstOrDefaultAsync(cancellationToken);
             if (latest is null)
             {
                 break;
@@ -383,13 +463,43 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             return [];
         }
 
-        var votes = await stageResults
-            .Where(v => v.HeldAt >= since)
-            .OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id)
+        var rows = await stageResults
+            .Where(r => r.v.HeldAt >= since)
+            .OrderByDescending(r => r.v.HeldAt).ThenByDescending(r => r.v.Id).ThenBy(r => r.b.Number)
             .Take(200)
             .ToListAsync(cancellationToken);
-        var bills = await BillsByIdAsync(db, votes.Select(v => v.BillId), cancellationToken);
-        return votes.Select(v => Summary(v, bills)).ToList();
+        var bills = await BillsOfVotesAsync(db, rows.Select(r => r.v), cancellationToken);
+        return rows.Select(r => Summary(r.v, bills, new BillRef(r.b.Number, r.b.Title))).ToList();
+    }
+
+    public async Task<IReadOnlyList<DayStageResult>> StageResultsOnDaysAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumbers);
+        if (billNumbers.Count == 0 || to < from)
+        {
+            return [];
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        // The bills' stage results through vote_bill, so a vote on a group of items is on each of its bills (design 7.2).
+        var start = VilniusTime.StartOf(from);
+        var rows = from l in db.VoteBills.AsNoTracking()
+                   join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                   join b in db.Bills.AsNoTracking() on l.BillId equals b.Id
+                   where v.Kind == VoteKind.StageResult && billNumbers.Contains(b.Number) && v.HeldAt >= start
+                   select new { b.Number, v };
+        if (to < DateOnly.MaxValue)
+        {
+            var stop = VilniusTime.StartOf(to.AddDays(1));
+            rows = rows.Where(r => r.v.HeldAt < stop);
+        }
+
+        var found = await rows
+            .Select(r => new { r.Number, r.v.Id, r.v.HeldAt, r.v.IsConsensus, r.v.HasResult, r.v.For, r.v.Against, r.v.Abstain, r.v.Voted, r.v.Seats, r.v.Stage })
+            .ToListAsync(cancellationToken);
+        return DayStageResultRules.LatestOfEachDay(found.Select(r => new DayStageResult(
+            r.Number, VilniusTime.DateOf(r.HeldAt), r.Id, r.HeldAt, r.IsConsensus, r.HasResult, new VoteTotalsInfo(r.For, r.Against, r.Abstain, r.Voted, r.Seats), Codes.Of(r.Stage))));
     }
 
     public async Task<AgendaReadInfo> AgendaReadAsync(CancellationToken cancellationToken)
@@ -482,7 +592,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                                from b in bs.DefaultIfEmpty()
                                where ids.Contains(fp.VoteId)
                                select new { fp, b }).ToListAsync(cancellationToken);
-        var bills = await BillsByIdAsync(db, votes.Select(v => v.BillId), cancellationToken);
+        var bills = await BillsOfVotesAsync(db, votes, cancellationToken);
 
         var items = votes.Select(v =>
         {
@@ -500,17 +610,36 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return new MpVotePage(items, more ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null);
     }
 
-    private static async Task<Dictionary<Guid, BillRef>> BillsByIdAsync(ParliamentDb db, IEnumerable<Guid?> ids, CancellationToken cancellationToken)
+    /// <summary>The bills of each given vote (design 7.2), the main one first, then by number; a vote without a bill has none.</summary>
+    private static async Task<Dictionary<long, IReadOnlyList<BillRef>>> BillsOfVotesAsync(ParliamentDb db, IEnumerable<Vote> votes, CancellationToken cancellationToken)
     {
-        var wanted = ids.Where(i => i is not null).Select(i => i!.Value).Distinct().ToList();
-        return await db.Bills.AsNoTracking().Where(b => wanted.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => new BillRef(b.Number, b.Title), cancellationToken);
+        var main = votes.DistinctBy(v => v.Id).ToDictionary(v => v.Id, v => v.BillId);
+        var ids = main.Keys.ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await (from l in db.VoteBills.AsNoTracking()
+                          join b in db.Bills.AsNoTracking() on l.BillId equals b.Id
+                          where ids.Contains(l.VoteId)
+                          select new { l.VoteId, b.Id, b.Number, b.Title }).ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.VoteId).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyList<BillRef>)g.OrderBy(r => r.Id == main[g.Key] ? 0 : 1).ThenBy(r => r.Number, StringComparer.Ordinal)
+                .Select(r => new BillRef(r.Number, r.Title)).ToList());
     }
 
-    private static VoteSummary Summary(Vote v, IReadOnlyDictionary<Guid, BillRef> bills) =>
-        new(Ref(v, bills), new VoteTotalsInfo(v.For, v.Against, v.Abstain, v.Voted, v.Seats), v.OfficialNote);
+    /// <param name="bill">The bill the row is about (<see cref="VoteRef.Bill"/>); without one, the vote's main bill.</param>
+    private static VoteSummary Summary(Vote v, IReadOnlyDictionary<long, IReadOnlyList<BillRef>> bills, BillRef? bill = null) =>
+        new(Ref(v, bills, bill), new VoteTotalsInfo(v.For, v.Against, v.Abstain, v.Voted, v.Seats), v.OfficialNote);
 
-    private static VoteRef Ref(Vote v, IReadOnlyDictionary<Guid, BillRef> bills) =>
-        new(v.Id, v.HeldAt, v.Wording, Codes.Of(v.Kind), Codes.Of(v.Stage), v.IsConsensus, v.HasResult, v.BillId is { } b ? bills.GetValueOrDefault(b) : null);
+    /// <param name="bill">The bill the row is about (<see cref="VoteRef.Bill"/>); without one, the vote's main bill.</param>
+    private static VoteRef Ref(Vote v, IReadOnlyDictionary<long, IReadOnlyList<BillRef>> bills, BillRef? bill = null)
+    {
+        var all = bills.GetValueOrDefault(v.Id) ?? [];
+        return new(v.Id, v.HeldAt, v.Wording, Codes.Of(v.Kind), Codes.Of(v.Stage), v.IsConsensus, v.HasResult, bill ?? (v.BillId is null || all.Count == 0 ? null : all[0]), all);
+    }
 
     private static FactionSplit Split(FactionPositionRow p, BodyRef? faction) =>
         new(p.FactionLabel, faction, Codes.Of(p.Position), p.For, p.Against, p.Abstain, p.DidNotVote);

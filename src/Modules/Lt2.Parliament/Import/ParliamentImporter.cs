@@ -30,7 +30,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 7;
+    internal const int ParserVersion = 11;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -59,7 +59,9 @@ internal sealed class ParliamentImporter(
         var today = VilniusTime.DateOf(now);
         var todayStart = VilniusTime.StartOf(today);
         var tomorrowStart = VilniusTime.StartOf(today.AddDays(1));
-        var sittingToday = await db.Sittings.AnyAsync(s => s.StartsAt >= todayStart && s.StartsAt < tomorrowStart, cancellationToken);
+        // A sitting dated today by its agenda makes it a sitting day before it starts (design 7.2).
+        var sittingToday = await db.Sittings.AnyAsync(
+            s => (s.StartsAt ?? s.PlannedStartsAt) >= todayStart && (s.StartsAt ?? s.PlannedStartsAt) < tomorrowStart, cancellationToken);
         return new ImportDue(ImportSchedule.IsDue(now, lastSuccess, lastStart, sittingToday), lastStart);
     }
 
@@ -178,18 +180,36 @@ internal sealed class ParliamentImporter(
             await ImportAsync(SeimasRequest.Sittings(session.Id), ImportParts.Sittings, _ => open, body => ApplySittings(session.Id, body, ct), ct);
         }
 
-        // Agendas and proceedings oldest first: an agenda gives its bills their title and link, so the latest one stands.
+        // Agendas and proceedings of the sittings that started, oldest first: an agenda gives its bills their title and link,
+        // so the latest one stands.
         var sessionIds = sessions.Select(s => s.Id).ToList();
-        var sittings = await db.Sittings.AsNoTracking().Where(s => sessionIds.Contains(s.SessionId)).OrderBy(s => s.StartsAt).ToListAsync(ct);
-        foreach (var sitting in sittings)
+        var all = await db.Sittings.AsNoTracking().Where(s => sessionIds.Contains(s.SessionId)).ToListAsync(ct);
+        var started = all.Where(s => s.StartsAt is not null).OrderBy(s => s.StartsAt).ToList();
+        foreach (var sitting in started)
         {
             var changing = sitting.StartsAt >= recent;
             await ImportAsync(SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyAgenda(sitting.Id, body, ct), ct);
             await ImportAsync(SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyProceedings(sitting.Id, body, ct), ct);
         }
 
+        // Then the proposed agendas of the next sittings of the open sessions that have not started (design 7.2), on every run:
+        // they date their sitting and hold the day's bills before it starts. A forced run reads the same few, not the whole
+        // session ahead. No proceedings: nothing has happened yet.
+        var today = VilniusTime.DateOf(now);
+        var openSessions = sessions.Where(s => s.To is null || s.To.Value >= today).Select(s => s.Id).ToHashSet();
+        var upcoming = ImportSchedule.UpcomingSittings(
+            all.Where(s => openSessions.Contains(s.SessionId)).Select(s => new SittingTimes(s.Id, s.Number, s.StartsAt, s.PlannedStartsAt)),
+            today,
+            settings.UpcomingSittings);
+        foreach (var sittingId in upcoming)
+        {
+            await ImportAsync(SeimasRequest.Agenda(sittingId), ImportParts.Sittings, _ => true, body => ApplyAgenda(sittingId, body, ct), ct);
+        }
+
+        await ApplyApprovedAgendasAsync(ct);
+
         // Then the per-MP results, newest vote first, so a sitting day's results do not wait behind older ones.
-        var sittingIds = sittings.Select(s => s.Id).ToList();
+        var sittingIds = started.Select(s => s.Id).ToList();
         var votes = await (from v in db.Votes.AsNoTracking()
                            join i in db.AgendaItems on v.AgendaItemId equals i.Id
                            where sittingIds.Contains(i.SittingId) && !v.IsConsensus
@@ -458,53 +478,81 @@ internal sealed class ParliamentImporter(
         }
     }
 
+    /// <summary>
+    /// A sitting's agenda: its items, which of its stored items it still lists (an answer with no item is not taken as an
+    /// emptied agenda and changes none), and its planned time, which dates a sitting that has not started (design 7.2).
+    /// </summary>
     private async Task ApplyAgenda(long sittingId, byte[] body, CancellationToken ct)
     {
         var parsed = SeimasParsers.Agenda(body);
+        var times = SeimasParsers.AgendaTimes(body);
+        var sitting = await db.Sittings.FirstAsync(s => s.Id == sittingId, ct);
+        sitting.PlannedStartsAt = times.From ?? sitting.PlannedStartsAt;
+        sitting.PlannedEndsAt = times.To ?? sitting.PlannedEndsAt;
+
         var ids = parsed.Select(i => i.Id).ToList();
         var items = await db.AgendaItems.Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
         await UpsertAgendaItems(sittingId, parsed, items, fromAgenda: true, ct);
-        await ApplyApprovedAgendaAsync(sittingId, parsed, ct);
+        if (parsed.Count > 0)
+        {
+            var unlisted = await db.AgendaItems.Where(i => i.SittingId == sittingId && i.Listed && !ids.Contains(i.Id)).ToListAsync(ct);
+            foreach (var item in unlisted)
+            {
+                item.Listed = false;
+            }
+        }
     }
 
     /// <summary>
-    /// Design 8.4, "The approved agenda": a sitting's agenda has items only once the Seimas approved it, so from then on its
-    /// day's bills are the approved ones, read from every sitting of the day the import holds. The day's rows of the approved
-    /// agenda follow the list as an entered day does (<see cref="AgendaEntryRules.Diff"/>); the day's entered and watched
-    /// rows are taken off; a moderator's rows are not touched and still win (<see cref="PlannedAgenda.Current"/>).
+    /// Design 8.4, "The approved agenda", on every run after the agendas: each day from today on with a sitting that started is
+    /// approved, and its bills are the items its sittings' latest agendas list (<see cref="AgendaItem.Listed"/>), the sittings
+    /// dated that day by their agenda that have not started included, so an evening sitting's bills keep their day before it
+    /// starts. The day's rows of the approved agenda follow the list as an entered day does (<see cref="AgendaEntryRules.Diff"/>);
+    /// the day's entered and watched rows are taken off; a moderator's rows are not touched and still win
+    /// (<see cref="PlannedAgenda.Current"/>). Run on every run, not when an agenda answer changes: the proposed agenda read
+    /// before the start is usually the approved one, byte for byte.
     /// </summary>
-    private async Task ApplyApprovedAgendaAsync(long sittingId, IReadOnlyList<ParsedAgendaItem> parsed, CancellationToken ct)
+    private async Task ApplyApprovedAgendasAsync(CancellationToken ct)
     {
-        var startsAt = await db.Sittings.Where(s => s.Id == sittingId).Select(s => (DateTimeOffset?)s.StartsAt).FirstOrDefaultAsync(ct);
-        if (startsAt is null)
-        {
-            return;
-        }
-
         var now = clock.GetUtcNow();
-        var day = VilniusTime.DateOf(startsAt.Value);
         var today = VilniusTime.DateOf(now);
-        if (day < today)
+        var todayStart = VilniusTime.StartOf(today);
+        var sittings = await db.Sittings.AsNoTracking()
+            .Where(s => (s.StartsAt ?? s.PlannedStartsAt) >= todayStart)
+            .Select(s => new { s.StartsAt, s.PlannedStartsAt })
+            .ToListAsync(ct);
+        foreach (var day in sittings.GroupBy(s => ImportSchedule.SittingDay(s.StartsAt, s.PlannedStartsAt)!.Value).OrderBy(g => g.Key))
         {
-            return;
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var changes = await ApplyApprovedDayAsync(day.Key, day.Any(s => s.StartsAt is not null), today, now, ct);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            _run.Changes += changes;
         }
+    }
 
-        // This sitting's bills are this answer's (an item the agenda no longer lists stays stored, for its votes); the day's
-        // other sittings' are their items as stored.
+    /// <summary>One approved day (<see cref="ApplyApprovedAgendasAsync"/>); returns how many planned rows it added or took off.</summary>
+    private async Task<int> ApplyApprovedDayAsync(DateOnly day, bool started, DateOnly today, DateTimeOffset now, CancellationToken ct)
+    {
         var dayStart = VilniusTime.StartOf(day);
         var dayEnd = VilniusTime.StartOf(day.AddDays(1));
-        var stored = await (from i in db.AgendaItems.AsNoTracking()
+        var listed = await (from i in db.AgendaItems.AsNoTracking()
                             join s in db.Sittings.AsNoTracking() on i.SittingId equals s.Id
                             join b in db.Bills.AsNoTracking() on i.BillId equals b.Id
-                            where s.StartsAt >= dayStart && s.StartsAt < dayEnd && s.Id != sittingId
-                            select new { b.Number, i.Stage })
+                            where i.Listed && (s.StartsAt ?? s.PlannedStartsAt) >= dayStart && (s.StartsAt ?? s.PlannedStartsAt) < dayEnd
+                            select new { b.Number, i.Stage, Start = s.StartsAt ?? s.PlannedStartsAt, SittingId = s.Id, i.Position, i.Id })
             .ToListAsync(ct);
-        var bills = ApprovedAgendaRules.Bills(parsed.Select(i => (i.BillNumber, i.Stage)).Concat(stored.Select(i => ((string?)i.Number, (string?)i.Stage))));
-        if (!ApprovedAgendaRules.Decides(day, today, bills.Count))
+        // The day's agenda order: its sittings by time, each in its own agenda's order.
+        var bills = ApprovedAgendaRules.Bills(listed
+            .OrderBy(i => i.Start).ThenBy(i => i.SittingId).ThenBy(i => i.Position ?? int.MaxValue).ThenBy(i => i.Id)
+            .Select(i => ((string?)i.Number, (string?)i.Stage)));
+        if (!ApprovedAgendaRules.Decides(day, today, started, bills.Count))
         {
-            return;
+            return 0;
         }
 
+        var changed = 0;
         var rows = await db.PlannedItems
             .Where(p => p.PlannedDate == day && p.GoneAt == null && p.Source != PlannedSources.Moderator)
             .ToListAsync(ct);
@@ -516,6 +564,7 @@ internal sealed class ParliamentImporter(
             if (change.Change == AgendaEntryChanges.Unchanged)
             {
                 rowOf[change.Line.Number].LastSeen = now;
+                rowOf[change.Line.Number].Position = change.Line.Line;
                 continue;
             }
 
@@ -524,12 +573,14 @@ internal sealed class ParliamentImporter(
                 rowOf[change.Line.Number].GoneAt = now;
             }
 
+            changed++;
             db.PlannedItems.Add(new PlannedItem
             {
                 Id = Ids.New(clock),
                 BillNumber = change.Line.Number,
                 PlannedDate = day,
                 Stage = change.Line.Stage,
+                Position = change.Line.Line,
                 Source = PlannedSources.Approved,
                 FirstSeen = now,
                 LastSeen = now,
@@ -539,13 +590,17 @@ internal sealed class ParliamentImporter(
         foreach (var row in approved.Where(r => diff.Removed.Contains(r.BillNumber)))
         {
             row.GoneAt = now;
+            changed++;
         }
 
         // The draft of the day, entered or watched, gives way to the approved agenda.
         foreach (var row in rows.Where(r => r.Source is PlannedSources.Entry or PlannedSources.Agenda))
         {
             row.GoneAt = now;
+            changed++;
         }
+
+        return changed;
     }
 
     private async Task UpsertAgendaItems(long sittingId, IReadOnlyList<ParsedAgendaItem> parsed, Dictionary<long, AgendaItem> items,
@@ -558,8 +613,10 @@ internal sealed class ParliamentImporter(
 
         var numbers = parsed.Where(i => i.BillNumber is not null).Select(i => i.BillNumber!).Distinct().ToList();
         var bills = await db.Bills.Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, ct);
+        var position = 0;
         foreach (var i in parsed)
         {
+            position++;
             Bill? bill = null;
             if (i.BillNumber is { } number)
             {
@@ -597,6 +654,8 @@ internal sealed class ParliamentImporter(
             item.Number = i.Number;
             item.Title = i.Title;
             item.Stage = i.Stage;
+            item.Position = fromAgenda ? position : null;
+            item.Listed = fromAgenda;
         }
     }
 
@@ -607,9 +666,11 @@ internal sealed class ParliamentImporter(
         var items = await db.AgendaItems.Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
         var additions = parsed.Items.Where(i => !items.TryGetValue(i.Id, out var item) || (item.BillId is null && i.BillNumber is not null)).ToList();
         await UpsertAgendaItems(sittingId, additions, items, fromAgenda: false, ct);
+        var groupBills = await GroupBillsAsync(sittingId, parsed.Groups.Values, items, ct);
 
         var voteIds = parsed.Votes.Select(v => v.VoteId).ToList();
         var votes = await db.Votes.Where(v => voteIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        var links = (await db.VoteBills.Where(l => voteIds.Contains(l.VoteId)).ToListAsync(ct)).ToLookup(l => l.VoteId);
         foreach (var v in parsed.Votes)
         {
             var item = items[v.AgendaItemId];
@@ -619,17 +680,115 @@ internal sealed class ParliamentImporter(
                 db.Votes.Add(vote);
             }
 
+            // Design 7.2: a vote is on its item's bill and, for a vote on a group of items, on every bill of the group; the
+            // main bill is the item's, otherwise the group's first.
+            var bills = new List<Guid>();
+            if (item.BillId is { } own)
+            {
+                bills.Add(own);
+            }
+
+            if (v.GroupId is { } group && groupBills.TryGetValue(group, out var ofGroup))
+            {
+                bills.AddRange(ofGroup.Where(b => !bills.Contains(b)));
+            }
+
             // Design 7.2: a moderator's correction wins over the rules on every re-parse; the import never touches it.
             var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage));
             var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
             vote.AgendaItemId = item.Id;
-            vote.BillId = item.BillId;
+            vote.BillId = bills.Count > 0 ? bills[0] : null;
             vote.HeldAt = v.HeldAt;
             vote.Wording = v.Wording;
             vote.IsConsensus = v.IsConsensus;
             vote.Kind = effective.Kind;
             vote.Stage = effective.Stage;
+
+            var stored = links[v.VoteId].ToList();
+            db.VoteBills.RemoveRange(stored.Where(l => !bills.Contains(l.BillId)));
+            db.VoteBills.AddRange(bills.Where(b => stored.All(l => l.BillId != b)).Select(b => new VoteBill { VoteId = v.VoteId, BillId = b }));
         }
+
+        await ApplySpeechesAsync(itemIds, parsed.Speeches, ct);
+    }
+
+    /// <summary>
+    /// Design 8.29.1: the kept items' speeches as the proceedings list them now; a speech no longer listed goes. The MP is
+    /// matched by <c>asm_id</c>; an MP the import does not know keeps the <c>asm_id</c> and the name as given.
+    /// </summary>
+    private async Task ApplySpeechesAsync(List<long> itemIds, IReadOnlyList<ParsedSpeech> parsed, CancellationToken ct)
+    {
+        var stored = await db.Speeches.Where(s => itemIds.Contains(s.AgendaItemId)).ToDictionaryAsync(s => s.Id, ct);
+        var listed = parsed.Select(s => s.Id).ToHashSet();
+        db.Speeches.RemoveRange(stored.Values.Where(s => !listed.Contains(s.Id)));
+
+        // A speech stored under another item (the proceedings listed it elsewhere before) moves to the item listing it now.
+        var ids = parsed.Select(s => s.Id).Where(id => !stored.ContainsKey(id)).ToList();
+        var elsewhere = await db.Speeches.AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
+        var seimasIds = parsed.Select(s => s.PersonId).OfType<long>().Distinct().ToList();
+        var people = await db.People.AsNoTracking().Where(p => seimasIds.Contains(p.SeimasPersonId)).ToDictionaryAsync(p => p.SeimasPersonId, p => p.Id, ct);
+        foreach (var s in parsed)
+        {
+            if (!stored.TryGetValue(s.Id, out var speech))
+            {
+                if (elsewhere.ContainsKey(s.Id))
+                {
+                    speech = await db.Speeches.FirstAsync(x => x.Id == s.Id, ct);
+                }
+                else
+                {
+                    speech = new Speech { Id = s.Id };
+                    db.Speeches.Add(speech);
+                }
+            }
+
+            speech.AgendaItemId = s.AgendaItemId;
+            speech.SeimasPersonId = s.PersonId;
+            speech.PersonId = s.PersonId is { } seimasId && people.TryGetValue(seimasId, out var person) ? person : null;
+            speech.SpeakerName = Truncate(s.Name, 200);
+            speech.SpeakerRole = s.Role is null ? null : Truncate(s.Role, 300);
+            speech.StartsAt = s.From;
+            speech.EndsAt = s.To;
+        }
+    }
+
+    private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];
+
+    /// <summary>
+    /// The bills of each group of items voted on together (design 7.2), in the group's order: the items its <c>nr</c> lists,
+    /// found among the sitting's agenda items by their agenda number (<see cref="SeimasParsers.AgendaNumber"/>), then the items
+    /// of the proceedings that name the group.
+    /// </summary>
+    private async Task<Dictionary<long, List<Guid>>> GroupBillsAsync(
+        long sittingId, IEnumerable<ParsedItemGroup> groups, Dictionary<long, AgendaItem> items, CancellationToken ct)
+    {
+        var list = groups.ToList();
+        var result = new Dictionary<long, List<Guid>>();
+        if (list.Count == 0)
+        {
+            return result;
+        }
+
+        var numbered = await db.AgendaItems.AsNoTracking()
+            .Where(i => i.SittingId == sittingId && i.Number != null && i.BillId != null)
+            .Select(i => new { i.Number, i.BillId })
+            .ToListAsync(ct);
+        var byNumber = numbered.GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().BillId!.Value, StringComparer.Ordinal);
+        foreach (var group in list)
+        {
+            var bills = new List<Guid>();
+            var found = group.AgendaNumbers.Select(n => byNumber.TryGetValue(n, out var b) ? b : (Guid?)null)
+                .Concat(group.ItemIds.Select(id => items.GetValueOrDefault(id)?.BillId));
+            foreach (var bill in found.OfType<Guid>().Where(b => !bills.Contains(b)))
+            {
+                bills.Add(bill);
+            }
+
+            result[group.Id] = bills;
+        }
+
+        return result;
     }
 
     private async Task ApplyVoteResult(int termId, long voteId, byte[] body, CancellationToken ct)

@@ -28,7 +28,7 @@ public sealed record MpStatisticsResponse(
 /// <summary>A bill in a list; <c>PlainTitle</c> is its readable title (design 8.13.1) when its record is open or closed and has one.</summary>
 public sealed record BillLink(string Number, string Title, string? PlainTitle = null);
 
-public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill);
+public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0);
 
 public sealed record FactionSplitResponse(string Label, BodyLink? Faction, string Position, int For, int Against, int Abstain, int DidNotVote);
 
@@ -92,6 +92,11 @@ public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choi
 /// <param name="ClassificationCorrected">
 /// A moderator corrected the vote's kind or stage (design 7.2); the page says "Klasifikaciją pataisė moderatoriai", never who.
 /// </param>
+/// <param name="Bills">
+/// Every bill the vote is on, the main one (<c>Summary.Vote.Bill</c>) first, then by number: more than one for a vote on a group
+/// of items (design 7.2), which the page names; empty for a vote without a bill.
+/// </param>
+/// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29.3); null when nobody spoke.</param>
 public sealed record VoteResponse(
     VoteSummaryResponse Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplitResponse> Factions, IReadOnlyList<BallotResponse> Ballots,
-    bool ClassificationCorrected = false);
+    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null, DebateResponse? Debate = null);

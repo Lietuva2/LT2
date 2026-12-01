@@ -2,7 +2,7 @@ using Lt2.Api.Contracts.Pledges;
 
 namespace Lt2.UnitTests;
 
-/// <summary>Design 8.29.3: the bar milestone to milestone, the stretch the total is in drawn widest.</summary>
+/// <summary>Design 8.30.3: the bar milestone to milestone, the stretch the total is in drawn widest.</summary>
 public sealed class PledgeBarLayoutTests
 {
     private static readonly (int, string)[] Steps = [(3000, "Paleidžiame svetainę"), (6000, "Antrasis dizaino etapas"), (1000, "Serveris")];

@@ -293,11 +293,11 @@
   <data name="Comments.Notice.Line" xml:space="preserve"><value>{2} {0}: {1}</value></data>
   <data name="Comments.Notice.Reason.One" xml:space="preserve"><value>Šį laišką gavote, nes šis argumentas – jūsų.</value></data>
   <data name="Comments.Notice.Reason.Many" xml:space="preserve"><value>Šį laišką gavote, nes šie argumentai – jūsų.</value></data>
-  <data name="DigestReview.Subject" xml:space="preserve"><value>Suvestinė Seimo nariams išeis {0}</value></data>
+  <data name="DigestReview.Subject" xml:space="preserve"><value>Suvestinė Seimo nariams bus siunčiama {0}</value></data>
   <data name="DigestReview.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
   <data name="DigestReview.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
-  <data name="DigestReview.Body" xml:space="preserve"><value>{0} Seimo nariams paruošta ir išeis {1}: {2}, {3}.</value></data>
-  <data name="DigestReview.What" xml:space="preserve"><value>Jei niekas nieko nedarys, ji išeis tokia, kokia paruošta, o skaičiai bus tokie, kokie bus išsiunčiant. Iki tol galite paslėpti argumentą (jo vietą užims kitas tos pusės argumentas), sulaikyti projektą, patvirtinti suvestinę arba jos nesiųsti.</value></data>
+  <data name="DigestReview.Body" xml:space="preserve"><value>{0} Seimo nariams paruošta ir bus siunčiama {1}: {2}, {3}.</value></data>
+  <data name="DigestReview.What" xml:space="preserve"><value>Jei niekas nieko nedarys, ji bus siunčiama tokia, kokia paruošta, o skaičiai bus tokie, kokie bus išsiunčiant. Iki tol galite paslėpti argumentą (jo vietą užims kitas tos pusės argumentas), sulaikyti projektą, patvirtinti suvestinę arba jos nesiųsti.</value></data>
   <data name="DigestReview.Link" xml:space="preserve"><value>Peržiūrėti (reikia darbuotojo prieigos rakto): {0}</value></data>
   <data name="DigestReview.Bill.One" xml:space="preserve"><value>{0} projektas</value></data>
   <data name="DigestReview.Bill.Few" xml:space="preserve"><value>{0} projektai</value></data>

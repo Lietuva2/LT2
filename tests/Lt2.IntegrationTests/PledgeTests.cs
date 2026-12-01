@@ -8,7 +8,7 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.29: pledges towards a goal. One campaign at a time, opened, edited and closed by an administrator; a member pledges
+/// Design 8.30: pledges towards a goal. One campaign at a time, opened, edited and closed by an administrator; a member pledges
 /// at once, a visitor only with the emailed code; closing emails every pledger and deletes the pledges. No answer carries an
 /// address or another person's pledge. The tests share the one campaign, so each starts from none open and ends the same.
 /// </summary>
@@ -254,7 +254,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    /// <summary>Design 8.29.3: the page works without JavaScript; its forms post back to it.</summary>
+    /// <summary>Design 8.30.3: the page works without JavaScript; its forms post back to it.</summary>
     [Fact]
     public async Task The_page_works_without_javascript_a_visitor_pledges_and_confirms_through_its_forms()
     {
@@ -351,7 +351,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    /// <summary>Design 8.29.1: an administrator enters what came in against a payment code; the bar moves from pledged to received.</summary>
+    /// <summary>Design 8.30.1: an administrator enters what came in against a payment code; the bar moves from pledged to received.</summary>
     [Fact]
     public async Task A_payment_against_a_code_moves_the_pledge_to_received_and_stays_received_when_it_is_withdrawn()
     {
@@ -409,7 +409,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    /// <summary>Design 8.29.1: a reached campaign keeps its pledges' codes and sums, without addresses, for the payments to come.</summary>
+    /// <summary>Design 8.30.1: a reached campaign keeps its pledges' codes and sums, without addresses, for the payments to come.</summary>
     [Fact]
     public async Task Closing_reached_keeps_the_codes_without_addresses_and_payments_still_count()
     {
@@ -441,7 +441,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
     }
 
     /// <summary>
-    /// Design 8.29.1: a bank statement's lines matched by code are previewed, then added once; a line imported again adds nothing,
+    /// Design 8.30.1: a bank statement's lines matched by code are previewed, then added once; a line imported again adds nothing,
     /// a code no pledge has is listed and skipped.
     /// </summary>
     [Fact]

@@ -114,6 +114,10 @@
   <data name="Bill.NoVotes" xml:space="preserve"><value>Balsavimų dar nėra.</value></data>
   <data name="Vote.Label" xml:space="preserve"><value>Balsavimas</value></data>
   <data name="Vote.ToBill" xml:space="preserve"><value>Projekto {0} puslapis</value></data>
+  <data name="Vote.Bills" xml:space="preserve"><value>Balsuota dėl kelių projektų kartu</value></data>
+  <data name="Vote.OtherBills.One" xml:space="preserve"><value>+{0} projektas</value></data>
+  <data name="Vote.OtherBills.Few" xml:space="preserve"><value>+{0} projektai</value></data>
+  <data name="Vote.OtherBills.Many" xml:space="preserve"><value>+{0} projektų</value></data>
   <data name="Vote.Subject" xml:space="preserve"><value>Dėl ko balsuota</value></data>
   <data name="Vote.Result" xml:space="preserve"><value>Rezultatas</value></data>
   <data name="Vote.Voted" xml:space="preserve"><value>balsavo {0} iš {1}</value></data>
@@ -208,6 +212,20 @@
   <data name="Responses.More" xml:space="preserve"><value>Rodyti daugiau atsakymų</value></data>
   <data name="Vote.Corrected" xml:space="preserve"><value>Klasifikaciją pataisė moderatoriai</value></data>
   <data name="Vote.Corrected.Answer" xml:space="preserve"><value>Ar balsavimas yra projekto stadijos balsavimas ir kurios stadijos, nustato taisyklės pagal balsavimo formuluotę. Šį balsavimą taisyklės priskyrė klaidingai, todėl jo klasifikaciją pataisė moderatoriai.</value></data>
+  <data name="Debate.Title" xml:space="preserve"><value>Ką kalbėjo posėdyje</value></data>
+  <data name="Debate.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
+  <data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. seime</value></data>
+  <data name="Debate.How" xml:space="preserve"><value>Kaip tai parengta?</value></data>
+  <data name="Debate.How.Answer" xml:space="preserve"><value>Kas kalbėjo, imama iš Seimo atvirųjų duomenų. Ką kiekvienas pasakė, iš posėdžio stenogramos glaustai aprašo DI: tik tai, kas pasakyta, be vertinimų. Stulpelį lemia posėdžio pirmininko paskelbti motyvai už ar prieš, o jų nesant – kaip Seimo narys balsavo šiame balsavime.</value></data>
+  <data name="Debate.NoSummaries" xml:space="preserve"><value>Kalbų santraukų dar nėra: jos rengiamos iš posėdžio stenogramos.</value></data>
+  <data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
+  <data name="Debate.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
+  <data name="Debate.Motive.for" xml:space="preserve"><value>Motyvai už</value></data>
+  <data name="Debate.Motive.against" xml:space="preserve"><value>Motyvai prieš</value></data>
+  <data name="Debate.Ballot.for" xml:space="preserve"><value>Balsavo už</value></data>
+  <data name="Debate.Ballot.against" xml:space="preserve"><value>Balsavo prieš</value></data>
+  <data name="Debate.Ballot.abstain" xml:space="preserve"><value>Susilaikė</value></data>
+  <data name="Debate.Ballot.did-not-vote" xml:space="preserve"><value>Nebalsavo</value></data>
   <data name="Vote.Moderation" xml:space="preserve"><value>Moderavimas</value></data>
   <data name="Method.Classification.2" xml:space="preserve"><value>Kai taisyklės balsavimą priskiria klaidingai, moderatoriai jo klasifikaciją pataiso ir nurodo priežastį. Pataisymas išlieka ir tada, kai Seimo duomenys perskaitomi iš naujo, o tokio balsavimo puslapyje parašyta „Klasifikaciją pataisė moderatoriai“. Balsavimas, kuriuo uždarytas projekto kreipimasis, lieka priėmimo stadijos balsavimu.</value></data>
 </root>

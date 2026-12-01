@@ -46,6 +46,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         (await CountAsync("agenda_item")).ShouldBe(7);
         (await CountAsync("bill")).ShouldBe(3);
         (await CountAsync("vote")).ShouldBe(8);
+        (await CountAsync("vote_bill")).ShouldBe(6, "one for each vote on a bill");
         (await CountAsync("ballot")).ShouldBe(91);
         (await CountAsync("faction_position")).ShouldBe(21);
         (await CountAsync("mp_stat")).ShouldBe(14);
@@ -116,6 +117,63 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
             """)).ShouldBe(["99001101 | 2 | Atliekų tvarkymo įstatymo pataisa, visas pavadinimas | Svarstymas | XVP-0618"]);
         (await database.ScalarAsync<string>("SELECT b.number FROM parliament.vote v JOIN parliament.bill b ON b.id = v.bill_id WHERE v.id = 99100102"))
             .ShouldBe("XVP-0618");
+    }
+
+    /// <summary>
+    /// Design 7.2 (owner, 2026-12-01): the proceedings list a vote on a group of items only under the group's own discussion
+    /// ("Klausimų grupė", no <c>kl_stad_id</c>), whose <c>nr</c> names its items by their agenda numbers; the vote is on every bill
+    /// of the group, the first by the agenda's order its main bill, and importing again changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_vote_on_a_group_of_items_is_on_every_bill_of_the_group()
+    {
+        var responses = StandInFixture.Responses();
+        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001101", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="99001101" numeris="241" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15">
+                <DarbotvarkėsKlausimas numeris="1 -  5. 1." pavadinimas="Gyventojų pajamų mokesčio įstatymo pataisa (Nr. XVP-0412(2))" laikas_nuo="10:10">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010103" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+                <DarbotvarkėsKlausimas numeris="1 -  5. 2." pavadinimas="Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)" laikas_nuo="10:10">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010104" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+                <DarbotvarkėsKlausimas numeris="1 -  5. 3." pavadinimas="Kito įstatymo pataisa (Nr. XVP-0533)" laikas_nuo="10:10">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010105" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """);
+        responses.Replace("p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001101", """
+            <posedziai><posedis pos_id="99001101"><posedzio-eiga>
+              <darbotvarkes-klausimas svarst_kl_stad_id="99100111" kl_stad_id="99010104" kl_gr_id="99100120">
+                <nr>1 -  5. 2</nr><pavadinimas>Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="99100110" kl_gr_id="99100120">
+                <nr>1 -  5. 1, 1 -  5. 2, 1 -  5. 3</nr><pavadinimas>Klausimų grupė</pavadinimas><stadija>Pateikimas</stadija>
+                <balsavimai>
+                  <balsavimas bals_id="99100102"><nuo>2026-09-15 11:05:44</nuo><aprasas>Pritarta – dėl pritarimo po pateikimo</aprasas></balsavimas>
+                </balsavimai>
+              </darbotvarkes-klausimas>
+            </posedzio-eiga></posedis></posedziai>
+            """);
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync("""
+            SELECT i.title, b.number, v.kind, v.stage
+            FROM parliament.vote v JOIN parliament.agenda_item i ON i.id = v.agenda_item_id JOIN parliament.bill b ON b.id = v.bill_id
+            WHERE v.id = 99100102
+            """)).ShouldBe(["Klausimų grupė | XVP-0412 | StageResult | Presentation"], "the group's first item by the agenda's order is the main bill");
+        (await database.RowsAsync("SELECT b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id WHERE l.vote_id = 99100102 ORDER BY 1"))
+            .ShouldBe(["XVP-0412", "XVP-0533", "XVP-0618"]);
+
+        var first = await database.SnapshotAsync();
+        (await database.ScalarAsync<int>(
+                "WITH u AS (UPDATE parliament.fetch_state SET parser_version = 0 WHERE request LIKE '%p2b.ad_seimo_posedzio_eiga_full%' RETURNING 1) SELECT count(*)::int FROM u"))
+            .ShouldBe(4);
+        (await import.RunAsync()).Changes.ShouldBe(0, "applying the same proceedings again changes no bill of the vote");
+        (await database.SnapshotAsync()).ShouldBe(first);
     }
 
     [Fact]

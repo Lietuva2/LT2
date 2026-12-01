@@ -30,13 +30,13 @@ public static class MessageKinds
 
     public const string FeedbackNoticeEmail = "email.feedback-notice";
 
-    /// <summary>The code that confirms a visitor's pledge or its withdrawal (design 8.29.2).</summary>
+    /// <summary>The code that confirms a visitor's pledge or its withdrawal (design 8.30.2).</summary>
     public const string PledgeCodeEmail = "email.pledge-code";
 
-    /// <summary>A visitor's pledge counts (design 8.29.4).</summary>
+    /// <summary>A visitor's pledge counts (design 8.30.4).</summary>
     public const string PledgeConfirmedEmail = "email.pledge-confirmed";
 
-    /// <summary>A pledge campaign was closed: the payment details, or thanks (design 8.29.4).</summary>
+    /// <summary>A pledge campaign was closed: the payment details, or thanks (design 8.30.4).</summary>
     public const string PledgeOutcomeEmail = "email.pledge-outcome";
 
 
@@ -602,17 +602,17 @@ public sealed record FeedbackReplyEmail(string To, string Reply, string Excerpt)
 /// <summary>Payload of <see cref="MessageKinds.FeedbackNoticeEmail"/>: how many new feedback items wait, never their text.</summary>
 public sealed record FeedbackNoticeEmail(string To, int Count, string StaffPath);
 
-/// <summary>Payload of <see cref="MessageKinds.PledgeCodeEmail"/>: the code that confirms a visitor's pledge or its withdrawal (design 8.29.2).</summary>
+/// <summary>Payload of <see cref="MessageKinds.PledgeCodeEmail"/>: the code that confirms a visitor's pledge or its withdrawal (design 8.30.2).</summary>
 /// <param name="Withdraw">The code confirms withdrawing the pledge, not making it.</param>
 public sealed record PledgeCodeEmail(string To, string Code, int Minutes, string Campaign, bool Withdraw);
 
-/// <summary>Payload of <see cref="MessageKinds.PledgeConfirmedEmail"/>: what a visitor pledged, once it counts (design 8.29.4).</summary>
+/// <summary>Payload of <see cref="MessageKinds.PledgeConfirmedEmail"/>: what a visitor pledged, once it counts (design 8.30.4).</summary>
 /// <param name="Kind">A <c>PledgeKinds</c> value.</param>
 /// <param name="Months">The months of a monthly pledge; 1 for a one-time one.</param>
 /// <param name="Path">The campaign's page, where the pledge is changed or withdrawn.</param>
 public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path, string Reference, string? TransferDetails);
 
-/// <summary>Payload of <see cref="MessageKinds.PledgeOutcomeEmail"/>: how a campaign ended, for one pledge (design 8.29.4).</summary>
+/// <summary>Payload of <see cref="MessageKinds.PledgeOutcomeEmail"/>: how a campaign ended, for one pledge (design 8.30.4).</summary>
 /// <param name="Reached">The goal was reached: <paramref name="PaymentDetails"/> say how to give.</param>
 /// <param name="PaymentDetails">The administrator's text with the bank details; null when not reached.</param>
 public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid);

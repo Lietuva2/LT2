@@ -1,0 +1,127 @@
+using System.Globalization;
+
+namespace Lt2.Parliament.Domain;
+
+/// <summary>Where a speaker's card stands on a vote's page (design 8.29.3): its column and what the line above the name says.</summary>
+/// <param name="Column">One of <c>DebateColumns</c>.</param>
+/// <param name="Basis">One of <c>DebatePlaceBases</c>.</param>
+/// <param name="Choice">For the basis <c>ballot</c>, the MP's ballot (<c>BallotChoices</c>); otherwise null.</param>
+internal sealed record DebatePlace(string Column, string Basis, string? Choice);
+
+/// <summary>One speech as the rules need it: who spoke and when it began.</summary>
+internal sealed record SpeechLine(long? SeimasPersonId, string Name, string? Role, DateTimeOffset? StartsAt, long Id);
+
+/// <summary>A speaker of a debate (design 8.29.1): all of one person's speeches, at their first.</summary>
+internal sealed record DebateSpeakerLine(string Key, long? SeimasPersonId, string Name, string? Role, DateTimeOffset? FirstAt, DateTimeOffset? LastAt, int Speeches);
+
+/// <summary>The counted rules of a debate on a vote's page (design 8.29): speakers, their keys and their places.</summary>
+internal static class DebateRules
+{
+    /// <summary>A speaker's summary: one to three sentences (design 8.29.2).</summary>
+    public const int TextMaxLength = 600;
+
+    public const int SpeakerKeyMaxLength = 220;
+
+    /// <summary>As the description's official text address (design 8.13).</summary>
+    public const int StenogramUrlMaxLength = 500;
+
+    /// <summary>How far back "Kalbos be santraukų" looks (design 8.29.4).</summary>
+    public const int QueueDays = 30;
+
+    private const string MpPrefix = "mp:";
+    private const string NamePrefix = "name:";
+
+    /// <summary>An MP by their <c>asm_id</c>, anyone else by the name as given (trimmed, inner spaces single).</summary>
+    public static string SpeakerKey(long? seimasPersonId, string name) =>
+        seimasPersonId is { } id
+            ? MpPrefix + id.ToString(CultureInfo.InvariantCulture)
+            : NamePrefix + string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+    /// <summary>
+    /// The speakers of a debate: one per person, in the order of their first speech (by start, then by the speech's id when
+    /// a start is missing), with the post of their latest speech that gives one.
+    /// </summary>
+    public static IReadOnlyList<DebateSpeakerLine> Speakers(IEnumerable<SpeechLine> speeches) =>
+        speeches
+            .OrderBy(s => s.StartsAt ?? DateTimeOffset.MaxValue).ThenBy(s => s.Id)
+            .GroupBy(s => SpeakerKey(s.SeimasPersonId, s.Name), StringComparer.Ordinal)
+            .Select(g => new DebateSpeakerLine(
+                g.Key, g.First().SeimasPersonId, g.First().Name.Trim(), g.LastOrDefault(s => !string.IsNullOrWhiteSpace(s.Role))?.Role?.Trim(),
+                g.First().StartsAt, g.Max(s => s.StartsAt), g.Count()))
+            .ToList();
+
+    /// <summary>
+    /// Design 8.29.3: the motive the stenogram records decides the column; otherwise an MP's ballot at this vote, for or
+    /// against; otherwise "Pranešėjai ir kiti", saying the MP abstained or did not vote, or giving the post of someone who is
+    /// not an MP, or nothing (an MP at a vote without ballots).
+    /// </summary>
+    /// <param name="motive">One of <c>DebateMotives</c>, or null.</param>
+    /// <param name="isMp">The speaker is an MP (has an <c>asm_id</c>).</param>
+    /// <param name="ballot">The MP's ballot at this vote (<c>BallotChoices</c>), null when the vote has no ballots or none for them.</param>
+    public static DebatePlace Place(string? motive, bool isMp, string? ballot)
+    {
+        if (motive is DebateMotives.For or DebateMotives.Against)
+        {
+            return new DebatePlace(motive == DebateMotives.For ? DebateColumns.For : DebateColumns.Against, DebatePlaceBases.Motive, null);
+        }
+
+        if (!isMp)
+        {
+            return new DebatePlace(DebateColumns.Other, DebatePlaceBases.Role, null);
+        }
+
+        return ballot switch
+        {
+            BallotChoices.For => new DebatePlace(DebateColumns.For, DebatePlaceBases.Ballot, BallotChoices.For),
+            BallotChoices.Against => new DebatePlace(DebateColumns.Against, DebatePlaceBases.Ballot, BallotChoices.Against),
+            BallotChoices.Abstain or BallotChoices.DidNotVote => new DebatePlace(DebateColumns.Other, DebatePlaceBases.Ballot, ballot),
+            _ => new DebatePlace(DebateColumns.Other, DebatePlaceBases.None, null),
+        };
+    }
+
+    /// <summary>
+    /// The source of a debate's summaries after a save (design 8.29.2, as 8.13): an AI agent's save is <c>ai</c>; a person's
+    /// save over an AI text is <c>ai-draft</c>; otherwise <c>moderator</c>.
+    /// </summary>
+    public static string SourceAfterSave(string? before, bool writtenByAi) =>
+        writtenByAi ? DescriptionSources.Ai
+        : before is DescriptionSources.Ai or DescriptionSources.AiDraft ? DescriptionSources.AiDraft
+        : DescriptionSources.Moderator;
+
+    /// <summary>
+    /// The stenogram's address, by the rule of the description's official text (design 8.13): empty, or an <c>https</c>
+    /// address whose host is <c>lrs.lt</c> or under it, with no user name or password (no <c>@</c> before the path), no white
+    /// space, control characters or backslashes, at most <see cref="StenogramUrlMaxLength"/>. A copy of
+    /// <c>OfficialTextAddress.IsAcceptable</c> in the API contracts, which the form and the endpoint apply; a unit test holds the
+    /// two together.
+    /// </summary>
+    public static bool IsStenogramUrl(string? url)
+    {
+        var address = NormaliseUrl(url);
+        if (address is null)
+        {
+            return true;
+        }
+
+        const string Prefix = "https://";
+        if (address.Length > StenogramUrlMaxLength || address.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '\\')
+            || !address.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var authority = address[Prefix.Length..];
+        var end = authority.IndexOfAny(['/', '?', '#']);
+        if ((end < 0 ? authority : authority[..end]).Contains('@', StringComparison.Ordinal)
+            || !Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0)
+        {
+            return false;
+        }
+
+        var host = uri.IdnHost;
+        return host.Equals("lrs.lt", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".lrs.lt", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>What is stored: the trimmed address, or null for an empty field.</summary>
+    public static string? NormaliseUrl(string? url) => string.IsNullOrWhiteSpace(url) ? null : url.Trim();
+}

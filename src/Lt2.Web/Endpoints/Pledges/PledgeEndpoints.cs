@@ -8,7 +8,7 @@ using Lt2.Web.Services;
 namespace Lt2.Web.Endpoints.Pledges;
 
 /// <summary>
-/// Design 8.29: <c>GET /api/v1/pledges/campaign</c> (anyone), <c>POST /api/v1/pledges</c> (a member: 204, applied; a visitor:
+/// Design 8.30: <c>GET /api/v1/pledges/campaign</c> (anyone), <c>POST /api/v1/pledges</c> (a member: 204, applied; a visitor:
 /// 202, a code is on its way or would be, with the bot check), <c>POST …/confirm</c> (the code), <c>POST …/withdraw</c> (a
 /// member); for administrators in a staff-passkey session <c>GET|POST /api/v1/admin/pledges/campaigns</c>, <c>PUT …/{id}</c>,
 /// <c>POST …/{id}/close</c> and <c>PUT …/{id}/received</c>. No address is ever answered or logged.

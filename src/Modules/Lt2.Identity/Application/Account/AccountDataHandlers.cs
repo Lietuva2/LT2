@@ -98,7 +98,7 @@ internal sealed class AccountDataHandlers(
                 .Select(f => new { f.Kind, f.Text, f.PagePath, f.Browser, f.CreatedOn, f.Status, replies = JsonSerializer.Deserialize<JsonElement>(f.Replies) }),
             ["sessions"] = sessions,
 
-            // Design 8.29.2: the member's pledges on campaigns not yet closed (closing deletes them).
+            // Design 8.30.2: the member's pledges on campaigns not yet closed (closing deletes them).
             ["pledges"] = await reads.Pledges.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.CreatedAt)
                 .Select(p => new { p.Amount, p.Kind, p.Months, p.CreatedAt }).ToListAsync(cancellationToken),
 

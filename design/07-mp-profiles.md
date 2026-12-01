@@ -10,8 +10,8 @@ page). The import reads one chain of services (`SeimasServices`), one query para
 | Terms | `p2b.ad_seimo_kadencijos` |
 | MPs of the term: person id (`asmens_id`), names, gender, mandate dates, nominating party, how elected, constituency, number of terms, memberships with roles and dates (`Pareigos`), contacts (`Kontaktai`, including the `@lrs.lt` address) | `p2b.ad_seimo_nariai?kadencijos_id=` |
 | Sessions, sittings | `p2b.ad_seimo_sesijos?kadencijos_id=`, `p2b.ad_seimo_posedziai?sesijos_id=` |
-| Agenda items with the bill number in the title, and the stage's ID, name and e-seimas link in `KlausimoStadija` | `p2b.ad_sp_darbotvarke?posedzio_id=` |
-| Votes of the sitting's items, with the motion and official outcome in `aprasas`, joined to the agenda by `kl_stad_id` when available | `p2b.ad_seimo_posedzio_eiga_full?posedzio_id=` |
+| Agenda items with the bill number in the title, and the stage's ID, name and e-seimas link in `KlausimoStadija`; the sitting's planned time (`laikas_nuo`, `laikas_iki`) | `p2b.ad_sp_darbotvarke?posedzio_id=` |
+| Votes of the sitting's items, with the motion and official outcome in `aprasas`, joined to the agenda by `kl_stad_id` when available, and by the agenda numbers in `nr` for a group of items voted on together | `p2b.ad_seimo_posedzio_eiga_full?posedzio_id=` |
 | Totals, the official note, and each MP's vote with faction | `p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=` |
 | Bills registered or changed in TAIS today: registration number, title, the e-seimas project link | `p2b.tais_docs` (no parameter) |
 
@@ -38,29 +38,47 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **One walk** (`ParliamentImporter`): terms → MPs → sessions → sittings → agenda → proceedings → vote results, at most
   one request a second, each with retries and exponential back-off. Each request has its own freshness rule: terms, MPs
   and sessions daily; the sittings of a session not ended, or ended within `Seimas:RefetchDays` (14), on every run; the
-  agenda and proceedings of sittings that started within those days on every run, older ones once; a vote's per-MP
-  result, once stored, on every run while the vote is under `Seimas:ResultRefetchDays` (2) old (the sitting day and the
-  next), then never; a result still missing on every run within `Seimas:RefetchDays`, then daily while the vote is under
-  60 days old and weekly after that. The agendas and proceedings are walked oldest sitting first (a bill's title and
-  link are the latest agenda's), then the results newest vote first, so a sitting day's results come early in the run.
-  An answer identical to the one stored is only marked as fetched again. The first run on an empty database reads the
-  whole term; a run that broke off is resumed by the next one. Statistics are recomputed after each run that changed
-  anything.
-- **Recurring:** the scheduled job (`parliament-import`) is asked every 15 minutes and runs when due: every 15 minutes on
-  a day with a sitting, hourly otherwise, and every 15 minutes until a first run succeeds. A run that imports nothing
-  says why, never silently: a log line at information level ("Parliament import not due (last start yyyy-MM-dd HH:mm);
-  skipped") and the parameter "Skipped" on the job's page of the jobs dashboard (6.3), also when an administrator
-  triggered it by hand.
-- **By hand:** four jobs on the jobs dashboard that never run on a schedule, only by "Trigger now":
-  `parliament-members` (the terms, the MP list with memberships and contacts, the sessions), `parliament-sittings` (every
-  session's sittings, every sitting's agenda and proceedings, however old), `parliament-votes` (every recorded vote's
-  per-MP result, however old) and `parliament-everything` (all three, a full re-read as on an empty database). Each is
-  the scheduled walk with its part forced: that part's requests are fetched again however fresh, the rest keeps the
-  recurring rules, and everything else is as in a scheduled run (raw storage by hash, an unchanged body not applied
-  again unless the parser is newer, one import at a time, one `import_run` per run with the forced parts after the
-  address in its source, statistics recomputed). Ballots are matched to the MPs already imported, so the MPs come before
-  the votes, and `parliament-everything` walks MPs, then sittings, then votes. A manual run that finds another import
-  running, or that the service fails, fails the job, listed with its reason; its outcome is the job's parameter "Outcome".
+  agenda and proceedings of sittings that started within those days on every run, older ones once; the agendas of the
+  next sittings that have not started on every run (below, "Sittings ahead"); a vote's per-MP result, once stored, on
+  every run while the vote is under `Seimas:ResultRefetchDays` (2) old (the sitting day and the next), then never; a
+  result still missing on every run within `Seimas:RefetchDays`, then daily while the vote is under 60 days old and
+  weekly after that. The agendas and proceedings are walked oldest sitting first, then the agendas of the sittings ahead
+  (a bill's title and link are the latest agenda's), then the day's approved agenda is applied (8.4), then the results
+  newest vote first, so a sitting day's results come early in the run. An answer identical to the one stored is only
+  marked as fetched again. The first run on an empty database reads the whole term; a run that broke off is resumed by
+  the next one. Statistics are recomputed after each run that changed anything.
+- **Recurring:** the scheduled job (`parliament-import`) is asked every 15 minutes and runs when due: every 15 minutes
+  on a day with a sitting, hourly otherwise, and every 15 minutes until a first run succeeds. A day with a sitting is
+  one with a sitting that started that day or that its agenda plans for that day (`ImportSchedule.SittingDay`), so on a
+  sitting day the import runs every 15 minutes from midnight and sees the sitting start, and the day's agenda approved,
+  within a run or two. A run that imports nothing says why, never silently: a log line at information level ("Parliament
+  import not due (last start yyyy-MM-dd HH:mm); skipped") and the parameter "Skipped" on the job's page of the jobs
+  dashboard (6.3), also when an administrator triggered it by hand.
+- **By hand:** four jobs on the jobs dashboard that never run on a schedule, only by "Trigger now": `parliament-members`
+  (the terms, the MP list with memberships and contacts, the sessions), `parliament-sittings` (every session's sittings,
+  every started sitting's agenda and proceedings, however old; the sittings ahead as in every run), `parliament-votes`
+  (every recorded vote's per-MP result, however old) and `parliament-everything` (all three, a full re-read as on an
+  empty database). Each is the scheduled walk with its part forced: that part's requests are fetched again however
+  fresh, the rest keeps the recurring rules, and everything else is as in a scheduled run (raw storage by hash, an
+  unchanged body not applied again unless the parser is newer, one import at a time, one `import_run` per run with the
+  forced parts after the address in its source, statistics recomputed). Ballots are matched to the MPs already imported,
+  so the MPs come before the votes, and `parliament-everything` walks MPs, then sittings, then votes. A manual run that
+  finds another import running, or that the service fails, fails the job, listed with its reason; its outcome is the
+  job's parameter "Outcome".
+- **Sittings ahead** (owner, 2026-12-01). The open data lists the whole session's sittings ahead, each with an empty
+  `pradžia` and `pabaiga` until it starts (its start appears within about half an hour after it began). They are stored
+  as not started (`sitting.starts_at` empty), and nothing that means a sitting was held reads them: votes, statistics,
+  the analytics' bills discussed (8.26), the days with a sitting the summaries to MPs are timed by (8.4), the
+  proceedings. Before a sitting starts its agenda already lists the proposed items, and its `SeimoPosėdis` carries the
+  planned time (`laikas_nuo`, `laikas_iki`, stored as `planned_starts_at`, `planned_ends_at`); the planned start dates
+  the sitting until it starts. Which agendas are read: of the open sessions' sittings that have not started, those
+  numbered after the last one that started and not planned for a day already past, the first `Seimas:UpcomingSittings`
+  (4) by number, on every run, a forced run included; never their proceedings. Four covers a sitting week (a morning and
+  an evening sitting on Tuesday and on Thursday) at four requests a run; a sitting the Seimas did not hold falls out
+  once a later one starts or its planned day passes (`ImportSchedule.UpcomingSittings`, pure). An agenda item keeps
+  whether its sitting's latest agenda lists it (`agenda_item.listed`): an item the agenda stopped listing stays stored
+  for its votes but is off the agenda, and an answer with no item changes none. What the proposed and the approved
+  agenda decide for the day's planned bills is 8.4, "The approved agenda".
 - **TAIS projects** (`p2b.tais_docs`, owner, 2026-11-25). One answer without parameters: the projects of every
   institution with an event in TAIS on the current day (registered, a document linked, a new revision), made anew during
   the day. The walk asks for it on every run, at most once an hour, after the sittings, and stores it like every
@@ -76,7 +94,19 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **Vote classification.** One agenda item can have many votes (amendments, procedure, the stage result). A rule set over
   the motion's wording (`VoteRules.Classify`) marks each vote a stage result, an amendment, a procedural vote or "other".
   An attempt reported as `Sprendimas nepriimtas` and anything the rules cannot classify are shown as "other", without a stage.
-  The proceedings can supply an item absent from the agenda. A group-only vote is recorded once, without a bill.
+  The proceedings can supply an item absent from the agenda.
+- **A vote on a group of items is on every bill of the group** (owner, 2026-12-01). The Seimas often votes on several
+  items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a
+  vote only under the group's own discussion, which names no bill and lists its items' agenda numbers ("1 - 5. 1,
+  1 - 5. 2"). The import finds the group's bills by those numbers among the sitting's agenda items (white space and a
+  trailing dot aside), and from the proceedings' items that carry the group's id. The vote is recorded once and is on
+  each of those bills (`vote_bill`), so each bill shows it among its votes and stages, and it counts for each wherever a
+  bill's votes count: the start page's voted days, the history of votes, the follow emails, the closing job, the MPs'
+  responses and the analytics. The vote keeps one main bill (`vote.bill_id`): its agenda item's when the vote is also
+  listed under one of the group's items, otherwise the group's first by the agenda's order; a list of votes that is not
+  about a bill (an MP's votes, a faction's, the statistics page's split votes) names that one, followed by how many
+  other bills the vote is on ("XVP-0412 · +3 projektai", owner 2026-12-01). The vote's page names
+  every bill of the group under "Balsuota dėl kelių projektų kartu"; the API's vote answer carries them in `bills`.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
   session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force
   ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Nustatė taisyklės pagal balsavimo formuluotę." or

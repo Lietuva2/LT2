@@ -114,6 +114,7 @@ public sealed class ImportDatabase : IAsyncLifetime
             "SELECT 'bill', number, title, e_seimas_url FROM parliament.bill ORDER BY number",
             "SELECT 'item', i.id, i.sitting_id, b.number, i.number, i.title, i.stage FROM parliament.agenda_item i LEFT JOIN parliament.bill b ON b.id = i.bill_id ORDER BY i.id",
             "SELECT 'vote', v.id, v.agenda_item_id, b.number, v.held_at, v.wording, v.type, v.kind, v.stage, v.is_consensus, v.has_result, v.for, v.against, v.abstain, v.voted, v.seats, v.official_note FROM parliament.vote v LEFT JOIN parliament.bill b ON b.id = v.bill_id ORDER BY v.id",
+            "SELECT 'vote_bill', l.vote_id, b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id ORDER BY 2, 3",
             "SELECT 'ballot', x.vote_id, p.seimas_person_id, x.faction_label, f.seimas_id, x.choice FROM parliament.ballot x JOIN parliament.person p ON p.id = x.person_id LEFT JOIN parliament.body f ON f.id = x.faction_id ORDER BY 2, 3",
             "SELECT 'position', x.vote_id, x.faction_label, f.seimas_id, x.position, x.for, x.against, x.abstain, x.did_not_vote FROM parliament.faction_position x LEFT JOIN parliament.body f ON f.id = x.faction_id ORDER BY 2, 3",
             "SELECT 'stat', p.seimas_person_id, s.term_id, s.votes_held, s.votes_taken_part, s.votes_with_faction_position, s.voted_with_faction, s.free_votes FROM parliament.mp_stat s JOIN parliament.person p ON p.id = s.person_id ORDER BY 2",
@@ -203,6 +204,21 @@ internal sealed class ImportHarness : IAsyncDisposable
     {
         await using var scope = _services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.IPlannedAgenda>().BetweenAsync(from, to, CancellationToken.None);
+    }
+
+    public async Task<IReadOnlyList<Lt2.SharedKernel.ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.IPlannedAgenda>().ApprovedChangesAsync(from, to, CancellationToken.None);
+    }
+
+    /// <summary>The analytics' bills on the agenda of a sitting held from <paramref name="from"/> to <paramref name="to"/> (design 8.26.1).</summary>
+    public async Task<IReadOnlyList<string>> BillsDiscussedAsync(DateOnly from, DateOnly to)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IParliamentQueries>();
+        var term = await queries.CurrentTermAsync(CancellationToken.None) ?? throw new InvalidOperationException("No current term.");
+        return await queries.BillsDiscussedAsync(term, from, to, CancellationToken.None);
     }
 
     /// <summary>A run as the scheduled job starts it, or, with <paramref name="force"/>, as an administrator's manual job does.</summary>

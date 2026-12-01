@@ -69,7 +69,7 @@ internal static class RateLimitPolicies
     public const string OneTimeCode = "one-time-code";
 
     /// <summary>
-    /// The pledge page's forms (design 8.29.2), per client address: only the form's posts count, so the page itself can be shared
+    /// The pledge page's forms (design 8.30.2), per client address: only the form's posts count, so the page itself can be shared
     /// and read freely. A post asks for a code or types one, so the limit sits between the code requests' and the sign-ins'.
     /// </summary>
     public const string PledgeForm = "pledge-form";
@@ -132,7 +132,7 @@ internal sealed class RateLimitOptions
     /// <summary>The same per token: a person using one link never comes near it.</summary>
     public FixedWindow MpMailToken { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
 
-    /// <summary>The pledge page's form posts per client address (design 8.29.2).</summary>
+    /// <summary>The pledge page's form posts per client address (design 8.30.2).</summary>
     public FixedWindow PledgeForm { get; set; } = new() { PermitLimit = 20, WindowSeconds = 15 * 60 };
 
     /// <summary>Requests presenting a one-time code, per client address (owner, 2026-11-17).</summary>

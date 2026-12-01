@@ -4,7 +4,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Lt2.Api.Contracts.Pledges;
 
-// Design 8.29: pledges towards a goal. Kinds: once | monthly (PledgeKinds). States: open | awaiting | closed (CampaignStates).
+// Design 8.30: pledges towards a goal. Kinds: once | monthly (PledgeKinds). States: open | awaiting | closed (CampaignStates).
 // Outcomes: reached | not-reached (CampaignOutcomes). Nothing here ever carries a pledger's address or one pledge of another.
 
 /// <summary>
@@ -21,7 +21,7 @@ public sealed record PledgeCampaignResponse(
     MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding);
 
 /// <summary>
-/// A campaign's milestone (design 8.29.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
+/// A campaign's milestone (design 8.30.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
 /// bar stands for the goal, or for the highest milestone when one lies beyond it (<c>GoalPercent</c> is then under 100).
 /// </summary>
 public sealed record PledgeMilestoneResponse(int Amount, string Text, int Percent);
@@ -40,7 +40,7 @@ public sealed record MyPledgeResponse(int Amount, string Kind, int Months, strin
 /// <summary>A visitor's pledge counted: its payment code, for the transfer's purpose; null when the code withdrew a pledge.</summary>
 public sealed record PledgeConfirmedResponse(string? Reference);
 
-/// <summary>A pledge as an administrator finds it by its payment code (design 8.29.1): never its address.</summary>
+/// <summary>A pledge as an administrator finds it by its payment code (design 8.30.1): never its address.</summary>
 public sealed record PledgePaymentResponse(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
 
 /// <summary>Euros received against a payment code; negative to correct a mistake.</summary>
@@ -103,7 +103,7 @@ public sealed record PledgeConfirmRequest
     public string Code { get; init; } = "";
 }
 
-/// <summary>An administrator's campaign (design 8.29.1).</summary>
+/// <summary>An administrator's campaign (design 8.30.1).</summary>
 public sealed record PledgeCampaignRequest
 {
     public string Title { get; init; } = "";
@@ -159,7 +159,7 @@ public static class PledgeLimits
 
 public static class PledgeRoutes
 {
-    /// <summary>The campaign's public page (design 8.29.3).</summary>
+    /// <summary>The campaign's public page (design 8.30.3).</summary>
     public const string Page = "/parama";
 
     /// <summary>The administrators' page.</summary>
@@ -193,7 +193,7 @@ public static class PledgeRoutes
     public static string AdminPaymentOf(Guid id, string reference) => $"{AdminCampaigns}/{id}/payments?code={Uri.EscapeDataString(reference)}";
 }
 
-/// <summary>Design 8.29: the campaign (anyone), pledging (a member or a visitor), and the administrators' campaigns.</summary>
+/// <summary>Design 8.30: the campaign (anyone), pledging (a member or a visitor), and the administrators' campaigns.</summary>
 public interface IPledgeApi
 {
     /// <summary>The campaign not yet closed, or else the one closed last; 404 when there has never been one.</summary>

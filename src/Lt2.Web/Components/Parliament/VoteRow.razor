@@ -36,6 +36,10 @@
         if (Vote.Bill is { } bill)
         {
             yield return bill.Number;
+            if (Vote.OtherBills > 0)
+            {
+                yield return F.OtherBills(Vote.OtherBills);
+            }
         }
 
         yield return Vote.Stage is { } stage ? F.Stage(stage).ToLowerInvariant() : F.Kind(Vote.Kind).ToLowerInvariant();

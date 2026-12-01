@@ -94,6 +94,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   closes the record at the closing job's next run, and a record's closing vote is never corrected out of it (refused,
   `vote-classification.closing-vote`), since a record closed by the vote is never reopened; the vote's page says
   "Klasifikaciją pataisė moderatoriai" beside the stage, never who; nothing enters the moderators' queue.
+- A vote on a group of items ("Klausimų grupė") is on every bill of the group: each bill shows the vote and its stage
+  result wherever a bill's votes count (7.2, 2026-12-01). The designer's choices as built: one vote with one main bill
+  and a row per bill in `vote_bill`; the lists by bill (the start page, the history) show a row per bill, the lists by
+  vote (an MP's, a faction's, the split votes) one row with the main bill and the count of the others ("+3 projektai",
+  owner 2026-12-01); the vote's page names them all.
 
 ## 8.1 Life of an appeal
 
@@ -148,6 +153,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The upcoming agenda is entered by staff a day at a time from the e-seimas agenda documents, through a browser agent,
   until the Seimas gives programmatic access to TAIS; the watcher stays as built and will replace the entry then. An
   entered day creates the bills the site does not know (8.4, 2026-11-25).
+- Sittings are dated from the agenda feed: a sitting the open data lists without a start time takes its day from its
+  agenda's planned time, so the evening sitting's bills keep their day before lrs.lt sets the evening's start (8.4, 7.2,
+  2026-12-01). The designer's choices as built: the actual start and the planned start are stored apart, and nothing
+  that means a sitting was held reads the planned one; a day counts as approved only once a sitting of it started, and
+  then holds the bills of all its sittings' latest agendas, recomputed on every import run; the agendas of the next
+  `Seimas:UpcomingSittings` (4) sittings that have not started are read on every run; a day with a sitting dated by its
+  agenda is a sitting day for the import's 15-minute runs.
 - The timing of a summary is changed by a moderator, on flags from people (2026-11-12). "Data neteisinga?" takes an
   optional "Tikroji data (jei žinote)", shown to the moderators (2026-11-17).
 - A dry-run summary does not count as a summary sent (2026-11-13).
@@ -180,6 +192,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The front page's head: a larger logo beside the title and the lead, the trial note under both; no paragraph on
   following and no "Organizacijos" block; following is explained at `/metodika#following` (8.16, 2026-11-16).
 - The front page shows the next two sitting days and the last two voting days, five rows of each (8.11.1, 2026-11-18).
+- An approved day says what the approval added and left out against the draft on the front page too, not only on the
+  agenda page (8.11.1, 2026-12-01).
   The voting days are the last two the Seimas voted on a bill's stage, however long ago, not the last seven days, under
   the heading "Paskutiniai balsavimai" (8.7, 2026-11-26).
   No row of links ("Visi projektai", "Suvestinės Seimo nariams", "Seimo nariai") under its agenda (2026-11-19).
@@ -192,9 +206,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   majority) and no "not a representative poll" notice. That notice stays on the bill's page, the summaries (page and
   email), the statistics page and the methodology, and the counts for accounts older than 30 days on the bill's page,
   the summaries, the moderators' summary screen and the statistics (8.7, 8.11.1, 8.12.5, 8.16.5; owner, 2026-11-21).
-- A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers), then stage
-  (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number; bills the open data does not know
-  yet last, folded into one line. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
+- A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers); equal activity
+  (2026-12-01): voted by the Seimas that day first, then the place in the day's agenda (entered document, approved agenda,
+  morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number;
+  bills the open data does not know yet last, folded into one line. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
   place) (8.11.1, 2026-11-18).
 - A longer day grows by the one "show more" ("Rodoma N iš M · Rodyti daugiau", by the address), as every list does (8.16.4); M is the day's count; the unknown bills come as the last line once every known
   row shows (8.11.1, 2026-11-19).
@@ -208,6 +223,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   argumentai →", "Argumentai ir pozicijos", or "Niekas nenurodė, ko prašo" beside the side buttons (a row without
   buttons keeps it) (8.11.1, 2026-11-19).
 - No "Dabar sekate šį projektą." after a first side in a row: the mark's "Sekate" lights up anyway (2026-11-19).
+- On a sitting day a planned row shows the Seimas's result once the bill's stage is voted that day, as a voted row shows
+  it ("Seimas" first in the side column, above the participants and the sides to take, which stay while the record is
+  open), so a sitting day can be followed on one list; the latest vote of the day when there were more, a vote on a group
+  of items on each of its bills; the row's stage is then the stage voted on, not the planned one; not in the list of
+  bills (8.7, 8.11.1, owner, 2026-12-01).
 - Every moderators' list says "Rodoma 100 iš N" when cut (8.3, 2026-11-18).
 - The lists' numbers (days shown, rows a day, page sizes) are the design's, not settings (2026-11-18).
 
@@ -541,6 +561,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - "Profilis" is one form with one "Išsaugoti", one request to one endpoint: "if anything is refused, the form shows
   validation and stays open, unsaved". On the visit that follows the registration the button reads "Išsaugoti ir tęsti"
   and opens the front page, which says once that the profile was saved (8.28.5, 2026-11-19).
+
+## 8.29 What was said in the sitting
+
+- A vote's page shows who spoke on its item and an AI summary of each speaker's speeches from the stenogram, one card per
+  speaker in the "Už" and "Prieš" columns as the bill's arguments: the motive the chair announced first, the MP's ballot
+  when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
+  asker's card (2026-12-01).
 
 ## 9. Hosting
 

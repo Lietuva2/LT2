@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Lt2.Identity.Application.Pledges;
 
 /// <summary>
-/// Pledges towards a goal (design 8.29). A pledge is an address, an amount and a kind; nobody sees one, staff included: the page
+/// Pledges towards a goal (design 8.30). A pledge is an address, an amount and a kind; nobody sees one, staff included: the page
 /// and the administrators get totals. A member pledges in one step; a visitor's pledge (or its withdrawal) waits in
 /// <c>pledge_request</c> for the code emailed to the address, with the sign-in code's form, lifetime, attempts and per-address
 /// limits, and the answer is the same whatever the address has. Every change of one address's pledge holds the address's lock;
@@ -25,7 +25,7 @@ internal sealed class PledgeHandlers(
     TimeProvider clock,
     ILogger<PledgeHandlers> logger) : IPledges
 {
-    /// <summary>The campaign's page (design 8.29.3).</summary>
+    /// <summary>The campaign's page (design 8.30.3).</summary>
     public const string PagePath = "/parama";
 
     /// <summary>Every failure of a typed code (wrong, used, expired, exhausted, none asked for): one answer.</summary>
@@ -406,7 +406,7 @@ internal sealed class PledgeHandlers(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        // Design 8.29.4: the emails carry what they need. Reached: the pledges stay for the payments, without addresses or
+        // Design 8.30.4: the emails carry what they need. Reached: the pledges stay for the payments, without addresses or
         // accounts; unreached: they go. The waiting requests go either way.
         if (reached)
         {
@@ -550,7 +550,7 @@ internal sealed class PledgeHandlers(
     private static PledgePaymentInfo Payment(Pledge p) =>
         new(p.Reference, p.Amount, p.Kind, p.Months, PledgeRules.Counted(p.Amount, p.Kind, p.Months), p.Paid);
 
-    /// <summary>The daily clean-up (design 8.29.2): a visitor's request is kept a day.</summary>
+    /// <summary>The daily clean-up (design 8.30.2): a visitor's request is kept a day.</summary>
     internal static Task<int> DeleteOldRequestsAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
         db.PledgeRequests.Where(r => r.CreatedAt < now - PledgeRules.RequestKept).ExecuteDeleteAsync(ct);
 

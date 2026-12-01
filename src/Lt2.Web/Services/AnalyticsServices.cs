@@ -269,7 +269,8 @@ internal sealed class AnalyticsReads(
                 new SeimasVoteNumbers(vote.Vote.IsConsensus, vote.Totals.For, vote.Totals.Against, vote.Totals.Abstain), membersFor, membersAgainst);
             bills.Add(new BillComparisonResponse(
                 record.Record.BillNumber,
-                vote.Vote.Bill?.Title ?? record.Record.BillNumber,
+                // A vote on a group of items is on several bills (design 7.2): the title is the record's bill's.
+                vote.Vote.Bills.FirstOrDefault(b => b.Number == record.Record.BillNumber)?.Title ?? record.Record.BillNumber,
                 vote.Vote.Id,
                 vote.Vote.HeldAt,
                 vote.Vote.IsConsensus,
@@ -305,7 +306,7 @@ internal sealed class AnalyticsReads(
                 f.SmallSample,
                 f.MostSplit.Select(s => new SplitVoteResponse(
                     s.Vote.Id, s.Vote.HeldAt, s.Vote.Bill?.Number, s.Vote.Bill?.Title ?? s.AgendaItemTitle, s.Vote.Stage, s.Position, s.For, s.Against, s.Abstain,
-                    s.Vote.Bill is { } splitBill ? SplitTitle(splitBill.Number) : null)).ToList()))
+                    s.Vote.Bill is { } splitBill ? SplitTitle(splitBill.Number) : null, s.Vote.OtherBills())).ToList()))
             .ToList();
 
         return new AnalyticsResponse(

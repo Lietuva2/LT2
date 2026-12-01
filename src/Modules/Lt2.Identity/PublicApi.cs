@@ -614,7 +614,7 @@ public static class FeedbackSuggestions
 }
 
 /// <summary>
-/// A pledge campaign as the page and the administrators see it (design 8.29): never a pledge's address, only the totals.
+/// A pledge campaign as the page and the administrators see it (design 8.30): never a pledge's address, only the totals.
 /// <paramref name="State"/> is a <c>CampaignStates</c> value; <paramref name="Sum"/> counts monthly pledges times their months.
 /// <paramref name="Received"/> is what came in without a payment code; <paramref name="ReceivedTotal"/> adds what was paid
 /// against the codes; <paramref name="Outstanding"/> is what the pledges still promise beyond what they paid.
@@ -646,11 +646,11 @@ public sealed record PledgeImportItem(string Key, string Reference, int Euros);
 /// <summary>What became of each line (<c>PledgeImportStatuses</c>), in the order sent, and how many lines and euros were or would be added.</summary>
 public sealed record PledgeImportInfo(IReadOnlyList<string> Statuses, int Added, long Euros);
 
-/// <summary>What an administrator writes when opening or editing a campaign (design 8.29.1).</summary>
+/// <summary>What an administrator writes when opening or editing a campaign (design 8.30.1).</summary>
 public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, IReadOnlyList<PledgeStep> Milestones);
 
 /// <summary>
-/// Pledges towards a goal (design 8.29). A member pledges in one step with the account's address; a visitor asks for a code
+/// Pledges towards a goal (design 8.30). A member pledges in one step with the account's address; a visitor asks for a code
 /// (with the bot check) and the pledge, or its withdrawal, applies once the code is typed. Every answer to a visitor is the same
 /// whatever the address has. Administrators open, edit and close a campaign; closing emails every pledger and deletes the pledges.
 /// </summary>
@@ -709,7 +709,7 @@ public interface IPledges
     Task<Result<PledgePaymentInfo>> AddPaymentAsync(Guid id, string reference, int add, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A bank statement's lines matched by payment code (design 8.29.1): <paramref name="apply"/> false only says what would be
+    /// A bank statement's lines matched by payment code (design 8.30.1): <paramref name="apply"/> false only says what would be
     /// added; true adds each line whose code is a pledge's and that was not imported before, in one transaction, audited.
     /// </summary>
     Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);

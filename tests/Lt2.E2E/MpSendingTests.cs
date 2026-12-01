@@ -93,11 +93,11 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
             (await SqlAsync($"select count(*) from notify.digest_item where run_id = '{run}'")).Trim().ShouldBe("1", "the demonstration bill has an open record");
 
             await mod.GotoAsync(Base + "/seimo-nariai");
-            await Assertions.Expect(mod.Locator("#digest-review-notice")).ToContainTextAsync("Suvestinė Seimo nariams išeis", new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(mod.Locator("#digest-review-notice")).ToContainTextAsync("Suvestinė Seimo nariams bus siunčiama", new() { Timeout = E2ESteps.Slow });
             await E2ESteps.ShootBothAsync(mod, Shots, "moderators-notice");
             await mod.Locator("#digest-review-notice-link").ClickAsync();
             var prepared = mod.Locator($"#digmod-run-{run}");
-            await Assertions.Expect(prepared).ToContainTextAsync("Išeis", new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(prepared).ToContainTextAsync("Bus siunčiama", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(mod.Locator("#digmod-sending")).ToContainTextAsync("Siuntimas įjungtas");
             await Assertions.Expect(prepared).ToContainTextAsync("Prašo balsuoti už:");
             await Assertions.Expect(mod.Locator($"#digmod-per-mp-{run}")).ToBeVisibleAsync();

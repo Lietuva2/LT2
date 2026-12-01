@@ -54,4 +54,56 @@ public sealed class ImportScheduleTests
     [InlineData(ImportParts.All, "https://apps.lrs.lt/sip/ forced: members, sittings, votes")]
     public void A_run_records_its_forced_parts_after_the_address_in_the_walks_order(ImportParts force, string source) =>
         ImportSchedule.RunSource("https://apps.lrs.lt/sip/", force).ShouldBe(source);
+
+    private static readonly DateOnly Tuesday = new(2026, 12, 1);
+
+    private static SittingTimes Started(long id, string number) => new(id, number, new DateTimeOffset(2026, 11, 27, 8, 0, 0, TimeSpan.Zero), null);
+
+    private static SittingTimes Waiting(long id, string? number, string? plannedDay = null) =>
+        new(id, number, null, plannedDay is null ? null : new DateTimeOffset(DateOnly.Parse(plannedDay, System.Globalization.CultureInfo.InvariantCulture).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero));
+
+    [Fact]
+    public void The_upcoming_sittings_are_the_first_ones_by_number_after_the_last_that_started()
+    {
+        var sittings = new[]
+        {
+            Started(-502205, "205"), Waiting(-502209, "209"), Waiting(-502207, "207", "2026-12-01"), Waiting(-502206, "206", "2026-12-01"),
+            Waiting(-502208, "208"), Waiting(-502210, "210"),
+        };
+
+        ImportSchedule.UpcomingSittings(sittings, Tuesday, 4).ShouldBe([-502206, -502207, -502208, -502209]);
+        ImportSchedule.UpcomingSittings(sittings, Tuesday, 0).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_sitting_that_was_not_held_falls_out_once_a_later_one_started_or_its_planned_day_passed()
+    {
+        var sittings = new[]
+        {
+            Waiting(-502204, "204"), Started(-502205, "205"), Waiting(-502206, "206", "2026-11-27"), Waiting(-502207, "207", "2026-12-01"),
+            Waiting(-502208, null),
+        };
+
+        ImportSchedule.UpcomingSittings(sittings, Tuesday, 4).ShouldBe([-502207, -502208]);
+    }
+
+    [Fact]
+    public void Before_any_sitting_of_the_session_started_its_first_ones_are_upcoming()
+    {
+        var sittings = new[] { Waiting(-1002, "2"), Waiting(-1001, "1"), Waiting(-1003, "3") };
+
+        ImportSchedule.UpcomingSittings(sittings, Tuesday, 2).ShouldBe([-1001, -1002]);
+    }
+
+    [Theory]
+    [InlineData("2026-12-01 08:00", null, "2026-12-01")]
+    [InlineData(null, "2026-12-01 12:00", "2026-12-01")]
+    [InlineData("2026-11-30 22:30", "2026-12-03 12:00", "2026-12-01")]
+    [InlineData(null, null, null)]
+    public void A_sittings_day_is_the_vilnius_day_it_started_or_else_the_one_its_agenda_plans(string? startsAt, string? plannedStartsAt, string? day) =>
+        ImportSchedule.SittingDay(Utc(startsAt), Utc(plannedStartsAt))
+            .ShouldBe(day is null ? null : DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture));
+
+    private static DateTimeOffset? Utc(string? text) =>
+        text is null ? null : DateTimeOffset.ParseExact(text + "Z", "yyyy-MM-dd HH:mmK", System.Globalization.CultureInfo.InvariantCulture);
 }

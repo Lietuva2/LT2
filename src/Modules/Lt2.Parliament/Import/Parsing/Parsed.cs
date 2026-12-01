@@ -24,14 +24,36 @@ internal sealed record ParsedContact(string Kind, string Value);
 
 internal sealed record ParsedSession(long Id, string Name, DateOnly From, DateOnly? To);
 
-internal sealed record ParsedSitting(long Id, string? Number, string? Kind, DateTimeOffset StartsAt, DateTimeOffset? EndsAt);
+/// <summary>A sitting of a session; <paramref name="StartsAt"/> is null while it has not started (register P7).</summary>
+internal sealed record ParsedSitting(long Id, string? Number, string? Kind, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
+
+/// <summary>The planned time of the sitting an agenda is for (<c>laikas_nuo</c>, <c>laikas_iki</c>, register A8, A9).</summary>
+internal sealed record ParsedPlannedTimes(DateTimeOffset? From, DateTimeOffset? To);
 
 internal sealed record ParsedAgendaItem(long Id, string? Number, string Title, string? Stage, string? BillNumber, string? BillUrl);
 
-internal sealed record ParsedProceedings(IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes);
+/// <param name="Groups">The groups of items ("Klausimų grupė") some vote was listed under, by <c>kl_gr_id</c>.</param>
+/// <param name="Speeches">Who spoke under the discussions of the kept items (design 8.29.1).</param>
+internal sealed record ParsedProceedings(
+    IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes, IReadOnlyDictionary<long, ParsedItemGroup> Groups,
+    IReadOnlyList<ParsedSpeech> Speeches);
+
+/// <summary>
+/// One speech in a discussion (design 8.29.1): <paramref name="PersonId"/> is the MP's <c>asm_id</c>, none for anyone else (a
+/// minister, a rapporteur from outside the Seimas), who has <paramref name="Role"/>, their post as given.
+/// </summary>
+internal sealed record ParsedSpeech(long Id, long AgendaItemId, long? PersonId, string Name, string? Role, DateTimeOffset? From, DateTimeOffset? To);
 
 /// <summary>A vote as listed in an item's proceedings.</summary>
-internal sealed record ParsedVoteReference(long VoteId, long AgendaItemId, DateTimeOffset HeldAt, string Wording, bool IsConsensus, string? Stage);
+/// <param name="GroupId">The group of items (<c>kl_gr_id</c>) it was listed under, if any: the vote is on each of its items' bills.</param>
+internal sealed record ParsedVoteReference(
+    long VoteId, long AgendaItemId, DateTimeOffset HeldAt, string Wording, bool IsConsensus, string? Stage, long? GroupId = null);
+
+/// <summary>
+/// A group of agenda items voted on together (design 7.2): the agenda numbers its own discussion lists in <c>nr</c>, in its
+/// order and as <see cref="SeimasParsers.AgendaNumber"/> writes them, and the items of the proceedings that name the group.
+/// </summary>
+internal sealed record ParsedItemGroup(long Id, IReadOnlyList<string> AgendaNumbers, IReadOnlyList<long> ItemIds);
 
 internal sealed record ParsedVoteResult(long VoteId, VoteTotals Totals, string? OfficialNote, IReadOnlyList<ParsedBallot> Ballots);
 

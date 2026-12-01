@@ -14,7 +14,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
 | **Comments** | "Aptarimas" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
-| **Pledges** | One campaign with a goal, optional milestones and bank details for giving now; members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.29). Admin page `/administravimas/parama`. |
+| **Pledges** | One campaign with a goal, optional milestones and bank details for giving now; members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
 
 Voting with delegation is not designed; do not build towards it.
 
@@ -352,6 +352,22 @@ page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (t
 `main`; the heading "Seimas" above it scrolls away) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
 (`MpVotes`) have the h1 alone in it, the crumbs above it.
 
+**A vote on a group of items (design 7.2; owner 2026-12-01).** The proceedings list it only under the group's discussion
+(`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
+`ParsedVoteReference.GroupId` and the group (`ParsedItemGroup`: the normalised numbers, `SeimasParsers.AgendaNumber`, and
+the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProceedings`/`GroupBillsAsync` writes one
+`parliament.vote_bill` row (table `VoteBill`, migration `VoteBill`) for each bill: the item's own, then the group's in the
+agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
+`BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
+`ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
+`StageResultsOfLastDaysAsync` (a row per vote and bill), `StageResultsOnDaysAsync` (a planned row's result of its day); the lists by vote (an MP's, a faction's, the split votes,
+`VotesAsync`) carry the main bill, and `VoteLink.OtherBills`/`SplitVoteResponse.OtherBills` (`ParliamentMapping.OtherBills`)
+the count of the rest, shown by `VoteRow` and the split votes as "+3 projektai" (`Formats.OtherBills`). `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
+compared bill takes its title from it, and `VoteResponse.Bills` (with readable titles) is the vote page's
+`#vote-bills` list under `ParliamentText` `Vote.Bills`, shown when there is more than one. Register lines E14-E16; parser
+version 9. Tests: `ParserTests.A_vote_listed_only_under_a_group_*`, `ParserTests.An_agenda_number_matches_*`,
+`ImportTests.A_vote_on_a_group_of_items_is_on_every_bill_of_the_group`, integration `GroupVoteTests`.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.
@@ -391,6 +407,23 @@ the hint `#classification-corrected` ("Klasifikaciją pataisė moderatoriai", `V
 unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
 `ImportTests.A_moderators_correction_of_a_votes_classification_survives_a_re_parse_and_a_full_re_import`.
 
+**What was said in the sitting (design 8.29, owner 2026-12-01).** The import keeps each speech of a discussion whose item
+has a vote (`SeimasParsers.Proceedings(...).Speeches`, register E17-E25; `parliament.speech`, replaced per item on a
+re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Domain/DebateRules.cs`): `SpeakerKey`
+(`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
+recorded from the stenogram, then an MP's ballot, otherwise "Pranešėjai ir kiti"), `SourceAfterSave` (as descriptions:
+`ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
+into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech). Writes: `IDebateSummaries`
+(`Application/DebateWrites`; `parliament.debate` and `debate_speaker`, saved all at once under the item's row lock,
+audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
+(`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
+`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
+`#debate-against`, `#debate-other`) and `VoteDebateCard`; moderators: `Lt2.Web.Client/Parliament/DebateModerationPanel`
+(`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
+`.claude/skills/seimas-debate-summaries` fills the form from the stenogram. Tests: unit `DebateRulesTests`; import
+`ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`; integration
+`DebateTests`.
+
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three
 fields, blank lines ignored; `BillNumbers` for the number; the stage by the watcher's own `AgendaParser.StageOf`, called,
@@ -422,19 +455,24 @@ that save's text against the day's save before it; `#agenda-days-{day}-changes` 
 `-stage-changed`, `-removed` inside its `<details>`). Tests: unit
 `AgendaEntryRulesTests`; integration `AgendaEntryTests`.
 
-**The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29).** In the import,
-`ParliamentImporter.ApplyAgenda` calls `ApplyApprovedAgendaAsync` in the same transaction: for a sitting of today or later
-whose day lists a bill (pure `ApprovedAgendaRules.Bills`, `.Decides` in `Domain/ApprovedAgendaRules.cs`; this answer's items
-and the stored items of the day's other sittings, each bill at its furthest stage), the day's `PlannedSources.Approved` rows
-follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get `gone_at`; moderator rows untouched. `source_url` is null,
+**The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29; sittings dated from
+the agenda feed, owner 2026-12-01).** `ParliamentImporter.ApplyAgenda` stores the items, marks `AgendaItem.Listed` (the
+sitting's latest agenda lists it; an answer with no item changes none) and the sitting's `PlannedStartsAt`/`PlannedEndsAt`
+(`SeimasParsers.AgendaTimes`). After the agendas, every run calls `ApplyApprovedAgendasAsync`: for each day from today on
+(a sitting's day is `ImportSchedule.SittingDay`, `StartsAt ?? PlannedStartsAt`) with a started sitting and a bill (pure
+`ApprovedAgendaRules.Bills`, `.Decides(day, today, started, bills)` in `Domain/ApprovedAgendaRules.cs`; the listed items of
+all the day's sittings, an unstarted but dated evening included, each bill at its furthest stage), in its own
+transaction, the day's `PlannedSources.Approved` rows follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get
+`gone_at`; moderator rows untouched; added and taken-off rows count as the run's changes. `source_url` is null,
 so `ParliamentReads.BillAsync` links no agenda page and the bill page's hint answers `Planned.Answer.approved`.
 `FollowRules.PlannedIsSendable` sends no date first seen on its own sitting day. Tests: unit `ApprovedAgendaRulesTests`,
-`FollowRuleTests`; import `ApprovedAgendaTests`; integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
-The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAgendaRules.Changes`,
+`FollowRuleTests`; import `ApprovedAgendaTests` (the 2026-12-01 cases: morning started and evening dated, before the start,
+the evening changed, the request bound), `ImportScheduleTests` (`UpcomingSittings`, `SittingDay`); integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
+The line of what the approval changed, on the agenda page and the front page (design 8.11.1): `ApprovedAgendaRules.Changes`,
 `IPlannedAgenda.ApprovedChangesAsync` (the draft: the day's `entry`/`agenda` rows in force when the first `approved` row came),
 `AgendaDayResponse.Approved` (`AgendaDayChangesResponse`, `AgendaBillResponse`), component `Agenda/DayChanges.razor` in
-`PlannedDay` with `ShowChanges` (the agenda page only), ids `#day-{date}-changes`, `-added`, `-dropped`, keys
-`Agenda.Changes*`. Integration `AgendaTests.An_approved_day_lists_what_the_approval_added_and_left_out_…`.
+`PlannedDay` (both pages), ids `#day-{date}-changes` (front page `#home-day-{date}-changes`), `-added`, `-dropped`, keys
+`Agenda.Changes*`. Integration `AgendaTests.An_approved_day_lists_what_the_approval_added_and_left_out_…` (both pages).
 
 **MPs on the platform (design 8.5, built 2026-11-15: the link 8.5.1–8.5.4, then the response 8.5.5–8.5.7).**
 - The official address: an "El. p." contact of open data on `lrs.lt` (not a sub-domain), compared ignoring case, of an MP
@@ -854,7 +892,16 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.
   The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
   added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
-  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server). A first side follows the bill and the mark's "Sekate" lights up; no status line
+  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server).
+  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too, first in its
+  side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
+  null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOnDaysAsync` for every planned bill (through
+  `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
+  pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); `TimelineItem` renders it only under a day (`Day`, not in `/projektai`), as
+  `VotedItemResult` for a visitor and a closed row, and for a member's open row passes `SeimasConsensus`,
+  `SeimasHasResult`, `SeimasTotals`, `SeimasMajority` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
+  its `Above` (inside its side column, so the consent still spans the row). Test:
+  `AgendaTests.A_planned_row_shows_the_seimas_result_voted_on_its_own_day_and_a_group_vote_on_each_bill_of_the_group`. A first side follows the bill and the mark's "Sekate" lights up; no status line
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,
@@ -884,8 +931,13 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   HTML of either page is kept 10 s on top (design 9.5, `VisitorCache`), not when built from a copy already marked out of date.
   **The lists' lengths (owner, 2026-11-18, real-sized parliament).** `AgendaReads` orders each day by
   `Lt2.Web.Client/Agenda/AgendaRules` (pure, `AgendaRulesTests`): activity (`BillRecordState.Activity`, which the Appeals
-  module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then stage (adoption, consideration, presentation; the parser reads a combined stage as its
-  furthest, `AgendaParser.StageOf`), then number, bills without a title last; the votes by Vilnius day, newest first, each
+  module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then
+  voted that day (`AgendaItemResponse.Seimas` set), then the place in the day's agenda (`PlannedDate.Position` from
+  `planned_item.position`, written by `AgendaEntries.SaveAsync` as the line's number, by `ParliamentImporter.ApplyApprovedDayAsync`
+  from `agenda_item.position` with the sittings by time, by the watcher in page order; a moderator's row takes its other
+  row's, `PlannedAgenda.PositionOf`; none last), then stage (adoption, consideration, presentation; the parser reads a
+  combined stage as its furthest, `AgendaParser.StageOf`), then number, bills without a title last (owner, 2026-12-01;
+  `AgendaTests.Bills_of_equal_activity_go_voted_that_day_first_then_by_their_place_in_the_days_agenda`); the votes by Vilnius day, newest first, each
   day the same way. `AgendaRules.Day` cuts a day: the front page (`Home.razor`) shows `FrontDays` (2) planned and voted
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
   darbotvarkė" `a#home-agenda-all` beside it) and `section#home-recent` (h2 `#h-home-recent` "Paskutiniai balsavimai",
@@ -1331,7 +1383,7 @@ account deletions send nothing. A moderator can restrict an account from writing
 date flags, statements, responses and, as proposed, changing the display name), until a date or until lifted, with a statement emailed to the person; it never touches sides,
 marks, counts or sign-in, is never shown to anyone else, and goes with the account (no address hash is kept).
 
-## Pledges (design 8.29, built 2026-12-01)
+## Pledges (design 8.30, built 2026-12-01)
 
 - Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `Outstanding`, `MonthsOf`, `NewReference`, `ReadReference`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
   `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables

@@ -30,6 +30,7 @@
    prerenders and before the island has started the numbers are the page's and the buttons are disabled: the same HTML
    for every member, nothing of the member's own in it. *@
 <div class="@(Voted ? "tl-block" : "tl-item__side")" id="home-side-@Place">
+    @Above
     <RecordFigures Record="Shown" HideNobody="@(Asks || _mine?.Side is not null)" Id="@Place" BillNumber="@Number" />
     @if (Voted)
     {
@@ -84,6 +85,12 @@
 
     /// <summary>A row of the last week's votes: no sides to take, the numbers only.</summary>
     [Parameter] public bool Voted { get; set; }
+
+    /// <summary>
+    /// What stands first in the side column, above the numbers: on a planned row, the Seimas's result of the bill's stage that day
+    /// (design 8.7, owner 2026-12-01); none when not given.
+    /// </summary>
+    [Parameter] public RenderFragment? Above { get; set; }
 
     private AgendaRecordResponse Shown => _live ?? Record;
 

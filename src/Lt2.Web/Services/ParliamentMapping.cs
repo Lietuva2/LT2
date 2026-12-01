@@ -18,6 +18,11 @@ internal static class ParliamentMapping
 
     public static MpLink ToResponse(this MpRef m) => new(m.Slug, m.FirstName, m.LastName);
 
+    /// <summary>Design 8.29.3: a vote's debate as its page and the API give it.</summary>
+    public static DebateResponse ToResponse(this DebateInfo d) =>
+        new(d.From, d.To, d.StenogramUrl, d.Source, d.WrittenAt, d.Speakers.Select(s => new DebateSpeakerResponse(
+            s.Key, s.Mp?.ToResponse(), s.Name, s.Role, s.FactionLabel, s.Column, s.Basis, s.Choice, s.Motive, s.Text, s.Speeches)).ToList());
+
     public static MpListItem ToResponse(this MpSummary m) =>
         new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction?.ToResponse(), m.NominatingParty);
 
@@ -39,7 +44,10 @@ internal static class ParliamentMapping
 
     /// <summary>A vote's bill carries no readable title here; the handler adds it (<see cref="ParliamentReads"/>, design 8.13.1).</summary>
     public static VoteLink ToResponse(this VoteRef v) =>
-        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null);
+        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null, v.OtherBills());
+
+    /// <summary>How many bills a vote on a group of items (design 7.2) is on besides the one its row names.</summary>
+    public static int OtherBills(this VoteRef v) => v.Bill is null ? 0 : Math.Max(0, v.Bills.Count - 1);
 
     public static FactionSplitResponse ToResponse(this FactionSplit s) =>
         new(s.Label, s.Faction?.ToResponse(), s.Position, s.For, s.Against, s.Abstain, s.DidNotVote);

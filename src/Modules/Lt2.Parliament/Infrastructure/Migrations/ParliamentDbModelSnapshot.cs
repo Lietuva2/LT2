@@ -92,9 +92,17 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bill_id");
 
+                    b.Property<bool>("Listed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("listed");
+
                     b.Property<string>("Number")
                         .HasColumnType("text")
                         .HasColumnName("number");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
 
                     b.Property<long>("SittingId")
                         .HasColumnType("bigint")
@@ -262,6 +270,65 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_contact_person_id_kind_value");
 
                     b.ToTable("contact", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.Debate", b =>
+                {
+                    b.Property<long>("AgendaItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("agenda_item_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("StenogramUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("stenogram_url");
+
+                    b.Property<DateTimeOffset>("WrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at");
+
+                    b.Property<Guid?>("WrittenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("written_by");
+
+                    b.HasKey("AgendaItemId")
+                        .HasName("pk_debate");
+
+                    b.ToTable("debate", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.DebateSpeaker", b =>
+                {
+                    b.Property<long>("AgendaItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("agenda_item_id");
+
+                    b.Property<string>("SpeakerKey")
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)")
+                        .HasColumnName("speaker_key");
+
+                    b.Property<string>("Motive")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("motive");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("text");
+
+                    b.HasKey("AgendaItemId", "SpeakerKey")
+                        .HasName("pk_debate_speaker");
+
+                    b.ToTable("debate_speaker", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.FactionPositionRow", b =>
@@ -680,11 +747,19 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset?>("PlannedEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_ends_at");
+
+                    b.Property<DateTimeOffset?>("PlannedStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_starts_at");
+
                     b.Property<long>("SessionId")
                         .HasColumnType("bigint")
                         .HasColumnName("session_id");
 
-                    b.Property<DateTimeOffset>("StartsAt")
+                    b.Property<DateTimeOffset?>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
 
@@ -698,6 +773,55 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_sitting_starts_at");
 
                     b.ToTable("sitting", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.Speech", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AgendaItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("agenda_item_id");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<long?>("SeimasPersonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seimas_person_id");
+
+                    b.Property<string>("SpeakerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("speaker_name");
+
+                    b.Property<string>("SpeakerRole")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("speaker_role");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_speech");
+
+                    b.HasIndex("AgendaItemId")
+                        .HasDatabaseName("ix_speech_agenda_item_id");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_speech_person_id");
+
+                    b.ToTable("speech", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Term", b =>
@@ -833,6 +957,25 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("vote", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.VoteBill", b =>
+                {
+                    b.Property<long>("VoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("vote_id");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.HasKey("VoteId", "BillId")
+                        .HasName("pk_vote_bill");
+
+                    b.HasIndex("BillId")
+                        .HasDatabaseName("ix_vote_bill_bill_id");
+
+                    b.ToTable("vote_bill", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Import.Agenda.AgendaSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -926,6 +1069,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("planned_date");
 
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -1007,6 +1154,26 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_contact_person_person_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.Debate", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.AgendaItem", null)
+                        .WithMany()
+                        .HasForeignKey("AgendaItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_debate_agenda_item_agenda_item_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.DebateSpeaker", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Debate", null)
+                        .WithMany()
+                        .HasForeignKey("AgendaItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_debate_speaker_debate_agenda_item_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.FactionPositionRow", b =>
@@ -1096,6 +1263,22 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasConstraintName("fk_sitting_session_session_id");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.Speech", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.AgendaItem", null)
+                        .WithMany()
+                        .HasForeignKey("AgendaItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_speech_agenda_item_agenda_item_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_speech_person_person_id");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.Vote", b =>
                 {
                     b.HasOne("Lt2.Parliament.Domain.AgendaItem", null)
@@ -1110,6 +1293,23 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasForeignKey("BillId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_vote_bill_bill_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.VoteBill", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vote_bill_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Vote", null)
+                        .WithMany()
+                        .HasForeignKey("VoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vote_bill_vote_vote_id");
                 });
 #pragma warning restore 612, 618
         }

@@ -248,7 +248,8 @@ public sealed class OrganisationModerationTests(DatabaseFixture database) : ApiT
             """
             INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
             SELECT @id, agenda_item_id, bill_id, held_at + interval '7 days', 'Priėmimas', type, 'StageResult', 'Adoption', false, true, "for", against, abstain, voted, seats
-            FROM parliament.vote WHERE id = 99100102
+            FROM parliament.vote WHERE id = 99100102;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """,
             ("id", finalVote));
         try

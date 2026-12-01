@@ -10,6 +10,14 @@
       </darbotvarkes-klausimas>
       <darbotvarkes-klausimas svarst_kl_stad_id="99100002" kl_stad_id="99010002">
         <nr/><pavadinimas/><stadija/>
+        <kalbos>
+          <kalbetojas klb_id="99200001" diskus_id="99300001" pran_id="99400001"><asmuo>Laura Žukienė</asmuo><pareigos>Finansų viceministrė</pareigos><nuo>2026-03-17 10:30:05</nuo><iki>2026-03-17 10:34:40</iki></kalbetojas>
+          <kalbetojas klb_id="99200002" diskus_id="99300001" asm_id="99000002"><asmuo>Marius Ąžuolaitis</asmuo><nuo>2026-03-17 10:34:41</nuo><iki>2026-03-17 10:35:30</iki></kalbetojas>
+          <kalbetojas klb_id="99200003" diskus_id="99300001" pran_id="99400001"><asmuo>Laura Žukienė</asmuo><pareigos>Finansų viceministrė</pareigos><nuo>2026-03-17 10:35:31</nuo><iki>2026-03-17 10:36:50</iki></kalbetojas>
+          <kalbetojas klb_id="99200004" diskus_id="99300001" asm_id="99000008"><asmuo>Asta Pušinskienė</asmuo><nuo>2026-03-17 10:36:51</nuo><iki>2026-03-17 10:37:40</iki></kalbetojas>
+          <kalbetojas klb_id="99200005" diskus_id="99300002" asm_id="99000001"><asmuo>Jonas Petraitis</asmuo><nuo>2026-03-17 10:38:00</nuo><iki>2026-03-17 10:39:30</iki></kalbetojas>
+          <kalbetojas klb_id="99200006" diskus_id="99300002" asm_id="99000002"><asmuo>Marius Ąžuolaitis</asmuo><nuo>2026-03-17 10:39:31</nuo><iki>2026-03-17 10:41:00</iki></kalbetojas>
+        </kalbos>
         <balsavimai><balsavimas bals_id="99100002"><nuo>2026-03-17 10:41:37</nuo><aprasas>Pritarti projektui po pateikimo</aprasas><antraste></antraste></balsavimas></balsavimai>
       </darbotvarkes-klausimas>
       <darbotvarkes-klausimas svarst_kl_stad_id="99100003" kl_stad_id="99010003">

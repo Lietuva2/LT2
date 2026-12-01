@@ -1,4 +1,9 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Parliament.Import;
+
+/// <summary>A sitting's number and times, for <see cref="ImportSchedule.UpcomingSittings"/>.</summary>
+internal sealed record SittingTimes(long Id, string? Number, DateTimeOffset? StartsAt, DateTimeOffset? PlannedStartsAt);
 
 /// <summary>Design 7.2: when the recurring import should run (the worker asks every 15 minutes), when a missing vote result is asked for again, and when the TAIS projects are.</summary>
 internal static class ImportSchedule
@@ -8,7 +13,8 @@ internal static class ImportSchedule
 
     /// <summary>
     /// Due when no run ever succeeded; on a sitting day every 15 minutes; otherwise hourly. A failed run does not
-    /// reset the clock: the next period retries.
+    /// reset the clock: the next period retries. A sitting day is a day with a sitting that started or is dated for it by its
+    /// agenda (<see cref="SittingDay"/>), so on the day the import runs every 15 minutes from midnight and sees the start soon.
     /// </summary>
     public static bool IsDue(DateTimeOffset now, DateTimeOffset? lastSuccessfulStart, DateTimeOffset? lastStart, bool sittingToday)
     {
@@ -20,6 +26,39 @@ internal static class ImportSchedule
         var period = sittingToday ? TimeSpan.FromMinutes(15) : TimeSpan.FromHours(1);
         return now - (lastStart ?? lastSuccessfulStart.Value) >= period - Slack;
     }
+
+    /// <summary>
+    /// The day a sitting is on (design 7.2): the day it started, or, while it has not started, the day its agenda plans it for;
+    /// none while neither is known.
+    /// </summary>
+    public static DateOnly? SittingDay(DateTimeOffset? startsAt, DateTimeOffset? plannedStartsAt) =>
+        (startsAt ?? plannedStartsAt) is { } at ? VilniusTime.DateOf(at) : null;
+
+    /// <summary>
+    /// The sittings that have not started whose agenda the run reads (design 7.2): of the open sessions' sittings, those not
+    /// started, numbered after the last that started, and not planned for a day before <paramref name="today"/>, the first
+    /// <paramref name="count"/> by number (a sitting without a number last). The open data lists the whole session ahead,
+    /// most with an empty agenda; the next few are the ones whose proposed agenda is published and that can start soon.
+    /// A sitting the Seimas did not hold falls out once a later one starts, or once the day its agenda planned has passed.
+    /// </summary>
+    public static IReadOnlyList<long> UpcomingSittings(IEnumerable<SittingTimes> sittings, DateOnly today, int count)
+    {
+        ArgumentNullException.ThrowIfNull(sittings);
+        var all = sittings.ToList();
+        var lastStarted = all.Where(s => s.StartsAt is not null).Select(s => NumberOf(s.Number)).Max();
+        return all
+            .Where(s => s.StartsAt is null)
+            .Where(s => lastStarted is null || NumberOf(s.Number) is not { } n || n > lastStarted)
+            .Where(s => SittingDay(null, s.PlannedStartsAt) is not { } day || day >= today)
+            .OrderBy(s => NumberOf(s.Number) ?? int.MaxValue)
+            .ThenBy(s => s.Id)
+            .Take(Math.Max(count, 0))
+            .Select(s => s.Id)
+            .ToList();
+    }
+
+    private static int? NumberOf(string? number) =>
+        int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
 
     /// <summary>
     /// Whether the per-MP result of a recorded vote is asked for again. A stored result only while the vote is under

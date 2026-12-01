@@ -167,7 +167,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Design 8.29: pledges towards a goal. One pledge per address per campaign; a member's goes with the account.
+        // Design 8.30: pledges towards a goal. One pledge per address per campaign; a member's goes with the account.
         builder.Entity<PledgeCampaign>(b =>
         {
             b.ToTable("pledge_campaign");

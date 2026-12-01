@@ -398,7 +398,7 @@
                                             {
                                                 <a href="@VoteLinks.Page(vote.VoteId)">@(vote.BillNumber is { } number ? number + " " : "")@vote.Title</a>
                                             }
-                                            <span class="num">@Display.Day(vote.HeldAt)@(vote.Stage is { } stage ? " · " + F.Stage(stage) : "")</span>
+                                            <span class="num">@(vote.OtherBills > 0 ? F.OtherBills(vote.OtherBills) + " · " : "")@Display.Day(vote.HeldAt)@(vote.Stage is { } stage ? " · " + F.Stage(stage) : "")</span>
                                             <span class="num">· @F.Position(vote.Position) · @T.Format("Unity.Counts", Display.Number(vote.For), Display.Number(vote.Against), Display.Number(vote.Abstain))</span>
                                         </li>
                                     }

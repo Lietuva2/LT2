@@ -5,7 +5,7 @@
 @inherits InteractiveBase<AppealUi>
 @inject IPledgeApi Pledges
 
-@* Design 8.29.1: the administrators' pledge campaigns. One campaign at a time: open it (title, text, goal, an optional last
+@* Design 8.30.1: the administrators' pledge campaigns. One campaign at a time: open it (title, text, goal, an optional last
    day, the bank details for giving now), edit it while it is not closed, enter the sum received at any time, and close it with
    its outcome; closing emails every pledger (the payment details when reached) and deletes the pledges. Earlier campaigns are
    listed with their totals. No pledge or address is ever shown here. *@
@@ -174,7 +174,7 @@ else
 
 @code {
     /// <summary>
-    /// Design 8.29.1: what came in against a payment code. The administrator types the code from the bank statement, sees the
+    /// Design 8.30.1: what came in against a payment code. The administrator types the code from the bank statement, sees the
     /// pledge (amount, kind, months, paid so far; never an address) and adds the sum received; a negative sum corrects a mistake.
     /// </summary>
     private RenderFragment Payments(Guid id, string key) => __builder =>
@@ -248,7 +248,7 @@ else
     };
 
     /// <summary>
-    /// Design 8.29.1: a bank statement read here, in the browser (the file is never sent or kept). Only incoming payments with a
+    /// Design 8.30.1: a bank statement read here, in the browser (the file is never sent or kept). Only incoming payments with a
     /// payment code in their purpose are sent, as a key, the code and whole euros; the server says which it would add, and adds
     /// them on the administrator's click. A line imported before is never added again.
     /// </summary>

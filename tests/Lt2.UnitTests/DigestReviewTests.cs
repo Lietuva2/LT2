@@ -116,8 +116,8 @@ public sealed class DigestReviewTests
             Options.Create(new SiteOptions { Address = "https://lt2.test" }));
         var monday = DigestRules.At(new DateOnly(2026, 11, 16), new TimeOnly(7, 0));
         var email = template.Render(new DigestReviewEmail("moderatore@pavyzdys.test", "weekly", monday, 3, 5, DigestService.ReviewPath));
-        email.Subject.ShouldBe("Suvestinė Seimo nariams išeis 2026-11-16 07:00");
-        email.TextBody.ShouldContain("Savaitinė suvestinė Seimo nariams paruošta ir išeis 2026-11-16 07:00: 3 projektai, 5 argumentai.");
+        email.Subject.ShouldBe("Suvestinė Seimo nariams bus siunčiama 2026-11-16 07:00");
+        email.TextBody.ShouldContain("Savaitinė suvestinė Seimo nariams paruošta ir bus siunčiama 2026-11-16 07:00: 3 projektai, 5 argumentai.");
         email.TextBody.ShouldContain("https://lt2.test/moderavimas/suvestines");
         email.TextBody.ShouldContain("patvirtinti suvestinę arba jos nesiųsti");
     }

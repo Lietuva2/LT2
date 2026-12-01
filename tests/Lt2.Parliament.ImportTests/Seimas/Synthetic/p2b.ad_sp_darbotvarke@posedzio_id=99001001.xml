@@ -2,7 +2,7 @@
 <!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for tests and the local stand-in. NOT a recorded Seimas response.
      Shape: assumed from the evidence listed in ../ASSUMPTIONS.md. Every name, identifier and number is fictional. -->
 <SeimoInformacija>
-  <SeimoPosėdis posėdžio_id="99001001" numeris="201" tipas="Rytinis" pradžia="2026-03-17 10:00" pabaiga="2026-03-17 13:02">
+  <SeimoPosėdis posėdžio_id="99001001" numeris="201" tipas="Rytinis" pradžia="2026-03-17 10:00" pabaiga="2026-03-17 13:02" laikas_nuo="2026-03-17 10:00" laikas_iki="2026-03-17 13:02">
     <DarbotvarkėsKlausimas numeris="1" pavadinimas="Dėl posėdžio darbotvarkės" laikas_nuo="10:00">
       <KlausimoStadija darbotvarkės_klausimo_id="99010001" pavadinimas="" dokumento_nuoroda=""/>
     </DarbotvarkėsKlausimas>

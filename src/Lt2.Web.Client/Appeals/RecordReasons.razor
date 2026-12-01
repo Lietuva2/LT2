@@ -235,6 +235,13 @@
                                                              OnConfirm="() => ConsentAndEndorseAsync(reason)" OnCancel="() => _consentForMark = null" />
                                     </div>
                                 }
+                                @if (UncountedNote(reason) is { } note)
+                                {
+                                    @* Owner, 2026-11-18: the person's own mark that does not count now, from their never-cached answer;
+                                       right under the row that holds "Man svarbu", above anything opened from it and above an open
+                                       discussion, so it is seen where the button was pressed (owner, 2026-12-01). *@
+                                    <p class="act__panel small mark-note" id="mark-note-@reason.Id">@note</p>
+                                }
                                 @if (_reporting == reason.Id)
                                 {
                                     <div class="act__panel"><ReportForm TargetKind="@ReportTargets.Reason" TargetId="reason.Id" OnClose="() => _reporting = null" /></div>
@@ -286,11 +293,6 @@
                                     </div>
                                 }
                             </div>
-                            @if (UncountedNote(reason) is { } note)
-                            {
-                                @* Owner, 2026-11-18: the person's own mark that does not count now, from their never-cached answer. *@
-                                <p class="small mark-note" id="mark-note-@reason.Id">@note</p>
-                            }
                         </div>
                     }
                     @foreach (var hidden in OwnHidden(side))

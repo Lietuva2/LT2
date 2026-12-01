@@ -1,7 +1,7 @@
 namespace Lt2.Api.Contracts.Pledges;
 
 /// <summary>
-/// One stretch of a pledge campaign's bar (design 8.29.3): from the sum before it (or 0) up to <see cref="To"/>, a milestone or
+/// One stretch of a pledge campaign's bar (design 8.30.3): from the sum before it (or 0) up to <see cref="To"/>, a milestone or
 /// the goal. <see cref="Width"/> is its share of the bar in whole percent; <see cref="Received"/> and <see cref="Pledged"/> are
 /// how much of it each part fills, in tenths of a percent of the stretch (together at most 1 000). <see cref="Current"/>: the
 /// stretch the total has reached into, drawn widest.
@@ -9,7 +9,7 @@ namespace Lt2.Api.Contracts.Pledges;
 public sealed record PledgeBarStretch(int To, string? Text, bool IsGoal, int Width, int Received, int Pledged, bool Current);
 
 /// <summary>
-/// The bar in stretches, milestone to milestone (design 8.29.3), not to scale: the stretch the total is in takes most of the
+/// The bar in stretches, milestone to milestone (design 8.30.3), not to scale: the stretch the total is in takes most of the
 /// bar (<see cref="CurrentShare"/>), the ones before it share 15 % evenly and so do the ones after (85 % when only one side has any), so the next step reads clearly even
 /// when the last one lies far beyond. Each stretch ends at a mark labelled with its sum above and its name below. A pure
 /// function, shared by the page and the administrators' island.

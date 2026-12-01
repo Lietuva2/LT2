@@ -39,5 +39,5 @@ public sealed class ModerationTabRuleTests
     [Fact]
     public void The_work_tabs_come_in_the_designs_order_then_the_reference_tabs() =>
         ModerationTabs.Work.Concat(ModerationTabs.Reference).ShouldBe(
-            ["projektai", "argumentai", "organizacijos", "pozicijos", "atsakymai", "profiliai", "komentarai", "be-aprasymo", "paslepti", "apribojimai"]);
+            ["projektai", "argumentai", "organizacijos", "pozicijos", "atsakymai", "profiliai", "komentarai", "be-aprasymo", "kalbos", "paslepti", "apribojimai"]);
 }

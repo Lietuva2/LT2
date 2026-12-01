@@ -72,14 +72,37 @@ public sealed class ParserTests
     }
 
     [Fact]
-    public void A_future_sitting_without_a_start_time_is_skipped()
+    public void A_sitting_without_a_start_time_is_read_as_not_started()
     {
         var sittings = SeimasParsers.Sittings(Xml("""
-            <SeimoInformacija><SeimoPosėdis posėdžio_id="-1" pradžia="2026-11-19 10:00" pabaiga=""/>
-            <SeimoPosėdis posėdžio_id="-2" pradžia="" pabaiga=""/></SeimoInformacija>
+            <SeimoInformacija><SeimoPosėdis posėdžio_id="-502206" numeris="206" pradžia="2026-12-01 10:00" pabaiga=""/>
+            <SeimoPosėdis posėdžio_id="-502207" numeris="207" pradžia="" pabaiga=""/></SeimoInformacija>
             """));
 
-        sittings.Single().Id.ShouldBe(-1);
+        sittings.Select(s => (s.Id, s.Number, s.StartsAt)).ShouldBe(
+        [
+            (-502206L, (string?)"206", (DateTimeOffset?)new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)),
+            (-502207L, "207", null),
+        ]);
+    }
+
+    [Fact]
+    public void An_agendas_sitting_gives_its_planned_time_in_vilnius_time_and_an_items_time_of_day_is_not_read()
+    {
+        var times = SeimasParsers.AgendaTimes(Xml("""
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="-502207" laikas_nuo="2026-12-01 14:00" laikas_iki="2026-12-01 18:00">
+                <DarbotvarkėsKlausimas numeris="1" pavadinimas="Dienos darbotvarkės tvirtinimas" laikas_nuo="14:00">
+                  <KlausimoStadija darbotvarkės_klausimo_id="-1" pavadinimas="" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """));
+
+        times.ShouldBe(new ParsedPlannedTimes(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 1, 16, 0, 0, TimeSpan.Zero)));
+        SeimasParsers.AgendaTimes(Xml("<SeimoInformacija/>")).ShouldBe(new ParsedPlannedTimes(null, null));
+        SeimasParsers.AgendaTimes(Synthetic("p2b.ad_sp_darbotvarke@posedzio_id=99001001")).From
+            .ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 0, 0, TimeSpan.Zero));
     }
 
     [Fact]
@@ -217,6 +240,26 @@ public sealed class ParserTests
     }
 
     [Fact]
+    public void Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times()
+    {
+        // Register E17-E25: an MP has asm_id, anyone else pran_id and a post; questions are speeches of their own.
+        var speeches = SeimasParsers.Proceedings(Synthetic("p2b.ad_seimo_posedzio_eiga_full@posedzio_id=99001001")).Speeches;
+
+        speeches.Select(s => (s.Id, s.AgendaItemId, s.PersonId, s.Name, s.Role)).ShouldBe(
+        [
+            (99200001L, 99010002L, (long?)null, "Laura Žukienė", (string?)"Finansų viceministrė"),
+            (99200002L, 99010002L, 99000002L, "Marius Ąžuolaitis", null),
+            (99200003L, 99010002L, null, "Laura Žukienė", "Finansų viceministrė"),
+            (99200004L, 99010002L, 99000008L, "Asta Pušinskienė", null),
+            (99200005L, 99010002L, 99000001L, "Jonas Petraitis", null),
+            (99200006L, 99010002L, 99000002L, "Marius Ąžuolaitis", null),
+        ], ignoreOrder: true);
+        var first = speeches.Single(s => s.Id == 99200001);
+        first.From.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 30, 5, TimeSpan.Zero));
+        first.To.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 34, 40, TimeSpan.Zero));
+    }
+
+    [Fact]
     public void Proceedings_keep_group_votes_and_prefer_the_direct_agenda_link_for_repeated_votes()
     {
         var proceedings = SeimasParsers.Proceedings(Xml("""
@@ -238,12 +281,55 @@ public sealed class ParserTests
             """));
 
         proceedings.Votes.Count.ShouldBe(2);
-        proceedings.Votes.Single(v => v.VoteId == -4).AgendaItemId.ShouldBe(-7);
+        var linked = proceedings.Votes.Single(v => v.VoteId == -4);
+        linked.AgendaItemId.ShouldBe(-7);
+        linked.GroupId.ShouldBe(-3, "listed under the group too, so it is on the group's bills as well");
         proceedings.Items.Single(i => i.Id == -7).BillNumber.ShouldBe("XVP-0412");
         var groupVote = proceedings.Votes.Single(v => v.VoteId == -5);
         groupVote.IsConsensus.ShouldBeTrue();
+        groupVote.GroupId.ShouldBe(-3);
         proceedings.Items.Single(i => i.Id == groupVote.AgendaItemId).BillNumber.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_vote_listed_only_under_a_group_keeps_the_group_with_its_agenda_numbers_and_its_items_in_the_proceedings()
+    {
+        // The shape of sitting -502206 (2026-12-01, register E14-E16), with the invented bills: the vote stands only under the
+        // group's own discussion; one item of the group also stands on its own, with the group's id, without the vote.
+        var proceedings = SeimasParsers.Proceedings(Xml("""
+            <posedziai><posedis pos_id="-1"><posedzio-eiga>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-10" kl_stad_id="-11" kl_gr_id="-20">
+                <nr>1 -  5. 2</nr><pavadinimas>Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-12" kl_gr_id="-20">
+                <nr>1 -  5. 1, 1 -  5. 2, 1 -  5. 3</nr><pavadinimas>Klausimų grupė</pavadinimas><stadija>Pateikimas</stadija>
+                <balsavimai>
+                  <balsavimas bals_id="-30"><nuo>2026-12-01 11:41:02</nuo><aprasas>Pritarta – dėl pritarimo po pateikimo</aprasas></balsavimas>
+                </balsavimai>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-13" kl_stad_id="-14" kl_gr_id="-21">
+                <nr>2</nr><pavadinimas>Kito projekto pataisa (Nr. XVP-0533)</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+            </posedzio-eiga></posedis></posedziai>
+            """));
+
+        var vote = proceedings.Votes.ShouldHaveSingleItem();
+        vote.GroupId.ShouldBe(-20);
+        proceedings.Items.Single(i => i.Id == vote.AgendaItemId).BillNumber.ShouldBeNull();
+        var group = proceedings.Groups.ShouldHaveSingleItem().Value;
+        group.AgendaNumbers.ShouldBe(["1 - 5. 1", "1 - 5. 2", "1 - 5. 3"]);
+        group.ItemIds.ShouldBe([-11L]);
+        proceedings.Items.Single(i => i.Id == -11).BillNumber.ShouldBe("XVP-0618");
+        proceedings.Items.ShouldNotContain(i => i.Id == -14, "a group no vote was listed under is not read");
+    }
+
+    [Theory]
+    [InlineData("1 -  5. 1.", "1 - 5. 1")]
+    [InlineData(" 1 -  5. 1 ", "1 - 5. 1")]
+    [InlineData("2.", "2")]
+    [InlineData("3", "3")]
+    public void An_agenda_number_matches_across_the_agenda_and_the_proceedings_without_extra_spaces_or_a_trailing_dot(string number, string matched) =>
+        SeimasParsers.AgendaNumber(number).ShouldBe(matched);
 
     [Fact]
     public void A_vote_result_has_official_totals_and_one_row_per_mp_with_faction_and_choice()
@@ -294,6 +380,16 @@ public sealed class ParserTests
         Parse("už=\"2\" prieš=\"1\" susilaikė=\"0\" " + disclaimer, rows).OfficialNote.ShouldBe(VoteRules.MismatchNote);
         Parse("už=\"2\" prieš=\"1\" susilaikė=\"0\" komentaras=\"\"", rows).OfficialNote.ShouldBe(VoteRules.MismatchNote, "flagged by our count, not by lrs.lt's comment");
     }
+
+    [Theory]
+    [InlineData("Pateikimas", "Presentation")]
+    [InlineData("Svarstymas", "Consideration")]
+    [InlineData("II svarstymas", "Consideration")]
+    [InlineData("Pakartotinis svarstymas", "Consideration")]
+    [InlineData("Priėmimas", "Adoption")]
+    [InlineData("", null)]
+    [InlineData("Informacija", null)]
+    public void A_repeated_stage_is_still_that_stage(string text, string? stage) => (VoteRules.Stage(text)?.ToString()).ShouldBe(stage);
 
     [Theory]
     [InlineData(1, 1, 0, "Už,Prieš,", true)]

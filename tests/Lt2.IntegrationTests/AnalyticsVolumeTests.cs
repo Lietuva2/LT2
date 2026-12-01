@@ -114,6 +114,7 @@ public sealed class AnalyticsVolumeTests(DatabaseFixture database) : ApiTest(dat
             SELECT 98200000 + i.id - 98100000, i.id, i.bill_id, s.starts_at + interval '1 hour', 'Pritarti', 'Atviras', 'StageResult',
                    CASE WHEN i.id - 98100000 > 4200 THEN 'Adoption' ELSE 'Consideration' END, false, true, 60 + (i.id % 30), 20 + (i.id % 25), 5 + (i.id % 10), 110, 141
             FROM parliament.agenda_item i JOIN parliament.sitting s ON s.id = i.sitting_id WHERE i.id BETWEEN 98100001 AND 98105000;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """);
 
         // Every MP's ballot at every vote, and every faction's position by the two-thirds rule.

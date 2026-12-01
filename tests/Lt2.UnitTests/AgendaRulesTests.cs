@@ -5,16 +5,19 @@ using Lt2.Web.Client.Agenda;
 namespace Lt2.UnitTests;
 
 /// <summary>
-/// Design 8.11.1, 8.7 (owner, 2026-11-18): the order within a sitting or voting day and the lists' lengths. The agenda has no
-/// order of its own within a day, so a day is ordered by activity, then stage, then number; bills the open data does not
-/// know yet come last.
+/// Design 8.11.1, 8.7 (owner, 2026-11-18, 2026-12-01): the order within a sitting or voting day and the lists' lengths. A day
+/// is ordered by activity, then the bills the Seimas voted on that day, then the place in the day's agenda, then stage, then
+/// number; bills the open data does not know yet come last.
 /// </summary>
 public sealed class AgendaRulesTests
 {
-    private sealed record Row(string Number, bool Known, int Participants, int Arguments, string? Stage, int Followers = 0);
+    private sealed record Row(
+        string Number, bool Known, int Participants, int Arguments, string? Stage, int Followers = 0, bool Voted = false, int? Position = null);
 
     private static List<string> Order(params Row[] rows) =>
-        AgendaRules.WithinDay(rows, r => r.Known, r => BillListRules.Activity(r.Participants, r.Arguments, r.Followers), r => r.Stage, r => r.Number)
+        AgendaRules.WithinDay(
+                rows, r => r.Known, r => BillListRules.Activity(r.Participants, r.Arguments, r.Followers), r => r.Voted, r => r.Position, r => r.Stage,
+                r => r.Number)
             .Select(r => r.Number).ToList();
 
     [Fact]
@@ -35,6 +38,28 @@ public sealed class AgendaRulesTests
                 new Row("XVP-0002", true, 2, 2, "presentation"),
                 new Row("XVP-0003", true, 0, 0, "adoption"))
             .ShouldBe(["XVP-0002", "XVP-0001", "XVP-0003"]);
+    }
+
+    [Fact]
+    public void Equal_activity_puts_the_bills_the_Seimas_voted_on_that_day_first()
+    {
+        Order(
+                new Row("XVP-0001", true, 0, 0, "adoption", Position: 1),
+                new Row("XVP-0002", true, 0, 0, "presentation", Voted: true, Position: 9),
+                new Row("XVP-0003", true, 1, 0, "presentation", Position: 5))
+            .ShouldBe(["XVP-0003", "XVP-0002", "XVP-0001"]);
+    }
+
+    [Fact]
+    public void Equal_activity_and_vote_go_by_the_place_in_the_days_agenda_before_stage_and_none_last()
+    {
+        Order(
+                new Row("XVP-0001", true, 0, 0, "adoption"),
+                new Row("XVP-0002", true, 0, 0, "presentation", Position: 2),
+                new Row("XVP-0003", true, 0, 0, "adoption", Position: 7),
+                new Row("XVP-0004", true, 0, 0, "consideration", Voted: true, Position: 4),
+                new Row("XVP-0005", true, 0, 0, null, Voted: true, Position: 3))
+            .ShouldBe(["XVP-0005", "XVP-0004", "XVP-0002", "XVP-0003", "XVP-0001"]);
     }
 
     [Fact]

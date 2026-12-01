@@ -2,7 +2,7 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Identity.Domain;
 
-/// <summary>Pledges and their campaign (design 8.29) as pure functions: the limits, the state and how a pledge counts.</summary>
+/// <summary>Pledges and their campaign (design 8.30) as pure functions: the limits, the state and how a pledge counts.</summary>
 internal static class PledgeRules
 {
     public const int TitleMaxLength = 120;
@@ -35,11 +35,11 @@ internal static class PledgeRules
     /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
     public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));
 
-    /// <summary>A pending visitor's request is deleted a day after it was made (design 8.29.2).</summary>
+    /// <summary>A pending visitor's request is deleted a day after it was made (design 8.30.2).</summary>
     public static readonly TimeSpan RequestKept = TimeSpan.FromDays(1);
 
     /// <summary>
-    /// What a pledge adds towards the goal (design 8.29.2): a one-time pledge its amount, a monthly one its amount times its
+    /// What a pledge adds towards the goal (design 8.30.2): a one-time pledge its amount, a monthly one its amount times its
     /// months.
     /// </summary>
     public static long Counted(int amount, string kind, int months) =>
@@ -66,7 +66,7 @@ internal static class PledgeRules
 
     /// <summary>
     /// The refusal of a campaign's title, text, goal, last day (none, or today or later) and bank details for giving now, or null
-    /// when they hold (design 8.29.1).
+    /// when they hold (design 8.30.1).
     /// </summary>
     public static (string Code, string Field)? CheckCampaign(string? title, string? text, int goal, DateOnly? lastDay, string? transferDetails, DateOnly today)
     {
@@ -96,7 +96,7 @@ internal static class PledgeRules
     }
 
     /// <summary>
-    /// The refusal of a campaign's milestones, or null when they hold (design 8.29.1): at most <see cref="MilestonesMax"/>, each a
+    /// The refusal of a campaign's milestones, or null when they hold (design 8.30.1): at most <see cref="MilestonesMax"/>, each a
     /// sum from 1 to <see cref="GoalMax"/> with a text of up to <see cref="MilestoneTextMaxLength"/> characters, no two at one sum.
     /// </summary>
     public static string? CheckMilestones(IReadOnlyList<(int Amount, string? Text)>? milestones)
@@ -137,7 +137,7 @@ internal static class PledgeRules
         closedAt is not null ? CampaignStates.Closed : lastDay is null || today <= lastDay ? CampaignStates.Open : CampaignStates.Awaiting;
 
     /// <summary>
-    /// The bar's two parts in whole percent of its scale, the goal or the highest milestone (design 8.29.3): what was received, then what is pledged after it; together
+    /// The bar's two parts in whole percent of its scale, the goal or the highest milestone (design 8.30.3): what was received, then what is pledged after it; together
     /// at most 100, the received part first (the sums themselves may pass the goal).
     /// </summary>
     public static (int Received, int Pledged) Bar(long received, long pledged, int scale)

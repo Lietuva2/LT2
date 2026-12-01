@@ -111,6 +111,8 @@ internal static class WebHost
         services.AddServerApi<IParliamentApi, ServerParliamentApi>();
         services.AddScoped<VoteClassificationReads>();
         services.AddServerApi<IVoteModerationApi, ServerVoteModerationApi>();
+        services.AddScoped<DebateReads>();
+        services.AddServerApi<IDebateModerationApi, ServerDebateModerationApi>();
         services.AddScoped<AgendaEntryWrites>();
         services.AddServerApi<IAgendaEntryApi, ServerAgendaEntryApi>();
         services.AddScoped<RecordOfRequest>();

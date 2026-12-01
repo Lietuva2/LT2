@@ -2,7 +2,7 @@ using Lt2.Api.Contracts.Pledges;
 
 namespace Lt2.UnitTests;
 
-/// <summary>Design 8.29.1: a bank statement read in the administrators' browser, its incoming payments matched by payment code.</summary>
+/// <summary>Design 8.30.1: a bank statement read in the administrators' browser, its incoming payments matched by payment code.</summary>
 public sealed class BankStatementTests
 {
     private const string Header =

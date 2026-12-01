@@ -49,9 +49,10 @@ public static class DatabaseRoles
         "appeals.comment_agreement", // design 8.23.10: public under the name, tells no side, as an argument
         "config.setting",
         "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.body",
-        "parliament.contact", "parliament.faction_position", "parliament.fetch_state", "parliament.import_run", "parliament.mandate",
-        "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item", "parliament.raw_document",
-        "parliament.session", "parliament.sitting", "parliament.term", "parliament.vote",
+        "parliament.contact", "parliament.debate", "parliament.debate_speaker", "parliament.faction_position", "parliament.fetch_state",
+        "parliament.import_run", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item",
+        "parliament.raw_document", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",
+        "parliament.vote_bill",
         "usage.page", "usage.referrer", "usage.total",
     ];
 
@@ -84,7 +85,7 @@ public static class DatabaseRoles
         "identity.bot_check_use", // design 6.4: used proof-of-work challenges, random, until their expiry
         "identity.email_change", "identity.email_restore", // design 6.2: addresses an account is moving to or from
         "identity.profile_report", "identity.retired_profile_id",
-        "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_request", "identity.pledge_bank_line", // design 8.29: pledgers' addresses, campaigns, imported bank lines
+        "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_request", "identity.pledge_bank_line", // design 8.30: pledgers' addresses, campaigns, imported bank lines
         "identity.party_support", "identity.politician_link", "identity.politician_token", "identity.profile", "identity.role",
         "identity.role_activation", "identity.role_claim",
         "identity.session", "identity.sign_in_code", "identity.user", "identity.user_claim", "identity.user_login",

@@ -23,7 +23,10 @@ internal sealed partial class ParliamentQueries
                       join s in db.Sittings on i.SittingId equals s.Id
                       join ses in db.Sessions on s.SessionId equals ses.Id
                       join b in db.Bills on i.BillId equals b.Id
+                      // A sitting that started (StartsAt), and an item its agenda lists or that was voted on: a proposed item
+                      // the Seimas left out of the agenda was not discussed (design 7.2).
                       where ses.TermId == term.Id && s.StartsAt >= start && s.StartsAt < stop
+                            && (i.Listed || db.Votes.Any(v => v.AgendaItemId == i.Id))
                       select b.Number).Distinct().OrderBy(n => n).ToListAsync(cancellationToken);
     }
 
@@ -37,7 +40,7 @@ internal sealed partial class ParliamentQueries
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var votes = await db.Votes.AsNoTracking().Where(v => wanted.Contains(v.Id)).ToListAsync(cancellationToken);
-        var bills = await BillsByIdAsync(db, votes.Select(v => v.BillId), cancellationToken);
+        var bills = await BillsOfVotesAsync(db, votes, cancellationToken);
         return votes.ToDictionary(v => v.Id, v => Summary(v, bills));
     }
 
@@ -72,7 +75,7 @@ internal sealed partial class ParliamentQueries
                                 join i in db.AgendaItems on v.AgendaItemId equals i.Id
                                 where splitIds.Contains(v.Id)
                                 select new { v, i.Title }).ToDictionaryAsync(x => x.v.Id, cancellationToken);
-        var bills = await BillsByIdAsync(db, splitVotes.Values.Select(x => x.v.BillId), cancellationToken);
+        var bills = await BillsOfVotesAsync(db, splitVotes.Values.Select(x => x.v), cancellationToken);
 
         return unity
             .Select(u => new FactionUnityInfo(

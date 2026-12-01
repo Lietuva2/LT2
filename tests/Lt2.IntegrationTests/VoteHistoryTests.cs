@@ -49,6 +49,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             FROM (VALUES (@midnight, timestamptz '2001-12-30 22:30:00+00', 'Pritarti po svarstymo', 'StageResult', 'Consideration'),
                          (@amendment, timestamptz '2001-12-31 09:00:00+00', 'Dėl pasiūlymo Nr. 3', 'Amendment', NULL),
                          (@procedural, timestamptz '2001-12-31 09:00:00+00', 'Dėl darbotvarkės papildymo', 'Procedural', NULL)) AS v(id, held_at, wording, kind, stage);
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """,
             ("number", Bill), ("title", BillTitle), ("midnight", Midnight), ("amendment", Amendment), ("procedural", Procedural));
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.vote WHERE held_at < '2002-01-01'")).ShouldBe(All);
@@ -93,7 +94,14 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     public async Task A_negative_vote_id_in_a_rendered_link_opens_the_vote()
     {
         const string path = "/seimas/balsavimai/-99301001";
-        await Database.ExecuteAsync("UPDATE parliament.vote SET id = -99301001 WHERE id = @id", ("id", Midnight));
+        // The vote's bill is a vote_bill row keyed by the vote's id (design 7.2): it moves with the id.
+        await Database.ExecuteAsync(
+            """
+            DELETE FROM parliament.vote_bill WHERE vote_id = @id;
+            UPDATE parliament.vote SET id = -99301001 WHERE id = @id;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = -99301001;
+            """,
+            ("id", Midnight));
         try
         {
             var list = List(await OkAsync("/seimas/balsavimai?iki=" + Until));
@@ -103,7 +111,13 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         }
         finally
         {
-            await Database.ExecuteAsync("UPDATE parliament.vote SET id = @id WHERE id = -99301001", ("id", Midnight));
+            await Database.ExecuteAsync(
+                """
+                DELETE FROM parliament.vote_bill WHERE vote_id = -99301001;
+                UPDATE parliament.vote SET id = @id WHERE id = -99301001;
+                INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @id;
+                """,
+                ("id", Midnight));
         }
     }
 

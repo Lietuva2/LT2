@@ -41,9 +41,22 @@ internal sealed class Sitting
 
     public string? Kind { get; set; }
 
-    public DateTimeOffset StartsAt { get; set; }
+    /// <summary>
+    /// When the sitting started (<c>pradžia</c>); null while the Seimas has not started it (design 7.2). Everything that means
+    /// "the sitting was held" reads this, never <see cref="PlannedStartsAt"/>.
+    /// </summary>
+    public DateTimeOffset? StartsAt { get; set; }
 
     public DateTimeOffset? EndsAt { get; set; }
+
+    /// <summary>
+    /// When its agenda plans it to start (<c>laikas_nuo</c> of the agenda's sitting): what dates a sitting that has not started
+    /// (design 7.2, 8.4 "The approved agenda"). Kept when a later agenda answer gives none.
+    /// </summary>
+    public DateTimeOffset? PlannedStartsAt { get; set; }
+
+    /// <summary>When its agenda plans it to end (<c>laikas_iki</c>).</summary>
+    public DateTimeOffset? PlannedEndsAt { get; set; }
 }
 
 /// <summary>One person for life: <c>asmens_id</c> stays the same across terms.</summary>
@@ -155,6 +168,19 @@ internal sealed class AgendaItem
 
     /// <summary>The stage as the agenda states it ("Pateikimas").</summary>
     public string? Stage { get; set; }
+
+    /// <summary>
+    /// Its place in its sitting's latest agenda answer, 1 first (the answer's own order); null for an item only the proceedings
+    /// know.
+    /// </summary>
+    public int? Position { get; set; }
+
+    /// <summary>
+    /// Whether the latest answer of its sitting's agenda lists it (design 7.2). An item the agenda stopped listing stays stored
+    /// for its votes but is not on the agenda; an item only the proceedings know (a vote on an item absent from the agenda)
+    /// never is.
+    /// </summary>
+    public bool Listed { get; set; }
 }
 
 /// <summary>A vote of an agenda item. Consensus votes have no ballots.</summary>
@@ -164,6 +190,10 @@ internal sealed class Vote
 
     public long AgendaItemId { get; set; }
 
+    /// <summary>
+    /// The vote's main bill (design 7.2): its agenda item's, or for a vote on a group of items the group's first. Every bill
+    /// the vote is on, this one included, is a <see cref="VoteBill"/>; a reader asking for a bill's votes reads those.
+    /// </summary>
     public Guid? BillId { get; set; }
 
     public DateTimeOffset HeldAt { get; set; }
@@ -213,6 +243,17 @@ internal sealed class Vote
 
     /// <summary>The official comment, for example that per-MP votes do not match the protocol totals.</summary>
     public string? OfficialNote { get; set; }
+}
+
+/// <summary>
+/// A bill a vote is on (design 7.2): one row for a vote on one item with a bill, one for each bill of a group of items voted
+/// on together ("Klausimų grupė"), none for a vote without a bill.
+/// </summary>
+internal sealed class VoteBill
+{
+    public long VoteId { get; set; }
+
+    public Guid BillId { get; set; }
 }
 
 /// <summary>One MP's vote. <see cref="FactionLabel"/> is the faction as the result states it at the time of the vote.</summary>
@@ -336,4 +377,56 @@ internal sealed class FetchState
 
     /// <summary>The parser version that applied it; a newer parser applies stored responses again.</summary>
     public int ParserVersion { get; set; }
+}
+
+/// <summary>
+/// One speech on an agenda item (design 8.29.1), from the proceedings: <see cref="SeimasPersonId"/> is the MP's
+/// <c>asm_id</c> (none for anyone else) and <see cref="PersonId"/> the MP when the import knows them; the name and the post
+/// (<see cref="SpeakerRole"/>, for someone who is not an MP) as given.
+/// </summary>
+internal sealed class Speech
+{
+    public long Id { get; set; }
+
+    public long AgendaItemId { get; set; }
+
+    public long? SeimasPersonId { get; set; }
+
+    public Guid? PersonId { get; set; }
+
+    public string SpeakerName { get; set; } = "";
+
+    public string? SpeakerRole { get; set; }
+
+    public DateTimeOffset? StartsAt { get; set; }
+
+    public DateTimeOffset? EndsAt { get; set; }
+}
+
+/// <summary>A debate's summaries as saved (design 8.29.2): one row per agenda item that has them.</summary>
+internal sealed class Debate
+{
+    public long AgendaItemId { get; set; }
+
+    public string? StenogramUrl { get; set; }
+
+    /// <summary><c>ai</c>, <c>ai-draft</c> or <c>moderator</c> (<c>DescriptionSources</c>).</summary>
+    public string Source { get; set; } = "";
+
+    public DateTimeOffset WrittenAt { get; set; }
+
+    public Guid? WrittenBy { get; set; }
+}
+
+/// <summary>One speaker's summary in a debate (design 8.29.2), by <see cref="Domain.DebateRules.SpeakerKey"/>.</summary>
+internal sealed class DebateSpeaker
+{
+    public long AgendaItemId { get; set; }
+
+    public string SpeakerKey { get; set; } = "";
+
+    public string Text { get; set; } = "";
+
+    /// <summary>The side the chair gave the floor for (<c>for</c>, <c>against</c>), none otherwise.</summary>
+    public string? Motive { get; set; }
 }

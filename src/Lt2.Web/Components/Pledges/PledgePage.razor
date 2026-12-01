@@ -5,7 +5,7 @@
 @inject IPledgeApi Pledges
 @inject IStringLocalizer<PledgeText> T
 
-@* Design 8.29.3: the pledge campaign's page, public and server-rendered, with no WebAssembly: the campaign, the bar in two
+@* Design 8.30.3: the pledge campaign's page, public and server-rendered, with no WebAssembly: the campaign, the bar in two
    parts (received, pledged), what a pledge is, and the forms, each posting back to the page. A member pledges, changes and
    withdraws in one step; a visitor asks for a code (the bot check is solved by js/lt2-pledge.js before the form goes; without
    script the server refuses it and the form says so) and types it here. Nobody's pledge but the member's own is ever shown. *@
@@ -136,7 +136,7 @@
 
     @if (campaign.TransferDetails is { } details && campaign.State != CampaignStates.Closed)
     {
-        @* Design 8.29.3: pledging comes first; giving without a pledge is one click away. *@
+        @* Design 8.30.3: pledging comes first; giving without a pledge is one click away. *@
         <details class="more stack stack--tight" id="pledge-transfer">
             <summary class="linkish">@T["Transfer.Title"]</summary>
             <TypedText Text="@details" Class="stack stack--tight" />
@@ -296,7 +296,7 @@
         T.Format("What." + kind, PledgeBar.Euros(amount), Display.Number(months));
 
     /// <summary>
-    /// The pledge's payment code and, when the campaign offers it, how to pay now with it (design 8.29.3): the pledge stays the
+    /// The pledge's payment code and, when the campaign offers it, how to pay now with it (design 8.30.3): the pledge stays the
     /// promise, paying now is the pledger's choice, and what came in against the code moves the bar to "Gauta".
     /// </summary>
     private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid) => __builder =>

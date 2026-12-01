@@ -30,6 +30,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   8.24).
 - 8.13, 8.11.6: a reader of bills' official texts (`IBillTextSource` has only the "unavailable" source), so the AI
   summary job runs and makes nothing; the AI provider is off until configured.
+- 8.29: reports on a debate's summaries through the moderators' reports, a public history of them, and the methodology
+  page's paragraph on how they are made.
 
 ## Where the code does not do what a rule says
 
@@ -98,9 +100,11 @@ discussed with MPs first.
 
 **8.4 The entered agenda.** A sitting the Seimas cancels keeps its entered rows: an empty list is refused, and a
 moderator's correction moves a bill but cannot take it off the agenda. If needed: "Posėdis atšauktas" on the agenda's
-entry page, clearing the day with a statement. The open data lists the upcoming sittings and their times
-(`p2b.ad_seimo_posedziai`, rows without a start time; `p2b.ad_sp_darbotvarke` gives the planned time, with no items
-until the agenda is approved): the entry could refuse a day without a planned sitting. Not built. How often
+entry page, clearing the day with a statement. The open data lists the upcoming sittings without a start time
+(`p2b.ad_seimo_posedziai`), and the import dates the next few from their agendas' planned time (7.2, "Sittings
+ahead"): the entry could refuse a day without a planned sitting, though the agendas date only the next few sittings.
+Not built. When a sitting's proposed agenda first appears in the open data is not known (seen at 09:17 on its day,
+2026-12-01; two days ahead it was empty), nor whether a sitting the Seimas cancels stays listed. How often
 `p2b.tais_docs` is made anew during the day is not known (seen at 15:00 on 2026-11-25); the hourly read assumes it may be.
 
 **8.11.1 The agenda.** The watcher's rows (when it runs) can name a bill the site does not know yet; they come last in
@@ -261,6 +265,9 @@ for the lawyer).
   "Nustatė taisyklės pagal balsavimo formuluotę.", "Pataisė moderatorius {0}: {1}", "Pataisyti klasifikaciją",
   "Grąžinti taisyklių klasifikaciją", the form's sentences and labels, the confirmations); the refusals
   (`ProblemText` `vote.not-found`, `vote-classification.*`; `ValidationMessages` `VoteClassification.*`).
+- 7.2, 8.18: the vote's page's heading over the bills of a group of items voted on together, "Balsuota dėl kelių projektų
+  kartu" (`ParliamentText` `Vote.Bills`), and the count of a group's other bills on a list by vote, "+1 projektas",
+  "+3 projektai", "+12 projektų" (`ParliamentText` `Vote.OtherBills.*`).
 - 8.14.4: the organisations' line under a bill in a summary, "Organizacijos, prašančios balsuoti už: A, B.", "Organizacijos,
   prašančios balsuoti prieš: …", "Pastabų atsiuntė: …" (`EmailTemplates` and `AppealUi` `Digest.Organisations.*`); the
   methodology's row "Organizacijos" and its value and the rewritten sentences on statements and impersonation
@@ -394,7 +401,7 @@ them all once, before going live.
   deliberate publication, public with name and chosen side, and withdrawable. The consent covers "Man svarbu" marks as
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
-- **8.29 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one
+- **8.30 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one
   campaign's outcome), what is kept (an address, an amount, a kind, months; a member's account), the legal basis
   (consent given on the form), and that it is deleted at closing, or a day after an unconfirmed request. Are pledges
   and the outcome email with bank details within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's

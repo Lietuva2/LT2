@@ -87,7 +87,7 @@
   <data name="Agenda.Unknown.One" xml:space="preserve"><value>Dar {0} projektas, kurio atviruosiuose Seimo duomenyse dar nėra</value></data>
   <data name="Agenda.Unknown.Few" xml:space="preserve"><value>Dar {0} projektai, kurių atviruosiuose Seimo duomenyse dar nėra</value></data>
   <data name="Agenda.Unknown.Many" xml:space="preserve"><value>Dar {0} projektų, kurių atviruosiuose Seimo duomenyse dar nėra</value></data>
-  <data name="Notice.DigestReview" xml:space="preserve"><value>Suvestinė Seimo nariams išeis {0}: {1}, {2}.</value></data>
+  <data name="Notice.DigestReview" xml:space="preserve"><value>Suvestinė Seimo nariams bus siunčiama {0}: {1}, {2}.</value></data>
   <data name="Notice.DigestReview.Bills" xml:space="preserve"><value>{0} projektas|{0} projektai|{0} projektų</value></data>
   <data name="Notice.DigestReview.Reasons" xml:space="preserve"><value>{0} argumentas|{0} argumentai|{0} argumentų</value></data>
   <data name="Notice.DigestReviewLink" xml:space="preserve"><value>Peržiūrėti</value></data>

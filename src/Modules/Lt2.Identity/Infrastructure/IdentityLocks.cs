@@ -43,7 +43,7 @@ internal static class IdentityLocks
     /// </summary>
     public static Task ProfileAsync(IdentityDb db, Guid userId, CancellationToken ct) => TakeAsync(db, "lt2.profile:" + userId.ToString("N"), ct);
 
-    /// <summary>One pledge campaign (design 8.29.1) is edited or closed one request at a time.</summary>
+    /// <summary>One pledge campaign (design 8.30.1) is edited or closed one request at a time.</summary>
     public static Task PledgeCampaignAsync(IdentityDb db, Guid campaignId, CancellationToken ct) => TakeAsync(db, "lt2.pledge-campaign:" + campaignId.ToString("N"), ct);
 
     /// <summary>Opening a pledge campaign: one at a time, so two cannot be open together.</summary>

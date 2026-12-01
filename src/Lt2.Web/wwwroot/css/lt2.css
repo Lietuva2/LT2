@@ -932,10 +932,17 @@ body { padding-block-end: 4.5rem; }
 .note--act > p { max-inline-size: none; }
 
 .said__name { overflow-wrap: anywhere; }
-/* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it where the line is too narrow. */
+/* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it only where the line is too narrow.
+   On a phone (owner, 2026-12-01) the button's words are a size smaller and its sides and the gap narrower, so it stays on
+   the heading's line down to about 330px wide; its height, and so its press target, is unchanged. */
 .reasons__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .reasons__head > h2 { margin: 0; }
 .reasons__head .icon { flex: none; }
+.reasons__head > .btn { white-space: nowrap; }
+@media (max-width: 36rem) {
+  .reasons__head { column-gap: var(--sp-4); }
+  .reasons__head > .btn { padding-inline: 0.875rem; font-size: var(--fs-1); }
+}
 @media (max-width: 64rem) { .pair--reasons { grid-template-columns: minmax(0, 1fr); } }
 
 /* The action row (design 8.16.1, the designer's proposal of 2026-11-17), the same under every argument, statement, MP's
@@ -1038,6 +1045,10 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 .choice--remarks::before { background: none; box-shadow: inset 0 0 0 2px var(--abstain); }
 .statement__who { gap: var(--sp-2) var(--sp-3); }
 .statement__name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+/* What was said in the sitting (design 8.29.3): a speaker's faction or post beside the name, quieter; the debate's label,
+   stenogram link and hint on one line that wraps. */
+.statement__role { color: var(--ink-2); }
+.debate__source { gap: var(--sp-2) var(--sp-4); }
 .statement__link, .statement__link a, #invite-url, .facts dd a { overflow-wrap: anywhere; }
 .statement__meta { flex-wrap: wrap; }
 
@@ -1687,11 +1698,11 @@ html:has(.nav-progress--on) { cursor: progress; }
   to { transform: translateX(250%); }
 }
 
-/* ---------- Pledges (design 8.29.3) ---------- */
+/* ---------- Pledges (design 8.30.3) ---------- */
 
 /* The campaign's bar: the received part in the threshold's green, the pledged part after it the same green lighter, on the
    ruler's track; the sums under it say the same in words, each beside a swatch of its part. */
-/* Design 8.29.3: the bar in stretches on a grid of 100 columns, each spanning its share (a class per whole percent: no
+/* Design 8.30.3: the bar in stretches on a grid of 100 columns, each spanning its share (a class per whole percent: no
    inline styles); its rows, shared through subgrid, are the sums, the bar and the names. A label that is wider than its
    stretch runs back over the stretch before it (flex-end), never past the bar's ends. */
 .pledge-track { display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); grid-template-rows: auto 1.25rem auto; row-gap: var(--sp-1); }

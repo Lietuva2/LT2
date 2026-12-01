@@ -10,8 +10,8 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, when
-/// the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5), with the
+/// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, the
+/// planned bills' stage results of their own days, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5), with the
 /// Notifications module's summary days for the bills whose threshold is reached (<see cref="RowSummaries"/>, design 8.12.2). It
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
@@ -46,11 +46,19 @@ internal sealed class AgendaReads(
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers, ct);
         var read = await parliament.AgendaReadAsync(ct);
+        // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
+        // for every row (none to read without a planned item).
+        var seimas = planned.Count == 0
+            ? new Dictionary<(string, DateOnly), DayStageResult>()
+            : (await parliament.StageResultsOnDaysAsync(plannedNumbers, planned.Min(p => p.Date), planned.Max(p => p.Date), ct))
+                .ToDictionary(r => (r.BillNumber, r.Day));
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
-        // 8.12.5), then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first;
-        // the votes' days newest first.
+        // 8.12.5); equal activity (owner, 2026-12-01): voted by the Seimas that day first, then the place in the day's agenda,
+        // then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first; the
+        // votes' days newest first.
         int ActivityOf(string number) => states.GetValueOrDefault(number)?.Activity ?? 0;
+        var positionOf = planned.ToDictionary(p => (p.BillNumber, p.Date), p => p.Position);
         var days = planned
             .GroupBy(p => p.Date)
             .OrderBy(g => g.Key)
@@ -60,11 +68,19 @@ internal sealed class AgendaReads(
                         g.Select(p =>
                         {
                             var state = states.GetValueOrDefault(p.BillNumber);
+                            // Owner, 2026-12-01: once the Seimas voted on the bill that day, the row's stage is the one it voted on.
+                            var result = seimas.GetValueOrDefault((p.BillNumber, p.Date));
                             return new AgendaItemResponse(
-                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
-                                Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber));
+                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
+                                Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
+                            {
+                                Seimas = result is null
+                                    ? null
+                                    : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
+                            };
                         }),
-                        i => i.Title is not null, i => ActivityOf(i.Number), i => i.Stage, i => i.Number)
+                        i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
+                        i => positionOf.GetValueOrDefault((i.Number, g.Key)), i => i.Stage, i => i.Number)
                     .ToList(),
                 approved.TryGetValue(g.Key, out var change) ? Changes(change) : null))
             .ToList();
@@ -74,7 +90,7 @@ internal sealed class AgendaReads(
                 Record(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number)))
             .GroupBy(v => VilniusTime.DateOf(v.HeldAt))
             .OrderByDescending(g => g.Key)
-            .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), v => v.Stage, v => v.Number))
+            .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
             .ToList();
         return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl);
 

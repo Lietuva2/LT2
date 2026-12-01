@@ -41,7 +41,7 @@ internal enum BodyKind
 /// wording (register) and must be re-tested against recorded items (design 7.2); a moderator's correction of a
 /// classification wins over <see cref="Classify"/> (<see cref="Domain.VoteClassification"/>).
 /// </summary>
-internal static class VoteRules
+internal static partial class VoteRules
 {
     /// <summary><c>kaip_balsavo</c>: "Už", "Prieš", "Susilaikė"; empty means the MP did not vote. Anything else is kept as
     /// "did not vote" rather than guessed.</summary>
@@ -112,10 +112,13 @@ internal static class VoteRules
         Normalise(type).Contains("bendru sutarimu", StringComparison.Ordinal)
         || Normalise(wording).Contains("bendru sutarimu", StringComparison.Ordinal);
 
-    /// <summary>The agenda's stage text ("Pateikimas", "Svarstymas", "Priėmimas"), or null.</summary>
+    /// <summary>
+    /// The agenda's stage text ("Pateikimas", "Svarstymas", "Priėmimas"), or null. A repeated stage is still that stage: the
+    /// second consideration of a budget ("II svarstymas") or a repeated one ("Pakartotinis svarstymas") is consideration.
+    /// </summary>
     public static BillStage? Stage(string? text)
     {
-        var s = Normalise(text);
+        var s = RepeatedStage().Replace(Normalise(text), "");
         return s.StartsWith("pateikim", StringComparison.Ordinal) ? BillStage.Presentation
             : s.StartsWith("svarstym", StringComparison.Ordinal) ? BillStage.Consideration
             : s.StartsWith("priėmim", StringComparison.Ordinal) ? BillStage.Adoption
@@ -186,6 +189,10 @@ internal static class VoteRules
             : n.Contains("grupė", StringComparison.Ordinal) ? BodyKind.Group
             : BodyKind.Other;
     }
+
+    /// <summary>What may stand before a stage's name: a Roman ordinal ("II svarstymas") or "pakartotinis".</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(?:[ivx]+\.?|pakartotin\w*)\s+", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex RepeatedStage();
 
     private static string Normalise(string? text) =>
         (text ?? "").Trim().ToLower(System.Globalization.CultureInfo.GetCultureInfo("lt-LT"));

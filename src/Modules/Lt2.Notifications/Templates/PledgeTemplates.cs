@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace Lt2.Notifications.Templates;
 
 /// <summary>
-/// The pledge emails (design 8.29.4; the Lithuanian texts are drafts for the native reader): a visitor's code, a visitor's
+/// The pledge emails (design 8.30.4; the Lithuanian texts are drafts for the native reader): a visitor's code, a visitor's
 /// pledge that counts, and the campaign's outcome for one pledge (the payment details when the goal was reached, thanks when
 /// not). No link carries a code or a token; nothing is tracked.
 /// </summary>

@@ -43,4 +43,8 @@ internal sealed class SeimasOptions
     /// <summary>A vote's per-MP result, once stored, is fetched again on every run only while the vote is under this
     /// many days old: the sitting day and the next.</summary>
     public int ResultRefetchDays { get; set; } = 2;
+
+    /// <summary>The agendas of this many sittings that have not started are read on every run: the next ones after the
+    /// last that started (<c>ImportSchedule.UpcomingSittings</c>, design 7.2).</summary>
+    public int UpcomingSittings { get; set; } = 4;
 }

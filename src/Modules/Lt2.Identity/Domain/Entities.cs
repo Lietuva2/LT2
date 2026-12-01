@@ -512,7 +512,7 @@ internal sealed class PartySupport
     public DateTimeOffset GivenAt { get; set; }
 }
 /// <summary>
-/// <c>identity.pledge_campaign</c> (design 8.29.1): a goal VšĮ LT2.0 asks pledges for. Open until the end of its last day, then
+/// <c>identity.pledge_campaign</c> (design 8.30.1): a goal VšĮ LT2.0 asks pledges for. Open until the end of its last day, then
 /// awaiting its outcome until an administrator closes it; once closed it keeps only its totals.
 /// </summary>
 internal sealed class PledgeCampaign
@@ -555,7 +555,7 @@ internal sealed class PledgeCampaign
 }
 
 /// <summary>
-/// <c>identity.pledge_milestone</c> (design 8.29.1): a step of a campaign, the sum and what it makes possible ("at 3 000 €
+/// <c>identity.pledge_milestone</c> (design 8.30.1): a step of a campaign, the sum and what it makes possible ("at 3 000 €
 /// the site goes live"); at most <see cref="PledgeRules.MilestonesMax"/>, one per sum, deleted with the campaign.
 /// </summary>
 internal sealed class PledgeMilestone
@@ -571,7 +571,7 @@ internal sealed class PledgeMilestone
 }
 
 /// <summary>
-/// <c>identity.pledge_bank_line</c> (design 8.29.1): a bank statement's line already added against a payment code, so that
+/// <c>identity.pledge_bank_line</c> (design 8.30.1): a bank statement's line already added against a payment code, so that
 /// importing the same statement again adds nothing twice. Only the line's key as a hash, the code and the euros; nothing about
 /// the payer. Goes with its campaign.
 /// </summary>
@@ -593,7 +593,7 @@ internal sealed class PledgeBankLine
 }
 
 /// <summary>
-/// <c>identity.pledge</c> (design 8.29.2): one address's promise to a campaign, with its payment code; one per address per
+/// <c>identity.pledge</c> (design 8.30.2): one address's promise to a campaign, with its payment code; one per address per
 /// campaign. Its address is never shown to anyone, staff included; an administrator sees only a code's amount, kind and what
 /// was paid. Deleted when the campaign closes unreached; when reached, kept without its address and account for the payments.
 /// </summary>
@@ -612,7 +612,7 @@ internal sealed class Pledge
     public string? NormalizedEmail { get; set; }
 
     /// <summary>
-    /// The payment code (<c>LT2-7KQ4</c>, design 8.29.2): the pledger writes it in a transfer's purpose and an administrator
+    /// The payment code (<c>LT2-7KQ4</c>, design 8.30.2): the pledger writes it in a transfer's purpose and an administrator
     /// enters what came in against it. Kept when the pledge is changed; unique in the campaign.
     /// </summary>
     public string Reference { get; set; } = "";
@@ -633,7 +633,7 @@ internal sealed class Pledge
 }
 
 /// <summary>
-/// <c>identity.pledge_request</c> (design 8.29.2): a visitor's pledge, or its withdrawal, waiting for the code emailed to the
+/// <c>identity.pledge_request</c> (design 8.30.2): a visitor's pledge, or its withdrawal, waiting for the code emailed to the
 /// address. Typing the code applies it; the newest replaces the earlier ones; deleted after a day either way.
 /// </summary>
 internal sealed class PledgeRequest

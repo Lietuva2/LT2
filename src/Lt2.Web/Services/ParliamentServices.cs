@@ -59,9 +59,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// Design 8.13.1: the readable titles of the bills a list of votes names, one read for the answer (open and closed records
     /// only; a bill without one is not in the answer).
     /// </summary>
-    private async Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<VoteLink> votes, CancellationToken ct)
+    private Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<VoteLink> votes, CancellationToken ct) =>
+        PlainTitlesAsync(votes.Where(v => v.Bill is not null).Select(v => v.Bill!.Number), ct);
+
+    private async Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<string> bills, CancellationToken ct)
     {
-        var numbers = votes.Where(v => v.Bill is not null).Select(v => v.Bill!.Number).Distinct().ToList();
+        var numbers = bills.Distinct().ToList();
         return numbers.Count == 0
             ? new Dictionary<string, string>()
             : (await appeals.PlainTitlesAsync(numbers, ct)).ToDictionary(t => t.Key, t => t.Value.Title);
@@ -172,14 +175,17 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         }
 
         var summary = v.Summary.ToResponse();
-        var titles = await PlainTitlesAsync([summary.Vote], ct);
+        var bills = v.Summary.Vote.Bills.Select(b => new BillLink(b.Number, b.Title)).ToList();
+        var titles = await PlainTitlesAsync(bills.Select(b => b.Number), ct);
         return new VoteResponse(
             Titled(summary, titles),
             v.SittingStartsAt,
             v.AgendaItemTitle,
             v.Factions.Select(f => f.ToResponse()).ToList(),
             v.Ballots.Select(b => b.ToResponse()).ToList(),
-            v.ClassificationCorrected);
+            v.ClassificationCorrected,
+            bills.Select(b => titles.TryGetValue(b.Number, out var title) ? b with { PlainTitle = title } : b).ToList(),
+            v.Debate?.ToResponse());
     }
 
     public async Task<Result<ImportsResponse>> ImportsAsync(CancellationToken ct)
@@ -209,6 +215,55 @@ internal sealed class VoteClassificationReads(IVoteClassifications classificatio
         var result = await classifications.StateAsync(voteId, ct);
         return result.IsSuccess ? result.Value.ToResponse() : result.Error!;
     }
+}
+
+/// <summary>
+/// The handler of the moderators' reads of debates (design 8.29.4), <c>GET /api/v1/moderation/votes/{id}/debate</c> and
+/// <c>GET /api/v1/moderation/debates</c>: the endpoints and the vote page prerendered for a moderator
+/// (<see cref="ServerDebateModerationApi"/>) call it. It applies the moderators' policy to the current request itself.
+/// </summary>
+internal sealed class DebateReads(IDebateSummaries debates, IHttpContextAccessor accessor)
+{
+    public async Task<Result<DebateModerationResponse>> StateAsync(long voteId, CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var result = await debates.StateAsync(voteId, ct);
+        return result.IsSuccess ? new DebateModerationResponse(result.Value.VoteId, result.Value.SittingPageUrl, result.Value.Debate.ToResponse()) : result.Error!;
+    }
+
+    public async Task<Result<DebateQueueResponse>> QueueAsync(CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var items = await debates.QueueAsync(ct);
+        return new DebateQueueResponse(items.Select(i => new DebateQueueItemResponse(i.VoteId, i.HeldAt, i.AgendaItemTitle, i.BillNumber, i.Stage, i.Speakers)).ToList());
+    }
+}
+
+/// <summary>
+/// Server-side <see cref="IDebateModerationApi"/> (design 8.29.4), for pages prerendered for a moderator: <see cref="DebateReads"/>,
+/// which applies the policy. A save or a removal is sent by the browser over HTTP.
+/// </summary>
+internal sealed class ServerDebateModerationApi(DebateReads reads, ErrorMapper errors) : IDebateModerationApi
+{
+    public async Task<ApiResult<DebateModerationResponse>> GetDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.StateAsync(voteId, cancellationToken));
+
+    public Task<ApiResult> SaveDebateAsync(long voteId, DebateSaveRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
+
+    public Task<ApiResult> RemoveDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
+
+    public async Task<ApiResult<DebateQueueResponse>> QueueAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.QueueAsync(cancellationToken));
 }
 
 /// <summary>Server-side <see cref="IParliamentApi"/> for the server-rendered pages: <see cref="ParliamentReads"/>, in-process.</summary>

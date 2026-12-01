@@ -12,7 +12,7 @@
 <section class="tl-day" aria-label="@($"{T["Agenda.Planned"]} {F.DayMonth(Day)}")" id="@Id">
     <TimelineDate Label="@T["Agenda.Planned"]" Day="Day" Count="@AgendaWords.Bills(T, View.Count)" />
     <div class="tl-rows">
-        @if (ShowChanges && Approved is { } changes)
+        @if (Approved is { } changes)
         {
             <DayChanges Changes="changes" Id="@($"{Id}-changes")" />
         }
@@ -57,8 +57,6 @@
     /// <summary>What the Seimas's approval of the day changed against the draft (design 8.11.1); null when not approved.</summary>
     [Parameter] public AgendaDayChangesResponse? Approved { get; set; }
 
-    /// <summary>Shown on the agenda page only (owner, 2026-11-29); the front page's days stay short.</summary>
-    [Parameter] public bool ShowChanges { get; set; }
 
     /// <summary>Rendered for a signed-in member: the rows' islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }

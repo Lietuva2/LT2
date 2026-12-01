@@ -2,7 +2,7 @@ using Lt2.Identity.Domain;
 
 namespace Lt2.UnitTests;
 
-/// <summary>Design 8.29: pledges and their campaign.</summary>
+/// <summary>Design 8.30: pledges and their campaign.</summary>
 public sealed class PledgeRuleTests
 {
     private static readonly DateOnly Today = new(2026, 12, 1);

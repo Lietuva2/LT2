@@ -30,7 +30,10 @@
    The title is the bill's readable title when its record has one, with the official title under it (design 8.13.1).
 
    The numbers stand in the side column of every row, under the word "Dalyviai" (RecordFigures); a closed row has no link to
-   the bill (owner, 2026-11-23: the title and the number tag lead there). *@
+   the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
+   row's own day, the Seimas's result stands first in the side column, under "Seimas", as in a voted row (VotedItemResult;
+   owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; a member's island draws it
+   above its side-taking part. The list of bills, under no day, has none. *@
 <li class="tl-item" id="@RowId">
     <div class="tl-item__main">
         <span class="row">
@@ -77,11 +80,18 @@
     </div>
     @if (Member && (Item.Title is not null || OpenRecord is not null))
     {
-        <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Mark="@(Item.Title is not null)" Record="OpenRecord" @rendermode="Islands.Mode" />
+        <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Mark="@(Item.Title is not null)" Record="OpenRecord"
+                      SeimasConsensus="@(Seimas?.IsConsensus ?? false)" SeimasHasResult="@(Seimas?.HasResult ?? true)"
+                      SeimasTotals="@(OpenRecord is null ? null : Seimas?.Totals)" SeimasMajority="@(OpenRecord is null ? null : SeimasMajority)"
+                      @rendermode="Islands.Mode" />
     }
     @if (!Member || OpenRecord is null)
     {
         <div class="tl-item__side">
+            @if (Seimas is { } seimas)
+            {
+                <VotedItemResult IsConsensus="seimas.IsConsensus" HasResult="seimas.HasResult" Totals="seimas.Totals" />
+            }
             @if (Item.Record is not { } record)
             {
                 @if (Item.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
@@ -131,6 +141,17 @@
 
     /// <summary>Rendered for a signed-in member: the mark and the side column become islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
+
+    /// <summary>
+    /// The Seimas's stage result on the bill on the row's own day (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day is
+    /// followed on one list), the first block of the side column; none in the list of bills, which has no day.
+    /// </summary>
+    private AgendaSeimasResponse? Seimas => Day is null ? null : Item.Seimas;
+
+    /// <summary>The majority of those who voted in <see cref="Seimas"/>, counted here for the member's island.</summary>
+    private string? SeimasMajority => Seimas is { } s
+        ? Lt2.Web.Components.Parliament.VoteMajorityTag.Of(s.IsConsensus, s.HasResult, s.Totals.For, s.Totals.Against, s.Totals.Abstain)
+        : null;
 
     /// <summary>A record open to take a side on: a member's side column is part of the row's island.</summary>
     private AgendaRecordResponse? OpenRecord => Item.Record is { Status: BillRecordStatuses.Open } open ? open : null;

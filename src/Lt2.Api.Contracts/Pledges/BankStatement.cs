@@ -5,7 +5,7 @@ using System.Text;
 namespace Lt2.Api.Contracts.Pledges;
 
 /// <summary>
-/// One incoming payment of a bank statement as the administrators' page reads it (design 8.29.1): the bank's own key for the
+/// One incoming payment of a bank statement as the administrators' page reads it (design 8.30.1): the bank's own key for the
 /// line, its date, the sum in cents and the payment code found in its purpose (null when there is none). Nothing about the
 /// payer: their name and account stay in the file, which never leaves the administrator's browser.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed record BankStatementLine(string Key, string Date, long Cents, stri
 public sealed record BankStatementReading(IReadOnlyList<BankStatementLine> Lines, string? Refusal);
 
 /// <summary>
-/// Reads a bank account statement exported as CSV (design 8.29.1): SEB's "Išrašas" (semicolons, quoted fields, a title line
+/// Reads a bank account statement exported as CSV (design 8.30.1): SEB's "Išrašas" (semicolons, quoted fields, a title line
 /// before the header, UTF-8 with or without a BOM). Only incoming euro payments are kept. A pure function, run in the browser.
 /// </summary>
 public static class BankStatement

@@ -1,6 +1,6 @@
 namespace Lt2.Vocabulary;
 
-/// <summary>How a pledge would be given (design 8.29.2): once, or every month for a number of months.</summary>
+/// <summary>How a pledge would be given (design 8.30.2): once, or every month for a number of months.</summary>
 public static class PledgeKinds
 {
     public const string Once = "once";
@@ -9,7 +9,7 @@ public static class PledgeKinds
     public static readonly IReadOnlyList<string> All = [Once, Monthly];
 }
 
-/// <summary>Where a pledge campaign is (design 8.29.1): taking pledges, past its last day and not closed, or closed.</summary>
+/// <summary>Where a pledge campaign is (design 8.30.1): taking pledges, past its last day and not closed, or closed.</summary>
 public static class CampaignStates
 {
     public const string Open = "open";
@@ -19,7 +19,7 @@ public static class CampaignStates
     public static readonly IReadOnlyList<string> All = [Open, Awaiting, Closed];
 }
 
-/// <summary>How an administrator closed a pledge campaign (design 8.29.1).</summary>
+/// <summary>How an administrator closed a pledge campaign (design 8.30.1).</summary>
 public static class CampaignOutcomes
 {
     public const string Reached = "reached";
@@ -28,7 +28,7 @@ public static class CampaignOutcomes
     public static readonly IReadOnlyList<string> All = [Reached, NotReached];
 }
 
-/// <summary>What became of a bank statement's line on import (design 8.29.1).</summary>
+/// <summary>What became of a bank statement's line on import (design 8.30.1).</summary>
 public static class PledgeImportStatuses
 {
     /// <summary>Its code is a pledge's and the line is not in yet: it will be added (a preview).</summary>
@@ -47,7 +47,7 @@ public static class PledgeImportStatuses
 }
 
 /// <summary>
-/// A pledge's payment code (design 8.29.2): "LT2-" and four characters that cannot be mistaken for one another (no 0, O, 1, I or
+/// A pledge's payment code (design 8.30.2): "LT2-" and four characters that cannot be mistaken for one another (no 0, O, 1, I or
 /// L). Read as an administrator types it and found in a bank statement's payment purpose.
 /// </summary>
 public static class PledgeReferences
