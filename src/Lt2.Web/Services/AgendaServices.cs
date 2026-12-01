@@ -10,8 +10,8 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, when
-/// the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5), with the
+/// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, the
+/// planned bills' stage results of their own days, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5), with the
 /// Notifications module's summary days for the bills whose threshold is reached (<see cref="RowSummaries"/>, design 8.12.2). It
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
@@ -46,6 +46,12 @@ internal sealed class AgendaReads(
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers, ct);
         var read = await parliament.AgendaReadAsync(ct);
+        // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
+        // for every row (none to read without a planned item).
+        var seimas = planned.Count == 0
+            ? new Dictionary<(string, DateOnly), DayStageResult>()
+            : (await parliament.StageResultsOnDaysAsync(plannedNumbers, planned.Min(p => p.Date), planned.Max(p => p.Date), ct))
+                .ToDictionary(r => (r.BillNumber, r.Day));
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
         // 8.12.5), then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first;
@@ -62,7 +68,12 @@ internal sealed class AgendaReads(
                             var state = states.GetValueOrDefault(p.BillNumber);
                             return new AgendaItemResponse(
                                 p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
-                                Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber));
+                                Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
+                            {
+                                Seimas = seimas.TryGetValue((p.BillNumber, p.Date), out var result)
+                                    ? new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse())
+                                    : null,
+                            };
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Stage, i => i.Number)
                     .ToList(),

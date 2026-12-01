@@ -148,6 +148,14 @@ public interface IParliamentQueries
     Task<IReadOnlyList<VoteSummary>> StageResultsOfLastDaysAsync(int days, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Design 8.7, 8.11.1 (owner, 2026-12-01): for a planned day's rows, the stage-result votes on the given bills held from
+    /// <paramref name="from"/> to <paramref name="to"/> (Vilnius days, inclusive), the latest of each bill on each day
+    /// (<see cref="Domain.DayStageResultRules"/>); a vote on a group of items counts for every bill of the group (design 7.2).
+    /// </summary>
+    Task<IReadOnlyList<DayStageResult>> StageResultsOnDaysAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>
     /// When the upcoming agenda was last read: the later of the watcher's last good read of the lrs.lt page and the last save of
     /// an entered day, with that one's address (design 8.4, 8.11.1); and the watcher's own last good read's address.
     /// </summary>
@@ -176,6 +184,12 @@ public interface IParliamentQueries
     /// </summary>
     Task<VoteBallotsInfo> BallotsAtAsync(IReadOnlyCollection<long> voteIds, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The Seimas's stage result on a bill on one Vilnius day (design 8.7, 8.11.1): the vote, whether it was a consensus, whether
+/// its per-MP results are read, and its totals.
+/// </summary>
+public sealed record DayStageResult(string BillNumber, DateOnly Day, long VoteId, DateTimeOffset HeldAt, bool IsConsensus, bool HasResult, VoteTotalsInfo Totals);
 
 /// <summary>A faction's unity over a period (design 8.26.3); <paramref name="Share"/> null with no vote with a position.</summary>
 /// <param name="Seats">Its members today.</param>

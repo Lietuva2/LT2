@@ -625,6 +625,89 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     }
 
     /// <summary>
+    /// Owner, 2026-12-01: on a sitting day a planned row shows the Seimas's stage result on the bill once it is voted that day,
+    /// first in the side column under "Seimas" as a voted row does, above the sides to take, on the front page and the agenda
+    /// page alike; a vote on a group of items shows on every bill of the group (design 7.2). Another day's row and the list of
+    /// bills show none.
+    /// </summary>
+    [Fact]
+    public async Task A_planned_row_shows_the_seimas_result_voted_on_its_own_day_and_a_group_vote_on_each_bill_of_the_group()
+    {
+        const long Vote = ReasonsToComeSteps.TaxConsiderationVote;
+        await Database.FreeBillAsync(AppealSteps.SecondBill);
+        var today = ReasonsToComeSteps.VilniusToday();
+        await Database.PlanAsync(AppealSteps.TaxBill, today);
+        await Database.PlanAsync(AppealSteps.SecondBill, today, "presentation");
+        await Database.PlanAsync(AppealSteps.ThirdBill, today.AddDays(1));
+        // The tax bill's consideration vote, held now, as a vote on a group of items that holds the other two bills as well.
+        var old = await Database.MoveVoteAsync(Vote, DateTimeOffset.UtcNow);
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT @v, id FROM parliament.bill WHERE number IN (@a, @b, @c) ON CONFLICT DO NOTHING
+            """,
+            ("v", Vote), ("a", AppealSteps.TaxBill), ("b", AppealSteps.SecondBill), ("c", AppealSteps.ThirdBill));
+        try
+        {
+            ForgetAgenda();
+            using var visitor = NewBrowser();
+            var agenda = await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda);
+            var day = agenda.Days.Single(d => d.Date == today).Items;
+            var tax = day.Single(i => i.Number == AppealSteps.TaxBill).Seimas.ShouldNotBeNull("the bill was voted on its planned day");
+            (tax.VoteId, tax.IsConsensus, tax.HasResult, tax.Totals.For).ShouldBe((Vote, false, true, (int?)74));
+            day.Single(i => i.Number == AppealSteps.SecondBill).Seimas.ShouldBe(tax, "a group vote is on each bill of the group");
+            agenda.Days.Single(d => d.Date == today.AddDays(1)).Items.Single(i => i.Number == AppealSteps.ThirdBill).Seimas
+                .ShouldBeNull("the vote was held on another day than the row's");
+            var result = $"už {tax.Totals.For} · prieš {tax.Totals.Against} · susilaikė {tax.Totals.Abstain}";
+
+            // The agenda page and the front page (the day grown to show every row), without JavaScript: the Seimas's result
+            // stands first in the side column, before the sides to take.
+            foreach (var address in new[] { "/darbotvarke", $"/?diena={today:yyyy-MM-dd}:55" })
+            {
+                ForgetAgenda();
+                var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(address));
+                foreach (var number in new[] { AppealSteps.TaxBill, AppealSteps.SecondBill })
+                {
+                    var row = Row(html, today, number);
+                    row.ShouldContain("<span class=\"label\">Seimas</span>", customMessage: $"{address}: {number}");
+                    row.ShouldContain(result, customMessage: $"{address}: {number}");
+                }
+
+                var second = Row(html, today, AppealSteps.SecondBill);
+                second.IndexOf("<span class=\"label\">Seimas</span>", StringComparison.Ordinal)
+                    .ShouldBeLessThan(second.IndexOf("Prašau balsuoti", StringComparison.Ordinal), $"{address}: the Seimas's result above the sides to take");
+                Row(html, today.AddDays(1), AppealSteps.ThirdBill).ShouldNotContain("<span class=\"label\">Seimas</span>", customMessage: address);
+            }
+
+            // A member's row: the side column is the row's island, which draws the Seimas's result above the sides as well.
+            var (member, _) = await Factory.MemberAsync();
+            using var _m = member;
+            ForgetAgenda();
+            var mine = Row(WebUtility.HtmlDecode(await member.Client.GetStringAsync("/darbotvarke")), today, AppealSteps.SecondBill);
+            var side = mine[mine.IndexOf($"id=\"home-side-{today:yyyy-MM-dd}-{AppealSteps.SecondBill}\"", StringComparison.Ordinal)..];
+            side.ShouldStartWith($"id=\"home-side-{today:yyyy-MM-dd}-{AppealSteps.SecondBill}\">");
+            side.IndexOf("<span class=\"label\">Seimas</span>", StringComparison.Ordinal).ShouldBeGreaterThan(0, "inside the island's side column");
+            side.IndexOf("<span class=\"label\">Seimas</span>", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("Prašau balsuoti", StringComparison.Ordinal));
+            side.ShouldContain(result);
+
+            // The list of bills has no day: its row shows no Seimas's result.
+            var list = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?q=" + Uri.EscapeDataString(AppealSteps.SecondBill)));
+            var listRow = list[list.IndexOf($"<li class=\"tl-item\" id=\"bill-{AppealSteps.SecondBill}\"", StringComparison.Ordinal)..];
+            listRow[..listRow.IndexOf("</li>", StringComparison.Ordinal)].ShouldNotContain("<span class=\"label\">Seimas</span>");
+        }
+        finally
+        {
+            await Database.ExecuteAsync(
+                "DELETE FROM parliament.vote_bill l USING parliament.bill b WHERE l.bill_id = b.id AND l.vote_id = @v AND b.number IN (@b, @c)",
+                ("v", Vote), ("b", AppealSteps.SecondBill), ("c", AppealSteps.ThirdBill));
+            await Database.RestoreVoteAsync(Vote, old);
+            await Database.UnplanAsync(AppealSteps.TaxBill);
+            await Database.UnplanAsync(AppealSteps.SecondBill);
+            await Database.UnplanAsync(AppealSteps.ThirdBill);
+            ForgetAgenda();
+        }
+    }
+
+    /// <summary>
     /// The agenda answer reads each bill's row state (record, counts, arguments, followers, readable title) once for every
     /// bill it shows (code review, Appeals 9), and its whole count of database commands stays where it was measured.
     /// </summary>
@@ -658,8 +741,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    /// <summary>The agenda answer's commands, setting reads left out (15 before the readable titles came with the row states).</summary>
-    private const int AgendaAnswerCommands = 14;
+    /// <summary>
+    /// The agenda answer's commands, setting reads left out (15 before the readable titles came with the row states; one more,
+    /// owner 2026-12-01, for the planned bills' Seimas results of their days, read once for every row).
+    /// </summary>
+    private const int AgendaAnswerCommands = 15;
 
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);

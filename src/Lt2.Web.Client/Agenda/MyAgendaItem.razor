@@ -5,7 +5,8 @@
    one island a row, holding what is the member's own in it. The mark (MyAgendaMark) comes first and the row's grid puts it
    under the row's main column (lt2.css, "A member's row"); then, for a bill whose record is open, the side column
    (MyAgendaSide) with its consent, and in a vote's row (Voted) the side column with the Seimas's result above the
-   participants' block. A row whose side column holds nothing of the member's keeps it in the server's markup, after the
+   participants' block; a planned row on the day the Seimas voted on the bill's stage has the Seimas's result first in its
+   side column too (owner, 2026-12-01). A row whose side column holds nothing of the member's keeps it in the server's markup, after the
    island. Each part asks the page's shared answer for its own bill only (MyAgendaState gathers the numbers asked in the same
    turn into one request), so the island carries no list of the page's bills. While the server prerenders and before the
    island has started the mark is empty and the side column shows the page's numbers with the buttons disabled: the same
@@ -22,6 +23,13 @@
             <SeimasResult IsConsensus="SeimasConsensus" Totals="SeimasTotals!" Majority="@SeimasMajority" />
             <MyAgendaSide Number="@Number" Place="@Place" Record="record" Voted="true" />
         </div>
+    }
+    else if (SeimasTotals is { } totals)
+    {
+        @* A planned row on the day the Seimas voted on the bill's stage (design 8.7, owner 2026-12-01): its result first. *@
+        <MyAgendaSide Number="@Number" Place="@Place" Record="record">
+            <Above><SeimasResult IsConsensus="SeimasConsensus" HasResult="SeimasHasResult" Totals="totals" Majority="@SeimasMajority" /></Above>
+        </MyAgendaSide>
     }
     else
     {
@@ -44,10 +52,16 @@
     /// <summary>A row of the last week's votes: its side column is the Seimas's result and the numbers, no sides to take.</summary>
     [Parameter] public bool Voted { get; set; }
 
-    /// <summary>A vote's row: the vote was a consensus.</summary>
+    /// <summary>A vote's row, or a planned row on the day of the vote: the vote was a consensus.</summary>
     [Parameter] public bool SeimasConsensus { get; set; }
 
-    /// <summary>A vote's row: the Seimas's totals.</summary>
+    /// <summary>A planned row on the day of the vote: false until the vote's per-MP results are read.</summary>
+    [Parameter] public bool SeimasHasResult { get; set; } = true;
+
+    /// <summary>
+    /// A vote's row: the Seimas's totals. A planned row (not <see cref="Voted"/>) gives them only once the Seimas voted on the
+    /// bill's stage that day, and its side column then shows the Seimas's result above the sides to take.
+    /// </summary>
     [Parameter] public VoteTotalsResponse? SeimasTotals { get; set; }
 
     /// <summary>A vote's row: the majority of those who voted, as the server counted it; null for none.</summary>

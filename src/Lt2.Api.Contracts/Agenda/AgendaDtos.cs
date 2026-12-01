@@ -40,7 +40,22 @@ public sealed record AgendaOrganisationResponse(string Slug, string Name, Organi
 /// </summary>
 public sealed record AgendaItemResponse(
     string Number, string? Title, string? Stage, bool SetByModerator, string? SourceUrl, AgendaRecordResponse? Record,
-    IReadOnlyList<AgendaOrganisationResponse> Organisations, string? PlainTitle = null);
+    IReadOnlyList<AgendaOrganisationResponse> Organisations, string? PlainTitle = null)
+{
+    /// <summary>
+    /// The Seimas's stage result on the bill on the planned day itself (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day
+    /// is followed on one list), the latest when it had more than one; a vote on a group of items counts for each bill of the
+    /// group. Null before such a vote and in the bills' list, where it is left out altogether.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AgendaSeimasResponse? Seimas { get; init; }
+}
+
+/// <summary>
+/// The Seimas's stage result on a planned bill (design 8.7): the vote, whether it
+/// was a consensus, whether its per-MP results are read yet (the totals come with them), and the totals.
+/// </summary>
+public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool HasResult, VoteTotalsResponse Totals);
 
 /// <summary>
 /// The items planned for one sitting day ("Planuojama …"), in the agenda's order (design 8.11.1, owner 2026-11-18): by

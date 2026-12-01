@@ -212,6 +212,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   argumentai →", "Argumentai ir pozicijos", or "Niekas nenurodė, ko prašo" beside the side buttons (a row without
   buttons keeps it) (8.11.1, 2026-11-19).
 - No "Dabar sekate šį projektą." after a first side in a row: the mark's "Sekate" lights up anyway (2026-11-19).
+- On a sitting day a planned row shows the Seimas's result once the bill's stage is voted that day, as a voted row shows
+  it ("Seimas" first in the side column, above the participants and the sides to take, which stay while the record is
+  open), so a sitting day can be followed on one list; the latest vote of the day when there were more, a vote on a group
+  of items on each of its bills; not in the list of bills (8.7, 8.11.1, owner, 2026-12-01).
 - Every moderators' list says "Rodoma 100 iš N" when cut (8.3, 2026-11-18).
 - The lists' numbers (days shown, rows a day, page sizes) are the design's, not settings (2026-11-18).
 
