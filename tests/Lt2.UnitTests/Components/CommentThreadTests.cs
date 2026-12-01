@@ -152,12 +152,19 @@ public sealed class CommentThreadTests : BunitContext
         var markup = thread.Markup;
         markup.ShouldContain("<a href=\"https://pavyzdys.test/tyrimas\" rel=\"nofollow ugc noopener noreferrer\" target=\"_blank\">https://pavyzdys.test/tyrimas</a>");
         markup.ShouldNotContain("href=\"http://kitas.pavyzdys.test\"");
-        // Owner, 2026-11-17: "Sutinka: A, B ir dar 1", where "ir dar 1" opens the full list (no "Visi sutinkantys" of its own).
-        var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed");
-        agreed.Children[0].TextContent.ShouldBe("Sutinka: Tomas, Lietuva 2.0 naudotojas");
+        // Owner, 2026-11-17 and 2026-11-30: "Sutinka: A, B ir dar 1" on the line under the bubble, by display names only (the
+        // member without one is counted in "ir dar", not listed); "ir dar 1" opens the full list (no "Visi sutinkantys" of its own).
+        var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-meta > #{CommentLimits.ElementId(PersonComment)}-agreed");
+        agreed.TextContent.ShouldBe("Sutinka: Tomas, Ona Jonaitienė ir dar 1");
+        agreed.TextContent.ShouldNotContain("Lietuva 2.0 naudotojas");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-all-agreed > summary").TextContent.ShouldBe("ir dar 1");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-all-agreed").ChildElementCount.ShouldBe(1, "the <details> holds only its summary");
-        thread.Find($"#{CommentLimits.ElementId(PersonComment)}-all-agreed + .agreed__all").TextContent.Split(", ").Length.ShouldBe(3, "the full list, all three");
+        thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed + #{CommentLimits.ElementId(PersonComment)}-all-agreed-list").TextContent
+            .ShouldBe("Tomas, Ona Jonaitienė ir dar 1 be vardo", "the full list: the names, the unnamed counted");
+        thread.FindAll($"#{CommentLimits.ElementId(OrganisationComment)}-agreed").ShouldBeEmpty("nobody agreed: no line of its own");
+        thread.Find($"#{CommentLimits.ElementId(MpComment)}-agreed").TextContent.ShouldStartWith("Sutinka: ");
+        thread.Find($"#{CommentLimits.ElementId(MpComment)}-agreed a").TextContent.ShouldBe("Rūta Mockutė");
+        thread.FindAll($"#{CommentLimits.ElementId(MpComment)}-all-agreed").ShouldBeEmpty("the one who agreed is named on the line");
         markup.ShouldNotContain("Visi sutinkantys");
         thread.Find($"#{CommentLimits.ElementId(OrganisationComment)} .tag").TextContent.ShouldBe("Organizacija");
         thread.Find($"#{CommentLimits.ElementId(OrganisationComment)} .comment__label").TextContent.ShouldBe("Nepatvirtinta", "the organisation's label with its mark (design 8.23.2)");
@@ -218,7 +225,7 @@ public sealed class CommentThreadTests : BunitContext
 
     /// <summary>
     /// Owner, 2026-11-17: "Sutinku" is a toggle like "Man svarbu": the same words in both states, its own icon (filled by the
-    /// stylesheet while pressed), the state in aria-pressed; no "Atsiimti „Sutinku“".
+    /// stylesheet while pressed), the state in aria-pressed; no "Atsiimti „Sutinku“"; with its count once someone agreed.
     /// </summary>
     [Fact]
     public void Sutinku_keeps_its_words_when_agreed_and_says_the_state_by_aria_pressed()
@@ -231,9 +238,31 @@ public sealed class CommentThreadTests : BunitContext
         var agreed = thread.Find($"#{CommentLimits.ElementId(OrganisationComment)}-agree");
         var other = thread.Find($"#{CommentLimits.ElementId(MpComment)}-agree");
         (agreed.TextContent.Trim(), agreed.GetAttribute("aria-pressed")).ShouldBe(("Sutinku", "true"));
-        (other.TextContent.Trim(), other.GetAttribute("aria-pressed")).ShouldBe(("Sutinku", "false"));
+        (other.TextContent.Trim(), other.GetAttribute("aria-pressed")).ShouldBe(("Sutinku · 1", "false"), "the count as \"Man svarbu\" has it (owner, 2026-11-30)");
         agreed.QuerySelector("svg.icon .icon__fill").ShouldNotBeNull();
         thread.Markup.ShouldNotContain("Atsiimti „Sutinku“");
+    }
+
+    /// <summary>
+    /// Owner, 2026-11-30: when nobody who agreed has a display name, the line says only how many ("Sutinkančių: 2"), never
+    /// "Lietuva 2.0 naudotojas, Lietuva 2.0 naudotojas"; the stylesheet leaves it out where "Sutinku · 2" stands below it.
+    /// </summary>
+    [Fact]
+    public void Agreement_without_names_is_only_counted()
+    {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        var unnamed = new CommentThreadResponse("reason", Target, Bill, 1, true, true,
+        [
+            new(PersonComment, new CommentAuthorResponse("person", "Rūta Mockutė", null, null, null), "Pastaba.", DateTimeOffset.UnixEpoch, [new(null), new(null)]),
+        ], []);
+        var thread = Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Target).Add(c => c.Number, Bill).Add(c => c.Thread, unnamed)
+            .Add(c => c.Count, 1).Add(c => c.PagePath, "/seimas/" + Bill));
+
+        var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed");
+        agreed.TextContent.ShouldBe("Sutinkančių: 2");
+        agreed.ClassList.ShouldContain("comment__agreed--count");
+        thread.Find($"#{CommentLimits.ElementId(PersonComment)}").TextContent.ShouldNotContain("Lietuva 2.0 naudotojas");
+        thread.FindAll($"#{CommentLimits.ElementId(PersonComment)}-all-agreed").ShouldBeEmpty();
     }
 
     [Fact]

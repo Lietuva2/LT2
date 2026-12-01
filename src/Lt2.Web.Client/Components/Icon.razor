@@ -20,6 +20,9 @@
             <circle cx="12" cy="12" r="2" fill="currentColor" />
             <circle cx="19" cy="12" r="2" fill="currentColor" />
             break;
+        case "plus":
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            break;
         case "down":
             <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             break;
@@ -36,6 +39,6 @@
 </svg>
 
 @code {
-    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Aptarimas"), <c>dots</c> (more actions), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>calendar</c> (the button beside a typed date field).</summary>
+    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Aptarimas"), <c>dots</c> (more actions), <c>plus</c> ("Parašyti argumentą"), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>calendar</c> (the button beside a typed date field).</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = "";
 }

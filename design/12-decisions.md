@@ -443,6 +443,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - "Sutinku" beside every comment only shows support; it is public with the names of those who agreed, a deliberate
   publication needing no positions consent; one per person per comment, not on one's own, "Atsiimti" while open; it keeps
   its word in both states, and "Sutinka: A, B ir dar 5" opens the full list (8.23.10, 2026-11-16; look 2026-11-17).
+- A comment reads quieter than its target: the interface font at body size in a smaller bubble; one small line under it
+  with the time and "Sutinka: …", which names only members with a display name and counts the rest ("Sutinkančių: n"
+  when none has one); "Sutinku · n" carries the number; "Komentuoti" is the compact button on the thread's rule
+  (8.23.6, 8.23.10, 2026-11-30).
+- "Parašyti argumentą" is an outlined button (as "Komentuoti", larger) right after the arguments' heading, its form opening there; "Kas yra „Man
+  svarbu“?" stands under both columns, after the buttons it explains; "Man svarbu" and "Sutinku" have no ground of their
+  own in the row (8.12.1, 8.16.1, 2026-11-30).
 - An opened "Aptarimas" stays in its side's column and nothing else moves; the word "Aptarimas" shows at desktop widths,
   closed and open alike (8.16.1, 8.23.6, 2026-11-17).
 

@@ -42,6 +42,7 @@
                     var moderated = Moderated(c.Id);
                     var deletable = _signedIn && _mine?.Deletable.Contains(c.Id) == true && thread.BillOpen;
                     var editable = MayEdit(thread, c.Id);
+                    var agreement = AgreedLine.Of(c.AgreedBy);
                     <li class="comment stack stack--tight @(Marked == c.Id ? "comment--linked" : null)" id="@id" @key="c.Id"
                         tabindex="@(_focusable.Contains(c.Id) ? "-1" : null)" @ref="_items[c.Id]">
                         @* Design 8.16.3 (owner, 2026-11-18): the line right above the bubble is the name, where its tail points;
@@ -51,33 +52,36 @@
                             @Name(c.Author)
                             <NewMark Number="@Number" Id="c.Id" />
                         </p>
-                        <LongText Text="@c.Text" BubbleClass="bubble bubble--people voice comment__text" Links="true" Id="@($"{id}-more")" />
-                        <p class="row comment__meta">
+                        <LongText Text="@c.Text" BubbleClass="bubble bubble--people comment__text" Links="true" Id="@($"{id}-more")" />
+                        @* Owner, 2026-11-30: one small line under the bubble, the voice's mark, the time and who agreed: "Sutinka: A, B
+                           ir dar 5" by display names only (members without one are counted in "ir dar", never listed as
+                           "Lietuva 2.0 naudotojas" again and again); "ir dar 5" opens the full list, oldest agreement first. With
+                           nobody named, "Sutinkančių: n", which the stylesheet leaves out where "Sutinku · n" stands below it. *@
+                        <div class="comment__meta" id="@id-meta">
                             @Voice(c.Author)
                             <span class="num">@Display.DayTime(c.CreatedAt)</span>
-                        </p>
-                        @if (c.AgreedBy.Count > 0)
-                        {
-                            @* "Sutinka: A, B ir dar 5" (owner, 2026-11-17): "ir dar 5" opens the full list, oldest agreement first. *@
-                            <div class="small comment__agreed agreed" id="@id-agreed">
-                                <span>@Agreed(c)</span>
-                                @if (c.AgreedBy.Count > 2)
+                            @if (agreement.Named.Count > 0)
+                            {
+                                <span class="comment__agreed" id="@id-agreed">@Agreed(agreement)@if (agreement.Rest > 0)
+                                    {@(" ")<details class="more" id="@id-all-agreed"><summary class="linkish" aria-controls="@id-all-agreed-list">@L.Format("Comments.Agreed.Rest", Display.Number(agreement.Rest))</summary></details>}</span>
+                                @if (agreement.Rest > 0)
                                 {
-                                    <details class="more" id="@id-all-agreed">
-                                        <summary class="linkish" aria-controls="@id-all-agreed-list">@L.Format("Comments.Agreed.Rest", Display.Number(c.AgreedBy.Count - 2))</summary>
-                                    </details>
-                                    <p class="agreed__all" id="@id-all-agreed-list">@for (var i = 0; i < c.AgreedBy.Count; i++) { @(i > 0 ? ", " : "")@Person(c.AgreedBy[i]) }</p>
+                                    <p class="agreed__all" id="@id-all-agreed-list">@for (var i = 0; i < agreement.Named.Count; i++) { @(i > 0 ? ", " : "")@Person(agreement.Named[i]) }@if (agreement.Unnamed > 0) {@(" ")@L.Format("Comments.Agreed.Unnamed", Display.Number(agreement.Unnamed))}</p>
                                 }
-                            </div>
-                        }
-                        @* The action row (design 8.16.1): "Sutinku", then "⋯" with the rarer actions; a chosen one opens below it.
-                           "Sutinku" is a toggle like "Man svarbu" (owner, 2026-11-17): the same words in both states, its icon
-                           filled while agreed. *@
+                            }
+                            else if (agreement.Total > 0)
+                            {
+                                <span class="comment__agreed comment__agreed--count num" id="@id-agreed">@L.Format("Comments.Agreed.Count", Display.Number(agreement.Total))</span>
+                            }
+                        </div>
+                        @* The action row (design 8.16.1): "Sutinku · n", then "⋯" with the rarer actions; a chosen one opens below it.
+                           "Sutinku" is a toggle like "Man svarbu" (owner, 2026-11-17), with its count as "Man svarbu" has (owner,
+                           2026-11-30): the same words in both states, its icon filled while agreed. *@
                         <div class="act" id="@id-actions">
                             @if (_signedIn && MayAgree(c, out var agreed))
                             {
-                                <button class="mark act__item" type="button" id="@id-agree" aria-pressed="@(agreed ? "true" : "false")" disabled="@Locked"
-                                        title="@(agreed ? null : L["Comments.Agree.Hint"].Value)" @onclick="() => AgreeAsync(c.Id, agreed)"><Icon Name="agree" /><span>@L["Comments.Agree"]</span></button>
+                                <button class="mark act__item num comment__agree" type="button" id="@id-agree" aria-pressed="@(agreed ? "true" : "false")" disabled="@Locked"
+                                        title="@(agreed ? null : L["Comments.Agree.Hint"].Value)" @onclick="() => AgreeAsync(c.Id, agreed)"><Icon Name="agree" /><span>@(agreement.Total > 0 ? L.Format("Comments.Agree.Count", Display.Number(agreement.Total)) : L["Comments.Agree"].Value)</span></button>
                             }
                             <MoreMenu Id="@($"{id}-more-actions")" HasItems="@(!_signedIn || reportable || editable || deletable || moderated is not null)">
                                 @if (_signedIn)
@@ -170,7 +174,7 @@
                 {
                     <li class="comment comment--hidden stack stack--tight" id="hidden-@CommentLimits.ElementId(h.Id)" @key="h.Id">
                         @* The reader's own: no name above it, so its bubble has no tail (design 8.16.3); the time under it. *@
-                        <LongText Text="@h.Text" BubbleClass="bubble bubble--people bubble--nameless voice comment__text" Links="true" Id="@($"hidden-{CommentLimits.ElementId(h.Id)}-more")" />
+                        <LongText Text="@h.Text" BubbleClass="bubble bubble--people bubble--nameless comment__text" Links="true" Id="@($"hidden-{CommentLimits.ElementId(h.Id)}-more")" />
                         <p class="row comment__meta"><span class="num">@Display.DayTime(h.CreatedAt)</span></p>
                         <p class="small hidden-why" id="hidden-@CommentLimits.ElementId(h.Id)-why">
                             @(h.Statement is { } why ? L.Format("Reasons.HiddenBy", why) : L["Reasons.Hidden"].Value)
@@ -446,26 +450,23 @@
     private string CardId(string profileId) => $"card-{Key}-{profileId}";
 
     /// <summary>
-    /// "Sutinka: Rūta Mockutė, Tomas" (design 8.23.10): the first two names; how many more ("ir dar 3") is the summary beside
-    /// it that opens the full list. A name of a member with a public profile is a link to it with its card (design 8.25.4).
+    /// "Sutinka: Rūta Mockutė, Tomas" (design 8.23.10): the first two display names; how many more ("ir dar 3") is the summary
+    /// beside it that opens the full list. A name of a member with a public profile is a link to it with its card (design 8.25.4).
     /// </summary>
-    private RenderFragment Agreed(CommentResponse c) => __builder =>
+    private RenderFragment Agreed(AgreedLine agreement) => __builder =>
     {
-        var words = c.AgreedBy.Count switch
-        {
-            0 => "",
-            1 => L.Format("Comments.Agreed.One", "\u0001"),
-            _ => L.Format("Comments.Agreed.Two", "\u0001", "\u0002"),
-        };
+        var words = agreement.Shown.Count == 1
+            ? L.Format("Comments.Agreed.One", "\u0001")
+            : L.Format("Comments.Agreed.Two", "\u0001", "\u0002");
         foreach (var piece in System.Text.RegularExpressions.Regex.Split(words, "([\u0001\u0002])"))
         {
             switch (piece)
             {
                 case "\u0001":
-                    @Person(c.AgreedBy[0])
+                    @Person(agreement.Shown[0])
                     break;
                 case "\u0002":
-                    @Person(c.AgreedBy[1])
+                    @Person(agreement.Shown[1])
                     break;
                 default:
                     @piece
@@ -595,7 +596,8 @@
 
         if (!_writing)
         {
-            <p><button class="btn btn--plain" type="button" id="comments-write-@Key" disabled="@Locked" @onclick="StartAsync">@L["Comments.Write"]</button></p>
+            @* Owner, 2026-11-30: the thread's own button, compact, on the thread's rule, so it reads as part of the discussion. *@
+            <p class="comments__write"><button class="btn btn--plain btn--compact" type="button" id="comments-write-@Key" disabled="@Locked" @onclick="StartAsync">@L["Comments.Write"]</button></p>
             return;
         }
 

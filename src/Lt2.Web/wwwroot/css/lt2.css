@@ -932,6 +932,10 @@ body { padding-block-end: 4.5rem; }
 .note--act > p { max-inline-size: none; }
 
 .said__name { overflow-wrap: anywhere; }
+/* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it where the line is too narrow. */
+.reasons__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.reasons__head > h2 { margin: 0; }
+.reasons__head .icon { flex: none; }
 @media (max-width: 64rem) { .pair--reasons { grid-template-columns: minmax(0, 1fr); } }
 
 /* The action row (design 8.16.1, the designer's proposal of 2026-11-17), the same under every argument, statement, MP's
@@ -1012,7 +1016,12 @@ body { padding-block-end: 4.5rem; }
 /* "Man svarbu" and "Sutinku" in the action row (owner, 2026-11-17): a toggle whose button stays neutral; only its icon fills
    in the brand's green while marked, so the count stays readable. A visitor's "Man svarbu" is a sign-in link of the same
    look. */
-.act .mark[aria-pressed="true"] { background: var(--slate-tint); color: var(--ink); }
+/* Owner, 2026-11-30: in the row they are words with an icon on the sheet, no ground of their own (a tint only on hover), as
+   "Aptarimas" and "⋯" are. */
+.act .mark, .sheet .act .mark:not([aria-pressed="true"]), .act .mark[aria-pressed="true"] { background: none; color: var(--ink); }
+.act .mark:hover:not(:disabled) { background: var(--slate-tint); }
+/* With no ground, the first one's icon stands on the text's own left edge, as the name above does. */
+.act > .mark:first-child { margin-inline-start: -0.375rem; }
 .act .mark[aria-pressed="true"] .icon__fill { fill: var(--brand); stroke: var(--brand); }
 .act .mark[aria-pressed="true"] .icon__on-fill { stroke: #ffffff; }
 a.mark { color: var(--ink); text-decoration: none; }
@@ -1606,22 +1615,36 @@ a.said__name { color: inherit; font-weight: 700; }
 /* Owner, 2026-11-17: one compact line under a followed thing's title: its tags, "Sekti", "Sekėjai: n" and the hint. */
 .follow-line { gap: var(--sp-2) var(--sp-5); }
 .follow { gap: var(--sp-2) var(--sp-3); }
-/* Design 8.23.6: "Aptarimas" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one. */
+/* Design 8.23.6: "Aptarimas" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
+   Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
+   smaller bubble (the arguments, statements and responses keep the voice's serif); one rule runs down the whole thread, on to
+   its "Komentuoti", so the button reads as the thread's. */
+.comments__list.stack--tight { gap: 0; }
 .comments__list { list-style: none; padding: 0; margin: 0; }
-.comment { padding-left: var(--sp-3); border-left: 2px solid var(--rule); }
-.comment__who, .comment__meta { gap: var(--sp-2) var(--sp-3); font-size: var(--fs-1); color: var(--ink-2); }
+.comment { padding: var(--sp-2) 0 var(--sp-2) var(--sp-4); border-left: 2px solid var(--rule); }
+.comment.stack--tight { gap: var(--sp-2); }
+.comment__who, .comment__meta { margin: 0; gap: var(--sp-2) var(--sp-3); font-size: var(--fs-1); color: var(--ink-2); }
 .comment__name { overflow-wrap: anywhere; color: var(--ink); }
+.comment__text { font-family: var(--font-text); font-size: var(--fs-2); line-height: 1.5; padding: var(--sp-3) var(--sp-4); }
 .comment__text a { overflow-wrap: anywhere; }
-.comment .act { padding-left: 0; }
+.comment .act { padding-left: 0; margin-top: calc(-1 * var(--sp-1)); }
+.comments__write { margin: 0; }
+.comments__list + .comments__write { margin-top: calc(-1 * var(--sp-3)); padding: var(--sp-3) 0 var(--sp-2) var(--sp-4); border-left: 2px solid var(--rule); }
+/* One small line under the bubble: the voice's mark, the time and "Sutinka: A, B ir dar 5" (owner, 2026-11-30). "ir dar 5" is
+   the summary of a <details> that holds only it; the full list is the paragraph after it, on its own line, shown only while
+   it is open (as "Aptarimas" does, design 8.16.1). With nobody named, "Sutinkančių: n" gives way to "Sutinku · n" where that
+   button stands. */
+.comment__meta { display: block; font-size: var(--fs-0); line-height: 1.6; }
+.comment__meta > :not(p) + :not(p) { margin-inline-start: var(--sp-2); }
 .comment__agreed { margin: 0; }
-/* "Sutinka: A, B ir dar 5" (owner, 2026-11-17): "ir dar 5" is the summary of a <details> that holds only it; the full list is
-   the panel after it, shown only while it is open, on its own line (as "Aptarimas" does, design 8.16.1). */
-.agreed { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.3em; }
-.agreed__all { flex: 1 0 100%; margin: var(--sp-1) 0 0; }
-.agreed > details:not([open]) + .agreed__all { display: none; }
+.comment__agreed::before { content: "·" / ""; margin-inline-end: var(--sp-2); }
+.comment__agreed > details, .comment__agreed > details > summary { display: inline; white-space: nowrap; }
+.agreed__all { margin: var(--sp-1) 0 0; }
+.comment__agreed:has(> details:not([open])) + .agreed__all { display: none; }
+.comment:has(.comment__agree) .comment__agreed--count { display: none; }
 /* Design 8.23.6: the comment or argument a link leads to (?komentaras=, ?argumentas=), marked by the server, no script; it
    stops below the sticky header when the browser scrolls to it. */
-.comment--linked { border-left-color: var(--brand); background: var(--brand-tint); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3); }
+.comment--linked { border-left-color: var(--brand); background: var(--brand-tint); padding-inline-end: var(--sp-2); }
 .said--linked { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
 .comment--linked, .said--linked { scroll-margin-top: var(--sp-6); }
 /* Owner, 2026-11-17: the author's own hidden argument or comment, in its place for them only, quiet, with the moderator's

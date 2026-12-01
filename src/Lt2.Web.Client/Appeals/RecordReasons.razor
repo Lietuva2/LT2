@@ -23,14 +23,15 @@
    and the pressed button keeps its place and its focus. The MP's own account takes no part (design 8.5.4, owner 2026-11-17):
    once the island runs it gets neither "Man svarbu" (the number stays, as a visitor reads it) nor writing an argument. *@
 <section class="sheet stack" aria-labelledby="h-why" id="reasons">
-    <h2 id="h-why">@L["Reasons.Title"]</h2>
-    @* Owner, 2026-11-17: one hint beside the arguments (design 8.15: one beside the list, never per row) says when "Man svarbu"
-       can be marked, since many browsers show no title on a disabled button. The same markup for everyone the server serves;
-       the MP's own account, which gets no "Man svarbu", loses it once the island runs (design 8.5.4). *@
-    @if (!_mpAccount)
-    {
-        <p class="small" id="reasons-endorse-what"><Hint Id="endorse-what" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" /></p>
-    }
+    @* Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, beside its heading, outlined as "Komentuoti" is (owner, 2026-12-01); its form opens right
+       below the heading, where it was pressed, not under both sides' columns (on a phone, under every argument of both). *@
+    <div class="reasons__head">
+        <h2 id="h-why">@L["Reasons.Title"]</h2>
+        @if (Record is not null && CanWrite && !_writing)
+        {
+            <button class="btn btn--plain" type="button" id="add-reason" disabled="@Locked" @onclick="StartWritingAsync"><Icon Name="plus" />@L["Reasons.Write"]</button>
+        }
+    </div>
     @if (Record is { } record)
     {
         @* Design 8.25.4: each public profile's card once on the page, for js/lt2-cards.js; no follower number in it. *@
@@ -38,6 +39,99 @@
         {
             <template id="card-@card.ProfileId" @key="card.ProfileId"><p><b>@card.Name</b></p>@if (card.About is { } about) {<p class="small">@TextExcerpt.Of(about, CardShown).Shown</p>}<p class="small"><a href="@ProfileRoutes.Page(card.ProfileId, card.Name)">@L["Card.Open"]</a></p></template>
         }
+        @if (_signedIn && record.Status == BillRecordStatuses.Open && Restriction is { Restricted: true } restriction)
+        {
+            <WritingRestricted Restriction="restriction" />
+        }
+
+        @if (_signedIn && !_mpAccount && Mine is { } mine)
+        {
+            // Counters only while a limit is set (design 8.2: none by default, so usually nothing). Marking needs no side (owner,
+            // 2026-11-18), so there is no side note.
+            var marks = mine.EndorsementsLeft is { } e ? L.Format("Reasons.EndorsementsLeft", Display.Number(e)) : null;
+            var reasons = mine.ReasonsLeft switch { null => null, > 0 and var r => L.Format("Reasons.Left", Display.Number(r)), _ => L["Reasons.NoneLeft"].Value };
+            @if (marks is not null || reasons is not null)
+            {
+                <p class="small num" id="reasons-note">@marks @reasons</p>
+            }
+        }
+
+        @if (_writing && Mine is not null)
+        {
+            <form class="sheet sheet--quiet stack" @onsubmit="SubmitAsync" novalidate aria-labelledby="write-title" id="write-reason">
+                <h3 id="write-title">@L["Reasons.WriteTitle"]</h3>
+                @* A two-part switch over real radio inputs (owner, 2026-11-13): the chosen half filled in its side's colour;
+                   neither when the person has no side and has not chosen yet. Either side may be chosen (design 8.2;
+                   the methodology's "Argumentai" says so, design 8.15). *@
+                <fieldset class="field stack stack--tight @ErrorClass("side")">
+                    <legend>@L["Reasons.SideLegend"]</legend>
+                    <div class="switch" id="reason-side">
+                        @foreach (var side in Sides.All)
+                        {
+                            <label class="switch__half switch__half--@side">
+                                <input class="switch__input" type="radio" name="reason-side" id="reason-side-@side" value="@side" checked="@(_side == side)"
+                                       @onchange="() => ChooseSide(side)" disabled="@Locked" aria-invalid="@Invalid("side")" />
+                                <span>@L["Reasons.Switch." + side]</span>
+                            </label>
+                        }
+                    </div>
+                    <FieldError Errors="Errors" Field="side" For="reason-side" />
+                </fieldset>
+                <div class="field @ErrorClass("text")">
+                    <label for="reason-text">@L["Reasons.Label"]</label>
+                    @* Design 8.2 (owner, 2026-11-16): the length is the setting Texts:MaxLength; with 0 (no limit) only the
+                       technical ceiling holds and no counter is shown. *@
+                    <textarea class="textarea" id="reason-text" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-describedby="@DescribedBy("text", "reason-text", "reason-hint", "reason-layout")"
+                              aria-invalid="@Invalid("text")" @bind="_text" @bind:event="oninput" disabled="@Locked" @ref="_textArea"></textarea>
+                    <p class="field__hint num" id="reason-hint">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
+                    <TextLayoutHint Id="reason-layout" />
+                </div>
+                @if (_tooShort)
+                {
+                    @* Owner, 2026-11-17: asked in place before a too short argument is published. *@
+                    <div class="note note--quiet stack stack--tight" role="group" aria-labelledby="too-short-text" id="too-short">
+                        <p id="too-short-text">@L["Reasons.TooShort"]</p>
+                        <div class="row">
+                            <button type="button" class="btn" id="too-short-more" disabled="@Locked" @onclick="AddMoreAsync">@L["Reasons.TooShort.More"]</button>
+                            <button type="button" class="btn btn--plain" id="too-short-anyway" disabled="@Locked" @onclick="PublishAnywayAsync">@L["Reasons.TooShort.Anyway"]</button>
+                        </div>
+                    </div>
+                }
+                @if (_similar is { Count: > 0 } similar)
+                {
+                    <div class="stack stack--tight" role="group" aria-labelledby="similar-title">
+                        <h4 id="similar-title">@L["Reasons.SimilarTitle"]</h4>
+                        <p class="small">@L["Reasons.SimilarText"]</p>
+                        @foreach (var reason in similar)
+                        {
+                            var endorsed = Mine.Endorsed.Contains(reason.Id);
+                            @* Owner, 2026-11-18: the line directly above every bubble is its author's name (the bubble's tail points at
+                               it); "Man svarbu" stays under the bubble, in the action row, as for the arguments above. *@
+                            <div class="said" id="similar-@reason.Id" @key="reason.Id">
+                                <div class="said__by"><b class="said__name">@(reason.AuthorName ?? L["Reasons.Anonymous"])</b></div>
+                                <LongText Text="@reason.Text" BubbleClass="bubble bubble--people voice" Id="@($"similar-more-{reason.Id}")" />
+                                <div class="act">
+                                    <button class="mark act__item num" type="button" id="similar-mark-@reason.Id" aria-pressed="@(endorsed ? "true" : "false")" disabled="@(Locked || !MayEndorse(reason, endorsed))"
+                                            title="@EndorseHint(reason, endorsed)" @onclick="() => ToggleEndorsementAsync(reason, endorsed)"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></button>
+                                </div>
+                                @if (_consentForMark == reason.Id)
+                                {
+                                    <PositionConsentForm Side="@reason.Side" ForMark="true" Locked="Locked" IdPrefix="@($"similar-mark-{reason.Id}-")"
+                                                         OnConfirm="() => ConsentAndEndorseAsync(reason)" OnCancel="() => _consentForMark = null" />
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="row">
+                    <button type="submit" class="btn" disabled="@(Locked || string.IsNullOrWhiteSpace(_text))">
+                        @(_similar is { Count: > 0 } ? L["Reasons.PublishAnyway"] : L["Reasons.Submit"])
+                    </button>
+                    <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelWriting">@L["Cancel"]</button>
+                </div>
+            </form>
+        }
+
         <div class="pair pair--reasons">
             @foreach (var side in Sides.All)
             {
@@ -224,104 +318,13 @@
                 </div>
             }
         </div>
-        @if (CanWrite && !_writing)
-        {
-            <div class="row">
-                <button class="btn btn--plain" type="button" id="add-reason" disabled="@Locked" @onclick="StartWritingAsync">@L["Reasons.Write"]</button>
-            </div>
-        }
-        @if (_signedIn && record.Status == BillRecordStatuses.Open && Restriction is { Restricted: true } restriction)
-        {
-            <WritingRestricted Restriction="restriction" />
-        }
-
-        @if (_signedIn && !_mpAccount && Mine is { } mine)
-        {
-            // Counters only while a limit is set (design 8.2: none by default, so usually nothing). Marking needs no side (owner,
-            // 2026-11-18), so there is no side note.
-            var marks = mine.EndorsementsLeft is { } e ? L.Format("Reasons.EndorsementsLeft", Display.Number(e)) : null;
-            var reasons = mine.ReasonsLeft switch { null => null, > 0 and var r => L.Format("Reasons.Left", Display.Number(r)), _ => L["Reasons.NoneLeft"].Value };
-            @if (marks is not null || reasons is not null)
-            {
-                <p class="small num" id="reasons-note">@marks @reasons</p>
-            }
-        }
-
-        @if (_writing && Mine is not null)
-        {
-            <form class="sheet sheet--quiet stack" @onsubmit="SubmitAsync" novalidate aria-labelledby="write-title" id="write-reason">
-                <h3 id="write-title">@L["Reasons.WriteTitle"]</h3>
-                @* A two-part switch over real radio inputs (owner, 2026-11-13): the chosen half filled in its side's colour;
-                   neither when the person has no side and has not chosen yet. Either side may be chosen (design 8.2;
-                   the methodology's "Argumentai" says so, design 8.15). *@
-                <fieldset class="field stack stack--tight @ErrorClass("side")">
-                    <legend>@L["Reasons.SideLegend"]</legend>
-                    <div class="switch" id="reason-side">
-                        @foreach (var side in Sides.All)
-                        {
-                            <label class="switch__half switch__half--@side">
-                                <input class="switch__input" type="radio" name="reason-side" id="reason-side-@side" value="@side" checked="@(_side == side)"
-                                       @onchange="() => ChooseSide(side)" disabled="@Locked" aria-invalid="@Invalid("side")" />
-                                <span>@L["Reasons.Switch." + side]</span>
-                            </label>
-                        }
-                    </div>
-                    <FieldError Errors="Errors" Field="side" For="reason-side" />
-                </fieldset>
-                <div class="field @ErrorClass("text")">
-                    <label for="reason-text">@L["Reasons.Label"]</label>
-                    @* Design 8.2 (owner, 2026-11-16): the length is the setting Texts:MaxLength; with 0 (no limit) only the
-                       technical ceiling holds and no counter is shown. *@
-                    <textarea class="textarea" id="reason-text" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-describedby="@DescribedBy("text", "reason-text", "reason-hint", "reason-layout")"
-                              aria-invalid="@Invalid("text")" @bind="_text" @bind:event="oninput" disabled="@Locked" @ref="_textArea"></textarea>
-                    <p class="field__hint num" id="reason-hint">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
-                    <TextLayoutHint Id="reason-layout" />
-                </div>
-                @if (_tooShort)
-                {
-                    @* Owner, 2026-11-17: asked in place before a too short argument is published. *@
-                    <div class="note note--quiet stack stack--tight" role="group" aria-labelledby="too-short-text" id="too-short">
-                        <p id="too-short-text">@L["Reasons.TooShort"]</p>
-                        <div class="row">
-                            <button type="button" class="btn" id="too-short-more" disabled="@Locked" @onclick="AddMoreAsync">@L["Reasons.TooShort.More"]</button>
-                            <button type="button" class="btn btn--plain" id="too-short-anyway" disabled="@Locked" @onclick="PublishAnywayAsync">@L["Reasons.TooShort.Anyway"]</button>
-                        </div>
-                    </div>
-                }
-                @if (_similar is { Count: > 0 } similar)
-                {
-                    <div class="stack stack--tight" role="group" aria-labelledby="similar-title">
-                        <h4 id="similar-title">@L["Reasons.SimilarTitle"]</h4>
-                        <p class="small">@L["Reasons.SimilarText"]</p>
-                        @foreach (var reason in similar)
-                        {
-                            var endorsed = Mine.Endorsed.Contains(reason.Id);
-                            @* Owner, 2026-11-18: the line directly above every bubble is its author's name (the bubble's tail points at
-                               it); "Man svarbu" stays under the bubble, in the action row, as for the arguments above. *@
-                            <div class="said" id="similar-@reason.Id" @key="reason.Id">
-                                <div class="said__by"><b class="said__name">@(reason.AuthorName ?? L["Reasons.Anonymous"])</b></div>
-                                <LongText Text="@reason.Text" BubbleClass="bubble bubble--people voice" Id="@($"similar-more-{reason.Id}")" />
-                                <div class="act">
-                                    <button class="mark act__item num" type="button" id="similar-mark-@reason.Id" aria-pressed="@(endorsed ? "true" : "false")" disabled="@(Locked || !MayEndorse(reason, endorsed))"
-                                            title="@EndorseHint(reason, endorsed)" @onclick="() => ToggleEndorsementAsync(reason, endorsed)"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></button>
-                                </div>
-                                @if (_consentForMark == reason.Id)
-                                {
-                                    <PositionConsentForm Side="@reason.Side" ForMark="true" Locked="Locked" IdPrefix="@($"similar-mark-{reason.Id}-")"
-                                                         OnConfirm="() => ConsentAndEndorseAsync(reason)" OnCancel="() => _consentForMark = null" />
-                                }
-                            </div>
-                        }
-                    </div>
-                }
-                <div class="row">
-                    <button type="submit" class="btn" disabled="@(Locked || string.IsNullOrWhiteSpace(_text))">
-                        @(_similar is { Count: > 0 } ? L["Reasons.PublishAnyway"] : L["Reasons.Submit"])
-                    </button>
-                    <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelWriting">@L["Cancel"]</button>
-                </div>
-            </form>
-        }
+    }
+    @* Owner, 2026-11-17: one hint beside the arguments (design 8.15: one beside the list, never per row) says when "Man svarbu"
+       can be marked; under both columns (owner, 2026-11-30: the question comes after the buttons that raise it), since many browsers show no title on a disabled button. The same markup for everyone the server serves;
+       the MP's own account, which gets no "Man svarbu", loses it once the island runs (design 8.5.4). *@
+    @if (!_mpAccount)
+    {
+        <p class="small" id="reasons-endorse-what"><Hint Id="endorse-what" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" /></p>
     }
     <Messages Message="@Message" Info="@Info" />
 </section>
