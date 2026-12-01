@@ -1334,7 +1334,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 ## Pledges (design 8.29, built 2026-12-01)
 
 - Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `MonthsOf`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
-  `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
+  `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
   `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request` (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
