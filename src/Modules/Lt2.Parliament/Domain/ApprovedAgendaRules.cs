@@ -13,9 +13,10 @@ namespace Lt2.Parliament.Domain;
 internal static class ApprovedAgendaRules
 {
     /// <summary>
-    /// The day's bills from the agenda items of its sittings, as (bill number, the item's stage text): each bill once, at the
-    /// furthest stage the day lists for it (a bill presented and considered the same day is "svarstymas"), in number order.
-    /// Items without a bill are left out.
+    /// The day's bills from the agenda items of its sittings in the day's agenda order (its sittings by time, each in its own
+    /// order), as (bill number, the item's stage text): each bill once, at the furthest stage the day lists for it (a bill
+    /// presented and considered the same day is "svarstymas"), in the order of its first item, its place in the day
+    /// (<see cref="EntryLine.Line"/>, 1 first; design 8.11.1, "The order within a day"). Items without a bill are left out.
     /// </summary>
     public static IReadOnlyList<EntryLine> Bills(IEnumerable<(string? Number, string? Stage)> items)
     {
@@ -23,8 +24,7 @@ internal static class ApprovedAgendaRules
         return items
             .Where(i => !string.IsNullOrEmpty(i.Number))
             .GroupBy(i => i.Number!, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => new EntryLine(0, g.Key, Codes.Of(g.Select(i => VoteRules.Stage(i.Stage)).Max()), ""))
+            .Select((g, place) => new EntryLine(place + 1, g.Key, Codes.Of(g.Select(i => VoteRules.Stage(i.Stage)).Max()), ""))
             .ToList();
     }
 

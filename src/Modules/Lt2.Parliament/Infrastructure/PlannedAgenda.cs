@@ -41,7 +41,11 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
             .Where(p => p.GoneAt == null && p.PlannedDate >= from && p.PlannedDate <= to)
             .ToListAsync(cancellationToken);
         return rows.GroupBy(p => p.BillNumber)
-            .Select(g => ToDate(Current(g)))
+            .Select(g =>
+            {
+                var current = Current(g);
+                return ToDate(current) with { Position = PositionOf(current, g) };
+            })
             .OrderBy(p => p.Date).ThenBy(p => p.BillNumber, StringComparer.Ordinal)
             .ToList();
     }
@@ -120,6 +124,18 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
             .ThenByDescending(p => p.LastSeen)
             .ThenBy(p => p.PlannedDate)
             .First();
+
+    /// <summary>
+    /// The current row's place in its day (design 8.11.1, "The order within a day"): its own, or for a moderator's row, which
+    /// has none, the place of the bill's other row of the same day, the one seen last.
+    /// </summary>
+    internal static int? PositionOf(PlannedItem current, IEnumerable<PlannedItem> rows) =>
+        current.Position ?? rows
+            .Where(r => r.PlannedDate == current.PlannedDate && r.Position is not null)
+            .OrderByDescending(r => r.Source == PlannedSources.Approved)
+            .ThenByDescending(r => r.LastSeen)
+            .Select(r => r.Position)
+            .FirstOrDefault();
 
     private static PlannedDate ToDate(PlannedItem p) => new(
         p.BillNumber, p.PlannedDate, p.Stage, p.SourceUrl, p.Source == PlannedSources.Moderator, p.Source == PlannedSources.Entry, p.Source == PlannedSources.Approved);

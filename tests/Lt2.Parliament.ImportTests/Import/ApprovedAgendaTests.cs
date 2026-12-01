@@ -221,6 +221,25 @@ public sealed class ApprovedAgendaTests(ImportDatabase database) : IAsyncLifetim
         ]);
     }
 
+    /// <summary>
+    /// Design 8.11.1, "The order within a day" (owner, 2026-12-01): each approved bill keeps its place in the day's agenda, the
+    /// morning sitting's items before the evening's, each sitting in its agenda's own order (not the bills' numbers).
+    /// </summary>
+    [Fact]
+    public async Task An_approved_bill_keeps_its_place_in_the_days_agenda_the_morning_before_the_evening()
+    {
+        var responses = FirstOfDecember(morningStarted: true);
+        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001151", Evening((99015102, "XVP-0700", "Pateikimas"), (99015101, "XVP-0618", "Svarstymas")));
+        await using var import = new ImportHarness(database, responses);
+        import.Clock.Now = MorningStarted;
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync(
+            "SELECT bill_number, position FROM parliament.planned_item WHERE gone_at IS NULL AND source = 'approved' ORDER BY position"))
+            .ShouldBe(["XVP-0412 | 1", "XVP-0700 | 2", "XVP-0618 | 3"]);
+    }
+
     [Fact]
     public async Task What_the_approval_changed_is_against_both_sittings_so_the_evening_bills_are_not_counted_as_left_out()
     {

@@ -541,9 +541,12 @@ internal sealed class ParliamentImporter(
                             join s in db.Sittings.AsNoTracking() on i.SittingId equals s.Id
                             join b in db.Bills.AsNoTracking() on i.BillId equals b.Id
                             where i.Listed && (s.StartsAt ?? s.PlannedStartsAt) >= dayStart && (s.StartsAt ?? s.PlannedStartsAt) < dayEnd
-                            select new { b.Number, i.Stage })
+                            select new { b.Number, i.Stage, Start = s.StartsAt ?? s.PlannedStartsAt, SittingId = s.Id, i.Position, i.Id })
             .ToListAsync(ct);
-        var bills = ApprovedAgendaRules.Bills(listed.Select(i => ((string?)i.Number, (string?)i.Stage)));
+        // The day's agenda order: its sittings by time, each in its own agenda's order.
+        var bills = ApprovedAgendaRules.Bills(listed
+            .OrderBy(i => i.Start).ThenBy(i => i.SittingId).ThenBy(i => i.Position ?? int.MaxValue).ThenBy(i => i.Id)
+            .Select(i => ((string?)i.Number, (string?)i.Stage)));
         if (!ApprovedAgendaRules.Decides(day, today, started, bills.Count))
         {
             return 0;
@@ -561,6 +564,7 @@ internal sealed class ParliamentImporter(
             if (change.Change == AgendaEntryChanges.Unchanged)
             {
                 rowOf[change.Line.Number].LastSeen = now;
+                rowOf[change.Line.Number].Position = change.Line.Line;
                 continue;
             }
 
@@ -576,6 +580,7 @@ internal sealed class ParliamentImporter(
                 BillNumber = change.Line.Number,
                 PlannedDate = day,
                 Stage = change.Line.Stage,
+                Position = change.Line.Line,
                 Source = PlannedSources.Approved,
                 FirstSeen = now,
                 LastSeen = now,
@@ -608,8 +613,10 @@ internal sealed class ParliamentImporter(
 
         var numbers = parsed.Where(i => i.BillNumber is not null).Select(i => i.BillNumber!).Distinct().ToList();
         var bills = await db.Bills.Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, ct);
+        var position = 0;
         foreach (var i in parsed)
         {
+            position++;
             Bill? bill = null;
             if (i.BillNumber is { } number)
             {
@@ -647,6 +654,7 @@ internal sealed class ParliamentImporter(
             item.Number = i.Number;
             item.Title = i.Title;
             item.Stage = i.Stage;
+            item.Position = fromAgenda ? position : null;
             item.Listed = fromAgenda;
         }
     }

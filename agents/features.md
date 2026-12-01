@@ -912,8 +912,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   HTML of either page is kept 10 s on top (design 9.5, `VisitorCache`), not when built from a copy already marked out of date.
   **The lists' lengths (owner, 2026-11-18, real-sized parliament).** `AgendaReads` orders each day by
   `Lt2.Web.Client/Agenda/AgendaRules` (pure, `AgendaRulesTests`): activity (`BillRecordState.Activity`, which the Appeals
-  module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then stage (adoption, consideration, presentation; the parser reads a combined stage as its
-  furthest, `AgendaParser.StageOf`), then number, bills without a title last; the votes by Vilnius day, newest first, each
+  module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then
+  voted that day (`AgendaItemResponse.Seimas` set), then the place in the day's agenda (`PlannedDate.Position` from
+  `planned_item.position`, written by `AgendaEntries.SaveAsync` as the line's number, by `ParliamentImporter.ApplyApprovedDayAsync`
+  from `agenda_item.position` with the sittings by time, by the watcher in page order; a moderator's row takes its other
+  row's, `PlannedAgenda.PositionOf`; none last), then stage (adoption, consideration, presentation; the parser reads a
+  combined stage as its furthest, `AgendaParser.StageOf`), then number, bills without a title last (owner, 2026-12-01;
+  `AgendaTests.Bills_of_equal_activity_go_voted_that_day_first_then_by_their_place_in_the_days_agenda`); the votes by Vilnius day, newest first, each
   day the same way. `AgendaRules.Day` cuts a day: the front page (`Home.razor`) shows `FrontDays` (2) planned and voted
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
   darbotvarkė" `a#home-agenda-all` beside it) and `section#home-recent` (h2 `#h-home-recent` "Paskutiniai balsavimai",

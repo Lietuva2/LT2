@@ -54,9 +54,11 @@ internal sealed class AgendaReads(
                 .ToDictionary(r => (r.BillNumber, r.Day));
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
-        // 8.12.5), then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first;
-        // the votes' days newest first.
+        // 8.12.5); equal activity (owner, 2026-12-01): voted by the Seimas that day first, then the place in the day's agenda,
+        // then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first; the
+        // votes' days newest first.
         int ActivityOf(string number) => states.GetValueOrDefault(number)?.Activity ?? 0;
+        var positionOf = planned.ToDictionary(p => (p.BillNumber, p.Date), p => p.Position);
         var days = planned
             .GroupBy(p => p.Date)
             .OrderBy(g => g.Key)
@@ -75,7 +77,8 @@ internal sealed class AgendaReads(
                                     : null,
                             };
                         }),
-                        i => i.Title is not null, i => ActivityOf(i.Number), i => i.Stage, i => i.Number)
+                        i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
+                        i => positionOf.GetValueOrDefault((i.Number, g.Key)), i => i.Stage, i => i.Number)
                     .ToList(),
                 approved.TryGetValue(g.Key, out var change) ? Changes(change) : null))
             .ToList();
@@ -85,7 +88,7 @@ internal sealed class AgendaReads(
                 Record(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number)))
             .GroupBy(v => VilniusTime.DateOf(v.HeldAt))
             .OrderByDescending(g => g.Key)
-            .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), v => v.Stage, v => v.Number))
+            .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
             .ToList();
         return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl);
 

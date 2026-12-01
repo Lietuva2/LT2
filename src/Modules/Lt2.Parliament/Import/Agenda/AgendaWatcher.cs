@@ -73,6 +73,13 @@ internal sealed class PlannedItem
 
     public string? Stage { get; set; }
 
+    /// <summary>
+    /// The bill's place in its day's agenda, 1 first (design 8.11.1, "The order within a day"): an entered line's place in the
+    /// day's text, the approved agenda's order (its sittings by time, each in its own order), the watcher's page order; null for
+    /// a moderator's row, which takes the place of the bill's other row of that day (<see cref="Infrastructure.PlannedAgenda"/>).
+    /// </summary>
+    public int? Position { get; set; }
+
     public string? SourceUrl { get; set; }
 
     /// <summary>One of <see cref="PlannedSources"/>.</summary>
@@ -205,14 +212,19 @@ internal sealed class AgendaWatcher(
     private async Task<int> ApplyAsync(ParliamentDb db, IReadOnlyList<AgendaRow> rows, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var today = VilniusTime.DateOf(now);
-        var active = await db.PlannedItems.Where(p => p.Source == PlannedSources.Agenda && p.GoneAt == null).ToListAsync(cancellationToken);        var changes = 0;
+        var active = await db.PlannedItems.Where(p => p.Source == PlannedSources.Agenda && p.GoneAt == null).ToListAsync(cancellationToken);
+        var changes = 0;
+        var placed = new Dictionary<DateOnly, int>();
         foreach (var row in rows)
         {
+            // A bill's place in its day is the page's order of that day's rows.
+            var position = placed[row.SittingDate] = placed.GetValueOrDefault(row.SittingDate) + 1;
             var same = active.FirstOrDefault(p => p.BillNumber == row.BillNumber && p.PlannedDate == row.SittingDate && p.Stage == row.Stage);
             if (same is not null)
             {
                 same.LastSeen = now;
                 same.SourceUrl = row.SourceUrl;
+                same.Position = position;
                 continue;
             }
 
@@ -222,6 +234,7 @@ internal sealed class AgendaWatcher(
                 BillNumber = row.BillNumber,
                 PlannedDate = row.SittingDate,
                 Stage = row.Stage,
+                Position = position,
                 SourceUrl = row.SourceUrl,
                 Source = PlannedSources.Agenda,
                 FirstSeen = now,

@@ -136,6 +136,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
                 row.LastSeen = now;
                 row.SourceUrl = source;
                 row.ConfirmedBy = staff.UserId;
+                row.Position = line.Line;
                 continue;
             }
 
@@ -150,6 +151,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
                 BillNumber = line.Number,
                 PlannedDate = day,
                 Stage = line.Stage,
+                Position = line.Line,
                 SourceUrl = source,
                 Source = PlannedSources.Entry,
                 FirstSeen = now,
