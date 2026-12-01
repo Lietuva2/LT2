@@ -23,13 +23,13 @@
    and the pressed button keeps its place and its focus. The MP's own account takes no part (design 8.5.4, owner 2026-11-17):
    once the island runs it gets neither "Man svarbu" (the number stays, as a visitor reads it) nor writing an argument. *@
 <section class="sheet stack" aria-labelledby="h-why" id="reasons">
-    @* Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, filled, beside its heading; its form opens right
+    @* Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, beside its heading, outlined as "Komentuoti" is (owner, 2026-12-01); its form opens right
        below the heading, where it was pressed, not under both sides' columns (on a phone, under every argument of both). *@
     <div class="reasons__head">
         <h2 id="h-why">@L["Reasons.Title"]</h2>
         @if (Record is not null && CanWrite && !_writing)
         {
-            <button class="btn" type="button" id="add-reason" disabled="@Locked" @onclick="StartWritingAsync"><Icon Name="plus" />@L["Reasons.Write"]</button>
+            <button class="btn btn--plain" type="button" id="add-reason" disabled="@Locked" @onclick="StartWritingAsync"><Icon Name="plus" />@L["Reasons.Write"]</button>
         }
     </div>
     @if (Record is { } record)

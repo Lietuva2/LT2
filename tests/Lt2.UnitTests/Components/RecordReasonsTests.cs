@@ -324,7 +324,7 @@ public sealed class RecordReasonsTests : BunitContext
     }
 
     /// <summary>
-    /// Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, a filled button beside the heading, and its form
+    /// Owner, 2026-11-30: "Parašyti argumentą" is the section's main action, an outlined button beside the heading, and its form
     /// opens right below the heading, above both sides' columns, where it was pressed.
     /// </summary>
     [Fact]
@@ -335,8 +335,8 @@ public sealed class RecordReasonsTests : BunitContext
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
 
         var add = reasons.Find(".reasons__head > h2#h-why + #add-reason");
-        add.ClassList.ShouldContain("btn");
-        add.ClassList.ShouldNotContain("btn--plain", "filled: the section's main action");
+        add.ClassList.ShouldContain("btn--plain", "outlined, as \"Komentuoti\" is, at the full size (owner, 2026-12-01)");
+        add.ClassList.ShouldNotContain("btn--compact");
         add.TextContent.ShouldBe("Parašyti argumentą");
 
         add.Click();

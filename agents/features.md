@@ -1290,7 +1290,7 @@ the names read "Sutinka: A, B ir dar 5", "ir dar 5" a `details.more` opening the
 line with the time (`#comment-…-meta`); only display names are listed, members without one are counted (`AgreedLine`, unit tests in
 `CommentRuleTests`; "Sutinkančių: n" with none named, hidden by the stylesheet beside the button), and the button reads "Sutinku · n"
 (owner, 2026-11-30). A comment's text is the interface font at body size (`.comment__text`, no `voice`); "Komentuoti" is
-`btn--compact` in `.comments__write` on the thread's rule. "Parašyti argumentą" (`#add-reason`, filled) stands in `.reasons__head`
+`btn--compact` in `.comments__write` on the thread's rule. "Parašyti argumentą" (`#add-reason`, `btn--plain` as "Komentuoti", full size) stands in `.reasons__head`
 beside "Kodėl" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
 many), hidden hides, a closed bill or a target no longer writable is read-only (`comment.read-only`; a hidden comment cannot
 be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`

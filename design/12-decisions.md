@@ -447,7 +447,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   with the time and "Sutinka: …", which names only members with a display name and counts the rest ("Sutinkančių: n"
   when none has one); "Sutinku · n" carries the number; "Komentuoti" is the compact button on the thread's rule
   (8.23.6, 8.23.10, 2026-11-30).
-- "Parašyti argumentą" is a filled button right after the arguments' heading, its form opening there; "Kas yra „Man
+- "Parašyti argumentą" is an outlined button (as "Komentuoti", larger) right after the arguments' heading, its form opening there; "Kas yra „Man
   svarbu“?" stands under both columns, after the buttons it explains; "Man svarbu" and "Sutinku" have no ground of their
   own in the row (8.12.1, 8.16.1, 2026-11-30).
 - An opened "Aptarimas" stays in its side's column and nothing else moves; the word "Aptarimas" shows at desktop widths,
