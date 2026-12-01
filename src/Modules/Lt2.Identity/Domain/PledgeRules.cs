@@ -16,9 +16,8 @@ internal static class PledgeRules
     public const int MilestoneTextMaxLength = 120;
 
     /// <summary>A payment code: <see cref="ReferencePrefix"/> and four characters that cannot be mistaken for one another.</summary>
-    public const string ReferencePrefix = "LT2-";
-    public const int ReferenceLength = 8;
-    private const string ReferenceAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    public const string ReferencePrefix = PledgeReferences.Prefix;
+    public const int ReferenceLength = PledgeReferences.Length;
 
     /// <summary>A new random payment code.</summary>
     public static string NewReference() =>
@@ -26,24 +25,12 @@ internal static class PledgeRules
         {
             for (var i = 0; i < chars.Length; i++)
             {
-                chars[i] = ReferenceAlphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(ReferenceAlphabet.Length)];
+                chars[i] = PledgeReferences.Alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(PledgeReferences.Alphabet.Length)];
             }
         });
 
-    /// <summary>
-    /// A payment code as an administrator typed it (any case, spaces, with or without the prefix, as a bank statement may
-    /// show it), or null when it cannot be one.
-    /// </summary>
-    public static string? ReadReference(string? typed)
-    {
-        var t = new string((typed ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-        if (t.StartsWith("LT2", StringComparison.Ordinal) && t.Length == 7)
-        {
-            t = t[3..];
-        }
-
-        return t.Length == 4 && t.All(c => ReferenceAlphabet.Contains(c, StringComparison.Ordinal)) ? ReferencePrefix + t : null;
-    }
+    /// <summary>A payment code as an administrator typed it (<see cref="PledgeReferences.Read"/>), or null when it cannot be one.</summary>
+    public static string? ReadReference(string? typed) => PledgeReferences.Read(typed);
 
     /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
     public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));

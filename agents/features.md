@@ -1335,7 +1335,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 
 - Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `Outstanding`, `MonthsOf`, `NewReference`, `ReadReference`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
   `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
-  `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request` (all withheld from the read-only role). A
+  `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_bank_line` (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
   and the address lock for one pledge per address.
@@ -1350,5 +1350,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
 - Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`; a reached close keeps the pledges without addresses.
-- Tests: `PledgeRuleTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code, closing with emails, milestones,
-  the page's forms without JavaScript).
+  The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
+- Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
+  browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to
+  `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.
+- Tests: `PledgeRuleTests`, `BankStatementTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code,
+  a statement's import, closing with emails, milestones, the page's forms without JavaScript).

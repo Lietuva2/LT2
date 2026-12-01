@@ -95,4 +95,5 @@
   <data name="Pledge.Milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz. LT2-7KQ4.</value></data>
   <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą sveikais eurais (neigiamą, jei taisote klaidą).</value></data>
+  <data name="Pledge.Statement" xml:space="preserve"><value>Išrašo eilučių nepavyko perskaityti. Įkelkite banko išrašą CSV formatu.</value></data>
 </root>

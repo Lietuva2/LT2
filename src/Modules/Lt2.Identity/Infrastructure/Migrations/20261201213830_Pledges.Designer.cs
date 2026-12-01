@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Identity.Infrastructure.Migrations
 {
     [DbContext(typeof(IdentityDb))]
-    [Migration("20261201210414_Pledges")]
+    [Migration("20261201213830_Pledges")]
     partial class Pledges
     {
         /// <inheritdoc />
@@ -539,6 +539,47 @@ namespace Lt2.Identity.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_pledge_paid", "paid >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeBankLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Euros")
+                        .HasColumnType("integer")
+                        .HasColumnName("euros");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key_hash");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("reference");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pledge_bank_line");
+
+                    b.HasIndex("CampaignId", "KeyHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pledge_bank_line_campaign_id_key_hash");
+
+                    b.ToTable("pledge_bank_line", "identity");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeCampaign", b =>
@@ -1572,6 +1613,16 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_pledge_user_user_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeBankLine", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pledge_bank_line_pledge_campaign_campaign_id");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeMilestone", b =>

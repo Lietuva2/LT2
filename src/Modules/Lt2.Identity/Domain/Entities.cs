@@ -571,6 +571,28 @@ internal sealed class PledgeMilestone
 }
 
 /// <summary>
+/// <c>identity.pledge_bank_line</c> (design 8.29.1): a bank statement's line already added against a payment code, so that
+/// importing the same statement again adds nothing twice. Only the line's key as a hash, the code and the euros; nothing about
+/// the payer. Goes with its campaign.
+/// </summary>
+internal sealed class PledgeBankLine
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    /// <summary>SHA-256 of the bank's key for the line, lower-case hex.</summary>
+    public string KeyHash { get; set; } = "";
+
+    public string Reference { get; set; } = "";
+
+    /// <summary>Whole euros added.</summary>
+    public int Euros { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
 /// <c>identity.pledge</c> (design 8.29.2): one address's promise to a campaign, with its payment code; one per address per
 /// campaign. Its address is never shown to anyone, staff included; an administrator sees only a code's amount, kind and what
 /// was paid. Deleted when the campaign closes unreached; when reached, kept without its address and account for the payments.

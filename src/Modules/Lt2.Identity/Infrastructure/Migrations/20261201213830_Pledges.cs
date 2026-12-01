@@ -75,6 +75,30 @@ namespace Lt2.Identity.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "pledge_bank_line",
+                schema: "identity",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    campaign_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    key_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    reference = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                    euros = table.Column<int>(type: "integer", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_pledge_bank_line", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_pledge_bank_line_pledge_campaign_campaign_id",
+                        column: x => x.campaign_id,
+                        principalSchema: "identity",
+                        principalTable: "pledge_campaign",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "pledge_milestone",
                 schema: "identity",
                 columns: table => new
@@ -148,6 +172,13 @@ namespace Lt2.Identity.Infrastructure.Migrations
                 column: "user_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_pledge_bank_line_campaign_id_key_hash",
+                schema: "identity",
+                table: "pledge_bank_line",
+                columns: new[] { "campaign_id", "key_hash" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_pledge_campaign_created_at",
                 schema: "identity",
                 table: "pledge_campaign",
@@ -184,6 +215,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
         {
             migrationBuilder.DropTable(
                 name: "pledge",
+                schema: "identity");
+
+            migrationBuilder.DropTable(
+                name: "pledge_bank_line",
                 schema: "identity");
 
             migrationBuilder.DropTable(

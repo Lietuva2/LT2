@@ -34,6 +34,8 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
     public DbSet<PledgeRequest> PledgeRequests => Set<PledgeRequest>();
 
+    public DbSet<PledgeBankLine> PledgeBankLines => Set<PledgeBankLine>();
+
     public DbSet<Consent> Consents => Set<Consent>();
 
     public DbSet<SignInCode> SignInCodes => Set<SignInCode>();
@@ -205,6 +207,16 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
                 t.HasCheckConstraint("ck_pledge_months", "months >= 1");
                 t.HasCheckConstraint("ck_pledge_paid", "paid >= 0");
             });
+        });
+
+        builder.Entity<PledgeBankLine>(b =>
+        {
+            b.ToTable("pledge_bank_line");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.KeyHash).HasMaxLength(64);
+            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
+            b.HasIndex(x => new { x.CampaignId, x.KeyHash }).IsUnique();
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<PledgeRequest>(b =>

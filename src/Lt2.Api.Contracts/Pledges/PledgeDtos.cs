@@ -51,6 +51,29 @@ public sealed record PledgePaymentRequest
     public int Add { get; init; }
 }
 
+/// <summary>A bank statement's line matched by its payment code, as the administrators' page read it (<see cref="BankStatement"/>).</summary>
+public sealed record PledgeImportLine
+{
+    /// <summary>The line's key, a SHA-256 hash in lower-case hex: the same line imported again is recognised.</summary>
+    public string Key { get; init; } = "";
+
+    public string Reference { get; init; } = "";
+
+    /// <summary>Whole euros (<see cref="BankStatement.Euros"/>).</summary>
+    public int Euros { get; init; }
+}
+
+/// <summary>A statement's matched lines: <c>Apply</c> false asks what would be added, true adds it.</summary>
+public sealed record PledgeImportRequest
+{
+    public IReadOnlyList<PledgeImportLine> Lines { get; init; } = [];
+
+    public bool Apply { get; init; }
+}
+
+/// <summary>What became of each line in the order sent (<c>PledgeImportStatuses</c>), and how many lines and euros were or would be added.</summary>
+public sealed record PledgeImportResponse(IReadOnlyList<string> Statuses, int Added, long Euros);
+
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
 /// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
@@ -162,6 +185,10 @@ public static class PledgeRoutes
 
     public static string AdminPaymentsOf(Guid id) => $"{AdminCampaigns}/{id}/payments";
 
+    public const string AdminImport = AdminCampaigns + "/{id:guid}/payments/import";
+
+    public static string AdminImportOf(Guid id) => $"{AdminCampaigns}/{id}/payments/import";
+
     /// <summary>A payment code's pledge: the code goes in the query (it names no one and is no secret, like the code on a bank statement).</summary>
     public static string AdminPaymentOf(Guid id, string reference) => $"{AdminCampaigns}/{id}/payments?code={Uri.EscapeDataString(reference)}";
 }
@@ -194,6 +221,9 @@ public interface IPledgeApi
 
     /// <summary>Adds euros received against a payment code (administrators).</summary>
     Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>A bank statement's lines matched by payment code: previewed, or added (administrators).</summary>
+    Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>
@@ -242,6 +272,18 @@ public sealed class PledgePaymentRequestValidator : AbstractValidator<PledgePaym
     {
         RuleFor(x => x.Reference).NotEmpty().MaximumLength(32).WithMessage(l["Pledge.Reference"]);
         RuleFor(x => x.Add).NotEqual(0).InclusiveBetween(-PledgeLimits.GoalMax, PledgeLimits.GoalMax).WithMessage(l["Pledge.Payment"]);
+    }
+}
+
+public sealed class PledgeImportRequestValidator : AbstractValidator<PledgeImportRequest>
+{
+    public PledgeImportRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Lines)
+            .Must(lines => lines is { Count: > 0 and <= BankStatement.MaxLines }
+                && lines.All(x => x is not null && x.Key is { Length: 64 } && x.Key.All(char.IsAsciiHexDigitLower)
+                    && PledgeReferences.Read(x.Reference) is not null && x.Euros is >= 1 and <= PledgeLimits.GoalMax))
+            .WithMessage(l["Pledge.Statement"]);
     }
 }
 

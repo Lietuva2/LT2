@@ -198,8 +198,124 @@ else
                     <button type="button" class="btn" id="@($"pledge-admin-pay-{key}-save")" disabled="@(Locked || state.Add is null or 0)" @onclick="() => AddAsync(id, state)">@L["PledgeAdmin.PaymentAdd"]</button>
                 </div>
             }
+            <h3 id="@($"pledge-admin-h-import-{key}")">@L["PledgeAdmin.Import"]</h3>
+            <p class="small">@L["PledgeAdmin.ImportHint"]</p>
+            <InputFile id="@($"pledge-admin-import-{key}-file")" accept=".csv,text/csv" disabled="@Locked" aria-labelledby="@($"pledge-admin-h-import-{key}")"
+                       OnChange="e => ReadStatementAsync(id, state, e)" />
+            @if (state.Statement is { } statement)
+            {
+                var matched = statement.Where(l => l.Reference is not null).ToList();
+                var without = statement.Where(l => l.Reference is null).ToList();
+                @if (matched.Count > 0 && state.Statuses is { } statuses)
+                {
+                    <table class="table num" id="@($"pledge-admin-import-{key}-lines")">
+                        <thead>
+                            <tr><th scope="col">@L["PledgeAdmin.ImportDate"]</th><th scope="col">@L["PledgeAdmin.ImportSum"]</th><th scope="col">@L["PledgeAdmin.ImportCode"]</th><th scope="col">@L["PledgeAdmin.ImportStatus"]</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < matched.Count; i++)
+                            {
+                                var line = matched[i];
+                                <tr>
+                                    <td>@line.Date</td>
+                                    <td>@Cents(line.Cents)</td>
+                                    <td>@line.Reference</td>
+                                    <td>@L["PledgeAdmin.ImportStatus." + (i < statuses.Count ? statuses[i] : PledgeImportStatuses.Unknown)]</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <p id="@($"pledge-admin-import-{key}-summary")">
+                    @if (matched.Count == 0)
+                    {
+                        @L["PledgeAdmin.ImportNoCodes"]
+                    }
+                    @if (without.Count > 0)
+                    {
+                        @(" ")@L.Format("PledgeAdmin.ImportWithout", Display.Number(without.Count), Cents(without.Sum(l => l.Cents)))
+                    }
+                </p>
+                @if (state.Preview is { Added: > 0 } preview)
+                {
+                    <button type="button" class="btn" id="@($"pledge-admin-import-{key}-apply")" disabled="@Locked" @onclick="() => ApplyStatementAsync(id, state)">
+                        @L.Format("PledgeAdmin.ImportApply", Display.Number(preview.Added), PledgeBar.Euros(preview.Euros))
+                    </button>
+                }
+            }
         </section>
     };
+
+    /// <summary>
+    /// Design 8.29.1: a bank statement read here, in the browser (the file is never sent or kept). Only incoming payments with a
+    /// payment code in their purpose are sent, as a key, the code and whole euros; the server says which it would add, and adds
+    /// them on the administrator's click. A line imported before is never added again.
+    /// </summary>
+    private Task ReadStatementAsync(Guid id, PaymentState state, InputFileChangeEventArgs e) => RunAsync(async () =>
+    {
+        state.Statement = null;
+        state.Statuses = null;
+        state.Preview = null;
+        if (e.File.Size > BankStatement.MaxBytes)
+        {
+            Message = L["PledgeAdmin.ImportTooBig"];
+            return;
+        }
+
+        string text;
+        await using (var stream = e.File.OpenReadStream(BankStatement.MaxBytes))
+        using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+        {
+            text = await reader.ReadToEndAsync();
+        }
+
+        var reading = BankStatement.Read(text);
+        if (reading.Refusal is not null)
+        {
+            Message = L["PledgeAdmin.ImportRefused"];
+            return;
+        }
+
+        state.Statement = reading.Lines;
+        await PreviewAsync(id, state, apply: false);
+    });
+
+    private Task ApplyStatementAsync(Guid id, PaymentState state) => RunAsync(async () =>
+    {
+        if (await PreviewAsync(id, state, apply: true) is { } done)
+        {
+            await LoadAsync();
+            Info ??= L.Format("PledgeAdmin.ImportDone", Display.Number(done.Added), PledgeBar.Euros(done.Euros));
+            state.Preview = null;
+        }
+    });
+
+    private async Task<PledgeImportResponse?> PreviewAsync(Guid id, PaymentState state, bool apply)
+    {
+        var lines = (state.Statement ?? []).Where(l => l.Reference is not null)
+            .Select(l => new PledgeImportLine { Key = l.Key, Reference = l.Reference!, Euros = BankStatement.Euros(l.Cents) })
+            .ToList();
+        if (lines.Count == 0)
+        {
+            state.Statuses = [];
+            return null;
+        }
+
+        var answer = await Pledges.ImportPaymentsAsync(id, new PledgeImportRequest { Lines = lines, Apply = apply });
+        if (!Succeeded(answer))
+        {
+            return null;
+        }
+
+        state.Statuses = answer.Value!.Statuses;
+        state.Preview = answer.Value;
+        return answer.Value;
+    }
+
+    /// <summary>A sum in cents as euros with the cents ("25,50 €"), in whole numbers only (the browser has no culture data).</summary>
+    private static string Cents(long cents) =>
+        PledgeBar.Euros(cents / 100) + "," + (Math.Abs(cents % 100) < 10 ? "0" : "") + Math.Abs(cents % 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + " €";
 
     private readonly Dictionary<Guid, PaymentState> _payments = [];
 
@@ -240,6 +356,13 @@ else
         public PledgePaymentResponse? Found { get; set; }
 
         public int? Add { get; set; }
+
+        /// <summary>The incoming payments of the statement read last, kept only in this page.</summary>
+        public IReadOnlyList<BankStatementLine>? Statement { get; set; }
+
+        public IReadOnlyList<string>? Statuses { get; set; }
+
+        public PledgeImportResponse? Preview { get; set; }
     }
 
     private readonly Dictionary<Guid, string?> _closedReceived = [];

@@ -640,6 +640,12 @@ public sealed record PledgeInfo(int Amount, string Kind, int Months, string Refe
 /// <summary>A pledge as an administrator finds it by its payment code: never an address.</summary>
 public sealed record PledgePaymentInfo(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
 
+/// <summary>A bank statement's line to add against a payment code: its key (hashed by the browser), the code and whole euros.</summary>
+public sealed record PledgeImportItem(string Key, string Reference, int Euros);
+
+/// <summary>What became of each line (<c>PledgeImportStatuses</c>), in the order sent, and how many lines and euros were or would be added.</summary>
+public sealed record PledgeImportInfo(IReadOnlyList<string> Statuses, int Added, long Euros);
+
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.29.1).</summary>
 public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, IReadOnlyList<PledgeStep> Milestones);
 
@@ -701,4 +707,10 @@ public interface IPledges
     /// time while the pledge exists. Audited with the code and the sum.
     /// </summary>
     Task<Result<PledgePaymentInfo>> AddPaymentAsync(Guid id, string reference, int add, StaffActor staff, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A bank statement's lines matched by payment code (design 8.29.1): <paramref name="apply"/> false only says what would be
+    /// added; true adds each line whose code is a pledge's and that was not imported before, in one transaction, audited.
+    /// </summary>
+    Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);
 }

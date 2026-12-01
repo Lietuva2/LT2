@@ -440,6 +440,77 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Design 8.29.1: a bank statement's lines matched by code are previewed, then added once; a line imported again adds nothing,
+    /// a code no pledge has is listed and skipped.
+    /// </summary>
+    [Fact]
+    public async Task A_bank_statements_lines_are_previewed_then_added_once_by_their_codes()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 1000));
+            var (member, _) = await Factory.MemberAsync("Išrašo Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 100, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            var unknown = reference == "LT2-2222" ? "LT2-3333" : "LT2-2222";
+            var request = new PledgeImportRequest
+            {
+                Lines =
+                [
+                    new PledgeImportLine { Key = new string('a', 64), Reference = reference, Euros = 25 },
+                    new PledgeImportLine { Key = new string('b', 64), Reference = reference.ToLowerInvariant(), Euros = 15 },
+                    new PledgeImportLine { Key = new string('c', 64), Reference = unknown, Euros = 9 },
+                ],
+            };
+
+            var preview = await ImportAsync(admin.Browser, id, request);
+            preview.ShouldBe(new PledgeImportResponse(["new", "new", "unknown"], 2, 40), new ImportComparer());
+            (await PaidAsync()).ShouldBe(0, "a preview adds nothing");
+
+            var applied = await ImportAsync(admin.Browser, id, request with { Apply = true });
+            applied.ShouldBe(new PledgeImportResponse(["added", "added", "unknown"], 2, 40), new ImportComparer());
+            (await PaidAsync()).ShouldBe(40);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.imported' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
+
+            var again = await ImportAsync(admin.Browser, id, request with { Apply = true });
+            again.ShouldBe(new PledgeImportResponse(["already", "already", "unknown"], 0, 0), new ImportComparer());
+            (await PaidAsync()).ShouldBe(40, "the same lines are not added twice");
+
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminImportOf(id), new PledgeImportRequest { Lines = [new PledgeImportLine { Key = "not-a-hash", Reference = reference, Euros = 5 }] }))
+                .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            using (var refused = await member.PostAsync(PledgeRoutes.AdminImportOf(id), request))
+            {
+                refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            }
+
+            Task<int> PaidAsync() => Database.ScalarAsync<int>("SELECT paid FROM identity.pledge WHERE campaign_id = @c", ("c", id));
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    private static async Task<PledgeImportResponse> ImportAsync(TestBrowser browser, Guid id, PledgeImportRequest request)
+    {
+        using var response = await browser.PostAsync(PledgeRoutes.AdminImportOf(id), request);
+        var json = await response.Content.ReadAsStringAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
+        return JsonSerializer.Deserialize<PledgeImportResponse>(json, JsonSerializerOptions.Web)!;
+    }
+
+    private sealed class ImportComparer : IEqualityComparer<PledgeImportResponse>
+    {
+        public bool Equals(PledgeImportResponse? x, PledgeImportResponse? y) =>
+            x is not null && y is not null && x.Statuses.SequenceEqual(y.Statuses) && x.Added == y.Added && x.Euros == y.Euros;
+
+        public int GetHashCode(PledgeImportResponse obj) => obj.Added;
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
 }

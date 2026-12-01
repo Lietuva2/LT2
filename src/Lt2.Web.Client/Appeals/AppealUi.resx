@@ -1292,4 +1292,20 @@
   <data name="PledgeAdmin.PaymentPaid" xml:space="preserve"><value>gauta {0} €</value></data>
   <data name="PledgeAdmin.PaymentAdd" xml:space="preserve"><value>Pridėti gautą sumą</value></data>
   <data name="PledgeAdmin.PaymentSaved" xml:space="preserve"><value>Įrašyta: pagal {0} iš viso gauta {1} €.</value></data>
+  <data name="PledgeAdmin.Import" xml:space="preserve"><value>Banko išrašas</value></data>
+  <data name="PledgeAdmin.ImportHint" xml:space="preserve"><value>Įkelkite SEB sąskaitos išrašą CSV formatu. Failas perskaitomas tik jūsų naršyklėje ir niekur nesiunčiamas: į svetainę keliauja tik gautų mokėjimų kodai ir sumos. Pirmiausia matysite, kas bus pridėta; jau įkeltos eilutės antrą kartą nepridedamos. Sumos skaičiuojamos sveikais eurais.</value></data>
+  <data name="PledgeAdmin.ImportDate" xml:space="preserve"><value>Data</value></data>
+  <data name="PledgeAdmin.ImportSum" xml:space="preserve"><value>Suma</value></data>
+  <data name="PledgeAdmin.ImportCode" xml:space="preserve"><value>Kodas</value></data>
+  <data name="PledgeAdmin.ImportStatus" xml:space="preserve"><value>Kas bus</value></data>
+  <data name="PledgeAdmin.ImportStatus.new" xml:space="preserve"><value>Bus pridėta</value></data>
+  <data name="PledgeAdmin.ImportStatus.added" xml:space="preserve"><value>Pridėta</value></data>
+  <data name="PledgeAdmin.ImportStatus.already" xml:space="preserve"><value>Jau įkelta anksčiau</value></data>
+  <data name="PledgeAdmin.ImportStatus.unknown" xml:space="preserve"><value>Tokio kodo nėra</value></data>
+  <data name="PledgeAdmin.ImportNoCodes" xml:space="preserve"><value>Išraše nėra gautų mokėjimų su pažado kodu.</value></data>
+  <data name="PledgeAdmin.ImportWithout" xml:space="preserve"><value>Be kodo gauta mokėjimų: {0}, iš viso {1}. Jų nepridedame: jei tai parama, įrašykite ją į „Gauta be kodo“.</value></data>
+  <data name="PledgeAdmin.ImportApply" xml:space="preserve"><value>Pridėti mokėjimus: {0} ({1} €)</value></data>
+  <data name="PledgeAdmin.ImportDone" xml:space="preserve"><value>Pridėta mokėjimų: {0}, iš viso {1} €.</value></data>
+  <data name="PledgeAdmin.ImportTooBig" xml:space="preserve"><value>Failas per didelis: išrašas gali būti iki 2 MB.</value></data>
+  <data name="PledgeAdmin.ImportRefused" xml:space="preserve"><value>Šio failo nepavyko perskaityti kaip banko išrašo. Įkelkite SEB išrašą CSV formatu.</value></data>
 </root>

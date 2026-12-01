@@ -491,6 +491,60 @@ internal sealed class PledgeHandlers(
         return Payment(pledge);
     }
 
+    public async Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(staff);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
+        if (!await db.PledgeCampaigns.AnyAsync(c => c.Id == id, cancellationToken))
+        {
+            return Error.NotFound("pledge.campaign-not-found");
+        }
+
+        var codes = lines.Select(l => PledgeRules.ReadReference(l.Reference)).OfType<string>().Distinct().ToList();
+        var keys = lines.Select(l => l.Key).Distinct().ToList();
+        var pledges = await db.Pledges.Where(p => p.CampaignId == id && codes.Contains(p.Reference)).ToDictionaryAsync(p => p.Reference, cancellationToken);
+        var done = (await db.PledgeBankLines.Where(b => b.CampaignId == id && keys.Contains(b.KeyHash)).Select(b => b.KeyHash).ToListAsync(cancellationToken)).ToHashSet();
+        var now = clock.GetUtcNow();
+        var statuses = new List<string>(lines.Count);
+        var added = new List<object>();
+        long euros = 0;
+        foreach (var line in lines)
+        {
+            if (!done.Add(line.Key))
+            {
+                statuses.Add(PledgeImportStatuses.Already);
+            }
+            else if (PledgeRules.ReadReference(line.Reference) is not { } code || !pledges.TryGetValue(code, out var pledge))
+            {
+                statuses.Add(PledgeImportStatuses.Unknown);
+            }
+            else if (line.Euros < 1 || (long)pledge.Paid + line.Euros > PledgeRules.GoalMax)
+            {
+                return Error.Validation("pledge.payment", "lines");
+            }
+            else
+            {
+                pledge.Paid += line.Euros;
+                euros += line.Euros;
+                added.Add(new { reference = code, add = line.Euros, paid = pledge.Paid });
+                statuses.Add(apply ? PledgeImportStatuses.Added : PledgeImportStatuses.New);
+                db.PledgeBankLines.Add(new PledgeBankLine { Id = Ids.New(clock), CampaignId = id, KeyHash = line.Key, Reference = code, Euros = line.Euros, CreatedAt = now });
+            }
+        }
+
+        if (apply && added.Count > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await AuditAsync("pledge.imported", id, new { lines = added }, staff, transaction, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return new PledgeImportInfo(statuses, added.Count, euros);
+    }
+
     private static readonly Error ReferenceUnknown = Error.NotFound("pledge.reference");
 
     private static PledgePaymentInfo Payment(Pledge p) =>

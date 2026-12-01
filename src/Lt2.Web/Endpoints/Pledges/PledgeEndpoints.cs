@@ -138,6 +138,19 @@ internal static class PledgeEndpoints
             .WithValidation<PledgePaymentRequest>()
             .Produces<PledgePaymentResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminImport), async (Guid id, PledgeImportRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
+            {
+                var lines = request.Lines.Select(l => new PledgeImportItem(l.Key, l.Reference, l.Euros)).ToList();
+                var done = await pledges.ImportPaymentsAsync(id, lines, request.Apply, Actor(user, context, ipHasher), ct);
+                return done.IsSuccess ? Results.Ok(new PledgeImportResponse(done.Value!.Statuses, done.Value.Added, done.Value.Euros)) : errors.ToResult(done.Error!);
+            })
+            .WithName("ImportPledgePayments")
+            .WithTags("Admin")
+            .RequireAuthorization(Policies.Administrator)
+            .WithValidation<PledgeImportRequest>()
+            .Produces<PledgeImportResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static PledgeCampaignDraft Draft(PledgeCampaignRequest request) => new(request.Title, request.Text, request.Goal, request.LastDay, request.TransferDetails,

@@ -147,6 +147,10 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
+    /// <summary>The statement is read in the administrator's browser; nothing on the server sends one.</summary>
+    public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
     /// <summary>
     /// The endpoint's checks for a form's write: the terms of use when signed in (design 8.22.2: the forms do not pass through
     /// the API's <see cref="TermsGate"/>), then the shared validator. No policy: a visitor may write.
