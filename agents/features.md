@@ -351,6 +351,21 @@ page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (t
 `main`; the heading "Seimas" above it scrolls away) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
 (`MpVotes`) have the h1 alone in it, the crumbs above it.
 
+**A vote on a group of items (design 7.2; owner 2026-12-01).** The proceedings list it only under the group's discussion
+(`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
+`ParsedVoteReference.GroupId` and the group (`ParsedItemGroup`: the normalised numbers, `SeimasParsers.AgendaNumber`, and
+the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProceedings`/`GroupBillsAsync` writes one
+`parliament.vote_bill` row (table `VoteBill`, migration `VoteBill`) for each bill: the item's own, then the group's in the
+agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
+`BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
+`ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
+`StageResultsOfLastDaysAsync` (a row per vote and bill); the lists by vote (an MP's, a faction's, the split votes,
+`VotesAsync`) carry the main bill. `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
+compared bill takes its title from it, and `VoteResponse.Bills` (with readable titles) is the vote page's
+`#vote-bills` list under `ParliamentText` `Vote.Bills`, shown when there is more than one. Register lines E14-E16; parser
+version 9. Tests: `ParserTests.A_vote_listed_only_under_a_group_*`, `ParserTests.An_agenda_number_matches_*`,
+`ImportTests.A_vote_on_a_group_of_items_is_on_every_bill_of_the_group`, integration `GroupVoteTests`.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.

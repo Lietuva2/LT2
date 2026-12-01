@@ -11,7 +11,7 @@ page). The import reads one chain of services (`SeimasServices`), one query para
 | MPs of the term: person id (`asmens_id`), names, gender, mandate dates, nominating party, how elected, constituency, number of terms, memberships with roles and dates (`Pareigos`), contacts (`Kontaktai`, including the `@lrs.lt` address) | `p2b.ad_seimo_nariai?kadencijos_id=` |
 | Sessions, sittings | `p2b.ad_seimo_sesijos?kadencijos_id=`, `p2b.ad_seimo_posedziai?sesijos_id=` |
 | Agenda items with the bill number in the title, and the stage's ID, name and e-seimas link in `KlausimoStadija` | `p2b.ad_sp_darbotvarke?posedzio_id=` |
-| Votes of the sitting's items, with the motion and official outcome in `aprasas`, joined to the agenda by `kl_stad_id` when available | `p2b.ad_seimo_posedzio_eiga_full?posedzio_id=` |
+| Votes of the sitting's items, with the motion and official outcome in `aprasas`, joined to the agenda by `kl_stad_id` when available, and by the agenda numbers in `nr` for a group of items voted on together | `p2b.ad_seimo_posedzio_eiga_full?posedzio_id=` |
 | Totals, the official note, and each MP's vote with faction | `p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=` |
 | Bills registered or changed in TAIS today: registration number, title, the e-seimas project link | `p2b.tais_docs` (no parameter) |
 
@@ -76,7 +76,18 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **Vote classification.** One agenda item can have many votes (amendments, procedure, the stage result). A rule set over
   the motion's wording (`VoteRules.Classify`) marks each vote a stage result, an amendment, a procedural vote or "other".
   An attempt reported as `Sprendimas nepriimtas` and anything the rules cannot classify are shown as "other", without a stage.
-  The proceedings can supply an item absent from the agenda. A group-only vote is recorded once, without a bill.
+  The proceedings can supply an item absent from the agenda.
+- **A vote on a group of items is on every bill of the group** (owner, 2026-12-01). The Seimas often votes on several
+  items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a
+  vote only under the group's own discussion, which names no bill and lists its items' agenda numbers ("1 - 5. 1,
+  1 - 5. 2"). The import finds the group's bills by those numbers among the sitting's agenda items (white space and a
+  trailing dot aside), and from the proceedings' items that carry the group's id. The vote is recorded once and is on
+  each of those bills (`vote_bill`), so each bill shows it among its votes and stages, and it counts for each wherever a
+  bill's votes count: the start page's voted days, the history of votes, the follow emails, the closing job, the MPs'
+  responses and the analytics. The vote keeps one main bill (`vote.bill_id`): its agenda item's when the vote is also
+  listed under one of the group's items, otherwise the group's first by the agenda's order; a list of votes that is not
+  about a bill (an MP's votes, a faction's, the statistics page's split votes) names that one. The vote's page names
+  every bill of the group under "Balsuota dėl kelių projektų kartu"; the API's vote answer carries them in `bills`.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
   session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force
   ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Nustatė taisyklės pagal balsavimo formuluotę." or

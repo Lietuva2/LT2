@@ -94,6 +94,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   closes the record at the closing job's next run, and a record's closing vote is never corrected out of it (refused,
   `vote-classification.closing-vote`), since a record closed by the vote is never reopened; the vote's page says
   "Klasifikaciją pataisė moderatoriai" beside the stage, never who; nothing enters the moderators' queue.
+- A vote on a group of items ("Klausimų grupė") is on every bill of the group: each bill shows the vote and its stage
+  result wherever a bill's votes count (7.2, 2026-12-01). The designer's choices as built: one vote with one main bill
+  and a row per bill in `vote_bill`; the lists by bill (the start page, the history) show a row per bill, the lists by
+  vote (an MP's, a faction's, the split votes) one row with the main bill; the vote's page names them all.
 
 ## 8.1 Life of an appeal
 

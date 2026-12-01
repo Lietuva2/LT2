@@ -53,6 +53,7 @@ internal static class N
     public const string Discussion = "darbotvarkes-klausimas";
     public const string DiscussionId = "svarst_kl_stad_id";
     public const string DiscussionAgendaId = "kl_stad_id";
+    public const string DiscussionGroupId = "kl_gr_id";
     public const string DiscussionNumber = "nr";
     public const string Stage = "stadija";
     public const string Vote = "balsavimas";
@@ -173,37 +174,98 @@ internal static partial class SeimasParsers
             })
             .ToList();
 
-    /// <summary>The sitting as it happened, including votes on items absent from its published agenda.</summary>
+    /// <summary>
+    /// The sitting as it happened, including votes on items absent from its published agenda. A vote on a group of items
+    /// ("Klausimų grupė") is listed under the group's own discussion, which has a <c>kl_gr_id</c> but no <c>kl_stad_id</c> and
+    /// no bill, and whose <c>nr</c> lists its items' agenda numbers ("1 -  5. 1, 1 -  5. 2"); an item of the group can also
+    /// stand on its own, with the same <c>kl_gr_id</c>, with or without the vote. The vote keeps its group, so the import puts
+    /// it on every bill of the group (design 7.2).
+    /// </summary>
     public static ParsedProceedings Proceedings(byte[] body)
     {
+        var document = XmlRead.Load(body);
         var items = new Dictionary<long, ParsedAgendaItem>();
         var votes = new Dictionary<long, (ParsedVoteReference Vote, bool Linked)>();
-        foreach (var e in XmlRead.Load(body).All(N.Vote))
+        foreach (var e in document.All(N.Vote))
         {
             var discussion = e.Enclosing(N.Discussion) ?? throw new SeimasFormatException($"<{N.Vote}> is not inside a <{N.Discussion}>.");
-            var discussionId = discussion.OptionalId(N.DiscussionId);
-            var agendaId = discussion.OptionalId(N.DiscussionAgendaId);
-            var itemId = agendaId ?? (checked(DiscussionIdOffset + discussionId)
-                ?? throw new SeimasFormatException($"<{N.Discussion}> has no {N.DiscussionId} or {N.DiscussionAgendaId}."));
-            var stage = discussion.TextOf(N.Stage);
-            var (title, number) = BillInTitle(discussion.TextOf(N.Name) ?? "");
-            items.TryAdd(itemId, new ParsedAgendaItem(itemId, discussion.TextOf(N.DiscussionNumber), title, stage, number, null));
+            var (itemId, agendaId, groupId, item) = Discussion(discussion);
+            items.TryAdd(itemId, item);
 
             var voteId = e.RequiredId(N.ProceedingsVoteId);
             var wording = e.TextOf(N.Wording) ?? "";
             var consensus = VoteRules.IsConsensus(e.TextOf(N.VoteHeading), wording);
-            var vote = new ParsedVoteReference(voteId, itemId, e.RequiredTimeOf(N.ProceedingsVoteTime), wording, consensus, stage);
-            // The same vote can also appear under a group of items. Prefer its direct agenda link when one exists.
-            if (!votes.TryGetValue(voteId, out var previous) || (!previous.Linked && agendaId.HasValue))
+            var vote = new ParsedVoteReference(voteId, itemId, e.RequiredTimeOf(N.ProceedingsVoteTime), wording, consensus, item.Stage, groupId);
+            if (!votes.TryGetValue(voteId, out var previous))
             {
                 votes[voteId] = (vote, agendaId.HasValue);
+                continue;
             }
+
+            // The same vote can be listed under a group and under one of its items: the direct agenda link wins as the vote's
+            // item, and the group is kept from wherever it was named.
+            var group = previous.Vote.GroupId ?? groupId;
+            votes[voteId] = !previous.Linked && agendaId.HasValue
+                ? (vote with { GroupId = group }, true)
+                : (previous.Vote with { GroupId = group }, previous.Linked);
         }
 
         var references = votes.Values.Select(v => v.Vote).ToList();
-        var referencedItems = references.Select(v => v.AgendaItemId).ToHashSet();
-        return new ParsedProceedings(items.Values.Where(i => referencedItems.Contains(i.Id)).ToList(), references);
+        var voted = references.Select(v => v.GroupId).OfType<long>().ToHashSet();
+        var groups = new Dictionary<long, (List<string> Numbers, List<long> Items)>();
+        foreach (var discussion in document.All(N.Discussion))
+        {
+            if (discussion.OptionalId(N.DiscussionGroupId) is not { } id || !voted.Contains(id))
+            {
+                continue;
+            }
+
+            var (itemId, agendaId, _, item) = Discussion(discussion);
+
+            if (!groups.TryGetValue(id, out var group))
+            {
+                group = ([], []);
+                groups.Add(id, group);
+            }
+
+            if (agendaId is null)
+            {
+                // The group's own discussion: its items' agenda numbers, comma-separated.
+                group.Numbers.AddRange((item.Number ?? "").Split(',').Select(AgendaNumber).Where(n => n.Length > 0 && !group.Numbers.Contains(n)));
+            }
+            else if (!group.Items.Contains(itemId))
+            {
+                group.Items.Add(itemId);
+                items.TryAdd(itemId, item);
+            }
+        }
+
+        var groupItems = groups.Values.SelectMany(g => g.Items).ToHashSet();
+        var kept = references.Select(v => v.AgendaItemId).ToHashSet();
+        return new ParsedProceedings(
+            items.Values.Where(i => kept.Contains(i.Id) || groupItems.Contains(i.Id)).ToList(),
+            references,
+            groups.ToDictionary(g => g.Key, g => new ParsedItemGroup(g.Key, g.Value.Numbers, g.Value.Items)));
     }
+
+    /// <summary>One <c>darbotvarkes-klausimas</c> of the proceedings: its item's key, its agenda link and group when it has them, and the item.</summary>
+    private static (long ItemId, long? AgendaId, long? GroupId, ParsedAgendaItem Item) Discussion(XElement discussion)
+    {
+        var discussionId = discussion.OptionalId(N.DiscussionId);
+        var agendaId = discussion.OptionalId(N.DiscussionAgendaId);
+        var groupId = discussion.OptionalId(N.DiscussionGroupId);
+        var itemId = agendaId ?? (checked(DiscussionIdOffset + discussionId)
+            ?? throw new SeimasFormatException($"<{N.Discussion}> has no {N.DiscussionId} or {N.DiscussionAgendaId}."));
+        var (title, number) = BillInTitle(discussion.TextOf(N.Name) ?? "");
+        return (itemId, agendaId, groupId, new ParsedAgendaItem(itemId, discussion.TextOf(N.DiscussionNumber), title, discussion.TextOf(N.Stage), number, null));
+    }
+
+    /// <summary>
+    /// An agenda number as both services can be matched by: the agenda writes "1 -  5. 1.", a group's discussion in the
+    /// proceedings "1 -  5. 1" (register E16). Runs of white space are one space, and a trailing dot is dropped.
+    /// </summary>
+    internal static string AgendaNumber(string number) =>
+        string.Join(' ', number.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.').TrimEnd();
 
     /// <summary>
     /// The bill an item is about, from its title (the open data gives the number nowhere else): the first registration number

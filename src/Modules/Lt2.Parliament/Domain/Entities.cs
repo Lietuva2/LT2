@@ -164,6 +164,10 @@ internal sealed class Vote
 
     public long AgendaItemId { get; set; }
 
+    /// <summary>
+    /// The vote's main bill (design 7.2): its agenda item's, or for a vote on a group of items the group's first. Every bill
+    /// the vote is on, this one included, is a <see cref="VoteBill"/>; a reader asking for a bill's votes reads those.
+    /// </summary>
     public Guid? BillId { get; set; }
 
     public DateTimeOffset HeldAt { get; set; }
@@ -213,6 +217,17 @@ internal sealed class Vote
 
     /// <summary>The official comment, for example that per-MP votes do not match the protocol totals.</summary>
     public string? OfficialNote { get; set; }
+}
+
+/// <summary>
+/// A bill a vote is on (design 7.2): one row for a vote on one item with a bill, one for each bill of a group of items voted
+/// on together ("Klausimų grupė"), none for a vote without a bill.
+/// </summary>
+internal sealed class VoteBill
+{
+    public long VoteId { get; set; }
+
+    public Guid BillId { get; set; }
 }
 
 /// <summary>One MP's vote. <see cref="FactionLabel"/> is the faction as the result states it at the time of the vote.</summary>

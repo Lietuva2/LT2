@@ -51,7 +51,7 @@ public static class DatabaseRoles
         "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.body",
         "parliament.contact", "parliament.faction_position", "parliament.fetch_state", "parliament.import_run", "parliament.mandate",
         "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item", "parliament.raw_document",
-        "parliament.session", "parliament.sitting", "parliament.term", "parliament.vote",
+        "parliament.session", "parliament.sitting", "parliament.term", "parliament.vote", "parliament.vote_bill",
         "usage.page", "usage.referrer", "usage.total",
     ];
 

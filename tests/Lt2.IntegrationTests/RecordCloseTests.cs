@@ -169,7 +169,8 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
         INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, kind, is_consensus, has_result)
         SELECT @id, agenda_item_id, bill_id, @held, @wording, 'Other', false, false
         FROM parliament.vote WHERE id = 99100102
-        ON CONFLICT (id) DO UPDATE SET wording = excluded.wording
+        ON CONFLICT (id) DO UPDATE SET wording = excluded.wording;
+        INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
         """, ("id", id), ("held", held), ("wording", wording));
 
     [Fact]

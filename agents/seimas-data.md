@@ -13,8 +13,14 @@ Read before touching the Parliament module's client or import. The design is [07
   vote carries it (Seimas-wide totals, 14 MPs).
 - Skip open-data sitting rows without a start time. The upcoming-agenda watcher is a separate source.
 - The sitting agenda's `KlausimoStadija` provides the agenda ID, stage and e-seimas link. The full proceedings
-  link via `kl_stad_id` and include votes on items absent from the agenda and votes on groups of items. Prefer a
-  direct agenda link when a vote is repeated under a group. A group-only vote is recorded once without a bill.
+  link via `kl_stad_id` and include votes on items absent from the agenda and votes on groups of items. A vote on a
+  group ("Klausimų grupė") stands only under the group's discussion (`kl_gr_id`, no `kl_stad_id`, no bill; `nr` lists the
+  items' agenda numbers, "1 -  5. 1, 1 -  5. 2"; register E14-E16): `SeimasParsers.Proceedings` keeps the vote's group
+  (`ParsedVoteReference.GroupId`, `ParsedItemGroup`), and `ParliamentImporter.GroupBillsAsync` finds the group's bills among
+  the sitting's agenda items by `SeimasParsers.AgendaNumber` (the agenda writes "1 -  5. 1.") and from the proceedings'
+  items with the same `kl_gr_id`. The vote is on each bill (`parliament.vote_bill`); `vote.bill_id` is its main bill, its
+  agenda item's when it is also listed under one of the group's items (that direct link wins as its item), otherwise the
+  group's first. Every reader of a bill's votes goes through `vote_bill`, never `vote.bill_id`.
 - A bill is identified by its registration number (`parliament.bill.number`, unique; the Appeals module's records use it
   too); agenda items and votes by the Seimas's own IDs. No service gives the number as a field (checked 2026-11-24: the
   agenda has the title and an e-seimas link, the full proceedings the title and a `dok_key`; `p2b.tais_docs` has

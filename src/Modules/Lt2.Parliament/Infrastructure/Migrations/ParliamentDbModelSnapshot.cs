@@ -833,6 +833,25 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("vote", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.VoteBill", b =>
+                {
+                    b.Property<long>("VoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("vote_id");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.HasKey("VoteId", "BillId")
+                        .HasName("pk_vote_bill");
+
+                    b.HasIndex("BillId")
+                        .HasDatabaseName("ix_vote_bill_bill_id");
+
+                    b.ToTable("vote_bill", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Import.Agenda.AgendaSnapshot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1110,6 +1129,23 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasForeignKey("BillId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_vote_bill_bill_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.VoteBill", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vote_bill_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Vote", null)
+                        .WithMany()
+                        .HasForeignKey("VoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vote_bill_vote_vote_id");
                 });
 #pragma warning restore 612, 618
         }
