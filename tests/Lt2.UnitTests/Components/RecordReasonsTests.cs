@@ -425,6 +425,7 @@ public sealed class RecordReasonsTests : BunitContext
         Services.GetRequiredService<MyBillState>().Forget(Bill);
         var against2 = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
         against2.Find($"#mark-note-{First}").TextContent.ShouldBe("Neskaičiuojama: jūs prašote balsuoti prieš.");
+        against2.Find($"#said-actions-{First} > #mark-note-{First}").ClassList.ShouldContain("act__panel", "right under the row with the button (owner, 2026-12-01)");
         against2.FindAll($"#mark-note-{Second}").ShouldBeEmpty("a counted mark has no note");
         against2.Find($"#mark-{Second}").HasAttribute("aria-describedby").ShouldBeFalse();
     }
