@@ -863,7 +863,7 @@
   <data name="Admin.Unit.Follows:ResponsesAt" xml:space="preserve"><value>HH:mm</value></data>
   <data name="DigMod.PageTitle" xml:space="preserve"><value>Suvestinės · Moderavimas · Lietuva 2.0</value></data>
   <data name="DigMod.Title" xml:space="preserve"><value>Suvestinės</value></data>
-  <data name="DigMod.Lead" xml:space="preserve"><value>Suvestinės Seimo nariams paruošiamos iš anksto ir išeina nustatytu laiku. Kol neišėjo, galite paslėpti argumentą, sulaikyti projekto siuntimą, suvestinę patvirtinti arba jos nesiųsti; jei niekas nieko nedaro, ji išeina tokia, kokia paruošta.</value></data>
+  <data name="DigMod.Lead" xml:space="preserve"><value>Suvestinės Seimo nariams paruošiamos iš anksto ir išeina nustatytu laiku. Kol nebuvo išsiųsta, galite paslėpti argumentą, sulaikyti projekto siuntimą, suvestinę patvirtinti arba jos nesiųsti; jei niekas nieko nedaro, ji išeina tokia, kokia paruošta.</value></data>
   <data name="DigMod.Sending.off" xml:space="preserve"><value>Siuntimas išjungtas: suvestinės paruošiamos ir peržiūrimos taip pat, bet išeina kaip bandomosios ir Seimo nariams nesiunčiamos.</value></data>
   <data name="DigMod.Sending.automatic" xml:space="preserve"><value>Siuntimas įjungtas: paruošta suvestinė išeina Seimo nariams nustatytu laiku.</value></data>
   <data name="DigMod.Lock.no-introduction" xml:space="preserve"><value>Nustatymas leidžia siųsti, bet pristatymo laiškas dar neišsiųstas, todėl suvestinės lieka bandomosios.</value></data>
@@ -1120,7 +1120,7 @@
   <data name="DigMod.Replacement" xml:space="preserve"><value>Įtrauktas vietoj paslėpto</value></data>
   <data name="DigMod.HideHint" xml:space="preserve"><value>Argumentas bus paslėptas ir projekto puslapyje, o jo autorius gaus jūsų paaiškinimą el. paštu. Jo vietą suvestinėje užims kitas tos pusės argumentas.</value></data>
   <data name="DigMod.HoldHint" xml:space="preserve"><value>Kol siuntimas sulaikytas, projektas į suvestines nepatenka, ir į šią taip pat.</value></data>
-  <data name="DigMod.ReleaseHint" xml:space="preserve"><value>Projektas vėl gali patekti į suvestines, ir į šią, jei ji dar neišėjo.</value></data>
+  <data name="DigMod.ReleaseHint" xml:space="preserve"><value>Projektas vėl gali patekti į suvestines, ir į šią, jei ji dar nebuvo išsiųsta.</value></data>
   <data name="DigMod.Approve" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="DigMod.ApproveHint" xml:space="preserve"><value>Patvirtinta suvestinė išeina savo laiku, ne anksčiau; iki tol dar galima paslėpti argumentą ar sulaikyti projekto siuntimą. Nepatvirtinta išeina taip pat.</value></data>
   <data name="DigMod.ApprovedDone" xml:space="preserve"><value>Suvestinė patvirtinta: ji bus siunčiama nustatytu laiku.</value></data>
