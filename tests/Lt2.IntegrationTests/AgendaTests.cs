@@ -430,11 +430,12 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         }
     }
     [Fact]
-    public async Task An_approved_day_lists_what_the_approval_added_and_left_out_against_the_draft_on_the_agenda_page_only()
+    public async Task An_approved_day_lists_what_the_approval_added_and_left_out_against_the_draft_on_the_agenda_page_and_the_front_page()
     {
-        // Design 8.11.1, 8.4 (owner, 2026-11-29). The draft held the second and third bills; the approval kept the second,
+        // Design 8.11.1, 8.4 (owner, 2026-11-29; the front page too, 2026-12-01). The draft held the second and third bills; the approval kept the second,
         // left out the third and added a bill the site does not know by title.
-        var day = ReasonsToComeSteps.VilniusToday().AddDays(5);
+        // Today: always the first of the front page's days.
+        var day = ReasonsToComeSteps.VilniusToday();
         const string added = "XVP-9861";
         await Database.ExecuteAsync(
             """
@@ -463,8 +464,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             block[block.IndexOf($"id=\"day-{day:yyyy-MM-dd}-changes-dropped\"", StringComparison.Ordinal)..].ShouldContain($"href=\"/seimas/{AppealSteps.ThirdBill}\"");
             block.ShouldContain($"data-bill=\"{added}\"");
 
-            // The front page's days never show it.
-            (await visitor.Client.GetStringAsync("/")).ShouldNotContain("tl-changes");
+            // The front page's day says it too.
+            var front = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/"));
+            var frontBlock = DayBlock(front, $"home-day-{day:yyyy-MM-dd}");
+            frontBlock.ShouldContain($"id=\"home-day-{day:yyyy-MM-dd}-changes\"");
+            frontBlock.ShouldContain("Seimas patvirtino darbotvarkę. Palyginti su projektu: įtraukta 1, išbraukta 1");
         }
         finally
         {
