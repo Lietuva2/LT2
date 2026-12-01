@@ -11,7 +11,13 @@ Read before touching the Parliament module's client or import. The design is [07
   R21). We count lrs.lt's per-MP rows against the totals instead (`VoteRules.RowsAddUp`): only when they differ does
   `VoteRules.OfficialNote` keep that sentence; any other note is shown next to the result (design 7.2). Every synthetic
   vote carries it (Seimas-wide totals, 14 MPs).
-- Skip open-data sitting rows without a start time. The upcoming-agenda watcher is a separate source.
+- A sitting row without `pradžia` is a sitting that has not started (register P7): stored with `sitting.starts_at` empty
+  and dated by its agenda's `SeimoPosėdis` `laikas_nuo`/`laikas_iki` (`SeimasParsers.AgendaTimes`, `planned_starts_at`,
+  register A8-A10). Anything that means "held" (votes, statistics, `BillsDiscussedAsync`, `SittingDaysAsync`, the
+  proceedings) reads `starts_at` only; a sitting's day is `ImportSchedule.SittingDay` (`starts_at ?? planned_starts_at`).
+  Only the next `Seimas:UpcomingSittings` (4) unstarted sittings' agendas are read, on every run
+  (`ImportSchedule.UpcomingSittings`: numbered after the last started one, not planned for a past day, by number); never
+  their proceedings. The upcoming-agenda watcher is a separate source.
 - The sitting agenda's `KlausimoStadija` provides the agenda ID, stage and e-seimas link. The full proceedings
   link via `kl_stad_id` and include votes on items absent from the agenda and votes on groups of items. A vote on a
   group ("Klausimų grupė") stands only under the group's discussion (`kl_gr_id`, no `kl_stad_id`, no bill; `nr` lists the
@@ -36,10 +42,12 @@ Read before touching the Parliament module's client or import. The design is [07
   2026-11-25: root `TAISProjEvents` (`eventsDate`, `creationDate`), `Events/Event`, and `Documents/Document` with
   `projectRegistrationNo`, `title`, `url`, `currentStatus`, `itemType`; about one in six documents is a Seimas bill
   (`XVP-…`, revisions as `XVP-1334(2)`). The parser reads only `Document` and its number, title and url.
-- The upcoming agenda is not in the open data: the sittings are listed without a start time and their agendas are
-  empty until approved; once a sitting's agenda lists a bill, it replaces that day's entered draft in `planned_item`
-  (`approved` rows, design 8.4 "The approved agenda"). Staff enter it from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and `e-seimas.lrs.lt`
-  answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not. The watcher
+- The upcoming agenda is in the open data only shortly before a sitting (register A11: the proposed agenda on the
+  morning of the day, nothing two days ahead). Once a sitting of a day has started, the latest agendas of all the day's
+  sittings (`agenda_item.listed`), an unstarted evening's included, replace that day's entered draft in `planned_item`
+  (`approved` rows, `ParliamentImporter.ApplyApprovedAgendasAsync` on every run, design 8.4 "The approved agenda");
+  before that, the draft stands. Staff enter the agenda from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and
+  `e-seimas.lrs.lt` answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not. The watcher
   (`AgendaWatcher`, off while `Agenda:BaseAddress` is empty) keeps its pages in `agenda_snapshot`, not `raw_document`:
   a fetch identical to the address's latest row (hash, stand-in mark, failure) only moves its `last_fetched_at`, and each
   run first deletes rows not fetched for `AgendaWatcher.Retention` (90 days), even while it is off. Nothing re-parses

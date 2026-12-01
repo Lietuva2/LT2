@@ -206,6 +206,21 @@ internal sealed class ImportHarness : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.IPlannedAgenda>().BetweenAsync(from, to, CancellationToken.None);
     }
 
+    public async Task<IReadOnlyList<Lt2.SharedKernel.ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.IPlannedAgenda>().ApprovedChangesAsync(from, to, CancellationToken.None);
+    }
+
+    /// <summary>The analytics' bills on the agenda of a sitting held from <paramref name="from"/> to <paramref name="to"/> (design 8.26.1).</summary>
+    public async Task<IReadOnlyList<string>> BillsDiscussedAsync(DateOnly from, DateOnly to)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IParliamentQueries>();
+        var term = await queries.CurrentTermAsync(CancellationToken.None) ?? throw new InvalidOperationException("No current term.");
+        return await queries.BillsDiscussedAsync(term, from, to, CancellationToken.None);
+    }
+
     /// <summary>A run as the scheduled job starts it, or, with <paramref name="force"/>, as an administrator's manual job does.</summary>
     public async Task<ImportOutcome> RunAsync(ImportParts force = ImportParts.None)
     {

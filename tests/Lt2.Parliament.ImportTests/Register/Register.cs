@@ -31,7 +31,11 @@ internal static class AssumptionsRegister
         SeimasServices.Members => body => SeimasParsers.Members(body),
         SeimasServices.Sessions => body => SeimasParsers.Sessions(body),
         SeimasServices.Sittings => body => SeimasParsers.Sittings(body),
-        SeimasServices.Agenda => body => SeimasParsers.Agenda(body),
+        SeimasServices.Agenda => body =>
+        {
+            SeimasParsers.Agenda(body);
+            SeimasParsers.AgendaTimes(body);
+        },
         SeimasServices.Proceedings => body => SeimasParsers.Proceedings(body),
         SeimasServices.VoteResults => body => SeimasParsers.VoteResult(body),
         SeimasServices.Projects => body => SeimasParsers.Projects(body),

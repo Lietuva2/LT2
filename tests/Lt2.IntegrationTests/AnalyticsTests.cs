@@ -194,7 +194,8 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
                 """
                 SELECT DISTINCT b.number FROM parliament.agenda_item i JOIN parliament.sitting s ON s.id = i.sitting_id
                 JOIN parliament.session ses ON ses.id = s.session_id JOIN parliament.bill b ON b.id = i.bill_id
-                WHERE ses.term_id = (SELECT max(term_id) FROM parliament.mandate)
+                WHERE ses.term_id = (SELECT max(term_id) FROM parliament.mandate) AND s.starts_at IS NOT NULL
+                  AND (i.listed OR EXISTS (SELECT 1 FROM parliament.vote v WHERE v.agenda_item_id = i.id))
                 """;
             figures.BillsDiscussed.ShouldBe((int)(await Database.ScalarAsync<long>($"SELECT count(*) FROM ({Discussed}) d"))!);
             const string Shown =

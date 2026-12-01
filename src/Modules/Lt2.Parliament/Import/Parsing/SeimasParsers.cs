@@ -50,6 +50,8 @@ internal static class N
     public const string AgendaItemId = "darbotvarkės_klausimo_id";
     public const string AgendaStage = "KlausimoStadija";
     public const string AgendaDocumentLink = "dokumento_nuoroda";
+    public const string PlannedFrom = "laikas_nuo";
+    public const string PlannedTo = "laikas_iki";
     public const string Discussion = "darbotvarkes-klausimas";
     public const string DiscussionId = "svarst_kl_stad_id";
     public const string DiscussionAgendaId = "kl_stad_id";
@@ -155,13 +157,24 @@ internal static partial class SeimasParsers
             .Select(e => new ParsedSession(e.RequiredId(N.SessionId), e.Required(N.Name), e.RequiredDate(N.From), e.OptionalDate(N.To)))
             .ToList();
 
+    /// <summary>
+    /// Every sitting of the session, also those the Seimas has not started: they are listed with an empty <c>pradžia</c>
+    /// (register P7) and dated from their agenda (<see cref="AgendaTimes"/>, design 7.2).
+    /// </summary>
     public static IReadOnlyList<ParsedSitting> Sittings(byte[] body) =>
         XmlRead.Load(body).All(N.Sitting)
-            .Select(e => (Row: e, StartsAt: e.OptionalTime(N.Starts)))
-            .Where(s => s.StartsAt.HasValue)
-            .Select(s => new ParsedSitting(s.Row.RequiredId(N.SittingId), s.Row.Optional(N.Number), s.Row.Optional(N.SittingKind),
-                s.StartsAt!.Value, s.Row.OptionalTime(N.Ends)))
+            .Select(e => new ParsedSitting(e.RequiredId(N.SittingId), e.Optional(N.Number), e.Optional(N.SittingKind),
+                e.OptionalTime(N.Starts), e.OptionalTime(N.Ends)))
             .ToList();
+
+    /// <summary>
+    /// The planned time of the sitting an agenda is for: its <c>SeimoPosėdis</c> carries <c>laikas_nuo</c> and
+    /// <c>laikas_iki</c> before the sitting starts (register A8, A9). Both null when the answer has no sitting or no times.
+    /// </summary>
+    public static ParsedPlannedTimes AgendaTimes(byte[] body) =>
+        XmlRead.Load(body).All(N.Sitting).FirstOrDefault() is { } sitting
+            ? new ParsedPlannedTimes(sitting.OptionalTime(N.PlannedFrom), sitting.OptionalTime(N.PlannedTo))
+            : new ParsedPlannedTimes(null, null);
 
     public static IReadOnlyList<ParsedAgendaItem> Agenda(byte[] body) =>
         XmlRead.Load(body).All(N.AgendaItem)

@@ -23,7 +23,10 @@ internal sealed partial class ParliamentQueries
                       join s in db.Sittings on i.SittingId equals s.Id
                       join ses in db.Sessions on s.SessionId equals ses.Id
                       join b in db.Bills on i.BillId equals b.Id
+                      // A sitting that started (StartsAt), and an item its agenda lists or that was voted on: a proposed item
+                      // the Seimas left out of the agenda was not discussed (design 7.2).
                       where ses.TermId == term.Id && s.StartsAt >= start && s.StartsAt < stop
+                            && (i.Listed || db.Votes.Any(v => v.AgendaItemId == i.Id))
                       select b.Number).Distinct().OrderBy(n => n).ToListAsync(cancellationToken);
     }
 

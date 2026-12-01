@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Lt2.Parliament.Import;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.Parliament.ImportTests.Register;
@@ -49,13 +50,30 @@ internal static partial class ContractRun
         await Get(SeimasRequest.Members(termId));
         var sessions = await Get(SeimasRequest.Sessions(termId));
 
-        // The two latest sessions, then the three latest sittings that have started.
+        // The two latest sessions, then the three latest sittings that have started, and the agenda of the first one that has
+        // not (its planned time, register A8, A9).
         var sessionIds = Ids(sessions, b => SeimasParsers.Sessions(b).OrderBy(s => s.From).Select(s => s.Id), SessionIdPattern()).TakeLast(2).ToList();
         var sittingIds = new List<long>();
+        var upcoming = new List<SittingTimes>();
         foreach (var session in sessionIds)
         {
             var sittings = await Get(SeimasRequest.Sittings(session));
-            sittingIds.AddRange(Ids(sittings, b => SeimasParsers.Sittings(b).OrderBy(s => s.StartsAt).Select(s => s.Id), SittingIdPattern()));
+            sittingIds.AddRange(Ids(sittings, b => SeimasParsers.Sittings(b).Where(s => s.StartsAt is not null).OrderBy(s => s.StartsAt).Select(s => s.Id), SittingIdPattern()));
+            if (sittings is not null)
+            {
+                try
+                {
+                    upcoming.AddRange(SeimasParsers.Sittings(sittings.Body).Select(s => new SittingTimes(s.Id, s.Number, s.StartsAt, null)));
+                }
+                catch (Exception ex) when (ex is SeimasFormatException or System.Xml.XmlException)
+                {
+                }
+            }
+        }
+
+        foreach (var sitting in ImportSchedule.UpcomingSittings(upcoming, Lt2.SharedKernel.VilniusTime.DateOf(clock.GetUtcNow()), 1))
+        {
+            await Get(SeimasRequest.Agenda(sitting));
         }
 
         var voteIds = new List<long>();

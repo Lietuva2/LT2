@@ -301,7 +301,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                          join i in db.AgendaItems on v.AgendaItemId equals i.Id
                          join s in db.Sittings on i.SittingId equals s.Id
                          where v.Id == id
-                         select new { v, i.Title, s.StartsAt }).FirstOrDefaultAsync(cancellationToken);
+                         select new { v, i.Title, StartsAt = s.StartsAt ?? v.HeldAt }).FirstOrDefaultAsync(cancellationToken);
         if (row is null)
         {
             return null;

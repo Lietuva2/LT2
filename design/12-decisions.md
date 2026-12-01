@@ -152,6 +152,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The upcoming agenda is entered by staff a day at a time from the e-seimas agenda documents, through a browser agent,
   until the Seimas gives programmatic access to TAIS; the watcher stays as built and will replace the entry then. An
   entered day creates the bills the site does not know (8.4, 2026-11-25).
+- Sittings are dated from the agenda feed: a sitting the open data lists without a start time takes its day from its
+  agenda's planned time, so the evening sitting's bills keep their day before lrs.lt sets the evening's start (8.4, 7.2,
+  2026-12-01). The designer's choices as built: the actual start and the planned start are stored apart, and nothing
+  that means a sitting was held reads the planned one; a day counts as approved only once a sitting of it started, and
+  then holds the bills of all its sittings' latest agendas, recomputed on every import run; the agendas of the next
+  `Seimas:UpcomingSittings` (4) sittings that have not started are read on every run; a day with a sitting dated by its
+  agenda is a sitting day for the import's 15-minute runs.
 - The timing of a summary is changed by a moderator, on flags from people (2026-11-12). "Data neteisinga?" takes an
   optional "Tikroji data (jei žinote)", shown to the moderators (2026-11-17).
 - A dry-run summary does not count as a summary sent (2026-11-13).

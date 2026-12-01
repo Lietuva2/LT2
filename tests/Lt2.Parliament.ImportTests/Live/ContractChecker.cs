@@ -158,12 +158,13 @@ internal static class ContractChecker
         switch (line.Id)
         {
             case "F1":
-                return Values(line, elements, a => a is N.From or N.To, v => DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
+                return Values(line, elements, (_, a) => a is N.From or N.To, v => DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
             case "F2":
-                return Values(line, elements, a => a is N.Starts or N.Ends or N.VoteTime, v =>
+                // An agenda's laikas_nuo and laikas_iki are full times on its sitting only; on an item they are a time of day.
+                return Values(line, elements, (e, a) => a is N.Starts or N.Ends or N.VoteTime || (e == N.Sitting && a is N.PlannedFrom or N.PlannedTo), v =>
                     DateTime.TryParseExact(v, ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
             case "F3":
-                return Values(line, elements, a => Id.IsMatch(a), v => long.TryParse(v, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _));
+                return Values(line, elements, (_, a) => Id.IsMatch(a), v => long.TryParse(v, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _));
             case "F4":
                 var broken = all.Where(f => f.Document is null).Select(f => f.Request.RelativeUri).ToList();
                 var namespaced = all.Where(f => f.Document?.Root is { } r && r.Name.Namespace != XNamespace.None).Select(f => f.Request.RelativeUri).ToList();
@@ -176,9 +177,11 @@ internal static class ContractChecker
         }
     }
 
-    private static LineVerdict Values(RegisterLine line, List<XElement> elements, Func<string, bool> attribute, Func<string, bool> valid)
+    private static LineVerdict Values(RegisterLine line, List<XElement> elements, Func<string, string, bool> attribute, Func<string, bool> valid)
     {
-        var values = elements.SelectMany(e => e.Attributes()).Where(a => attribute(a.Name.LocalName) && a.Value.Trim().Length > 0).Select(a => a.Value.Trim()).ToList();
+        var values = elements.SelectMany(e => e.Attributes())
+            .Where(a => attribute(a.Parent!.Name.LocalName, a.Name.LocalName) && a.Value.Trim().Length > 0)
+            .Select(a => a.Value.Trim()).ToList();
         if (values.Count == 0)
         {
             return new(line, Verdict.NotObserved, "no such values");

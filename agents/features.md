@@ -436,14 +436,19 @@ that save's text against the day's save before it; `#agenda-days-{day}-changes` 
 `-stage-changed`, `-removed` inside its `<details>`). Tests: unit
 `AgendaEntryRulesTests`; integration `AgendaEntryTests`.
 
-**The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29).** In the import,
-`ParliamentImporter.ApplyAgenda` calls `ApplyApprovedAgendaAsync` in the same transaction: for a sitting of today or later
-whose day lists a bill (pure `ApprovedAgendaRules.Bills`, `.Decides` in `Domain/ApprovedAgendaRules.cs`; this answer's items
-and the stored items of the day's other sittings, each bill at its furthest stage), the day's `PlannedSources.Approved` rows
-follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get `gone_at`; moderator rows untouched. `source_url` is null,
+**The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29; sittings dated from
+the agenda feed, owner 2026-12-01).** `ParliamentImporter.ApplyAgenda` stores the items, marks `AgendaItem.Listed` (the
+sitting's latest agenda lists it; an answer with no item changes none) and the sitting's `PlannedStartsAt`/`PlannedEndsAt`
+(`SeimasParsers.AgendaTimes`). After the agendas, every run calls `ApplyApprovedAgendasAsync`: for each day from today on
+(a sitting's day is `ImportSchedule.SittingDay`, `StartsAt ?? PlannedStartsAt`) with a started sitting and a bill (pure
+`ApprovedAgendaRules.Bills`, `.Decides(day, today, started, bills)` in `Domain/ApprovedAgendaRules.cs`; the listed items of
+all the day's sittings, an unstarted but dated evening included, each bill at its furthest stage), in its own
+transaction, the day's `PlannedSources.Approved` rows follow `AgendaEntryRules.Diff`, its `entry` and `agenda` rows get
+`gone_at`; moderator rows untouched; added and taken-off rows count as the run's changes. `source_url` is null,
 so `ParliamentReads.BillAsync` links no agenda page and the bill page's hint answers `Planned.Answer.approved`.
 `FollowRules.PlannedIsSendable` sends no date first seen on its own sitting day. Tests: unit `ApprovedAgendaRulesTests`,
-`FollowRuleTests`; import `ApprovedAgendaTests`; integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
+`FollowRuleTests`; import `ApprovedAgendaTests` (the 2026-12-01 cases: morning started and evening dated, before the start,
+the evening changed, the request bound), `ImportScheduleTests` (`UpcomingSittings`, `SittingDay`); integration `AgendaEntryTests` (the refusal), `PlannedDateTests`.
 The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAgendaRules.Changes`,
 `IPlannedAgenda.ApprovedChangesAsync` (the draft: the day's `entry`/`agenda` rows in force when the first `approved` row came),
 `AgendaDayResponse.Approved` (`AgendaDayChangesResponse`, `AgendaBillResponse`), component `Agenda/DayChanges.razor` in
