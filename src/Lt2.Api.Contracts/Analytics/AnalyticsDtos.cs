@@ -225,7 +225,7 @@ public sealed record FactionUnityResponse(
 
 /// <summary>A vote where the faction split most: the bill (if any), the title to show, its position and its members' counts.</summary>
 public sealed record SplitVoteResponse(
-    long VoteId, DateTimeOffset HeldAt, string? BillNumber, string Title, string? Stage, string Position, int For, int Against, int Abstain, string? PlainTitle = null);
+    long VoteId, DateTimeOffset HeldAt, string? BillNumber, string Title, string? Stage, string Position, int For, int Against, int Abstain, string? PlainTitle = null, int OtherBills = 0);
 
 /// <summary>
 /// Design 8.26.4: the caller's own comparison. <paramref name="Bills"/>: closed bills the caller took a side on;

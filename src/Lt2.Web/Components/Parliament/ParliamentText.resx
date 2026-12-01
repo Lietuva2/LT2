@@ -115,6 +115,9 @@
   <data name="Vote.Label" xml:space="preserve"><value>Balsavimas</value></data>
   <data name="Vote.ToBill" xml:space="preserve"><value>Projekto {0} puslapis</value></data>
   <data name="Vote.Bills" xml:space="preserve"><value>Balsuota dėl kelių projektų kartu</value></data>
+  <data name="Vote.OtherBills.One" xml:space="preserve"><value>+{0} projektas</value></data>
+  <data name="Vote.OtherBills.Few" xml:space="preserve"><value>+{0} projektai</value></data>
+  <data name="Vote.OtherBills.Many" xml:space="preserve"><value>+{0} projektų</value></data>
   <data name="Vote.Subject" xml:space="preserve"><value>Dėl ko balsuota</value></data>
   <data name="Vote.Result" xml:space="preserve"><value>Rezultatas</value></data>
   <data name="Vote.Voted" xml:space="preserve"><value>balsavo {0} iš {1}</value></data>

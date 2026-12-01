@@ -18,6 +18,7 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
     private const string Title = "Grupinio balsavimo bandomoji pataisa";
     private const long Presentation = 99402001;
     private const long Adoption = 99402002;
+    private const string Voter = "bandomasis-grupinis-balsuotojas";
     private static readonly string[] Bills = ["XVP-9881", "XVP-9882", "XVP-9883"];
 
     public async ValueTask InitializeAsync()
@@ -33,8 +34,17 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
                          (@adoption, timestamptz '1999-03-16 09:41:00+00', 'Pritarta – dėl priėmimo', 'Adoption')) AS v(id, held_at, wording, stage);
             INSERT INTO parliament.vote_bill (vote_id, bill_id)
             SELECT v.id, b.id FROM parliament.bill b, (VALUES (@presentation), (@adoption)) AS v(id) WHERE b.number = ANY(@bills);
+            INSERT INTO parliament.person (id, seimas_person_id, first_name, last_name, slug, gender)
+            VALUES (gen_random_uuid(), 99402100, 'Vardas', 'Grupinis', @voter, NULL);
+            INSERT INTO parliament.mandate (id, person_id, term_id, "from", "to")
+            SELECT gen_random_uuid(), id, (SELECT s.term_id FROM parliament.vote v JOIN parliament.agenda_item i ON i.id = v.agenda_item_id
+                                           JOIN parliament.sitting t ON t.id = i.sitting_id JOIN parliament.session s ON s.id = t.session_id WHERE v.id = 99100101),
+                   date '1999-03-01', date '1999-03-31'
+            FROM parliament.person WHERE slug = @voter;
+            INSERT INTO parliament.ballot (vote_id, person_id, faction_label, faction_id, choice)
+            SELECT v.id, (SELECT id FROM parliament.person WHERE slug = @voter), NULL, NULL, 'For' FROM (VALUES (@presentation), (@adoption)) AS v(id);
             """,
-            ("title", Title), ("bills", Bills), ("main", Bills[0]), ("presentation", Presentation), ("adoption", Adoption));
+            ("title", Title), ("bills", Bills), ("main", Bills[0]), ("presentation", Presentation), ("adoption", Adoption), ("voter", Voter));
 
         // The bills came in by SQL, not by an import: their search cards are made as the worker would after one (design 8.12.5).
         await Database.RefreshBillCardsAsync();
@@ -45,6 +55,9 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
     private async Task RemoveAsync()
     {
         await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99402000 AND 99402999");
+        await Database.ExecuteAsync(
+            "DELETE FROM parliament.mandate WHERE person_id IN (SELECT id FROM parliament.person WHERE slug = @voter); DELETE FROM parliament.person WHERE slug = @voter",
+            ("voter", Voter));
         await Database.DeleteBillsAsync("XVP-988%");
     }
 
@@ -86,6 +99,22 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
         {
             page.ShouldContain($"href=\"/seimas/{number}\"");
         }
+    }
+
+    [Fact]
+    public async Task A_list_by_vote_names_the_main_bill_and_counts_the_groups_other_bills()
+    {
+        var votes = await GetAsync<MpVotesResponse>(ParliamentRoutes.MpVotesBySlug(Voter));
+
+        votes.Items.Select(v => (v.Vote.Id, v.Vote.Bill!.Number, v.Vote.OtherBills)).ShouldBe(
+        [
+            (Adoption, "XVP-9881", 2),
+            (Presentation, "XVP-9881", 2),
+        ]);
+
+        using var browser = NewBrowser();
+        var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Voter}/balsavimai"));
+        page.ShouldContain("XVP-9881 · +2 projektai");
     }
 
     [Fact]
