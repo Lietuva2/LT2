@@ -1103,7 +1103,7 @@
   <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Kiek anksčiau paruošiama suvestinė</value></data>
   <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Savaitinė ir prieš posėdį suvestinė paruošiama tiek valandų prieš išsiunčiant: tada nustatoma, kurie projektai ir argumentai į ją pateks, ir apie tai pranešama moderatoriams. Skaičiai imami išsiunčiant.</value></data>
   <data name="Admin.Unit.Digest:ReviewHours" xml:space="preserve"><value>val.</value></data>
-  <data name="DigMod.Line.prepared" xml:space="preserve"><value>Išeis {0} · gautų Seimo narių: {1}</value></data>
+  <data name="DigMod.Line.prepared" xml:space="preserve"><value>Bus siunčiama {0} · gautų Seimo narių: {1}</value></data>
   <data name="DigMod.Approved" xml:space="preserve"><value>Patvirtinta {0}</value></data>
   <data name="DigMod.Line.dropped" xml:space="preserve"><value>Neišėjo: jos laiku neliko nė vieno projekto</value></data>
   <data name="DigMod.PerMp" xml:space="preserve"><value>Čia – visiems Seimo nariams bendra suvestinės dalis. Partijos rėmėjų skaičiai, paties Seimo nario atsakymas ir asmeninės nuorodos kiekvienam Seimo nariui skiriasi.</value></data>
@@ -1123,7 +1123,7 @@
   <data name="DigMod.ReleaseHint" xml:space="preserve"><value>Projektas vėl gali patekti į suvestines, ir į šią, jei ji dar neišėjo.</value></data>
   <data name="DigMod.Approve" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="DigMod.ApproveHint" xml:space="preserve"><value>Patvirtinta suvestinė išeina savo laiku, ne anksčiau; iki tol dar galima paslėpti argumentą ar sulaikyti projekto siuntimą. Nepatvirtinta išeina taip pat.</value></data>
-  <data name="DigMod.ApprovedDone" xml:space="preserve"><value>Suvestinė patvirtinta: ji išeis nustatytu laiku.</value></data>
+  <data name="DigMod.ApprovedDone" xml:space="preserve"><value>Suvestinė patvirtinta: ji bus siunčiama nustatytu laiku.</value></data>
   <data name="DigMod.Hidden" xml:space="preserve"><value>Atlikta: argumentas paslėptas, jo vietą užėmė kitas tos pusės argumentas, jei toks yra.</value></data>
   <data name="Side.PressAgain" xml:space="preserve"><value>Paspaudę dar kartą, atsiimsite.</value></data>
   <data name="Consent.Submit.mark" xml:space="preserve"><value>Sutinku ir pažymiu „Man svarbu“</value></data>
