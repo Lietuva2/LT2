@@ -66,6 +66,14 @@ internal static class N
     public const string ResultVote = "SeimoNariųBalsavimas";
     public const string VoteId = "balsavimo_id";
     public const string VoteTime = "balsavimo_laikas";
+    public const string Speeches = "kalbos";
+    public const string Speech = "kalbetojas";
+    public const string SpeechId = "klb_id";
+    public const string SpeakerPersonId = "asm_id";
+    public const string SpeakerName = "asmuo";
+    public const string SpeakerRole = "pareigos";
+    public const string SpeechFrom = "nuo";
+    public const string SpeechTo = "iki";
 
     // Vote results
     public const string Totals = "BendriBalsavimoRezultatai";
@@ -258,7 +266,43 @@ internal static partial class SeimasParsers
         return new ParsedProceedings(
             items.Values.Where(i => kept.Contains(i.Id) || groupItems.Contains(i.Id)).ToList(),
             references,
-            groups.ToDictionary(g => g.Key, g => new ParsedItemGroup(g.Key, g.Value.Numbers, g.Value.Items)));
+            groups.ToDictionary(g => g.Key, g => new ParsedItemGroup(g.Key, g.Value.Numbers, g.Value.Items)),
+            Speeches(document, kept));
+    }
+
+    /// <summary>
+    /// Design 8.29.1: who spoke under each discussion whose item has a vote (<paramref name="kept"/>), in the order the
+    /// proceedings list them: the speech's id, the MP's <c>asm_id</c> (none for anyone else), the name and post as given,
+    /// and the times. A speech listed twice (under a group and one of its items) is kept once, under the first.
+    /// </summary>
+    private static List<ParsedSpeech> Speeches(XDocument document, HashSet<long> kept)
+    {
+        var speeches = new List<ParsedSpeech>();
+        var seen = new HashSet<long>();
+        foreach (var discussion in document.All(N.Discussion))
+        {
+            var (itemId, _, _, _) = Discussion(discussion);
+            if (!kept.Contains(itemId))
+            {
+                continue;
+            }
+
+            foreach (var e in discussion.Children(N.Speeches).SelectMany(k => k.Children(N.Speech)))
+            {
+                var id = e.RequiredId(N.SpeechId);
+                if (!seen.Add(id) || e.TextOf(N.SpeakerName) is not { } name)
+                {
+                    continue;
+                }
+
+                speeches.Add(new ParsedSpeech(
+                    id, itemId, e.OptionalId(N.SpeakerPersonId), name, e.TextOf(N.SpeakerRole),
+                    e.TextOf(N.SpeechFrom) is null ? null : e.RequiredTimeOf(N.SpeechFrom),
+                    e.TextOf(N.SpeechTo) is null ? null : e.RequiredTimeOf(N.SpeechTo)));
+            }
+        }
+
+        return speeches;
     }
 
     /// <summary>One <c>darbotvarkes-klausimas</c> of the proceedings: its item's key, its agenda link and group when it has them, and the item.</summary>

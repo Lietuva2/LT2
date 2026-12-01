@@ -33,8 +33,16 @@ internal sealed record ParsedPlannedTimes(DateTimeOffset? From, DateTimeOffset? 
 internal sealed record ParsedAgendaItem(long Id, string? Number, string Title, string? Stage, string? BillNumber, string? BillUrl);
 
 /// <param name="Groups">The groups of items ("Klausimų grupė") some vote was listed under, by <c>kl_gr_id</c>.</param>
+/// <param name="Speeches">Who spoke under the discussions of the kept items (design 8.29.1).</param>
 internal sealed record ParsedProceedings(
-    IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes, IReadOnlyDictionary<long, ParsedItemGroup> Groups);
+    IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes, IReadOnlyDictionary<long, ParsedItemGroup> Groups,
+    IReadOnlyList<ParsedSpeech> Speeches);
+
+/// <summary>
+/// One speech in a discussion (design 8.29.1): <paramref name="PersonId"/> is the MP's <c>asm_id</c>, none for anyone else (a
+/// minister, a rapporteur from outside the Seimas), who has <paramref name="Role"/>, their post as given.
+/// </summary>
+internal sealed record ParsedSpeech(long Id, long AgendaItemId, long? PersonId, string Name, string? Role, DateTimeOffset? From, DateTimeOffset? To);
 
 /// <summary>A vote as listed in an item's proceedings.</summary>
 /// <param name="GroupId">The group of items (<c>kl_gr_id</c>) it was listed under, if any: the vote is on each of its items' bills.</param>

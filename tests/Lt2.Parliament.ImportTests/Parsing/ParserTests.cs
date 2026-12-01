@@ -240,6 +240,26 @@ public sealed class ParserTests
     }
 
     [Fact]
+    public void Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times()
+    {
+        // Register E17-E25: an MP has asm_id, anyone else pran_id and a post; questions are speeches of their own.
+        var speeches = SeimasParsers.Proceedings(Synthetic("p2b.ad_seimo_posedzio_eiga_full@posedzio_id=99001001")).Speeches;
+
+        speeches.Select(s => (s.Id, s.AgendaItemId, s.PersonId, s.Name, s.Role)).ShouldBe(
+        [
+            (99200001L, 99010002L, (long?)null, "Laura Žukienė", (string?)"Finansų viceministrė"),
+            (99200002L, 99010002L, 99000002L, "Marius Ąžuolaitis", null),
+            (99200003L, 99010002L, null, "Laura Žukienė", "Finansų viceministrė"),
+            (99200004L, 99010002L, 99000008L, "Asta Pušinskienė", null),
+            (99200005L, 99010002L, 99000001L, "Jonas Petraitis", null),
+            (99200006L, 99010002L, 99000002L, "Marius Ąžuolaitis", null),
+        ], ignoreOrder: true);
+        var first = speeches.Single(s => s.Id == 99200001);
+        first.From.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 30, 5, TimeSpan.Zero));
+        first.To.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 34, 40, TimeSpan.Zero));
+    }
+
+    [Fact]
     public void Proceedings_keep_group_votes_and_prefer_the_direct_agenda_link_for_repeated_votes()
     {
         var proceedings = SeimasParsers.Proceedings(Xml("""

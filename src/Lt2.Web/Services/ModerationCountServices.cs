@@ -1,6 +1,7 @@
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Appeals;
 using Lt2.Identity;
+using Lt2.Parliament;
 
 namespace Lt2.Web.Services;
 
@@ -12,7 +13,7 @@ namespace Lt2.Web.Services;
 /// </summary>
 internal sealed class ModerationCountReads(
     IAppealsModeration appeals, IOrganisationModeration organisations, IMpResponseModeration responses, ICommentModeration comments,
-    IMemberProfiles profiles)
+    IMemberProfiles profiles, IDebateSummaries debates)
 {
     public async Task<ModerationCountsResponse> CountsAsync(CancellationToken ct)
     {
@@ -21,6 +22,7 @@ internal sealed class ModerationCountReads(
         var responseCounts = await responses.CountsAsync(ct);
         var commentCounts = await comments.CountsAsync(ct);
         var profileCounts = await profiles.ModerationCountsAsync(ct);
+        var debateCount = (await debates.QueueAsync(ct)).Count;
 
         var hiddenTotal = appealCounts.HiddenRecords + appealCounts.HiddenReasons
             + organisationCounts.Blocked + organisationCounts.HiddenStatements + organisationCounts.KeptOut
@@ -37,6 +39,7 @@ internal sealed class ModerationCountReads(
             commentCounts.Reported,
             appealCounts.Undescribed,
             hiddenTotal,
-            appealCounts.Restrictions);
+            appealCounts.Restrictions,
+            debateCount);
     }
 }

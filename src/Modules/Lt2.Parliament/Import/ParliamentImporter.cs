@@ -30,7 +30,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 10;
+    internal const int ParserVersion = 11;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -708,7 +708,51 @@ internal sealed class ParliamentImporter(
             db.VoteBills.RemoveRange(stored.Where(l => !bills.Contains(l.BillId)));
             db.VoteBills.AddRange(bills.Where(b => stored.All(l => l.BillId != b)).Select(b => new VoteBill { VoteId = v.VoteId, BillId = b }));
         }
+
+        await ApplySpeechesAsync(itemIds, parsed.Speeches, ct);
     }
+
+    /// <summary>
+    /// Design 8.29.1: the kept items' speeches as the proceedings list them now; a speech no longer listed goes. The MP is
+    /// matched by <c>asm_id</c>; an MP the import does not know keeps the <c>asm_id</c> and the name as given.
+    /// </summary>
+    private async Task ApplySpeechesAsync(List<long> itemIds, IReadOnlyList<ParsedSpeech> parsed, CancellationToken ct)
+    {
+        var stored = await db.Speeches.Where(s => itemIds.Contains(s.AgendaItemId)).ToDictionaryAsync(s => s.Id, ct);
+        var listed = parsed.Select(s => s.Id).ToHashSet();
+        db.Speeches.RemoveRange(stored.Values.Where(s => !listed.Contains(s.Id)));
+
+        // A speech stored under another item (the proceedings listed it elsewhere before) moves to the item listing it now.
+        var ids = parsed.Select(s => s.Id).Where(id => !stored.ContainsKey(id)).ToList();
+        var elsewhere = await db.Speeches.AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
+        var seimasIds = parsed.Select(s => s.PersonId).OfType<long>().Distinct().ToList();
+        var people = await db.People.AsNoTracking().Where(p => seimasIds.Contains(p.SeimasPersonId)).ToDictionaryAsync(p => p.SeimasPersonId, p => p.Id, ct);
+        foreach (var s in parsed)
+        {
+            if (!stored.TryGetValue(s.Id, out var speech))
+            {
+                if (elsewhere.ContainsKey(s.Id))
+                {
+                    speech = await db.Speeches.FirstAsync(x => x.Id == s.Id, ct);
+                }
+                else
+                {
+                    speech = new Speech { Id = s.Id };
+                    db.Speeches.Add(speech);
+                }
+            }
+
+            speech.AgendaItemId = s.AgendaItemId;
+            speech.SeimasPersonId = s.PersonId;
+            speech.PersonId = s.PersonId is { } seimasId && people.TryGetValue(seimasId, out var person) ? person : null;
+            speech.SpeakerName = Truncate(s.Name, 200);
+            speech.SpeakerRole = s.Role is null ? null : Truncate(s.Role, 300);
+            speech.StartsAt = s.From;
+            speech.EndsAt = s.To;
+        }
+    }
+
+    private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];
 
     /// <summary>
     /// The bills of each group of items voted on together (design 7.2), in the group's order: the items its <c>nr</c> lists,

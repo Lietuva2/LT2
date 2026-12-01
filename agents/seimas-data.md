@@ -52,6 +52,12 @@ Read before touching the Parliament module's client or import. The design is [07
   a fetch identical to the address's latest row (hash, stand-in mark, failure) only moves its `last_fetched_at`, and each
   run first deletes rows not fetched for `AgendaWatcher.Retention` (90 days), even while it is off. Nothing re-parses
   them; only the latest good one's time and address ("last read", design 8.4) and the stand-in checks read them.
+- The full proceedings also list each discussion's speeches (`kalbos/kalbetojas`: `klb_id`, the MP's `asm_id` or
+  `pran_id` for anyone else, `asmuo`, `pareigos`, `nuo`, `iki`; register E17-E25), stored in `parliament.speech` for the
+  items the import keeps (design 8.29.1); a re-parse replaces an item's speeches. Questions and answers are speeches too,
+  not marked as such. The words are only in the sitting's stenogram, an e-seimas document linked from the sitting's lrs.lt
+  page (`portal.show?p_r=35727&p_k=1&p_a=sale_fakt_pos&p_fakt_pos_id={sitting}`), which a server cannot read: the
+  browser agent `.claude/skills/seimas-debate-summaries` writes the summaries.
 - The proceedings preserve the official decision as part of `aprasas`. `Sprendimas nepriimtas` reports no decision
   on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).
 - `BillCatalogue.RejectionsAsync` recognises the confirmed plenary wording for an approved motion to reject a specific

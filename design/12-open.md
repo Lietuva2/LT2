@@ -30,6 +30,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   8.24).
 - 8.13, 8.11.6: a reader of bills' official texts (`IBillTextSource` has only the "unavailable" source), so the AI
   summary job runs and makes nothing; the AI provider is off until configured.
+- 8.29: reports on a debate's summaries through the moderators' reports, a public history of them, and the methodology
+  page's paragraph on how they are made.
 
 ## Where the code does not do what a rule says
 

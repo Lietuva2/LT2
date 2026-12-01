@@ -184,7 +184,8 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             v.Factions.Select(f => f.ToResponse()).ToList(),
             v.Ballots.Select(b => b.ToResponse()).ToList(),
             v.ClassificationCorrected,
-            bills.Select(b => titles.TryGetValue(b.Number, out var title) ? b with { PlainTitle = title } : b).ToList());
+            bills.Select(b => titles.TryGetValue(b.Number, out var title) ? b with { PlainTitle = title } : b).ToList(),
+            v.Debate?.ToResponse());
     }
 
     public async Task<Result<ImportsResponse>> ImportsAsync(CancellationToken ct)
@@ -214,6 +215,55 @@ internal sealed class VoteClassificationReads(IVoteClassifications classificatio
         var result = await classifications.StateAsync(voteId, ct);
         return result.IsSuccess ? result.Value.ToResponse() : result.Error!;
     }
+}
+
+/// <summary>
+/// The handler of the moderators' reads of debates (design 8.29.4), <c>GET /api/v1/moderation/votes/{id}/debate</c> and
+/// <c>GET /api/v1/moderation/debates</c>: the endpoints and the vote page prerendered for a moderator
+/// (<see cref="ServerDebateModerationApi"/>) call it. It applies the moderators' policy to the current request itself.
+/// </summary>
+internal sealed class DebateReads(IDebateSummaries debates, IHttpContextAccessor accessor)
+{
+    public async Task<Result<DebateModerationResponse>> StateAsync(long voteId, CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var result = await debates.StateAsync(voteId, ct);
+        return result.IsSuccess ? new DebateModerationResponse(result.Value.VoteId, result.Value.SittingPageUrl, result.Value.Debate.ToResponse()) : result.Error!;
+    }
+
+    public async Task<Result<DebateQueueResponse>> QueueAsync(CancellationToken ct)
+    {
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Moderator))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var items = await debates.QueueAsync(ct);
+        return new DebateQueueResponse(items.Select(i => new DebateQueueItemResponse(i.VoteId, i.HeldAt, i.AgendaItemTitle, i.BillNumber, i.Stage, i.Speakers)).ToList());
+    }
+}
+
+/// <summary>
+/// Server-side <see cref="IDebateModerationApi"/> (design 8.29.4), for pages prerendered for a moderator: <see cref="DebateReads"/>,
+/// which applies the policy. A save or a removal is sent by the browser over HTTP.
+/// </summary>
+internal sealed class ServerDebateModerationApi(DebateReads reads, ErrorMapper errors) : IDebateModerationApi
+{
+    public async Task<ApiResult<DebateModerationResponse>> GetDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.StateAsync(voteId, cancellationToken));
+
+    public Task<ApiResult> SaveDebateAsync(long voteId, DebateSaveRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
+
+    public Task<ApiResult> RemoveDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
+
+    public async Task<ApiResult<DebateQueueResponse>> QueueAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.QueueAsync(cancellationToken));
 }
 
 /// <summary>Server-side <see cref="IParliamentApi"/> for the server-rendered pages: <see cref="ParliamentReads"/>, in-process.</summary>

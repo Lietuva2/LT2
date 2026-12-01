@@ -168,6 +168,18 @@ public static class ParliamentRoutes
     public static string VoteClassificationOf(long id) =>
         $"{ApiRoutes.Prefix}/moderation/votes/{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}/classification";
 
+    /// <summary>
+    /// Design 8.29.4, moderator: the debate of a vote's agenda item with its summaries (<c>GET</c>), saved (<c>PUT</c>) or
+    /// removed (<c>DELETE</c>).
+    /// </summary>
+    public const string VoteDebate = ApiRoutes.Prefix + "/moderation/votes/{id:long}/debate";
+
+    public static string VoteDebateOf(long id) =>
+        $"{ApiRoutes.Prefix}/moderation/votes/{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}/debate";
+
+    /// <summary>Design 8.29.4, moderator: "Kalbos be santraukų", the recent debates without summaries (<c>GET</c>).</summary>
+    public const string Debates = ApiRoutes.Prefix + "/moderation/debates";
+
     /// <summary>Design 8.4, moderator: the entered days of the agenda from today (<c>GET</c>).</summary>
     public const string AgendaEntries = ApiRoutes.Prefix + "/moderation/agenda";
 

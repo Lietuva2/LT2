@@ -53,6 +53,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.26-analytics.md](08.26-analytics.md) | Analytics ("Statistika"): where the Seimas and the members agree, faction unity |
 | [08.27-usage.md](08.27-usage.md) | Usage statistics: the team's own counting |
 | [08.28-getting-started.md](08.28-getting-started.md) | Getting started: the menu's lines, the new member's start on the front page, "Kur ką rasti", the profile's one form |
+| [08.29-debates.md](08.29-debates.md) | What was said in the sitting: who spoke on a vote's item, summaries of their speeches from the stenogram, the side they spoke on |
 | [09-hosting.md](09-hosting.md) | Hosting and operations: layout, environments, delivery, watching it, database connections |
 | [10-quality.md](10-quality.md) | Quality |
 | [12-decisions.md](12-decisions.md) | The owner's decisions that hold, by section |

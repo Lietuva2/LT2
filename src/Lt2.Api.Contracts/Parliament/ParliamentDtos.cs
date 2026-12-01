@@ -96,6 +96,7 @@ public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choi
 /// Every bill the vote is on, the main one (<c>Summary.Vote.Bill</c>) first, then by number: more than one for a vote on a group
 /// of items (design 7.2), which the page names; empty for a vote without a bill.
 /// </param>
+/// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29.3); null when nobody spoke.</param>
 public sealed record VoteResponse(
     VoteSummaryResponse Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplitResponse> Factions, IReadOnlyList<BallotResponse> Ballots,
-    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null);
+    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null, DebateResponse? Debate = null);

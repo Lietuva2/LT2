@@ -70,6 +70,7 @@ internal static class ApiEndpoints
         GetVotesEndpoint.Map(api);
         GetVoteEndpoint.Map(api);
         VoteClassificationEndpoints.Map(api);
+        DebateEndpoints.Map(api);
         AgendaEntryEndpoints.Map(api);
         GetImportsEndpoint.Map(api);
 

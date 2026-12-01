@@ -79,9 +79,27 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
 public sealed record BallotInfo(MpRef Mp, string? FactionLabel, string Choice);
 
 /// <param name="ClassificationCorrected">A moderator corrected the vote's kind or stage (design 7.2); the page says so, never who.</param>
+/// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29); null when nobody spoke.</param>
 public sealed record VoteDetail(
     VoteSummary Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplit> Factions, IReadOnlyList<BallotInfo> Ballots,
-    bool ClassificationCorrected = false);
+    bool ClassificationCorrected = false, DebateInfo? Debate = null);
+
+/// <summary>
+/// A vote's debate (design 8.29.3): the first speech's start and the last one's end, the stenogram's address, the summaries'
+/// source (<c>DescriptionSources</c>) and when they were written, both null while there are none, and the speakers in the
+/// order of their first speech.
+/// </summary>
+public sealed record DebateInfo(
+    DateTimeOffset? From, DateTimeOffset? To, string? StenogramUrl, string? Source, DateTimeOffset? WrittenAt, IReadOnlyList<DebateSpeakerInfo> Speakers);
+
+/// <summary>
+/// One speaker of a debate (design 8.29.3): the MP (null for anyone else, or an MP the import does not know), the name and
+/// post as given, the faction of their ballot at this vote, where the card stands (<c>DebateColumns</c>,
+/// <c>DebatePlaceBases</c>, the ballot for the basis <c>ballot</c>), the motive and the summary when written.
+/// </summary>
+public sealed record DebateSpeakerInfo(
+    string Key, MpRef? Mp, string Name, string? Role, string? FactionLabel, string Column, string Basis, string? Choice, string? Motive, string? Text,
+    int Speeches);
 
 /// <summary>Which votes the history lists (design 8.18).</summary>
 public enum VoteHistoryKind

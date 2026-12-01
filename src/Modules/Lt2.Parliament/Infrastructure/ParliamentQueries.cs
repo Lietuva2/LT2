@@ -301,7 +301,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                          join i in db.AgendaItems on v.AgendaItemId equals i.Id
                          join s in db.Sittings on i.SittingId equals s.Id
                          where v.Id == id
-                         select new { v, i.Title, StartsAt = s.StartsAt ?? v.HeldAt }).FirstOrDefaultAsync(cancellationToken);
+                         select new { v, i.Title, StartsAt = s.StartsAt ?? v.HeldAt, Spoke = db.Speeches.Any(x => x.AgendaItemId == v.AgendaItemId) })
+            .FirstOrDefaultAsync(cancellationToken);
         if (row is null)
         {
             return null;
@@ -324,7 +325,52 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             .Select(x => new BallotInfo(new MpRef(x.p.Slug, x.p.FirstName, x.p.LastName), x.b.FactionLabel, Codes.Of(x.b.Choice)))
             .OrderBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
             .ToList();
-        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null);
+        var debate = row.Spoke ? await DebateAsync(db, row.v.AgendaItemId, id, cancellationToken) : null;
+        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null, debate);
+    }
+
+    /// <summary>
+    /// Design 8.29: the speakers of an agenda item with their places at <paramref name="voteId"/> (<see cref="DebateRules.Place"/>)
+    /// and their summaries; null when nobody spoke.
+    /// </summary>
+    internal static async Task<DebateInfo?> DebateAsync(ParliamentDb db, long agendaItemId, long voteId, CancellationToken cancellationToken)
+    {
+        var speeches = await db.Speeches.AsNoTracking().Where(s => s.AgendaItemId == agendaItemId).ToListAsync(cancellationToken);
+        if (speeches.Count == 0)
+        {
+            return null;
+        }
+
+        var seimasIds = speeches.Select(s => s.SeimasPersonId).OfType<long>().Distinct().ToList();
+        var known = await (from p in db.People.AsNoTracking()
+                           join b in db.Ballots.Where(b => b.VoteId == voteId) on p.Id equals b.PersonId into bs
+                           from b in bs.DefaultIfEmpty()
+                           where seimasIds.Contains(p.SeimasPersonId)
+                           select new { p, b }).ToListAsync(cancellationToken);
+        var people = known.ToDictionary(x => x.p.SeimasPersonId, x => x.p);
+        var ballots = known.Where(x => x.b is not null).ToDictionary(x => x.p.Id, x => x.b!);
+        var hasBallots = await db.Ballots.AsNoTracking().AnyAsync(b => b.VoteId == voteId, cancellationToken);
+        var debate = await db.Debates.AsNoTracking().FirstOrDefaultAsync(d => d.AgendaItemId == agendaItemId, cancellationToken);
+        var written = debate is null
+            ? new Dictionary<string, DebateSpeaker>(StringComparer.Ordinal)
+            : await db.DebateSpeakers.AsNoTracking().Where(d => d.AgendaItemId == agendaItemId).ToDictionaryAsync(d => d.SpeakerKey, StringComparer.Ordinal, cancellationToken);
+
+        var speakers = DebateRules.Speakers(speeches.Select(s => new SpeechLine(s.SeimasPersonId, s.SpeakerName, s.SpeakerRole, s.StartsAt, s.Id)))
+            .Select(line =>
+            {
+                var person = line.SeimasPersonId is { } sid && people.TryGetValue(sid, out var p) ? p : null;
+                var ballot = person is not null && ballots.TryGetValue(person.Id, out var b) ? b : null;
+                var choice = ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
+                var summary = written.GetValueOrDefault(line.Key);
+                var place = DebateRules.Place(summary?.Motive, line.SeimasPersonId is not null, choice);
+                return new DebateSpeakerInfo(
+                    line.Key, person is null ? null : new MpRef(person.Slug, person.FirstName, person.LastName), line.Name,
+                    line.SeimasPersonId is null ? line.Role : null, ballot?.FactionLabel, place.Column, place.Basis, place.Choice, summary?.Motive,
+                    string.IsNullOrWhiteSpace(summary?.Text) ? null : summary.Text, line.Speeches);
+            })
+            .ToList();
+        return new DebateInfo(
+            speeches.Min(s => s.StartsAt), speeches.Max(s => s.EndsAt), debate?.StenogramUrl, debate?.Source, debate?.WrittenAt, speakers);
     }
 
     public async Task<VoteHistoryPage> VoteHistoryAsync(VoteHistoryFilter filter, CancellationToken cancellationToken)

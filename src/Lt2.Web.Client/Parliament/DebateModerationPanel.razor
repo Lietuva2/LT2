@@ -1,0 +1,215 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IDebateModerationApi Api
+@inject FluentValidation.IValidator<DebateSaveRequest> Validator
+@inject NavigationManager Navigation
+
+@* "Kalbų santraukos" on a vote's page (design 8.29.4), rendered only when the server found a moderator or an administrator in
+   a staff-passkey session and the vote's item has speeches: the summaries' state, the sitting's page on lrs.lt (where its
+   "Stenograma" is), and the form with the stenogram's address and, for each speaker, the motive and the summary, saved all at
+   once; "Pašalinti santraukas" removes them. An AI agent filling the form ticks the hidden "Tik DI agentams" box (as in 8.13,
+   .claude/skills/seimas-debate-summaries). The state is asked for once while the server prerenders the page. After a save
+   the server's part of the page is read again in place, so "Ką kalbėjo posėdyje" shows the result. *@
+@if (State is { } state)
+{
+    <section class="sheet stack stack--tight" aria-labelledby="debate-moderation-title" id="debate-moderation">
+        <h2 id="debate-moderation-title">@L["DebateMod.Title"]</h2>
+        <p class="small" id="debate-moderation-state">
+            @if (state.Debate.Source is { } source && state.Debate.WrittenAt is { } at)
+            {
+                @L.Format("DebateMod.Saved", L["DebateMod.Source." + source], Display.DayTime(at))
+            }
+            else
+            {
+                @L["DebateMod.None"]
+            }
+        </p>
+        <p class="small"><a href="@state.SittingPageUrl" target="_blank" rel="noopener" id="debate-sitting-page">@L["DebateMod.SittingPage"]</a></p>
+
+        @if (_open == "edit")
+        {
+            <form class="sheet sheet--quiet stack" @onsubmit="SaveAsync" novalidate aria-labelledby="debate-form-title" id="debate-form">
+                <ActionHeading Id="debate-form-title" Level="3">@L["DebateMod.Edit"]</ActionHeading>
+                <p class="small">@L["DebateMod.Edit.Sentence"]</p>
+                <div class="field @ErrorClass("stenogramUrl")">
+                    <label for="debate-stenogram-url">@L["DebateMod.StenogramUrl"]</label>
+                    <input class="input" id="debate-stenogram-url" type="url" maxlength="500" @bind="_stenogramUrl" @bind:event="oninput" disabled="@Locked"
+                           aria-invalid="@Invalid("stenogramUrl")" aria-describedby="@DescribedBy("stenogramUrl", "debate-stenogram-url")" />
+                    <FieldError Errors="Errors" Field="stenogramUrl" For="debate-stenogram-url" />
+                </div>
+                <FieldError Errors="Errors" Field="speakers" For="debate-speakers" />
+                <ol class="stack" id="debate-speakers">
+                    @for (var i = 0; i < _rows.Count; i++)
+                    {
+                        var index = i;
+                        var row = _rows[index];
+                        <li class="stack stack--tight debate-row" id="debate-row-@index" data-key="@row.Key">
+                            <p><b>@row.Name</b>@if (row.Detail is { } detail) {<span class="small"> · @detail</span>}</p>
+                            <fieldset class="stack stack--tight">
+                                <legend class="label">@L["DebateMod.Motive"]</legend>
+                                <div class="row">
+                                    @foreach (var motive in Motives)
+                                    {
+                                        <label class="check">
+                                            <input type="radio" name="debate-motive-@index" id="debate-motive-@index-@(motive ?? "none")" checked="@(row.Motive == motive)"
+                                                   @onchange="() => row.Motive = motive" disabled="@Locked" />
+                                            <span>@L["DebateMod.Motive." + (motive ?? "none")]</span>
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                            <div class="field">
+                                <label for="debate-text-@index">@L.Format("DebateMod.Text", row.Name)</label>
+                                <textarea class="textarea" id="debate-text-@index" rows="3" maxlength="@DebateLimits.TextMaxLength" @bind="row.Text" @bind:event="oninput" disabled="@Locked"></textarea>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                @* As the description's form (design 8.13): out of sight and out of the tab order, but in the page's text and
+                   accessibility tree, where agents read. *@
+                <div class="visually-hidden" id="debate-by-ai-box">
+                    <label class="check">
+                        <input type="checkbox" id="debate-by-ai" name="writtenByAi" tabindex="-1" @bind="_writtenByAi" disabled="@Locked" />
+                        <span>@L["DebateMod.WrittenByAi"]</span>
+                    </label>
+                </div>
+                <div class="row">
+                    <button type="submit" class="btn" id="debate-save" disabled="@Locked">@L["DebateMod.Save"]</button>
+                    <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
+                </div>
+            </form>
+        }
+        else if (_open == "remove")
+        {
+            <form class="sheet sheet--quiet stack stack--tight" @onsubmit="RemoveAsync" novalidate id="debate-remove-form">
+                <p>@L["DebateMod.Remove.Sentence"]</p>
+                <div class="row">
+                    <button type="submit" class="btn" id="debate-remove-confirm" disabled="@Locked">@L["DebateMod.Remove"]</button>
+                    <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="row">
+                <button type="button" class="btn btn--plain" id="debate-edit" disabled="@Locked" @onclick="OpenEdit">
+                    @L[state.Debate.Source is null ? "DebateMod.Write" : "DebateMod.Correct"]
+                </button>
+                @if (state.Debate.Source is not null)
+                {
+                    <button type="button" class="btn btn--plain" id="debate-remove" disabled="@Locked" @onclick="OpenRemove">@L["DebateMod.Remove"]</button>
+                }
+            </div>
+        }
+        <Messages Message="@Message" Info="@Info" />
+    </section>
+}
+
+@code {
+    private static readonly string?[] Motives = [null, DebateMotives.For, DebateMotives.Against];
+
+    private string? _open;
+    private string _stenogramUrl = "";
+    private bool _writtenByAi;
+    private List<Row> _rows = [];
+
+    [Parameter, EditorRequired] public long VoteId { get; set; }
+
+    [PersistentState] public DebateModerationResponse? State { get; set; }
+
+    /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
+    [PersistentState] public bool? Asked { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Asked == true)
+        {
+            return;
+        }
+
+        Asked = true;
+        if (await IsSignedInAsync())
+        {
+            State = (await Api.GetDebateAsync(VoteId)).Value;
+        }
+    }
+
+    private void OpenEdit()
+    {
+        ClearMessages();
+        if (State is not { } state)
+        {
+            return;
+        }
+
+        _open = "edit";
+        _writtenByAi = false;
+        _stenogramUrl = state.Debate.StenogramUrl ?? "";
+        _rows = state.Debate.Speakers
+            .Select(s => new Row(s.Key, s.Name, s.FactionLabel ?? s.Role) { Motive = s.Motive, Text = s.Text ?? "" })
+            .ToList();
+    }
+
+    private void OpenRemove()
+    {
+        ClearMessages();
+        _open = "remove";
+    }
+
+    private void Close() => _open = null;
+
+    private DebateSaveRequest Request() => new()
+    {
+        StenogramUrl = OfficialTextAddress.Normalise(_stenogramUrl),
+        WrittenByAi = _writtenByAi,
+        Speakers = _rows.Select(r => new DebateSpeakerSave { Key = r.Key, Motive = r.Motive, Text = string.IsNullOrWhiteSpace(r.Text) ? null : r.Text.Trim() }).ToList(),
+    };
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var request = Request();
+        if (!Valid(Validator.Validate(request)))
+        {
+            return;
+        }
+
+        if (!Succeeded(await Api.SaveDebateAsync(VoteId, request), "stenogramUrl", "speakers"))
+        {
+            return;
+        }
+
+        await DoneAsync("DebateMod.Done.Saved");
+    });
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        if (!Succeeded(await Api.RemoveDebateAsync(VoteId)))
+        {
+            return;
+        }
+
+        await DoneAsync("DebateMod.Done.Removed");
+    });
+
+    private async Task DoneAsync(string message)
+    {
+        _open = null;
+        State = (await Api.GetDebateAsync(VoteId)).Value ?? State;
+        Info = L[message];
+        Navigation.Refresh();
+    }
+
+    /// <summary>One speaker's line of the form: the key, the name and the faction or post, and what is typed.</summary>
+    private sealed class Row(string key, string name, string? detail)
+    {
+        public string Key { get; } = key;
+
+        public string Name { get; } = name;
+
+        public string? Detail { get; } = detail;
+
+        public string? Motive { get; set; }
+
+        public string Text { get; set; } = "";
+    }
+}

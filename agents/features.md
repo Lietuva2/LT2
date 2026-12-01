@@ -405,6 +405,23 @@ the hint `#classification-corrected` ("Klasifikaciją pataisė moderatoriai", `V
 unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
 `ImportTests.A_moderators_correction_of_a_votes_classification_survives_a_re_parse_and_a_full_re_import`.
 
+**What was said in the sitting (design 8.29, owner 2026-12-01).** The import keeps each speech of a discussion whose item
+has a vote (`SeimasParsers.Proceedings(...).Speeches`, register E17-E25; `parliament.speech`, replaced per item on a
+re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Domain/DebateRules.cs`): `SpeakerKey`
+(`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
+recorded from the stenogram, then an MP's ballot, otherwise "Pranešėjai ir kiti"), `SourceAfterSave` (as descriptions:
+`ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
+into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech). Writes: `IDebateSummaries`
+(`Application/DebateWrites`; `parliament.debate` and `debate_speaker`, saved all at once under the item's row lock,
+audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
+(`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
+`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
+`#debate-against`, `#debate-other`) and `VoteDebateCard`; moderators: `Lt2.Web.Client/Parliament/DebateModerationPanel`
+(`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
+`.claude/skills/seimas-debate-summaries` fills the form from the stenogram. Tests: unit `DebateRulesTests`; import
+`ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`; integration
+`DebateTests`.
+
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three
 fields, blank lines ignored; `BillNumbers` for the number; the stage by the watcher's own `AgendaParser.StageOf`, called,

@@ -7,7 +7,8 @@
 
 @* The moderators' page (design 8.3, owner 2026-11-25): one page of tabs, the tab in ?skiltis=. The work lists first (the
    bills' records, arguments, organisations, statements, MPs' responses, profiles, comments), each with a small neutral chip
-   saying how many wait, only when some do; then, set apart, the reference lists ("Be aprašymo", "Paslėpti", "Apribojimai")
+   saying how many wait, only when some do; then, set apart, the reference lists ("Be aprašymo", "Kalbos be santraukų",
+   "Paslėpti", "Apribojimai")
    with their counts in brackets. The counts come first (GET /moderation/counts); only the open tab's list is read. Without a
    tab asked for, the page opens on the first work tab with something waiting (ModerationTabs.Open). In the running island a
    tab is opened in place and the address is replaced, so a refresh, Back to this page and a copied link keep it; before the
@@ -88,6 +89,10 @@ else
                 case ModerationTabs.Undescribed:
                     <UndescribedList />
                     break;
+                case ModerationTabs.Debates:
+                    @* Design 8.29.4: recent debates whose speakers have no summaries yet. *@
+                    <Lt2.Web.Client.Parliament.DebateQueueList />
+                    break;
                 case ModerationTabs.Hidden:
                     <HiddenList />
                     break;
@@ -140,6 +145,7 @@ else
         ModerationTabs.Profiles => L["Mod.Tab.Profiles"],
         ModerationTabs.Comments => L["Mod.Tab.Comments"],
         ModerationTabs.Undescribed => L["Mod.Tab.Undescribed"],
+        ModerationTabs.Debates => L["Mod.Tab.Debates"],
         ModerationTabs.Hidden => L["Mod.Tab.Hidden"],
         ModerationTabs.Restrictions => L["Mod.Tab.Restrictions"],
         _ => L["Mod.Tab.Records"],
