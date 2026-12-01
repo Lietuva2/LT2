@@ -170,6 +170,12 @@ internal sealed class AgendaItem
     public string? Stage { get; set; }
 
     /// <summary>
+    /// Its place in its sitting's latest agenda answer, 1 first (the answer's own order); null for an item only the proceedings
+    /// know.
+    /// </summary>
+    public int? Position { get; set; }
+
+    /// <summary>
     /// Whether the latest answer of its sitting's agenda lists it (design 7.2). An item the agenda stopped listing stays stored
     /// for its votes but is not on the agenda; an item only the proceedings know (a vote on an item absent from the agenda)
     /// never is.

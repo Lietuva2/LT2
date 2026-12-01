@@ -100,6 +100,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("number");
 
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
                     b.Property<long>("SittingId")
                         .HasColumnType("bigint")
                         .HasColumnName("sitting_id");
@@ -956,6 +960,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.Property<DateOnly>("PlannedDate")
                         .HasColumnType("date")
                         .HasColumnName("planned_date");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
 
                     b.Property<string>("Source")
                         .IsRequired()

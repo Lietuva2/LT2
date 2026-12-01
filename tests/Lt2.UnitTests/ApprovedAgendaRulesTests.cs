@@ -12,22 +12,22 @@ public sealed class ApprovedAgendaRulesTests
     private static readonly DateOnly Today = new(2026, 12, 1);
 
     [Fact]
-    public void A_bill_is_listed_once_at_the_furthest_stage_its_day_lists()
+    public void A_bill_is_listed_once_at_the_furthest_stage_its_day_lists_in_the_place_of_its_first_item()
     {
         var bills = ApprovedAgendaRules.Bills(
         [
             ("XVP-0533", "Pateikimas"),
             ("XVP-0412", "Pateikimas"),
+            ("XVP-0600", null),
             ("XVP-0412", "Svarstymas"),
             ("XVP-0412", "Priėmimas"),
-            ("XVP-0600", null),
         ]);
 
-        bills.Select(b => (b.Number, b.Stage)).ShouldBe(
+        bills.Select(b => (b.Line, b.Number, b.Stage)).ShouldBe(
         [
-            ("XVP-0412", BillStages.Adoption),
-            ("XVP-0533", BillStages.Presentation),
-            ("XVP-0600", null),
+            (1, "XVP-0533", BillStages.Presentation),
+            (2, "XVP-0412", BillStages.Adoption),
+            (3, "XVP-0600", null),
         ]);
     }
 

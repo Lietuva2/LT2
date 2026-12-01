@@ -27,13 +27,13 @@ public sealed record AgendaDayView<T>(IReadOnlyList<T> Shown, IReadOnlyList<T> R
 }
 
 /// <summary>
-/// The order and the lengths of the agenda's lists (design 8.11.1, 8.7; owner, 2026-11-18). The agenda says nothing about
-/// the order or the time within a sitting day, so the rows of a day are ordered by what people do on them: activity first
-/// (participants on both sides together plus published arguments plus followers, the plain sum of <c>/projektai</c>, design
-/// 8.12.5, which the Appeals module counts), then how far the bill may go that day (priėmimas, svarstymas, pateikimas,
-/// none), then the bill's number. A bill the open data does not know yet comes after every known one. Nothing else ranks a
-/// bill: not whether the reader follows it (the server's page is the same for everyone). The numbers are the design's, not
-/// settings.
+/// The order and the lengths of the agenda's lists (design 8.11.1, 8.7; owner, 2026-11-18). The rows of a day are ordered
+/// by what people do on them: activity first (participants on both sides together plus published arguments plus followers,
+/// the plain sum of <c>/projektai</c>, design 8.12.5, which the Appeals module counts). Equal activity (owner, 2026-12-01):
+/// the bills the Seimas already voted on that day first, then the bill's place in the day's agenda (none last), then how far
+/// the bill may go that day (priėmimas, svarstymas, pateikimas, none), then the bill's number. A bill the open data does not
+/// know yet comes after every known one. Nothing else ranks a bill: not whether the reader follows it (the server's page is
+/// the same for everyone). The numbers are the design's, not settings.
 /// </summary>
 public static class AgendaRules
 {
@@ -84,14 +84,20 @@ public static class AgendaRules
         _ => 3,
     };
 
-    /// <summary>The rows of one day in the agenda's order: known bills first, by activity, stage and number.</summary>
+    /// <summary>
+    /// The rows of one day in the agenda's order: known bills first, by activity, then those the Seimas voted on that day, then
+    /// their place in the day's agenda (none last), stage and number.
+    /// </summary>
     public static IReadOnlyList<T> WithinDay<T>(
-        IEnumerable<T> rows, Func<T, bool> known, Func<T, int> activity, Func<T, string?> stage, Func<T, string> number)
+        IEnumerable<T> rows, Func<T, bool> known, Func<T, int> activity, Func<T, bool> voted, Func<T, int?> position, Func<T, string?> stage,
+        Func<T, string> number)
     {
         ArgumentNullException.ThrowIfNull(rows);
         return rows
             .OrderByDescending(known)
             .ThenByDescending(activity)
+            .ThenByDescending(voted)
+            .ThenBy(r => position(r) ?? int.MaxValue)
             .ThenBy(r => StageRank(stage(r)))
             .ThenBy(number, StringComparer.Ordinal)
             .ToList();

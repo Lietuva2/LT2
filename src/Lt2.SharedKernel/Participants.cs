@@ -225,8 +225,13 @@ public sealed record BillRejection(long VoteId, DateTimeOffset HeldAt, string So
 /// When the site first had this date for this bill (the earliest row with it, from any source), so a follower is not told of a
 /// date that was already on the bill's page when they followed (design 8.11.2). Set by <see cref="IPlannedAgenda.ForBillsAsync"/>.
 /// </param>
+/// <param name="Position">
+/// The bill's place in its day's agenda, 1 first (design 8.11.1, "The order within a day"); null when no row of that day
+/// gives one. Set by <see cref="IPlannedAgenda.BetweenAsync"/>.
+/// </param>
 public sealed record PlannedDate(
-    string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false, DateTimeOffset? Since = null);
+    string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false,
+    DateTimeOffset? Since = null, int? Position = null);
 
 /// <summary>
 /// A sitting day whose agenda the Seimas approved, against the draft the site held for it (design 8.4, 8.11.1): the bills the
@@ -240,7 +245,7 @@ public interface IPlannedAgenda
     /// <summary>The current planned date of each given bill that has one today or later, with when the site first had that date.</summary>
     Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
-    /// <summary>Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>].</summary>
+    /// <summary>Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>], with its place in its day.</summary>
     Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>

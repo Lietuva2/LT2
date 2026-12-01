@@ -58,9 +58,10 @@ public sealed record AgendaItemResponse(
 public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool HasResult, VoteTotalsResponse Totals);
 
 /// <summary>
-/// The items planned for one sitting day ("Planuojama …"), in the agenda's order (design 8.11.1, owner 2026-11-18): by
-/// activity (participants plus published arguments plus followers, design 8.12.5; the number is in no row), then stage (adoption, consideration, presentation), then number; items
-/// without a title last.
+/// The items planned for one sitting day ("Planuojama …"), in the agenda's order (design 8.11.1, owner 2026-11-18, 2026-12-01):
+/// by activity (participants plus published arguments plus followers, design 8.12.5; the number is in no row), then those the
+/// Seimas voted on that day, then the place in the day's agenda, then stage (adoption, consideration, presentation), then
+/// number; items without a title last.
 /// </summary>
 /// <param name="Approved">For a day whose agenda the Seimas approved, what the approval added and left out against the draft
 /// (design 8.11.1); null for a day not yet approved or that had no draft.</param>

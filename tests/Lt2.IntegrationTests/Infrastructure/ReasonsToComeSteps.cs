@@ -13,16 +13,19 @@ public static class ReasonsToComeSteps
 
     public const string Petraitis = "jonas-petraitis";
 
-    /// <summary>A current agenda row for the bill, as the agenda watcher would write it; earlier ones of the bill are gone.</summary>
-    public static async Task PlanAsync(this DatabaseFixture database, string bill, DateOnly date, string stage = "consideration")
+    /// <summary>
+    /// A current agenda row for the bill, as the agenda watcher would write it, at its place in the day's agenda when given;
+    /// earlier ones of the bill are gone.
+    /// </summary>
+    public static async Task PlanAsync(this DatabaseFixture database, string bill, DateOnly date, string stage = "consideration", int? position = null)
     {
         await database.UnplanAsync(bill);
         await database.ExecuteAsync(
             """
-            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source_url, source, first_seen, last_seen)
-            VALUES (gen_random_uuid(), @b, @d, @s, 'https://www.lrs.lt/pavyzdys', 'agenda', now(), now())
+            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, position, source_url, source, first_seen, last_seen)
+            VALUES (gen_random_uuid(), @b, @d, @s, @p, 'https://www.lrs.lt/pavyzdys', 'agenda', now(), now())
             """,
-            ("b", bill), ("d", date), ("s", stage));
+            ("b", bill), ("d", date), ("s", stage), ("p", (object?)position ?? DBNull.Value));
     }
 
     /// <summary>

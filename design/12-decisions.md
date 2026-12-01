@@ -205,9 +205,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   majority) and no "not a representative poll" notice. That notice stays on the bill's page, the summaries (page and
   email), the statistics page and the methodology, and the counts for accounts older than 30 days on the bill's page,
   the summaries, the moderators' summary screen and the statistics (8.7, 8.11.1, 8.12.5, 8.16.5; owner, 2026-11-21).
-- A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers), then stage
-  (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number; bills the open data does not know
-  yet last, folded into one line. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
+- A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers); equal activity
+  (2026-12-01): voted by the Seimas that day first, then the place in the day's agenda (entered document, approved agenda,
+  morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number;
+  bills the open data does not know yet last, folded into one line. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
   place) (8.11.1, 2026-11-18).
 - A longer day grows by the one "show more" ("Rodoma N iš M · Rodyti daugiau", by the address), as every list does (8.16.4); M is the day's count; the unknown bills come as the last line once every known
   row shows (8.11.1, 2026-11-19).

@@ -127,6 +127,11 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
 
         var first = await SaveAsync(moderator.Browser, Day, Document, "XVP-9102 | pateikimas | Pirmasis projektas\nXVP-9105 | svarstymas | Antrasis projektas");
         (first.Added, first.Created).ShouldBe((2, 2));
+        // Each entered bill keeps its line's place in the day's text (design 8.11.1, "The order within a day").
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(bill_number || ' ' || position, ' | ' ORDER BY position) FROM parliament.planned_item WHERE planned_date = @d AND source = 'entry'",
+                ("d", Day)))
+            .ShouldBe("XVP-9102 1 | XVP-9105 2");
 
         var preview = await PreviewAsync(moderator.Browser, Day, OtherDocument, "XVP-9102 | svarstymas | Pirmasis projektas");
         (preview.Added, preview.StageChanged, preview.Unchanged, preview.Removed).ShouldBe((0, 1, 0, 1));
