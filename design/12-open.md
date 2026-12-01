@@ -266,7 +266,8 @@ for the lawyer).
   "Grąžinti taisyklių klasifikaciją", the form's sentences and labels, the confirmations); the refusals
   (`ProblemText` `vote.not-found`, `vote-classification.*`; `ValidationMessages` `VoteClassification.*`).
 - 7.2, 8.18: the vote's page's heading over the bills of a group of items voted on together, "Balsuota dėl kelių projektų
-  kartu" (`ParliamentText` `Vote.Bills`).
+  kartu" (`ParliamentText` `Vote.Bills`), and the count of a group's other bills on a list by vote, "+1 projektas",
+  "+3 projektai", "+12 projektų" (`ParliamentText` `Vote.OtherBills.*`).
 - 8.14.4: the organisations' line under a bill in a summary, "Organizacijos, prašančios balsuoti už: A, B.", "Organizacijos,
   prašančios balsuoti prieš: …", "Pastabų atsiuntė: …" (`EmailTemplates` and `AppealUi` `Digest.Organisations.*`); the
   methodology's row "Organizacijos" and its value and the rewritten sentences on statements and impersonation

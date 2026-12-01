@@ -44,7 +44,10 @@ internal static class ParliamentMapping
 
     /// <summary>A vote's bill carries no readable title here; the handler adds it (<see cref="ParliamentReads"/>, design 8.13.1).</summary>
     public static VoteLink ToResponse(this VoteRef v) =>
-        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null);
+        new(v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage, v.IsConsensus, v.HasResult, v.Bill is { } b ? new BillLink(b.Number, b.Title) : null, v.OtherBills());
+
+    /// <summary>How many bills a vote on a group of items (design 7.2) is on besides the one its row names.</summary>
+    public static int OtherBills(this VoteRef v) => v.Bill is null ? 0 : Math.Max(0, v.Bills.Count - 1);
 
     public static FactionSplitResponse ToResponse(this FactionSplit s) =>
         new(s.Label, s.Faction?.ToResponse(), s.Position, s.For, s.Against, s.Abstain, s.DidNotVote);

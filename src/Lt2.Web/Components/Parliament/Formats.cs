@@ -1,3 +1,4 @@
+using Lt2.SharedKernel;
 using Lt2.Web.Client;
 using Microsoft.Extensions.Localization;
 
@@ -41,6 +42,10 @@ internal sealed class Formats(IStringLocalizer<ParliamentText> t)
     public string Stage(string? code) => code is null ? "" : t[$"Stage.{code}"];
 
     public string Kind(string code) => t[$"VoteKind.{code}"];
+
+    /// <summary>Design 7.2: "+3 projektai" beside the bill a vote on a group of items is listed under.</summary>
+    public string OtherBills(int n) =>
+        t.Format(LithuanianCounts.Pick(n, "Vote.OtherBills.One", "Vote.OtherBills.Few", "Vote.OtherBills.Many"), Display.Number(n));
 
     public string Position(string code) => t[$"Position.{code}"];
 

@@ -104,7 +104,8 @@ stands only on the profile, orders no list and is never added up per faction or 
   bill's votes count: the start page's voted days, the history of votes, the follow emails, the closing job, the MPs'
   responses and the analytics. The vote keeps one main bill (`vote.bill_id`): its agenda item's when the vote is also
   listed under one of the group's items, otherwise the group's first by the agenda's order; a list of votes that is not
-  about a bill (an MP's votes, a faction's, the statistics page's split votes) names that one. The vote's page names
+  about a bill (an MP's votes, a faction's, the statistics page's split votes) names that one, followed by how many
+  other bills the vote is on ("XVP-0412 · +3 projektai", owner 2026-12-01). The vote's page names
   every bill of the group under "Balsuota dėl kelių projektų kartu"; the API's vote answer carries them in `bills`.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
   session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force

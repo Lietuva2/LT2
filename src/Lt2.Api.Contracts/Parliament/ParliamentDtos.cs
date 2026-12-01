@@ -28,7 +28,7 @@ public sealed record MpStatisticsResponse(
 /// <summary>A bill in a list; <c>PlainTitle</c> is its readable title (design 8.13.1) when its record is open or closed and has one.</summary>
 public sealed record BillLink(string Number, string Title, string? PlainTitle = null);
 
-public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill);
+public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0);
 
 public sealed record FactionSplitResponse(string Label, BodyLink? Faction, string Position, int For, int Against, int Abstain, int DidNotVote);
 

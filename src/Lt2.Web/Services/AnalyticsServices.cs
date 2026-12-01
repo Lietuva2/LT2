@@ -306,7 +306,7 @@ internal sealed class AnalyticsReads(
                 f.SmallSample,
                 f.MostSplit.Select(s => new SplitVoteResponse(
                     s.Vote.Id, s.Vote.HeldAt, s.Vote.Bill?.Number, s.Vote.Bill?.Title ?? s.AgendaItemTitle, s.Vote.Stage, s.Position, s.For, s.Against, s.Abstain,
-                    s.Vote.Bill is { } splitBill ? SplitTitle(splitBill.Number) : null)).ToList()))
+                    s.Vote.Bill is { } splitBill ? SplitTitle(splitBill.Number) : null, s.Vote.OtherBills())).ToList()))
             .ToList();
 
         return new AnalyticsResponse(

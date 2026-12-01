@@ -360,7 +360,8 @@ agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader 
 `BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
 `ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
 `StageResultsOfLastDaysAsync` (a row per vote and bill), `StageResultsOnDaysAsync` (a planned row's result of its day); the lists by vote (an MP's, a faction's, the split votes,
-`VotesAsync`) carry the main bill. `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
+`VotesAsync`) carry the main bill, and `VoteLink.OtherBills`/`SplitVoteResponse.OtherBills` (`ParliamentMapping.OtherBills`)
+the count of the rest, shown by `VoteRow` and the split votes as "+3 projektai" (`Formats.OtherBills`). `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
 compared bill takes its title from it, and `VoteResponse.Bills` (with readable titles) is the vote page's
 `#vote-bills` list under `ParliamentText` `Vote.Bills`, shown when there is more than one. Register lines E14-E16; parser
 version 9. Tests: `ParserTests.A_vote_listed_only_under_a_group_*`, `ParserTests.An_agenda_number_matches_*`,
