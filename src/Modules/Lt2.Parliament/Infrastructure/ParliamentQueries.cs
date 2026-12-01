@@ -450,10 +450,10 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         }
 
         var found = await rows
-            .Select(r => new { r.Number, r.v.Id, r.v.HeldAt, r.v.IsConsensus, r.v.HasResult, r.v.For, r.v.Against, r.v.Abstain, r.v.Voted, r.v.Seats })
+            .Select(r => new { r.Number, r.v.Id, r.v.HeldAt, r.v.IsConsensus, r.v.HasResult, r.v.For, r.v.Against, r.v.Abstain, r.v.Voted, r.v.Seats, r.v.Stage })
             .ToListAsync(cancellationToken);
         return DayStageResultRules.LatestOfEachDay(found.Select(r => new DayStageResult(
-            r.Number, VilniusTime.DateOf(r.HeldAt), r.Id, r.HeldAt, r.IsConsensus, r.HasResult, new VoteTotalsInfo(r.For, r.Against, r.Abstain, r.Voted, r.Seats))));
+            r.Number, VilniusTime.DateOf(r.HeldAt), r.Id, r.HeldAt, r.IsConsensus, r.HasResult, new VoteTotalsInfo(r.For, r.Against, r.Abstain, r.Voted, r.Seats), Codes.Of(r.Stage))));
     }
 
     public async Task<AgendaReadInfo> AgendaReadAsync(CancellationToken cancellationToken)

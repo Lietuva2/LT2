@@ -66,13 +66,15 @@ internal sealed class AgendaReads(
                         g.Select(p =>
                         {
                             var state = states.GetValueOrDefault(p.BillNumber);
+                            // Owner, 2026-12-01: once the Seimas voted on the bill that day, the row's stage is the one it voted on.
+                            var result = seimas.GetValueOrDefault((p.BillNumber, p.Date));
                             return new AgendaItemResponse(
-                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
+                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
                             {
-                                Seimas = seimas.TryGetValue((p.BillNumber, p.Date), out var result)
-                                    ? new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse())
-                                    : null,
+                                Seimas = result is null
+                                    ? null
+                                    : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
                             };
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Stage, i => i.Number)

@@ -659,6 +659,8 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             var tax = day.Single(i => i.Number == AppealSteps.TaxBill).Seimas.ShouldNotBeNull("the bill was voted on its planned day");
             (tax.VoteId, tax.IsConsensus, tax.HasResult, tax.Totals.For).ShouldBe((Vote, false, true, (int?)74));
             day.Single(i => i.Number == AppealSteps.SecondBill).Seimas.ShouldBe(tax, "a group vote is on each bill of the group");
+            // Owner, 2026-12-01: the row's stage is the one the Seimas voted on, not the planned one.
+            day.Single(i => i.Number == AppealSteps.SecondBill).Stage.ShouldBe("consideration", "planned for presentation, voted at consideration");
             agenda.Days.Single(d => d.Date == today.AddDays(1)).Items.Single(i => i.Number == AppealSteps.ThirdBill).Seimas
                 .ShouldBeNull("the vote was held on another day than the row's");
             var result = $"už {tax.Totals.For} · prieš {tax.Totals.Against} · susilaikė {tax.Totals.Abstain}";

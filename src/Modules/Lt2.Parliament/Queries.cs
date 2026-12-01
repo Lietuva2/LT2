@@ -189,7 +189,8 @@ public interface IParliamentQueries
 /// The Seimas's stage result on a bill on one Vilnius day (design 8.7, 8.11.1): the vote, whether it was a consensus, whether
 /// its per-MP results are read, and its totals.
 /// </summary>
-public sealed record DayStageResult(string BillNumber, DateOnly Day, long VoteId, DateTimeOffset HeldAt, bool IsConsensus, bool HasResult, VoteTotalsInfo Totals);
+/// <param name="Stage">The stage the Seimas voted on (<c>BillStages</c>), which a planned row then shows (owner, 2026-12-01).</param>
+public sealed record DayStageResult(string BillNumber, DateOnly Day, long VoteId, DateTimeOffset HeldAt, bool IsConsensus, bool HasResult, VoteTotalsInfo Totals, string? Stage = null);
 
 /// <summary>A faction's unity over a period (design 8.26.3); <paramref name="Share"/> null with no vote with a position.</summary>
 /// <param name="Seats">Its members today.</param>
