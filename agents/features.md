@@ -351,6 +351,21 @@ page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (t
 `main`; the heading "Seimas" above it scrolls away) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
 (`MpVotes`) have the h1 alone in it, the crumbs above it.
 
+**A vote on a group of items (design 7.2; owner 2026-12-01).** The proceedings list it only under the group's discussion
+(`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
+`ParsedVoteReference.GroupId` and the group (`ParsedItemGroup`: the normalised numbers, `SeimasParsers.AgendaNumber`, and
+the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProceedings`/`GroupBillsAsync` writes one
+`parliament.vote_bill` row (table `VoteBill`, migration `VoteBill`) for each bill: the item's own, then the group's in the
+agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
+`BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
+`ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
+`StageResultsOfLastDaysAsync` (a row per vote and bill), `StageResultsOnDaysAsync` (a planned row's result of its day); the lists by vote (an MP's, a faction's, the split votes,
+`VotesAsync`) carry the main bill. `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
+compared bill takes its title from it, and `VoteResponse.Bills` (with readable titles) is the vote page's
+`#vote-bills` list under `ParliamentText` `Vote.Bills`, shown when there is more than one. Register lines E14-E16; parser
+version 9. Tests: `ParserTests.A_vote_listed_only_under_a_group_*`, `ParserTests.An_agenda_number_matches_*`,
+`ImportTests.A_vote_on_a_group_of_items_is_on_every_bill_of_the_group`, integration `GroupVoteTests`.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.
@@ -853,7 +868,16 @@ The agenda page's line of what the approval changed (design 8.11.1): `ApprovedAg
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.
   The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
   added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
-  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server). A first side follows the bill and the mark's "Sekate" lights up; no status line
+  client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server).
+  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too, first in its
+  side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
+  null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOnDaysAsync` for every planned bill (through
+  `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
+  pure, `DayStageResultRulesTests`); `TimelineItem` renders it only under a day (`Day`, not in `/projektai`), as
+  `VotedItemResult` for a visitor and a closed row, and for a member's open row passes `SeimasConsensus`,
+  `SeimasHasResult`, `SeimasTotals`, `SeimasMajority` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
+  its `Above` (inside its side column, so the consent still spans the row). Test:
+  `AgendaTests.A_planned_row_shows_the_seimas_result_voted_on_its_own_day_and_a_group_vote_on_each_bill_of_the_group`. A first side follows the bill and the mark's "Sekate" lights up; no status line
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,

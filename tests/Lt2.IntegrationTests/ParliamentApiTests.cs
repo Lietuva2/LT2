@@ -200,6 +200,7 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
                        v.held_at, 'Pritarti', NULL, 'StageResult', 'Presentation', false, true, 70, 30, 10, 110, 141
                 FROM (VALUES (99401001, 'XVP-99021', timestamptz '2001-06-01 09:00:00+00'), (99401002, 'XVP-9902-2', timestamptz '2001-06-01 09:00:00+00'),
                              (99401003, 'XVP-9903', timestamptz '2001-05-01 09:00:00+00'), (99401004, 'XVP-9903', timestamptz '2001-06-02 09:00:00+00')) AS v(id, number, held_at);
+                INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
                 """,
                 ("title", Title));
             await Database.RefreshBillCardsAsync();

@@ -7,7 +7,7 @@ contract suite (`LT2_SEIMAS_LIVE=1`, see `Recorded/README.md`) and it reports on
 
 Sources of "seen":
 
-- **live XML**: official `apps.lrs.lt/sip` responses for term 10, session 145, sittings -502176 and -502205, and vote -60034;
+- **live XML**: official `apps.lrs.lt/sip` responses for term 10, session 145, sittings -502176, -502205 and -502206, and vote -60034;
   and `p2b.tais_docs` of 2026-11-25 (lines marked with that date);
 - the following are from the September 2026 discovery work on the `docs` branch:
 
@@ -75,7 +75,7 @@ name; a namespace on the real elements would contradict every element line.
 | P7 | p2b.ad_seimo_posedziai | behaviour | rows with no pradžia are unstarted sittings | SeimoPosėdis | seen | session 145, rows -502214 onward | skip until they start |
 | A1 | p2b.ad_sp_darbotvarke | element | DarbotvarkėsKlausimas | (document) | seen | live XML | agenda item |
 | A2 | p2b.ad_sp_darbotvarke | attribute | darbotvarkės_klausimo_id | KlausimoStadija | seen | live XML | agenda stage key |
-| A3 | p2b.ad_sp_darbotvarke | attribute | numeris | DarbotvarkėsKlausimas | seen | live XML | agenda item number |
+| A3 | p2b.ad_sp_darbotvarke | attribute | numeris | DarbotvarkėsKlausimas | seen | live XML | agenda item number; finds the items of a group of items voted on together (E16) |
 | A4 | p2b.ad_sp_darbotvarke | attribute | pavadinimas | DarbotvarkėsKlausimas | seen | live XML | title may be blank (sitting -502050, stage -97201); otherwise it may end in a bill number and version |
 | A5 | p2b.ad_sp_darbotvarke | element | KlausimoStadija | DarbotvarkėsKlausimas | seen | live XML | one row per stage of an item |
 | A6 | p2b.ad_sp_darbotvarke | attribute | pavadinimas | KlausimoStadija | seen | live XML | name of the stage |
@@ -93,6 +93,9 @@ name; a namespace on the real elements would contradict every element line.
 | E11 | p2b.ad_seimo_posedzio_eiga_full | element | nr | darbotvarkes-klausimas | seen | live XML | agenda number in proceedings |
 | E12 | p2b.ad_seimo_posedzio_eiga_full | element | pavadinimas | darbotvarkes-klausimas | seen | live XML | title for an item absent from the agenda |
 | E13 | p2b.ad_seimo_posedzio_eiga_full | element | stadija | darbotvarkes-klausimas | seen | live XML | actual stage of the discussion |
+| E14 | p2b.ad_seimo_posedzio_eiga_full | attribute | kl_gr_id | darbotvarkes-klausimas | seen | live XML (sittings -502205, -502206) | the group of items a discussion belongs to: a vote listed under a group is on each of its items' bills |
+| E15 | p2b.ad_seimo_posedzio_eiga_full | element | darbotvarkes-klausimas | (document) | seen | live XML | every discussion, to find the items of a voted group that carry no vote themselves |
+| E16 | p2b.ad_seimo_posedzio_eiga_full | behaviour | a vote on a group of items is listed only under the group's own discussion (`pavadinimas` "Klausimų grupė", a `kl_gr_id`, no `kl_stad_id`, no bill), whose `nr` lists its items' agenda numbers separated by commas ("1 -  5. 1, 1 -  5. 2"), written as the agenda writes them less its trailing dot ("1 -  5. 1."); an item of the group may also stand on its own with the group's `kl_gr_id`, without the vote | darbotvarkes-klausimas | seen | live XML (sitting -502206, 2026-12-01: group -5505, votes -60882 and -60883 on XVP-1986, XVP-2110, XVP-2111, XVP-2112; sitting -502205: four groups) | the vote's bills (`SeimasParsers.AgendaNumber` matches the numbers; design 7.2) |
 | R0 | p2b.ad_sp_balsavimo_rezultatai | element | BendriBalsavimoRezultatai | SeimoNariųBalsavimas | seen | live XML | group containing the totals |
 | R1 | p2b.ad_sp_balsavimo_rezultatai | element | BendriBalsavimoRezultatai | (document) | seen | fetch_vote | totals; its absence means no result |
 | R2 | p2b.ad_sp_balsavimo_rezultatai | attribute | balsavimo_id | SeimoNariųBalsavimas | seen | live XML | which vote the result is for |

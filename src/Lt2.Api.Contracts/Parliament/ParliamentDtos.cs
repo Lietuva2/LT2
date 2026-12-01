@@ -92,6 +92,10 @@ public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choi
 /// <param name="ClassificationCorrected">
 /// A moderator corrected the vote's kind or stage (design 7.2); the page says "Klasifikaciją pataisė moderatoriai", never who.
 /// </param>
+/// <param name="Bills">
+/// Every bill the vote is on, the main one (<c>Summary.Vote.Bill</c>) first, then by number: more than one for a vote on a group
+/// of items (design 7.2), which the page names; empty for a vote without a bill.
+/// </param>
 public sealed record VoteResponse(
     VoteSummaryResponse Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplitResponse> Factions, IReadOnlyList<BallotResponse> Ballots,
-    bool ClassificationCorrected = false);
+    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null);

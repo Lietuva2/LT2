@@ -31,6 +31,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<Vote> Votes => Set<Vote>();
 
+    public DbSet<VoteBill> VoteBills => Set<VoteBill>();
+
     public DbSet<Ballot> Ballots => Set<Ballot>();
 
     public DbSet<FactionPositionRow> FactionPositions => Set<FactionPositionRow>();
@@ -157,6 +159,14 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<AgendaItem>().WithMany().HasForeignKey(x => x.AgendaItemId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.HeldAt);
+        });
+        modelBuilder.Entity<VoteBill>(e =>
+        {
+            e.ToTable("vote_bill");
+            e.HasKey(x => new { x.VoteId, x.BillId });
+            e.HasOne<Vote>().WithMany().HasForeignKey(x => x.VoteId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.BillId);
         });
         modelBuilder.Entity<Ballot>(e =>
         {

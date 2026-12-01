@@ -30,7 +30,13 @@ public sealed record MpStatisticsInfo(
 
 public sealed record BillRef(string Number, string Title);
 
-public sealed record VoteRef(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillRef? Bill);
+/// <param name="Bill">
+/// The bill the row is about: in a list of a bill's votes or of votes by bill (the bill's page, the history, the start page's
+/// voted days), that bill; elsewhere the vote's main bill (design 7.2). Null for a vote without a bill.
+/// </param>
+/// <param name="Bills">Every bill the vote is on, the main one first, then by number: more than one for a vote on a group of items.</param>
+public sealed record VoteRef(
+    long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillRef? Bill, IReadOnlyList<BillRef> Bills);
 
 /// <summary>How one faction voted in one vote, by the faction label of the per-MP results.</summary>
 public sealed record FactionSplit(string Label, BodyRef? Faction, string Position, int For, int Against, int Abstain, int DidNotVote);
@@ -94,6 +100,7 @@ public enum VoteHistoryKind
 /// <param name="Until">The last Vilnius day included.</param>
 public sealed record VoteHistoryFilter(IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Cursor, int Limit);
 
+/// <summary>One row of the history: a vote on several bills (a group of items) is one row for each of them, a vote without a bill one row.</summary>
 public sealed record VoteHistoryItem(VoteSummary Summary, string AgendaItemTitle);
 
 public sealed record VoteHistoryPage(IReadOnlyList<VoteHistoryItem> Items, int Total, string? NextCursor);
@@ -136,9 +143,17 @@ public interface IParliamentQueries
 
     /// <summary>
     /// Stage-result votes on bills held on the last <paramref name="days"/> Vilnius days that had one, however long ago,
-    /// newest first (design 8.7 "Paskutiniai balsavimai"); at most 200.
+    /// newest first (design 8.7 "Paskutiniai balsavimai"); one for each bill of a vote on several (a group of items); at most 200.
     /// </summary>
     Task<IReadOnlyList<VoteSummary>> StageResultsOfLastDaysAsync(int days, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Design 8.7, 8.11.1 (owner, 2026-12-01): for a planned day's rows, the stage-result votes on the given bills held from
+    /// <paramref name="from"/> to <paramref name="to"/> (Vilnius days, inclusive), the latest of each bill on each day
+    /// (<see cref="Domain.DayStageResultRules"/>); a vote on a group of items counts for every bill of the group (design 7.2).
+    /// </summary>
+    Task<IReadOnlyList<DayStageResult>> StageResultsOnDaysAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// When the upcoming agenda was last read: the later of the watcher's last good read of the lrs.lt page and the last save of
@@ -169,6 +184,12 @@ public interface IParliamentQueries
     /// </summary>
     Task<VoteBallotsInfo> BallotsAtAsync(IReadOnlyCollection<long> voteIds, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The Seimas's stage result on a bill on one Vilnius day (design 8.7, 8.11.1): the vote, whether it was a consensus, whether
+/// its per-MP results are read, and its totals.
+/// </summary>
+public sealed record DayStageResult(string BillNumber, DateOnly Day, long VoteId, DateTimeOffset HeldAt, bool IsConsensus, bool HasResult, VoteTotalsInfo Totals);
 
 /// <summary>A faction's unity over a period (design 8.26.3); <paramref name="Share"/> null with no vote with a position.</summary>
 /// <param name="Seats">Its members today.</param>

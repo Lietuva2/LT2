@@ -27,7 +27,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     [
         ("the bill's record", sql => sql.Contains("FROM appeals.bill_record AS b", StringComparison.Ordinal) && sql.Contains("b.bill_number = @number", StringComparison.Ordinal)),
         ("the catalogue entry", sql => sql.Contains("FROM parliament.bill AS b", StringComparison.Ordinal) && sql.Contains("SELECT b.number, b.title", StringComparison.Ordinal)),
-        ("the final vote", sql => sql.Contains("v.stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS v", StringComparison.Ordinal)),
+        ("the final vote", sql => sql.Contains(".stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS ", StringComparison.Ordinal)),
         ("the rejection", sql => sql.Contains("komiteto siūlymo atmesti", StringComparison.Ordinal)),
         ("the planned date", sql => sql.Contains("FROM parliament.planned_item", StringComparison.Ordinal)),
     ];

@@ -101,6 +101,12 @@ internal static class ContractChecker
             return new(line, Verdict.NotObserved, "no parliamentary-group membership in this sample");
         }
 
+        // A sitting without a group of items voted on together has no kl_gr_id (register E16).
+        if (with == 0 && line.Id is "E14")
+        {
+            return new(line, Verdict.NotObserved, "no group of items in this sample");
+        }
+
         return with > 0
             ? new(line, Verdict.Confirmed, $"on {with} of {owners.Count} <{line.Within}>")
             : new(line, Verdict.Contradicted, $"not on any of {owners.Count} <{line.Within}>; attributes there: {string.Join(", ", owners.SelectMany(e => e.Attributes()).Select(a => a.Name.LocalName).Distinct())}");

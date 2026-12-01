@@ -30,7 +30,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 7;
+    internal const int ParserVersion = 9;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -607,9 +607,11 @@ internal sealed class ParliamentImporter(
         var items = await db.AgendaItems.Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
         var additions = parsed.Items.Where(i => !items.TryGetValue(i.Id, out var item) || (item.BillId is null && i.BillNumber is not null)).ToList();
         await UpsertAgendaItems(sittingId, additions, items, fromAgenda: false, ct);
+        var groupBills = await GroupBillsAsync(sittingId, parsed.Groups.Values, items, ct);
 
         var voteIds = parsed.Votes.Select(v => v.VoteId).ToList();
         var votes = await db.Votes.Where(v => voteIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        var links = (await db.VoteBills.Where(l => voteIds.Contains(l.VoteId)).ToListAsync(ct)).ToLookup(l => l.VoteId);
         foreach (var v in parsed.Votes)
         {
             var item = items[v.AgendaItemId];
@@ -619,17 +621,71 @@ internal sealed class ParliamentImporter(
                 db.Votes.Add(vote);
             }
 
+            // Design 7.2: a vote is on its item's bill and, for a vote on a group of items, on every bill of the group; the
+            // main bill is the item's, otherwise the group's first.
+            var bills = new List<Guid>();
+            if (item.BillId is { } own)
+            {
+                bills.Add(own);
+            }
+
+            if (v.GroupId is { } group && groupBills.TryGetValue(group, out var ofGroup))
+            {
+                bills.AddRange(ofGroup.Where(b => !bills.Contains(b)));
+            }
+
             // Design 7.2: a moderator's correction wins over the rules on every re-parse; the import never touches it.
             var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage));
             var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
             vote.AgendaItemId = item.Id;
-            vote.BillId = item.BillId;
+            vote.BillId = bills.Count > 0 ? bills[0] : null;
             vote.HeldAt = v.HeldAt;
             vote.Wording = v.Wording;
             vote.IsConsensus = v.IsConsensus;
             vote.Kind = effective.Kind;
             vote.Stage = effective.Stage;
+
+            var stored = links[v.VoteId].ToList();
+            db.VoteBills.RemoveRange(stored.Where(l => !bills.Contains(l.BillId)));
+            db.VoteBills.AddRange(bills.Where(b => stored.All(l => l.BillId != b)).Select(b => new VoteBill { VoteId = v.VoteId, BillId = b }));
         }
+    }
+
+    /// <summary>
+    /// The bills of each group of items voted on together (design 7.2), in the group's order: the items its <c>nr</c> lists,
+    /// found among the sitting's agenda items by their agenda number (<see cref="SeimasParsers.AgendaNumber"/>), then the items
+    /// of the proceedings that name the group.
+    /// </summary>
+    private async Task<Dictionary<long, List<Guid>>> GroupBillsAsync(
+        long sittingId, IEnumerable<ParsedItemGroup> groups, Dictionary<long, AgendaItem> items, CancellationToken ct)
+    {
+        var list = groups.ToList();
+        var result = new Dictionary<long, List<Guid>>();
+        if (list.Count == 0)
+        {
+            return result;
+        }
+
+        var numbered = await db.AgendaItems.AsNoTracking()
+            .Where(i => i.SittingId == sittingId && i.Number != null && i.BillId != null)
+            .Select(i => new { i.Number, i.BillId })
+            .ToListAsync(ct);
+        var byNumber = numbered.GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().BillId!.Value, StringComparer.Ordinal);
+        foreach (var group in list)
+        {
+            var bills = new List<Guid>();
+            var found = group.AgendaNumbers.Select(n => byNumber.TryGetValue(n, out var b) ? b : (Guid?)null)
+                .Concat(group.ItemIds.Select(id => items.GetValueOrDefault(id)?.BillId));
+            foreach (var bill in found.OfType<Guid>().Where(b => !bills.Contains(b)))
+            {
+                bills.Add(bill);
+            }
+
+            result[group.Id] = bills;
+        }
+
+        return result;
     }
 
     private async Task ApplyVoteResult(int termId, long voteId, byte[] body, CancellationToken ct)

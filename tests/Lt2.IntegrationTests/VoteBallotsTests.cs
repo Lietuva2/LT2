@@ -37,6 +37,7 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
             FROM parliament.person WHERE seimas_person_id BETWEEN 99600001 AND 99600200;
             INSERT INTO parliament.faction_position (vote_id, faction_label, faction_id, position, "for", against, abstain, did_not_vote)
             SELECT @vote, faction_label, faction_id, position, "for", against, abstain, did_not_vote FROM parliament.faction_position WHERE vote_id = 99100002;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """,
             ("vote", Vote), ("empty", EmptyVote));
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.ballot WHERE vote_id = @v", ("v", Vote))).ShouldBe(141);

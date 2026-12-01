@@ -28,10 +28,20 @@ internal sealed record ParsedSitting(long Id, string? Number, string? Kind, Date
 
 internal sealed record ParsedAgendaItem(long Id, string? Number, string Title, string? Stage, string? BillNumber, string? BillUrl);
 
-internal sealed record ParsedProceedings(IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes);
+/// <param name="Groups">The groups of items ("Klausimų grupė") some vote was listed under, by <c>kl_gr_id</c>.</param>
+internal sealed record ParsedProceedings(
+    IReadOnlyList<ParsedAgendaItem> Items, IReadOnlyList<ParsedVoteReference> Votes, IReadOnlyDictionary<long, ParsedItemGroup> Groups);
 
 /// <summary>A vote as listed in an item's proceedings.</summary>
-internal sealed record ParsedVoteReference(long VoteId, long AgendaItemId, DateTimeOffset HeldAt, string Wording, bool IsConsensus, string? Stage);
+/// <param name="GroupId">The group of items (<c>kl_gr_id</c>) it was listed under, if any: the vote is on each of its items' bills.</param>
+internal sealed record ParsedVoteReference(
+    long VoteId, long AgendaItemId, DateTimeOffset HeldAt, string Wording, bool IsConsensus, string? Stage, long? GroupId = null);
+
+/// <summary>
+/// A group of agenda items voted on together (design 7.2): the agenda numbers its own discussion lists in <c>nr</c>, in its
+/// order and as <see cref="SeimasParsers.AgendaNumber"/> writes them, and the items of the proceedings that name the group.
+/// </summary>
+internal sealed record ParsedItemGroup(long Id, IReadOnlyList<string> AgendaNumbers, IReadOnlyList<long> ItemIds);
 
 internal sealed record ParsedVoteResult(long VoteId, VoteTotals Totals, string? OfficialNote, IReadOnlyList<ParsedBallot> Ballots);
 

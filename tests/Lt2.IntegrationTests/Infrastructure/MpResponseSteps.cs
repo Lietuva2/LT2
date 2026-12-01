@@ -69,7 +69,8 @@ public static partial class MpResponseSteps
             """
             INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
             SELECT @id, agenda_item_id, COALESCE((SELECT id FROM parliament.bill WHERE number = @bill), bill_id), held_at + interval '7 days', 'Priėmimas', type, 'StageResult', 'Adoption', @consensus, NOT @consensus, "for", against, abstain, voted, seats
-            FROM parliament.vote WHERE id = @from
+            FROM parliament.vote WHERE id = @from;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """,
             ("id", voteId), ("from", fromVoteId), ("consensus", consensus), ("bill", (object?)onBill ?? DBNull.Value));
 

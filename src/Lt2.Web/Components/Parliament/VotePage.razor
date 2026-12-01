@@ -88,6 +88,19 @@
                     {
                         <p><a class="btn btn--plain" href="/seimas/@toBill.Number" id="to-bill">@F.T.Format("Vote.ToBill", toBill.Number)</a></p>
                     }
+                    @if (v.Bills is { Count: > 1 } together)
+                    {
+                        @* Design 7.2, 8.18: a vote on a group of items is on each of its bills; the page names them all. *@
+                        <div class="stack" id="vote-bills">
+                            <h3 class="label">@F.T["Vote.Bills"]</h3>
+                            <ul class="stack stack--tight">
+                                @foreach (var b in together)
+                                {
+                                    <li><a href="/seimas/@b.Number">@b.Number</a> · @(b.PlainTitle ?? b.Title)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
                 </section>
             }
             <section class="sheet sheet--cut stack" aria-labelledby="h-result">

@@ -72,6 +72,10 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   copy (30 s) only for a change made through it, so a SQL change leaves the next test to the cache's timing. The worker
   keeps its own copy for 30 s either way; a test that needs the worker to see a value waits for the result (an email),
   longer than that.
+- **Votes added by SQL** (integration tests) also get their `parliament.vote_bill` rows, as the import writes them: a
+  bill's votes are read there, not from `vote.bill_id` (design 7.2). Each insert of votes ends with `INSERT INTO
+  parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO
+  NOTHING;`; a vote on several bills (`GroupVoteTests`) inserts its rows itself. Deleting the vote or the bill removes them.
 - **Days are Vilnius calendar days.** "Yesterday" in a test is noon of the Vilnius day before, never `now - 24 hours` (two
   days back on the morning after the clocks go forward); a job that decides by the day is run at a time the test chose
   from the day it started on, not at the real time.

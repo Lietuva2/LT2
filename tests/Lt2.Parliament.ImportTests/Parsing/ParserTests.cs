@@ -238,12 +238,55 @@ public sealed class ParserTests
             """));
 
         proceedings.Votes.Count.ShouldBe(2);
-        proceedings.Votes.Single(v => v.VoteId == -4).AgendaItemId.ShouldBe(-7);
+        var linked = proceedings.Votes.Single(v => v.VoteId == -4);
+        linked.AgendaItemId.ShouldBe(-7);
+        linked.GroupId.ShouldBe(-3, "listed under the group too, so it is on the group's bills as well");
         proceedings.Items.Single(i => i.Id == -7).BillNumber.ShouldBe("XVP-0412");
         var groupVote = proceedings.Votes.Single(v => v.VoteId == -5);
         groupVote.IsConsensus.ShouldBeTrue();
+        groupVote.GroupId.ShouldBe(-3);
         proceedings.Items.Single(i => i.Id == groupVote.AgendaItemId).BillNumber.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_vote_listed_only_under_a_group_keeps_the_group_with_its_agenda_numbers_and_its_items_in_the_proceedings()
+    {
+        // The shape of sitting -502206 (2026-12-01, register E14-E16), with the invented bills: the vote stands only under the
+        // group's own discussion; one item of the group also stands on its own, with the group's id, without the vote.
+        var proceedings = SeimasParsers.Proceedings(Xml("""
+            <posedziai><posedis pos_id="-1"><posedzio-eiga>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-10" kl_stad_id="-11" kl_gr_id="-20">
+                <nr>1 -  5. 2</nr><pavadinimas>Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-12" kl_gr_id="-20">
+                <nr>1 -  5. 1, 1 -  5. 2, 1 -  5. 3</nr><pavadinimas>Klausimų grupė</pavadinimas><stadija>Pateikimas</stadija>
+                <balsavimai>
+                  <balsavimas bals_id="-30"><nuo>2026-12-01 11:41:02</nuo><aprasas>Pritarta – dėl pritarimo po pateikimo</aprasas></balsavimas>
+                </balsavimai>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="-13" kl_stad_id="-14" kl_gr_id="-21">
+                <nr>2</nr><pavadinimas>Kito projekto pataisa (Nr. XVP-0533)</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+            </posedzio-eiga></posedis></posedziai>
+            """));
+
+        var vote = proceedings.Votes.ShouldHaveSingleItem();
+        vote.GroupId.ShouldBe(-20);
+        proceedings.Items.Single(i => i.Id == vote.AgendaItemId).BillNumber.ShouldBeNull();
+        var group = proceedings.Groups.ShouldHaveSingleItem().Value;
+        group.AgendaNumbers.ShouldBe(["1 - 5. 1", "1 - 5. 2", "1 - 5. 3"]);
+        group.ItemIds.ShouldBe([-11L]);
+        proceedings.Items.Single(i => i.Id == -11).BillNumber.ShouldBe("XVP-0618");
+        proceedings.Items.ShouldNotContain(i => i.Id == -14, "a group no vote was listed under is not read");
+    }
+
+    [Theory]
+    [InlineData("1 -  5. 1.", "1 - 5. 1")]
+    [InlineData(" 1 -  5. 1 ", "1 - 5. 1")]
+    [InlineData("2.", "2")]
+    [InlineData("3", "3")]
+    public void An_agenda_number_matches_across_the_agenda_and_the_proceedings_without_extra_spaces_or_a_trailing_dot(string number, string matched) =>
+        SeimasParsers.AgendaNumber(number).ShouldBe(matched);
 
     [Fact]
     public void A_vote_result_has_official_totals_and_one_row_per_mp_with_faction_and_choice()
@@ -294,6 +337,16 @@ public sealed class ParserTests
         Parse("už=\"2\" prieš=\"1\" susilaikė=\"0\" " + disclaimer, rows).OfficialNote.ShouldBe(VoteRules.MismatchNote);
         Parse("už=\"2\" prieš=\"1\" susilaikė=\"0\" komentaras=\"\"", rows).OfficialNote.ShouldBe(VoteRules.MismatchNote, "flagged by our count, not by lrs.lt's comment");
     }
+
+    [Theory]
+    [InlineData("Pateikimas", "Presentation")]
+    [InlineData("Svarstymas", "Consideration")]
+    [InlineData("II svarstymas", "Consideration")]
+    [InlineData("Pakartotinis svarstymas", "Consideration")]
+    [InlineData("Priėmimas", "Adoption")]
+    [InlineData("", null)]
+    [InlineData("Informacija", null)]
+    public void A_repeated_stage_is_still_that_stage(string text, string? stage) => (VoteRules.Stage(text)?.ToString()).ShouldBe(stage);
 
     [Theory]
     [InlineData(1, 1, 0, "Už,Prieš,", true)]

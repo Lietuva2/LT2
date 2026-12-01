@@ -37,7 +37,7 @@ internal sealed partial class ParliamentQueries
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var votes = await db.Votes.AsNoTracking().Where(v => wanted.Contains(v.Id)).ToListAsync(cancellationToken);
-        var bills = await BillsByIdAsync(db, votes.Select(v => v.BillId), cancellationToken);
+        var bills = await BillsOfVotesAsync(db, votes, cancellationToken);
         return votes.ToDictionary(v => v.Id, v => Summary(v, bills));
     }
 
@@ -72,7 +72,7 @@ internal sealed partial class ParliamentQueries
                                 join i in db.AgendaItems on v.AgendaItemId equals i.Id
                                 where splitIds.Contains(v.Id)
                                 select new { v, i.Title }).ToDictionaryAsync(x => x.v.Id, cancellationToken);
-        var bills = await BillsByIdAsync(db, splitVotes.Values.Select(x => x.v.BillId), cancellationToken);
+        var bills = await BillsOfVotesAsync(db, splitVotes.Values.Select(x => x.v), cancellationToken);
 
         return unity
             .Select(u => new FactionUnityInfo(

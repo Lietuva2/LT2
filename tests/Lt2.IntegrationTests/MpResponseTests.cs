@@ -287,7 +287,7 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
 
             // The finished bills' final votes, their stage results and the MP's ballots: one query each, not one per bill.
             var all = string.Join("\n----\n", commands);
-            commands.Count(sql => sql.Contains("v.stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS v", StringComparison.Ordinal))
+            commands.Count(sql => sql.Contains(".stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS ", StringComparison.Ordinal))
                 .ShouldBe(1, all);
             commands.Count(sql => sql.Contains("FROM parliament.ballot AS b", StringComparison.Ordinal) && sql.Contains("p.seimas_person_id = ANY", StringComparison.Ordinal))
                 .ShouldBe(1, all);
