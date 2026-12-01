@@ -932,10 +932,17 @@ body { padding-block-end: 4.5rem; }
 .note--act > p { max-inline-size: none; }
 
 .said__name { overflow-wrap: anywhere; }
-/* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it where the line is too narrow. */
+/* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it only where the line is too narrow.
+   On a phone (owner, 2026-12-01) the button's words are a size smaller and its sides and the gap narrower, so it stays on
+   the heading's line down to about 330px wide; its height, and so its press target, is unchanged. */
 .reasons__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .reasons__head > h2 { margin: 0; }
 .reasons__head .icon { flex: none; }
+.reasons__head > .btn { white-space: nowrap; }
+@media (max-width: 36rem) {
+  .reasons__head { column-gap: var(--sp-4); }
+  .reasons__head > .btn { padding-inline: 0.875rem; font-size: var(--fs-1); }
+}
 @media (max-width: 64rem) { .pair--reasons { grid-template-columns: minmax(0, 1fr); } }
 
 /* The action row (design 8.16.1, the designer's proposal of 2026-11-17), the same under every argument, statement, MP's
