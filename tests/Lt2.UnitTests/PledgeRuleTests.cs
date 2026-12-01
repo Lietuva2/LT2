@@ -97,4 +97,24 @@ public sealed class PledgeRuleTests
     [InlineData(10, 10, 0, 0, 0)]
     public void The_bar_shows_received_then_pledged_in_whole_percent_together_at_most_100(long received, long pledged, int scale, int receivedPercent, int pledgedPercent) =>
         PledgeRules.Bar(received, pledged, scale).ShouldBe((receivedPercent, pledgedPercent));
+
+    [Fact]
+    public void A_payment_code_is_LT2_and_four_unmistakable_characters_read_as_a_bank_statement_shows_it()
+    {
+        PledgeRules.NewReference().ShouldMatch("^LT2-[A-HJKMNP-Z2-9]{4}$");
+        PledgeRules.ReadReference("LT2-7KQ4").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference(" lt2 7kq4 ").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference("7KQ4").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference("LT2-7KQ0").ShouldBeNull("0 is not in the alphabet");
+        PledgeRules.ReadReference("LT2-7KQ").ShouldBeNull();
+        PledgeRules.ReadReference(null).ShouldBeNull();
+    }
+
+    [Fact]
+    public void What_a_pledge_still_promises_is_what_it_counts_less_what_was_paid_never_below_0()
+    {
+        PledgeRules.Outstanding(20, "monthly", 10, 60).ShouldBe(140);
+        PledgeRules.Outstanding(50, "once", 1, 0).ShouldBe(50);
+        PledgeRules.Outstanding(50, "once", 1, 80).ShouldBe(0);
+    }
 }

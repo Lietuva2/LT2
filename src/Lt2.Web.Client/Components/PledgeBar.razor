@@ -57,9 +57,9 @@
         </p>
     }
     <p class="row small num pledge-bar__legend" id="@($"{IdPrefix}pledge-sums")">
-        @if (Campaign.Received is > 0)
+        @if (Campaign.ReceivedTotal > 0)
         {
-            <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--received" aria-hidden="true"></span>@L.Format("Pledge.Bar.Received", Euros(Campaign.Received.Value))</span>
+            <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--received" aria-hidden="true"></span>@L.Format("Pledge.Bar.Received", Euros(Campaign.ReceivedTotal))</span>
         }
         <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--pledged" aria-hidden="true"></span>@L.Format("Pledge.Bar.Pledged", Euros(Campaign.Sum))</span>
         @if (!Compact)
@@ -78,11 +78,9 @@
     /// <summary>A prefix for the element ids, when the bar is shown more than once on a page.</summary>
     [Parameter] public string IdPrefix { get; set; } = "";
 
-    /// <summary>While open, what is pledged after what came in; once closed, what came in against what was pledged.</summary>
+    /// <summary>What came in (with or without a payment code), then what the pledges still promise beyond it.</summary>
     private IReadOnlyList<PledgeBarStretch> Stretches =>
-        PledgeBarLayout.Stretches(
-            Campaign.Goal, Campaign.Milestones.Select(m => (m.Amount, m.Text)), Campaign.Received ?? 0,
-            Campaign.State == CampaignStates.Closed ? Math.Max(0, Campaign.Sum - (Campaign.Received ?? 0)) : Campaign.Sum);
+        PledgeBarLayout.Stretches(Campaign.Goal, Campaign.Milestones.Select(m => (m.Amount, m.Text)), Campaign.ReceivedTotal, Campaign.Outstanding);
 
     private static int Current(IReadOnlyList<PledgeBarStretch> stretches)
     {
@@ -109,7 +107,7 @@
     private string Label(PledgeBarStretch s) => s.Text ?? L["Pledge.Bar.GoalName"];
 
     private string Aria =>
-        L.Format("Pledge.Bar.Aria", Euros(Campaign.Received ?? 0), Euros(Campaign.Sum), Euros(Campaign.Goal))
+        L.Format("Pledge.Bar.Aria", Euros(Campaign.ReceivedTotal), Euros(Campaign.Sum), Euros(Campaign.Goal))
         + (Campaign.Milestones.Count == 0 ? "" : $". {L["Pledge.Bar.Steps"]}: {string.Join("; ", Stretches.Select(s => $"{SumLabel(s)} {Label(s)}"))}");
 
     /// <summary>Whole euros with the site's number grouping.</summary>

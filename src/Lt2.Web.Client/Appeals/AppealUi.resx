@@ -1263,15 +1263,15 @@
   <data name="PledgeAdmin.TransferHint" xml:space="preserve"><value>Gavėjas, sąskaita ir paskirtis. Jei užpildyta, puslapyje rodoma skiltis „Pervesti iš karto“.</value></data>
   <data name="PledgeAdmin.Open" xml:space="preserve"><value>Pradėti</value></data>
   <data name="PledgeAdmin.Save" xml:space="preserve"><value>Išsaugoti</value></data>
-  <data name="PledgeAdmin.Received" xml:space="preserve"><value>Gauta, eurais</value></data>
-  <data name="PledgeAdmin.ReceivedHint" xml:space="preserve"><value>Visa iš tikrųjų gauta suma, bet kuriuo būdu: pervedimai į sąskaitą, įvykdyti pažadai, grynieji ar kita parama. Įrašykite bendrą sumą; juostoje ji rodoma tamsesne spalva.</value></data>
+  <data name="PledgeAdmin.Received" xml:space="preserve"><value>Gauta be kodo, eurais</value></data>
+  <data name="PledgeAdmin.ReceivedHint" xml:space="preserve"><value>Visa suma, gauta be mokėjimo kodo: pervedimai be kodo, grynieji ar kita parama. Mokėjimus su kodu įrašykite aukščiau. Juostoje abu rodomi tamsesne spalva.</value></data>
   <data name="PledgeAdmin.Close" xml:space="preserve"><value>Uždaryti kampaniją</value></data>
-  <data name="PledgeAdmin.CloseHint" xml:space="preserve"><value>Kiekvienas pažadėjęs gauna laišką su rezultatu, o pažadai ir adresai ištrinami. Atšaukti negalima.</value></data>
+  <data name="PledgeAdmin.CloseHint" xml:space="preserve"><value>Kiekvienas pažadėjęs gauna laišką su rezultatu ir savo mokėjimo kodu. Pasiekus tikslą, adresai ištrinami, o kodai ir sumos lieka mokėjimams įskaityti; nepasiekus, ištrinami ir pažadai. Atšaukti negalima.</value></data>
   <data name="PledgeAdmin.Outcome" xml:space="preserve"><value>Rezultatas</value></data>
   <data name="PledgeAdmin.Outcome.reached" xml:space="preserve"><value>Tikslas pasiektas</value></data>
   <data name="PledgeAdmin.Outcome.not-reached" xml:space="preserve"><value>Tikslas nepasiektas</value></data>
   <data name="PledgeAdmin.Payment" xml:space="preserve"><value>Mokėjimo duomenys laiške</value></data>
-  <data name="PledgeAdmin.Sure" xml:space="preserve"><value>Suprantu, kad laišką gaus {0} pažadėjusieji, o pažadai bus ištrinti.</value></data>
+  <data name="PledgeAdmin.Sure" xml:space="preserve"><value>Suprantu, kad laišką gaus {0} pažadėjusieji, o jų adresai bus ištrinti.</value></data>
   <data name="PledgeAdmin.CloseButton" xml:space="preserve"><value>Uždaryti ir išsiųsti laiškus</value></data>
   <data name="PledgeAdmin.Closed" xml:space="preserve"><value>Ankstesnės kampanijos</value></data>
   <data name="PledgeAdmin.Opened" xml:space="preserve"><value>Kampanija pradėta.</value></data>
@@ -1283,4 +1283,13 @@
   <data name="PledgeAdmin.MilestoneText" xml:space="preserve"><value>{0} etapo tekstas</value></data>
   <data name="PledgeAdmin.MilestoneAdd" xml:space="preserve"><value>Pridėti etapą</value></data>
   <data name="PledgeAdmin.MilestoneRemove" xml:space="preserve"><value>Pašalinti</value></data>
+  <data name="PledgeAdmin.Payments" xml:space="preserve"><value>Mokėjimai pagal kodą</value></data>
+  <data name="PledgeAdmin.PaymentsHint" xml:space="preserve"><value>Įrašykite kodą iš mokėjimo paskirties (pvz. LT2-7KQ4), tada gautą sumą. Neigiama suma ištaiso klaidą. Adreso čia nematote.</value></data>
+  <data name="PledgeAdmin.PaymentCode" xml:space="preserve"><value>Mokėjimo kodas</value></data>
+  <data name="PledgeAdmin.PaymentFind" xml:space="preserve"><value>Rasti</value></data>
+  <data name="PledgeAdmin.PaymentWhat.once" xml:space="preserve"><value>pažadėta {0} € vieną kartą</value></data>
+  <data name="PledgeAdmin.PaymentWhat.monthly" xml:space="preserve"><value>pažadėta {0} € kas mėnesį, {1} mėn. (iš viso {2} €)</value></data>
+  <data name="PledgeAdmin.PaymentPaid" xml:space="preserve"><value>gauta {0} €</value></data>
+  <data name="PledgeAdmin.PaymentAdd" xml:space="preserve"><value>Pridėti gautą sumą</value></data>
+  <data name="PledgeAdmin.PaymentSaved" xml:space="preserve"><value>Įrašyta: pagal {0} iš viso gauta {1} €.</value></data>
 </root>

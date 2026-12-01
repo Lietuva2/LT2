@@ -263,4 +263,6 @@
   <data name="pledge.payment-details" xml:space="preserve"><value>Kai tikslas pasiektas, įrašykite mokėjimo duomenis (iki 2 000 ženklų).</value></data>
   <data name="pledge.received" xml:space="preserve"><value>Gauta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
   <data name="pledge.milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
+  <data name="pledge.reference" xml:space="preserve"><value>Tokio mokėjimo kodo šioje kampanijoje nėra.</value></data>
+  <data name="pledge.payment" xml:space="preserve"><value>Iš viso sumokėta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
 </root>

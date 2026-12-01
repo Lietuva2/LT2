@@ -43,8 +43,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     campaign_id = table.Column<Guid>(type: "uuid", nullable: false),
                     user_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
-                    normalized_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    normalized_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    reference = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                    paid = table.Column<int>(type: "integer", nullable: false),
                     amount = table.Column<int>(type: "integer", nullable: false),
                     kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     months = table.Column<int>(type: "integer", nullable: false),
@@ -55,6 +57,7 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     table.PrimaryKey("pk_pledge", x => x.id);
                     table.CheckConstraint("ck_pledge_amount", "amount >= 1");
                     table.CheckConstraint("ck_pledge_months", "months >= 1");
+                    table.CheckConstraint("ck_pledge_paid", "paid >= 0");
                     table.ForeignKey(
                         name: "fk_pledge_pledge_campaign_campaign_id",
                         column: x => x.campaign_id,
@@ -129,6 +132,13 @@ namespace Lt2.Identity.Infrastructure.Migrations
                 schema: "identity",
                 table: "pledge",
                 columns: new[] { "campaign_id", "normalized_email" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_pledge_campaign_id_reference",
+                schema: "identity",
+                table: "pledge",
+                columns: new[] { "campaign_id", "reference" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

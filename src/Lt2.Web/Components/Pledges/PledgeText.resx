@@ -47,8 +47,13 @@
   <data name="Code.WithdrawConfirmed" xml:space="preserve"><value>Pažadas atšauktas.</value></data>
   <data name="Visitor.Change" xml:space="preserve"><value>Norite pakeisti ar atšaukti pažadą?</value></data>
   <data name="Visitor.ChangeText" xml:space="preserve"><value>Kad pakeistumėte, pažadėkite iš naujo tuo pačiu adresu. Kad atšauktumėte, įrašykite adresą: atsiųsime kodą.</value></data>
-  <data name="Transfer.Title" xml:space="preserve"><value>Pervesti iš karto</value></data>
+  <data name="Transfer.Title" xml:space="preserve"><value>Paremti be pažado</value></data>
   <data name="Transfer.Note" xml:space="preserve"><value>Pervesta parama lieka VšĮ LT2.0 ir naudojama svetainei išlaikyti ir plėtoti, nesvarbu, ar tikslas bus pasiektas.</value></data>
   <data name="Strip.Title" xml:space="preserve"><value>Renkame paramą: {0}</value></data>
   <data name="Strip.Link" xml:space="preserve"><value>Prisidėti</value></data>
+  <data name="Pay.Reference" xml:space="preserve"><value>Jūsų mokėjimo kodas:</value></data>
+  <data name="Pay.Paid" xml:space="preserve"><value>Pagal šį kodą jau gavome {0} € – ačiū!</value></data>
+  <data name="Pay.Now" xml:space="preserve"><value>Mokėti dabar nebūtina. Jei norite paremti iš karto, perveskite: pervesta suma lieka VšĮ LT2.0, nesvarbu, ar tikslas bus pasiektas.</value></data>
+  <data name="Pay.Purpose" xml:space="preserve"><value>Mokėjimo paskirtyje įrašykite {0}, kad pervedimą įskaitytume jūsų pažadui.</value></data>
+  <data name="Pay.Later" xml:space="preserve"><value>Jį įrašysite mokėjimo paskirtyje, kai mokėsite.</value></data>
 </root>

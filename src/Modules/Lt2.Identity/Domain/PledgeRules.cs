@@ -15,6 +15,39 @@ internal static class PledgeRules
     public const int MilestonesMax = 5;
     public const int MilestoneTextMaxLength = 120;
 
+    /// <summary>A payment code: <see cref="ReferencePrefix"/> and four characters that cannot be mistaken for one another.</summary>
+    public const string ReferencePrefix = "LT2-";
+    public const int ReferenceLength = 8;
+    private const string ReferenceAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    /// <summary>A new random payment code.</summary>
+    public static string NewReference() =>
+        ReferencePrefix + string.Create(4, 0, (chars, _) =>
+        {
+            for (var i = 0; i < chars.Length; i++)
+            {
+                chars[i] = ReferenceAlphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(ReferenceAlphabet.Length)];
+            }
+        });
+
+    /// <summary>
+    /// A payment code as an administrator typed it (any case, spaces, with or without the prefix, as a bank statement may
+    /// show it), or null when it cannot be one.
+    /// </summary>
+    public static string? ReadReference(string? typed)
+    {
+        var t = new string((typed ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        if (t.StartsWith("LT2", StringComparison.Ordinal) && t.Length == 7)
+        {
+            t = t[3..];
+        }
+
+        return t.Length == 4 && t.All(c => ReferenceAlphabet.Contains(c, StringComparison.Ordinal)) ? ReferencePrefix + t : null;
+    }
+
+    /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
+    public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));
+
     /// <summary>A pending visitor's request is deleted a day after it was made (design 8.29.2).</summary>
     public static readonly TimeSpan RequestKept = TimeSpan.FromDays(1);
 

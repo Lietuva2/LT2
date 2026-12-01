@@ -610,9 +610,9 @@ public sealed record PledgeCodeEmail(string To, string Code, int Minutes, string
 /// <param name="Kind">A <c>PledgeKinds</c> value.</param>
 /// <param name="Months">The months of a monthly pledge; 1 for a one-time one.</param>
 /// <param name="Path">The campaign's page, where the pledge is changed or withdrawn.</param>
-public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path);
+public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path, string Reference, string? TransferDetails);
 
 /// <summary>Payload of <see cref="MessageKinds.PledgeOutcomeEmail"/>: how a campaign ended, for one pledge (design 8.29.4).</summary>
 /// <param name="Reached">The goal was reached: <paramref name="PaymentDetails"/> say how to give.</param>
 /// <param name="PaymentDetails">The administrator's text with the bank details; null when not reached.</param>
-public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails);
+public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid);

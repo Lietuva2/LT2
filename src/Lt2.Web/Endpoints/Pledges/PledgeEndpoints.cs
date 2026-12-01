@@ -42,13 +42,13 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Confirm), async (PledgeConfirmRequest request, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
-                AccountAnswers.NoContent(errors, await reads.ConfirmAsync(request, ct)))
+                errors.ToResult(await reads.ConfirmAsync(request, ct)))
             .WithName("ConfirmPledge")
             .WithTags("Pledges")
             .AllowAnonymous()
             .WithValidation<PledgeConfirmRequest>()
             .RequireRateLimiting(RateLimitPolicies.SignIn)
-            .Produces(StatusCodes.Status204NoContent)
+            .Produces<PledgeConfirmedResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -110,6 +110,34 @@ internal static class PledgeEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        MapPayments(api);
+    }
+
+    private static void MapPayments(IEndpointRouteBuilder api)
+    {
+        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.AdminPayments), async (Guid id, string? code, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
+            {
+                var found = await pledges.PaymentAsync(id, code ?? "", ct);
+                return found.IsSuccess ? Results.Ok(PledgeReads.Map(found.Value)) : errors.ToResult(found.Error!);
+            })
+            .WithName("GetPledgePayment")
+            .WithTags("Admin")
+            .RequireAuthorization(Policies.Administrator)
+            .Produces<PledgePaymentResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminPayments), async (Guid id, PledgePaymentRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
+            {
+                var done = await pledges.AddPaymentAsync(id, request.Reference, request.Add, Actor(user, context, ipHasher), ct);
+                return done.IsSuccess ? Results.Ok(PledgeReads.Map(done.Value)) : errors.ToResult(done.Error!);
+            })
+            .WithName("AddPledgePayment")
+            .WithTags("Admin")
+            .RequireAuthorization(Policies.Administrator)
+            .WithValidation<PledgePaymentRequest>()
+            .Produces<PledgePaymentResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static PledgeCampaignDraft Draft(PledgeCampaignRequest request) => new(request.Title, request.Text, request.Goal, request.LastDay, request.TransferDetails,

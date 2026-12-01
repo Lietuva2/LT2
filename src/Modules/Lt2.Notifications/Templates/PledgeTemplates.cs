@@ -32,21 +32,30 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     public EmailMessage Confirmed(PledgeConfirmedEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        string[] paragraphs =
+        List<string> paragraphs =
         [
             l[EmailText.Greeting],
             l.Format("Pledge.Confirmed.Body", model.Campaign),
             What(model.Amount, model.Kind, model.Months),
-            l["Pledge.Confirmed.Next"],
-            EmailLayout.LinkLine(l["Pledge.Confirmed.Change"], SiteLinks.Absolute(site.Value.Address, model.Path)),
-            l[EmailText.Signature],
+            l["Pledge.Reference"],
+            model.Reference,
         ];
-        return EmailLayout.Build(model.To, l["Pledge.Confirmed.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address));
+        if (model.TransferDetails is { } details)
+        {
+            paragraphs.Add(l["Pledge.Confirmed.PayNow"]);
+            paragraphs.Add(details);
+        }
+
+        paragraphs.Add(l["Pledge.Confirmed.Next"]);
+        paragraphs.Add(EmailLayout.LinkLine(l["Pledge.Confirmed.Change"], SiteLinks.Absolute(site.Value.Address, model.Path)));
+        paragraphs.Add(l[EmailText.Signature]);
+        return EmailLayout.Build(model.To, l["Pledge.Confirmed.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: 4);
     }
 
     public EmailMessage Outcome(PledgeOutcomeEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);
+        var paid = model.Paid > 0 ? l.Format("Pledge.Paid", model.Paid.ToString(CultureInfo.InvariantCulture)) : null;
         string[] paragraphs = model.Reached
             ?
             [
@@ -55,6 +64,8 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 What(model.Amount, model.Kind, model.Months),
                 l["Pledge.Reached.How"],
                 model.PaymentDetails ?? "",
+                l.Format("Pledge.Reached.Reference", model.Reference),
+                .. paid is null ? Array.Empty<string>() : [paid],
                 l["Pledge.Reached.Voluntary"],
                 l[EmailText.Signature],
             ]
@@ -62,7 +73,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             [
                 l[EmailText.Greeting],
                 l.Format("Pledge.NotReached.Body", model.Campaign),
-                l["Pledge.NotReached.Nothing"],
+                model.Paid > 0 ? l.Format("Pledge.NotReached.Paid", model.Paid.ToString(CultureInfo.InvariantCulture)) : l["Pledge.NotReached.Nothing"],
                 l[EmailText.Signature],
             ];
         return EmailLayout.Build(

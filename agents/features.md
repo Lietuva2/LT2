@@ -1333,7 +1333,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 
 ## Pledges (design 8.29, built 2026-12-01)
 
-- Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `MonthsOf`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
+- Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `Outstanding`, `MonthsOf`, `NewReference`, `ReadReference`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
   `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
   `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request` (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
@@ -1349,5 +1349,6 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Tests: `PledgeRuleTests` (unit), `PledgeTests` (integration: the code, a member's pledge, closing with emails, milestones,
+- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`; a reached close keeps the pledges without addresses.
+- Tests: `PledgeRuleTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code, closing with emails, milestones,
   the page's forms without JavaScript).

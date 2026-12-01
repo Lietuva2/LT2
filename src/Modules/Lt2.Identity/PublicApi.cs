@@ -614,13 +614,15 @@ public static class FeedbackSuggestions
 }
 
 /// <summary>
-/// A pledge campaign as the page and the administrators see it (design 8.29): never a pledge or an address, only the totals.
+/// A pledge campaign as the page and the administrators see it (design 8.29): never a pledge's address, only the totals.
 /// <paramref name="State"/> is a <c>CampaignStates</c> value; <paramref name="Sum"/> counts monthly pledges times their months.
-/// </summary>
+/// <paramref name="Received"/> is what came in without a payment code; <paramref name="ReceivedTotal"/> adds what was paid
+/// against the codes; <paramref name="Outstanding"/> is what the pledges still promise beyond what they paid.
 /// <paramref name="ReceivedPercent"/> and <paramref name="PledgedPercent"/> are the bar's two parts (<c>PledgeRules.Bar</c>).
+/// </summary>
 public sealed record PledgeCampaignInfo(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
-    long Sum, int Count, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn, int ReceivedPercent, int PledgedPercent,
+    long Sum, int Count, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn, long ReceivedTotal, long Outstanding, int ReceivedPercent, int PledgedPercent,
     int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones);
 
 /// <summary>A campaign's milestone: the sum, what it makes possible, and where it sits on the bar (whole percent).</summary>
@@ -633,7 +635,10 @@ public sealed record PledgeStep(int Amount, string Text);
 public sealed record NewPledge(int Amount, string Kind, int? Months);
 
 /// <summary>A member's own pledge on the current campaign.</summary>
-public sealed record PledgeInfo(int Amount, string Kind, int Months);
+public sealed record PledgeInfo(int Amount, string Kind, int Months, string Reference, int Paid);
+
+/// <summary>A pledge as an administrator finds it by its payment code: never an address.</summary>
+public sealed record PledgePaymentInfo(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
 
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.29.1).</summary>
 public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, IReadOnlyList<PledgeStep> Milestones);
@@ -663,8 +668,11 @@ public interface IPledges
     /// </summary>
     Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, string? botCheck, CancellationToken cancellationToken);
 
-    /// <summary>The code typed: the newest request of the address applies. One answer for every failure.</summary>
-    Task<Result<Unit>> ConfirmAsync(string email, string code, CancellationToken cancellationToken);
+    /// <summary>
+    /// The code typed: the newest request of the address applies. One answer for every failure. The pledge's payment code, or
+    /// null for a withdrawal.
+    /// </summary>
+    Task<Result<string?>> ConfirmAsync(string email, string code, CancellationToken cancellationToken);
 
     /// <summary>Every campaign, newest first, with its totals (administrators).</summary>
     Task<IReadOnlyList<PledgeCampaignInfo>> CampaignsAsync(CancellationToken cancellationToken);
@@ -676,11 +684,21 @@ public interface IPledges
     Task<Result<Unit>> EditAsync(Guid id, PledgeCampaignDraft draft, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Closes a campaign with its outcome (<c>CampaignOutcomes</c>): every pledger is emailed (the payment details when reached),
-    /// the totals are kept and the pledges deleted, in one transaction. Audited without the texts.
+    /// Closes a campaign with its outcome (<c>CampaignOutcomes</c>): every pledger is emailed (the payment details and the
+    /// payment code when reached), the totals are kept, and the pledges are deleted (unreached) or kept without their addresses
+    /// and accounts for the payments still to come (reached), in one transaction. Audited without the texts.
     /// </summary>
     Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken);
 
-    /// <summary>The sum actually received so far (transfers and paid pledges), or null to clear it; at any time. Audited.</summary>
+    /// <summary>What came in without a payment code, or null to clear it; at any time. Audited.</summary>
     Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken);
+
+    /// <summary>The pledge of a campaign with this payment code (administrators): amount, kind, months and what was paid.</summary>
+    Task<Result<PledgePaymentInfo>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds <paramref name="add"/> euros received against a payment code (negative to correct a mistake, never below 0), at any
+    /// time while the pledge exists. Audited with the code and the sum.
+    /// </summary>
+    Task<Result<PledgePaymentInfo>> AddPaymentAsync(Guid id, string reference, int add, StaffActor staff, CancellationToken cancellationToken);
 }

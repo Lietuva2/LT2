@@ -481,7 +481,6 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
@@ -497,10 +496,19 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnName("months");
 
                     b.Property<string>("NormalizedEmail")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("normalized_email");
+
+                    b.Property<int>("Paid")
+                        .HasColumnType("integer")
+                        .HasColumnName("paid");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("reference");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
@@ -516,11 +524,17 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_pledge_campaign_id_normalized_email");
 
+                    b.HasIndex("CampaignId", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pledge_campaign_id_reference");
+
                     b.ToTable("pledge", "identity", t =>
                         {
                             t.HasCheckConstraint("ck_pledge_amount", "amount >= 1");
 
                             t.HasCheckConstraint("ck_pledge_months", "months >= 1");
+
+                            t.HasCheckConstraint("ck_pledge_paid", "paid >= 0");
                         });
                 });
 

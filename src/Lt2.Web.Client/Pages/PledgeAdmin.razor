@@ -108,6 +108,8 @@ else
 
     @if (current is not null)
     {
+        @Payments(current.Id, "current")
+
         <section class="sheet stack" aria-labelledby="pledge-admin-h-received" id="pledge-admin-received">
             <h2 id="pledge-admin-h-received">@L["PledgeAdmin.Received"]</h2>
             <p class="small">@L["PledgeAdmin.ReceivedHint"]</p>
@@ -154,6 +156,10 @@ else
                         <b>@c.Title</b>
                         <span class="small num">@L["PledgeAdmin.Outcome." + c.Outcome] · @Display.Day(c.ClosedOn ?? default)</span>
                         <PledgeBar Campaign="c" IdPrefix="@($"closed-{c.Id}-")" />
+                        @if (c.Outcome == CampaignOutcomes.Reached)
+                        {
+                            @Payments(c.Id, c.Id.ToString())
+                        }
                         <div class="row">
                             <input class="input num" id="pledge-admin-received-@c.Id" type="number" min="0" step="1" value="@c.Received" disabled="@Locked"
                                    aria-label="@L["PledgeAdmin.Received"]" @onchange="e => _closedReceived[c.Id] = e.Value?.ToString()" />
@@ -167,6 +173,75 @@ else
 }
 
 @code {
+    /// <summary>
+    /// Design 8.29.1: what came in against a payment code. The administrator types the code from the bank statement, sees the
+    /// pledge (amount, kind, months, paid so far; never an address) and adds the sum received; a negative sum corrects a mistake.
+    /// </summary>
+    private RenderFragment Payments(Guid id, string key) => __builder =>
+    {
+        var state = _payments.TryGetValue(id, out var p) ? p : _payments[id] = new PaymentState();
+        <section class="sheet stack" aria-labelledby="@($"pledge-admin-h-pay-{key}")" id="@($"pledge-admin-pay-{key}")">
+            <h2 id="@($"pledge-admin-h-pay-{key}")">@L["PledgeAdmin.Payments"]</h2>
+            <p class="small">@L["PledgeAdmin.PaymentsHint"]</p>
+            <div class="row">
+                <input class="input num" id="@($"pledge-admin-pay-{key}-code")" maxlength="32" placeholder="LT2-7KQ4" autocomplete="off" aria-label="@L["PledgeAdmin.PaymentCode"]"
+                       @bind="state.Code" @bind:event="oninput" disabled="@Locked" />
+                <button type="button" class="btn btn--plain" id="@($"pledge-admin-pay-{key}-find")" disabled="@Locked" @onclick="() => FindAsync(id, state)">@L["PledgeAdmin.PaymentFind"]</button>
+            </div>
+            @if (state.Found is { } found)
+            {
+                <p class="num" id="@($"pledge-admin-pay-{key}-found")">
+                    <b>@found.Reference</b> · @L.Format("PledgeAdmin.PaymentWhat." + found.Kind, PledgeBar.Euros(found.Amount), Display.Number(found.Months), PledgeBar.Euros(found.Counted)) · @L.Format("PledgeAdmin.PaymentPaid", PledgeBar.Euros(found.Paid))
+                </p>
+                <div class="row">
+                    <input class="input num" type="number" step="1" id="@($"pledge-admin-pay-{key}-add")" aria-label="@L["PledgeAdmin.PaymentAdd"]" @bind="state.Add" disabled="@Locked" />
+                    <button type="button" class="btn" id="@($"pledge-admin-pay-{key}-save")" disabled="@(Locked || state.Add is null or 0)" @onclick="() => AddAsync(id, state)">@L["PledgeAdmin.PaymentAdd"]</button>
+                </div>
+            }
+        </section>
+    };
+
+    private readonly Dictionary<Guid, PaymentState> _payments = [];
+
+    private Task FindAsync(Guid id, PaymentState state) => RunAsync(async () =>
+    {
+        state.Found = null;
+        var found = await Pledges.PaymentAsync(id, state.Code ?? "");
+        if (Succeeded(found))
+        {
+            state.Found = found.Value;
+            state.Add = found.Value!.Kind == PledgeKinds.Monthly ? found.Value.Amount : Math.Max(0, (int)Math.Min(int.MaxValue, found.Value.Counted - found.Value.Paid));
+        }
+    });
+
+    private Task AddAsync(Guid id, PaymentState state) => RunAsync(async () =>
+    {
+        if (state.Found is not { } found || state.Add is not { } add)
+        {
+            return;
+        }
+
+        var done = await Pledges.AddPaymentAsync(id, new PledgePaymentRequest { Reference = found.Reference, Add = add });
+        if (Succeeded(done))
+        {
+            state.Found = null;
+            state.Code = null;
+            state.Add = null;
+            await LoadAsync();
+            Info ??= L.Format("PledgeAdmin.PaymentSaved", done.Value!.Reference, PledgeBar.Euros(done.Value.Paid));
+        }
+    });
+
+    /// <summary>One payment form's typing.</summary>
+    private sealed class PaymentState
+    {
+        public string? Code { get; set; }
+
+        public PledgePaymentResponse? Found { get; set; }
+
+        public int? Add { get; set; }
+    }
+
     private readonly Dictionary<Guid, string?> _closedReceived = [];
     private List<Step> _steps = [];
     private bool _refused;

@@ -49,10 +49,11 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         return asked.IsSuccess ? false : asked.Error!;
     }
 
-    public Task<Result<Unit>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken ct)
+    public async Task<Result<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return pledges.ConfirmAsync(request.Email, request.Code, ct);
+        var done = await pledges.ConfirmAsync(request.Email, request.Code, ct);
+        return done.IsSuccess ? new PledgeConfirmedResponse(done.Value) : done.Error!;
     }
 
     public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, CancellationToken ct) =>
@@ -69,8 +70,14 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         return new(
             c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.TransferDetails, c.State, c.Outcome, c.Sum, c.Count,
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
-            mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months),
-            c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList());
+            mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid),
+            c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding);
+    }
+
+    public static PledgePaymentResponse Map(PledgePaymentInfo p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        return new(p.Reference, p.Amount, p.Kind, p.Months, p.Counted, p.Paid);
     }
 
     private static bool IsMember(ClaimsPrincipal? user) => user?.Identity?.IsAuthenticated == true && user.IsInRole(Roles.Member);
@@ -98,11 +105,11 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
         return result.IsSuccess ? ApiResult.Ok() : ApiResult.Fail(errors.ToProblem(result.Error!));
     }
 
-    public async Task<ApiResult> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default)
+    public async Task<ApiResult<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default)
     {
         if (await RefusalAsync(request, cancellationToken) is { } refused)
         {
-            return ApiResult.Fail(refused);
+            return ApiResult<PledgeConfirmedResponse>.Fail(refused);
         }
 
         return errors.ToApiResult(await reads.ConfirmAsync(request, cancellationToken));
@@ -131,6 +138,13 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
     public Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    /// <summary>Only the administrators' island asks, in the browser; nothing on the server needs it.</summary>
+    public Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    public Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
     /// <summary>

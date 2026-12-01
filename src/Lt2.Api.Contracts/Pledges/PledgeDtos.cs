@@ -8,15 +8,17 @@ namespace Lt2.Api.Contracts.Pledges;
 // Outcomes: reached | not-reached (CampaignOutcomes). Nothing here ever carries a pledger's address or one pledge of another.
 
 /// <summary>
-/// The campaign and its totals: <c>Sum</c> counts a monthly pledge times its months; <c>Received</c> is what the administrators
-/// entered as come in. <c>ReceivedPercent</c> and <c>PledgedPercent</c> are the bar's two parts, together at most 100.
+/// The campaign and its totals: <c>Sum</c> counts a monthly pledge times its months; <c>Received</c> is what came in without a
+/// payment code (entered by the administrators, on <c>ReceivedOn</c>); <c>ReceivedTotal</c> adds what was paid against the
+/// codes; <c>Outstanding</c> is what the pledges still promise beyond what they paid. <c>ReceivedPercent</c> and
+/// <c>PledgedPercent</c> are the bar's two parts, together at most 100.
 /// <c>LastDay</c> null: pledges are taken until the campaign is closed. <c>TransferDetails</c>: the bank details for giving now,
 /// if offered. <c>Mine</c> is the signed-in member's own pledge on a campaign still taking pledges; null for a visitor.
 /// </summary>
 public sealed record PledgeCampaignResponse(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
-    MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones);
+    MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding);
 
 /// <summary>
 /// A campaign's milestone (design 8.29.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
@@ -33,7 +35,21 @@ public sealed record PledgeMilestoneRequest
 }
 
 /// <summary>A member's own pledge: whole euros, once or each month for <c>Months</c> months.</summary>
-public sealed record MyPledgeResponse(int Amount, string Kind, int Months);
+public sealed record MyPledgeResponse(int Amount, string Kind, int Months, string Reference, int Paid);
+
+/// <summary>A visitor's pledge counted: its payment code, for the transfer's purpose; null when the code withdrew a pledge.</summary>
+public sealed record PledgeConfirmedResponse(string? Reference);
+
+/// <summary>A pledge as an administrator finds it by its payment code (design 8.29.1): never its address.</summary>
+public sealed record PledgePaymentResponse(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
+
+/// <summary>Euros received against a payment code; negative to correct a mistake.</summary>
+public sealed record PledgePaymentRequest
+{
+    public string Reference { get; init; } = "";
+
+    public int Add { get; init; }
+}
 
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
@@ -141,6 +157,13 @@ public static class PledgeRoutes
     public static string AdminCloseOf(Guid id) => $"{AdminCampaigns}/{id}/close";
 
     public static string AdminReceivedOf(Guid id) => $"{AdminCampaigns}/{id}/received";
+
+    public const string AdminPayments = AdminCampaigns + "/{id:guid}/payments";
+
+    public static string AdminPaymentsOf(Guid id) => $"{AdminCampaigns}/{id}/payments";
+
+    /// <summary>A payment code's pledge: the code goes in the query (it names no one and is no secret, like the code on a bank statement).</summary>
+    public static string AdminPaymentOf(Guid id, string reference) => $"{AdminCampaigns}/{id}/payments?code={Uri.EscapeDataString(reference)}";
 }
 
 /// <summary>Design 8.29: the campaign (anyone), pledging (a member or a visitor), and the administrators' campaigns.</summary>
@@ -151,7 +174,7 @@ public interface IPledgeApi
 
     Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>A member withdraws their pledge.</summary>
     Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default);
@@ -165,6 +188,12 @@ public interface IPledgeApi
     Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The pledge with a payment code (administrators).</summary>
+    Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds euros received against a payment code (administrators).</summary>
+    Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default);
 }
 
 public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>
@@ -204,6 +233,15 @@ public sealed class PledgeCampaignRequestValidator : AbstractValidator<PledgeCam
                 && m.All(s => s is not null && s.Amount is >= 1 and <= PledgeLimits.GoalMax && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Trim().Length <= PledgeLimits.MilestoneTextMaxLength)
                 && m.Select(s => s.Amount).Distinct().Count() == m.Count))
             .WithMessage(l["Pledge.Milestones"]);
+    }
+}
+
+public sealed class PledgePaymentRequestValidator : AbstractValidator<PledgePaymentRequest>
+{
+    public PledgePaymentRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Reference).NotEmpty().MaximumLength(32).WithMessage(l["Pledge.Reference"]);
+        RuleFor(x => x.Add).NotEqual(0).InclusiveBetween(-PledgeLimits.GoalMax, PledgeLimits.GoalMax).WithMessage(l["Pledge.Payment"]);
     }
 }
 

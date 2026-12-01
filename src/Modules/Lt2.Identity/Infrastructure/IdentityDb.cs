@@ -193,7 +193,9 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Email).HasMaxLength(256);
             b.Property(x => x.NormalizedEmail).HasMaxLength(256);
             b.Property(x => x.Kind).HasMaxLength(16);
+            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
             b.HasIndex(x => new { x.CampaignId, x.NormalizedEmail }).IsUnique();
+            b.HasIndex(x => new { x.CampaignId, x.Reference }).IsUnique();
             b.HasIndex(x => x.UserId);
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
@@ -201,6 +203,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             {
                 t.HasCheckConstraint("ck_pledge_amount", "amount >= 1");
                 t.HasCheckConstraint("ck_pledge_months", "months >= 1");
+                t.HasCheckConstraint("ck_pledge_paid", "paid >= 0");
             });
         });
 

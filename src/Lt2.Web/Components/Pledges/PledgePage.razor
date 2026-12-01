@@ -55,11 +55,16 @@
             {
                 <p class="note" role="status" id="pledge-info">@info</p>
             }
+            @if (_reference is { } confirmedReference)
+            {
+                @PayNow(campaign, confirmedReference, 0)
+            }
             @if (_member)
             {
                 @if (campaign.Mine is { } mine)
                 {
                     <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
+                    @PayNow(campaign, mine.Reference, mine.Paid)
                 }
                 <EditForm Model="Member" FormName="pledge-member" OnSubmit="PledgeAsMemberAsync" class="stack" id="pledge-member-form">
                     @Fields(Member!, "member", nameof(Member))
@@ -93,7 +98,7 @@
                     <p class="small">@T["Code.Again"] <a href="@PledgeRoutes.Page" id="pledge-code-again">@T["Form.AskCode"]</a></p>
                 </EditForm>
             }
-            else
+            else if (_reference is null)
             {
                 <EditForm Model="Visitor" FormName="pledge-visitor" OnSubmit="RequestAsync" class="stack" id="pledge-visitor-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
                     <div class="field">
@@ -131,11 +136,12 @@
 
     @if (campaign.TransferDetails is { } details && campaign.State != CampaignStates.Closed)
     {
-        <section class="sheet stack" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
-            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
+        @* Design 8.29.3: pledging comes first; giving without a pledge is one click away. *@
+        <details class="more stack stack--tight" id="pledge-transfer">
+            <summary class="linkish">@T["Transfer.Title"]</summary>
             <TypedText Text="@details" Class="stack stack--tight" />
             <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
-        </section>
+        </details>
     }
 }
 
@@ -148,6 +154,9 @@
 
     /// <summary>The address a code went to, when the page shows the code's form.</summary>
     private string? _codeFor;
+
+    /// <summary>A visitor's payment code, shown once the code confirmed the pledge.</summary>
+    private string? _reference;
     private bool _codeWithdraws;
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
@@ -246,6 +255,7 @@
         var result = await Pledges.ConfirmAsync(new PledgeConfirmRequest { Email = Code!.Email ?? "", Code = (Code.Code ?? "").Trim() });
         if (Done(result, "code"))
         {
+            _reference = result.Value?.Reference;
             _info = Code.Withdraw ? T["Code.WithdrawConfirmed"] : T["Code.Confirmed"];
             _codeFor = null;
             await LoadAsync();
@@ -284,6 +294,31 @@
 
     private string What(int amount, string kind, int months) =>
         T.Format("What." + kind, PledgeBar.Euros(amount), Display.Number(months));
+
+    /// <summary>
+    /// The pledge's payment code and, when the campaign offers it, how to pay now with it (design 8.29.3): the pledge stays the
+    /// promise, paying now is the pledger's choice, and what came in against the code moves the bar to "Gauta".
+    /// </summary>
+    private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid) => __builder =>
+    {
+        <div class="stack stack--tight pledge-pay" id="pledge-pay">
+            <p id="pledge-reference">@T["Pay.Reference"] <b class="num">@reference</b></p>
+            @if (paid > 0)
+            {
+                <p class="small num" id="pledge-paid">@T.Format("Pay.Paid", PledgeBar.Euros(paid))</p>
+            }
+            @if (campaign.TransferDetails is { } details)
+            {
+                <p class="small">@T["Pay.Now"]</p>
+                <TypedText Text="@details" Class="stack stack--tight" />
+                <p class="small">@T.Format("Pay.Purpose", reference)</p>
+            }
+            else
+            {
+                <p class="small">@T["Pay.Later"]</p>
+            }
+        </div>
+    };
 
     private RenderFragment Error(string at) => __builder =>
     {

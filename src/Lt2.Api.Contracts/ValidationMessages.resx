@@ -93,4 +93,6 @@
   <data name="AgendaEntry.Source" xml:space="preserve"><value>Įrašykite darbotvarkės dokumento adresą.</value></data>
   <data name="AgendaEntry.TooLong" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
   <data name="Pledge.Milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
+  <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz. LT2-7KQ4.</value></data>
+  <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą sveikais eurais (neigiamą, jei taisote klaidą).</value></data>
 </root>

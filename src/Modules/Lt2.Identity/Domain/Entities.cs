@@ -545,7 +545,10 @@ internal sealed class PledgeCampaign
 
     public int ClosedCount { get; set; }
 
-    /// <summary>The sum actually received (transfers now and pledges paid), entered by an administrator at any time, and the day.</summary>
+    /// <summary>
+    /// What came in without a payment code (transfers, cash, other support), entered by an administrator at any time, and the
+    /// day; a paid pledge that is withdrawn, or deleted when the campaign closes unreached, adds its paid sum here.
+    /// </summary>
     public int? Received { get; set; }
 
     public DateOnly? ReceivedOn { get; set; }
@@ -568,8 +571,9 @@ internal sealed class PledgeMilestone
 }
 
 /// <summary>
-/// <c>identity.pledge</c> (design 8.29.2): one address's promise to a campaign; one per address per campaign. Never shown to
-/// anyone, staff included; deleted when the campaign closes.
+/// <c>identity.pledge</c> (design 8.29.2): one address's promise to a campaign, with its payment code; one per address per
+/// campaign. Its address is never shown to anyone, staff included; an administrator sees only a code's amount, kind and what
+/// was paid. Deleted when the campaign closes unreached; when reached, kept without its address and account for the payments.
 /// </summary>
 internal sealed class Pledge
 {
@@ -580,10 +584,19 @@ internal sealed class Pledge
     /// <summary>The member's account when a member pledged; the outcome goes to the account's address then.</summary>
     public Guid? UserId { get; set; }
 
-    /// <summary>The address as typed (a visitor) or the account's (a member).</summary>
-    public string Email { get; set; } = "";
+    /// <summary>The address as typed (a visitor) or the account's (a member); none once a reached campaign has closed.</summary>
+    public string? Email { get; set; }
 
-    public string NormalizedEmail { get; set; } = "";
+    public string? NormalizedEmail { get; set; }
+
+    /// <summary>
+    /// The payment code (<c>LT2-7KQ4</c>, design 8.29.2): the pledger writes it in a transfer's purpose and an administrator
+    /// enters what came in against it. Kept when the pledge is changed; unique in the campaign.
+    /// </summary>
+    public string Reference { get; set; } = "";
+
+    /// <summary>Whole euros received against <see cref="Reference"/>, entered by an administrator.</summary>
+    public int Paid { get; set; }
 
     /// <summary>Whole euros: once, or each month.</summary>
     public int Amount { get; set; }
