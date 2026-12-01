@@ -99,7 +99,7 @@
         foreach (var (day, view, approved) in _coming)
         {
             <PlannedDay Page="AgendaPaging.Agenda" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
-                Approved="approved" ShowChanges="true" />
+                Approved="approved" />
         }
     };
 }
