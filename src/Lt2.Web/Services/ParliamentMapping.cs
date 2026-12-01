@@ -18,6 +18,11 @@ internal static class ParliamentMapping
 
     public static MpLink ToResponse(this MpRef m) => new(m.Slug, m.FirstName, m.LastName);
 
+    /// <summary>Design 8.29.3: a vote's debate as its page and the API give it.</summary>
+    public static DebateResponse ToResponse(this DebateInfo d) =>
+        new(d.From, d.To, d.StenogramUrl, d.Source, d.WrittenAt, d.Speakers.Select(s => new DebateSpeakerResponse(
+            s.Key, s.Mp?.ToResponse(), s.Name, s.Role, s.FactionLabel, s.Column, s.Basis, s.Choice, s.Motive, s.Text, s.Speeches)).ToList());
+
     public static MpListItem ToResponse(this MpSummary m) =>
         new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction?.ToResponse(), m.NominatingParty);
 

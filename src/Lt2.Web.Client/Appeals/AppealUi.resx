@@ -248,6 +248,33 @@
 <data name="Mod.Action.threshold" xml:space="preserve"><value>Keisti ribą</value></data>
 <data name="Mod.Action.describe" xml:space="preserve"><value>Taisyti aprašymą</value></data>
 <data name="ModPanel.Title" xml:space="preserve"><value>Moderavimas</value></data>
+<data name="Mod.Tab.Debates" xml:space="preserve"><value>Kalbos be santraukų</value></data>
+<data name="DebateQueue.Lead" xml:space="preserve"><value>Paskutinių 30 dienų darbotvarkės klausimai, kuriais posėdyje kalbėta, bet kalbų santraukų dar nėra; naujausi pirmi. Santraukos rašomos balsavimo puslapyje, „Kalbų santraukos“.</value></data>
+<data name="DebateQueue.None" xml:space="preserve"><value>Visų paskutinių 30 dienų klausimų kalbos turi santraukas.</value></data>
+<data name="DebateQueue.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
+<data name="DebateMod.Title" xml:space="preserve"><value>Kalbų santraukos</value></data>
+<data name="DebateMod.None" xml:space="preserve"><value>Šio klausimo kalbų santraukų dar nėra.</value></data>
+<data name="DebateMod.Saved" xml:space="preserve"><value>{0} · išsaugota {1}</value></data>
+<data name="DebateMod.Source.ai" xml:space="preserve"><value>Parašė DI agentas, žmonės neperžiūrėjo</value></data>
+<data name="DebateMod.Source.ai-draft" xml:space="preserve"><value>Parašė DI agentas, taisė moderatorius</value></data>
+<data name="DebateMod.Source.moderator" xml:space="preserve"><value>Parašė moderatorius</value></data>
+<data name="DebateMod.SittingPage" xml:space="preserve"><value>Posėdžio puslapis lrs.lt (ten yra „Stenograma“)</value></data>
+<data name="DebateMod.Write" xml:space="preserve"><value>Rašyti santraukas</value></data>
+<data name="DebateMod.Correct" xml:space="preserve"><value>Taisyti santraukas</value></data>
+<data name="DebateMod.Edit" xml:space="preserve"><value>Kalbėjusiųjų santraukos</value></data>
+<data name="DebateMod.Edit.Sentence" xml:space="preserve"><value>Kiekvienam kalbėjusiam – vienas–trys sakiniai apie tai, ką jis pasakė šiuo klausimu (visos jo kalbos kartu), be vertinimų. Motyvus nurodykite tik tada, kai posėdžio pirmininkas suteikė žodį dėl motyvų už ar prieš.</value></data>
+<data name="DebateMod.StenogramUrl" xml:space="preserve"><value>Stenogramos adresas</value></data>
+<data name="DebateMod.Motive" xml:space="preserve"><value>Motyvai</value></data>
+<data name="DebateMod.Motive.none" xml:space="preserve"><value>Nenurodyta</value></data>
+<data name="DebateMod.Motive.for" xml:space="preserve"><value>Už</value></data>
+<data name="DebateMod.Motive.against" xml:space="preserve"><value>Prieš</value></data>
+<data name="DebateMod.Text" xml:space="preserve"><value>Ką kalbėjo: {0}</value></data>
+<data name="DebateMod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šias santraukas parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jos bus rodomos su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jų nepataisys.</value></data>
+<data name="DebateMod.Save" xml:space="preserve"><value>Išsaugoti</value></data>
+<data name="DebateMod.Remove" xml:space="preserve"><value>Pašalinti santraukas</value></data>
+<data name="DebateMod.Remove.Sentence" xml:space="preserve"><value>Pašalinti visas šio klausimo kalbų santraukas? Kalbėjusieji liks sąraše be santraukų.</value></data>
+<data name="DebateMod.Done.Saved" xml:space="preserve"><value>Santraukos išsaugotos.</value></data>
+<data name="DebateMod.Done.Removed" xml:space="preserve"><value>Santraukos pašalintos.</value></data>
 <data name="ModPanel.Lead" xml:space="preserve"><value>Tai matote kaip moderatorius. Kiekvienas veiksmas registruojamas; argumento autorius gauna jūsų paaiškinimą.</value></data>
 <data name="ModPanel.Queue" xml:space="preserve"><value>Moderavimo eilė</value></data>
 <data name="Mod.Action.planned" xml:space="preserve"><value>Pataisyti planuojamą datą</value></data>

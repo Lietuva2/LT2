@@ -35,6 +35,12 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<Ballot> Ballots => Set<Ballot>();
 
+    public DbSet<Speech> Speeches => Set<Speech>();
+
+    public DbSet<Debate> Debates => Set<Debate>();
+
+    public DbSet<DebateSpeaker> DebateSpeakers => Set<DebateSpeaker>();
+
     public DbSet<FactionPositionRow> FactionPositions => Set<FactionPositionRow>();
 
     public DbSet<MpStat> MpStats => Set<MpStat>();
@@ -167,6 +173,33 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<Vote>().WithMany().HasForeignKey(x => x.VoteId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.BillId);
+        });
+        modelBuilder.Entity<Speech>(e =>
+        {
+            e.ToTable("speech");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.SpeakerName).HasMaxLength(200);
+            e.Property(x => x.SpeakerRole).HasMaxLength(300);
+            e.HasOne<AgendaItem>().WithMany().HasForeignKey(x => x.AgendaItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.AgendaItemId);
+        });
+        modelBuilder.Entity<Debate>(e =>
+        {
+            e.ToTable("debate");
+            e.HasKey(x => x.AgendaItemId);
+            e.Property(x => x.StenogramUrl).HasMaxLength(DebateRules.StenogramUrlMaxLength);
+            e.Property(x => x.Source).HasMaxLength(16);
+            e.HasOne<AgendaItem>().WithMany().HasForeignKey(x => x.AgendaItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<DebateSpeaker>(e =>
+        {
+            e.ToTable("debate_speaker");
+            e.HasKey(x => new { x.AgendaItemId, x.SpeakerKey });
+            e.Property(x => x.SpeakerKey).HasMaxLength(DebateRules.SpeakerKeyMaxLength);
+            e.Property(x => x.Text).HasMaxLength(DebateRules.TextMaxLength);
+            e.Property(x => x.Motive).HasMaxLength(16);
+            e.HasOne<Debate>().WithMany().HasForeignKey(x => x.AgendaItemId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Ballot>(e =>
         {

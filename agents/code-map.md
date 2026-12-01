@@ -77,7 +77,9 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
                            import, statistics (Statistics/: FactionRule, MpStatisticsRule, and FactionMembershipRule,
                            an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,
-                           Application/VoteCorrections, design 7.2; staff's entry of a day's agenda: Domain/AgendaEntryRules,
+                           Application/VoteCorrections, design 7.2; who spoke and the summaries of what they said: Speech, Debate,
+                           DebateSpeaker, Domain/DebateRules, Application/DebateWrites (IDebateSummaries), the vote page's
+                           VoteDebate.razor, the island Parliament/DebateModerationPanel and the tab DebateQueueList, design 8.29; staff's entry of a day's agenda: Domain/AgendaEntryRules,
                            Application/AgendaEntries, table agenda_entry, design 8.4); Lt2.Appeals (bills' records, positions, arguments, endorsements,
                            reports, moderation, rule-based pre-screening, flags, summaries content, descriptions written
                            by moderators, the AI draft in Ai/ with its public prompt file, the AI summary job
@@ -192,6 +194,8 @@ tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open da
 .claude/skills/<name>/SKILL.md browser-agent skills that drive staff pages in the moderator's Chrome: seimas-agenda (enters
                            the agenda, design 8.4), seimas-project-description (fills a bill's description form, unsaved)
                            and seimas-describe-queue (saves descriptions for the "Be aprašymo" tab as an AI agent, 8.13);
+                           seimas-debate-summaries (saves the speakers' summaries from the stenograms for "Kalbos be
+                           santraukų", as an AI agent, 8.29);
                            seimas-seating reads the Seimas's seating plan PDF and rewrites SeatingPlan.cs on a branch (7.3);
                            they name element ids and labels, so a change to those pages corrects them in the same change
 tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check compares and names stray files), from

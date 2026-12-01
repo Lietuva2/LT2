@@ -561,6 +561,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   validation and stays open, unsaved". On the visit that follows the registration the button reads "Išsaugoti ir tęsti"
   and opens the front page, which says once that the profile was saved (8.28.5, 2026-11-19).
 
+## 8.29 What was said in the sitting
+
+- A vote's page shows who spoke on its item and an AI summary of each speaker's speeches from the stenogram, one card per
+  speaker in the "Už" and "Prieš" columns as the bill's arguments: the motive the chair announced first, the MP's ballot
+  when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
+  asker's card (2026-12-01).
+
 ## 9. Hosting
 
 - A signed-out visitor's public page may be answered from a copy kept 10 seconds in the web process, evicted by the

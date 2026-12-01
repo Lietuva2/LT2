@@ -1,0 +1,296 @@
+using System.Net;
+using System.Net.Http.Json;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.IntegrationTests.Infrastructure;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.29: "Ką kalbėjo posėdyje" on a vote's page. The import keeps who spoke on the vote's agenda item (one card per
+/// person); a card stands in "Už" or "Prieš" by the motive the moderator records from the stenogram, otherwise by an MP's
+/// ballot, otherwise in "Pranešėjai ir kiti". A moderator (or an AI agent in a moderator's session) saves every speaker's
+/// summary at once and removes them, audited without the text; the debates without summaries are "Kalbos be santraukų".
+/// </summary>
+public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    /// <summary>XVP-0412's stage-result vote of sitting 99001001; its item 99010002 has the synthetic speeches.</summary>
+    private const long Vote = 99100002;
+
+    private const long Item = 99010002;
+    private const long Sitting = 99001001;
+    private const string Expert = "name:Laura Žukienė";
+    private const string Azuolaitis = "mp:99000002";
+    private const string Pusinskiene = "mp:99000008";
+    private const string Petraitis = "mp:99000001";
+    private const string Stenogram = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/bandymas";
+
+    public async ValueTask InitializeAsync() => await ForgetAsync();
+
+    public async ValueTask DisposeAsync() => await ForgetAsync();
+
+    [Fact]
+    public async Task A_votes_page_lists_each_speaker_once_in_the_column_of_their_ballot_until_a_motive_is_recorded()
+    {
+        using var visitor = NewBrowser();
+        var debate = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
+
+        debate.Speakers.Select(s => (s.Key, s.Column, s.Basis, s.Choice, s.Speeches)).ShouldBe(
+        [
+            (Expert, "other", "role", null, 2),
+            (Azuolaitis, "for", "ballot", "for", 2),
+            (Pusinskiene, "other", "ballot", "abstain", 1),
+            (Petraitis, "against", "ballot", "against", 1),
+        ]);
+        debate.Speakers[0].Role.ShouldBe("Finansų viceministrė");
+        debate.Speakers[0].Mp.ShouldBeNull();
+        debate.Speakers[1].Mp.ShouldNotBeNull().LastName.ShouldBe("Ąžuolaitis");
+        debate.Speakers[1].FactionLabel.ShouldNotBeNull();
+        debate.Source.ShouldBeNull();
+        debate.Speakers.ShouldAllBe(s => s.Text == null && s.Motive == null);
+        debate.From.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 30, 5, TimeSpan.Zero));
+        debate.To.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 41, 0, TimeSpan.Zero));
+
+        var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+        page.ShouldContain("Ką kalbėjo posėdyje");
+        page.ShouldContain("kalbėjo 4");
+        page.ShouldContain("id=\"debate-none\"");
+        page.ShouldContain("Pranešėjai ir kiti");
+        page.ShouldContain("Balsavo už");
+        page.ShouldContain("Susilaikė");
+        page.ShouldNotContain("id=\"debate-moderation\"");
+        Section(page, "debate-for").ShouldContain("Marius Ąžuolaitis");
+        Section(page, "debate-against").ShouldContain("Jonas Petraitis");
+        Section(page, "debate-other").ShouldContain("Laura Žukienė");
+
+        // A vote whose item nobody spoke on has no part.
+        (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(99100001))).Debate.ShouldBeNull();
+        (await PageAsync(visitor, "/seimas/balsavimai/99100001")).ShouldNotContain("id=\"debate\"");
+    }
+
+    [Fact]
+    public async Task An_agents_summaries_are_labelled_ai_a_moderators_correction_ai_draft_and_removing_them_clears_the_part()
+    {
+        using var moderator = await ModeratorAsync();
+        using var visitor = NewBrowser();
+        var since = await Database.ScalarAsync<DateTime>("SELECT clock_timestamp()");
+        var route = ParliamentRoutes.VoteDebateOf(Vote);
+
+        var state = await GetAsync<DebateModerationResponse>(moderator.Browser, route);
+        state.SittingPageUrl.ShouldBe("https://www.lrs.lt/sip/portal.show?p_r=35727&p_k=1&p_a=sale_fakt_pos&p_fakt_pos_id=99001001");
+        state.Debate.Speakers.Count.ShouldBe(4);
+
+        var request = new DebateSaveRequest
+        {
+            StenogramUrl = "  " + Stenogram + " ",
+            WrittenByAi = true,
+            Speakers =
+            [
+                new DebateSpeakerSave { Key = Expert, Text = "  Pristatė pataisą: neapmokestinamas dydis didinamas. " },
+                new DebateSpeakerSave { Key = Azuolaitis, Text = "Klausė, kiek tai kainuos biudžetui." },
+                new DebateSpeakerSave { Key = Petraitis, Motive = DebateMotives.Against, Text = "Sakė, kad pataisa naudinga ne visiems." },
+                new DebateSpeakerSave { Key = Pusinskiene, Motive = DebateMotives.For },
+            ],
+        };
+        using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, route, request))
+        {
+            saved.StatusCode.ShouldBe(HttpStatusCode.NoContent, await saved.Content.ReadAsStringAsync());
+        }
+
+        var debate = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
+        debate.Source.ShouldBe(DescriptionSources.Ai);
+        debate.StenogramUrl.ShouldBe(Stenogram, "stored trimmed");
+        debate.WrittenAt.ShouldNotBeNull();
+        debate.Speakers.Select(s => (s.Key, s.Column, s.Basis, s.Motive, s.Text)).ShouldBe(
+        [
+            (Expert, "other", "role", null, "Pristatė pataisą: neapmokestinamas dydis didinamas."),
+            (Azuolaitis, "for", "ballot", null, "Klausė, kiek tai kainuos biudžetui."),
+            (Pusinskiene, "for", "motive", "for", null),
+            (Petraitis, "against", "motive", "against", "Sakė, kad pataisa naudinga ne visiems."),
+        ], "the motive moves an abstaining MP into its column");
+
+        var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+        page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
+        page.ShouldContain($"href=\"{Stenogram}\"");
+        page.ShouldContain("Motyvai prieš");
+        page.ShouldContain("Motyvai už");
+        page.ShouldContain("id=\"debate-report\"");
+        page.ShouldNotContain("id=\"debate-none\"");
+        Section(page, "debate-for").ShouldContain("Klausė, kiek tai kainuos biudžetui.");
+        Section(page, "debate-for").ShouldContain("Asta Pušinskienė");
+
+        // A person's save over the agent's text.
+        using (var corrected = await moderator.Browser.SendAsync(HttpMethod.Put, route, request with
+        {
+            WrittenByAi = false,
+            Speakers = [new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." }],
+        }))
+        {
+            corrected.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        debate = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
+        debate.Source.ShouldBe(DescriptionSources.AiDraft);
+        debate.Speakers.Count(s => s.Text is not null).ShouldBe(1, "a save replaces every summary");
+        debate.Speakers.Single(s => s.Key == Petraitis).Basis.ShouldBe("ballot", "the motive went with the summaries");
+        (await PageAsync(visitor, $"/seimas/balsavimai/{Vote}")).ShouldContain("Sukurta DI · taisė žmonės");
+
+        using (var removed = await moderator.Browser.SendAsync(HttpMethod.Delete, route))
+        {
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        debate = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull("the speakers stay");
+        debate.Source.ShouldBeNull();
+        debate.Speakers.ShouldAllBe(s => s.Text == null && s.Motive == null);
+        using (var again = await moderator.Browser.SendAsync(HttpMethod.Delete, route))
+        {
+            await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "debate.no-summaries");
+        }
+
+        var audited = await Database.ScalarAsync<string>(
+            "SELECT string_agg(action || ' ' || (details->>'source') || ' ' || (details->>'agendaItem'), ' | ' ORDER BY occurred_at) FROM audit.event WHERE target = @t AND occurred_at >= @since",
+            ("t", $"vote:{Vote}"), ("since", since));
+        audited.ShouldBe($"debate.summary.written ai {Item} | debate.summary.written ai-draft {Item} | debate.summary.removed ai-draft {Item}");
+        (await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM audit.event WHERE target = @t AND occurred_at >= @since AND (details::text LIKE '%Pristatė%' OR details::text LIKE '%e-seimas%')",
+            ("t", $"vote:{Vote}"), ("since", since))).ShouldBe(0, "the audit never carries a text");
+    }
+
+    [Fact]
+    public async Task A_save_names_only_the_debates_speakers_writes_at_least_one_summary_and_links_the_stenogram_on_lrs_lt()
+    {
+        using var moderator = await ModeratorAsync();
+        var route = ParliamentRoutes.VoteDebateOf(Vote);
+        var one = new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." };
+
+        using (var stranger = await moderator.Browser.SendAsync(HttpMethod.Put, route, new DebateSaveRequest { Speakers = [one, new DebateSpeakerSave { Key = "mp:99000099", Text = "Nekalbėjo." }] }))
+        {
+            await stranger.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "debate.speaker-unknown");
+        }
+
+        using (var badUrl = await moderator.Browser.SendAsync(HttpMethod.Put, route, new DebateSaveRequest { StenogramUrl = "https://lrs.lt.evil.example/", Speakers = [one] }))
+        {
+            badUrl.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await badUrl.ProblemAsync()).GetProperty("errors").TryGetProperty("stenogramUrl", out _).ShouldBeTrue();
+        }
+
+        using (var empty = await moderator.Browser.SendAsync(HttpMethod.Put, route, new DebateSaveRequest { Speakers = [one with { Text = " " }] }))
+        {
+            empty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await empty.ProblemAsync()).GetProperty("errors").TryGetProperty("speakers", out _).ShouldBeTrue();
+        }
+
+        using (var tooLong = await moderator.Browser.SendAsync(HttpMethod.Put, route, new DebateSaveRequest { Speakers = [one with { Text = new string('a', 601) }] }))
+        {
+            tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        using (var missing = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.VoteDebateOf(99999999), new DebateSaveRequest { Speakers = [one] }))
+        {
+            await missing.ShouldBeProblemAsync(HttpStatusCode.NotFound, "vote.not-found");
+        }
+
+        using (var nobodySpoke = await moderator.Browser.Client.GetAsync(ParliamentRoutes.VoteDebateOf(99100001)))
+        {
+            await nobodySpoke.ShouldBeProblemAsync(HttpStatusCode.NotFound, "debate.none");
+        }
+
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0, "refusals write nothing");
+    }
+
+    [Fact]
+    public async Task Only_a_moderator_reads_and_writes_the_summaries_and_sees_the_part_on_the_page()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var route = ParliamentRoutes.VoteDebateOf(Vote);
+        var request = new DebateSaveRequest { Speakers = [new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." }] };
+
+        foreach (var (who, browser) in new[] { ("member", member), ("visitor", NewBrowser()) })
+        {
+            using (browser == member ? null : browser)
+            {
+                using var read = await browser.Client.GetAsync(route);
+                read.StatusCode.ShouldBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized], who);
+                using var put = await browser.SendAsync(HttpMethod.Put, route, request);
+                put.StatusCode.ShouldBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized], who);
+                using var delete = await browser.SendAsync(HttpMethod.Delete, route);
+                delete.StatusCode.ShouldBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized], who);
+                using var queue = await browser.Client.GetAsync(ParliamentRoutes.Debates);
+                queue.StatusCode.ShouldBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized], who);
+            }
+        }
+
+        (await PageAsync(member, $"/seimas/balsavimai/{Vote}")).ShouldNotContain("id=\"debate-moderation\"");
+        using var moderator = await ModeratorAsync();
+        var staffPage = await PageAsync(moderator.Browser, $"/seimas/balsavimai/{Vote}");
+        staffPage.ShouldContain("id=\"debate-moderation\"");
+        staffPage.ShouldContain("id=\"debate-sitting-page\"");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Kalbos_be_santrauku_lists_the_last_30_days_debates_without_summaries_and_the_tab_counts_them()
+    {
+        using var moderator = await ModeratorAsync();
+        var original = await Database.ScalarAsync<DateTime>("SELECT starts_at FROM parliament.sitting WHERE id = @s", ("s", Sitting));
+        try
+        {
+            (await GetAsync<DebateQueueResponse>(moderator.Browser, ParliamentRoutes.Debates)).Items.ShouldNotContain(i => i.VoteId == Vote, "the sitting is older than 30 days");
+
+            await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '2 days' WHERE id = @s", ("s", Sitting));
+            var queue = await GetAsync<DebateQueueResponse>(moderator.Browser, ParliamentRoutes.Debates);
+            var row = queue.Items.Single(i => i.VoteId == Vote);
+            row.Speakers.ShouldBe(4);
+            row.BillNumber.ShouldBe("XVP-0412");
+            var counted = (await moderator.Browser.GetJsonAsync<ModerationCountsResponse>(AppealRoutes.ModerationCounts)).Debates;
+            counted.ShouldBe(queue.Items.Count);
+
+            using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.VoteDebateOf(Vote),
+                new DebateSaveRequest { WrittenByAi = true, Speakers = [new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." }] }))
+            {
+                saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            (await GetAsync<DebateQueueResponse>(moderator.Browser, ParliamentRoutes.Debates)).Items.ShouldNotContain(i => i.VoteId == Vote, "it has summaries");
+            (await moderator.Browser.GetJsonAsync<ModerationCountsResponse>(AppealRoutes.ModerationCounts)).Debates.ShouldBe(counted - 1);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = @at WHERE id = @s", ("at", original), ("s", Sitting));
+        }
+    }
+
+    /// <summary>A column of the debate: from its element to the next column, the report link or the section's end.</summary>
+    private static string Section(string page, string id)
+    {
+        var start = page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        start.ShouldBeGreaterThanOrEqualTo(0, id);
+        var next = new[] { "id=\"debate-for\"", "id=\"debate-against\"", "id=\"debate-other\"", "id=\"debate-report\"", "</section>" }
+            .Select(m => page.IndexOf(m, start + id.Length + 5, StringComparison.Ordinal))
+            .Where(i => i > 0)
+            .DefaultIfEmpty(page.Length)
+            .Min();
+        return page[start..next];
+    }
+
+    private static async Task<T> GetAsync<T>(TestBrowser browser, string url)
+    {
+        using var response = await browser.Client.GetAsync(url);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, $"{url}: {await response.Content.ReadAsStringAsync()}");
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static async Task<string> PageAsync(TestBrowser browser, string path)
+    {
+        using var response = await browser.Client.GetAsync(path);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>The debate as the import left it: speeches, no summaries.</summary>
+    private Task ForgetAsync() => Database.ExecuteAsync(
+        "DELETE FROM parliament.debate_speaker WHERE agenda_item_id = @i; DELETE FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item));
+}

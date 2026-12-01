@@ -99,3 +99,35 @@ public static class SeimasMajorities
     /// <summary>Neither side has more than half of those who voted.</summary>
     public const string None = "none";
 }
+
+/// <summary>Design 8.29.2: the side the chair gave a speaker the floor for ("dėl motyvų už / prieš"), as the stenogram says.</summary>
+public static class DebateMotives
+{
+    public const string For = "for";
+    public const string Against = "against";
+
+    public static readonly IReadOnlyList<string> All = [For, Against];
+}
+
+/// <summary>Design 8.29.3: the column a speaker's card stands in on the vote's page.</summary>
+public static class DebateColumns
+{
+    public const string For = "for";
+    public const string Against = "against";
+
+    /// <summary>"Pranešėjai ir kiti".</summary>
+    public const string Other = "other";
+}
+
+/// <summary>
+/// Design 8.29.3: what the line above a speaker's name says, which is where the column came from: the motive the stenogram
+/// records, the MP's ballot (for, against, abstained, did not vote), the post of someone who is not an MP, or nothing (an MP
+/// at a vote without ballots).
+/// </summary>
+public static class DebatePlaceBases
+{
+    public const string Motive = "motive";
+    public const string Ballot = "ballot";
+    public const string Role = "role";
+    public const string None = "none";
+}

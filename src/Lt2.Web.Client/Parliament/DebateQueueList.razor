@@ -1,0 +1,70 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IDebateModerationApi Api
+
+@* The moderators' tab "Kalbos be santraukų" (design 8.29.4): the agenda items of the last 30 days on which someone spoke and
+   whose speakers have no summaries yet, newest first; each row leads to a vote on the item (its stage result if there is one),
+   where "Kalbų santraukos" holds the form. Nothing is written here. .claude/skills/seimas-debate-summaries works through it. *@
+<Messages Message="@Message" Info="@Info" />
+
+<h2 id="h-debates">@L["Mod.Tab.Debates"]</h2>
+<p class="small">@L["DebateQueue.Lead"]</p>
+
+@if (Queue is null)
+{
+    <p class="small">@L["Loading"]</p>
+}
+else if (Queue.Items.Count == 0)
+{
+    <p class="small" id="debates-none">@L["DebateQueue.None"]</p>
+}
+else
+{
+    <section class="sheet" aria-labelledby="h-debates">
+        <ol class="rows" id="debates">
+            @foreach (var row in Queue.Items)
+            {
+                <li id="debate-row-@row.VoteId" @key="row.VoteId">
+                    <div class="rows__main">
+                        @if (row.BillNumber is { } number)
+                        {
+                            <span class="row"><span class="tag tag--ink num">@number</span></span>
+                        }
+                        <a href="@VotePath(row.VoteId)" id="debate-link-@row.VoteId">@row.AgendaItemTitle</a>
+                        <span class="small num">@string.Join(" · ", Line(row))</span>
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@code {
+    [PersistentState] public DebateQueueResponse? Queue { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Queue is null)
+        {
+            var list = await Api.QueueAsync();
+            Queue = list.Value;
+            if (!list.IsSuccess)
+            {
+                Show(list.Problem);
+            }
+        }
+    }
+
+    private IEnumerable<string> Line(DebateQueueItemResponse row)
+    {
+        yield return Display.DayTime(row.HeldAt);
+        if (row.Stage is { } stage)
+        {
+            yield return L["Mod.Stage." + stage];
+        }
+
+        yield return L.Format("DebateQueue.Spoke", Display.Number(row.Speakers));
+    }
+
+    private static string VotePath(long id) => "/seimas/balsavimai/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}

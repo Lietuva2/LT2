@@ -378,3 +378,55 @@ internal sealed class FetchState
     /// <summary>The parser version that applied it; a newer parser applies stored responses again.</summary>
     public int ParserVersion { get; set; }
 }
+
+/// <summary>
+/// One speech on an agenda item (design 8.29.1), from the proceedings: <see cref="SeimasPersonId"/> is the MP's
+/// <c>asm_id</c> (none for anyone else) and <see cref="PersonId"/> the MP when the import knows them; the name and the post
+/// (<see cref="SpeakerRole"/>, for someone who is not an MP) as given.
+/// </summary>
+internal sealed class Speech
+{
+    public long Id { get; set; }
+
+    public long AgendaItemId { get; set; }
+
+    public long? SeimasPersonId { get; set; }
+
+    public Guid? PersonId { get; set; }
+
+    public string SpeakerName { get; set; } = "";
+
+    public string? SpeakerRole { get; set; }
+
+    public DateTimeOffset? StartsAt { get; set; }
+
+    public DateTimeOffset? EndsAt { get; set; }
+}
+
+/// <summary>A debate's summaries as saved (design 8.29.2): one row per agenda item that has them.</summary>
+internal sealed class Debate
+{
+    public long AgendaItemId { get; set; }
+
+    public string? StenogramUrl { get; set; }
+
+    /// <summary><c>ai</c>, <c>ai-draft</c> or <c>moderator</c> (<c>DescriptionSources</c>).</summary>
+    public string Source { get; set; } = "";
+
+    public DateTimeOffset WrittenAt { get; set; }
+
+    public Guid? WrittenBy { get; set; }
+}
+
+/// <summary>One speaker's summary in a debate (design 8.29.2), by <see cref="Domain.DebateRules.SpeakerKey"/>.</summary>
+internal sealed class DebateSpeaker
+{
+    public long AgendaItemId { get; set; }
+
+    public string SpeakerKey { get; set; } = "";
+
+    public string Text { get; set; } = "";
+
+    /// <summary>The side the chair gave the floor for (<c>for</c>, <c>against</c>), none otherwise.</summary>
+    public string? Motive { get; set; }
+}

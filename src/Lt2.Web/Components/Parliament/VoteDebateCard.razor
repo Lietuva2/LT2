@@ -1,0 +1,45 @@
+@using Lt2.Api.Contracts.Parliament
+@inject Formats F
+
+@* One speaker's card in "Ką kalbėjo posėdyje" (design 8.29.3): the line above the name says where its column came from (the
+   motive the stenogram records, the MP's ballot, or the post of someone who is not an MP), so the bubble's tail points at the
+   name; then the summary, when there is one. *@
+<article class="said" id="debate-speaker-@Anchor">
+    @if (Line() is { } line)
+    {
+        <p class="said__side"><span class="@line.Class">@line.Text</span></p>
+    }
+    <p class="row statement__who">
+        @if (Speaker.Mp is { } mp && mp.Slug.Length > 0)
+        {
+            <a class="statement__name" href="/p/@mp.Slug">@Speaker.Name</a>
+        }
+        else
+        {
+            <b class="statement__name">@Speaker.Name</b>
+        }
+        @if (Speaker.FactionLabel is { } faction)
+        {
+            <span class="small statement__role">@faction</span>
+        }
+    </p>
+    @if (Speaker.Text is { } text)
+    {
+        <p class="bubble voice debate__text">@text</p>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public DebateSpeakerResponse Speaker { get; set; } = default!;
+
+    /// <summary>The speaker's key as an element id: letters and digits only.</summary>
+    private string Anchor => new(Speaker.Key.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray());
+
+    private (string Text, string Class)? Line() => Speaker.Basis switch
+    {
+        DebatePlaceBases.Motive => (F.T["Debate.Motive." + Speaker.Column], Formats.ChoiceClass(Speaker.Column)),
+        DebatePlaceBases.Ballot when Speaker.Choice is { } choice => (F.T["Debate.Ballot." + choice], Formats.ChoiceClass(choice)),
+        DebatePlaceBases.Role when Speaker.Role is { } role => (role, "choice choice--remarks"),
+        _ => null,
+    };
+}

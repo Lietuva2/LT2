@@ -1,0 +1,85 @@
+@using Lt2.Api.Contracts.Parliament
+@inject Formats F
+@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+
+@* Design 8.29.3: "Ką kalbėjo posėdyje" on a vote's page, server-rendered: the stage, the time of the debate and how many
+   spoke; with summaries their label, the stenogram and "Kaip tai parengta?"; the speakers in the columns "Už" and "Prieš" as
+   the bill's arguments, then "Pranešėjai ir kiti". Each card is the line saying where its column came from (DebateRules.Place),
+   the name (an MP's linked to the profile) with the faction of their ballot, and the summary in a grey bubble: an AI's
+   summary of a speech, never the MP's own words (that is the dark bubble of a response, 8.5.6). *@
+<section class="sheet stack" id="debate" aria-labelledby="h-debate">
+    <div class="stack stack--tight">
+        <h2 id="h-debate">@F.T["Debate.Title"]</h2>
+        <p class="small num" id="debate-when">@string.Join(" · ", When())</p>
+        @if (Debate.Source is { } source)
+        {
+            <p class="row small debate__source" id="debate-source">
+                <span class="tag">@A["What.Source." + source]</span>
+                @if (Debate.StenogramUrl is { } stenogram)
+                {
+                    <a href="@stenogram" target="_blank" rel="noopener" id="debate-stenogram">@F.T["Debate.Stenogram"]</a>
+                }
+                <Lt2.Web.Client.Components.Hint Id="debate-how" Text="@F.T["Debate.How"]" Answer="@F.T["Debate.How.Answer"]" />
+            </p>
+        }
+        else
+        {
+            <p class="small" id="debate-none">@F.T["Debate.NoSummaries"]</p>
+        }
+    </div>
+    @if (Column(DebateColumns.For).Count + Column(DebateColumns.Against).Count > 0)
+    {
+        <div class="pair pair--reasons">
+            @foreach (var (column, label) in new[] { (DebateColumns.For, F.Choice(BallotChoices.For)), (DebateColumns.Against, F.Choice(BallotChoices.Against)) })
+            {
+                <div class="stack" id="debate-@column">
+                    <h3><span class="choice choice--@column">@label</span></h3>
+                    @foreach (var s in Column(column))
+                    {
+                        <VoteDebateCard Speaker="s" />
+                    }
+                </div>
+            }
+        </div>
+    }
+    @if (Column(DebateColumns.Other) is { Count: > 0 } others)
+    {
+        <div class="stack" id="debate-other">
+            <h3><span class="choice choice--remarks">@F.T["Debate.Others"]</span></h3>
+            <div class="pair pair--reasons">
+                @foreach (var s in others)
+                {
+                    <VoteDebateCard Speaker="s" />
+                }
+            </div>
+        </div>
+    }
+    @if (Debate.Source is not null)
+    {
+        <p class="small"><a href="/atsiliepimai" id="debate-report">@F.T["Debate.Report"]</a></p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DebateResponse Debate { get; set; } = default!;
+
+    /// <summary>The vote's stage (<c>BillStages</c>), when it has one.</summary>
+    [Parameter] public string? Stage { get; set; }
+
+    private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
+
+    private IEnumerable<string> When()
+    {
+        if (Stage is not null)
+        {
+            yield return F.Stage(Stage);
+        }
+
+        if (Debate.From is { } from)
+        {
+            yield return Debate.To is { } to && to > from ? $"{Display.DayTime(from)}–{Display.Time(to)}" : Display.DayTime(from);
+        }
+
+        yield return F.T.Format("Debate.Spoke", Display.Number(Debate.Speakers.Count));
+    }
+}

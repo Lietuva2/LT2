@@ -136,6 +136,12 @@
                 <SourceLine UpdatedAt="@_updatedAt" />
             </section>
 
+            @if (v.Debate is { } debate)
+            {
+                @* Design 8.29.3: who spoke on the vote's item and what they said, after the result. *@
+                <VoteDebate Debate="debate" Stage="@vote.Stage" />
+            }
+
             @if (v.Ballots.Count > 0)
             {
                 <section class="sheet stack" aria-labelledby="h-seats">
@@ -173,6 +179,11 @@
         {
             <aside class="stack bill-body__aside" aria-label="@F.T["Vote.Moderation"]">
                 <Lt2.Web.Client.Parliament.VoteModerationPanel VoteId="vote.Id" @rendermode="Islands.Mode" />
+                @if (v.Debate is not null)
+                {
+                    @* Design 8.29.4: the summaries of what was said, written from the stenogram. *@
+                    <Lt2.Web.Client.Parliament.DebateModerationPanel VoteId="vote.Id" @rendermode="Islands.Mode" />
+                }
             </aside>
         }
     </div>

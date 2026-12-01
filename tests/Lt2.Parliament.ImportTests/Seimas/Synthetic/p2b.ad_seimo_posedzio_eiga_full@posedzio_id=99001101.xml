@@ -10,6 +10,10 @@
       </darbotvarkes-klausimas>
       <darbotvarkes-klausimas svarst_kl_stad_id="99100102" kl_stad_id="99010102">
         <nr/><pavadinimas/><stadija/>
+        <kalbos>
+          <kalbetojas klb_id="99200101" diskus_id="99300101" pran_id="99400002"><asmuo>Rūta Mockutė</asmuo><pareigos>Teisingumo viceministrė</pareigos><nuo>2026-09-15 10:50:02</nuo><iki>2026-09-15 10:55:10</iki></kalbetojas>
+          <kalbetojas klb_id="99200102" diskus_id="99300101" asm_id="99000001"><asmuo>Jonas Petraitis</asmuo><nuo>2026-09-15 10:55:11</nuo><iki>2026-09-15 10:57:00</iki></kalbetojas>
+        </kalbos>
         <balsavimai><balsavimas bals_id="99100102"><nuo>2026-09-15 11:05:44</nuo><aprasas>Pritarti projektui po svarstymo</aprasas><antraste></antraste></balsavimas></balsavimai>
       </darbotvarkes-klausimas>
     </posedzio-eiga>
