@@ -296,6 +296,16 @@ public sealed class ParserTests
     }
 
     [Theory]
+    [InlineData("Pateikimas", "Presentation")]
+    [InlineData("Svarstymas", "Consideration")]
+    [InlineData("II svarstymas", "Consideration")]
+    [InlineData("Pakartotinis svarstymas", "Consideration")]
+    [InlineData("Priėmimas", "Adoption")]
+    [InlineData("", null)]
+    [InlineData("Informacija", null)]
+    public void A_repeated_stage_is_still_that_stage(string text, string? stage) => (VoteRules.Stage(text)?.ToString()).ShouldBe(stage);
+
+    [Theory]
     [InlineData(1, 1, 0, "Už,Prieš,", true)]
     [InlineData(1, 1, 1, "Už,Prieš,", false)]
     [InlineData(2, 0, 0, "Už,Prieš", false)]
