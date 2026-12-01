@@ -878,7 +878,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
   null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOnDaysAsync` for every planned bill (through
   `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
-  pure, `DayStageResultRulesTests`); `TimelineItem` renders it only under a day (`Day`, not in `/projektai`), as
+  pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); `TimelineItem` renders it only under a day (`Day`, not in `/projektai`), as
   `VotedItemResult` for a visitor and a closed row, and for a member's open row passes `SeimasConsensus`,
   `SeimasHasResult`, `SeimasTotals`, `SeimasMajority` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
   its `Above` (inside its side column, so the consent still spans the row). Test:
