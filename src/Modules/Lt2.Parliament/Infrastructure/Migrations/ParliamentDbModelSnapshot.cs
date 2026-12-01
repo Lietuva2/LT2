@@ -92,6 +92,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bill_id");
 
+                    b.Property<bool>("Listed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("listed");
+
                     b.Property<string>("Number")
                         .HasColumnType("text")
                         .HasColumnName("number");
@@ -680,11 +684,19 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("number");
 
+                    b.Property<DateTimeOffset?>("PlannedEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_ends_at");
+
+                    b.Property<DateTimeOffset?>("PlannedStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_starts_at");
+
                     b.Property<long>("SessionId")
                         .HasColumnType("bigint")
                         .HasColumnName("session_id");
 
-                    b.Property<DateTimeOffset>("StartsAt")
+                    b.Property<DateTimeOffset?>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
 

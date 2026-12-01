@@ -38,12 +38,19 @@ public sealed class ApprovedAgendaRulesTests
     }
 
     [Fact]
-    public void Only_an_agenda_of_today_or_later_with_a_bill_decides_the_day()
+    public void Only_the_agendas_of_a_day_today_or_later_whose_sitting_started_and_that_list_a_bill_decide_the_day()
     {
-        ApprovedAgendaRules.Decides(Today, Today, 3).ShouldBeTrue();
-        ApprovedAgendaRules.Decides(Today.AddDays(2), Today, 1).ShouldBeTrue();
-        ApprovedAgendaRules.Decides(Today.AddDays(-1), Today, 3).ShouldBeFalse();
-        ApprovedAgendaRules.Decides(Today, Today, 0).ShouldBeFalse();
+        ApprovedAgendaRules.Decides(Today, Today, started: true, 3).ShouldBeTrue();
+        ApprovedAgendaRules.Decides(Today.AddDays(2), Today, started: true, 1).ShouldBeTrue();
+        ApprovedAgendaRules.Decides(Today.AddDays(-1), Today, started: true, 3).ShouldBeFalse();
+        ApprovedAgendaRules.Decides(Today, Today, started: true, 0).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_proposed_agenda_does_not_decide_the_day_before_a_sitting_of_the_day_starts()
+    {
+        ApprovedAgendaRules.Decides(Today, Today, started: false, 42).ShouldBeFalse();
+        ApprovedAgendaRules.Decides(Today.AddDays(2), Today, started: false, 1).ShouldBeFalse();
     }
 
     [Fact]

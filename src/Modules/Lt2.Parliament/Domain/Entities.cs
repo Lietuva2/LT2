@@ -41,9 +41,22 @@ internal sealed class Sitting
 
     public string? Kind { get; set; }
 
-    public DateTimeOffset StartsAt { get; set; }
+    /// <summary>
+    /// When the sitting started (<c>pradžia</c>); null while the Seimas has not started it (design 7.2). Everything that means
+    /// "the sitting was held" reads this, never <see cref="PlannedStartsAt"/>.
+    /// </summary>
+    public DateTimeOffset? StartsAt { get; set; }
 
     public DateTimeOffset? EndsAt { get; set; }
+
+    /// <summary>
+    /// When its agenda plans it to start (<c>laikas_nuo</c> of the agenda's sitting): what dates a sitting that has not started
+    /// (design 7.2, 8.4 "The approved agenda"). Kept when a later agenda answer gives none.
+    /// </summary>
+    public DateTimeOffset? PlannedStartsAt { get; set; }
+
+    /// <summary>When its agenda plans it to end (<c>laikas_iki</c>).</summary>
+    public DateTimeOffset? PlannedEndsAt { get; set; }
 }
 
 /// <summary>One person for life: <c>asmens_id</c> stays the same across terms.</summary>
@@ -155,6 +168,13 @@ internal sealed class AgendaItem
 
     /// <summary>The stage as the agenda states it ("Pateikimas").</summary>
     public string? Stage { get; set; }
+
+    /// <summary>
+    /// Whether the latest answer of its sitting's agenda lists it (design 7.2). An item the agenda stopped listing stays stored
+    /// for its votes but is not on the agenda; an item only the proceedings know (a vote on an item absent from the agenda)
+    /// never is.
+    /// </summary>
+    public bool Listed { get; set; }
 }
 
 /// <summary>A vote of an agenda item. Consensus votes have no ballots.</summary>

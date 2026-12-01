@@ -8,7 +8,9 @@ contract suite (`LT2_SEIMAS_LIVE=1`, see `Recorded/README.md`) and it reports on
 Sources of "seen":
 
 - **live XML**: official `apps.lrs.lt/sip` responses for term 10, session 145, sittings -502176, -502205 and -502206, and vote -60034;
-  and `p2b.tais_docs` of 2026-11-25 (lines marked with that date);
+  `p2b.tais_docs` of 2026-11-25 (lines marked with that date); and session 145's sittings and the agendas of sittings
+  -502206, -502207 and -502208, read through 2026-12-01 before and after the day's two sittings began (lines marked with
+  that date);
 - the following are from the September 2026 discovery work on the `docs` branch:
 
 - **notes**: `discovery/design-notes.md`, section 3 "Seimas open data";
@@ -68,11 +70,12 @@ name; a namespace on the real elements would contradict every element line.
 | S5 | p2b.ad_seimo_sesijos | attribute | data_iki | SeimoSesija | assumed | | session end; empty while it runs |
 | P1 | p2b.ad_seimo_posedziai | element | SeimoPosėdis | (document) | assumed | | one row per sitting |
 | P2 | p2b.ad_seimo_posedziai | attribute | posėdžio_id | SeimoPosėdis | seen | live XML | sitting key |
-| P3 | p2b.ad_seimo_posedziai | attribute | numeris | SeimoPosėdis | assumed | | sitting number (optional) |
+| P3 | p2b.ad_seimo_posedziai | attribute | numeris | SeimoPosėdis | assumed | | sitting number (optional); orders the sittings that have not started, to pick the next ones whose agenda is read (design 7.2) |
 | P4 | p2b.ad_seimo_posedziai | attribute | tipas | SeimoPosėdis | assumed | | morning, evening… (optional) |
-| P5 | p2b.ad_seimo_posedziai | attribute | pradžia | SeimoPosėdis | assumed | | start time; refetch window |
+| P5 | p2b.ad_seimo_posedziai | attribute | pradžia | SeimoPosėdis | seen | live XML 2026-12-01 (sitting -502206: "2026-12-01 10:00") | the sitting started, and when: the refetch window, a sitting day, the approved agenda (design 7.2, 8.4) |
 | P6 | p2b.ad_seimo_posedziai | attribute | pabaiga | SeimoPosėdis | assumed | | end time (optional) |
-| P7 | p2b.ad_seimo_posedziai | behaviour | rows with no pradžia are unstarted sittings | SeimoPosėdis | seen | session 145, rows -502214 onward | skip until they start |
+| P7 | p2b.ad_seimo_posedziai | behaviour | the session's sittings ahead are listed with an empty pradžia and pabaiga until each one starts | SeimoPosėdis | seen | session 145, rows -502214 onward; live XML 2026-12-01 (-502206 and -502207 before they began, -502208 onward) | stored as not started, dated by their agenda (A9); nothing that means "held" reads them (design 7.2) |
+| P8 | p2b.ad_seimo_posedziai | behaviour | a sitting's pradžia appears within about half an hour after it began | SeimoPosėdis | seen | live XML 2026-12-01 (-502206 began 10:00, pradžia by 10:21; -502207 began 14:00, pradžia by 14:22) | the day's agenda counts as approved from the first run that sees it; on a sitting day the import runs every 15 minutes (design 7.2, 8.4) |
 | A1 | p2b.ad_sp_darbotvarke | element | DarbotvarkėsKlausimas | (document) | seen | live XML | agenda item |
 | A2 | p2b.ad_sp_darbotvarke | attribute | darbotvarkės_klausimo_id | KlausimoStadija | seen | live XML | agenda stage key |
 | A3 | p2b.ad_sp_darbotvarke | attribute | numeris | DarbotvarkėsKlausimas | seen | live XML | agenda item number; finds the items of a group of items voted on together (E16) |
@@ -80,6 +83,10 @@ name; a namespace on the real elements would contradict every element line.
 | A5 | p2b.ad_sp_darbotvarke | element | KlausimoStadija | DarbotvarkėsKlausimas | seen | live XML | one row per stage of an item |
 | A6 | p2b.ad_sp_darbotvarke | attribute | pavadinimas | KlausimoStadija | seen | live XML | name of the stage |
 | A7 | p2b.ad_sp_darbotvarke | attribute | dokumento_nuoroda | KlausimoStadija | seen | live XML | e-seimas link |
+| A8 | p2b.ad_sp_darbotvarke | element | SeimoPosėdis | (document) | seen | live XML 2026-12-01 (sittings -502206, -502207) | the sitting the agenda is for, which carries its planned time |
+| A9 | p2b.ad_sp_darbotvarke | attribute | laikas_nuo | SeimoPosėdis | seen | live XML 2026-12-01 (-502206: "2026-12-01 10:00", -502207: "2026-12-01 14:00", both before the sitting began) | the planned start: dates a sitting that has not started (design 7.2); an item's own laikas_nuo is a time of day and is not read |
+| A10 | p2b.ad_sp_darbotvarke | attribute | laikas_iki | SeimoPosėdis | seen | live XML 2026-12-01 (-502206: "2026-12-01 13:00") | the planned end, stored |
+| A11 | p2b.ad_sp_darbotvarke | behaviour | a sitting's agenda lists its proposed items before the sitting starts; the Seimas approves the day's agenda in the day's first sitting ("Dienos darbotvarkės tvirtinimas") | DarbotvarkėsKlausimas | seen | live XML 2026-12-01 (-502206: 24 items by 09:17, -502207: 44 items, both before either began; -502208, two days ahead: none; approval vote at 10:10) | the agendas of the next sittings are read before they start; the day counts as approved only once a sitting of it started (design 8.4) |
 | E1 | p2b.ad_seimo_posedzio_eiga_full | parameter | posedzio_id |  | seen | live XML | one request per sitting |
 | E2 | p2b.ad_seimo_posedzio_eiga_full | element | balsavimas | (document) | seen | live XML | one row per vote in the proceedings |
 | E3 | p2b.ad_seimo_posedzio_eiga_full | element | balsavimas | darbotvarkes-klausimas | seen | live XML | the item's votes |
@@ -126,7 +133,7 @@ name; a namespace on the real elements would contradict every element line.
 | D6 | p2b.tais_docs | behaviour | one answer, without parameters, holds only the projects with an event in TAIS on the current day (eventsDate) | TAISProjEvents | seen | live XML 2026-11-25 (`eventsDate="2026-11-25"`) | a day not read is not read later; earlier bills come from the agendas |
 | D7 | p2b.tais_docs | behaviour | the answer is made anew during the day (creationDate), so a later request sees the day's later events | TAISProjEvents | assumed | one answer seen, `creationDate="2026-11-25 15:00:00"` | asked at most hourly (`ImportSchedule.IsProjectsDue`) |
 | F1 | (all) | format | dates are yyyy-MM-dd | data_nuo, data_iki | assumed | | dates |
-| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga, balsavimo_laikas, balsavimas/nuo | assumed | | times, stored in UTC |
+| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga, balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
 | F3 | (all) | format | identifiers are integers and may be negative | *_id | seen | notes: vote -60034 | keys (bigint) |
 | F4 | (all) | format | responses are well-formed UTF-8 XML without a namespace | | assumed | | parsing |
 | F5 | (all) | behaviour | the service sometimes answers without the expected content; asking again helps | | seen | fetch_vote retries up to five times until the totals element appears | malformed answers are retried |

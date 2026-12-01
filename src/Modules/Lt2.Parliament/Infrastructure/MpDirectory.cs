@@ -135,7 +135,9 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
             .ToListAsync(cancellationToken);
         var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
         var end = new DateTimeOffset(to.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(2);
-        var held = (await db.Sittings.AsNoTracking().Where(s => s.StartsAt >= start && s.StartsAt < end).Select(s => s.StartsAt).ToListAsync(cancellationToken))
+        // Sittings that started: one the Seimas has not started is dated only by its proposed agenda, and its day is in the
+        // planned items once the day's agenda is approved (design 8.4).
+        var held = (await db.Sittings.AsNoTracking().Where(s => s.StartsAt >= start && s.StartsAt < end).Select(s => s.StartsAt!.Value).ToListAsync(cancellationToken))
             .Select(s => VilniusTime.DateOf(s))
             .Where(d => d >= from && d <= to);
         return planned.Concat(held).Distinct().Order().ToList();

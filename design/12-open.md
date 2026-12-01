@@ -98,9 +98,11 @@ discussed with MPs first.
 
 **8.4 The entered agenda.** A sitting the Seimas cancels keeps its entered rows: an empty list is refused, and a
 moderator's correction moves a bill but cannot take it off the agenda. If needed: "Posėdis atšauktas" on the agenda's
-entry page, clearing the day with a statement. The open data lists the upcoming sittings and their times
-(`p2b.ad_seimo_posedziai`, rows without a start time; `p2b.ad_sp_darbotvarke` gives the planned time, with no items
-until the agenda is approved): the entry could refuse a day without a planned sitting. Not built. How often
+entry page, clearing the day with a statement. The open data lists the upcoming sittings without a start time
+(`p2b.ad_seimo_posedziai`), and the import dates the next few from their agendas' planned time (7.2, "Sittings
+ahead"): the entry could refuse a day without a planned sitting, though the agendas date only the next few sittings.
+Not built. When a sitting's proposed agenda first appears in the open data is not known (seen at 09:17 on its day,
+2026-12-01; two days ahead it was empty), nor whether a sitting the Seimas cancels stays listed. How often
 `p2b.tais_docs` is made anew during the day is not known (seen at 15:00 on 2026-11-25); the hourly read assumes it may be.
 
 **8.11.1 The agenda.** The watcher's rows (when it runs) can name a bill the site does not know yet; they come last in

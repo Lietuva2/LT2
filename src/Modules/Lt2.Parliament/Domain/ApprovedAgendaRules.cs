@@ -4,10 +4,11 @@ using Lt2.Parliament.Infrastructure;
 namespace Lt2.Parliament.Domain;
 
 /// <summary>
-/// Design 8.4, "The approved agenda": the open data lists a sitting's agenda items only once the Seimas has approved the
-/// agenda, at the sitting's start. From then on the day's bills are the approved ones: they replace the draft entered for the
-/// day (or read by the watcher), and a moderator's date still wins. Pure; the import applies it
-/// (<c>ParliamentImporter.ApplyApprovedAgendaAsync</c>).
+/// Design 8.4, "The approved agenda": the open data lists a sitting's proposed agenda before the sitting, and the Seimas approves
+/// the day's agenda at the start of the day's first sitting. Once a sitting of the day has started, the day's bills are the
+/// ones its sittings' agendas list, the sittings dated that day that have not started included: they replace the draft entered
+/// for the day (or read by the watcher), and a moderator's date still wins. Pure; the import applies it
+/// (<c>ParliamentImporter.ApplyApprovedAgendasAsync</c>).
 /// </summary>
 internal static class ApprovedAgendaRules
 {
@@ -50,9 +51,9 @@ internal static class ApprovedAgendaRules
     }
 
     /// <summary>
-    /// Whether a sitting's approved agenda decides its day's planned bills: the day is today or later (a past day's dates are
-    /// shown nowhere) and the day's agendas list at least one bill (an empty answer never takes a bill off, as an empty page
-    /// changes nothing for the watcher, design 6.8).
+    /// Whether the agendas of a day's sittings decide its planned bills: a sitting of the day has started (before that the
+    /// agendas are only proposed), the day is today or later (a past day's dates are shown nowhere) and the day's agendas list
+    /// at least one bill (an empty answer never takes a bill off, as an empty page changes nothing for the watcher, design 6.8).
     /// </summary>
-    public static bool Decides(DateOnly day, DateOnly today, int bills) => day >= today && bills > 0;
+    public static bool Decides(DateOnly day, DateOnly today, bool started, int bills) => started && day >= today && bills > 0;
 }

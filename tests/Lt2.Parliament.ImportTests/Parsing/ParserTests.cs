@@ -72,14 +72,37 @@ public sealed class ParserTests
     }
 
     [Fact]
-    public void A_future_sitting_without_a_start_time_is_skipped()
+    public void A_sitting_without_a_start_time_is_read_as_not_started()
     {
         var sittings = SeimasParsers.Sittings(Xml("""
-            <SeimoInformacija><SeimoPosėdis posėdžio_id="-1" pradžia="2026-11-19 10:00" pabaiga=""/>
-            <SeimoPosėdis posėdžio_id="-2" pradžia="" pabaiga=""/></SeimoInformacija>
+            <SeimoInformacija><SeimoPosėdis posėdžio_id="-502206" numeris="206" pradžia="2026-12-01 10:00" pabaiga=""/>
+            <SeimoPosėdis posėdžio_id="-502207" numeris="207" pradžia="" pabaiga=""/></SeimoInformacija>
             """));
 
-        sittings.Single().Id.ShouldBe(-1);
+        sittings.Select(s => (s.Id, s.Number, s.StartsAt)).ShouldBe(
+        [
+            (-502206L, (string?)"206", (DateTimeOffset?)new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)),
+            (-502207L, "207", null),
+        ]);
+    }
+
+    [Fact]
+    public void An_agendas_sitting_gives_its_planned_time_in_vilnius_time_and_an_items_time_of_day_is_not_read()
+    {
+        var times = SeimasParsers.AgendaTimes(Xml("""
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="-502207" laikas_nuo="2026-12-01 14:00" laikas_iki="2026-12-01 18:00">
+                <DarbotvarkėsKlausimas numeris="1" pavadinimas="Dienos darbotvarkės tvirtinimas" laikas_nuo="14:00">
+                  <KlausimoStadija darbotvarkės_klausimo_id="-1" pavadinimas="" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """));
+
+        times.ShouldBe(new ParsedPlannedTimes(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 1, 16, 0, 0, TimeSpan.Zero)));
+        SeimasParsers.AgendaTimes(Xml("<SeimoInformacija/>")).ShouldBe(new ParsedPlannedTimes(null, null));
+        SeimasParsers.AgendaTimes(Synthetic("p2b.ad_sp_darbotvarke@posedzio_id=99001001")).From
+            .ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 0, 0, TimeSpan.Zero));
     }
 
     [Fact]

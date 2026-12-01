@@ -24,7 +24,11 @@ internal sealed record ParsedContact(string Kind, string Value);
 
 internal sealed record ParsedSession(long Id, string Name, DateOnly From, DateOnly? To);
 
-internal sealed record ParsedSitting(long Id, string? Number, string? Kind, DateTimeOffset StartsAt, DateTimeOffset? EndsAt);
+/// <summary>A sitting of a session; <paramref name="StartsAt"/> is null while it has not started (register P7).</summary>
+internal sealed record ParsedSitting(long Id, string? Number, string? Kind, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
+
+/// <summary>The planned time of the sitting an agenda is for (<c>laikas_nuo</c>, <c>laikas_iki</c>, register A8, A9).</summary>
+internal sealed record ParsedPlannedTimes(DateTimeOffset? From, DateTimeOffset? To);
 
 internal sealed record ParsedAgendaItem(long Id, string? Number, string Title, string? Stage, string? BillNumber, string? BillUrl);
 
