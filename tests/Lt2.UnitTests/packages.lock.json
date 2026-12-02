@@ -84,24 +84,24 @@
       },
       "Grpc.Core.Api": {
         "type": "Transitive",
-        "resolved": "2.70.0",
-        "contentHash": "66UotvWcSIq41oiQhLWcQACyKPM4umxXNiht5DQTLZJfNwEswWOcS7Z0xIEHyNIBE7ZpjotH22bEjTkvhPxmVw=="
+        "resolved": "2.71.0",
+        "contentHash": "QquqUC37yxsDzd1QaDRsH2+uuznWPTS8CVE2Yzwl3CvU4geTNkolQXoVN812M2IwT6zpv3jsZRc9ExJFNFslTg=="
       },
       "Grpc.Net.Client": {
         "type": "Transitive",
-        "resolved": "2.70.0",
-        "contentHash": "xNv0FFCVJa5S1beUtye82WFCxKThuE1jbN8DO1x1Rj8VSIWXLBUmfSID5a1fGzsU2R/EMfwPoWclJ2RMfQuGXw==",
+        "resolved": "2.71.0",
+        "contentHash": "U1vr20r5ngoT9nlb7wejF28EKN+taMhJsV9XtK9MkiepTZwnKxxiarriiMfCHuDAfPUm9XUjFMn/RIuJ4YY61w==",
         "dependencies": {
-          "Grpc.Net.Common": "2.70.0",
+          "Grpc.Net.Common": "2.71.0",
           "Microsoft.Extensions.Logging.Abstractions": "6.0.0"
         }
       },
       "Grpc.Net.Common": {
         "type": "Transitive",
-        "resolved": "2.70.0",
-        "contentHash": "rBdEUMyCwa+iB8mqC6JKyPbj3SBHHkReJj/yy/XKJI63GcG6w9DJMMGTVcYHqq4Ci2W4m0HT4jt2pFfFscar8g==",
+        "resolved": "2.71.0",
+        "contentHash": "v0c8R97TwRYwNXlC8GyRXwYTCNufpDfUtj9la+wUrZFzVWkFJuNAltU+c0yI3zu0jl54k7en6u2WKgZgd57r2Q==",
         "dependencies": {
-          "Grpc.Core.Api": "2.70.0"
+          "Grpc.Core.Api": "2.71.0"
         }
       },
       "Microsoft.ApplicationInsights": {
@@ -834,7 +834,7 @@
       "lt2.appeals": {
         "type": "Project",
         "dependencies": {
-          "Anthropic": "[13.14.0, )",
+          "Anthropic": "[13.16.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
           "Lt2.SharedKernel": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
@@ -868,7 +868,7 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "Serilog.AspNetCore": "[10.0.0, )",
-          "Serilog.Sinks.OpenTelemetry": "[4.2.0, )"
+          "Serilog.Sinks.OpenTelemetry": "[4.3.0, )"
         }
       },
       "lt2.identity": {
@@ -925,15 +925,14 @@
           "Lt2.Api.Contracts": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.WebAssembly": "[10.0.15, )",
           "Microsoft.AspNetCore.Components.WebAssembly.Authentication": "[10.0.15, )",
-          "Microsoft.Extensions.Http": "[10.0.15, )",
           "Microsoft.Extensions.Localization": "[10.0.15, )"
         }
       },
       "Anthropic": {
         "type": "CentralTransitive",
-        "requested": "[13.14.0, )",
-        "resolved": "13.14.0",
-        "contentHash": "dphTzq4C8yJg4IhLDQDD0USK5bAiL+TGXHFl3FsebWjl9x5++wtv52fmETBWYQiEf2e2lo8CvwKx47JoF6m1Wg==",
+        "requested": "[13.16.0, )",
+        "resolved": "13.16.0",
+        "contentHash": "xpSjDuWRS3FFrTJukSC+k4lG6JHxaQ9mxBD2z+4MbQDxByXcXx6ejWfUZ/Di64DztuBd7peP+/4fG5qcJQ9vpg==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
@@ -1166,12 +1165,12 @@
       },
       "Serilog.Sinks.OpenTelemetry": {
         "type": "CentralTransitive",
-        "requested": "[4.2.0, )",
-        "resolved": "4.2.0",
-        "contentHash": "PzMCyE5G19tjr5IZEi5qg+4UU5QrxBEoBEMu/hhYybTrGKXqUDiSGWKZNUDBgelaVKqLADlsmlJVyKce5SyPrg==",
+        "requested": "[4.3.0, )",
+        "resolved": "4.3.0",
+        "contentHash": "jhD8y6QLMQSFXi95rSyYukrgZaysaM/7zq1NteZM0dEYNOd3DzONWtpFWBaL6Ch/PGDxn0dzo9AjU6jSXOfUfQ==",
         "dependencies": {
           "Google.Protobuf": "3.30.1",
-          "Grpc.Net.Client": "2.70.0",
+          "Grpc.Net.Client": "2.71.0",
           "Serilog": "4.2.0"
         }
       }
