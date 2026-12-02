@@ -14,7 +14,7 @@ and is shared on request.
 |---|---|---|
 | `../docs/index.html` | First-time visitors | Start page: what LT2 is, how it works, what is built, the stages, how to help. |
 | `../docs/kaip-veikia.html` | Everyone | Every part of stage 1 briefly, and what remains before a public launch. |
-| `../docs/idejos.html` | Everyone | Ideas for stage 2 (posts and questions) and stage 3 (voting with delegates). Not promises. |
+| `../docs/idejos.html` | Everyone | Ideas for stage 2 (the Government and the municipalities), stage 3 (posts and questions) and stage 4 (voting with delegates). Not promises. |
 | `../docs/politikams.html` | MPs and their offices | Summaries, taking over the profile, one response for everyone, questions before the first summary. |
 | `../docs/organizacijoms.html` | Organisations | Profile, confirmation by domain, a statement on a bill: a voice, not control. |
 | `../docs/zurnalistams.html` | Journalists | What is there, how to cite the numbers, story ideas. |
