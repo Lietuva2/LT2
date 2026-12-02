@@ -32,6 +32,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   summary job runs and makes nothing; the AI provider is off until configured.
 - 8.29: reports on a debate's summaries through the moderators' reports, a public history of them, and the methodology
   page's paragraph on how they are made.
+- 8.31: the Government and the municipalities, all of it: a proposal for the next stage, not yet agreed (questions under
+  "Awaiting the owner", 8.31).
 
 ## Where the code does not do what a rule says
 
@@ -255,6 +257,22 @@ for the lawyer).
    restriction can still save a party or a box. If no: the whole form is refused under a restriction.
 4. The visit that follows the registration, and the notice "Profilis išsaugotas.", are each carried by a mark after `#`
    in the address, not stored. If no: the notice is left out.
+
+**8.31 The Government.** The whole section is a proposal; to agree before anything is built:
+1. Recipients of the summaries: every member of the Government (proposed), or only the presenting minister and the
+   Prime Minister, or the ministry's general address.
+2. A second summary to the preparing minister when a draft's consultation in TAIS ends (proposed), which needs staff to
+   enter drafts from TAIS.
+3. Ministers' orders: left out at first (proposed), or covered through the TAIS consultations.
+4. Which items count as being about named people and are never opened (the proposed list is in 8.31.3).
+5. Party group numbers in the Government's summaries: left out (proposed).
+6. One model for every deciding body (8.31.8): subjects keyed by body and number, members of a body in place of MPs,
+   in Appeals, Notifications and Identity (proposed), rather than a separate copy of Appeals; it leaves room for
+   municipal councils later.
+7. The introduction letter to the members of the Government, and who at the Government's Chancellery hears of it
+   before the first summary.
+8. The wording "Prašo pritarti / nepritarti", "Pritarsiu / Nepritarsiu / Dar nesprendžiau", "Vyriausybės išvada", for a
+   native speaker.
 
 ## Awaiting a native speaker
 
