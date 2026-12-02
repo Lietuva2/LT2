@@ -15,7 +15,7 @@
   <data name="Closed.Reached" xml:space="preserve"><value>Rinkimas baigtas {0}: tikslas pasiektas. Ačiū visiems pažadėjusiems!</value></data>
   <data name="Closed.NotReached" xml:space="preserve"><value>Rinkimas baigtas {0}: tikslo pasiekti nepavyko. Ačiū visiems pažadėjusiems.</value></data>
   <data name="ReceivedOn" xml:space="preserve"><value>Gautos sumos duomenys {0}.</value></data>
-  <data name="Form.Title" xml:space="preserve"><value>Pažadėti</value></data>
+  <data name="Form.Title" xml:space="preserve"><value>Prisidėti</value></data>
   <data name="Form.Email" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Form.EmailHint" xml:space="preserve"><value>Atsiųsime kodą, kuriuo patvirtinsite pažadą.</value></data>
   <data name="Form.MemberAddress" xml:space="preserve"><value>Patvirtinimą ir apie rinkimo baigtį parašysime jūsų paskyros el. pašto adresu.</value></data>
