@@ -23,6 +23,7 @@ public static class ProfileSteps
             Party = state.Party,
             PartyPublic = state.PartyPublic,
             PartyPublicConsentVersion = state.PartyPublic ? PartyPublicLimits.ConsentVersion : null,
+            SupporterShown = state.SupporterShown,
         };
     }
 

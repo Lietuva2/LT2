@@ -35,7 +35,7 @@ public static class PartyPublicConsent
 /// <param name="ProfileId">The public id of <c>/nariai/{id}</c>.</param>
 /// <param name="DisplayName">The display name (a public profile always has one).</param>
 /// <param name="About">"Apie mane", or null when there is none or a moderator hid it.</param>
-public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince);
+public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince, bool Supporter = false);
 
 /// <summary>What an id under <c>/nariai/</c> is (design 8.25.1): public, retired for good (410), or never issued (404).</summary>
 public enum ProfileIdState

@@ -72,7 +72,7 @@ internal sealed class AccountDataHandlers(
             },
             ["consents"] = consents,
 
-            // Design 8.25: "Apie mane", whether the profile is public and since when; the reports of profiles the person made.
+            // Design 8.25: "Apie mane", whether the profile is public and since when, "Rėmėjas" (8.25.10); the reports of profiles the person made.
             // Never who follows them.
             ["profile"] = new
             {
@@ -81,6 +81,8 @@ internal sealed class AccountDataHandlers(
                 aboutHiddenAt = profile.AboutHiddenAt,
                 publicProfileId = profile.PublicProfileId,
                 publicSince = profile.PublicSince,
+                supporterSince = profile.SupporterSince,
+                supporterShown = profile.SupporterShown,
             },
             ["profileReports"] = await reads.ProfileReports.AsNoTracking().Where(r => r.ReporterUserId == userId).OrderBy(r => r.CreatedAt)
                 .Select(r => new { ground = r.Ground, text = r.Text, createdAt = r.CreatedAt, status = r.Status }).ToListAsync(cancellationToken),

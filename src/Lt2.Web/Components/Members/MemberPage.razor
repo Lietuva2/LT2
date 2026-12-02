@@ -38,6 +38,11 @@ else if (_profile is { } p)
             <section class="sheet stack" aria-labelledby="member-name" id="member">
                 @* Design 8.25.4: the initials badge beside the heading, outside it, so the heading stays the name alone. *@
                 <div class="member-head"><MemberBadge ProfileId="@p.ProfileId" Name="@p.DisplayName" /><h1 id="member-name">@p.DisplayName</h1></div>
+                @if (p.Supporter)
+                {
+                    @* Design 8.25.10: by the member's own choice, once they have supported; a neutral chip, never an amount. *@
+                    <p><span class="tag tag--brand" id="member-supporter" title="@L["Member.SupporterTitle"]">@L["Member.Supporter"]</span></p>
+                }
                 @if (Islands.On)
                 {
                     <Lt2.Web.Client.Components.NeedsScript />

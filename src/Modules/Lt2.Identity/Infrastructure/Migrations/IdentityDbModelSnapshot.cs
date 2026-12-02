@@ -973,6 +973,14 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("staff_passkey_id");
 
+                    b.Property<bool>("SupporterShown")
+                        .HasColumnType("boolean")
+                        .HasColumnName("supporter_shown");
+
+                    b.Property<DateOnly?>("SupporterSince")
+                        .HasColumnType("date")
+                        .HasColumnName("supporter_since");
+
                     b.Property<string>("VerificationLevel")
                         .IsRequired()
                         .HasMaxLength(20)

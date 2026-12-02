@@ -10,7 +10,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **MP profiles** | Every MP of the current term imported from Seimas open data: mandate, faction, committees, contacts, voting record, statistics (design 7). |
 | **Bills and what people ask** | Every active bill open at once, one page per bill, no proposals, requests or approval: people take a side and give arguments; lists and agenda on participation; moderation after the fact (design 8.12). Descriptions with their labels and the AI summary job (8.13). |
 | **Reasons to come** | The agenda page (`/darbotvarke`) and the front page built on it, following bills and MPs with emails, the AI draft of a description (Claude API, off until configured), the share line (design 8.11). |
-| **Profiles** | The account area as four screens; public profiles by the member's choice, "Apie mane", the name's card, following a member, follower numbers on every followed thing's own page (design 8.21, 8.25, 8.11.2); the supported party on the public page by its own box and consent (8.25.9). |
+| **Profiles** | The account area as four screens; public profiles by the member's choice, "Apie mane", the name's card, following a member, follower numbers on every followed thing's own page (design 8.21, 8.25, 8.11.2); the supported party on the public page by its own box and consent (8.25.9); "Rėmėjas" by choice once a pledge received money (8.25.10). |
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
 | **Comments** | "Aptarimas" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
@@ -1403,6 +1403,13 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
 - Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `RemindAsync` (`POST …/remind`, `email.pledge-reminder`, at most once in 14 days); an account's deletion goes through `LeaveWithAccountAsync`.
   The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
+- Owner, 2026-12-02: a member's pledge emails `email.pledge-confirmed` too (`Member: true`, "change it signed in"); the
+  page's forms close after a pledge, change or withdrawal (`_done`), the payment code sits in `.pledge-pay`; "Kiek
+  mėnesių" is hidden by `.pledge-fields:has(input[value="once"]:checked)`.
+- "Rėmėjas" (design 8.25.10): `profile.supporter_since` set by `PledgeHandlers.MarkSupportersAsync` on a payment or an
+  imported line against a member's pledge; `profile.supporter_shown` from "Profilis" (`ProfileFormRules`, `supporter.none`);
+  the public page's tag `#member-supporter` (`PublicProfileFacts.Supporter`). Tests: `ProfileFormRuleTests`,
+  `PledgeTests.A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile`.
 - Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
   browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to
   `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.

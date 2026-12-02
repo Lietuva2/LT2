@@ -168,13 +168,16 @@
     private string? _reference;
     private bool _codeWithdraws;
 
+    /// <summary>A pledge was made, changed or withdrawn by this post: the forms close, so its payment code stands out above them.</summary>
+    private bool _done;
+
     /// <summary>
-    /// The forms stay open once one of them was sent (its answer, error or next step is inside), and open at once when the
-    /// visitor came by "Prisidėti" elsewhere on the site (<see cref="PledgeRoutes.Join"/>).
+    /// The forms stay open while a step is in them (an error, the code's form), open at once when the visitor came by
+    /// "Prisidėti" elsewhere on the site (<see cref="PledgeRoutes.Join"/>), and close once a pledge was made, changed or withdrawn.
     /// </summary>
     private bool FormsOpen =>
-        HttpMethods.IsPost(HttpContext?.Request.Method ?? "") || _errorAt is not null || _codeFor is not null
-        || HttpContext?.Request.Query.ContainsKey("prisideti") == true;
+        _errorAt is not null || _codeFor is not null
+        || (!_done && HttpContext?.Request.Query.ContainsKey("prisideti") == true);
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
@@ -224,6 +227,7 @@
         if (Done(result, "member"))
         {
             _info = T["Form.Saved"];
+            _done = true;
         }
 
         await LoadAsync();
@@ -234,6 +238,7 @@
         if (Done(await Pledges.WithdrawAsync(), "member"))
         {
             _info = T["Form.Withdrawn"];
+            _done = true;
             Member = new PledgeForm();
         }
 
@@ -275,6 +280,7 @@
             _reference = result.Value?.Reference;
             _info = Code.Withdraw ? T["Code.WithdrawConfirmed"] : T["Code.Confirmed"];
             _codeFor = null;
+            _done = true;
             await LoadAsync();
             return;
         }
@@ -351,6 +357,8 @@
     /// </summary>
     private RenderFragment Fields(PledgeForm form, string scope, string model) => __builder =>
     {
+        @* The months are asked only of a monthly pledge: hidden by CSS while "Vieną kartą" is chosen (no script). *@
+        <div class="stack pledge-fields">
         <fieldset class="stack stack--tight">
             <legend class="label">@T["Form.Amount"]</legend>
             <InputRadioGroup @bind-Value="form.Choice" Name="@($"{model}.{nameof(PledgeForm.Choice)}")">
@@ -375,7 +383,7 @@
                 </div>
             </InputRadioGroup>
         </fieldset>
-        <div class="field">
+        <div class="field pledge-months-field">
             <label for="@($"pledge-{scope}-months")">@T["Form.Months"]</label>
             <InputSelect id="@($"pledge-{scope}-months")" class="input pledge-months" @bind-Value="form.Months" name="@($"{model}.{nameof(PledgeForm.Months)}")">
                 @foreach (var months in PledgeLimits.MonthChoices)
@@ -383,6 +391,7 @@
                     <option value="@months">@T.Format("Form.MonthsOption", months)</option>
                 }
             </InputSelect>
+        </div>
         </div>
     };
 

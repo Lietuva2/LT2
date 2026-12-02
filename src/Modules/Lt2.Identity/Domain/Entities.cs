@@ -62,6 +62,12 @@ internal sealed class Profile
     /// <summary>The moderator's statement with the hide, for the moderators' list; emailed to the person.</summary>
     public string? AboutHiddenStatement { get; set; }
 
+    /// <summary>The day money first came in against one of the member's pledges (design 8.25.10); null for one who has not supported.</summary>
+    public DateOnly? SupporterSince { get; set; }
+
+    /// <summary>The member ticked "Rodyti „Rėmėjas“" (design 8.25.10): the public profile says so while it is public.</summary>
+    public bool SupporterShown { get; set; }
+
     /// <summary>The id of <c>/nariai/{id}</c> while the public profile is on (design 8.25.1); null while it is off.</summary>
     public string? PublicProfileId { get; set; }
 

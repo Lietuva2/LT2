@@ -379,6 +379,7 @@
   <data name="Pledge.Reminder.Left" xml:space="preserve"><value>Liko pervesti {0} €.</value></data>
   <data name="Pledge.Reminder.Until" xml:space="preserve"><value>Jei jau pervedėte, ačiū – mokėjimą įskaitysime. Jūsų adresą saugosime, kol pažadas bus įvykdytas, bet ne ilgiau kaip iki {0}; paskui jį ištrinsime ir daugiau nebeprimisime.</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Jūsų mokėjimo kodas (jį įrašykite mokėjimo paskirtyje, kai mokėsite):</value></data>
+  <data name="Pledge.Confirmed.ChangeMember" xml:space="preserve"><value>Pažadą pakeisti ar atšaukti galite tame pačiame puslapyje, prisijungę prie savo paskyros:</value></data>
   <data name="Pledge.Confirmed.PayNow" xml:space="preserve"><value>Jei norite paremti iš karto, perveskite ir mokėjimo paskirtyje įrašykite kodą. Pervesta suma lieka VšĮ LT2.0, nesvarbu, ar tikslas bus pasiektas.</value></data>
   <data name="Pledge.Reached.Reference" xml:space="preserve"><value>Mokėjimo paskirtyje įrašykite savo kodą: {0}</value></data>
   <data name="Pledge.Paid" xml:space="preserve"><value>Jau gavome {0} € – ačiū!</value></data>

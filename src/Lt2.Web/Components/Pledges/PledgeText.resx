@@ -18,14 +18,14 @@
   <data name="Form.Title" xml:space="preserve"><value>Pažadėti</value></data>
   <data name="Form.Email" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Form.EmailHint" xml:space="preserve"><value>Atsiųsime kodą, kuriuo patvirtinsite pažadą.</value></data>
-  <data name="Form.MemberAddress" xml:space="preserve"><value>Apie rinkimo baigtį parašysime jūsų paskyros el. pašto adresu.</value></data>
+  <data name="Form.MemberAddress" xml:space="preserve"><value>Patvirtinimą ir apie rinkimo baigtį parašysime jūsų paskyros el. pašto adresu.</value></data>
   <data name="Form.Amount" xml:space="preserve"><value>Suma</value></data>
   <data name="Form.AmountOption" xml:space="preserve"><value>{0} €</value></data>
   <data name="Form.Other" xml:space="preserve"><value>Kita suma, €</value></data>
   <data name="Form.Kind" xml:space="preserve"><value>Kaip</value></data>
   <data name="Form.Kind.once" xml:space="preserve"><value>Vieną kartą</value></data>
   <data name="Form.Kind.monthly" xml:space="preserve"><value>Kas mėnesį</value></data>
-  <data name="Form.Months" xml:space="preserve"><value>Kiek mėnesių, jei kas mėnesį</value></data>
+  <data name="Form.Months" xml:space="preserve"><value>Kiek mėnesių</value></data>
   <data name="Form.MonthsOption" xml:space="preserve"><value>{0} mėn.</value></data>
   <data name="Form.Consent" xml:space="preserve"><value>Jūsų adresą naudosime tik rašyti apie šį rinkimą. Jei tikslo nepasieksime, adresą ištrinsime rinkimui pasibaigus; jei pasieksime – kai pažadas bus įvykdytas, bet ne vėliau kaip po 90 dienų (mėnesinio pažado – po paskutinio mėnesio ir dar 30 dienų).</value></data>
   <data name="Form.AskCode" xml:space="preserve"><value>Pažadėti</value></data>
@@ -34,7 +34,7 @@
   <data name="Form.Change" xml:space="preserve"><value>Pakeisti pažadą</value></data>
   <data name="Form.Mine" xml:space="preserve"><value>Jūs pažadėjote: {0}</value></data>
   <data name="Form.Withdraw" xml:space="preserve"><value>Atšaukti pažadą</value></data>
-  <data name="Form.Saved" xml:space="preserve"><value>Ačiū! Pažadas įskaitytas.</value></data>
+  <data name="Form.Saved" xml:space="preserve"><value>Ačiū! Pažadas įskaitytas, patvirtinimą išsiuntėme el. paštu.</value></data>
   <data name="Form.Withdrawn" xml:space="preserve"><value>Pažadas atšauktas.</value></data>
   <data name="Form.AmountMissing" xml:space="preserve"><value>Pasirinkite sumą arba įrašykite savo.</value></data>
   <data name="What.once" xml:space="preserve"><value>{0} € vieną kartą</value></data>

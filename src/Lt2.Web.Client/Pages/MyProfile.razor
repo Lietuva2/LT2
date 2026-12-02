@@ -77,6 +77,20 @@
                         <FieldError Errors="Errors" Field="public" For="profile-public-switch" />
                     </div>
 
+                    @if (mine.Supporter)
+                    {
+                        @* Design 8.25.10: offered once money came in against one of the member's pledges; shown only while public. *@
+                        <div class="field @ErrorClass("supporterShown")">
+                            <label class="check">
+                                <input type="checkbox" id="profile-supporter" @bind="_supporter" disabled="@Locked"
+                                       aria-invalid="@Invalid("supporterShown")" aria-describedby="@DescribedBy("supporterShown", "profile-supporter")" />
+                                <span>@L["Supporter.Show"]</span>
+                            </label>
+                            <p class="field__hint" id="profile-supporter-hint">@L["Supporter.Hint"]</p>
+                            <FieldError Errors="Errors" Field="supporterShown" For="profile-supporter" />
+                        </div>
+                    }
+
                     @if (Outdated && mine.ProfileId is not null)
                     {
                         @* Design 8.25.1 (owner, 2026-11-19): switched on under an earlier consent text, the profile stays on; one line
@@ -178,6 +192,7 @@
     private string _party = "";
     private bool _partyConsent;
     private bool _show;
+    private bool _supporter;
     private bool _mpAccount;
     private bool _afterRegistration;
     private bool _readConsent;
@@ -222,6 +237,7 @@
         _party = mine?.Party ?? "";
         _partyConsent = false;
         _show = mine?.PartyPublic ?? false;
+        _supporter = mine?.SupporterShown ?? false;
     }
 
     private void CloseConsent()
@@ -259,10 +275,11 @@
             PartyConsent = party is not null && party != was.Party && _partyConsent,
             PartyPublic = show,
             PartyPublicConsentVersion = show ? PartyPublicLimits.ConsentVersion : null,
+            SupporterShown = was.Supporter && _supporter,
         };
 
         var saved = await Profiles.SaveAsync(request);
-        if (!Succeeded(saved, "displayName", "about", "public", "party", "partyConsent", "partyPublic"))
+        if (!Succeeded(saved, "displayName", "about", "public", "party", "partyConsent", "partyPublic", "supporterShown"))
         {
             // Nothing was saved: the form stays as typed, each refused field says why (design 8.28.5).
             if (Errors.Count > 0)

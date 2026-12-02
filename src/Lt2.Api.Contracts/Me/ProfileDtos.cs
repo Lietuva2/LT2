@@ -43,6 +43,11 @@ public sealed record MyProfileResponse
     public bool PartyPublic { get; init; }
 
     public string PartyPublicConsentVersion { get; init; } = PartyPublicLimits.ConsentVersion;
+
+    /// <summary>Money came in against one of the member's pledges (design 8.25.10): the form offers "Rodyti „Rėmėjas“".</summary>
+    public bool Supporter { get; init; }
+
+    public bool SupporterShown { get; init; }
 }
 
 /// <summary>
@@ -69,13 +74,17 @@ public sealed record ProfileRequest
     public bool PartyPublic { get; init; }
 
     public string? PartyPublicConsentVersion { get; init; }
+
+    /// <summary>"Rodyti „Rėmėjas“" (design 8.25.10): refused (<c>supporter.none</c>) for a member who has not supported.</summary>
+    public bool SupporterShown { get; init; }
 }
 
 /// <summary>
 /// A member's public page (design 8.25.2): the display name, "Apie mane" and the number of followers; <c>Party</c> only while
-/// the member ticked "Rodyti viešame profilyje" (design 8.25.9), null otherwise.
+/// the member ticked "Rodyti viešame profilyje" (design 8.25.9), null otherwise; <c>Supporter</c> while the member, having supported,
+/// ticked "Rodyti „Rėmėjas“" (design 8.25.10).
 /// </summary>
-public sealed record MemberProfileResponse(string ProfileId, string DisplayName, string? About, int Followers, string Address, string? Party = null);
+public sealed record MemberProfileResponse(string ProfileId, string DisplayName, string? About, int Followers, string Address, string? Party = null, bool Supporter = false);
 
 /// <summary>
 /// A published text on a member's page (design 8.25.2): <c>Kind</c> <c>argument</c> with the <c>Side</c> it was written for,
