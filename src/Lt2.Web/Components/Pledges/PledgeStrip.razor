@@ -2,13 +2,14 @@
 @inject IPledgeApi Pledges
 @inject IStringLocalizer<PledgeText> T
 
-@* Design 8.30.3: while a pledge campaign takes pledges, one line on the front page's ground: its title, the bar and
-   "Prisidėti" to /parama. Nothing at all otherwise. *@
-@if (_campaign is { State: CampaignStates.Open } campaign)
+@* Design 8.30.3: while a pledge campaign takes pledges, one line at the top of every page (the layout's, not on /parama
+   nor the sign-in page): its title, the bar and "Prisidėti" to /parama. Nothing once the signed-in member has pledged (a
+   visitor's pledge is not known to the page: no cookie keeps it), nor without an open campaign. *@
+@if (_campaign is { State: CampaignStates.Open, Mine: null } campaign)
 {
-    <section class="pledge-strip" aria-labelledby="home-pledge-title" id="home-pledge">
-        <p class="row"><b id="home-pledge-title">@T.Format("Strip.Title", campaign.Title)</b> <a href="@PledgeRoutes.Page" id="home-pledge-link">@T["Strip.Link"]</a></p>
-        <PledgeBar Campaign="campaign" Compact="true" IdPrefix="home-" />
+    <section class="pledge-strip" aria-labelledby="pledge-strip-title" id="pledge-strip">
+        <p class="row"><b id="pledge-strip-title">@T.Format("Strip.Title", campaign.Title)</b> <a href="@PledgeRoutes.Join" id="pledge-strip-link">@T["Strip.Link"]</a></p>
+        <PledgeBar Campaign="campaign" Compact="true" IdPrefix="strip-" />
     </section>
 }
 

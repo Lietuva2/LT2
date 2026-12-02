@@ -59,89 +59,98 @@
             {
                 @PayNow(campaign, confirmedReference, 0)
             }
-            @if (_member)
+            @if (_member && campaign.Mine is { } mine)
             {
-                @if (campaign.Mine is { } mine)
-                {
-                    <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
-                    @PayNow(campaign, mine.Reference, mine.Paid)
-                }
-                <EditForm Model="Member" FormName="pledge-member" OnSubmit="PledgeAsMemberAsync" class="stack" id="pledge-member-form">
-                    @Fields(Member!, "member", nameof(Member))
-                    <p class="small">@T["Form.MemberAddress"]</p>
-                    @Error("member")
-                    <div class="row">
-                        <button type="submit" class="btn" id="pledge-member-submit">@(campaign.Mine is null ? T["Form.Pledge"] : T["Form.Change"])</button>
-                    </div>
-                </EditForm>
-                @if (campaign.Mine is not null)
-                {
-                    <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" id="pledge-member-withdraw-form">
-                        <button type="submit" class="btn btn--plain" id="pledge-member-withdraw">@T["Form.Withdraw"]</button>
-                    </EditForm>
-                }
+                <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
+                @PayNow(campaign, mine.Reference, mine.Paid)
             }
-            else if (_codeFor is { } address)
+            @* The forms open on "Prisidėti" (a disclosure: no script needed), and stay open after any of them was sent. *@
+            @if (_member || _reference is null)
             {
-                <EditForm Model="Code" FormName="pledge-code" OnSubmit="ConfirmAsync" class="stack" id="pledge-code-form">
-                    <p id="pledge-code-sent">@T.Format(_codeWithdraws ? "Code.SentWithdraw" : "Code.Sent", address)</p>
-                    <InputText type="hidden" @bind-Value="Code!.Email" />
-                    <InputCheckbox hidden @bind-Value="Code!.Withdraw" />
-                    <div class="field @(_errorAt == "code" ? "field--error" : "")">
-                        <label for="pledge-code">@T["Code.Label"]</label>
-                        <InputText id="pledge-code" class="input input--code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @bind-Value="Code!.Code" />
+                <details class="pledge-forms stack" id="pledge-forms" open="@FormsOpen">
+                    <summary class="btn" id="pledge-open">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Form.Open"])</summary>
+                    <div class="stack">
+                    @if (_member)
+                    {
+                        <EditForm Model="Member" FormName="pledge-member" OnSubmit="PledgeAsMemberAsync" class="stack" id="pledge-member-form">
+                            @Fields(Member!, "member", nameof(Member))
+                            <p class="small">@T["Form.MemberAddress"]</p>
+                            @Error("member")
+                            <div class="row">
+                                <button type="submit" class="btn" id="pledge-member-submit">@(campaign.Mine is null ? T["Form.Pledge"] : T["Form.Change"])</button>
+                            </div>
+                        </EditForm>
+                        @if (campaign.Mine is not null)
+                        {
+                            <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" id="pledge-member-withdraw-form">
+                                <button type="submit" class="btn btn--plain" id="pledge-member-withdraw">@T["Form.Withdraw"]</button>
+                            </EditForm>
+                        }
+                    }
+                    else if (_codeFor is { } address)
+                    {
+                        <EditForm Model="Code" FormName="pledge-code" OnSubmit="ConfirmAsync" class="stack" id="pledge-code-form">
+                            <p id="pledge-code-sent">@T.Format(_codeWithdraws ? "Code.SentWithdraw" : "Code.Sent", address)</p>
+                            <InputText type="hidden" @bind-Value="Code!.Email" />
+                            <InputCheckbox hidden @bind-Value="Code!.Withdraw" />
+                            <div class="field @(_errorAt == "code" ? "field--error" : "")">
+                                <label for="pledge-code">@T["Code.Label"]</label>
+                                <InputText id="pledge-code" class="input input--code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @bind-Value="Code!.Code" />
+                            </div>
+                            @Error("code")
+                            <div class="row">
+                                <button type="submit" class="btn" id="pledge-code-submit">@T["Code.Confirm"]</button>
+                            </div>
+                            <p class="small">@T["Code.Again"] <a href="@PledgeRoutes.Page" id="pledge-code-again">@T["Form.AskCode"]</a></p>
+                        </EditForm>
+                    }
+                    else if (_reference is null)
+                    {
+                        <EditForm Model="Visitor" FormName="pledge-visitor" OnSubmit="RequestAsync" class="stack" id="pledge-visitor-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                            <div class="field">
+                                <label for="pledge-email">@T["Form.Email"]</label>
+                                <InputText id="pledge-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="Visitor!.Email" aria-describedby="pledge-email-hint" />
+                                <p class="field__hint" id="pledge-email-hint">@T["Form.EmailHint"]</p>
+                            </div>
+                            @Fields(Visitor!, "visitor", nameof(Visitor))
+                            <InputText type="hidden" data-botcheck-field @bind-Value="Visitor!.BotCheck" />
+                            <p class="small" id="pledge-consent">@T["Form.Consent"]</p>
+                            @Error("visitor")
+                            <div class="row">
+                                <button type="submit" class="btn" id="pledge-visitor-submit">@T["Form.AskCode"]</button>
+                            </div>
+                        </EditForm>
+                        <details class="more stack stack--tight" id="pledge-visitor-change" open="@(_errorAt == "withdraw")">
+                            <summary class="linkish">@T["Visitor.Change"]</summary>
+                            <p class="small">@T["Visitor.ChangeText"]</p>
+                            <EditForm Model="VisitorWithdraw" FormName="pledge-visitor-withdraw" OnSubmit="RequestWithdrawAsync" class="stack stack--tight" id="pledge-visitor-withdraw-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                                <div class="field">
+                                    <label for="pledge-withdraw-email">@T["Form.Email"]</label>
+                                    <InputText id="pledge-withdraw-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="VisitorWithdraw!.Email" />
+                                </div>
+                                <InputText type="hidden" data-botcheck-field @bind-Value="VisitorWithdraw!.BotCheck" />
+                                @Error("withdraw")
+                                <div class="row">
+                                    <button type="submit" class="btn btn--plain" id="pledge-visitor-withdraw">@T["Form.Withdraw"]</button>
+                                </div>
+                            </EditForm>
+                        </details>
+                    }
                     </div>
-                    @Error("code")
-                    <div class="row">
-                        <button type="submit" class="btn" id="pledge-code-submit">@T["Code.Confirm"]</button>
-                    </div>
-                    <p class="small">@T["Code.Again"] <a href="@PledgeRoutes.Page" id="pledge-code-again">@T["Form.AskCode"]</a></p>
-                </EditForm>
-            }
-            else if (_reference is null)
-            {
-                <EditForm Model="Visitor" FormName="pledge-visitor" OnSubmit="RequestAsync" class="stack" id="pledge-visitor-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
-                    <div class="field">
-                        <label for="pledge-email">@T["Form.Email"]</label>
-                        <InputText id="pledge-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="Visitor!.Email" aria-describedby="pledge-email-hint" />
-                        <p class="field__hint" id="pledge-email-hint">@T["Form.EmailHint"]</p>
-                    </div>
-                    @Fields(Visitor!, "visitor", nameof(Visitor))
-                    <InputText type="hidden" data-botcheck-field @bind-Value="Visitor!.BotCheck" />
-                    <p class="small" id="pledge-consent">@T["Form.Consent"]</p>
-                    @Error("visitor")
-                    <div class="row">
-                        <button type="submit" class="btn" id="pledge-visitor-submit">@T["Form.AskCode"]</button>
-                    </div>
-                </EditForm>
-                <details class="more stack stack--tight" id="pledge-visitor-change" open="@(_errorAt == "withdraw")">
-                    <summary class="linkish">@T["Visitor.Change"]</summary>
-                    <p class="small">@T["Visitor.ChangeText"]</p>
-                    <EditForm Model="VisitorWithdraw" FormName="pledge-visitor-withdraw" OnSubmit="RequestWithdrawAsync" class="stack stack--tight" id="pledge-visitor-withdraw-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
-                        <div class="field">
-                            <label for="pledge-withdraw-email">@T["Form.Email"]</label>
-                            <InputText id="pledge-withdraw-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="VisitorWithdraw!.Email" />
-                        </div>
-                        <InputText type="hidden" data-botcheck-field @bind-Value="VisitorWithdraw!.BotCheck" />
-                        @Error("withdraw")
-                        <div class="row">
-                            <button type="submit" class="btn btn--plain" id="pledge-visitor-withdraw">@T["Form.Withdraw"]</button>
-                        </div>
-                    </EditForm>
                 </details>
             }
             <p class="small" id="pledge-gpm">@T["About.Gpm"]</p>
         </section>
     }
 
-    @if (campaign.TransferDetails is { } details && campaign.State != CampaignStates.Closed)
+    @if (campaign.TransferDetails is { } details)
     {
-        @* Design 8.30.3: pledging comes first; giving without a pledge is one click away. *@
-        <details class="more stack stack--tight" id="pledge-transfer">
-            <summary class="linkish">@T["Transfer.Title"]</summary>
+        @* Design 8.30.3: giving without a pledge, always in sight for whoever looks for the account. *@
+        <section class="sheet stack stack--tight" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
+            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
             <TypedText Text="@details" Class="stack stack--tight" />
             <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
-        </details>
+        </section>
     }
 }
 
@@ -158,6 +167,14 @@
     /// <summary>A visitor's payment code, shown once the code confirmed the pledge.</summary>
     private string? _reference;
     private bool _codeWithdraws;
+
+    /// <summary>
+    /// The forms stay open once one of them was sent (its answer, error or next step is inside), and open at once when the
+    /// visitor came by "Prisidėti" elsewhere on the site (<see cref="PledgeRoutes.Join"/>).
+    /// </summary>
+    private bool FormsOpen =>
+        HttpMethods.IsPost(HttpContext?.Request.Method ?? "") || _errorAt is not null || _codeFor is not null
+        || HttpContext?.Request.Query.ContainsKey("prisideti") == true;
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 

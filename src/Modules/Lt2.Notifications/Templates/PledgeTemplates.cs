@@ -66,7 +66,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 model.PaymentDetails ?? "",
                 l.Format("Pledge.Reached.Reference", model.Reference),
                 .. paid is null ? Array.Empty<string>() : [paid],
-                l["Pledge.Reached.Voluntary"],
+                l["Pledge.Reached.Trust"],
                 l[EmailText.Signature],
             ]
             :

@@ -23,6 +23,7 @@ internal sealed class PledgeHandlers(
     IAuditLog audit,
     ISettings settings,
     TimeProvider clock,
+    PledgeCampaignMemo memo,
     ILogger<PledgeHandlers> logger) : IPledges
 {
     /// <summary>The campaign's page (design 8.30.3).</summary>
@@ -35,11 +36,20 @@ internal sealed class PledgeHandlers(
 
     private static readonly Error MemberRequired = Error.Forbidden("member.required");
 
+    /// <summary>Read through <see cref="PledgeCampaignMemo"/>: the line at the top of every page asks on every request.</summary>
     public async Task<PledgeCampaignInfo?> CurrentAsync(CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
+        if (memo.Get(now) is { } kept)
+        {
+            return kept.Info;
+        }
+
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var campaign = await CurrentCampaignAsync(db, cancellationToken);
-        return campaign is null ? null : await InfoAsync(db, campaign, cancellationToken);
+        var info = campaign is null ? null : await InfoAsync(db, campaign, cancellationToken);
+        memo.Set(info, now);
+        return info;
     }
 
     public async Task<PledgeInfo?> MineAsync(Guid userId, CancellationToken cancellationToken)
@@ -81,6 +91,7 @@ internal sealed class PledgeHandlers(
 
         await ReplaceAsync(db, campaign.Id, userId, address.Email, address.Normalized, pledge, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -101,6 +112,7 @@ internal sealed class PledgeHandlers(
 
         await DeletePledgeAsync(db, campaign.Id, address.Normalized, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -143,6 +155,7 @@ internal sealed class PledgeHandlers(
         {
             logger.LogWarning("Pledge code limit reached for an address; no email sent");
             await transaction.CommitAsync(cancellationToken);
+            memo.Clear();
             return Result.Ok();
         }
 
@@ -176,6 +189,7 @@ internal sealed class PledgeHandlers(
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -228,6 +242,7 @@ internal sealed class PledgeHandlers(
         if (campaign is null || campaign.Id != request.CampaignId)
         {
             await transaction.CommitAsync(cancellationToken);
+            memo.Clear();
             return NotOpen;
         }
 
@@ -249,6 +264,7 @@ internal sealed class PledgeHandlers(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return reference;
     }
 
@@ -302,6 +318,7 @@ internal sealed class PledgeHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("pledge.campaign-opened", campaign.Id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return campaign.Id;
     }
 
@@ -343,6 +360,7 @@ internal sealed class PledgeHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("pledge.campaign-edited", id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -421,6 +439,7 @@ internal sealed class PledgeHandlers(
         await db.PledgeRequests.Where(r => r.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
         await AuditAsync("pledge.campaign-closed", id, new { outcome, pledges = pledges.Count }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -446,6 +465,7 @@ internal sealed class PledgeHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("pledge.received", id, new { received }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Result.Ok();
     }
 
@@ -488,6 +508,7 @@ internal sealed class PledgeHandlers(
         await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("pledge.paid", id, new { reference = code, add, paid }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
         return Payment(pledge);
     }
 
@@ -540,6 +561,7 @@ internal sealed class PledgeHandlers(
             await db.SaveChangesAsync(cancellationToken);
             await AuditAsync("pledge.imported", id, new { lines = added }, staff, transaction, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            memo.Clear();
         }
 
         return new PledgeImportInfo(statuses, added.Count, euros);

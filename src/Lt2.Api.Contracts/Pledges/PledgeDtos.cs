@@ -170,6 +170,9 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
+    /// <summary>The page with its forms open ("Prisidėti" elsewhere on the site).</summary>
+    public const string Join = Page + "?prisideti#pledge-form-sheet";
+
     public const string AdminCampaigns = ApiRoutes.Prefix + "/admin/pledges/campaigns";
     public const string AdminCampaign = AdminCampaigns + "/{id:guid}";
     public const string AdminClose = AdminCampaigns + "/{id:guid}/close";

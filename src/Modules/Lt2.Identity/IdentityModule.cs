@@ -144,6 +144,7 @@ public static class IdentityModule
         services.AddScoped<IFeedback, Application.Feedback.FeedbackHandlers>();
 
         // Design 8.30: pledges towards a goal.
+        services.AddSingleton<Application.Pledges.PledgeCampaignMemo>();
         services.AddScoped<IPledges, Application.Pledges.PledgeHandlers>();
         services.AddSingleton<IParticipants, ParticipantDirectory>();
         services.AddSingleton<IPartySupporters, PartySupporterDirectory>();
