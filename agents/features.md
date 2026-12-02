@@ -1401,7 +1401,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`; a reached close keeps the pledges without addresses.
+- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `RemindAsync` (`POST …/remind`, `email.pledge-reminder`, at most once in 14 days); an account's deletion goes through `LeaveWithAccountAsync`.
   The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
 - Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
   browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to

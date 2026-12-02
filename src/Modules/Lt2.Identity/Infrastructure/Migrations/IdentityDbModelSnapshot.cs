@@ -485,6 +485,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("email");
 
+                    b.Property<DateOnly?>("KeepUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("keep_until");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -510,12 +514,19 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(8)")
                         .HasColumnName("reference");
 
+                    b.Property<DateTimeOffset?>("RemindedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminded_at");
+
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_pledge");
+
+                    b.HasIndex("KeepUntil")
+                        .HasDatabaseName("ix_pledge_keep_until");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_pledge_user_id");
@@ -614,6 +625,11 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("outcome");
+
+                    b.Property<string>("PaymentDetails")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("payment_details");
 
                     b.Property<int?>("Received")
                         .HasColumnType("integer")

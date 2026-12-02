@@ -43,6 +43,7 @@ internal static class EmailStreams
         [MessageKinds.FeedbackNoticeEmail] = Notices,
         [MessageKinds.PledgeConfirmedEmail] = Notices,
         [MessageKinds.PledgeOutcomeEmail] = Notices,
+        [MessageKinds.PledgeReminderEmail] = Notices,
         [MessageKinds.FollowPlannedEmail] = Notices,
         [MessageKinds.FollowVotedEmail] = Notices,
         [MessageKinds.FollowClosedEmail] = Notices,

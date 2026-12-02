@@ -712,5 +712,8 @@ public interface IPledges
     /// A bank statement's lines matched by payment code (design 8.30.1): <paramref name="apply"/> false only says what would be
     /// added; true adds each line whose code is a pledge's and that was not imported before, in one transaction, audited.
     /// </summary>
+    /// <summary>Reminds by email every pledge of a campaign closed reached that is not paid in full (at most once in 14 days); answers how many went.</summary>
+    Task<Result<int>> RemindAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
+
     Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);
 }

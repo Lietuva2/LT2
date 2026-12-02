@@ -39,6 +39,8 @@ public static class MessageKinds
     /// <summary>A pledge campaign was closed: the payment details, or thanks (design 8.30.4).</summary>
     public const string PledgeOutcomeEmail = "email.pledge-outcome";
 
+    public const string PledgeReminderEmail = "email.pledge-reminder";
+
 
     /// <summary>A followed bill has a planned date (design 8.11.2).</summary>
     public const string FollowPlannedEmail = "email.follow-planned";
@@ -615,4 +617,11 @@ public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount
 /// <summary>Payload of <see cref="MessageKinds.PledgeOutcomeEmail"/>: how a campaign ended, for one pledge (design 8.30.4).</summary>
 /// <param name="Reached">The goal was reached: <paramref name="PaymentDetails"/> say how to give.</param>
 /// <param name="PaymentDetails">The administrator's text with the bank details; null when not reached.</param>
-public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid);
+public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid, DateOnly? KeepUntil = null);
+
+/// <summary>
+/// Payload of <see cref="MessageKinds.PledgeReminderEmail"/>: an administrator's reminder of a pledge to a campaign closed
+/// reached and not yet paid in full (design 8.30.4): the pledge, its code, what was paid, the payment details, and the last day
+/// the address is kept.
+/// </summary>
+public sealed record PledgeReminderEmail(string To, string Campaign, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid, DateOnly KeepUntil);

@@ -32,6 +32,26 @@ internal static class PledgeRules
     /// <summary>A payment code as an administrator typed it (<see cref="PledgeReferences.Read"/>), or null when it cannot be one.</summary>
     public static string? ReadReference(string? typed) => PledgeReferences.Read(typed);
 
+    /// <summary>After a reached close, a one-time pledge's address is kept at most this many days for reminders.</summary>
+    public const int KeptDaysAfterClose = 90;
+
+    /// <summary>A monthly pledge's address is kept until its last month has passed, and this many days more.</summary>
+    public const int KeptDaysAfterLastMonth = 30;
+
+    /// <summary>One pledge gets at most one reminder in this time.</summary>
+    public static readonly TimeSpan RemindEvery = TimeSpan.FromDays(14);
+
+    /// <summary>
+    /// The last day a pledge's address is kept after a reached campaign closed on <paramref name="closedOn"/> (design 8.30.1):
+    /// a one-time pledge 90 days; a monthly one until its months have passed, plus 30 days.
+    /// </summary>
+    public static DateOnly KeepUntil(DateOnly closedOn, string kind, int months) =>
+        kind == PledgeKinds.Monthly ? closedOn.AddMonths(Math.Max(1, months)).AddDays(KeptDaysAfterLastMonth) : closedOn.AddDays(KeptDaysAfterClose);
+
+    /// <summary>Whether a pledge may be reminded now: something is still to come, and no reminder went in the last <see cref="RemindEvery"/>.</summary>
+    public static bool MayRemind(long outstanding, DateTimeOffset? remindedAt, DateTimeOffset now) =>
+        outstanding > 0 && (remindedAt is null || now - remindedAt.Value >= RemindEvery);
+
     /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
     public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));
 

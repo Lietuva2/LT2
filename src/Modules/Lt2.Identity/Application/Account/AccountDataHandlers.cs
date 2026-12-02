@@ -180,6 +180,8 @@ internal sealed class AccountDataHandlers(
                 await profiles.SwitchOffAsync(db, profile, now, transaction.GetDbTransaction(), cancellationToken);
             }
 
+            // Design 8.30.2: the account's pledges go with it, but what was paid against them stays counted.
+            await Pledges.PledgeHandlers.LeaveWithAccountAsync(db, userId, VilniusTime.Today(clock), cancellationToken);
             // The user row cascades to profile, consents, party support, sessions, known browsers, codes, passkeys, roles,
             // activations.
             await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);

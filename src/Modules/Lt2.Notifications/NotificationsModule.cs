@@ -106,6 +106,7 @@ public static class NotificationsModule
         services.AddEmail<PledgeCodeEmail, PledgeTemplates>(MessageKinds.PledgeCodeEmail, t => t.Code);
         services.AddEmail<PledgeConfirmedEmail, PledgeTemplates>(MessageKinds.PledgeConfirmedEmail, t => t.Confirmed);
         services.AddEmail<PledgeOutcomeEmail, PledgeTemplates>(MessageKinds.PledgeOutcomeEmail, t => t.Outcome);
+        services.AddEmail<PledgeReminderEmail, PledgeTemplates>(MessageKinds.PledgeReminderEmail, t => t.Reminder);
         services.AddEmail<DigestReviewEmail, DigestReviewTemplate>(MessageKinds.DigestReviewEmail, t => t.Render);
         services.AddEmail<OrganisationCodeEmail, OrganisationTemplates>(MessageKinds.OrganisationCodeEmail, t => t.Render);
         services.AddEmail<OrganisationNoticeEmail, OrganisationTemplates>(MessageKinds.OrganisationNoticeEmail, t => t.Render);

@@ -176,6 +176,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Text).HasMaxLength(PledgeRules.TextMaxLength);
             b.Property(x => x.Outcome).HasMaxLength(16);
             b.Property(x => x.TransferDetails).HasMaxLength(PledgeRules.TransferDetailsMaxLength);
+            b.Property(x => x.PaymentDetails).HasMaxLength(PledgeRules.PaymentDetailsMaxLength);
             b.HasIndex(x => x.CreatedAt);
         });
 
@@ -199,6 +200,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.HasIndex(x => new { x.CampaignId, x.NormalizedEmail }).IsUnique();
             b.HasIndex(x => new { x.CampaignId, x.Reference }).IsUnique();
             b.HasIndex(x => x.UserId);
+            b.HasIndex(x => x.KeepUntil);
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             b.ToTable(t =>

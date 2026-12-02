@@ -552,6 +552,9 @@ internal sealed class PledgeCampaign
     public int? Received { get; set; }
 
     public DateOnly? ReceivedOn { get; set; }
+
+    /// <summary>The payment details a reached campaign's emails carry: written at closing, sent again with each reminder.</summary>
+    public string? PaymentDetails { get; set; }
 }
 
 /// <summary>
@@ -595,7 +598,8 @@ internal sealed class PledgeBankLine
 /// <summary>
 /// <c>identity.pledge</c> (design 8.30.2): one address's promise to a campaign, with its payment code; one per address per
 /// campaign. Its address is never shown to anyone, staff included; an administrator sees only a code's amount, kind and what
-/// was paid. Deleted when the campaign closes unreached; when reached, kept without its address and account for the payments.
+/// was paid. Deleted when the campaign closes unreached; when reached, kept for the payments, with its address and account only
+/// until it is paid in full or <see cref="KeepUntil"/> has passed.
 /// </summary>
 internal sealed class Pledge
 {
@@ -630,6 +634,15 @@ internal sealed class Pledge
     public int Months { get; set; } = 1;
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// After a reached close, the last Vilnius day its address (or account) is kept for reminders (<c>PledgeRules.KeepUntil</c>);
+    /// the address goes sooner when the pledge is paid in full. None while the campaign is open, and once the address is gone.
+    /// </summary>
+    public DateOnly? KeepUntil { get; set; }
+
+    /// <summary>When an administrator's reminder last went to it (at most one per <c>PledgeRules.RemindEvery</c>).</summary>
+    public DateTimeOffset? RemindedAt { get; set; }
 }
 
 /// <summary>

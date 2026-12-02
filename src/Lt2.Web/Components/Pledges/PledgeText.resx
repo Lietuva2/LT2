@@ -27,7 +27,7 @@
   <data name="Form.Kind.monthly" xml:space="preserve"><value>Kas mėnesį</value></data>
   <data name="Form.Months" xml:space="preserve"><value>Kiek mėnesių, jei kas mėnesį</value></data>
   <data name="Form.MonthsOption" xml:space="preserve"><value>{0} mėn.</value></data>
-  <data name="Form.Consent" xml:space="preserve"><value>Jūsų adresą naudosime tik parašyti apie šio rinkimo baigtį ir ištrinsime, kai jis baigsis.</value></data>
+  <data name="Form.Consent" xml:space="preserve"><value>Jūsų adresą naudosime tik rašyti apie šį rinkimą. Jei tikslo nepasieksime, adresą ištrinsime rinkimui pasibaigus; jei pasieksime – kai pažadas bus įvykdytas, bet ne vėliau kaip po 90 dienų (mėnesinio pažado – po paskutinio mėnesio ir dar 30 dienų).</value></data>
   <data name="Form.AskCode" xml:space="preserve"><value>Pažadėti</value></data>
   <data name="Form.AskAgain" xml:space="preserve"><value>Gauti naują kodą</value></data>
   <data name="Form.Pledge" xml:space="preserve"><value>Pažadėti</value></data>

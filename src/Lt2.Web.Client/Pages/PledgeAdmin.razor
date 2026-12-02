@@ -159,6 +159,13 @@ else
                         @if (c.Outcome == CampaignOutcomes.Reached)
                         {
                             @Payments(c.Id, c.Id.ToString())
+                            @* Design 8.30.1: a reminder to every pledge not yet paid in full, at most once in 14 days each. *@
+                            <div class="stack stack--tight" id="pledge-admin-remind-@c.Id">
+                                <p class="small">@L["PledgeAdmin.RemindHint"]</p>
+                                <div class="row">
+                                    <button type="button" class="btn btn--plain" id="pledge-admin-remind-button-@c.Id" disabled="@Locked" @onclick="() => RemindAsync(c.Id)">@L["PledgeAdmin.Remind"]</button>
+                                </div>
+                            </div>
                         }
                         <div class="row">
                             <input class="input num" id="pledge-admin-received-@c.Id" type="number" min="0" step="1" value="@c.Received" disabled="@Locked"
@@ -345,6 +352,15 @@ else
             state.Add = null;
             await LoadAsync();
             Info ??= L.Format("PledgeAdmin.PaymentSaved", done.Value!.Reference, PledgeBar.Euros(done.Value.Paid));
+        }
+    });
+
+    private Task RemindAsync(Guid id) => RunAsync(async () =>
+    {
+        var done = await Pledges.RemindAsync(id);
+        if (Succeeded(done))
+        {
+            Info = done.Value!.Sent == 0 ? L["PledgeAdmin.RemindedNone"] : L.Format("PledgeAdmin.Reminded", Display.Number(done.Value.Sent));
         }
     });
 

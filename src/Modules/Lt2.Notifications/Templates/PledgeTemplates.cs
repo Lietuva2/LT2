@@ -7,8 +7,8 @@ namespace Lt2.Notifications.Templates;
 
 /// <summary>
 /// The pledge emails (design 8.30.4; the Lithuanian texts are drafts for the native reader): a visitor's code, a visitor's
-/// pledge that counts, and the campaign's outcome for one pledge (the payment details when the goal was reached, thanks when
-/// not). No link carries a code or a token; nothing is tracked.
+/// pledge that counts, the campaign's outcome for one pledge (the payment details when the goal was reached, thanks when
+/// not), and an administrator's reminder of a pledge not yet paid in full. No link carries a code or a token; nothing is tracked.
 /// </summary>
 internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptions<SiteOptions> site)
 {
@@ -66,7 +66,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 model.PaymentDetails ?? "",
                 l.Format("Pledge.Reached.Reference", model.Reference),
                 .. paid is null ? Array.Empty<string>() : [paid],
-                l["Pledge.Reached.Trust"],
+                l.Format("Pledge.Reached.Trust", Day(model.KeepUntil)),
                 l[EmailText.Signature],
             ]
             :
@@ -83,6 +83,34 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             EmailLayout.Footer(l, site.Value.Address),
             highlighted: model.Reached ? 4 : null);
     }
+
+    /// <summary>An administrator's reminder of a pledge not yet paid in full, after the goal was reached.</summary>
+    public EmailMessage Reminder(PledgeReminderEmail model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var left = Math.Max(0, (model.Kind == PledgeKinds.Monthly ? (long)model.Amount * model.Months : model.Amount) - model.Paid);
+        List<string> paragraphs =
+        [
+            l[EmailText.Greeting],
+            l.Format("Pledge.Reminder.Body", model.Campaign),
+            What(model.Amount, model.Kind, model.Months),
+        ];
+        if (model.Paid > 0)
+        {
+            paragraphs.Add(l.Format("Pledge.Paid", model.Paid.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        paragraphs.Add(l.Format("Pledge.Reminder.Left", left.ToString(CultureInfo.InvariantCulture)));
+        paragraphs.Add(l["Pledge.Reached.How"]);
+        var detailsAt = paragraphs.Count;
+        paragraphs.Add(model.PaymentDetails ?? "");
+        paragraphs.Add(l.Format("Pledge.Reached.Reference", model.Reference));
+        paragraphs.Add(l.Format("Pledge.Reminder.Until", Day(model.KeepUntil)));
+        paragraphs.Add(l[EmailText.Signature]);
+        return EmailLayout.Build(model.To, l["Pledge.Reminder.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: model.PaymentDetails is null ? null : detailsAt);
+    }
+
+    private static string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 
     private string What(int amount, string kind, int months) =>
         kind == PledgeKinds.Monthly

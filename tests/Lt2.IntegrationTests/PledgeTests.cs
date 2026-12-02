@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lt2.Api.Contracts.Pledges;
+using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -235,7 +237,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
                 "SELECT payload::text FROM notify.outbox WHERE kind = 'email.pledge-outcome' AND payload->>'to' = @to", ("to", email));
             payload.ShouldNotBeNull();
             payload.ShouldContain("Pervedimo paskirtis: parama");
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND email IS NOT NULL", ("c", id))).ShouldBe(0, "no address is kept");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND (email IS NOT NULL OR user_id IS NOT NULL) AND keep_until IS NULL", ("c", id))).ShouldBe(0, "an address is kept only with its last day for reminders");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.campaign-closed' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
 
             var last = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
@@ -409,9 +411,12 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    /// <summary>Design 8.30.1: a reached campaign keeps its pledges' codes and sums, without addresses, for the payments to come.</summary>
+    /// <summary>
+    /// Design 8.30.1: a reached campaign keeps its pledges for the payments, each with its address or account until it is paid in
+    /// full (or its last day passed); an administrator reminds the unpaid ones, at most once in 14 days each.
+    /// </summary>
     [Fact]
-    public async Task Closing_reached_keeps_the_codes_without_addresses_and_payments_still_count()
+    public async Task Closing_reached_keeps_the_address_until_paid_and_reminds_the_unpaid_once_in_14_days()
     {
         var admin = await AdministratorAsync();
         await NoOpenCampaignAsync();
@@ -422,15 +427,31 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             using var _m = member;
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminRemindOf(id))).StatusCode.ShouldBe(HttpStatusCode.Conflict, "not while open");
             (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached", PaymentDetails = "LT00 0000" })).StatusCode
                 .ShouldBe(HttpStatusCode.NoContent);
 
             (await Database.ScalarAsync<string>("SELECT payload->>'reference' FROM notify.outbox WHERE kind = 'email.pledge-outcome' AND payload->>'to' = @to", ("to", email)))
                 .ShouldBe(reference);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND email IS NULL AND normalized_email IS NULL AND user_id IS NULL", ("c", id)))
-                .ShouldBe(1, "kept without its address and account");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL AND keep_until IS NOT NULL", ("c", id)))
+                .ShouldBe(1, "kept with its account for reminders");
 
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 80 })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await RemindAsync(admin.Browser, id)).ShouldBe(1);
+            (await Database.ScalarAsync<string>("SELECT payload->>'reference' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'to' = @to", ("to", email)))
+                .ShouldBe(reference);
+            (await RemindAsync(admin.Browser, id)).ShouldBe(0, "at most once in 14 days");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.reminded' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
+            using (var refused = await member.PostAsync(PledgeRoutes.AdminRemindOf(id)))
+            {
+                refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            }
+
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 30 })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL", ("c", id))).ShouldBe(1, "paid in part");
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 50 })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND email IS NULL AND normalized_email IS NULL AND user_id IS NULL AND keep_until IS NULL", ("c", id)))
+                .ShouldBe(1, "paid in full: kept without its address and account");
+
             var closed = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (closed.State, closed.Sum, closed.ReceivedTotal, closed.Outstanding).ShouldBe(("closed", 80L, 80L, 0L));
         }
@@ -438,6 +459,45 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         {
             await NoOpenCampaignAsync();
         }
+    }
+
+    /// <summary>Design 8.30.1: an address kept for reminders goes with the daily clean-up once its last day has passed.</summary>
+    [Fact]
+    public async Task An_address_kept_for_reminders_goes_after_its_last_day()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 50));
+            var (member, _) = await Factory.MemberAsync("Pamiršta Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 60, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached", PaymentDetails = "LT00 0000" })).StatusCode
+                .ShouldBe(HttpStatusCode.NoContent);
+            await Database.ExecuteAsync("UPDATE identity.pledge SET keep_until = current_date - 1 WHERE campaign_id = @c", ("c", id));
+
+            await using (var scope = Factory.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<IIdentityMaintenance>().PurgeExpiredAsync(CancellationToken.None);
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NULL AND keep_until IS NULL", ("c", id)))
+                .ShouldBe(1, "the pledge stays for its payments, without the account");
+            (await RemindAsync(admin.Browser, id)).ShouldBe(0);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    private static async Task<int> RemindAsync(TestBrowser browser, Guid id)
+    {
+        using var response = await browser.PostAsync(PledgeRoutes.AdminRemindOf(id));
+        var json = await response.Content.ReadAsStringAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
+        return JsonSerializer.Deserialize<PledgeRemindedResponse>(json, JsonSerializerOptions.Web)!.Sent;
     }
 
     /// <summary>

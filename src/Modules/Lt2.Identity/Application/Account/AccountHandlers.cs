@@ -168,6 +168,9 @@ internal sealed class MaintenanceHandler(IDbContextFactory<IdentityDb> contexts,
 
         // Design 8.30.2: a visitor's pledge request is kept a day.
         codes += await Pledges.PledgeHandlers.DeleteOldRequestsAsync(db, now, cancellationToken);
+
+        // Design 8.30.1: a reached campaign's pledger address, kept for reminders, goes after its last day.
+        codes += await Pledges.PledgeHandlers.ForgetExpiredAsync(db, VilniusTime.Today(clock), cancellationToken);
         var sessions = await db.Sessions.Where(s => s.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
 
         // Design 6.4: a used proof-of-work challenge is kept only until its own expiry, after which it cannot be presented anyway.
