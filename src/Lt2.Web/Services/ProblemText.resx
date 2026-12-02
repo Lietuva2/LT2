@@ -272,5 +272,6 @@
   <data name="pledge.milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
   <data name="pledge.reference" xml:space="preserve"><value>Tokio mokėjimo kodo šioje kampanijoje nėra.</value></data>
   <data name="pledge.payment" xml:space="preserve"><value>Iš viso sumokėta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
+  <data name="pledge.not-reached" xml:space="preserve"><value>Priminti galima tik tada, kai rinkimas baigtas pasiekus tikslą.</value></data>
   <data name="pledge.statement" xml:space="preserve"><value>Tai ne banko išrašas, kurį galima perskaityti: įkelkite SEB išrašą CSV formatu.</value></data>
 </root>

@@ -1396,12 +1396,12 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.
 - Pages: `Components/Pledges/PledgePage.razor` (`/parama`, server-rendered forms on the `ServerWriteTests` list;
   `wwwroot/js/lt2-pledge.js` solves the bot check on submit; the shared fields are named after their form's model, or
-  they would not bind on post), `PledgeStrip` on the front page, `Lt2.Web.Client/Components/PledgeBar.razor` (SVG in
+  they would not bind on post), `PledgeStrip` at the top of every page (in `MainLayout`; hidden once a member pledged; the campaign is read through `PledgeCampaignMemo`, 10 s, cleared by every pledge write), `Lt2.Web.Client/Components/PledgeBar.razor` (SVG in
   tenths of a percent, integers only: the browser has no culture data), `Lt2.Web.Client/Pages/PledgeAdmin.razor`
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`; a reached close keeps the pledges without addresses.
+- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `RemindAsync` (`POST …/remind`, `email.pledge-reminder`, at most once in 14 days); an account's deletion goes through `LeaveWithAccountAsync`.
   The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
 - Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
   browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to

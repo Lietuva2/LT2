@@ -357,6 +357,5 @@
 <data name="Seimas.NoResult" xml:space="preserve"><value>Rezultatų dar nėra</value></data>
   <data name="Pledge.Bar.Steps" xml:space="preserve"><value>Etapai</value></data>
   <data name="Pledge.Bar.StepSum" xml:space="preserve"><value>{0} €</value></data>
-  <data name="Pledge.Bar.GoalSum" xml:space="preserve"><value>{0} € · tikslas</value></data>
   <data name="Pledge.Bar.GoalName" xml:space="preserve"><value>Tikslas</value></data>
 </root>

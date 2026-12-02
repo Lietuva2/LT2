@@ -74,6 +74,9 @@ public sealed record PledgeImportRequest
 /// <summary>What became of each line in the order sent (<c>PledgeImportStatuses</c>), and how many lines and euros were or would be added.</summary>
 public sealed record PledgeImportResponse(IReadOnlyList<string> Statuses, int Added, long Euros);
 
+/// <summary>How many reminders went (design 8.30.1).</summary>
+public sealed record PledgeRemindedResponse(int Sent);
+
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
 /// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
@@ -170,6 +173,9 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
+    /// <summary>The page with its forms open ("Prisidėti" elsewhere on the site).</summary>
+    public const string Join = Page + "?prisideti#pledge-form-sheet";
+
     public const string AdminCampaigns = ApiRoutes.Prefix + "/admin/pledges/campaigns";
     public const string AdminCampaign = AdminCampaigns + "/{id:guid}";
     public const string AdminClose = AdminCampaigns + "/{id:guid}/close";
@@ -186,6 +192,10 @@ public static class PledgeRoutes
     public static string AdminPaymentsOf(Guid id) => $"{AdminCampaigns}/{id}/payments";
 
     public const string AdminImport = AdminCampaigns + "/{id:guid}/payments/import";
+
+    public const string AdminRemind = AdminCampaigns + "/{id:guid}/remind";
+
+    public static string AdminRemindOf(Guid id) => $"{AdminCampaigns}/{id}/remind";
 
     public static string AdminImportOf(Guid id) => $"{AdminCampaigns}/{id}/payments/import";
 
@@ -224,6 +234,9 @@ public interface IPledgeApi
 
     /// <summary>A bank statement's lines matched by payment code: previewed, or added (administrators).</summary>
     Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Reminds every pledge of a campaign closed reached that is not paid in full (administrators); at most once in 14 days each.</summary>
+    Task<ApiResult<PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
 public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>

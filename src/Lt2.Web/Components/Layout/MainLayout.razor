@@ -73,6 +73,14 @@
     </Authorized>
 </AuthorizeView>
 
+@if (!OnPledgePage && !OnSignInPage)
+{
+    @* Design 8.30.3: while a pledge campaign is open, its line at the top of every page, until the member has pledged. *@
+    <div class="page" id="pledge-strip-wrap">
+        <PledgeStrip />
+    </div>
+}
+
 <main class="page stack stack--loose">
     @Body
     @if (OnSignInPage && Configuration.ModeratorContact() is { } contact)
@@ -130,6 +138,8 @@
     private string Path => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
 
     private bool OnSignInPage => Path == "prisijungti";
+
+    private bool OnPledgePage => Path == "parama";
 
     /// <summary>
     /// The visitor's front page shows the invented-data notice inside its head, so the turning logo beside the head is centred

@@ -2,21 +2,23 @@
 @inject IStringLocalizer<UiText> L
 
 @* Design 8.30.3: a pledge campaign's bar, milestone to milestone (PledgeBarLayout): the stretch the total is in takes most of
-   the bar, the ones before and after it are squeezed. The marks at both ends of the current stretch and the next mark carry
-   their sum above and their name below (the goal's sum says "tikslas"); the others, squeezed, are listed under the bar, and
-   on a narrow screen the next one's name too. Every mark is in the bar's description and its stretch's tooltip.
-   The received part is solid, the pledged part after it lighter, and the sums are written under the bar, so neither colour
-   carries the meaning alone. Widths are classes and the fill is SVG in whole numbers: no inline styles under the content
-   security policy, no culture data in the browser. Used on /parama, the front page's line and the administrators' page. *@
+   the bar, the ones before and after it are squeezed. Every mark is a tick; the two ends of the current stretch carry their
+   sum above and their name below, on one line each; any mark shows its sum and name on hover or a tap (CSS only: the page
+   works without scripts), and "Etapai" under the bar opens the list of them all. A goal equal to a milestone is that milestone's mark; a goal of its own is named "Tikslas".
+   Every mark is in the bar's description. The received part is solid, the pledged part after it lighter, and the sums are
+   written under the bar, so neither colour carries the meaning alone. Widths are classes and the fill is SVG in whole
+   numbers: no inline styles under the content security policy, no culture data in the browser. Used on /parama, the front
+   page's line and the administrators' page. *@
 <div class="stack stack--tight pledge-bar-block" id="@($"{IdPrefix}pledge-progress")">
-    <div class="pledge-track" role="img" aria-label="@Aria">
-        @{ var stretches = Stretches; var current = Current(stretches); }
+    <div class="@($"pledge-track{(Compact ? " pledge-track--compact" : "")}")" role="img" aria-label="@Aria">
+        @{ var stretches = Stretches; var current = Current(stretches); var at = 0; }
         @for (var i = 0; i < stretches.Count; i++)
         {
             var s = stretches[i];
-            var labelled = i == current || i == current + 1;
-            var from = i == current && i > 0 ? stretches[i - 1] : null;
-            <div class="@($"pledge-seg pledge-seg--w{s.Width}{(i == current ? " pledge-seg--current" : "")}")" id="@($"{IdPrefix}pledge-stretch-{s.To}")" title="@($"{SumLabel(s)} {Label(s)}")" aria-hidden="true">
+            var labelled = i == current && !Compact;
+            var from = labelled && i > 0 ? stretches[i - 1] : null;
+            at += s.Width;
+            <div class="@($"pledge-seg pledge-seg--w{s.Width}{(labelled ? " pledge-seg--current" : "")}")" id="@($"{IdPrefix}pledge-stretch-{s.To}")" aria-hidden="true">
                 <span class="pledge-seg__sums num">
                     @if (from is not null)
                     {
@@ -31,7 +33,12 @@
                     <rect class="pledge-bar__received" x="0" y="0" height="10" width="@s.Received" />
                     <rect class="pledge-bar__pledged" x="@s.Received" y="0" height="10" width="@s.Pledged" />
                 </svg>
-                <span class="@($"pledge-seg__names{(i == current ? "" : " pledge-seg__names--wide-only")}")">
+                @* The mark: its sum and name on hover, or on a tap, which focuses it (out of the tab order: the bar's
+                   description already reads every mark). Its note opens towards the middle of the bar. *@
+                <span class="@($"pledge-mark{(at > 50 ? " pledge-mark--end" : "")}")" tabindex="-1">
+                    <span class="pledge-mark__note"><b class="num">@SumLabel(s)</b> @Label(s)</span>
+                </span>
+                <span class="pledge-seg__names">
                     @if (from is not null)
                     {
                         <span class="pledge-seg__from">@Label(from)</span>
@@ -44,17 +51,21 @@
             </div>
         }
     </div>
-    @if (Others(stretches, current) is { Count: > 0 } others)
+    @if (!Compact && stretches.Count > 1)
     {
-        @* The marks the bar leaves unlabelled: the earlier ones squeezed before the current stretch and the later ones after the
-           next; on a narrow screen also the next one, whose name the bar has no room for. *@
-        <p class="@($"small pledge-more{(others.All(o => o.NarrowOnly) ? " pledge-more--narrow-only" : "")}")" id="@($"{IdPrefix}pledge-more")" aria-hidden="true">
-            <span>@L["Pledge.Bar.Steps"]:</span>
-            @foreach (var (s, narrowOnly) in others)
-            {
-                <span class="@($"num pledge-more__item{(narrowOnly ? " pledge-more__item--narrow-only" : "")}")">@SumLabel(s) @Label(s)</span>
-            }
-        </p>
+        @* Every mark, a sum and a name per line, one click away. *@
+        <details class="small pledge-more" id="@($"{IdPrefix}pledge-more")">
+            <summary class="linkish">@L["Pledge.Bar.Steps"]</summary>
+            <dl class="pledge-more__list">
+                @foreach (var s in stretches)
+                {
+                    <div class="pledge-more__item">
+                        <dt class="num">@SumLabel(s)</dt>
+                        <dd>@Label(s)</dd>
+                    </div>
+                }
+            </dl>
+        </details>
     }
     <p class="row small num pledge-bar__legend" id="@($"{IdPrefix}pledge-sums")">
         @if (Campaign.ReceivedTotal > 0)
@@ -72,7 +83,7 @@
 @code {
     [Parameter, EditorRequired] public PledgeCampaignResponse Campaign { get; set; } = null!;
 
-    /// <summary>Without the number of pledgers (the front page's line).</summary>
+    /// <summary>The line at the top of every page: no names or sums on the bar (a mark still shows them on hover or a tap), no list, no number of pledgers.</summary>
     [Parameter] public bool Compact { get; set; }
 
     /// <summary>A prefix for the element ids, when the bar is shown more than once on a page.</summary>
@@ -95,14 +106,7 @@
         return -1;
     }
 
-    /// <summary>The stretches whose mark the bar leaves unlabelled, and whether only a narrow screen lacks it (the next one).</summary>
-    private static List<(PledgeBarStretch Stretch, bool NarrowOnly)> Others(IReadOnlyList<PledgeBarStretch> stretches, int current) =>
-        stretches.Select((s, i) => (s, i))
-            .Where(x => x.i < current - 1 || x.i > current)
-            .Select(x => (x.s, x.i == current + 1))
-            .ToList();
-
-    private string SumLabel(PledgeBarStretch s) => s.IsGoal ? L.Format("Pledge.Bar.GoalSum", Euros(s.To)) : L.Format("Pledge.Bar.StepSum", Euros(s.To));
+    private string SumLabel(PledgeBarStretch s) => L.Format("Pledge.Bar.StepSum", Euros(s.To));
 
     private string Label(PledgeBarStretch s) => s.Text ?? L["Pledge.Bar.GoalName"];
 

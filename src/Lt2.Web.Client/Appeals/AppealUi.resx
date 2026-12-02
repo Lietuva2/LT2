@@ -1293,12 +1293,12 @@
   <data name="PledgeAdmin.Received" xml:space="preserve"><value>Gauta be kodo, eurais</value></data>
   <data name="PledgeAdmin.ReceivedHint" xml:space="preserve"><value>Visa suma, gauta be mokėjimo kodo: pervedimai be kodo, grynieji ar kita parama. Mokėjimus su kodu įrašykite aukščiau. Juostoje abu rodomi tamsesne spalva.</value></data>
   <data name="PledgeAdmin.Close" xml:space="preserve"><value>Uždaryti kampaniją</value></data>
-  <data name="PledgeAdmin.CloseHint" xml:space="preserve"><value>Kiekvienas pažadėjęs gauna laišką su rezultatu ir savo mokėjimo kodu. Pasiekus tikslą, adresai ištrinami, o kodai ir sumos lieka mokėjimams įskaityti; nepasiekus, ištrinami ir pažadai. Atšaukti negalima.</value></data>
+  <data name="PledgeAdmin.CloseHint" xml:space="preserve"><value>Kiekvienas pažadėjęs gauna laišką su rezultatu ir savo mokėjimo kodu. Pasiekus tikslą, pažadai lieka mokėjimams įskaityti, o adresai – priminimams, kol pažadas bus įvykdytas (ne ilgiau kaip 90 dienų; mėnesinių – iki paskutinio mėnesio ir dar 30 dienų). Nepasiekus, pažadai ir adresai ištrinami. Atšaukti negalima.</value></data>
   <data name="PledgeAdmin.Outcome" xml:space="preserve"><value>Rezultatas</value></data>
   <data name="PledgeAdmin.Outcome.reached" xml:space="preserve"><value>Tikslas pasiektas</value></data>
   <data name="PledgeAdmin.Outcome.not-reached" xml:space="preserve"><value>Tikslas nepasiektas</value></data>
   <data name="PledgeAdmin.Payment" xml:space="preserve"><value>Mokėjimo duomenys laiške</value></data>
-  <data name="PledgeAdmin.Sure" xml:space="preserve"><value>Suprantu, kad laišką gaus {0} pažadėjusieji, o jų adresai bus ištrinti.</value></data>
+  <data name="PledgeAdmin.Sure" xml:space="preserve"><value>Suprantu, kad laišką gaus {0} pažadėjusieji.</value></data>
   <data name="PledgeAdmin.CloseButton" xml:space="preserve"><value>Uždaryti ir išsiųsti laiškus</value></data>
   <data name="PledgeAdmin.Closed" xml:space="preserve"><value>Ankstesnės kampanijos</value></data>
   <data name="PledgeAdmin.Opened" xml:space="preserve"><value>Kampanija pradėta.</value></data>
@@ -1319,6 +1319,10 @@
   <data name="PledgeAdmin.PaymentPaid" xml:space="preserve"><value>gauta {0} €</value></data>
   <data name="PledgeAdmin.PaymentAdd" xml:space="preserve"><value>Pridėti gautą sumą</value></data>
   <data name="PledgeAdmin.PaymentSaved" xml:space="preserve"><value>Įrašyta: pagal {0} iš viso gauta {1} €.</value></data>
+  <data name="PledgeAdmin.Remind" xml:space="preserve"><value>Priminti neįvykdžiusiems</value></data>
+  <data name="PledgeAdmin.RemindHint" xml:space="preserve"><value>Laiškas su likusia suma, mokėjimo duomenimis ir kodu kiekvienam, kas dar nesumokėjo viso pažado. Tam pačiam pažadui – ne dažniau kaip kas 14 dienų; adresai saugomi tik iki pažado įvykdymo, ne ilgiau kaip 90 dienų po rinkimo pabaigos (mėnesiniams – iki paskutinio mėnesio ir dar 30 dienų).</value></data>
+  <data name="PledgeAdmin.Reminded" xml:space="preserve"><value>Priminimų išsiųsta: {0}.</value></data>
+  <data name="PledgeAdmin.RemindedNone" xml:space="preserve"><value>Šiuo metu nėra kam priminti: visi sumokėjo, priminta per pastarąsias 14 dienų arba adresai jau ištrinti.</value></data>
   <data name="PledgeAdmin.Import" xml:space="preserve"><value>Banko išrašas</value></data>
   <data name="PledgeAdmin.ImportHint" xml:space="preserve"><value>Įkelkite SEB sąskaitos išrašą CSV formatu. Failas perskaitomas tik jūsų naršyklėje ir niekur nesiunčiamas: į svetainę keliauja tik gautų mokėjimų kodai ir sumos. Pirmiausia matysite, kas bus pridėta; jau įkeltos eilutės antrą kartą nepridedamos. Sumos skaičiuojamos sveikais eurais.</value></data>
   <data name="PledgeAdmin.ImportDate" xml:space="preserve"><value>Data</value></data>

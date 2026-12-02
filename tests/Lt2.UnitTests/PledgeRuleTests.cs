@@ -117,4 +117,22 @@ public sealed class PledgeRuleTests
         PledgeRules.Outstanding(50, "once", 1, 0).ShouldBe(50);
         PledgeRules.Outstanding(50, "once", 1, 80).ShouldBe(0);
     }
+
+    [Fact]
+    public void After_a_reached_close_an_address_is_kept_90_days_or_for_a_monthly_pledge_its_months_and_30_days()
+    {
+        PledgeRules.KeepUntil(Today, "once", 1).ShouldBe(new DateOnly(2027, 3, 1));
+        PledgeRules.KeepUntil(Today, "monthly", 12).ShouldBe(new DateOnly(2027, 12, 31));
+        PledgeRules.KeepUntil(Today, "monthly", 1).ShouldBe(new DateOnly(2027, 1, 31));
+    }
+
+    [Fact]
+    public void A_pledge_is_reminded_while_something_is_still_to_come_at_most_once_in_14_days()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        PledgeRules.MayRemind(50, null, now).ShouldBeTrue();
+        PledgeRules.MayRemind(0, null, now).ShouldBeFalse("paid in full");
+        PledgeRules.MayRemind(50, now.AddDays(-13), now).ShouldBeFalse();
+        PledgeRules.MayRemind(50, now.AddDays(-14), now).ShouldBeTrue();
+    }
 }

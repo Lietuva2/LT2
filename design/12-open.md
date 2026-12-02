@@ -402,8 +402,10 @@ them all once, before going live.
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
 - **8.30 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one
-  campaign's outcome), what is kept (an address, an amount, a kind, months; a member's account), the legal basis
-  (consent given on the form), and that it is deleted at closing, or a day after an unconfirmed request. Are pledges
+  campaign's outcome and, when it is reached, reminding until the pledge is fulfilled), what is kept (an address, an
+  amount, a kind, months; a member's account), the legal basis (consent given on the form), and how long: deleted at an
+  unreached closing; after a reached one, when the pledge is paid in full and at most 90 days after closing (a monthly
+  pledge: its months plus 30 days); a day after an unconfirmed request. Are pledges
   and the outcome email with bank details within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's
   wording need anything for that? The page's Lithuanian copy still needs a native speaker's reading.
 - **8.4 Summaries.** Before the first real send: are the summaries citizens' appeals, not marketing, and what does the
