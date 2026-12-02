@@ -1703,27 +1703,27 @@ html:has(.nav-progress--on) { cursor: progress; }
 /* The campaign's bar: the received part in the threshold's green, the pledged part after it the same green lighter, on the
    ruler's track; the sums under it say the same in words, each beside a swatch of its part. */
 /* Design 8.30.3: the bar in stretches on a grid of 100 columns, each spanning its share (a class per whole percent: no
-   inline styles); its rows, shared through subgrid, are the sums, the bar and the names. A label that is wider than its
-   stretch runs back over the stretch before it (flex-end), never past the bar's ends. */
+   inline styles); its rows, shared through subgrid, are the sums, the bar and the names. Only the current stretch is labelled,
+   each label on one line; when the two do not fit they shrink alike and end in "…" (the full text is in the tooltip). */
 .pledge-track { display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); grid-template-rows: auto 1.25rem auto; row-gap: var(--sp-1); }
 .pledge-seg { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; min-inline-size: 0; }
-.pledge-seg__sums, .pledge-seg__names { display: flex; justify-content: space-between; align-items: start; gap: var(--sp-2); font-size: var(--fs-1); min-inline-size: 0; }
-.pledge-seg__sums { white-space: nowrap; font-weight: 600; }
+.pledge-seg__sums, .pledge-seg__names { display: flex; justify-content: space-between; align-items: start; gap: var(--sp-3); font-size: var(--fs-1); min-inline-size: 0; white-space: nowrap; }
+.pledge-seg__sums { font-weight: 600; }
 .pledge-seg__names { color: var(--ink-2); }
+.pledge-seg__from, .pledge-seg__to { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .pledge-seg__to { margin-inline-start: auto; text-align: end; }
-.pledge-seg__from, .pledge-seg__to { max-inline-size: 14rem; }
-.pledge-seg:not(.pledge-seg--current) .pledge-seg__sums, .pledge-seg:not(.pledge-seg--current) .pledge-seg__names { justify-content: flex-end; }
-.pledge-seg:not(.pledge-seg--current) .pledge-seg__to { margin-inline-start: 0; }
-.pledge-seg:not(.pledge-seg--current) .pledge-seg__names .pledge-seg__to { max-inline-size: 100%; padding-inline-start: var(--sp-3); }
 .pledge-seg__bar { display: block; inline-size: 100%; block-size: 100%; background: var(--slate-tint); border-inline-end: 3px solid var(--ink); }
-.pledge-more { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
-.pledge-more__item--narrow-only, .pledge-more--narrow-only { display: none; }
+.pledge-more { display: grid; gap: var(--sp-1); }
+.pledge-more__title { color: var(--ink-2); }
+.pledge-more__list { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-3); margin: 0; }
+.pledge-more__item { display: contents; }
+.pledge-more__item dt { font-weight: 600; text-align: end; }
+.pledge-more__item dd { margin: 0; color: var(--ink-2); }
+.pledge-more--narrow-only, .pledge-more__item--narrow-only { display: none; }
 @media (max-width: 40rem) {
-  .pledge-seg:not(.pledge-seg--current) .pledge-seg__sums { visibility: hidden; }
-  .pledge-seg__names--wide-only > * { display: none; }
-  .pledge-more--narrow-only { display: flex; }
-  .pledge-more__item--narrow-only { display: inline; }
-  .pledge-seg--current .pledge-seg__from, .pledge-seg--current .pledge-seg__to { max-inline-size: 48%; }
+  .pledge-seg__names .pledge-seg__from { display: none; }
+  .pledge-more--narrow-only { display: grid; }
+  .pledge-more__item--narrow-only { display: contents; }
 }
 .pledge-seg--w1 { grid-column: span 1; } .pledge-seg--w2 { grid-column: span 2; } .pledge-seg--w3 { grid-column: span 3; } .pledge-seg--w4 { grid-column: span 4; } .pledge-seg--w5 { grid-column: span 5; } .pledge-seg--w6 { grid-column: span 6; } .pledge-seg--w7 { grid-column: span 7; } .pledge-seg--w8 { grid-column: span 8; } .pledge-seg--w9 { grid-column: span 9; } .pledge-seg--w10 { grid-column: span 10; } .pledge-seg--w11 { grid-column: span 11; } .pledge-seg--w12 { grid-column: span 12; } .pledge-seg--w13 { grid-column: span 13; } .pledge-seg--w14 { grid-column: span 14; } .pledge-seg--w15 { grid-column: span 15; } .pledge-seg--w16 { grid-column: span 16; } .pledge-seg--w17 { grid-column: span 17; } .pledge-seg--w18 { grid-column: span 18; } .pledge-seg--w19 { grid-column: span 19; } .pledge-seg--w20 { grid-column: span 20; } .pledge-seg--w21 { grid-column: span 21; } .pledge-seg--w22 { grid-column: span 22; } .pledge-seg--w23 { grid-column: span 23; } .pledge-seg--w24 { grid-column: span 24; } .pledge-seg--w25 { grid-column: span 25; } .pledge-seg--w26 { grid-column: span 26; } .pledge-seg--w27 { grid-column: span 27; } .pledge-seg--w28 { grid-column: span 28; } .pledge-seg--w29 { grid-column: span 29; } .pledge-seg--w30 { grid-column: span 30; } .pledge-seg--w31 { grid-column: span 31; } .pledge-seg--w32 { grid-column: span 32; } .pledge-seg--w33 { grid-column: span 33; } .pledge-seg--w34 { grid-column: span 34; } .pledge-seg--w35 { grid-column: span 35; } .pledge-seg--w36 { grid-column: span 36; } .pledge-seg--w37 { grid-column: span 37; } .pledge-seg--w38 { grid-column: span 38; } .pledge-seg--w39 { grid-column: span 39; } .pledge-seg--w40 { grid-column: span 40; } .pledge-seg--w41 { grid-column: span 41; } .pledge-seg--w42 { grid-column: span 42; } .pledge-seg--w43 { grid-column: span 43; } .pledge-seg--w44 { grid-column: span 44; } .pledge-seg--w45 { grid-column: span 45; } .pledge-seg--w46 { grid-column: span 46; } .pledge-seg--w47 { grid-column: span 47; } .pledge-seg--w48 { grid-column: span 48; } .pledge-seg--w49 { grid-column: span 49; } .pledge-seg--w50 { grid-column: span 50; } .pledge-seg--w51 { grid-column: span 51; } .pledge-seg--w52 { grid-column: span 52; } .pledge-seg--w53 { grid-column: span 53; } .pledge-seg--w54 { grid-column: span 54; } .pledge-seg--w55 { grid-column: span 55; } .pledge-seg--w56 { grid-column: span 56; } .pledge-seg--w57 { grid-column: span 57; } .pledge-seg--w58 { grid-column: span 58; } .pledge-seg--w59 { grid-column: span 59; } .pledge-seg--w60 { grid-column: span 60; } .pledge-seg--w61 { grid-column: span 61; } .pledge-seg--w62 { grid-column: span 62; } .pledge-seg--w63 { grid-column: span 63; } .pledge-seg--w64 { grid-column: span 64; } .pledge-seg--w65 { grid-column: span 65; } .pledge-seg--w66 { grid-column: span 66; } .pledge-seg--w67 { grid-column: span 67; } .pledge-seg--w68 { grid-column: span 68; } .pledge-seg--w69 { grid-column: span 69; } .pledge-seg--w70 { grid-column: span 70; } .pledge-seg--w71 { grid-column: span 71; } .pledge-seg--w72 { grid-column: span 72; } .pledge-seg--w73 { grid-column: span 73; } .pledge-seg--w74 { grid-column: span 74; } .pledge-seg--w75 { grid-column: span 75; } .pledge-seg--w76 { grid-column: span 76; } .pledge-seg--w77 { grid-column: span 77; } .pledge-seg--w78 { grid-column: span 78; } .pledge-seg--w79 { grid-column: span 79; } .pledge-seg--w80 { grid-column: span 80; } .pledge-seg--w81 { grid-column: span 81; } .pledge-seg--w82 { grid-column: span 82; } .pledge-seg--w83 { grid-column: span 83; } .pledge-seg--w84 { grid-column: span 84; } .pledge-seg--w85 { grid-column: span 85; } .pledge-seg--w86 { grid-column: span 86; } .pledge-seg--w87 { grid-column: span 87; } .pledge-seg--w88 { grid-column: span 88; } .pledge-seg--w89 { grid-column: span 89; } .pledge-seg--w90 { grid-column: span 90; } .pledge-seg--w91 { grid-column: span 91; } .pledge-seg--w92 { grid-column: span 92; } .pledge-seg--w93 { grid-column: span 93; } .pledge-seg--w94 { grid-column: span 94; } .pledge-seg--w95 { grid-column: span 95; } .pledge-seg--w96 { grid-column: span 96; } .pledge-seg--w97 { grid-column: span 97; } .pledge-seg--w98 { grid-column: span 98; } .pledge-seg--w99 { grid-column: span 99; } .pledge-seg--w100 { grid-column: span 100; }
 .pledge-bar__received { fill: var(--progress); }
