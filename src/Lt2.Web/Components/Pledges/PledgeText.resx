@@ -28,7 +28,8 @@
   <data name="Form.Months" xml:space="preserve"><value>Kiek mėnesių, jei kas mėnesį</value></data>
   <data name="Form.MonthsOption" xml:space="preserve"><value>{0} mėn.</value></data>
   <data name="Form.Consent" xml:space="preserve"><value>Jūsų adresą naudosime tik parašyti apie šio rinkimo baigtį ir ištrinsime, kai jis baigsis.</value></data>
-  <data name="Form.AskCode" xml:space="preserve"><value>Gauti kodą</value></data>
+  <data name="Form.AskCode" xml:space="preserve"><value>Pažadėti</value></data>
+  <data name="Form.AskAgain" xml:space="preserve"><value>Gauti naują kodą</value></data>
   <data name="Form.Pledge" xml:space="preserve"><value>Pažadėti</value></data>
   <data name="Form.Change" xml:space="preserve"><value>Pakeisti pažadą</value></data>
   <data name="Form.Mine" xml:space="preserve"><value>Jūs pažadėjote: {0}</value></data>
@@ -38,7 +39,7 @@
   <data name="Form.AmountMissing" xml:space="preserve"><value>Pasirinkite sumą arba įrašykite savo.</value></data>
   <data name="What.once" xml:space="preserve"><value>{0} € vieną kartą</value></data>
   <data name="What.monthly" xml:space="preserve"><value>{0} € kas mėnesį, {1} mėn.</value></data>
-  <data name="Code.Sent" xml:space="preserve"><value>Išsiuntėme kodą adresu {0}. Įveskite jį čia: kodas galioja 10 minučių.</value></data>
+  <data name="Code.Sent" xml:space="preserve"><value>Išsiuntėme patvirtinimo kodą adresu {0}. Įveskite jį čia: pažadas bus įskaitytas. Kodas galioja 10 minučių.</value></data>
   <data name="Code.SentWithdraw" xml:space="preserve"><value>Išsiuntėme kodą adresu {0}. Įveskite jį čia, ir pažadas bus atšauktas: kodas galioja 10 minučių.</value></data>
   <data name="Code.Label" xml:space="preserve"><value>Kodas</value></data>
   <data name="Code.Confirm" xml:space="preserve"><value>Patvirtinti</value></data>
