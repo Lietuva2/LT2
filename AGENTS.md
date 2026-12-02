@@ -19,7 +19,7 @@ Prefer merge commits over squash.
 ## Stages (keep consistent everywhere)
 
 - **Stage 1 = built**, running as a closed trial (registration by invitation) at `https://test.lietuva2.lt`: MP profiles, votes and the agenda from Seimas open data; every active bill open on one page where members ask MPs to vote for or against and give reasons ("Man svarbu"); summaries to all MPs (prepared a day ahead for moderators to check; they go unless a moderator stops them; made and published, not sent during the trial); one MP response per bill; organisations' statements; following and emails; comments ("Aptarimas"); optional public profiles; the statistics page; moderation after the fact. Not publicly launched.
-- **Stage 2 = idea:** the Government and the ministries: the Government's opinion on a Seimas bill on its page, Government drafts open on one page, summaries to the members of the Government, ministers' responses. A proposal is drafted on `master` (design 8.31, not built, not agreed).
+- **Stage 2 = idea:** the Government and the municipalities: the Government's opinion on a Seimas bill on its page, Government drafts open on one page, summaries to the members of the Government, ministers' responses; later the same for municipal councils' drafts. A proposal is drafted on `master` (design 8.31, not built, not agreed).
 - **Stage 3 = idea:** free posts and questions to representatives, grouped into topics, answered once for everyone.
 - **Stage 4 = idea:** voting on bills directly or through several delegates (*patikėtiniai*), the LT2 result beside the Seimas decision, election comparison.
 - Stages 2 to 4 are ideas, never promises: not built, not agreed, no dates, "jei pirmasis etapas pasiteisins". They are described only in `idejos.html` and in one short part of `index.html`; `kas-nauja.html` may map the old menu to them.
@@ -52,7 +52,7 @@ Prefer merge commits over squash.
 - Pages are in **Lithuanian**; new copy is read by a native speaker before it is shown widely. Neutral-to-positive towards politicians: connection and explanation, not control; "skirtumas", not "atotrūkis"; no rankings or scorecards.
 - Terms as on the site: *kreipimasis*, *pozicija* ("prašo balsuoti už / prieš"), *argumentas*, "Man svarbu", *atsakymas* (an MP's), *suvestinė*, *sritis*, *patikėtinis* (stage 4 only). Members' sides are positions, never "balsai".
 - Numbers come from self-selected "Lietuva 2.0 naudotojai", never the public or a referendum; say so beside any comparison. Planned Seimas dates are "Planuojama …".
-- Never promise: that the service is free or ad-free, release dates, a public API, municipal councils or the European Parliament, a licence, parties or organisations as delegates. Never name the 2013 referendum initiative.
+- Never promise: that the service is free or ad-free, release dates, a public API, municipal councils (other than as part of the stage 2 idea) or the European Parliament, a licence, parties or organisations as delegates. Never name the 2013 referendum initiative.
 - Say plainly what the trial is: real Seimas data, participants' activity possibly invented, summaries not sent to MPs.
 
 ## Example data (all fictional; keep consistent with `master`)
