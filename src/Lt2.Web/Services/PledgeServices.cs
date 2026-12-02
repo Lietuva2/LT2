@@ -1,0 +1,169 @@
+using System.Security.Claims;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Pledges;
+using Lt2.Identity;
+using Lt2.SharedKernel;
+using Lt2.Web.Security;
+
+namespace Lt2.Web.Services;
+
+/// <summary>
+/// The handler of pledges (design 8.30), the one place each operation the server runs is written: <c>PledgeEndpoints</c> and
+/// <see cref="ServerPledgeApi"/> call it. A member (the members' role) pledges and withdraws at once with the account's address;
+/// anyone else is a visitor, whose pledge or withdrawal waits for the emailed code. The administrators' list applies the
+/// administrators' policy to the current request itself (<c>forbidden</c>); over HTTP the endpoint answers first.
+/// </summary>
+internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accessor)
+{
+    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct)
+    {
+        var campaign = await pledges.CurrentAsync(ct);
+        if (campaign is null)
+        {
+            return Error.NotFound("pledge.no-campaign");
+        }
+
+        var mine = campaign.State == CampaignStates.Open && IsMember(user) && user!.UserId() is { } userId
+            ? await pledges.MineAsync(userId, ct)
+            : null;
+        return Map(campaign, mine);
+    }
+
+    /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
+    public async Task<Result<bool>> PledgeAsync(ClaimsPrincipal? user, PledgeRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var pledge = request.Withdraw ? null : new NewPledge(request.Amount, request.Kind, request.Months);
+        if (IsMember(user) && user!.UserId() is { } userId)
+        {
+            var done = pledge is null ? await pledges.WithdrawAsMemberAsync(userId, ct) : await pledges.PledgeAsMemberAsync(userId, pledge, ct);
+            return done.IsSuccess ? true : done.Error!;
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            return Error.Validation("email.invalid", "email");
+        }
+
+        var asked = await pledges.RequestAsync(request.Email, pledge, request.BotCheck, ct);
+        return asked.IsSuccess ? false : asked.Error!;
+    }
+
+    public async Task<Result<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var done = await pledges.ConfirmAsync(request.Email, request.Code, ct);
+        return done.IsSuccess ? new PledgeConfirmedResponse(done.Value) : done.Error!;
+    }
+
+    public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, CancellationToken ct) =>
+        IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, ct) : Error.Forbidden("member.required");
+
+    public async Task<Result<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken ct) =>
+        await ServerStaff.IsAllowedAsync(accessor, Policies.Administrator)
+            ? Result<IReadOnlyList<PledgeCampaignResponse>>.Success((await pledges.CampaignsAsync(ct)).Select(c => Map(c, null)).ToList())
+            : Error.Forbidden("forbidden");
+
+    public static PledgeCampaignResponse Map(PledgeCampaignInfo c, PledgeInfo? mine)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        return new(
+            c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.TransferDetails, c.State, c.Outcome, c.Sum, c.Count,
+            c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
+            mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid),
+            c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding);
+    }
+
+    public static PledgePaymentResponse Map(PledgePaymentInfo p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        return new(p.Reference, p.Amount, p.Kind, p.Months, p.Counted, p.Paid);
+    }
+
+    private static bool IsMember(ClaimsPrincipal? user) => user?.Identity?.IsAuthenticated == true && user.IsInRole(Roles.Member);
+}
+
+/// <summary>
+/// Server-side <see cref="IPledgeApi"/>: the pledge page's server-rendered forms write here (design 8.30.3), with the endpoint's
+/// checks in the endpoint's order (the terms of use for a signed-in session, the shared validator), and the page and the
+/// prerendered administrators' page read here, all through <see cref="PledgeReads"/>. The administrators' writes are sent by the
+/// browser over HTTP.
+/// </summary>
+internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor accessor, ErrorMapper errors) : IPledgeApi
+{
+    public async Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.CampaignAsync(accessor.HttpContext?.User, cancellationToken));
+
+    public async Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync(request, cancellationToken) is { } refused)
+        {
+            return ApiResult.Fail(refused);
+        }
+
+        var result = await reads.PledgeAsync(accessor.HttpContext!.User, request, cancellationToken);
+        return result.IsSuccess ? ApiResult.Ok() : ApiResult.Fail(errors.ToProblem(result.Error!));
+    }
+
+    public async Task<ApiResult<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync(request, cancellationToken) is { } refused)
+        {
+            return ApiResult<PledgeConfirmedResponse>.Fail(refused);
+        }
+
+        return errors.ToApiResult(await reads.ConfirmAsync(request, cancellationToken));
+    }
+
+    public async Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync<object?>(null, cancellationToken, validate: false) is { } refused)
+        {
+            return ApiResult.Fail(refused);
+        }
+
+        return errors.ToApiResult(await reads.WithdrawAsync(accessor.HttpContext!.User, cancellationToken));
+    }
+
+    public async Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.CampaignsAsync(cancellationToken));
+
+    public Task<ApiResult<PledgeCampaignCreatedResponse>> OpenAsync(PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    public Task<ApiResult> EditAsync(Guid id, PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    public Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    public Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    /// <summary>Only the administrators' island asks, in the browser; nothing on the server needs it.</summary>
+    public Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    public Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    /// <summary>The statement is read in the administrator's browser; nothing on the server sends one.</summary>
+    public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    /// <summary>
+    /// The endpoint's checks for a form's write: the terms of use when signed in (design 8.22.2: the forms do not pass through
+    /// the API's <see cref="TermsGate"/>), then the shared validator. No policy: a visitor may write.
+    /// </summary>
+    private async Task<ApiProblem?> RefusalAsync<T>(T? request, CancellationToken ct, bool validate = true)
+    {
+        var http = accessor.HttpContext;
+        if (http?.User is { Identity.IsAuthenticated: true } user
+            && await http.RequestServices.GetRequiredService<IIdentityModule>().TermsRequiredAsync(user, ct))
+        {
+            return errors.ToProblem(Error.Forbidden(TermsOfUse.RequiredCode));
+        }
+
+        return validate ? await ServerWrites.RefusalAsync(http, null, request, errors, ct) : http is null ? errors.ToProblem(Error.Unauthorized("auth.required")) : null;
+    }
+}

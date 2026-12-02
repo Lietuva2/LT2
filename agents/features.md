@@ -14,6 +14,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
 | **Comments** | "Aptarimas" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
+| **Pledges** | One campaign with a goal, optional milestones and bank details for giving now; members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
 
 Voting with delegation is not designed; do not build towards it.
 
@@ -1381,3 +1382,29 @@ explanation when there is one (the "Palikti" note, "Paaiškinimas pranešusiems"
 account deletions send nothing. A moderator can restrict an account from writing (reasons,
 date flags, statements, responses and, as proposed, changing the display name), until a date or until lifted, with a statement emailed to the person; it never touches sides,
 marks, counts or sign-in, is never shown to anyone else, and goes with the account (no address hash is kept).
+
+## Pledges (design 8.30, built 2026-12-01)
+
+- Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `Outstanding`, `MonthsOf`, `NewReference`, `ReadReference`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
+  `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
+  `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_bank_line` (all withheld from the read-only role). A
+  visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
+  old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
+  and the address lock for one pledge per address.
+- Host: `PledgeReads` and `ServerPledgeApi` (`Services/PledgeServices.cs`), `Endpoints/Pledges/PledgeEndpoints`.
+  Contracts and validators: `Lt2.Api.Contracts/Pledges/PledgeDtos.cs` (`PledgeRoutes`, `PledgeLimits`); kinds, states and
+  outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.
+- Pages: `Components/Pledges/PledgePage.razor` (`/parama`, server-rendered forms on the `ServerWriteTests` list;
+  `wwwroot/js/lt2-pledge.js` solves the bot check on submit; the shared fields are named after their form's model, or
+  they would not bind on post), `PledgeStrip` on the front page, `Lt2.Web.Client/Components/PledgeBar.razor` (SVG in
+  tenths of a percent, integers only: the browser has no culture data), `Lt2.Web.Client/Pages/PledgeAdmin.razor`
+  (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
+- Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
+  `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
+- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`; a reached close keeps the pledges without addresses.
+  The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
+- Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
+  browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to
+  `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.
+- Tests: `PledgeRuleTests`, `BankStatementTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code,
+  a statement's import, closing with emails, milestones, the page's forms without JavaScript).

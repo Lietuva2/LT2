@@ -1,0 +1,120 @@
+using Lt2.Identity.Domain;
+
+namespace Lt2.UnitTests;
+
+/// <summary>Design 8.30: pledges and their campaign.</summary>
+public sealed class PledgeRuleTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 1);
+
+    [Fact]
+    public void A_one_time_pledge_counts_its_amount_and_a_monthly_one_its_amount_times_its_months()
+    {
+        PledgeRules.Counted(20, "once", 1).ShouldBe(20);
+        PledgeRules.Counted(10, "monthly", 12).ShouldBe(120);
+        PledgeRules.Counted(10_000, "monthly", 24).ShouldBe(240_000);
+    }
+
+    [Fact]
+    public void A_one_time_pledge_is_stored_as_one_month()
+    {
+        PledgeRules.MonthsOf("once", 12).ShouldBe(1);
+        PledgeRules.MonthsOf("once", null).ShouldBe(1);
+        PledgeRules.MonthsOf("monthly", 6).ShouldBe(6);
+    }
+
+    [Theory]
+    [InlineData(1, "once", null, null)]
+    [InlineData(10_000, "once", null, null)]
+    [InlineData(0, "once", null, "pledge.amount")]
+    [InlineData(10_001, "once", null, "pledge.amount")]
+    [InlineData(10, null, null, "pledge.kind")]
+    [InlineData(10, "yearly", null, "pledge.kind")]
+    [InlineData(10, "monthly", 1, null)]
+    [InlineData(10, "monthly", 24, null)]
+    [InlineData(10, "monthly", null, "pledge.months")]
+    [InlineData(10, "monthly", 0, "pledge.months")]
+    [InlineData(10, "monthly", 25, "pledge.months")]
+    public void A_pledge_is_1_to_10000_euros_once_or_monthly_for_1_to_24_months(int amount, string? kind, int? months, string? refusal) =>
+        PledgeRules.CheckPledge(amount, kind, months).ShouldBe(refusal);
+
+    [Fact]
+    public void A_campaign_needs_a_title_a_text_and_a_goal_and_its_last_day_is_optional_and_not_past()
+    {
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, null, null, Today).ShouldBeNull();
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, Today, "LT00 0000", Today).ShouldBeNull();
+        PledgeRules.CheckCampaign(" ", "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign(new string('a', 121), "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign("Pavadinimas", "", 3000, null, null, Today).ShouldBe(("pledge.campaign-text", "text"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 0, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 1_000_001, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, Today.AddDays(-1), null, Today).ShouldBe(("pledge.campaign-last-day", "lastDay"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, null, new string('a', 2001), Today).ShouldBe(("pledge.transfer-details", "transferDetails"));
+    }
+
+    [Fact]
+    public void A_campaign_is_open_through_its_last_day_or_until_closed_when_it_has_none()
+    {
+        PledgeRules.State(null, null, Today).ShouldBe("open");
+        PledgeRules.State(null, Today, Today).ShouldBe("open");
+        PledgeRules.State(null, Today.AddDays(-1), Today).ShouldBe("awaiting");
+        PledgeRules.State(DateTimeOffset.UnixEpoch, null, Today).ShouldBe("closed");
+        PledgeRules.State(DateTimeOffset.UnixEpoch, Today.AddDays(5), Today).ShouldBe("closed");
+    }
+
+    [Fact]
+    public void A_campaign_has_up_to_five_milestones_each_a_distinct_sum_with_a_short_text()
+    {
+        PledgeRules.CheckMilestones(null).ShouldBeNull();
+        PledgeRules.CheckMilestones([]).ShouldBeNull();
+        PledgeRules.CheckMilestones([(3000, "Paleidžiame svetainę"), (8000, "Antrasis etapas")]).ShouldBeNull();
+        PledgeRules.CheckMilestones([(1, "a"), (2, "b"), (3, "c"), (4, "d"), (5, "e"), (6, "f")]).ShouldBe("pledge.milestones");
+        PledgeRules.CheckMilestones([(3000, "a"), (3000, "b")]).ShouldBe("pledge.milestones");
+        PledgeRules.CheckMilestones([(0, "a")]).ShouldBe("pledge.milestones");
+        PledgeRules.CheckMilestones([(1_000_001, "a")]).ShouldBe("pledge.milestones");
+        PledgeRules.CheckMilestones([(100, " ")]).ShouldBe("pledge.milestones");
+        PledgeRules.CheckMilestones([(100, new string('a', 121))]).ShouldBe("pledge.milestones");
+    }
+
+    [Fact]
+    public void The_bar_stands_for_the_goal_or_the_highest_milestone_beyond_it_and_marks_each_sum_on_it()
+    {
+        PledgeRules.Scale(3000, []).ShouldBe(3000);
+        PledgeRules.Scale(3000, [1000, 2000]).ShouldBe(3000);
+        PledgeRules.Scale(3000, [3000, 8000]).ShouldBe(8000);
+        PledgeRules.Mark(3000, 8000).ShouldBe(37);
+        PledgeRules.Mark(8000, 8000).ShouldBe(100);
+        PledgeRules.Mark(100, 0).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1000, 0, 0)]
+    [InlineData(250, 500, 1000, 25, 50)]
+    [InlineData(999, 0, 1000, 99, 0)]
+    [InlineData(600, 900, 1000, 60, 40)]
+    [InlineData(1500, 200, 1000, 100, 0)]
+    [InlineData(-5, 100, 1000, 0, 10)]
+    [InlineData(10, 10, 0, 0, 0)]
+    public void The_bar_shows_received_then_pledged_in_whole_percent_together_at_most_100(long received, long pledged, int scale, int receivedPercent, int pledgedPercent) =>
+        PledgeRules.Bar(received, pledged, scale).ShouldBe((receivedPercent, pledgedPercent));
+
+    [Fact]
+    public void A_payment_code_is_LT2_and_four_unmistakable_characters_read_as_a_bank_statement_shows_it()
+    {
+        PledgeRules.NewReference().ShouldMatch("^LT2-[A-HJKMNP-Z2-9]{4}$");
+        PledgeRules.ReadReference("LT2-7KQ4").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference(" lt2 7kq4 ").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference("7KQ4").ShouldBe("LT2-7KQ4");
+        PledgeRules.ReadReference("LT2-7KQ0").ShouldBeNull("0 is not in the alphabet");
+        PledgeRules.ReadReference("LT2-7KQ").ShouldBeNull();
+        PledgeRules.ReadReference(null).ShouldBeNull();
+    }
+
+    [Fact]
+    public void What_a_pledge_still_promises_is_what_it_counts_less_what_was_paid_never_below_0()
+    {
+        PledgeRules.Outstanding(20, "monthly", 10, 60).ShouldBe(140);
+        PledgeRules.Outstanding(50, "once", 1, 0).ShouldBe(50);
+        PledgeRules.Outstanding(50, "once", 1, 80).ShouldBe(0);
+    }
+}

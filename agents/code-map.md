@@ -225,7 +225,7 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; for Auth
   and Me: `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
   `MpResponseReads`, `MpMailReads`, `DigestReads`, `FollowReads`, `MemberReads`, `MyProfileForms`, `MyBillsReads`,
-  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`). Each `/api/v1` operation's logic is
+  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`, `PledgeReads`). Each `/api/v1` operation's logic is
   written once, in a
   host handler class in `src/Lt2.Web/Services` named `<Area>Reads` or `<Area>Writes` (`ParliamentReads`,
   `VoteClassificationReads`, `AgendaEntryWrites`, `AgendaReads`, `AnalyticsReads`): it takes typed parameters and reads

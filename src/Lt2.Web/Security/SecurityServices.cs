@@ -67,6 +67,12 @@ internal static class RateLimitPolicies
     /// the guessing.
     /// </summary>
     public const string OneTimeCode = "one-time-code";
+
+    /// <summary>
+    /// The pledge page's forms (design 8.30.2), per client address: only the form's posts count, so the page itself can be shared
+    /// and read freely. A post asks for a code or types one, so the limit sits between the code requests' and the sign-ins'.
+    /// </summary>
+    public const string PledgeForm = "pledge-form";
 }
 
 /// <summary>
@@ -125,6 +131,9 @@ internal sealed class RateLimitOptions
 
     /// <summary>The same per token: a person using one link never comes near it.</summary>
     public FixedWindow MpMailToken { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
+
+    /// <summary>The pledge page's form posts per client address (design 8.30.2).</summary>
+    public FixedWindow PledgeForm { get; set; } = new() { PermitLimit = 20, WindowSeconds = 15 * 60 };
 
     /// <summary>Requests presenting a one-time code, per client address (owner, 2026-11-17).</summary>
     public FixedWindow OneTimeCode { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
@@ -202,6 +211,9 @@ internal static class SecurityServices
             options.AddPolicy(RateLimitPolicies.Participation, context => PerAccount(context, Limits(context).Participation));
             options.AddPolicy(RateLimitPolicies.MpMail, context => PerIp(context, Limits(context).MpMail));
         options.AddPolicy(RateLimitPolicies.OneTimeCode, context => PerIp(context, Limits(context).OneTimeCode));
+            options.AddPolicy(RateLimitPolicies.PledgeForm, context => HttpMethods.IsPost(context.Request.Method)
+                ? PerIp(context, Limits(context).PledgeForm)
+                : RateLimitPartition.GetNoLimiter("read"));
 
             // Design 8.19.7: each MP link's token has its own limit too, wherever it is used.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>

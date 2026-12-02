@@ -26,6 +26,16 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
     public DbSet<FeedbackItem> Feedback => Set<FeedbackItem>();
 
+    public DbSet<PledgeCampaign> PledgeCampaigns => Set<PledgeCampaign>();
+
+    public DbSet<Pledge> Pledges => Set<Pledge>();
+
+    public DbSet<PledgeMilestone> PledgeMilestones => Set<PledgeMilestone>();
+
+    public DbSet<PledgeRequest> PledgeRequests => Set<PledgeRequest>();
+
+    public DbSet<PledgeBankLine> PledgeBankLines => Set<PledgeBankLine>();
+
     public DbSet<Consent> Consents => Set<Consent>();
 
     public DbSet<SignInCode> SignInCodes => Set<SignInCode>();
@@ -155,6 +165,71 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
             // A linked item goes with its account (design 8.10).
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Design 8.30: pledges towards a goal. One pledge per address per campaign; a member's goes with the account.
+        builder.Entity<PledgeCampaign>(b =>
+        {
+            b.ToTable("pledge_campaign");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Title).HasMaxLength(PledgeRules.TitleMaxLength);
+            b.Property(x => x.Text).HasMaxLength(PledgeRules.TextMaxLength);
+            b.Property(x => x.Outcome).HasMaxLength(16);
+            b.Property(x => x.TransferDetails).HasMaxLength(PledgeRules.TransferDetailsMaxLength);
+            b.HasIndex(x => x.CreatedAt);
+        });
+
+        builder.Entity<PledgeMilestone>(b =>
+        {
+            b.ToTable("pledge_milestone");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Text).HasMaxLength(PledgeRules.MilestoneTextMaxLength);
+            b.HasIndex(x => new { x.CampaignId, x.Amount }).IsUnique();
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Pledge>(b =>
+        {
+            b.ToTable("pledge");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Email).HasMaxLength(256);
+            b.Property(x => x.NormalizedEmail).HasMaxLength(256);
+            b.Property(x => x.Kind).HasMaxLength(16);
+            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
+            b.HasIndex(x => new { x.CampaignId, x.NormalizedEmail }).IsUnique();
+            b.HasIndex(x => new { x.CampaignId, x.Reference }).IsUnique();
+            b.HasIndex(x => x.UserId);
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_pledge_amount", "amount >= 1");
+                t.HasCheckConstraint("ck_pledge_months", "months >= 1");
+                t.HasCheckConstraint("ck_pledge_paid", "paid >= 0");
+            });
+        });
+
+        builder.Entity<PledgeBankLine>(b =>
+        {
+            b.ToTable("pledge_bank_line");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.KeyHash).HasMaxLength(64);
+            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
+            b.HasIndex(x => new { x.CampaignId, x.KeyHash }).IsUnique();
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PledgeRequest>(b =>
+        {
+            b.ToTable("pledge_request");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Email).HasMaxLength(256);
+            b.Property(x => x.NormalizedEmail).HasMaxLength(256);
+            b.Property(x => x.Kind).HasMaxLength(16);
+            b.Property(x => x.CodeHash).HasMaxLength(32);
+            b.HasIndex(x => new { x.NormalizedEmail, x.CreatedAt });
+            b.HasIndex(x => x.CreatedAt);
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<InvitationDaily>(b =>

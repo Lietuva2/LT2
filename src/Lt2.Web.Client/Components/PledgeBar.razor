@@ -1,0 +1,115 @@
+@using Lt2.Api.Contracts.Pledges
+@inject IStringLocalizer<UiText> L
+
+@* Design 8.30.3: a pledge campaign's bar, milestone to milestone (PledgeBarLayout): the stretch the total is in takes most of
+   the bar, the ones before and after it are squeezed. The marks at both ends of the current stretch and the next mark carry
+   their sum above and their name below (the goal's sum says "tikslas"); the others, squeezed, are listed under the bar, and
+   on a narrow screen the next one's name too. Every mark is in the bar's description and its stretch's tooltip.
+   The received part is solid, the pledged part after it lighter, and the sums are written under the bar, so neither colour
+   carries the meaning alone. Widths are classes and the fill is SVG in whole numbers: no inline styles under the content
+   security policy, no culture data in the browser. Used on /parama, the front page's line and the administrators' page. *@
+<div class="stack stack--tight pledge-bar-block" id="@($"{IdPrefix}pledge-progress")">
+    <div class="pledge-track" role="img" aria-label="@Aria">
+        @{ var stretches = Stretches; var current = Current(stretches); }
+        @for (var i = 0; i < stretches.Count; i++)
+        {
+            var s = stretches[i];
+            var labelled = i == current || i == current + 1;
+            var from = i == current && i > 0 ? stretches[i - 1] : null;
+            <div class="@($"pledge-seg pledge-seg--w{s.Width}{(i == current ? " pledge-seg--current" : "")}")" id="@($"{IdPrefix}pledge-stretch-{s.To}")" title="@($"{SumLabel(s)} {Label(s)}")" aria-hidden="true">
+                <span class="pledge-seg__sums num">
+                    @if (from is not null)
+                    {
+                        <span class="pledge-seg__from">@SumLabel(from)</span>
+                    }
+                    @if (labelled)
+                    {
+                        <span class="pledge-seg__to">@SumLabel(s)</span>
+                    }
+                </span>
+                <svg class="pledge-seg__bar" viewBox="0 0 1000 10" preserveAspectRatio="none">
+                    <rect class="pledge-bar__received" x="0" y="0" height="10" width="@s.Received" />
+                    <rect class="pledge-bar__pledged" x="@s.Received" y="0" height="10" width="@s.Pledged" />
+                </svg>
+                <span class="@($"pledge-seg__names{(i == current ? "" : " pledge-seg__names--wide-only")}")">
+                    @if (from is not null)
+                    {
+                        <span class="pledge-seg__from">@Label(from)</span>
+                    }
+                    @if (labelled)
+                    {
+                        <span class="pledge-seg__to">@Label(s)</span>
+                    }
+                </span>
+            </div>
+        }
+    </div>
+    @if (Others(stretches, current) is { Count: > 0 } others)
+    {
+        @* The marks the bar leaves unlabelled: the earlier ones squeezed before the current stretch and the later ones after the
+           next; on a narrow screen also the next one, whose name the bar has no room for. *@
+        <p class="@($"small pledge-more{(others.All(o => o.NarrowOnly) ? " pledge-more--narrow-only" : "")}")" id="@($"{IdPrefix}pledge-more")" aria-hidden="true">
+            <span>@L["Pledge.Bar.Steps"]:</span>
+            @foreach (var (s, narrowOnly) in others)
+            {
+                <span class="@($"num pledge-more__item{(narrowOnly ? " pledge-more__item--narrow-only" : "")}")">@SumLabel(s) @Label(s)</span>
+            }
+        </p>
+    }
+    <p class="row small num pledge-bar__legend" id="@($"{IdPrefix}pledge-sums")">
+        @if (Campaign.ReceivedTotal > 0)
+        {
+            <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--received" aria-hidden="true"></span>@L.Format("Pledge.Bar.Received", Euros(Campaign.ReceivedTotal))</span>
+        }
+        <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--pledged" aria-hidden="true"></span>@L.Format("Pledge.Bar.Pledged", Euros(Campaign.Sum))</span>
+        @if (!Compact)
+        {
+            <span>@L.Format("Pledge.Bar.Count", Display.Number(Campaign.Count))</span>
+        }
+    </p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PledgeCampaignResponse Campaign { get; set; } = null!;
+
+    /// <summary>Without the number of pledgers (the front page's line).</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>A prefix for the element ids, when the bar is shown more than once on a page.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
+
+    /// <summary>What came in (with or without a payment code), then what the pledges still promise beyond it.</summary>
+    private IReadOnlyList<PledgeBarStretch> Stretches =>
+        PledgeBarLayout.Stretches(Campaign.Goal, Campaign.Milestones.Select(m => (m.Amount, m.Text)), Campaign.ReceivedTotal, Campaign.Outstanding);
+
+    private static int Current(IReadOnlyList<PledgeBarStretch> stretches)
+    {
+        for (var i = 0; i < stretches.Count; i++)
+        {
+            if (stretches[i].Current)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The stretches whose mark the bar leaves unlabelled, and whether only a narrow screen lacks it (the next one).</summary>
+    private static List<(PledgeBarStretch Stretch, bool NarrowOnly)> Others(IReadOnlyList<PledgeBarStretch> stretches, int current) =>
+        stretches.Select((s, i) => (s, i))
+            .Where(x => x.i < current - 1 || x.i > current)
+            .Select(x => (x.s, x.i == current + 1))
+            .ToList();
+
+    private string SumLabel(PledgeBarStretch s) => s.IsGoal ? L.Format("Pledge.Bar.GoalSum", Euros(s.To)) : L.Format("Pledge.Bar.StepSum", Euros(s.To));
+
+    private string Label(PledgeBarStretch s) => s.Text ?? L["Pledge.Bar.GoalName"];
+
+    private string Aria =>
+        L.Format("Pledge.Bar.Aria", Euros(Campaign.ReceivedTotal), Euros(Campaign.Sum), Euros(Campaign.Goal))
+        + (Campaign.Milestones.Count == 0 ? "" : $". {L["Pledge.Bar.Steps"]}: {string.Join("; ", Stretches.Select(s => $"{SumLabel(s)} {Label(s)}"))}");
+
+    /// <summary>Whole euros with the site's number grouping.</summary>
+    public static string Euros(long euros) => Display.Number((int)Math.Clamp(euros, int.MinValue, int.MaxValue));
+}

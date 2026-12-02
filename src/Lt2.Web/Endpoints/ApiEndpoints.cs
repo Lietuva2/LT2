@@ -96,6 +96,7 @@ internal static class ApiEndpoints
         Admin.InvitationEndpoints.Map(api);
         Admin.UsageEndpoint.Map(api);
         Feedback.FeedbackEndpoints.Map(api);
+        Pledges.PledgeEndpoints.Map(api);
         ReportEndpoint.Map(api);
         FlagDateEndpoint.Map(api);
 

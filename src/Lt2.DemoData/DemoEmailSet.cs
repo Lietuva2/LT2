@@ -129,6 +129,14 @@ public static class DemoEmailSet
         Add(MessageKinds.FeedbackReplyEmail, "feedback-reply", to => new FeedbackReplyEmail(
             to, "Ačiū už pastabą. Antraštės dydį pataisėme, kad jis tilptų ir mažame ekrane.", "Antraštė per didelė telefone, tekstas išeina už ekrano krašto…"));
         Add(MessageKinds.FeedbackNoticeEmail, "feedback-notice", to => new FeedbackNoticeEmail(to, 3, "/moderavimas/atsiliepimai"));
+        Add(MessageKinds.PledgeCodeEmail, "pledge-code", to => new PledgeCodeEmail(to, "482913", 10, "Lietuva 2.0 2027 metams", false));
+        Add(MessageKinds.PledgeCodeEmail, "pledge-withdraw", to => new PledgeCodeEmail(to, "482913", 10, "Lietuva 2.0 2027 metams", true));
+        Add(MessageKinds.PledgeConfirmedEmail, "pledge-confirmed", to => new PledgeConfirmedEmail(to, "Lietuva 2.0 2027 metams", 10, PledgeKinds.Monthly, 12, "/parama", "LT2-7KQ4",
+            "Gavėjas: VšĮ LT2.0, kodas 300000000\nSąskaita: LT00 0000 0000 0000 0000"));
+        Add(MessageKinds.PledgeOutcomeEmail, "pledge-reached", to => new PledgeOutcomeEmail(
+            to, "Lietuva 2.0 2027 metams", true, 10, PledgeKinds.Monthly, 12,
+            "Gavėjas: VšĮ LT2.0, kodas 300000000\nSąskaita: LT00 0000 0000 0000 0000", "LT2-7KQ4", 20));
+        Add(MessageKinds.PledgeOutcomeEmail, "pledge-not-reached", to => new PledgeOutcomeEmail(to, "Lietuva 2.0 2027 metams", false, 50, PledgeKinds.Once, 1, null, "LT2-M3X9", 0));
         Add(MessageKinds.DigestReviewEmail, "digest-review-weekly", to => new DigestReviewEmail(to, "weekly", now.AddDays(2), 6, 21, "/moderavimas/suvestines"));
         Add(MessageKinds.DigestReviewEmail, "digest-review-before-vote", to => new DigestReviewEmail(to, "before-vote", now.AddDays(1), 1, 2, "/moderavimas/suvestines"));
 

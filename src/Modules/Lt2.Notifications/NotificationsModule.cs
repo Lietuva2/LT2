@@ -84,6 +84,7 @@ public static class NotificationsModule
         services.AddSingleton<ReportDecidedTemplate>();
         services.AddSingleton<WritingRestrictionTemplate>();
         services.AddSingleton<FeedbackTemplates>();
+        services.AddSingleton<PledgeTemplates>();
         services.AddSingleton<OrganisationTemplates>();
         services.AddSingleton<FollowTemplates>();
         services.AddSingleton<MpTemplates>();
@@ -102,6 +103,9 @@ public static class NotificationsModule
         services.AddEmail<WritingRestrictionEmail, WritingRestrictionTemplate>(MessageKinds.WritingRestrictionEmail, t => t.Render);
         services.AddEmail<FeedbackReplyEmail, FeedbackTemplates>(MessageKinds.FeedbackReplyEmail, t => t.Reply);
         services.AddEmail<FeedbackNoticeEmail, FeedbackTemplates>(MessageKinds.FeedbackNoticeEmail, t => t.Notice);
+        services.AddEmail<PledgeCodeEmail, PledgeTemplates>(MessageKinds.PledgeCodeEmail, t => t.Code);
+        services.AddEmail<PledgeConfirmedEmail, PledgeTemplates>(MessageKinds.PledgeConfirmedEmail, t => t.Confirmed);
+        services.AddEmail<PledgeOutcomeEmail, PledgeTemplates>(MessageKinds.PledgeOutcomeEmail, t => t.Outcome);
         services.AddEmail<DigestReviewEmail, DigestReviewTemplate>(MessageKinds.DigestReviewEmail, t => t.Render);
         services.AddEmail<OrganisationCodeEmail, OrganisationTemplates>(MessageKinds.OrganisationCodeEmail, t => t.Render);
         services.AddEmail<OrganisationNoticeEmail, OrganisationTemplates>(MessageKinds.OrganisationNoticeEmail, t => t.Render);

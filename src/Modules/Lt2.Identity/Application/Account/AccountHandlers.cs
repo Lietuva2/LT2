@@ -165,6 +165,9 @@ internal sealed class MaintenanceHandler(IDbContextFactory<IdentityDb> contexts,
         // link back once used or past its seven days, so no earlier address is kept longer.
         codes += await db.EmailChanges.Where(c => c.CreatedAt < codeCutoff).ExecuteDeleteAsync(cancellationToken);
         codes += await db.EmailRestores.Where(r => r.UsedAt != null || r.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
+
+        // Design 8.30.2: a visitor's pledge request is kept a day.
+        codes += await Pledges.PledgeHandlers.DeleteOldRequestsAsync(db, now, cancellationToken);
         var sessions = await db.Sessions.Where(s => s.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
 
         // Design 6.4: a used proof-of-work challenge is kept only until its own expiry, after which it cannot be presented anyway.
