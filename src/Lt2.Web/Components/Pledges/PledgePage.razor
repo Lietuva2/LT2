@@ -18,32 +18,32 @@
     {
         <p class="lead" id="pledge-none">@T["None"]</p>
     }
-    else
-    {
-        <TypedText Text="@_campaign.Text" Class="stack stack--tight" />
-    }
 </section>
 
 @if (_campaign is { } campaign)
 {
-    <section class="sheet stack" aria-label="@T["PageTitle"]" id="pledge-state">
-        <PledgeBar Campaign="campaign" />
-        @switch (campaign.State)
-        {
-            case CampaignStates.Open:
-                <p class="small" id="pledge-last-day">@(campaign.LastDay is { } last ? T.Format("LastDay", Display.Day(last)) : T["NoLastDay"])</p>
-                break;
-            case CampaignStates.Awaiting:
-                <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
-                break;
-            default:
-                <p class="note" id="pledge-closed">@T.Format(campaign.Outcome == CampaignOutcomes.Reached ? "Closed.Reached" : "Closed.NotReached", Display.Day(campaign.ClosedOn ?? default))</p>
-                break;
-        }
-        @if (campaign.ReceivedOn is { } receivedOn)
-        {
-            <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
-        }
+    @* Owner, 2026-12-02: the campaign's text and its bar in one card, the bar under a rule. *@
+    <section class="sheet stack" aria-labelledby="pledge-title" id="pledge-state">
+        <TypedText Text="@campaign.Text" Class="stack stack--tight" />
+        <div class="stack pledge-progress-part">
+            <PledgeBar Campaign="campaign" />
+            @switch (campaign.State)
+            {
+                case CampaignStates.Open:
+                    <p class="small" id="pledge-last-day">@(campaign.LastDay is { } last ? T.Format("LastDay", Display.Day(last)) : T["NoLastDay"])</p>
+                    break;
+                case CampaignStates.Awaiting:
+                    <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
+                    break;
+                default:
+                    <p class="note" id="pledge-closed">@T.Format(campaign.Outcome == CampaignOutcomes.Reached ? "Closed.Reached" : "Closed.NotReached", Display.Day(campaign.ClosedOn ?? default))</p>
+                    break;
+            }
+            @if (campaign.ReceivedOn is { } receivedOn)
+            {
+                <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
+            }
+        </div>
     </section>
 
     @if (campaign.State == CampaignStates.Open)
