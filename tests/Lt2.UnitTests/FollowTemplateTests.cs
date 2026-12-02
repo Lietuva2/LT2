@@ -19,10 +19,10 @@ public sealed class FollowTemplateTests
     {
         var email = Templates().Planned(new FollowPlannedEmail(
             "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra#followed-items"));
-        email.Subject.ShouldBe("Lietuva 2.0: XVP-0412 planuojamas Seime 2026-11-19");
+        email.Subject.ShouldBe("Lietuva 2.0: projektas XVP-0412 Seimo darbotvarkėje (2026-11-19)");
         email.TextBody.ShouldContain("Planuojama 2026-11-19.");
         email.TextBody.ShouldContain("Etapas: priėmimas.");
-        email.TextBody.ShouldContain("data dar gali pasikeisti");
+        email.TextBody.ShouldContain("darbotvarkė dar gali keistis");
         email.TextBody.ShouldContain("/seimas/XVP-0412");
         email.TextBody.ShouldContain("/paskyra#followed-items");
         email.HtmlBody!.ShouldNotContain("<img", Case.Insensitive);
@@ -71,7 +71,7 @@ public sealed class FollowTemplateTests
         var email = templates.Closed(model);
         email.Subject.ShouldBe(subject);
         email.TextBody.ShouldContain(body);
-        email.TextBody.ShouldContain("Nurodyti, ko prašote dėl šio projekto, nebegalima.");
+        email.TextBody.ShouldContain("Pateikti pozicijos dėl šio projekto nebegalite.");
         email.TextBody.ShouldContain("Šaltinis: " + Source);
         email.TextBody.ShouldContain("https://lt2.pavyzdys.test/seimas/XVP-0618");
         email.TextBody.ShouldNotContain("{", Case.Sensitive, "every placeholder is filled");

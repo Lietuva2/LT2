@@ -99,7 +99,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         agenda.ShouldContain("<div class=\"drop__panel drop__panel--start drop__panel--desc\" id=\"projects-panel\">");
         agenda.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
         var entries = WebUtility.HtmlDecode(agenda);
-        entries.ShouldContain("<a href=\"/darbotvarke\" id=\"nav-tab-bills\" aria-current=\"page\"><span class=\"drop__label\">Projektai</span><span class=\"drop__desc\">Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė.</span></a>");
+        entries.ShouldContain("<a href=\"/darbotvarke\" id=\"nav-tab-bills\" aria-current=\"page\"><span class=\"drop__label\">Projektai</span><span class=\"drop__desc\">Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.</span></a>");
         entries.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"nav-tab-seimas-votes\"><span class=\"drop__label\">Balsavimai</span><span class=\"drop__desc\">Kaip Seimas balsavo: visi balsavimai nuo naujausio.</span></a>");
         entries.ShouldContain("<a href=\"/suvestines\" id=\"nav-tab-digests\"><span class=\"drop__label\">Suvestinės</span><span class=\"drop__desc\">Ką apie dalyvių prašymus sužino Seimo nariai.</span></a>");
         entries.ShouldContain("<a href=\"/seimo-nariai\" id=\"nav-tab-mps\"><span class=\"drop__label\">Seimo nariai</span><span class=\"drop__desc\">Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.</span></a>");
@@ -180,7 +180,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         ]);
         links.Select(l => l.Path).Where(p => p != "/paskyra").ShouldBe(FooterLinks, "the footer's links, the account item besides");
         links.ShouldContain(("/seimo-nariai", "Seimo nariai", "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai."));
-        links.ShouldContain(("/statistika", "Statistika", "Kiek projektų sulaukė dalyvių ir kur jų dauguma sutampa su Seimo dauguma."));
+        links.ShouldContain(("/statistika", "Statistika", "Kiek projektų sulaukė dalyvių ir dėl kurių projektų dalyvių daugumos pozicija sutapo su Seimo daugumos balsais."));
         links.ShouldContain(("/paskyra", "Paskyra", "Jūsų profilis, sekami projektai, laiškai ir duomenys."));
         Regex.Count(part.Value, "<dt class=\"where__sub\">").ShouldBe(4, "the four tabs of Seimas, indented");
 

@@ -483,7 +483,7 @@ public sealed class SignInComponentTests : BunitContext
         page.FindAll("input[type=checkbox]").Count.ShouldBe(2, "the age and the terms; the privacy notice has no box");
         page.FindAll("#complete-invite").ShouldBeEmpty("the invitation is asked again only if it ran out");
         page.Find("#reg-name-hint").TextContent
-            .ShouldBe("Šį vardą kiti matys prie jūsų parašytų argumentų. Ar prašote balsuoti už, ar prieš – nemato niekas.");
+            .ShouldBe("Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.");
         page.Markup.ShouldContain("r•••@pavyzdys.test");
     }
 
@@ -980,7 +980,7 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void Every_refused_field_says_why_under_itself_and_what_was_typed_stays()
     {
-        const string tooLong = "Vardas per ilgas: ne daugiau kaip 60 ženklų.";
+        const string tooLong = "Vardas per ilgas. Galite įvesti iki 60 ženklų.";
         const string code = "Tekste „Apie mane“ yra asmens kodas. Jo skelbti negalima – ištrinkite jį.";
         SignedIn(FakeMeApi.Member);
         _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Fail(new ApiProblem

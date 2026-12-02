@@ -7,9 +7,9 @@
   <data name="SignInCode.Subject" xml:space="preserve"><value>Lietuva 2.0 prisijungimo kodas: {0}</value></data>
   <data name="Email.Greeting" xml:space="preserve"><value>Laba diena,</value></data>
   <data name="SignInCode.Intro" xml:space="preserve"><value>jūsų prisijungimo prie Lietuva 2.0 kodas:</value></data>
-  <data name="Email.CodeValidity" xml:space="preserve"><value>Kodas galioja {0} min. ir tinka tik vieną kartą.</value></data>
+  <data name="Email.CodeValidity" xml:space="preserve"><value>Kodas galioja {0} min. Jį galite panaudoti vieną kartą.</value></data>
   <data name="SignInCode.NewestOnly" xml:space="preserve"><value>Kodą galite įvesti bet kurioje naršyklėje. Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
-  <data name="SignInCode.Ignore" xml:space="preserve"><value>Jei kodo neprašėte, nieko daryti nereikia: be šio kodo niekas negalės prisijungti prie jūsų paskyros.</value></data>
+  <data name="SignInCode.Ignore" xml:space="preserve"><value>Jei kodo neprašėte, šį laišką galite ignoruoti.</value></data>
   <data name="Notice.passkey-added.Subject" xml:space="preserve"><value>Lietuva 2.0: prie paskyros pridėtas prieigos raktas</value></data>
   <data name="Notice.passkey-added.Body" xml:space="preserve"><value>prie jūsų Lietuva 2.0 paskyros ką tik pridėtas naujas prieigos raktas.</value></data>
   <data name="Notice.role-granted.Subject" xml:space="preserve"><value>Lietuva 2.0: jums suteiktas vaidmuo</value></data>
@@ -17,13 +17,13 @@
   <data name="Notice.role-activated.Subject" xml:space="preserve"><value>Lietuva 2.0: vaidmuo aktyvintas</value></data>
   <data name="Notice.role-activated.Body" xml:space="preserve"><value>jūsų {0} vaidmuo aktyvintas. Jis veikia tik prisijungus tuo prieigos raktu, kuriuo jį aktyvinote.</value></data>
   <data name="Notice.account-reset.Subject" xml:space="preserve"><value>Lietuva 2.0: paskyros prieigos raktai pašalinti</value></data>
-  <data name="Notice.account-reset.Body" xml:space="preserve"><value>administratorius iš naujo nustatė jūsų paskyrą. Darbuotojo vaidmuo neveiks, kol įvesite naują aktyvinimo kodą.</value></data>
+  <data name="Notice.account-reset.Body" xml:space="preserve"><value>administratorius pašalino jūsų paskyros prieigos raktus. Kad vėl galėtumėte naudotis darbuotojo teisėmis, turėsite įvesti naują aktyvinimo kodą.</value></data>
   <data name="Notice.account-locked.Subject" xml:space="preserve"><value>Lietuva 2.0: paskyra užrakinta</value></data>
-  <data name="Notice.account-locked.Body" xml:space="preserve"><value>administratorius užrakino jūsų paskyrą. Prie jos prisijungti negalima, kol ji neatrakinta; jūsų viešas profilis nerodomas ir sekimo laiškai nesiunčiami. Jūsų parašyti tekstai lieka kaip buvo, jų slėpimas yra atskiras moderatorių sprendimas.</value></data>
+  <data name="Notice.account-locked.Body" xml:space="preserve"><value>administratorius užrakino jūsų paskyrą. Kol ji užrakinta, negalite prisijungti, jūsų viešas profilis nerodomas ir laiškų apie tai, ką sekate, negaunate. Jūsų paskelbti tekstai lieka matomi, nebent moderatoriai atskirai nusprendžia juos paslėpti.</value></data>
   <data name="Notice.account-locked.Write" xml:space="preserve"><value>Jei nesutinkate arba norite, kad paskyra ir jos duomenys būtų ištrinti, parašykite Lietuva 2.0 komandai. Prisijungti negalite, todėl duomenų ištrynimo prašymą galite pateikti tik laišku.</value></data>
   <data name="Notice.account-locked.WriteTo" xml:space="preserve"><value>Jei nesutinkate arba norite, kad paskyra ir jos duomenys būtų ištrinti, parašykite komandai: {0}. Prisijungti negalite, todėl duomenų ištrynimo prašymą galite pateikti tik laišku.</value></data>
   <data name="Notice.account-unlocked.Subject" xml:space="preserve"><value>Lietuva 2.0: paskyra atrakinta</value></data>
-  <data name="Notice.account-unlocked.Body" xml:space="preserve"><value>administratorius atrakino jūsų paskyrą. Prie jos galite prisijungti kaip įprastai; jei viešas profilis buvo įjungtas, jis vėl rodomas.</value></data>
+  <data name="Notice.account-unlocked.Body" xml:space="preserve"><value>administratorius atrakino jūsų paskyrą. Vėl galite prisijungti kaip įprastai. Jei buvote įjungę viešą profilį, jis vėl matomas.</value></data>
   <data name="Notice.PasskeysRemoved" xml:space="preserve"><value>Pašalinta prieigos raktų: {0}.</value></data>
   <data name="Notice.NotYou" xml:space="preserve"><value>Jei to nedarėte jūs, nedelsdami praneškite Lietuva 2.0 komandai.</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>moderatoriaus</value></data>
@@ -36,10 +36,10 @@
 <data name="Moderation.reason-merged.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų argumentas sujungtas su panašiu</value></data>
 <data name="Moderation.reason-merged.Body" xml:space="preserve"><value>moderatorius sujungė jūsų argumentą kreipimesi dėl projekto {0} su panašiu jau paskelbtu argumentu. „Man svarbu“ žymos perkeltos prie jo. Projekto puslapis: {1}</value></data>
 <data name="Moderation.reason-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų argumentas atkurtas</value></data>
-<data name="Moderation.reason-restored.Body" xml:space="preserve"><value>moderatorius atkūrė jūsų anksčiau paslėptą argumentą kreipimesi dėl projekto {0}. „Man svarbu“ žymos, buvusios prie jo, paslepiant buvo ištrintos ir neatkuriamos. Projekto puslapis: {1}</value></data>
+<data name="Moderation.reason-restored.Body" xml:space="preserve"><value>moderatorius atkūrė jūsų argumentą kreipimesi dėl projekto {0}. Paslėpus argumentą, jo žymos „Man svarbu“ buvo ištrintos. Atkūrus argumentą, šios žymos negrąžinamos. Projekto puslapis: {1}</value></data>
 <data name="Moderation.Excerpt" xml:space="preserve"><value>Argumentas: „{0}“</value></data>
 <data name="Restriction.restricted.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų galimybė rašyti apribota</value></data>
-<data name="Restriction.restricted.Body" xml:space="preserve"><value>moderatorius apribojo jūsų galimybę rašyti Lietuva 2.0: kol apribojimas galioja, negalite rašyti argumentų, pranešti apie neteisingas datas, registruoti organizacijų ir skelbti ar keisti jų pozicijų.</value></data>
+<data name="Restriction.restricted.Body" xml:space="preserve"><value>moderatorius apribojo jūsų galimybę rašyti platformoje „Lietuva 2.0“. Kol apribojimas galioja, negalite rašyti argumentų ir komentarų, pranešti apie neteisingas datas, registruoti organizacijų ar skelbti ir keisti jų pozicijų.</value></data>
 <data name="Restriction.Until" xml:space="preserve"><value>Apribojimas galioja iki {0} imtinai.</value></data>
 <data name="Restriction.UntilLifted" xml:space="preserve"><value>Apribojimas galioja, kol jį atšauks moderatorius.</value></data>
 <data name="Restriction.Untouched" xml:space="preserve"><value>Prisijungti, nurodyti, ko prašote, žymėti „Man svarbu“ ir pranešti apie turinį galite kaip anksčiau. Jūsų jau parašyti argumentai lieka.</value></data>
@@ -51,12 +51,12 @@
 <data name="Feedback.Reply.Yours" xml:space="preserve"><value>Jūs rašėte: „{0}“</value></data>
 <data name="Feedback.Reply.Answer" xml:space="preserve"><value>Atsakymas: {0}</value></data>
 <data name="Feedback.Notice.Subject" xml:space="preserve"><value>Lietuva 2.0: nauji atsiliepimai ({0})</value></data>
-<data name="Feedback.Notice.Body" xml:space="preserve"><value>Naujų atsiliepimų: {0}. Juos rasite (reikia darbuotojo prieigos rakto): {1}</value></data><data name="Email.Privacy" xml:space="preserve"><value>Kaip tvarkome duomenis, rašoma privatumo pranešime: {0}</value></data>
+<data name="Feedback.Notice.Body" xml:space="preserve"><value>Naujų atsiliepimų: {0}. Juos galite perskaityti prisijungę darbuotojo prieigos raktu: {1}</value></data><data name="Email.Privacy" xml:space="preserve"><value>Kaip tvarkome duomenis, rašoma privatumo pranešime: {0}</value></data>
 <data name="Email.WithoutLink" xml:space="preserve"><value>Nenorite spausti nuorodos laiške? Naršyklėje patys atverkite {0} ir įveskite šį kodą:</value></data>
-  <data name="Email.Notices.Rhythm" xml:space="preserve"><value>Keisti periodiškumą</value></data>
+  <data name="Email.Notices.Rhythm" xml:space="preserve"><value>Keisti laiškų dažnį</value></data>
   <data name="Email.Notices.Stop" xml:space="preserve"><value>atsisakyti laiškų</value></data>
   <data name="Email.Notices.Links" xml:space="preserve"><value>{0} arba {1}</value></data>
-  <data name="Email.Notices.LinksText" xml:space="preserve"><value>Keisti periodiškumą: {0} · Atsisakyti laiškų: {1}</value></data>
+  <data name="Email.Notices.LinksText" xml:space="preserve"><value>Keisti laiškų dažnį: {0} · Atsisakyti laiškų: {1}</value></data>
   <data name="Email.Statement" xml:space="preserve"><value>Moderatoriaus paaiškinimas: {0}</value></data>
 <data name="Moderation.Rules" xml:space="preserve"><value>Šį laišką gavote, nes esate šio turinio autorius.</value></data>
 <data name="Digest.Subject" xml:space="preserve"><value>Lietuva 2.0 suvestinė Seimo nariams, {0}</value></data>
@@ -64,9 +64,9 @@
 <data name="Digest.Planned" xml:space="preserve"><value>Planuojama {0} d.</value></data>
 <data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
 <data name="Digest.Against" xml:space="preserve"><value>  Prašo balsuoti prieš: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
-<data name="Digest.PartyFor" xml:space="preserve"><value>  Iš nurodžiusių, kad palaiko {0}: {1} prašo balsuoti už.</value></data>
-<data name="Digest.PartyAgainst" xml:space="preserve"><value>  Iš nurodžiusių, kad palaiko {0}: {1} prašo balsuoti prieš.</value></data>
-<data name="Digest.Surge" xml:space="preserve"><value>  Per paskutines {0} valandas {1} % pozicijų pateikė paskyros, sukurtos per tą patį laiką. Skaičius „senesnės nei 30 d.“ jų neapima.</value></data>
+<data name="Digest.PartyFor" xml:space="preserve"><value>  Tarp nurodžiusiųjų, kad palaiko partiją „{0}“, balsuoti už prašo {1}.</value></data>
+<data name="Digest.PartyAgainst" xml:space="preserve"><value>  Tarp nurodžiusiųjų, kad palaiko partiją „{0}“, balsuoti prieš prašo {1}.</value></data>
+<data name="Digest.Surge" xml:space="preserve"><value>  Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
 <data name="Digest.Reasons.for" xml:space="preserve"><value>  Dažniausi argumentai už:</value></data>
 <data name="Digest.Reasons.against" xml:space="preserve"><value>  Dažniausi argumentai prieš:</value></data>
 <data name="Digest.ReasonsOf.for" xml:space="preserve"><value>  Dažniausi argumentai už (iš {0}):</value></data>
@@ -77,23 +77,23 @@
 <data name="Digest.Organisations.against" xml:space="preserve"><value>Organizacijos, prašančios balsuoti prieš:</value></data>
 <data name="Digest.Organisations.remarks" xml:space="preserve"><value>Pastabų atsiuntė:</value></data>
 <data name="Digest.NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.</value></data>
-<data name="Digest.PublicCopy" xml:space="preserve"><value>Ta pati suvestinė viešai: {0}</value></data>
+<data name="Digest.PublicCopy" xml:space="preserve"><value>Peržiūrėti viešą suvestinę: {0}</value></data>
 <data name="Digest.WholeReason" xml:space="preserve"><value>Visas argumentas: {0}</value></data>
 <data name="Stage.presentation" xml:space="preserve"><value>pateikimas</value></data>
 <data name="Stage.consideration" xml:space="preserve"><value>svarstymas</value></data>
 <data name="Stage.adoption" xml:space="preserve"><value>priėmimas</value></data>
 <data name="Follow.Stage" xml:space="preserve"><value>Etapas: {0}.</value></data>
-<data name="Follow.Planned.Subject" xml:space="preserve"><value>Lietuva 2.0: {0} planuojamas Seime {1}</value></data>
+<data name="Follow.Planned.Subject" xml:space="preserve"><value>Lietuva 2.0: projektas {0} Seimo darbotvarkėje ({1})</value></data>
 <data name="Follow.Planned.Body" xml:space="preserve"><value>jūsų sekamas projektas {0} įtrauktas į Seimo posėdžio darbotvarkės projektą.</value></data>
 <data name="Follow.Planned.Body.Moved" xml:space="preserve"><value>jūsų sekamas projektas {0} Seimo darbotvarkėje perkeltas į kitą dieną.</value></data>
 <data name="Follow.Planned.Date" xml:space="preserve"><value>Planuojama {0}.</value></data>
 <data name="Follow.Planned.DateMoved" xml:space="preserve"><value>Planuojama {0} (anksčiau planuota {1}).</value></data>
-<data name="Follow.Planned.Moves" xml:space="preserve"><value>Seimo darbotvarkės dažnai keičiasi, todėl data dar gali pasikeisti.</value></data>
+<data name="Follow.Planned.Moves" xml:space="preserve"><value>Posėdžio darbotvarkė dar gali keistis.</value></data>
 <data name="Follow.BillLink" xml:space="preserve"><value>Projektas: {0}</value></data>
 <data name="Follow.Voted.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimas balsavo dėl {0}</value></data>
 <data name="Follow.Voted.Body" xml:space="preserve"><value>{1} Seimas balsavo dėl jūsų sekamo projekto {0}.</value></data>
 <data name="Follow.Voted.Result" xml:space="preserve"><value>Rezultatas: už {0}, prieš {1}, susilaikė {2}.</value></data>
-<data name="Follow.Voted.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu, be balsavimo pagal asmenis.</value></data>
+<data name="Follow.Voted.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu. Atskirų Seimo narių balsų nėra.</value></data>
 <data name="Follow.Voted.Note" xml:space="preserve"><value>Seimo pastaba: {0}</value></data>
 <data name="Follow.Voted.Mps" xml:space="preserve"><value>Kaip balsavo jūsų sekami Seimo nariai:</value></data>
 <data name="Follow.Voted.Mp" xml:space="preserve"><value>– {0}: {1}</value></data>
@@ -101,34 +101,34 @@
 <data name="Choice.against" xml:space="preserve"><value>prieš</value></data>
 <data name="Choice.abstain" xml:space="preserve"><value>susilaikė</value></data>
 <data name="Choice.did-not-vote" xml:space="preserve"><value>nebalsavo</value></data>
-<data name="Choice.none" xml:space="preserve"><value>balsavimo pagal asmenis nebuvo</value></data>
+<data name="Choice.none" xml:space="preserve"><value>atskirų Seimo narių balsų nėra</value></data>
 <data name="Follow.VoteLink" xml:space="preserve"><value>Balsavimo rezultatai: {0}</value></data>
 <data name="Follow.Closed.Subject.rejected" xml:space="preserve"><value>Lietuva 2.0: Seimas atmetė {0}</value></data>
 <data name="Follow.Closed.Subject.withdrawn" xml:space="preserve"><value>Lietuva 2.0: {0} atsiimtas</value></data>
 <data name="Follow.Closed.Body.rejected" xml:space="preserve"><value>{1} Seimas atmetė jūsų sekamą projektą {0}.</value></data>
 <data name="Follow.Closed.Body.withdrawn" xml:space="preserve"><value>{1} jūsų sekamą projektą {0} atsiėmė jo iniciatoriai.</value></data>
-<data name="Follow.Closed.Ended" xml:space="preserve"><value>Nurodyti, ko prašote dėl šio projekto, nebegalima.</value></data>
+<data name="Follow.Closed.Ended" xml:space="preserve"><value>Pateikti pozicijos dėl šio projekto nebegalite.</value></data>
 <data name="Follow.Closed.Source" xml:space="preserve"><value>Šaltinis: {0}</value></data>
-<data name="Follow.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.</value></data>
+<data name="Follow.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.</value></data>
 <data name="Organisation.Code.Subject" xml:space="preserve"><value>Lietuva 2.0 organizacijos patvirtinimo kodas: {0}</value></data>
 <data name="Organisation.Code.Intro" xml:space="preserve"><value>kodas, kuriuo patvirtinsite, kad organizacija „{0}“ valdo domeną {1}:</value></data>
-<data name="Organisation.Code.What" xml:space="preserve"><value>Kodą įveskite organizacijos puslapyje Lietuva 2.0. Patvirtinus prie organizacijos bus rodoma „Patvirtinta per el. pašto adresą @{1}“. Šio el. pašto adreso nesaugome, išsaugomas tik domenas.</value></data>
+<data name="Organisation.Code.What" xml:space="preserve"><value>Įveskite kodą organizacijos puslapyje platformoje „Lietuva 2.0“. Patvirtinus domeną, prie organizacijos bus rodoma „Patvirtinta per el. pašto adresą @{1}“. Išsaugome tik domeną.</value></data>
 <data name="Organisation.Code.Ignore" xml:space="preserve"><value>Jei kodo neprašėte, nieko daryti nereikia: be jo organizacija nebus patvirtinta.</value></data>
 <data name="Organisation.kept-out-of-summaries.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ neįtraukiama į suvestines Seimo nariams</value></data>
 <data name="Organisation.kept-out-of-summaries.Body" xml:space="preserve"><value>moderatorius nusprendė organizacijos „{0}“ neįtraukti į suvestines Seimo nariams: jose ji nebus minima tarp organizacijų, prašančių balsuoti už ar prieš arba atsiuntusių pastabų. Svetainėje organizacija ir jos pozicijos rodomos taip pat. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.back-in-summaries.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ vėl įtraukiama į suvestines Seimo nariams</value></data>
-<data name="Organisation.back-in-summaries.Body" xml:space="preserve"><value>moderatorius nusprendė organizaciją „{0}“ vėl įtraukti į suvestines Seimo nariams: jose minimos patvirtintų organizacijų viešos pozicijos, taip pat ir jos. Organizacijos puslapis: {2}</value></data>
-<data name="Organisation.Why" xml:space="preserve"><value>Šį laišką gavote, nes esate šios organizacijos atstovas Lietuva 2.0.</value></data>
+<data name="Organisation.back-in-summaries.Body" xml:space="preserve"><value>moderatorius nusprendė į Seimo nariams siunčiamas suvestines vėl įtraukti organizacijos „{0}“ viešas pozicijas, jei organizacija patvirtinta. Organizacijos puslapis: {2}</value></data>
+<data name="Organisation.Why" xml:space="preserve"><value>Šį laišką gavote, nes atstovaujate šiai organizacijai platformoje „Lietuva 2.0“.</value></data>
 <data name="Organisation.blocked.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ užblokuota</value></data>
 <data name="Organisation.blocked.Body" xml:space="preserve"><value>moderatorius užblokavo organizaciją „{0}“. Kol blokavimas galioja, jos pozicijos niekur nerodomos ir atstovai negali skelbti naujų. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.unblocked.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacijos „{0}“ blokavimas atšauktas</value></data>
-<data name="Organisation.unblocked.Body" xml:space="preserve"><value>moderatorius atšaukė organizacijos „{0}“ blokavimą: jos pozicijos vėl rodomos tokios, kokios buvo, ir atstovai vėl gali skelbti. Organizacijos puslapis: {2}</value></data>
+<data name="Organisation.unblocked.Body" xml:space="preserve"><value>moderatorius atšaukė organizacijos „{0}“ blokavimą. Ankstesnės jos pozicijos vėl matomos, o atstovai gali skelbti naujas. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.kept.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ peržiūrėta</value></data>
 <data name="Organisation.kept.Body" xml:space="preserve"><value>moderatorius peržiūrėjo organizacijos „{0}“ duomenis ir paliko juos tokius, kokie yra. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.confirmed.Subject" xml:space="preserve"><value>Lietuva 2.0: organizaciją „{0}“ patvirtino moderatorius</value></data>
-<data name="Organisation.confirmed.Body" xml:space="preserve"><value>moderatorius patvirtino organizaciją „{0}“: jos puslapyje ir prie pozicijų dabar rodoma „Patvirtino moderatorius“. Organizacijos puslapis: {2}</value></data>
+<data name="Organisation.confirmed.Body" xml:space="preserve"><value>moderatorius patvirtino organizaciją „{0}“. Jos puslapyje ir prie jos pozicijų rodoma „Patvirtino moderatorius“. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.confirmation-withdrawn.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacijos „{0}“ patvirtinimas atšauktas</value></data>
-<data name="Organisation.confirmation-withdrawn.Body" xml:space="preserve"><value>moderatorius atšaukė organizacijos „{0}“ patvirtinimą: ji vėl rodoma kaip nepatvirtinta. Nuo šiol patvirtinti ją gali tik moderatorius; kodas el. paštu jos nebepatvirtins. Organizacijos puslapis: {2}</value></data>
+<data name="Organisation.confirmation-withdrawn.Body" xml:space="preserve"><value>moderatorius atšaukė organizacijos „{0}“ patvirtinimą. Ji rodoma kaip nepatvirtinta. Pakartotinai ją patvirtinti gali tik moderatorius. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.statement-published.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacijos „{0}“ pozicija paskelbta</value></data>
 <data name="Organisation.statement-published.Body" xml:space="preserve"><value>moderatorius peržiūrėjo ir paskelbė organizacijos „{0}“ poziciją dėl projekto {1}. Projekto puslapis: {2}</value></data>
 <data name="Organisation.statement-kept.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacijos „{0}“ pozicija peržiūrėta</value></data>
@@ -140,8 +140,8 @@
 <data name="Follow.Statement.Subject" xml:space="preserve"><value>Lietuva 2.0: „{0}“ paskelbė poziciją dėl {1}</value></data>
 <data name="Follow.Statement.Body" xml:space="preserve"><value>jūsų sekama organizacija „{0}“ ({2}) paskelbė savo poziciją dėl projekto {1}.</value></data>
 <data name="Follow.Statement.Stance" xml:space="preserve"><value>Pozicija: {0}.</value></data>
-<data name="Follow.Statement.Read" xml:space="preserve"><value>Poziciją, kitų organizacijų pozicijas ir abiejų pusių argumentus rasite projekto puslapyje: {0}</value></data>
-<data name="Follow.Statement.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šią organizaciją Lietuva 2.0.</value></data>
+<data name="Follow.Statement.Read" xml:space="preserve"><value>Šią ir kitų organizacijų pozicijas bei abiejų pusių argumentus rasite projekto puslapyje: {0}</value></data>
+<data name="Follow.Statement.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šią organizaciją platformoje „Lietuva 2.0“.</value></data>
 <data name="Follow.Stance.for" xml:space="preserve"><value>prašo balsuoti už</value></data>
 <data name="Follow.Stance.against" xml:space="preserve"><value>prašo balsuoti prieš</value></data>
 <data name="Follow.Stance.remarks" xml:space="preserve"><value>pastabos, be prašymo balsuoti už ar prieš</value></data>
@@ -159,16 +159,16 @@
 <data name="Notice.mp-linked.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimo nario profilis perimtas</value></data>
 <data name="Notice.mp-linked.Body" xml:space="preserve"><value>ši paskyra dabar tvarko Seimo nario profilį Lietuva 2.0. Seimo narys: {1}. Profilyje rodoma „Profilį tvarko Seimo narys arba jo biuras“. Prie paskyros liko tik ką sukurtas prieigos raktas.</value></data>
 <data name="Notice.mp-given-up.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimo nario profilio atsisakyta</value></data>
-<data name="Notice.mp-given-up.Body" xml:space="preserve"><value>ši paskyra nebetvarko Seimo nario profilio Lietuva 2.0. Seimo narys: {1}. Biuro narių prieiga baigėsi kartu.</value></data>
+<data name="Notice.mp-given-up.Body" xml:space="preserve"><value>ši paskyra nebetvarko Seimo nario profilio platformoje „Lietuva 2.0“. Seimo narys: {1}. Biuro nariai taip pat neteko prieigos prie profilio.</value></data>
 <data name="Notice.mp-link-ended.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimo nario profilio susiejimas nutrauktas</value></data>
-<data name="Notice.mp-link-ended.Body" xml:space="preserve"><value>administratorius nutraukė jūsų paskyros ir Seimo nario profilio susiejimą. Seimo narys: {1}. Biuro narių prieiga baigėsi kartu.</value></data>
+<data name="Notice.mp-link-ended.Body" xml:space="preserve"><value>administratorius atsiejo jūsų paskyrą nuo Seimo nario profilio. Seimo narys: {1}. Biuro nariai taip pat neteko prieigos prie profilio.</value></data>
 <data name="Notice.AdministratorStatement" xml:space="preserve"><value>Administratoriaus paaiškinimas: {0}</value></data>
 <data name="Notice.mp-office-added.Subject" xml:space="preserve"><value>Lietuva 2.0: prisijungė biuro narys</value></data>
 <data name="Notice.mp-office-added.Body" xml:space="preserve"><value>prie Seimo nario biuro Lietuva 2.0 prisijungė naujas narys. Seimo narys: {1}. Biuro narius matote paskyros puslapyje.</value></data>
 <data name="Notice.mp-office-removed.Subject" xml:space="preserve"><value>Lietuva 2.0: biuro narys pašalintas</value></data>
 <data name="Notice.mp-office-removed.Body" xml:space="preserve"><value>iš Seimo nario biuro Lietuva 2.0 pašalintas narys. Seimo narys: {1}.</value></data>
 <data name="Notice.mp-office-left.Subject" xml:space="preserve"><value>Lietuva 2.0: biuro narys išėjo</value></data>
-<data name="Notice.mp-office-left.Body" xml:space="preserve"><value>Seimo nario biuro narys Lietuva 2.0 išėjo iš biuro. Seimo narys: {1}.</value></data>
+<data name="Notice.mp-office-left.Body" xml:space="preserve"><value>vienas iš narių paliko Seimo nario biurą platformoje „Lietuva 2.0“. Seimo narys: {1}.</value></data>
 <data name="Mp.Takeover.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimo nario profilio perėmimas</value></data>
 <data name="Mp.Takeover.Intro" xml:space="preserve"><value>prašėte perimti Seimo nario profilį Lietuva 2.0. Seimo narys: {0}. Kad jį perimtumėte, atverkite šią nuorodą naršyklėje, kurioje esate prisijungę:</value></data>
 <data name="Mp.Takeover.Validity" xml:space="preserve"><value>Nuoroda galioja {0} val. ir tinka tik vieną kartą. Nauja nuoroda pakeičia ankstesnę.</value></data>
@@ -182,8 +182,8 @@
   <data name="Mp.Registration.What" xml:space="preserve"><value>Atvėrę nuorodą įrašysite vardą, patvirtinsite taisykles ir sukursite prieigos raktą: tik juo ši paskyra galės kalbėti Seimo nario vardu.</value></data>
   <data name="Mp.Registration.Ignore" xml:space="preserve"><value>Jei nesiregistravote, nieko daryti nereikia: be šios nuorodos niekas negalės nei prisijungti prie paskyros, nei perimti profilio.</value></data>
   <data name="Mp.Office.Subject" xml:space="preserve"><value>Kvietimas į Seimo nario biurą Lietuva 2.0</value></data>
-  <data name="Mp.Office.Intro" xml:space="preserve"><value>Seimo nario paskyra Lietuva 2.0 kviečia jus tapti biuro nariu. Seimo narys: {0}.</value></data>
-  <data name="Mp.Office.What" xml:space="preserve"><value>Biuro narys rašo Seimo nario vardu. Tekstai žymimi „Seimo narys arba jo biuras“; kas juos parašė, viešai nerodoma.</value></data>
+  <data name="Mp.Office.Intro" xml:space="preserve"><value>kviečiame prisijungti prie Seimo nario biuro platformoje „Lietuva 2.0“. Seimo narys: {0}.</value></data>
+  <data name="Mp.Office.What" xml:space="preserve"><value>Biuro narys rašo Seimo nario vardu. Prie teksto rodoma „Seimo narys arba jo biuras“. Konkretus autorius viešai nenurodomas.</value></data>
   <data name="Mp.Office.Accept" xml:space="preserve"><value>Priimti kvietimą</value></data>
   <data name="Mp.Office.Validity" xml:space="preserve"><value>Kvietimas galioja iki {0} ir tinka vienam žmogui. Jei paskyros Lietuva 2.0 dar neturite, ją susikursite tame pačiame puslapyje – kito kvietimo nereikia.</value></data>
   <data name="Mp.Office.Ignore" xml:space="preserve"><value>Jei šio kvietimo nelaukėte, nieko daryti nereikia.</value></data>
@@ -201,16 +201,16 @@
   <data name="Digest.ResponseCopy" xml:space="preserve"><value>  Seimo nario atsakymas: {0} ({1}).</value></data>
   <data name="Digest.Answer" xml:space="preserve"><value>  Atsakyti vieną kartą visiems: {0}</value></data>
   <data name="Digest.AllNumbers" xml:space="preserve"><value>  Visi skaičiai ir argumentai: {0}</value></data>
-  <data name="Digest.Preferences" xml:space="preserve"><value>Keisti suvestinių dažnumą arba jų atsisakyti: {0}</value></data>
-  <data name="Digest.Takeover" xml:space="preserve"><value>Prisijungę prie Lietuva 2.0 šiuo adresu galite perimti savo Seimo nario profilį ir atsakyti visiems iš karto: {0}</value></data>
-  <data name="Digest.TakeoverLead" xml:space="preserve"><value>Prisijungę prie Lietuva 2.0 šiuo adresu, galite perimti savo Seimo nario profilį ir atsakyti visiems iš karto.</value></data>
+  <data name="Digest.Preferences" xml:space="preserve"><value>Keisti suvestinių siuntimo dažnį arba jų atsisakyti: {0}</value></data>
+  <data name="Digest.Takeover" xml:space="preserve"><value>Prisijungę prie „Lietuva 2.0“ oficialiu el. pašto adresu galėsite perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius: {0}</value></data>
+  <data name="Digest.TakeoverLead" xml:space="preserve"><value>Prisijungę prie „Lietuva 2.0“ oficialiu el. pašto adresu galėsite perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius.</value></data>
   <data name="Digest.TakeoverButton" xml:space="preserve"><value>Perimti profilį ir atsakyti visiems iš karto</value></data>
   <data name="Digest.ForLabel" xml:space="preserve"><value>Prašo balsuoti už</value></data>
   <data name="Digest.AgainstLabel" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
   <data name="Digest.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
   <data name="Digest.AnswerButton" xml:space="preserve"><value>Atsakyti visiems</value></data>
   <data name="Digest.WholeReasonLabel" xml:space="preserve"><value>Skaityti visą</value></data>
-  <data name="Digest.PublicCopyLabel" xml:space="preserve"><value>Ši suvestinė viešai</value></data>
+  <data name="Digest.PublicCopyLabel" xml:space="preserve"><value>Vieša suvestinė</value></data>
   <data name="Digest.CopyStop" xml:space="preserve"><value>Nebegauti kopijų: {0}</value></data>
   <data name="Intro.Test" xml:space="preserve"><value>[Bandomoji kopija: Seimo nariams šis laiškas dar neišsiųstas. Asmeninės nuorodos jame pakeistos pavyzdžiu.]</value></data>
   <data name="Intro.TestSubject" xml:space="preserve"><value>[Bandomoji kopija]</value></data>
@@ -228,7 +228,7 @@
   <data name="MpMail.extra-confirm.Subject" xml:space="preserve"><value>Lietuva 2.0: patvirtinkite papildomą gavėją</value></data>
   <data name="MpMail.extra-confirm.Body" xml:space="preserve"><value>paprašyta suvestinių kopijas siųsti ir papildomu adresu: {1}. Seimo narys: {0}. Kad kopijos būtų siunčiamos, patvirtinkite: {2}&#10;Nuoroda galioja {3} val. ir tinka vieną kartą. Jei to neprašėte, nieko daryti nereikia: kopijos nebus siunčiamos.</value></data>
   <data name="MpMail.extra-confirmed.Subject" xml:space="preserve"><value>Lietuva 2.0: papildomas gavėjas patvirtintas</value></data>
-  <data name="MpMail.extra-confirmed.Body" xml:space="preserve"><value>nuo šiol suvestinių kopijos siunčiamos ir papildomu adresu: {1}. Seimo narys: {0}.</value></data>
+  <data name="MpMail.extra-confirmed.Body" xml:space="preserve"><value>suvestinių kopijas taip pat siųsime šiuo adresu: {1}. Seimo narys: {0}.</value></data>
   <data name="MpMail.extra-welcome.Subject" xml:space="preserve"><value>Lietuva 2.0: gausite Seimo nario suvestinių kopijas</value></data>
   <data name="MpMail.extra-welcome.Body" xml:space="preserve"><value>Seimo narys patvirtino, kad šiuo adresu siųstume jo suvestinių kopijas. Seimo narys: {0}.</value></data>
   <data name="MpMail.extra-removed.Subject" xml:space="preserve"><value>Lietuva 2.0: papildomas gavėjas pašalintas</value></data>
@@ -237,13 +237,13 @@
   <data name="Follow.Member.Subject.comment" xml:space="preserve"><value>Lietuva 2.0: {0} parašė komentarą dėl {1}</value></data>
   <data name="Follow.Member.Body.argument" xml:space="preserve"><value>naujas argumentas dėl projekto {1}. Paskelbė jūsų sekamas narys: {0}.</value></data>
   <data name="Follow.Member.Body.comment" xml:space="preserve"><value>naujas komentaras dėl projekto {1}. Parašė jūsų sekamas narys: {0}.</value></data>
-  <data name="Follow.Member.Read.argument" xml:space="preserve"><value>Argumentą ir kitus abiejų pusių argumentus rasite projekto puslapyje: {0}</value></data>
+  <data name="Follow.Member.Read.argument" xml:space="preserve"><value>Šį ir kitus abiejų pusių argumentus rasite projekto puslapyje: {0}</value></data>
   <data name="Follow.Member.Read.comment" xml:space="preserve"><value>Komentarą ir visą aptarimą rasite projekto puslapyje: {0}</value></data>
   <data name="Follow.Member.Profile" xml:space="preserve"><value>Visi šio nario argumentai ir komentarai – profilyje: {0}</value></data>
-  <data name="Follow.Member.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį narį Lietuva 2.0.</value></data>
-  <data name="Profile.about-hidden.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų „Apie mane“ paslėptas</value></data>
+  <data name="Follow.Member.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį narį platformoje „Lietuva 2.0“.</value></data>
+  <data name="Profile.about-hidden.Subject" xml:space="preserve"><value>Lietuva 2.0: paslėptas jūsų profilio tekstas „Apie mane“</value></data>
   <data name="Profile.about-hidden.Body" xml:space="preserve"><value>moderatorius paslėpė jūsų profilio tekstą „Apie mane“. Jis niekur nerodomas, kol neparašysite naujo.</value></data>
-  <data name="Profile.about-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų „Apie mane“ vėl rodomas</value></data>
+  <data name="Profile.about-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų profilio tekstas „Apie mane“ vėl matomas</value></data>
   <data name="Profile.about-restored.Body" xml:space="preserve"><value>moderatorius atkūrė jūsų profilio tekstą „Apie mane“: jis vėl rodomas jūsų viešame profilyje.</value></data>
   <data name="Profile.Statement" xml:space="preserve"><value>Moderatoriaus paaiškinimas: {0}</value></data>
   <data name="Profile.Link" xml:space="preserve"><value>Tekstą galite pakeisti savo paskyroje: {0}</value></data>
@@ -251,10 +251,10 @@
   <data name="Gathered.Subject.immediate" xml:space="preserve"><value>Lietuva 2.0: naujienos apie tai, ką sekate</value></data>
   <data name="Gathered.Subject.daily" xml:space="preserve"><value>Lietuva 2.0: dienos naujienos apie tai, ką sekate</value></data>
   <data name="Gathered.Subject.weekly" xml:space="preserve"><value>Lietuva 2.0: savaitės naujienos apie tai, ką sekate</value></data>
-  <data name="Gathered.Intro.immediate" xml:space="preserve"><value>štai kas nutiko dėl to, ką sekate Lietuva 2.0:</value></data>
-  <data name="Gathered.Intro.daily" xml:space="preserve"><value>štai kas nutiko nuo ankstesnio dienos laiško dėl to, ką sekate Lietuva 2.0:</value></data>
-  <data name="Gathered.Intro.weekly" xml:space="preserve"><value>štai kas nutiko nuo ankstesnio savaitės laiško dėl to, ką sekate Lietuva 2.0:</value></data>
-  <data name="Gathered.Reason" xml:space="preserve"><value>Šį laišką gavote pagal savo laiškų pasirinkimus Lietuva 2.0.</value></data>
+  <data name="Gathered.Intro.immediate" xml:space="preserve"><value>siunčiame naujienas apie tai, ką sekate platformoje „Lietuva 2.0“:</value></data>
+  <data name="Gathered.Intro.daily" xml:space="preserve"><value>siunčiame naujienas apie tai, ką sekate platformoje „Lietuva 2.0“. Jos apima laikotarpį nuo ankstesnio dienos laiško:</value></data>
+  <data name="Gathered.Intro.weekly" xml:space="preserve"><value>siunčiame naujienas apie tai, ką sekate platformoje „Lietuva 2.0“. Jos apima laikotarpį nuo ankstesnio savaitės laiško:</value></data>
+  <data name="Gathered.Reason" xml:space="preserve"><value>Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.</value></data>
   <data name="Gathered.Planned.Title" xml:space="preserve"><value>Įtraukta į Seimo darbotvarkę:</value></data>
   <data name="Gathered.Planned.Line" xml:space="preserve"><value>– {0}. Planuojama {1}.</value></data>
   <data name="Gathered.Planned.DateStage" xml:space="preserve"><value>{0}, etapas: {1}</value></data>
@@ -277,7 +277,7 @@
   <data name="Moderation.comment-hidden.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų komentaras paslėptas</value></data>
   <data name="Moderation.comment-hidden.Body" xml:space="preserve"><value>moderatorius paslėpė jūsų komentarą dėl projekto {0}. Projekto puslapis: {1}</value></data>
   <data name="Moderation.comment-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų komentaras atkurtas</value></data>
-  <data name="Moderation.comment-restored.Body" xml:space="preserve"><value>moderatorius atkūrė jūsų anksčiau paslėptą komentarą dėl projekto {0}. „Sutinku“, buvę prie jo, paslepiant buvo ištrinti ir neatkuriami. Projekto puslapis: {1}</value></data>
+  <data name="Moderation.comment-restored.Body" xml:space="preserve"><value>moderatorius atkūrė jūsų komentarą dėl projekto {0}. Paslėpus komentarą, jo žymos „Sutinku“ buvo ištrintos. Atkūrus komentarą, šios žymos negrąžinamos. Projekto puslapis: {1}</value></data>
   <data name="Moderation.CommentExcerpt" xml:space="preserve"><value>Komentaras: „{0}“</value></data>
   <data name="Organisation.comment-hidden.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacijos „{0}“ komentaras paslėptas</value></data>
   <data name="Organisation.comment-hidden.Body" xml:space="preserve"><value>moderatorius paslėpė organizacijos „{0}“ vardu parašytą komentarą dėl projekto {1}. Projekto puslapis: {2}</value></data>
@@ -297,7 +297,7 @@
   <data name="DigestReview.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
   <data name="DigestReview.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
   <data name="DigestReview.Body" xml:space="preserve"><value>{0} Seimo nariams paruošta ir bus siunčiama {1}: {2}, {3}.</value></data>
-  <data name="DigestReview.What" xml:space="preserve"><value>Jei niekas nieko nedarys, ji bus siunčiama tokia, kokia paruošta, o skaičiai bus tokie, kokie bus išsiunčiant. Iki tol galite paslėpti argumentą (jo vietą užims kitas tos pusės argumentas), sulaikyti projektą, patvirtinti suvestinę arba jos nesiųsti.</value></data>
+  <data name="DigestReview.What" xml:space="preserve"><value>Jei nesiimsite veiksmų, suvestinė bus išsiųsta pagal planą. Joje matysite siuntimo metu galiojančius skaičius. Iki tol galite paslėpti argumentą (jį pakeis kitas tos pačios pusės argumentas), sulaikyti projektą, patvirtinti suvestinę arba atšaukti jos siuntimą.</value></data>
   <data name="DigestReview.Link" xml:space="preserve"><value>Peržiūrėti (reikia darbuotojo prieigos rakto): {0}</value></data>
   <data name="DigestReview.Bill.One" xml:space="preserve"><value>{0} projektas</value></data>
   <data name="DigestReview.Bill.Few" xml:space="preserve"><value>{0} projektai</value></data>
@@ -337,11 +337,11 @@
   <data name="Report.Rules" xml:space="preserve"><value>Moderavimo taisyklės</value></data>
   <data name="Report.Why" xml:space="preserve"><value>Šį laišką gavote, nes apie šį turinį pranešėte moderatoriams.</value></data>
   <data name="EmailProofCode.Subject" xml:space="preserve"><value>Lietuva 2.0 kodas el. pašto adresui keisti: {0}</value></data>
-  <data name="EmailProofCode.Intro" xml:space="preserve"><value>paskyros puslapyje paprašyta pakeisti jūsų Lietuva 2.0 paskyros el. pašto adresą. Kad tai jūs, patvirtinkite šiuo kodu:</value></data>
+  <data name="EmailProofCode.Intro" xml:space="preserve"><value>gautas prašymas pakeisti jūsų „Lietuva 2.0“ paskyros el. pašto adresą. Jei prašymą pateikėte jūs, paskyros puslapyje įveskite šį kodą:</value></data>
   <data name="EmailProofCode.NewestOnly" xml:space="preserve"><value>Kodą įveskite toje pačioje formoje. Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
   <data name="EmailProofCode.Ignore" xml:space="preserve"><value>Jei adreso keisti neprašėte, kodo niekam neduokite: be jo adreso niekas nepakeis. Paskyros puslapyje „Saugumas ir duomenys“ galite baigti sesijas, kurių neatpažįstate.</value></data>
   <data name="EmailChange.Code.Subject" xml:space="preserve"><value>Lietuva 2.0 kodas naujam el. pašto adresui patvirtinti: {0}</value></data>
-  <data name="EmailChange.Code.Intro" xml:space="preserve"><value>šį adresą norima nurodyti Lietuva 2.0 paskyroje. Kad adresas jūsų, patvirtinkite šiuo kodu:</value></data>
+  <data name="EmailChange.Code.Intro" xml:space="preserve"><value>gautas prašymas susieti šį el. pašto adresą su „Lietuva 2.0“ paskyra. Kad patvirtintumėte, jog adresas priklauso jums, įveskite šį kodą:</value></data>
   <data name="EmailChange.Code.NewestOnly" xml:space="preserve"><value>Kodą įveskite toje formoje, kurioje nurodėte šį adresą. Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
   <data name="EmailChange.Code.Ignore" xml:space="preserve"><value>Jei šio adreso niekur nenurodėte, nieko daryti nereikia: be šio kodo jis niekur nebus įrašytas.</value></data>
   <data name="EmailChange.Taken.Subject" xml:space="preserve"><value>Lietuva 2.0: bandyta nurodyti jūsų el. pašto adresą</value></data>
@@ -349,7 +349,7 @@
   <data name="EmailChange.Taken.Nothing" xml:space="preserve"><value>Jūsų paskyra liko tokia pati, nieko daryti nereikia.</value></data>
   <data name="EmailChange.Changed.Subject" xml:space="preserve"><value>Lietuva 2.0: paskyros el. pašto adresas pakeistas</value></data>
   <data name="EmailChange.Changed.Body" xml:space="preserve"><value>{0} jūsų Lietuva 2.0 paskyros el. pašto adresas pakeistas į {1}.</value></data>
-  <data name="EmailChange.Changed.After" xml:space="preserve"><value>Laiškai ir prisijungimo kodai eina naujuoju adresu. Šiuo adresu prie paskyros prisijungti nebegalima.</value></data>
+  <data name="EmailChange.Changed.After" xml:space="preserve"><value>Laiškus ir prisijungimo kodus siųsime naujuoju adresu. Šiuo adresu prie paskyros prisijungti nebegalima.</value></data>
   <data name="EmailChange.Changed.Link" xml:space="preserve"><value>Ne jūs? Grąžinti ankstesnį adresą</value></data>
   <data name="EmailChange.Changed.Validity" xml:space="preserve"><value>Nuoroda ir kodas tinka vieną kartą, iki {0}. Grąžinus adresą, visos paskyros sesijos baigiamos ir reikia prisijungti iš naujo.</value></data>
   <data name="EmailChange.Restored.Subject" xml:space="preserve"><value>Lietuva 2.0: grąžintas ankstesnis paskyros el. pašto adresas</value></data>

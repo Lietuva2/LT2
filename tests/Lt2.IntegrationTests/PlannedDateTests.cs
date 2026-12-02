@@ -106,7 +106,7 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 var eSeimas = (await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(AppealSteps.ThirdBill))).ESeimasUrl.ShouldNotBeNull();
                 html.Split($"href=\"{eSeimas}\"").Length.ShouldBe(2, "the e-seimas address once on the page");
                 html[html.IndexOf("id=\"about\"", StringComparison.Ordinal)..html.IndexOf("id=\"sides\"", StringComparison.Ordinal)].ShouldContain($"href=\"{eSeimas}\"");
-                stages.ShouldNotContain("Projektas e-seime");
+                stages.ShouldNotContain("Projektas e. Seime");
                 html.IndexOf("class=\"stack stack--snug\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"bill-planned\"", StringComparison.Ordinal));
             }
 

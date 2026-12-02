@@ -84,7 +84,7 @@ public sealed class SideSwitchTests : BunitContext
     {
         var box = OpenWritingBox("for", reasonMaxLength: 2000);
         box.Find("#reason-text").GetAttribute("maxlength").ShouldBe("2000");
-        box.Find("#reason-hint").TextContent.ShouldContain("0 iš 2 000 ženklų");
+        box.Find("#reason-hint").TextContent.ShouldContain("Ženklų: 0 iš 2 000");
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class SideSwitchTests : BunitContext
         var box = OpenWritingBox("for", reasonMaxLength: 0);
         box.Find("#reason-text").GetAttribute("maxlength").ShouldBe(MemberTextLimits.Ceiling.ToString(System.Globalization.CultureInfo.InvariantCulture));
         box.Find("#reason-hint").TextContent.ShouldNotContain("ženklų");
-        box.Find("#reason-hint").TextContent.ShouldContain("viešas su jūsų vardu", Case.Sensitive, "what becomes public stays inline");
+        box.Find("#reason-hint").TextContent.ShouldContain("bus matyti jūsų vardas", Case.Sensitive, "what becomes public stays inline");
     }
 
     [Fact]

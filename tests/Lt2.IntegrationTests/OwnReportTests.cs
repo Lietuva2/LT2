@@ -41,7 +41,7 @@ public sealed class OwnReportTests(DatabaseFixture database) : ApiTest(database)
                 using (var refused = await ReportAsync(author, kind, id))
                 {
                     await refused.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "report.own");
-                    (await refused.ProblemAsync()).GetProperty("detail").GetString().ShouldBe("Savo teksto pranešti negalima.");
+                    (await refused.ProblemAsync()).GetProperty("detail").GetString().ShouldBe("Apie savo paties tekstą pranešti moderatoriams negalite.");
                 }
 
                 (await ReportAsync(other, kind, id)).StatusCode.ShouldBe(HttpStatusCode.NoContent, kind);

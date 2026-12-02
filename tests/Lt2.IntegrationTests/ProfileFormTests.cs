@@ -139,7 +139,7 @@ public sealed class ProfileFormTests(DatabaseFixture database) : ApiTest(databas
         await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
         (await RefusedFieldsAsync(refused)).ShouldBe(["about", "displayName", "party", "partyPublic", "public"]);
         var errors = (await refused.ProblemAsync()).GetProperty("errors");
-        errors.GetProperty("displayName")[0].GetString().ShouldBe("Vardas per ilgas: ne daugiau kaip 60 ženklų.");
+        errors.GetProperty("displayName")[0].GetString().ShouldBe("Vardas per ilgas. Galite įvesti iki 60 ženklų.");
         errors.GetProperty("about")[0].GetString()!.ShouldContain("asmens kodas");
         errors.GetProperty("public")[0].GetString()!.ShouldContain("Galioja kitas sutikimo tekstas");
         errors.GetProperty("party")[0].GetString().ShouldBe("Tokios partijos sąraše nėra.");

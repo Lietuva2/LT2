@@ -76,7 +76,7 @@
   <data name="Stat.WithFaction" xml:space="preserve"><value>Balsavo kaip frakcija</value></data>
   <data name="Stat.WithFactionCount" xml:space="preserve"><value>{0} iš {1}, kai frakcija turėjo poziciją</value></data>
   <data name="Stat.Free" xml:space="preserve"><value>frakcija balsavo laisvai: {0}</value></data>
-  <data name="Stat.NoPosition" xml:space="preserve"><value>nėra balsavimų, kuriuose Seimo narys dalyvavo ir jo frakcija turėjo poziciją</value></data>
+  <data name="Stat.NoPosition" xml:space="preserve"><value>nėra balsavimų, kuriuose Seimo narys balsavo, o jo frakcija turėjo bendrą poziciją</value></data>
   <data name="Stat.FactionPeriod" xml:space="preserve"><value>Skaičiuojama tik narystės frakcijoje laikotarpiu: {0}.</value></data>
   <data name="Stat.None" xml:space="preserve"><value>įrašytų balsavimų mandato metu dar nėra</value></data>
   <data name="Mp.RecentVotes" xml:space="preserve"><value>Naujausi balsavimai</value></data>
@@ -107,7 +107,7 @@
   <data name="Body.Count" xml:space="preserve"><value>Dabar narių: {0}</value></data>
   <data name="Body.NoPositions" xml:space="preserve"><value>Pozicijų dar nėra.</value></data>
   <data name="Bill.Label" xml:space="preserve"><value>Įstatymo projektas</value></data>
-  <data name="Bill.ESeimas" xml:space="preserve"><value>Projektas e-seime</value></data>
+  <data name="Bill.ESeimas" xml:space="preserve"><value>Projektas e. Seime</value></data>
   <data name="Bill.Stages" xml:space="preserve"><value>Stadijos Seime</value></data>
   <data name="Bill.NotYet" xml:space="preserve"><value>dar nebalsuota</value></data>
   <data name="Bill.Votes" xml:space="preserve"><value>Visi balsavimai dėl projekto</value></data>
@@ -144,22 +144,22 @@
   <data name="Method.Source.1" xml:space="preserve"><value>Visi Seimo narių, frakcijų, komitetų, posėdžių ir balsavimų duomenys imami iš Lietuvos Respublikos Seimo atvirųjų duomenų (apps.lrs.lt/sip). Juos galima naudoti pagal licenciją CC BY 4.0.</value></data>
   <data name="Method.Source.2" xml:space="preserve"><value>Duomenys atnaujinami automatiškai: posėdžių dienomis kas 15 minučių, kitomis dienomis kas valandą. Seimo narių sąrašas ir pareigos – kartą per dieną.</value></data>
   <data name="Method.Source.Last" xml:space="preserve"><value>Paskutinį kartą duomenys sėkmingai atnaujinti {0}.</value></data>
-  <data name="Method.Source.Never" xml:space="preserve"><value>Duomenys dar nebuvo atnaujinti.</value></data>
+  <data name="Method.Source.Never" xml:space="preserve"><value>Duomenų dar negauta.</value></data>
   <data name="Method.Participation" xml:space="preserve"><value>Dalyvavimas balsavimuose</value></data>
-  <data name="Method.Participation.1" xml:space="preserve"><value>Iš visų įrašytų balsavimų, vykusių per Seimo nario mandatą, – dalis tų, kuriuose Seimo narys balsavo už, prieš arba susilaikė.</value></data>
-  <data name="Method.Participation.2" xml:space="preserve"><value>Įrašytas balsavimas – toks, kurio kiekvieno Seimo nario balsą skelbia Seimas. Skaičiuojami visi tokie balsavimai, ir procedūriniai, ir dėl pasiūlymų.</value></data>
+  <data name="Method.Participation.1" xml:space="preserve"><value>Rodiklis parodo, kokioje dalyje per kadenciją įvykusių įrašytų balsavimų Seimo narys balsavo už, prieš arba susilaikė.</value></data>
+  <data name="Method.Participation.2" xml:space="preserve"><value>Balsavimas laikomas įrašytu, kai Seimas skelbia atskirų narių balsus. Įskaičiuojami ir procedūriniai balsavimai, ir balsavimai dėl pasiūlymų.</value></data>
   <data name="Method.Participation.3" xml:space="preserve"><value>Neskaičiuojama: sprendimai, priimti bendru sutarimu (atskirų balsų nėra), ir balsavimai iki mandato pradžios ar po jo pabaigos. Jei Seimo narys užsiregistravo, bet nebalsavo, tai laikoma nedalyvavimu.</value></data>
   <data name="Method.WithFaction" xml:space="preserve"><value>Balsavo kaip frakcija</value></data>
-  <data name="Method.WithFaction.1" xml:space="preserve"><value>Frakcija turi poziciją balsavime, kai bent dviejų trečdalių jos narių, kurie balsavo, pasirinko tą patį: už, prieš arba susilaikė. Nebalsavę nariai neskaičiuojami. Pats Seimo narys skaičiuojamas kaip vienas iš frakcijos narių.</value></data>
+  <data name="Method.WithFaction.1" xml:space="preserve"><value>Laikome, kad frakcija turi bendrą poziciją, kai bent du trečdaliai balsavusių jos narių pasirenka tą patį variantą – balsuoja už, prieš arba susilaiko. Skaičiuojant įtraukiamas ir pats Seimo narys, o nebalsavę nariai neįtraukiami.</value></data>
   <data name="Method.WithFaction.2" xml:space="preserve"><value>Jei nė vienas pasirinkimas nesurenka dviejų trečdalių, laikoma, kad frakcija balsavo laisvai. Tokie balsavimai į rodiklį neįtraukiami, o jų skaičius rodomas šalia.</value></data>
-  <data name="Method.WithFaction.Absence" xml:space="preserve"><value>Rodiklis – dalis balsavimų, kuriuose Seimo narys dalyvavo ir frakcija turėjo poziciją, kai Seimo narys pasirinko tą patį. Balsavimai, kuriuose Seimo narys nedalyvavo, čia neskaičiuojami: nedalyvavimas jau matomas dalyvavimo rodiklyje, todėl tas pats nedalyvavimas nežymimas du kartus.</value></data>
+  <data name="Method.WithFaction.Absence" xml:space="preserve"><value>Rodiklis parodo, kaip dažnai Seimo narys balsavo taip pat kaip jo frakcija. Skaičiuojami tik tie balsavimai, kuriuose narys balsavo ir frakcija turėjo bendrą poziciją. Nedalyvavimas atsispindi atskirame dalyvavimo rodiklyje.</value></data>
   <data name="Method.WithFaction.MixedGroup" xml:space="preserve"><value>Mišri Seimo narių grupė nėra frakcija, todėl pozicijos neturi. Kol Seimo narys priklauso mišriai grupei ar nepriklauso jokiai frakcijai, jo balsavimai į šį rodiklį neįtraukiami ir nelaikomi laisvais. Jei tokių balsavimų nelieka nė vieno, rodiklio profilyje nėra – niekada nerodoma 0 %.</value></data>
-  <data name="Method.WithFaction.3" xml:space="preserve"><value>Frakcija – ta, kurią prie Seimo nario balso nurodo pats Seimas to balsavimo rezultatuose, todėl perėjus į kitą frakciją ankstesni balsavimai lieka su ankstesne frakcija.</value></data>
+  <data name="Method.WithFaction.3" xml:space="preserve"><value>Remiamės frakcija, kurią Seimas nurodė prie nario balso konkrečiame balsavime. Jei narys vėliau perėjo į kitą frakciją, ankstesnis jo balsas lieka priskirtas tuometinei frakcijai.</value></data>
   <data name="Method.Notes" xml:space="preserve"><value>Ypatingi atvejai</value></data>
   <data name="Method.Notes.1" xml:space="preserve"><value>Sprendimai, priimti bendru sutarimu, rodomi be skaičių: atskirų Seimo narių balsų tokiais atvejais nėra.</value></data>
   <data name="Method.Notes.2" xml:space="preserve"><value>Seimo atviruosiuose duomenyse prie kiekvieno balsavimo rezultato pateikiama ta pati išlyga: „Elektroninėmis priemonėmis gauti individualūs balsavimo rezultatai neatitinka protokole įrašytų suminių rezultatų“. Ji rašoma ir tada, kai atskiri Seimo narių balsai sutampa su bendrais skaičiais, todėl šalia balsavimo ją rodome tik tada, kai Seimo narių balsų suma iš tikrųjų nesutampa su bendrais skaičiais. Oficialus rezultatas – tas, kuris įrašytas posėdžio protokole. Kitas Seimo pastabas apie konkretų balsavimą rodome šalia rezultato.</value></data>
   <data name="Method.Not" xml:space="preserve"><value>Ko neskaičiuojame</value></data>
-  <data name="Method.Not.1" xml:space="preserve"><value>Profiliuose nėra reitingų, balų ar Seimo narių palyginimų tarpusavyje, nėra ir Seimo narių išlaidų. Profilis rodo, ką Seimo narys darė, o ne vertina.</value></data>
+  <data name="Method.Not.1" xml:space="preserve"><value>Profilyje pateikiamos Seimo nario pareigos ir balsavimai. Reitingų, balų, narių tarpusavio palyginimų ir duomenų apie išlaidas neskelbiame.</value></data>
   <data name="Method.Classification" xml:space="preserve"><value>Kaip atpažįstamos projekto stadijos</value></data>
   <data name="Method.Classification.1" xml:space="preserve"><value>Ar balsavimas buvo dėl projekto pateikimo, svarstymo ar priėmimo, nustatoma pagal balsavimo formuluotę. Ko taisyklės negali priskirti, rodoma kaip kitas balsavimas be stadijos.</value></data>
   <data name="Date.DayMonth" xml:space="preserve"><value>{0} {1} d.</value></data>
@@ -174,7 +174,7 @@
   <data name="Votes.Lead" xml:space="preserve"><value>Dėl ko ir kaip balsavo Seimas – pagal dienas, nuo naujausių, iš Seimo atvirųjų duomenų.</value></data>
   <data name="Votes.Kind" xml:space="preserve"><value>Kurie balsavimai</value></data>
   <data name="Votes.Kind.stage-results" xml:space="preserve"><value>Projektų etapų balsavimai</value></data>
-  <data name="Votes.Kind.adoptions" xml:space="preserve"><value>Tik priėmimai</value></data>
+  <data name="Votes.Kind.adoptions" xml:space="preserve"><value>Tik balsavimai dėl priėmimo</value></data>
   <data name="Votes.Kind.all" xml:space="preserve"><value>Visi balsavimai</value></data>
   <data name="Votes.Until" xml:space="preserve"><value>Iki</value></data>
   <data name="Votes.None" xml:space="preserve"><value>Nerasta nė vieno balsavimo.</value></data>
@@ -212,11 +212,11 @@
   <data name="Responses.More" xml:space="preserve"><value>Rodyti daugiau atsakymų</value></data>
   <data name="Vote.Corrected" xml:space="preserve"><value>Klasifikaciją pataisė moderatoriai</value></data>
   <data name="Vote.Corrected.Answer" xml:space="preserve"><value>Ar balsavimas yra projekto stadijos balsavimas ir kurios stadijos, nustato taisyklės pagal balsavimo formuluotę. Šį balsavimą taisyklės priskyrė klaidingai, todėl jo klasifikaciją pataisė moderatoriai.</value></data>
-  <data name="Debate.Title" xml:space="preserve"><value>Ką kalbėjo posėdyje</value></data>
+  <data name="Debate.Title" xml:space="preserve"><value>Kas pasakyta posėdyje</value></data>
   <data name="Debate.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
-  <data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. seime</value></data>
+  <data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. Seime</value></data>
   <data name="Debate.How" xml:space="preserve"><value>Kaip tai parengta?</value></data>
-  <data name="Debate.How.Answer" xml:space="preserve"><value>Kas kalbėjo, imama iš Seimo atvirųjų duomenų. Ką kiekvienas pasakė, iš posėdžio stenogramos glaustai aprašo DI: tik tai, kas pasakyta, be vertinimų. Stulpelį lemia posėdžio pirmininko paskelbti motyvai už ar prieš, o jų nesant – kaip Seimo narys balsavo šiame balsavime.</value></data>
+  <data name="Debate.How.Answer" xml:space="preserve"><value>Kalbėtojų sąrašą gauname iš Seimo atvirųjų duomenų. Santraukos rengiamos pagal posėdžio stenogramą: glaustai perteikiama, ką kiekvienas kalbėtojas pasakė, be vertinimų. Prie santraukų nurodyta, kas jas parengė. Kalbėtojai grupuojami pagal posėdžio pirmininko paskelbtus motyvus už ar prieš. Jei motyvai nenurodyti, atsižvelgiama į tai, kaip kalbėtojas balsavo.</value></data>
   <data name="Debate.NoSummaries" xml:space="preserve"><value>Kalbų santraukų dar nėra: jos rengiamos iš posėdžio stenogramos.</value></data>
   <data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
   <data name="Debate.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>

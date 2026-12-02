@@ -42,7 +42,7 @@ code review.
   stamp's refresh keeps the site's own claims (`SessionClaims`: `amr`, `lt2:passkey`, the session key) through
   `SecurityStampValidatorOptions.OnRefreshingPrincipal`; a changed stamp still signs out (`SessionRefreshTests`, on a factory
   that checks the stamp on every request). Where an action needs a passkey session and the session was signed in by a code,
-  the island shows `<PasskeyStep>` ("Šiam veiksmui reikia prisijungimo prieigos raktu.", "Patvirtinti prieigos raktu"):
+  the island shows `<PasskeyStep>` ("Kad galėtumėte atlikti šį veiksmą, prisijunkite prieigos raktu.", "Patvirtinti prieigos raktu"):
   `POST /me/passkey-session` (`StaffHandlers.StartPasskeySessionAsync`) with any passkey of the signed-in account (another
   account's: `passkey.other-account`, nothing changed), audited `passkey.session-started` (`staff.session-started` with the
   staff passkey); `Staff="true"` uses `/me/staff-session` and shows only to a staff account outside a staff session, under

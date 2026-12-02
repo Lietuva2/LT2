@@ -5,7 +5,7 @@ The text part of a weekly summary to an MP's official address, as `MpMailTemplat
 line would read "Atsakyti vieną kartą visiems: …" instead. Each bill's address appears once in the text part: the response's
 "Keisti arba papildyti" or "Atsakyti vieną kartą visiems", never also "Visi skaičiai ir argumentai" (kept only for a copy
 without either). The HTML part (8.19.3) shows the same content as a card per bill, with link labels instead of
-addresses: "Atsakyti visiems" (button), "Keisti arba papildyti", "Skaityti visą" (for "Visas argumentas: …"), "Ši suvestinė viešai"
+addresses: "Atsakyti visiems" (button), "Keisti arba papildyti", "Skaityti visą" (for "Visas argumentas: …"), "Vieša suvestinė"
 (for "Ta pati suvestinė viešai: …"), and the bill's heading as the link to its page. A side without published arguments reads "Argumentų už dar
 nėra." (or "prieš"); a side with one or two published arguments reads "Dažniausi argumentai už:" with no "(iš N)", since the
 two shown are all of them; a bill with a surge note adds "Per paskutines {0} valandas {1} % pozicijų pateikė paskyros, sukurtos

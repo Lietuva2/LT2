@@ -59,10 +59,10 @@ public sealed class MpTemplateTests
     [Theory]
     [InlineData(AccountNotices.MpLinked, "dabar tvarko Seimo nario profilį")]
     [InlineData(AccountNotices.MpGivenUp, "nebetvarko Seimo nario profilio")]
-    [InlineData(AccountNotices.MpLinkEnded, "administratorius nutraukė")]
+    [InlineData(AccountNotices.MpLinkEnded, "administratorius atsiejo jūsų paskyrą")]
     [InlineData(AccountNotices.MpOfficeAdded, "prisijungė naujas narys")]
     [InlineData(AccountNotices.MpOfficeRemoved, "pašalintas narys")]
-    [InlineData(AccountNotices.MpOfficeLeft, "išėjo iš biuro")]
+    [InlineData(AccountNotices.MpOfficeLeft, "paliko Seimo nario biurą")]
     public void Every_change_to_an_mps_profile_is_told_to_the_official_address_without_naming_anyone(string notice, string expected)
     {
         var email = Notices().Render(new AccountNoticeEmail(Official, notice, MpName: "Ona Jonaitienė"));

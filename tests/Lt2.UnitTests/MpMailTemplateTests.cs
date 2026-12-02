@@ -52,7 +52,7 @@ public sealed class MpMailTemplateTests
         email.TextBody.ShouldContain("Priėmimas · planuojama lapkričio 19 d.");
         email.TextBody.ShouldContain("Prašo balsuoti už: 6 800 (iš jų 6 150 – paskyros senesnės nei 30 d.)");
         email.TextBody.ShouldContain("Prašo balsuoti prieš: 4 280 (iš jų 3 900 – paskyros senesnės nei 30 d.)");
-        email.TextBody.ShouldContain("Iš nurodžiusių, kad palaiko Reformų partija: 410 prašo balsuoti už.");
+        email.TextBody.ShouldContain("Tarp nurodžiusiųjų, kad palaiko partiją „Reformų partija“, balsuoti už prašo 410.");
         email.TextBody.ShouldContain("· Gynyba finansuojama nekeliant PVM. (1 310)");
         email.TextBody.ShouldContain("· Skatina keisti rezidavimo vietą. (970)");
         email.TextBody.ShouldContain("Dažniausi argumentai už (iš 14):");
@@ -183,9 +183,9 @@ public sealed class MpMailTemplateTests
         var text = Templates().Digest(Email()).TextBody;
 
         text.ShouldContain("Tai nėra reprezentatyvi apklausa");
-        text.ShouldContain("Ta pati suvestinė viešai: https://lt2.test/suvestines/2026-11-16");
-        text.ShouldContain("Keisti suvestinių dažnumą arba jų atsisakyti: https://lt2.test/suvestines/nustatymai/" + Token);
-        text.ShouldContain("galite perimti savo Seimo nario profilį ir atsakyti visiems iš karto: https://lt2.test/prisijungti");
+        text.ShouldContain("Peržiūrėti viešą suvestinę: https://lt2.test/suvestines/2026-11-16");
+        text.ShouldContain("Keisti suvestinių siuntimo dažnį arba jų atsisakyti: https://lt2.test/suvestines/nustatymai/" + Token);
+        text.ShouldContain("galėsite perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius: https://lt2.test/prisijungti");
         text.IndexOf("Tai nėra reprezentatyvi apklausa", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("XVP-0412", StringComparison.Ordinal));
     }
 
@@ -204,7 +204,7 @@ public sealed class MpMailTemplateTests
     {
         var html = Templates().Digest(Email()).HtmlBody!;
 
-        html.ShouldContain("<a href=\"https://lt2.test/suvestines/nustatymai/" + Token + "\" style=\"color:#475569;text-decoration:underline\">Keisti suvestinių dažnumą arba jų atsisakyti</a>", Case.Sensitive, "the label is the link, the address is not printed");
+        html.ShouldContain("<a href=\"https://lt2.test/suvestines/nustatymai/" + Token + "\" style=\"color:#475569;text-decoration:underline\">Keisti suvestinių siuntimo dažnį arba jų atsisakyti</a>", Case.Sensitive, "the label is the link, the address is not printed");
         html.ShouldNotContain("<img", Case.Insensitive, "no tracking pixel");
         System.Text.RegularExpressions.Regex.Matches(html, "href=\"([^\"]+)\"").Select(m => m.Groups[1].Value)
             .ShouldAllBe(href => href.StartsWith("https://lt2.test/", StringComparison.Ordinal), "links are the site's own addresses, never rewritten");
@@ -233,7 +233,7 @@ public sealed class MpMailTemplateTests
             MpMailPaths.Preferences(Token), MpMailPaths.OneClick(Token), Test: false, null));
 
         email.Subject.ShouldBe("Lietuva 2.0 – kas tai ir ko tikėtis");
-        email.TextBody.ShouldStartWith("Gerbiama Seimo nare,\n\npirma pastraipa.\n\nAntra pastraipa.\n\nRūta Mockutė\nVšĮ LT2.0 vadovė\n\nKeisti suvestinių dažnumą");
+        email.TextBody.ShouldStartWith("Gerbiama Seimo nare,\n\npirma pastraipa.\n\nAntra pastraipa.\n\nRūta Mockutė\nVšĮ LT2.0 vadovė\n\nKeisti suvestinių siuntimo dažnį");
         email.TextBody.ShouldContain("perimti savo Seimo nario profilį");
         email.Headers![MpMailTemplates.ListUnsubscribePost].ShouldBe("List-Unsubscribe=One-Click");
     }

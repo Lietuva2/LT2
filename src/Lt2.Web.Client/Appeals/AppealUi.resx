@@ -14,10 +14,10 @@
 <data name="Side.SignIn" xml:space="preserve"><value>Prisijunkite, kad galėtumėte nurodyti, ko prašote. Jūsų pasirinkimas nebus viešas.</value></data>
 <data name="Side.Yours.for" xml:space="preserve"><value>Jūs prašote balsuoti už. Tai matote tik jūs.</value></data>
 <data name="Side.Yours.against" xml:space="preserve"><value>Jūs prašote balsuoti prieš. Tai matote tik jūs.</value></data>
-<data name="Side.MpAccount" xml:space="preserve"><value>Seimo nario paskyra pozicijos neužima.</value></data>
+<data name="Side.MpAccount" xml:space="preserve"><value>Naudodamiesi Seimo nario paskyra negalite pasirinkti pozicijos.</value></data>
   <data name="Side.MpAccount.Respond" xml:space="preserve"><value>Seimo nario atsakymas</value></data>
 <data name="Consent.Title" xml:space="preserve"><value>Prieš išsaugant jūsų pasirinkimą</value></data>
-<data name="Consent.Text" xml:space="preserve"><value>Tai, ar prašote balsuoti už, ar prieš, ir kuriuos argumentus pažymite „Man svarbu“, yra jūsų politinė nuomonė – ypatingai saugomi asmens duomenys. Šiuos duomenis išsaugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijos ir žymų niekam nerodome: viešai skelbiami tik bendri skaičiai. Sutikimą galite bet kada atšaukti savo paskyroje – tada visos jūsų pozicijos ir „Man svarbu“ žymos bus ištrintos.</value></data>
+<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, ir žymos „Man svarbu“ atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų ir žymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas ir žymas „Man svarbu“.</value></data>
 <data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas ir žymas – privatumo pranešime</value></data>
 <data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų ir „Man svarbu“ žymas taip, kaip aprašyta.</value></data>
 <data name="Consent.Submit.for" xml:space="preserve"><value>Sutinku ir prašau balsuoti už</value></data>
@@ -39,11 +39,11 @@
 <data name="Reasons.Switch.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="Reasons.ChooseSide" xml:space="preserve"><value>Pasirinkite, ar argumentas už, ar prieš.</value></data>
 <data name="Reasons.Label" xml:space="preserve"><value>Tekstas</value></data>
-<data name="Reasons.Hint" xml:space="preserve"><value>Paprastas tekstas, {0} iš {1} ženklų. Argumentas bus viešas su jūsų vardu ir pasirinkta puse.</value></data>
-<data name="Reasons.HintNoLimit" xml:space="preserve"><value>Paprastas tekstas. Argumentas bus viešas su jūsų vardu ir pasirinkta puse.</value></data><data name="Reasons.Submit" xml:space="preserve"><value>Paskelbti</value></data>
-<data name="Reasons.PublishAnyway" xml:space="preserve"><value>Vis tiek paskelbti savo</value></data>
-<data name="Reasons.SimilarTitle" xml:space="preserve"><value>Panašūs argumentai jau yra</value></data>
-  <data name="Reasons.SimilarText" xml:space="preserve"><value>Gal jūsų mintį kas nors jau parašė? Galite pažymėti „Man svarbu“ arba vis tiek paskelbti savo.</value></data>
+<data name="Reasons.Hint" xml:space="preserve"><value>Rašykite paprastu tekstu. Ženklų: {0} iš {1}. Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data>
+<data name="Reasons.HintNoLimit" xml:space="preserve"><value>Rašykite paprastu tekstu. Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data><data name="Reasons.Submit" xml:space="preserve"><value>Paskelbti</value></data>
+<data name="Reasons.PublishAnyway" xml:space="preserve"><value>Vis tiek paskelbti savo argumentą</value></data>
+<data name="Reasons.SimilarTitle" xml:space="preserve"><value>Jau yra panašių argumentų</value></data>
+  <data name="Reasons.SimilarText" xml:space="preserve"><value>Gal kas nors jau išsakė jūsų mintį? Prie to argumento galite pažymėti „Man svarbu“ arba paskelbti savo argumentą.</value></data>
 <data name="Restrict.Title" xml:space="preserve"><value>Riboti rašymą: {0}</value></data>
 <data name="Restrict.Reasons" xml:space="preserve"><value>Argumentai: {0}</value></data>
 <data name="Restrict.Actions" xml:space="preserve"><value>Ankstesni moderatorių veiksmai: {0}</value></data>
@@ -55,7 +55,7 @@
 <data name="Restrict.UntilLifted" xml:space="preserve"><value>Kol bus atšauktas</value></data>
 <data name="Restrict.UntilShown" xml:space="preserve"><value>iki {0} imtinai</value></data>
 <data name="Restrict.Statement" xml:space="preserve"><value>Paaiškinimas naudotojui</value></data>
-<data name="Restrict.StatementHint" xml:space="preserve"><value>Naudotojas jį gaus el. paštu kartu su apribojimo trukme ir moderatorių adresu prieštaravimams.</value></data>
+<data name="Restrict.StatementHint" xml:space="preserve"><value>Naudotojas el. paštu gaus šį paaiškinimą ir sužinos, kiek laiko galioja apribojimas ir kur kreiptis, jei nesutinka.</value></data>
 <data name="Restrict.Submit" xml:space="preserve"><value>Riboti rašymą</value></data>
 <data name="Restrict.Done" xml:space="preserve"><value>Rašymas apribotas; naudotojui išsiųstas laiškas.</value></data>
 <data name="Restrict.ListTitle" xml:space="preserve"><value>Apribotas rašymas</value></data>
@@ -74,7 +74,7 @@
 <data name="Restricted.UntilLifted" xml:space="preserve"><value>Apribojimas galioja, kol jį atšauks moderatorius.</value></data>
 <data name="Restricted.Reason" xml:space="preserve"><value>Priežastis: {0}</value></data>
 <data name="Restricted.Object" xml:space="preserve"><value>Nurodyti, ko prašote, ir žymėti „Man svarbu“ galite kaip anksčiau. Jei nesutinkate, parašykite moderatoriams –</value></data>
-<data name="Restricted.Rules" xml:space="preserve"><value>adresas moderavimo taisyklėse</value></data>
+<data name="Restricted.Rules" xml:space="preserve"><value>jų adresą rasite moderavimo taisyklėse</value></data>
 <data name="Reasons.Withdraw" xml:space="preserve"><value>Atsiimti</value></data>
 <data name="Reasons.WithdrawConfirm" xml:space="preserve"><value>Argumentas bus ištrintas kartu su jo „Man svarbu“ žymomis. Jau sudarytose suvestinėse jo tekstas liks.</value></data>
 <data name="Reasons.WithdrawYes" xml:space="preserve"><value>Atsiimti argumentą</value></data>
@@ -87,8 +87,8 @@
 <data name="Reasons.TooShort.More" xml:space="preserve"><value>Papildyti</value></data>
 <data name="Reasons.TooShort.Anyway" xml:space="preserve"><value>Vis tiek skelbti</value></data>
 <data name="Mod.Flag.too-short" xml:space="preserve"><value>Per trumpas</value></data>
-<data name="Admin.Setting.Appeals:MinReasonWords" xml:space="preserve"><value>Mažiausiai žodžių argumente</value></data>
-<data name="Admin.Help.Appeals:MinReasonWords" xml:space="preserve"><value>Trumpesnio argumento forma pirma paklausia, ar jį papildyti; paskelbtas vis tiek, jis pažymimas „Per trumpas“ ir laukia moderatoriaus. Žodis – raidžių ar skaitmenų seka. Komentarams netaikoma. 0 – netikrinama.</value></data>
+<data name="Admin.Setting.Appeals:MinReasonWords" xml:space="preserve"><value>Mažiausias argumento žodžių skaičius</value></data>
+<data name="Admin.Help.Appeals:MinReasonWords" xml:space="preserve"><value>Jei argumentas trumpesnis, autoriui pasiūloma jį papildyti. Jei autorius vis tiek jį pateikia, argumentas pažymimas „Per trumpas“ ir laukia moderatoriaus peržiūros. Žodžiu laikoma raidžių ar skaitmenų seka. Komentarai netikrinami. Įrašius 0, argumentų ilgis žodžiais netikrinamas.</value></data>
 <data name="Admin.Unit.Appeals:MinReasonWords" xml:space="preserve"><value>žodžiai (0 – netikrinama)</value></data>
 <data name="Reasons.Edit" xml:space="preserve"><value>Redaguoti</value></data>
 <data name="Reasons.EditTitle" xml:space="preserve"><value>Redaguoti argumentą</value></data>
@@ -100,9 +100,9 @@
 <data name="Comments.Save" xml:space="preserve"><value>Išsaugoti</value></data>
 <data name="Comments.Edited" xml:space="preserve"><value>Komentaras išsaugotas.</value></data>
 <data name="Reasons.Published" xml:space="preserve"><value>Argumentas paskelbtas.</value></data>
-<data name="Reasons.Pending" xml:space="preserve"><value>Argumentą pirma peržiūrės moderatorius. Kai jis bus paskelbtas, gausite laišką.</value></data>
-<data name="Reasons.OwnReason" xml:space="preserve"><value>Savo argumento „Man svarbu“ žymėti negalima.</value></data>
-<data name="Reasons.NoEndorsementsLeft" xml:space="preserve"><value>Dėl šio projekto „Man svarbu“ daugiau pažymėti nebegalite.</value></data>
+<data name="Reasons.Pending" xml:space="preserve"><value>Pirmiausia argumentą peržiūrės moderatorius. Kai argumentas bus paskelbtas, gausite laišką.</value></data>
+<data name="Reasons.OwnReason" xml:space="preserve"><value>Negalite pažymėti „Man svarbu“ prie savo argumento.</value></data>
+<data name="Reasons.NoEndorsementsLeft" xml:space="preserve"><value>Pasiekėte šiam projektui taikomą žymų „Man svarbu“ ribą.</value></data>
 <data name="Reasons.EndorsementsLeft" xml:space="preserve"><value>„Man svarbu“ dar galite pažymėti: {0}.</value></data>
 <data name="Reasons.Left" xml:space="preserve"><value>Argumentų dar galite parašyti: {0}.</value></data>
 <data name="Reasons.NoneLeft" xml:space="preserve"><value>Šiam projektui daugiau argumentų parašyti nebegalite.</value></data>
@@ -111,9 +111,9 @@
   <data name="MpResponse.Section" xml:space="preserve"><value>Seimo narių atsakymai</value></data>
   <data name="MpResponse.For" xml:space="preserve"><value>Rašote Seimo nario vardu: {0}.</value></data>
   <data name="MpResponse.Public" xml:space="preserve"><value>Atsakymas skelbiamas iš karto ir žymimas „Seimo narys arba jo biuras“. Pakeistas ar atsiimtas jis lieka matomas su ankstesnėmis versijomis.</value></data>
-  <data name="MpResponse.Refusal.mp.passkey-required" xml:space="preserve"><value>Šiam veiksmui reikia prisijungimo prieigos raktu.</value></data>
-  <data name="MpResponse.Refusal.response.mandate-ended" xml:space="preserve"><value>Seimo nario įgaliojimai baigėsi: naujų atsakymų skelbti nebegalima.</value></data>
-  <data name="MpResponse.Refusal.response.bill-not-open" xml:space="preserve"><value>Atsakymo skelbti ar keisti nebegalima: Seimas jau balsavo arba dalyvavimą uždarė moderatoriai.</value></data>
+  <data name="MpResponse.Refusal.mp.passkey-required" xml:space="preserve"><value>Kad galėtumėte atlikti šį veiksmą, prisijunkite prieigos raktu.</value></data>
+  <data name="MpResponse.Refusal.response.mandate-ended" xml:space="preserve"><value>Seimo nario įgaliojimai baigėsi. Jo vardu nebegalima skelbti naujų atsakymų.</value></data>
+  <data name="MpResponse.Refusal.response.bill-not-open" xml:space="preserve"><value>Atsakymo paskelbti ar pakeisti nebegalite, nes Seimas jau balsavo arba moderatoriai uždarė dalyvavimą.</value></data>
   <data name="MpResponse.Refusal.response.hidden" xml:space="preserve"><value>Atsakymą paslėpė moderatoriai: jo pakeisti ar atsiimti negalima.</value></data>
   <data name="MpResponse.IsPublished" xml:space="preserve"><value>Atsakymas paskelbtas: jis rodomas sąraše aukščiau.</value></data>
   <data name="MpResponse.IsWithdrawn" xml:space="preserve"><value>Atsakymas atsiimtas. Parašius iš naujo, ankstesnės versijos liks matomos.</value></data>
@@ -140,7 +140,7 @@
   <data name="RespMod.Status.withdrawn" xml:space="preserve"><value>Atsiimtas</value></data>
   <data name="RespMod.Action.keep" xml:space="preserve"><value>Palikti</value></data>
   <data name="RespMod.Action.hide" xml:space="preserve"><value>Paslėpti</value></data>
-  <data name="RespMod.Sentence.keep" xml:space="preserve"><value>Atsakymas lieka kaip yra ir išeina iš eilės.</value></data>
+  <data name="RespMod.Sentence.keep" xml:space="preserve"><value>Atsakymas lieka paskelbtas ir pašalinamas iš moderavimo eilės.</value></data>
   <data name="RespMod.Sentence.hide" xml:space="preserve"><value>Atsakymo vietoje bus rodoma „Atsakymas paslėptas moderatorių“ ir jūsų paaiškinimas; jis bus išsiųstas ir Seimo nariui.</value></data>
   <data name="RespMod.Done.keep" xml:space="preserve"><value>Palikta.</value></data>
   <data name="RespMod.Done.hide" xml:space="preserve"><value>Atsakymas paslėptas.</value></data>
@@ -149,10 +149,10 @@
   <data name="MpBills.PageTitle" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi · Lietuva 2.0</value></data>
   <data name="MpBills.Title" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi</value></data>
   <data name="MpBills.Account" xml:space="preserve"><value>Paskyra</value></data>
-  <data name="MpBills.Lead" xml:space="preserve"><value>Projektai, kurie dabar patektų į suvestinę Seimo nariams (pasiekę ribą ir dar nebalsuoti galutinai, suvestinės tvarka), ir kiti projektai, į kuriuos atsakėte.</value></data>
+  <data name="MpBills.Lead" xml:space="preserve"><value>Pirmiausia rodomi projektai, kurie pasiekė dalyvių skaičiaus ribą ir dėl kurių Seimas dar galutinai nebalsavo. Jie išrikiuoti suvestinės tvarka. Toliau rasite kitus projektus, dėl kurių pateikėte atsakymą.</value></data>
   <data name="MpBills.NotLinked" xml:space="preserve"><value>Šis puslapis skirtas Seimo nario arba jo biuro paskyrai.</value></data>
   <data name="MpBills.Mp" xml:space="preserve"><value>Seimo narys: {0}.</value></data>
-  <data name="MpBills.None" xml:space="preserve"><value>Dabar suvestinėse projektų nėra, atsakymų taip pat.</value></data>
+  <data name="MpBills.None" xml:space="preserve"><value>Suvestinėje kol kas nėra projektų. Atsakymų taip pat dar nepateikėte.</value></data>
   <data name="MpBills.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="MpBills.ForSide" xml:space="preserve"><value>Už</value></data>
   <data name="MpBills.AgainstSide" xml:space="preserve"><value>Prieš</value></data>
@@ -165,13 +165,13 @@
 <data name="Report.Title" xml:space="preserve"><value>Pranešimas moderatoriams</value></data>
 <data name="Report.Ground" xml:space="preserve"><value>Kodėl pranešate?</value></data>
 <data name="Report.Ground.illegal" xml:space="preserve"><value>Neteisėtas turinys</value></data>
-<data name="Report.Ground.personal-data" xml:space="preserve"><value>Kieno nors asmens duomenys</value></data>
+<data name="Report.Ground.personal-data" xml:space="preserve"><value>Kito žmogaus asmens duomenys</value></data>
 <data name="Report.Ground.insult" xml:space="preserve"><value>Įžeidimas</value></data>
 <data name="Report.Ground.spam" xml:space="preserve"><value>Šlamštas ar reklama</value></data>
 <data name="Report.Ground.other" xml:space="preserve"><value>Kita</value></data>
 <data name="Report.Text" xml:space="preserve"><value>Paaiškinimas (nebūtina)</value></data>
 <data name="Report.Submit" xml:space="preserve"><value>Pranešti moderatoriams</value></data>
-<data name="Report.Sent" xml:space="preserve"><value>Ačiū. Moderatoriai peržiūrės.</value></data>
+<data name="Report.Sent" xml:space="preserve"><value>Ačiū. Moderatoriai peržiūrės jūsų pranešimą.</value></data>
 <data name="Mod.PageTitle" xml:space="preserve"><value>Moderavimas · Lietuva 2.0</value></data>
 <data name="Mod.Title" xml:space="preserve"><value>Moderavimas</value></data>
   <data name="Mod.Lead" xml:space="preserve"><value>Projektai ir argumentai, kuriems reikia jūsų sprendimo. Kiekvienas veiksmas registruojamas; argumento autorius gauna jūsų paaiškinimą.</value></data>
@@ -182,9 +182,9 @@
 <data name="Mod.Group.digests" xml:space="preserve"><value>Suvestinės</value></data>
 <data name="Mod.Note.Optional" xml:space="preserve"><value>Pastaba autoriui (nebūtina)</value></data>
 <data name="Mod.Note.Reporters" xml:space="preserve"><value>Paaiškinimas pranešusiems (nebūtinas)</value></data>
-<data name="Mod.Note.Reporters.Hint" xml:space="preserve"><value>Jį gaus pranešimą pateikę nariai el. paštu.</value></data>
+<data name="Mod.Note.Reporters.Hint" xml:space="preserve"><value>Pranešimą pateikę nariai šį paaiškinimą gaus el. paštu.</value></data>
 <data name="Undescribed.Title" xml:space="preserve"><value>Projektai be aprašymo</value></data>
-<data name="Undescribed.Lead" xml:space="preserve"><value>Projektai be aprašymo arba su žmonių neperžiūrėta DI santrauka. Pirmi tie, kurių aprašymo paprašė daugiausia narių, taip pat ir Seimo jau baigti svarstyti; paskui aktyvūs projektai, kuriais žmonės jau domisi, daugiausia dėmesio sulaukę pirmi. Aprašymą galima parašyti projekto puslapyje, skiltyje „Moderavimas“.</value></data>
+<data name="Undescribed.Lead" xml:space="preserve"><value>Čia rasite projektus be aprašymo arba su žmonių dar neperžiūrėta DI santrauka. Pirmiausia rodomi projektai, kurių aprašymo paprašė daugiausia narių, net jei Seimas juos jau baigė svarstyti. Toliau rodomi kiti aktyvūs projektai pagal susidomėjimą jais. Aprašymą galite parašyti projekto puslapio skiltyje „Moderavimas“.</value></data>
 <data name="Undescribed.Counts" xml:space="preserve"><value>Dalyviai: {0} · Argumentai: {1} · Sekėjai: {2}</value></data>
 <data name="Undescribed.None" xml:space="preserve"><value>Projektų be aprašymo, kuriais žmonės domisi, nėra.</value></data>
 <data name="Undescribed.Finished" xml:space="preserve"><value>Baigtas</value></data>
@@ -194,7 +194,7 @@
 <data name="DescriptionAsk.Hint" xml:space="preserve"><value>Kam to reikia?</value></data>
 <data name="DescriptionAsk.What" xml:space="preserve"><value>Moderatoriai pirmiausia aprašo projektus, kurių aprašymo paprašė daugiausia narių.</value></data>
 <data name="DescriptionAsk.SignIn" xml:space="preserve"><value>Prisijungę galite paprašyti, kad moderatoriai aprašytų šį projektą: pirmiausia aprašomi projektai, kurių aprašymo paprašė daugiausia narių.</value></data>
-<data name="DescriptionAsk.Private" xml:space="preserve"><value>Kas paprašė, niekas nemato: rodomas tik skaičius.</value></data>
+<data name="DescriptionAsk.Private" xml:space="preserve"><value>Rodomas tik prašiusiųjų skaičius. Jų vardų niekas kitas nemato.</value></data>
 <data name="Mod.Tabs.Label" xml:space="preserve"><value>Moderavimo sąrašai</value></data>
 <data name="Mod.Tab.Records" xml:space="preserve"><value>Projektai</value></data>
 <data name="Mod.Tab.Reasons" xml:space="preserve"><value>Argumentai</value></data>
@@ -212,15 +212,15 @@
 <data name="Hidden.None" xml:space="preserve"><value>Paslėptų nėra.</value></data>
 <data name="Hidden.When" xml:space="preserve"><value>Paslėpta {0} · paslėpė {1}</value></data>
 <data name="Hidden.Moderator" xml:space="preserve"><value>moderatorius</value></data>
-<data name="Hidden.WhenUnknown" xml:space="preserve"><value>Kada ir kas paslėpė – neužregistruota.</value></data>
+<data name="Hidden.WhenUnknown" xml:space="preserve"><value>Neužregistruota, kas ir kada paslėpė.</value></data>
 <data name="Hidden.Why" xml:space="preserve"><value>Paaiškinimas: {0}</value></data>
 <data name="Hidden.RestoresAs.open" xml:space="preserve"><value>Atkūrus vėl bus galima dalyvauti</value></data>
-<data name="Hidden.RestoresAs.closed" xml:space="preserve"><value>Atkūrus bus uždarytas, kaip buvo</value></data>
+<data name="Hidden.RestoresAs.closed" xml:space="preserve"><value>Atkūrus dalyvavimas liks uždarytas</value></data>
 <data name="Hidden.ReasonNotOpen" xml:space="preserve"><value>Dalyvauti dėl šio projekto nebegalima, todėl argumento atkurti negalima.</value></data>
 <data name="Hidden.Restore" xml:space="preserve"><value>Atkurti</value></data>
 <data name="Hidden.Restored" xml:space="preserve"><value>Atkurta.</value></data>
 <data name="Hidden.RestoreAppeal.Sentence.open" xml:space="preserve"><value>Dalyvavimas dėl projekto vėl bus atviras: pozicijos, argumentai ir „Man svarbu“ žymos grįš tokie, kokie buvo.</value></data>
-<data name="Hidden.RestoreAppeal.Sentence.closed" xml:space="preserve"><value>Projektas vėl bus rodomas uždarytas, su užfiksuotais skaičiais ir argumentais, kaip buvo.</value></data>
+<data name="Hidden.RestoreAppeal.Sentence.closed" xml:space="preserve"><value>Projekto puslapis vėl bus matomas. Dalyvavimas liks uždarytas, bus rodomi anksčiau užfiksuoti skaičiai ir argumentai.</value></data>
 <data name="Hidden.RestoreReason.Sentence" xml:space="preserve"><value>Argumentas vėl bus rodomas. „Man svarbu“ žymos, ištrintos paslepiant, negrįš.</value></data>
 <data name="Seating.Stale" xml:space="preserve"><value>Seimo salės schema ({0}) nesutampa su Seimo narių sąrašu, todėl balsavimų schemose kai kurie Seimo nariai sėdi ne savo vietose. Perkelkite vėlesnę Seimo paskelbtą schemą.</value></data>
 <data name="Seating.NotOnPlan" xml:space="preserve"><value>Schemoje nėra:</value></data>
@@ -230,7 +230,7 @@
 <data name="Mod.Appeals" xml:space="preserve"><value>Projektai</value></data>
 <data name="Mod.Reasons" xml:space="preserve"><value>Argumentai</value></data>
 <data name="Mod.Reason" xml:space="preserve"><value>Argumentas</value></data>
-<data name="Mod.Empty" xml:space="preserve"><value>Nieko nelaukia.</value></data>
+<data name="Mod.Empty" xml:space="preserve"><value>Eilė tuščia.</value></data>
 <data name="Mod.Status.pending" xml:space="preserve"><value>Laukia peržiūros</value></data>
 <data name="Mod.Seen" xml:space="preserve"><value>Matytas, gautas pranešimas</value></data>
 <data name="Mod.NotSeen" xml:space="preserve"><value>Dar nematytas</value></data>
@@ -249,8 +249,8 @@
 <data name="Mod.Action.describe" xml:space="preserve"><value>Taisyti aprašymą</value></data>
 <data name="ModPanel.Title" xml:space="preserve"><value>Moderavimas</value></data>
 <data name="Mod.Tab.Debates" xml:space="preserve"><value>Kalbos be santraukų</value></data>
-<data name="DebateQueue.Lead" xml:space="preserve"><value>Paskutinių 30 dienų darbotvarkės klausimai, kuriais posėdyje kalbėta, bet kalbų santraukų dar nėra; naujausi pirmi. Santraukos rašomos balsavimo puslapyje, „Kalbų santraukos“.</value></data>
-<data name="DebateQueue.None" xml:space="preserve"><value>Visų paskutinių 30 dienų klausimų kalbos turi santraukas.</value></data>
+<data name="DebateQueue.Lead" xml:space="preserve"><value>Čia rodomi per pastarąsias 30 dienų posėdžiuose aptarti klausimai, kuriems trūksta kalbų santraukų. Naujausi klausimai rodomi pirmiausia. Santraukas galite parašyti balsavimo puslapio skiltyje „Kalbų santraukos“.</value></data>
+<data name="DebateQueue.None" xml:space="preserve"><value>Visų per pastarąsias 30 dienų aptartų klausimų kalbos jau apibendrintos.</value></data>
 <data name="DebateQueue.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
 <data name="DebateMod.Title" xml:space="preserve"><value>Kalbų santraukos</value></data>
 <data name="DebateMod.None" xml:space="preserve"><value>Šio klausimo kalbų santraukų dar nėra.</value></data>
@@ -261,14 +261,14 @@
 <data name="DebateMod.SittingPage" xml:space="preserve"><value>Posėdžio puslapis lrs.lt (ten yra „Stenograma“)</value></data>
 <data name="DebateMod.Write" xml:space="preserve"><value>Rašyti santraukas</value></data>
 <data name="DebateMod.Correct" xml:space="preserve"><value>Taisyti santraukas</value></data>
-<data name="DebateMod.Edit" xml:space="preserve"><value>Kalbėjusiųjų santraukos</value></data>
-<data name="DebateMod.Edit.Sentence" xml:space="preserve"><value>Kiekvienam kalbėjusiam – vienas–trys sakiniai apie tai, ką jis pasakė šiuo klausimu (visos jo kalbos kartu), be vertinimų. Motyvus nurodykite tik tada, kai posėdžio pirmininkas suteikė žodį dėl motyvų už ar prieš.</value></data>
+<data name="DebateMod.Edit" xml:space="preserve"><value>Kalbų santraukos pagal kalbėtoją</value></data>
+<data name="DebateMod.Edit.Sentence" xml:space="preserve"><value>Kiekvieno kalbėtojo pasisakymus šiuo klausimu apibendrinkite vienu–trimis sakiniais. Venkite vertinimų. Motyvus nurodykite tik jei posėdžio pirmininkas suteikė žodį dėl motyvų už arba prieš.</value></data>
 <data name="DebateMod.StenogramUrl" xml:space="preserve"><value>Stenogramos adresas</value></data>
 <data name="DebateMod.Motive" xml:space="preserve"><value>Motyvai</value></data>
 <data name="DebateMod.Motive.none" xml:space="preserve"><value>Nenurodyta</value></data>
 <data name="DebateMod.Motive.for" xml:space="preserve"><value>Už</value></data>
 <data name="DebateMod.Motive.against" xml:space="preserve"><value>Prieš</value></data>
-<data name="DebateMod.Text" xml:space="preserve"><value>Ką kalbėjo: {0}</value></data>
+<data name="DebateMod.Text" xml:space="preserve"><value>Ką pasakė: {0}</value></data>
 <data name="DebateMod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šias santraukas parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jos bus rodomos su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jų nepataisys.</value></data>
 <data name="DebateMod.Save" xml:space="preserve"><value>Išsaugoti</value></data>
 <data name="DebateMod.Remove" xml:space="preserve"><value>Pašalinti santraukas</value></data>
@@ -291,14 +291,14 @@
 <data name="Mod.Sentence.appeal.undescribe" xml:space="preserve"><value>Aprašymas bus pašalintas: puslapyje bus parašyta, kad aprašymo dar nėra, o pašalintas tekstas liks keitimų istorijoje. DI šiam projektui aprašymo nebekurs; naują galės parašyti moderatorius.</value></data>
 <data name="Mod.Action.confirm" xml:space="preserve"><value>Patvirtinti aprašymą</value></data>
 <data name="Mod.Action.undescribe" xml:space="preserve"><value>Pašalinti aprašymą</value></data>
-<data name="Mod.Done.confirm" xml:space="preserve"><value>Atlikta: aprašymas patvirtintas.</value></data>
-<data name="Mod.Done.undescribe" xml:space="preserve"><value>Atlikta: aprašymas pašalintas.</value></data>
+<data name="Mod.Done.confirm" xml:space="preserve"><value>Aprašymas patvirtintas.</value></data>
+<data name="Mod.Done.undescribe" xml:space="preserve"><value>Aprašymas pašalintas.</value></data>
 <data name="Mod.Source.ai" xml:space="preserve"><value>Sukurta DI · žmonių neperžiūrėta</value></data>
 <data name="Report.Ground.inaccurate" xml:space="preserve"><value>Aprašymas netikslus ar klaidingas</value></data>
-<data name="Mod.Sentence.appeal.planned" xml:space="preserve"><value>Data ir stadija, kada Seimas planuoja svarstyti projektą. Puslapyje rodoma „Planuojama …“, o pastabos apie datą uždaromos.</value></data>
+<data name="Mod.Sentence.appeal.planned" xml:space="preserve"><value>Nurodykite planuojamą projekto svarstymo datą ir stadiją. Projekto puslapyje bus rodoma „Planuojama …“, o pastabos dėl datos bus uždarytos.</value></data>
 <data name="Mod.Sentence.appeal.hold" xml:space="preserve"><value>Kol siuntimas sulaikytas, projektas nepatenka į jokią suvestinę Seimo nariams.</value></data>
 <data name="Mod.Sentence.appeal.release" xml:space="preserve"><value>Projektas vėl pateks į suvestines Seimo nariams pagal įprastas taisykles.</value></data>
-<data name="Mod.Sentence.appeal.urgent" xml:space="preserve"><value>Viena papildoma suvestinė šiam projektui ne pagal tvarkaraštį: kai balsavimas vyks anksčiau nei kita įprasta suvestinė. Ne dažniau kaip kartą per savaitę vienam projektui.</value></data>
+<data name="Mod.Sentence.appeal.urgent" xml:space="preserve"><value>Jei balsavimas numatytas anksčiau nei kita įprasta suvestinė, dėl šio projekto galima išsiųsti papildomą suvestinę. Tokia suvestinė tam pačiam projektui siunčiama ne dažniau kaip kartą per savaitę.</value></data>
 <data name="Mod.Sentence.reason.publish" xml:space="preserve"><value>Argumentas bus rodomas projekto puslapyje ir galės patekti į suvestines. Pastabą, jei ją parašysite, gaus autorius.</value></data>
   <data name="Mod.Sentence.reason.keep" xml:space="preserve"><value>Argumentas liks rodomas ir bus pažymėtas kaip peržiūrėtas; pranešimai apie jį bus uždaryti.</value></data>
 <data name="Mod.Sentence.reason.hide" xml:space="preserve"><value>Argumentas bus paslėptas, o „Man svarbu“ žymos prie jo ištrintos. Jį galima atkurti, bet be žymų. Paaiškinimą gaus autorius.</value></data>
@@ -308,13 +308,13 @@
 <data name="Mod.Statement.Public" xml:space="preserve"><value>Viešas paaiškinimas (privalomas)</value></data>
 <data name="Mod.Statement.Public.Hint.bill" xml:space="preserve"><value>Rodomas projekto puslapyje.</value></data>
 <data name="Mod.Statement.Public.Hint.response" xml:space="preserve"><value>Rodomas atsakymo vietoje.</value></data>
-<data name="Mod.Statement.Public.Hint.organisation" xml:space="preserve"><value>Rodomas organizacijos puslapyje. Jį gaus ir organizacijos atstovai el. paštu.</value></data>
+<data name="Mod.Statement.Public.Hint.organisation" xml:space="preserve"><value>Paaiškinimas bus matomas organizacijos puslapyje. Jos atstovai jį taip pat gaus el. paštu.</value></data>
 <data name="Mod.Statement.Staff" xml:space="preserve"><value>Paaiškinimas moderatoriams (privalomas)</value></data>
 <data name="Mod.Statement.Staff.Hint" xml:space="preserve"><value>Mato tik moderatoriai ir administratoriai.</value></data>
 <data name="Mod.Statement.Public.Hint.description" xml:space="preserve"><value>Rodomas keitimų istorijoje. Jį el. paštu gaus ir apie aprašymą pranešę nariai.</value></data>
 <data name="Mod.Statement.Public.Optional" xml:space="preserve"><value>Viešas paaiškinimas (nebūtinas)</value></data>
 <data name="Mod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šį aprašymą parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jis bus rodomas su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jo nepatvirtins ar nepataisys.</value></data>
-<data name="Mod.MergeChoose" xml:space="preserve"><value>Pasirinkite argumentą, su kuriuo sujungti.</value></data>
+<data name="Mod.MergeChoose" xml:space="preserve"><value>Pasirinkite, su kuriuo argumentu sujungti šį argumentą.</value></data>
 <data name="Mod.Done.publish" xml:space="preserve"><value>Atlikta: paskelbta.</value></data>
 <data name="Mod.Done.keep" xml:space="preserve"><value>Atlikta: palikta, pranešimai uždaryti.</value></data>
 <data name="Mod.Done.hide" xml:space="preserve"><value>Atlikta: paslėpta.</value></data>
@@ -325,19 +325,19 @@
 <data name="Mod.Done.release" xml:space="preserve"><value>Atlikta: siuntimas atnaujintas.</value></data>
 <data name="Mod.Done.urgent" xml:space="preserve"><value>Atlikta: skubi suvestinė sudaryta (bandymas, nesiunčiama).</value></data>
 <data name="Mod.Passkey.Unsupported" xml:space="preserve"><value>Skubi suvestinė nepatvirtinta: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
-<data name="Mod.Passkey.Cancelled" xml:space="preserve"><value>Skubi suvestinė nepatvirtinta, nes prieigos raktu nepatvirtinote. Spauskite „Patvirtinti skubią suvestinę“ dar kartą ir patvirtinkite.</value></data>
+<data name="Mod.Passkey.Cancelled" xml:space="preserve"><value>Skubi suvestinė nepatvirtinta. Dar kartą spustelėkite „Patvirtinti skubią suvestinę“ ir patvirtinkite veiksmą prieigos raktu.</value></data>
 <data name="Mod.Done.merge" xml:space="preserve"><value>Atlikta: sujungta.</value></data>
 <data name="Mod.Action.close" xml:space="preserve"><value>Uždaryti: projektas atmestas ar atsiimtas</value></data>
 <data name="Mod.Action.reopen" xml:space="preserve"><value>Atšaukti uždarymą</value></data>
-<data name="Mod.Sentence.appeal.close" xml:space="preserve"><value>Skaičiai bus užfiksuoti, nurodyti ar keisti, ko prašoma, niekas nebegalės; puslapyje bus parodyta, kas nutiko, su data ir šaltiniu, o projektą sekantiems bus pranešta el. paštu.</value></data>
-<data name="Mod.Sentence.appeal.reopen" xml:space="preserve"><value>Dalyvauti dėl projekto vėl bus galima, skaičiai vėl bus skaičiuojami iš išsaugotų pozicijų. Niekam nepranešama.</value></data>
+<data name="Mod.Sentence.appeal.close" xml:space="preserve"><value>Dalyvių skaičius bus užfiksuotas. Nariai nebegalės pateikti ar keisti pozicijų. Projekto puslapyje bus nurodytas sprendimas, jo data ir šaltinis. Apie tai projektą sekantys nariai sužinos el. paštu.</value></data>
+<data name="Mod.Sentence.appeal.reopen" xml:space="preserve"><value>Nariai vėl galės dalyvauti. Dalyvių skaičius bus perskaičiuotas pagal išsaugotas pozicijas. Pranešimai apie dalyvavimo atnaujinimą nesiunčiami.</value></data>
 <data name="Mod.Close.Reason" xml:space="preserve"><value>Kas nutiko</value></data>
 <data name="Mod.Close.Reason.rejected" xml:space="preserve"><value>Seimas projektą atmetė</value></data>
 <data name="Mod.Close.Reason.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė</value></data>
 <data name="Mod.Close.Date" xml:space="preserve"><value>Sprendimo data</value></data>
 <data name="Mod.Close.DateFuture" xml:space="preserve"><value>Sprendimo data negali būti vėlesnė už šiandieną.</value></data>
 <data name="Mod.Close.Url" xml:space="preserve"><value>Šaltinis lrs.lt</value></data>
-<data name="Mod.Close.UrlHint" xml:space="preserve"><value>Puslapis lrs.lt ar e. seime, kuriame tai matyti; adresas prasideda https://.</value></data>
+<data name="Mod.Close.UrlHint" xml:space="preserve"><value>Pateikite nuorodą į sprendimą Seimo svetainėje arba e. Seime. Adresas turi prasidėti https://.</value></data>
 <data name="Mod.Done.close" xml:space="preserve"><value>Atlikta: projektas uždarytas.</value></data>
 <data name="Mod.Done.reopen" xml:space="preserve"><value>Atlikta: uždarymas atšauktas.</value></data>
 <data name="Date.Invalid" xml:space="preserve"><value>Įrašykite datą skaičiais: metai-mėnuo-diena, pvz., {0}.</value></data>
@@ -347,7 +347,7 @@
 <data name="Admin.Save" xml:space="preserve"><value>Išsaugoti</value></data>
 <data name="Fb.PageTitle" xml:space="preserve"><value>Atsiliepimai · Lietuva 2.0</value></data>
 <data name="Fb.Title" xml:space="preserve"><value>Atsiliepimai</value></data>
-<data name="Fb.Lead" xml:space="preserve"><value>Ką naudotojai parašė komandai. Atsakyti galima tik į susietus atsiliepimus; jie keliauja el. paštu, kurio adreso nematote.</value></data>
+<data name="Fb.Lead" xml:space="preserve"><value>Čia rasite naudotojų atsiliepimus komandai. Atsakyti galite tik į su paskyra susietą atsiliepimą. Atsakymą naudotojas gaus el. paštu. Jo adreso nematysite.</value></data>
 <data name="Fb.Kind" xml:space="preserve"><value>Rūšis</value></data>
 <data name="Fb.Status" xml:space="preserve"><value>Būsena</value></data>
 <data name="Fb.All" xml:space="preserve"><value>visos</value></data>
@@ -375,12 +375,12 @@
 <data name="Inv.Days" xml:space="preserve"><value>Registracijos per dieną, {0}–{1}</value></data>
 <data name="Inv.Total" xml:space="preserve"><value>Iš viso užbaigta su kodais: {0}. Užsiregistravę be kodo (dabartinės paskyros): {1}.</value></data>
 <data name="Inv.Chart" xml:space="preserve"><value>Užbaigtos registracijos per dieną</value></data>
-<data name="Inv.Table" xml:space="preserve"><value>Skaičiai lentele</value></data>
+<data name="Inv.Table" xml:space="preserve"><value>Rodyti skaičius lentelėje</value></data>
 <data name="Inv.Day" xml:space="preserve"><value>Diena</value></data>
 <data name="Inv.Completed" xml:space="preserve"><value>Užbaigė registraciją</value></data>
 <data name="Inv.Levels" xml:space="preserve"><value>Pagal lygį</value></data>
 <data name="Inv.Level" xml:space="preserve"><value>Lygis</value></data>
-<data name="Inv.LevelsNote" xml:space="preserve"><value>1 – komandos kodais; 2 – kodais tų, kurie atėjo 1 lygiu; ir t. t. Asmeninis kodas žmogaus, užsiregistravusio be kodo, priskiriamas 2 lygiui.</value></data>
+<data name="Inv.LevelsNote" xml:space="preserve"><value>Pirmajam lygiui priskiriamos registracijos su komandos kodu, antrajam – su pirmojo lygio narių kodais ir t. t. Su nario, užsiregistravusio be kodo, asmeniniu kodu užbaigtos registracijos priskiriamos antrajam lygiui.</value></data>
 <data name="Inv.Codes" xml:space="preserve"><value>Kodai, atvedę daugiausia žmonių</value></data>
 <data name="Inv.Find" xml:space="preserve"><value>Rasti kodą</value></data>
 <data name="Inv.FindSubmit" xml:space="preserve"><value>Rasti</value></data>
@@ -420,7 +420,7 @@
 <data name="Mod.Stage.consideration" xml:space="preserve"><value>Svarstymas</value></data>
 <data name="Mod.Stage.adoption" xml:space="preserve"><value>Priėmimas</value></data>
 <data name="Mod.Held" xml:space="preserve"><value>Siuntimas sulaikytas: kol jo neatnaujinsite, projektas nepatenka į jokią suvestinę Seimo nariams.</value></data>
-<data name="Admin.Lead" xml:space="preserve"><value>Skaičiai ir laikai, kuriuos galima keisti be naujos versijos. Kiekvienas pakeitimas įrašomas į auditą.</value></data>
+<data name="Admin.Lead" xml:space="preserve"><value>Šiuos nustatymus galite keisti neįdiegdami naujos sistemos versijos. Kiekvienas pakeitimas įrašomas audito žurnale.</value></data>
 <data name="Admin.Changed" xml:space="preserve"><value>pakeista {0}</value></data>
 <data name="Admin.NotChanged" xml:space="preserve"><value>nekeista</value></data>
 <data name="Admin.DefaultIs" xml:space="preserve"><value>numatyta: {0}</value></data>
@@ -436,7 +436,7 @@
 <data name="Admin.Group.security" xml:space="preserve"><value>Saugumo ribos</value></data>
 <data name="Admin.Group.other" xml:space="preserve"><value>Kiti</value></data>
 <data name="Admin.GroupNote.security" xml:space="preserve"><value>Šias ribas keisti reikia retai: jos saugo nuo piktnaudžiavimo. Keiskite tik žinodami, kodėl.</value></data>
-  <data name="Admin.GroupNote.summaries" xml:space="preserve"><value>Kol neišsiųstas pristatymo laiškas, suvestinės Seimo nariams nesiunčiamos, kad ir ką sakytų nustatymas „Siuntimas Seimo nariams“.</value></data>
+  <data name="Admin.GroupNote.summaries" xml:space="preserve"><value>Suvestines Seimo nariams galima siųsti tik išsiuntus pristatymo laišką. Tai galioja ir įjungus nustatymą „Siuntimas Seimo nariams“.</value></data>
 <data name="Admin.Setting.Registration:RequireInvitation" xml:space="preserve"><value>Registracija tik su kvietimu</value></data>
 <data name="Admin.Help.Registration:RequireInvitation" xml:space="preserve"><value>Kol vyksta uždaras bandymas, užsiregistruoti galima tik su kvietimo kodu. Išjunkite, kai registracija atveriama visiems.</value></data>
 <data name="Admin.Unit.Registration:RequireInvitation" xml:space="preserve"><value>taip / ne</value></data>
@@ -454,7 +454,7 @@
 <data name="Admin.Unit.Appeals:ReasonsPerPerson" xml:space="preserve"><value>argumentai (0 – neribojama)</value></data>
 <data name="Admin.Group.texts" xml:space="preserve"><value>Narių tekstai</value></data>
 <data name="Admin.Setting.Texts:MaxLength" xml:space="preserve"><value>Tekstų ilgis</value></data>
-<data name="Admin.Help.Texts:MaxLength" xml:space="preserve"><value>Kiek daugiausia ženklų gali turėti tekstas, kurį žmonės rašo kitiems skaityti: argumentas, organizacijos pozicija, Seimo nario atsakymas; 0 – neribojama (techninė riba – 20 000). Projekto aprašymui, paaiškinimams, pranešimams ir vardams galioja jų pačių ribos. Sumažinus jau parašyti tekstai nesutrumpinami ir nepašalinami.</value></data>
+<data name="Admin.Help.Texts:MaxLength" xml:space="preserve"><value>Ilgiausias leidžiamas argumento, organizacijos pozicijos ar Seimo nario atsakymo tekstas, skaičiuojant ženklais. Įrašius 0, galioja tik techninė 20 000 ženklų riba. Projektų aprašymams, paaiškinimams, pranešimams ir vardams taikomos atskiros ribos. Sumažinus ribą, anksčiau parašyti tekstai lieka nepakeisti.</value></data>
 <data name="Admin.Unit.Texts:MaxLength" xml:space="preserve"><value>ženklai (0 – neribojama)</value></data>
 <data name="Admin.Setting.Appeals:EndorsementsPerPerson" xml:space="preserve"><value>„Man svarbu“ žymų vienam žmogui dėl projekto</value></data>
 <data name="Admin.Help.Appeals:EndorsementsPerPerson" xml:space="preserve"><value>Kiek argumentų vienas žmogus gali pažymėti „Man svarbu“ dėl vieno projekto; 0 – neribojama. Jau padėtos žymos nepašalinamos.</value></data>
@@ -463,10 +463,10 @@
 <data name="Admin.Help.Digest:Weekly" xml:space="preserve"><value>Kurią pirmadienio valandą (Vilniaus laiku) posėdžių savaitę siunčiama savaitinė suvestinė; off – nesiunčiama. Keiskite, jei Seimo nariai prašo kito laiko.</value></data>
 <data name="Admin.Unit.Digest:Weekly" xml:space="preserve"><value>HH:mm arba off</value></data>
 <data name="Admin.Setting.Digest:BeforeVote" xml:space="preserve"><value>Suvestinės prieš posėdį laikas</value></data>
-<data name="Admin.Help.Digest:BeforeVote" xml:space="preserve"><value>Kurią valandą (Vilniaus laiku) darbo dieną prieš posėdį su projektu siunčiama suvestinė; off – nesiunčiama.</value></data>
+<data name="Admin.Help.Digest:BeforeVote" xml:space="preserve"><value>Darbo dieną prieš posėdį, kurio darbotvarkėje yra projektas, suvestinė siunčiama nurodytą valandą Vilniaus laiku. Įrašius off, ji nesiunčiama.</value></data>
 <data name="Admin.Unit.Digest:BeforeVote" xml:space="preserve"><value>HH:mm arba off</value></data>
 <data name="Admin.Setting.Digest:MaxPerWeek" xml:space="preserve"><value>Suvestinių Seimo nariui per savaitę</value></data>
-<data name="Admin.Help.Digest:MaxPerWeek" xml:space="preserve"><value>Daugiausia tiek suvestinių Seimo narys gauna per savaitę; skubi suvestinė gali viršyti vienu. Mažinkite, jei laiškų per daug.</value></data>
+<data name="Admin.Help.Digest:MaxPerWeek" xml:space="preserve"><value>Kiek daugiausia suvestinių Seimo narys gali gauti per savaitę. Papildomai jis gali gauti vieną skubią suvestinę. Jei laiškų per daug, sumažinkite ribą.</value></data>
 <data name="Admin.Unit.Digest:MaxPerWeek" xml:space="preserve"><value>suvestinės</value></data>
 <data name="Admin.Setting.Digest:NotableChange" xml:space="preserve"><value>Pastebimas dalyvių pokytis</value></data>
 <data name="Admin.Help.Digest:NotableChange" xml:space="preserve"><value>Projektas vėl patenka į savaitinę suvestinę, jei jo dalyvių skaičius nuo paskutinės suvestinės pasikeitė bent tiek.</value></data>
@@ -483,8 +483,8 @@
 <data name="Admin.Setting.Surge:WindowHours" xml:space="preserve"><value>Šuolis: laikotarpis</value></data>
 <data name="Admin.Help.Surge:WindowHours" xml:space="preserve"><value>Per kiek paskutinių valandų skaičiuojamos naujos pozicijos ir naujos paskyros.</value></data>
 <data name="Admin.Unit.Surge:WindowHours" xml:space="preserve"><value>valandos</value></data>
-<data name="Admin.Setting.Feedback:KeepMonths" xml:space="preserve"><value>Kiek laikomi atsiliepimai</value></data>
-<data name="Admin.Help.Feedback:KeepMonths" xml:space="preserve"><value>Po tiek mėnesių atsiliepimai ištrinami kasdieniu valymu. Mažinkite, jei norite juos laikyti trumpiau.</value></data>
+<data name="Admin.Setting.Feedback:KeepMonths" xml:space="preserve"><value>Atsiliepimų saugojimo trukmė</value></data>
+<data name="Admin.Help.Feedback:KeepMonths" xml:space="preserve"><value>Pasibaigus nurodytam mėnesių skaičiui, atsiliepimai ištrinami per kasdienę duomenų patikrą.</value></data>
 <data name="Admin.Unit.Feedback:KeepMonths" xml:space="preserve"><value>mėnesiai</value></data>
 <data name="Admin.Setting.SignIn:CodesPerHour" xml:space="preserve"><value>Prisijungimo kodų per valandą vienam adresui</value></data>
 <data name="Admin.Help.SignIn:CodesPerHour" xml:space="preserve"><value>Kiek prisijungimo kodų vienas el. pašto adresas gali gauti per valandą. Tai saugo žmogaus pašto dėžutę nuo užtvindymo.</value></data>
@@ -493,18 +493,18 @@
 <data name="Admin.Help.SignIn:CodesPerDay" xml:space="preserve"><value>Kiek prisijungimo kodų vienas adresas gali gauti per parą. Tai saugo žmogaus pašto dėžutę nuo užtvindymo ir riboja spėliojimą: kiekvienam kodui leidžiami penki bandymai.</value></data>
 <data name="Admin.Unit.SignIn:CodesPerDay" xml:space="preserve"><value>kodai</value></data>
 <data name="Admin.Setting.BotCheck:Enabled" xml:space="preserve"><value>Patikra, ar registruojasi ne robotas</value></data>
-<data name="Admin.Help.BotCheck:Enabled" xml:space="preserve"><value>Registruojantis ir prašant prisijungimo kodo naršyklė savo jėgomis baigia nedidelį skaičiavimą; žmogui nieko spausti ar spręsti nereikia. Išjunkite tik laikinai, jei patikra trukdo tikriems žmonėms.</value></data>
+<data name="Admin.Help.BotCheck:Enabled" xml:space="preserve"><value>Registruojantis ar prašant prisijungimo kodo naršyklė automatiškai atlieka nedidelį skaičiavimą. Žmogui nieko spausti ar spręsti nereikia. Jei patikra trukdo žmonėms naudotis svetaine, ją galima laikinai išjungti.</value></data>
 <data name="Admin.Unit.BotCheck:Enabled" xml:space="preserve"><value>taip / ne</value></data>
 <data name="Admin.Setting.BotCheck:MaxNumber" xml:space="preserve"><value>Patikros sudėtingumas</value></data>
 <data name="Admin.Help.BotCheck:MaxNumber" xml:space="preserve"><value>Kuo didesnis skaičius, tuo ilgiau naršyklė skaičiuoja: vidutiniškai pusę tiek bandymų. Numatytoji reikšmė telefonui užtrunka mažiau nei sekundę, o skaičiavimas vyksta, kol žmogus rašo. Didinkite tik užplūdus robotams.</value></data>
 <data name="Admin.Unit.BotCheck:MaxNumber" xml:space="preserve"><value>bandymai</value></data>
-<data name="Admin.Setting.BotCheck:ChallengeMinutes" xml:space="preserve"><value>Kiek minučių tinka patikros užduotis</value></data>
+<data name="Admin.Setting.BotCheck:ChallengeMinutes" xml:space="preserve"><value>Patikros užduoties galiojimo laikas minutėmis</value></data>
 <data name="Admin.Help.BotCheck:ChallengeMinutes" xml:space="preserve"><value>Naršyklės gauta patikros užduotis tinka tiek minučių ir tik vieną kartą; pasibaigus laikui naršyklė pati gauna naują.</value></data>
 <data name="Admin.Unit.BotCheck:ChallengeMinutes" xml:space="preserve"><value>minutės</value></data>
 <data name="Admin.Setting.Registration:PendingAccountDays" xml:space="preserve"><value>Kiek dienų laikoma nebaigta registracija</value></data>
 <data name="Admin.Help.Registration:PendingAccountDays" xml:space="preserve"><value>Paskyra, kurios adresas nepatvirtintas arba registracija nebaigta, ištrinama po tiek dienų; tada tuo adresu galima registruotis iš naujo.</value></data>
 <data name="Admin.Unit.Registration:PendingAccountDays" xml:space="preserve"><value>dienos</value></data>
-<data name="Share.ToGo" xml:space="preserve"><value>Iki ribos trūksta {0} dalyvių</value></data>
+<data name="Share.ToGo" xml:space="preserve"><value>Iki ribos trūksta dalyvių: {0}</value></data>
 <data name="Share.Copy" xml:space="preserve"><value>Kopijuoti nuorodą</value></data>
 <data name="Share.Copied" xml:space="preserve"><value>Nukopijuota.</value></data>
 <data name="Share.NoLink" xml:space="preserve"><value>Jūsų kvietimo kodas šiuo metu neveikia, todėl nuoroda atveria projektą be jo. Daugiau – paskyros puslapyje.</value></data>
@@ -512,8 +512,8 @@
 <data name="Follow.Unfollow" xml:space="preserve"><value>Nebesekti</value></data>
 <data name="Follow.Hint" xml:space="preserve"><value>Kas yra sekimas?</value></data>
 <data name="Follow.Private" xml:space="preserve"><value>Kas ką seka, niekas kitas nemato. „Sekėjai“ – tiek Lietuva 2.0 narių paprašė šių laiškų; tai ne palaikymas ir ne reprezentatyvi apklausa.</value></data>
-<data name="Follow.SignIn.bill" xml:space="preserve"><value>Prisijungę gausite laišką, kai projektas bus įtrauktas į darbotvarkę ir kai Seimas dėl jo balsuos.</value></data>
-<data name="Follow.SignIn.mp" xml:space="preserve"><value>Prisijungę sužinosite, kaip šis Seimo narys balsavo dėl jūsų sekamų projektų.</value></data>
+<data name="Follow.SignIn.bill" xml:space="preserve"><value>Prisijungę galite sekti projektą ir el. paštu sužinoti, kada jis įtrauktas į darbotvarkę ir kaip dėl jo balsavo Seimas.</value></data>
+<data name="Follow.SignIn.mp" xml:space="preserve"><value>Prisijungę galite sekti šį Seimo narį. Laiškuose apie sekamus projektus matysite, kaip jis balsavo.</value></data>
 <data name="Follow.What.bill" xml:space="preserve"><value>Gausite laišką, kai projektas bus įtrauktas į darbotvarkę ir kai Seimas dėl jo balsuos.</value></data>
 <data name="Follow.What.mp" xml:space="preserve"><value>Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.</value></data>
 <data name="Follows.Title" xml:space="preserve"><value>Ką sekate</value></data>
@@ -532,12 +532,12 @@
 <data name="Follows.Email.voted" xml:space="preserve"><value>Kai Seimas balsuoja dėl sekamo projekto</value></data>
 <data name="Follows.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
 <data name="ModOpen.Source" xml:space="preserve"><value>Šaltinio tekstas</value></data>
-<data name="ModOpen.SourceHint" xml:space="preserve"><value>Įklijuokite tik oficialų tekstą, pavyzdžiui, aiškinamojo rašto dalį apie tai, ką projektas keičia, ne asmens duomenis.</value></data>
-<data name="ModOpen.SourceHintReader" xml:space="preserve"><value>Palikite tuščią, ir DI pats perskaitys projekto tekstą ir aiškinamąjį raštą e. seime.</value></data>
+<data name="ModOpen.SourceHint" xml:space="preserve"><value>Įklijuokite oficialaus teksto ištrauką, pavyzdžiui, aiškinamojo rašto dalį apie siūlomus pakeitimus. Asmens duomenų neįtraukite.</value></data>
+<data name="ModOpen.SourceHintReader" xml:space="preserve"><value>Jei laukelį paliksite tuščią, DI perskaitys projekto tekstą ir aiškinamąjį raštą e. Seime.</value></data>
 <data name="ModOpen.SourceLength" xml:space="preserve"><value>{0} iš {1} ženklų</value></data>
-<data name="ModOpen.ESeimas" xml:space="preserve"><value>Projektas e. seime</value></data>
+<data name="ModOpen.ESeimas" xml:space="preserve"><value>Projektas e. Seime</value></data>
 <data name="ModOpen.Draft" xml:space="preserve"><value>Parengti juodraštį</value></data>
-<data name="ModOpen.DraftReady" xml:space="preserve"><value>Juodraštis įrašytas į pavadinimą, aprašymą ir viešą paaiškinimą. Perskaitykite ir pataisykite prieš įrašydami.</value></data>
+<data name="ModOpen.DraftReady" xml:space="preserve"><value>Pavadinimo, aprašymo ir viešo paaiškinimo laukeliai užpildyti. Prieš išsaugodami perskaitykite juodraštį ir prireikus pataisykite.</value></data>
 <data name="ModOpen.FromDraft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
 <data name="Admin.Group.ai" xml:space="preserve"><value>Dirbtinis intelektas</value></data>
 <data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas tik projektų aprašymams: moderatoriaus juodraščiui ir automatinėms santraukoms. Abu veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms dar reikia, kad būtų galima perskaityti oficialų projekto tekstą.</value></data>
@@ -549,9 +549,9 @@
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
 <data name="Mod.Action.write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Mod.PlainTitle" xml:space="preserve"><value>Trumpas pavadinimas</value></data>
-<data name="Mod.PlainTitleHint" xml:space="preserve"><value>Iki 90 ženklų: kas keičiasi, paprastai ir neutraliai, be vertinimų. Sąrašuose rodomas virš oficialaus pavadinimo.</value></data>
+<data name="Mod.PlainTitleHint" xml:space="preserve"><value>Iki 90 ženklų. Paprastai ir neutraliai įvardykite siūlomą pakeitimą. Sąrašuose šis pavadinimas rodomas virš oficialaus.</value></data>
 <data name="Mod.Description" xml:space="preserve"><value>Apie ką projektas</value></data>
-<data name="Mod.DescriptionHint" xml:space="preserve"><value>Trumpai ir neutraliai, be vertinimų: ką projektas keičia pagal oficialų tekstą. Šį aprašymą skaitys abiejų pusių dalyviai.</value></data>
+<data name="Mod.DescriptionHint" xml:space="preserve"><value>Remdamiesi oficialiu tekstu, trumpai paaiškinkite, ką projektu siūloma keisti. Rašykite neutraliai, kad aprašymas būtų suprantamas abiejų pusių dalyviams.</value></data>
 <data name="Mod.DescriptionUrl" xml:space="preserve"><value>Oficialaus teksto adresas</value></data>
 <data name="Mod.DescriptionUrlHint" xml:space="preserve"><value>Neprivaloma. Oficialaus teksto, iš kurio parengtas aprašymas, adresas lrs.lt svetainėje. Naujam aprašymui įrašytas projekto adresas e. seime; jei rėmėtės kitu tekstu, pvz., aiškinamuoju raštu, įrašykite jo adresą. Adresas rodomas po aprašymu; ištrynus jį, adreso nebus.</value></data>
 <data name="ModPanel.Reasons" xml:space="preserve"><value>Argumentai, laukiantys peržiūros arba pažymėti</value></data>
@@ -573,7 +573,7 @@
 <data name="Org.Published" xml:space="preserve"><value>Paskelbta {0}</value></data>
 <data name="Org.PublishedEdited" xml:space="preserve"><value>Paskelbta {0}, pakeista {1}</value></data>
 <data name="Org.Section.Title" xml:space="preserve"><value>Organizacijų pozicijos</value></data>
-  <data name="Org.Section.NotCounted" xml:space="preserve"><value>Organizacijų pozicijos neskaičiuojamos tarp dalyvių.</value></data>
+  <data name="Org.Section.NotCounted" xml:space="preserve"><value>Organizacijų pozicijos neįtraukiamos į dalyvių skaičių.</value></data>
 <data name="Org.Section.All" xml:space="preserve"><value>Visos organizacijos</value></data>
 <data name="Org.Section.None" xml:space="preserve"><value>Kol kas nėra.</value></data>
 <data name="Org.Section.Frozen" xml:space="preserve"><value>Seimas dėl projekto jau balsavo: pozicijos nebekeičiamos.</value></data>
@@ -584,17 +584,17 @@
 <data name="Org.Status.published" xml:space="preserve"><value>Paskelbta</value></data>
 <data name="Org.Status.hidden" xml:space="preserve"><value>Paslėpė moderatorius</value></data>
 <data name="Org.Status.withdrawn" xml:space="preserve"><value>Atsiimta</value></data>
-<data name="Org.Refusal.organisation.blocked" xml:space="preserve"><value>Organizacija užblokuota moderatorių: kol blokavimas galioja, skelbti ir keisti negalima.</value></data>
+<data name="Org.Refusal.organisation.blocked" xml:space="preserve"><value>Moderatoriai užblokavo organizaciją. Kol ji užblokuota, jos vardu negalite skelbti ar keisti pozicijų.</value></data>
 <data name="Org.Refusal.organisation.closed" xml:space="preserve"><value>Organizacija uždaryta.</value></data>
-<data name="Org.Refusal.writing.restricted" xml:space="preserve"><value>Jūsų galimybė rašyti apribota: organizacijos vardu skelbti ir keisti negalite.</value></data>
-<data name="Org.Refusal.statement.bill-not-open" xml:space="preserve"><value>Šiam projektui pozicijų skelbti ar keisti nebegalima.</value></data>
+<data name="Org.Refusal.writing.restricted" xml:space="preserve"><value>Jūsų galimybė rašyti apribota. Organizacijos vardu negalite skelbti ar keisti pozicijų.</value></data>
+<data name="Org.Refusal.statement.bill-not-open" xml:space="preserve"><value>Pozicijų dėl šio projekto skelbti ar keisti nebegalima.</value></data>
 <data name="Org.Form.Publish" xml:space="preserve"><value>Skelbti organizacijos poziciją</value></data>
 <data name="Org.Form.Change" xml:space="preserve"><value>Keisti poziciją</value></data>
 <data name="Org.Form.Withdraw" xml:space="preserve"><value>Atsiimti poziciją</value></data>
 <data name="Org.Form.WithdrawConfirm" xml:space="preserve"><value>Pozicija nebebus rodoma. Ankstesnės jos versijos lieka organizacijos puslapyje. Atsiimti?</value></data>
 <data name="Org.Form.WithdrawYes" xml:space="preserve"><value>Taip, atsiimti</value></data>
 <data name="Org.Form.Title" xml:space="preserve"><value>„{0}“ pozicija</value></data>
-  <data name="Org.Form.Lead" xml:space="preserve"><value>Pozicija skelbiama iš karto organizacijos vardu, o kiekvienas jos pakeitimas lieka viešoje istorijoje.</value></data>
+  <data name="Org.Form.Lead" xml:space="preserve"><value>Pozicija skelbiama organizacijos vardu. Jei automatinė patikra pažymės tekstą, jį pirmiausia peržiūrės moderatorius. Ankstesnės viešai skelbtos versijos lieka keitimų istorijoje.</value></data>
 <data name="Org.Form.Stance" xml:space="preserve"><value>Ko organizacija prašo Seimo narių</value></data>
 <data name="Org.Form.Text" xml:space="preserve"><value>Pozicija</value></data>
 <data name="Org.Form.TextHint" xml:space="preserve"><value>{0} / {1} ženklų</value></data>
@@ -605,23 +605,23 @@
   <data name="Org.Form.GoalHint" xml:space="preserve"><value>Skaičiuojami dalyviai, prašantys to paties, ko prašo organizacija.</value></data>
 <data name="Org.Form.GoalInvalid" xml:space="preserve"><value>Įrašykite skaičių nuo 1 iki 1 000 000.</value></data>
 <data name="Org.Form.Submit" xml:space="preserve"><value>Skelbti</value></data>
-<data name="Org.Form.Pending" xml:space="preserve"><value>Pozicija išsaugota. Automatinė patikra rado, ką turėtų peržiūrėti moderatorius: kol jis peržiūrės, ją matote tik jūs ir kiti atstovai.</value></data>
+<data name="Org.Form.Pending" xml:space="preserve"><value>Pozicija išsaugota ir laukia moderatoriaus peržiūros. Iki tol ją matote tik jūs ir kiti organizacijos atstovai.</value></data>
 <data name="Org.Form.Published" xml:space="preserve"><value>Pozicija paskelbta.</value></data>
 <data name="Org.Form.Withdrawn" xml:space="preserve"><value>Pozicija atsiimta.</value></data>
 <data name="Org.Manage.Title" xml:space="preserve"><value>Jūs atstovaujate šiai organizacijai</value></data>
 <data name="Org.Manage.Lead" xml:space="preserve"><value>Šią dalį matote tik jūs ir kiti organizacijos atstovai.</value></data>
 <data name="Org.Manage.NotShown" xml:space="preserve"><value>Nerodomos pozicijos</value></data>
 <data name="Org.Confirm.Title" xml:space="preserve"><value>Patvirtinti organizaciją</value></data>
-<data name="Org.Confirm.Unavailable.confirm.no-website" xml:space="preserve"><value>Domenu patvirtinti galima tik organizaciją, turinčią svetainę: nurodykite ją duomenyse.</value></data>
+<data name="Org.Confirm.Unavailable.confirm.no-website" xml:space="preserve"><value>Kad galėtumėte patvirtinti organizaciją jos domeno el. pašto adresu, organizacijos duomenyse nurodykite jos svetainę.</value></data>
 <data name="Org.Confirm.Unavailable.confirm.shared-website" xml:space="preserve"><value>Svetainė yra bendroje platformoje ar viešoje pašto tarnyboje, todėl domenu patvirtinti negalima.</value></data>
-<data name="Org.Confirm.Unavailable.confirm.barred" xml:space="preserve"><value>Moderatorius atšaukė šios organizacijos patvirtinimą: patvirtinti ją dabar gali tik moderatorius.</value></data>
+<data name="Org.Confirm.Unavailable.confirm.barred" xml:space="preserve"><value>Moderatorius atšaukė organizacijos patvirtinimą. Pakartotinai ją patvirtinti gali tik moderatorius.</value></data>
 <data name="Org.Confirm.Unavailable.confirm.already" xml:space="preserve"><value>Organizacija jau patvirtinta.</value></data>
 <data name="Org.Confirm.Unavailable.organisation.not-active" xml:space="preserve"><value>Užblokuotos ar uždarytos organizacijos patvirtinti negalima.</value></data>
 <data name="Org.Confirm.AskModerators" xml:space="preserve"><value>Organizacija be savo domeno gali paprašyti moderatorių:</value></data>
   <data name="Org.Confirm.Lead" xml:space="preserve"><value>Nurodykite el. pašto adresą domene {0} arba jo subdomene – atsiųsime kodą.</value></data>
 <data name="Org.Confirm.Address" xml:space="preserve"><value>El. pašto adresas organizacijos domene</value></data>
 <data name="Org.Confirm.Send" xml:space="preserve"><value>Siųsti kodą</value></data>
-<data name="Org.Confirm.NotStored" xml:space="preserve"><value>Adreso nesaugome: išsaugomas tik domenas. Viešųjų pašto tarnybų adresai organizacijos nepatvirtina.</value></data>
+<data name="Org.Confirm.NotStored" xml:space="preserve"><value>Saugome tik domeną. Viešosios el. pašto paslaugos adresu organizacijos patvirtinti negalima.</value></data>
 <data name="Org.Confirm.Code" xml:space="preserve"><value>Kodas iš laiško</value></data>
 <data name="Org.Confirm.Submit" xml:space="preserve"><value>Patvirtinti</value></data>
 <data name="Org.Confirm.Again" xml:space="preserve"><value>Siųsti kitą kodą</value></data>
@@ -641,7 +641,7 @@
 <data name="Org.close.Yes" xml:space="preserve"><value>Taip, uždaryti</value></data>
 <data name="Org.Edit.Open" xml:space="preserve"><value>Keisti organizacijos duomenis</value></data>
 <data name="Org.Edit.Submit" xml:space="preserve"><value>Išsaugoti</value></data>
-<data name="Org.Edit.Saved" xml:space="preserve"><value>Išsaugota. Naujas pavadinimas ar svetainė peržiūrėti pateks moderatoriams; ankstesni lieka viešoje istorijoje.</value></data>
+<data name="Org.Edit.Saved" xml:space="preserve"><value>Duomenys išsaugoti. Pakeistą pavadinimą ar svetainės adresą peržiūrės moderatoriai. Ankstesnės reikšmės lieka viešoje keitimų istorijoje.</value></data>
 <data name="Org.Field.Name" xml:space="preserve"><value>Pavadinimas</value></data>
 <data name="Org.Field.Description" xml:space="preserve"><value>Trumpas aprašymas savais žodžiais (nebūtina)</value></data>
 <data name="Org.Field.DescriptionHint" xml:space="preserve"><value>{0} / {1} ženklų</value></data>
@@ -650,11 +650,11 @@
 <data name="Org.Field.LegalCode" xml:space="preserve"><value>Juridinio asmens kodas (nebūtina)</value></data>
 <data name="Org.Field.Lobbyist" xml:space="preserve"><value>Esame registruoti lobistai</value></data>
 <data name="Org.Register.PageTitle" xml:space="preserve"><value>Registruoti organizaciją · Lietuva 2.0</value></data>
-<data name="Org.Register.MpAccount" xml:space="preserve"><value>Seimo nario paskyra organizacijų neregistruoja.</value></data>
+<data name="Org.Register.MpAccount" xml:space="preserve"><value>Naudodamiesi Seimo nario paskyra negalite registruoti organizacijų.</value></data>
   <data name="Org.Register.Title" xml:space="preserve"><value>Registruoti organizaciją</value></data>
   <data name="Org.Register.Lead" xml:space="preserve"><value>Užregistruota organizacija iš karto rodoma viešai ir savo vardu gali skelbti pozicijas dėl Seimo projektų.</value></data>
-  <data name="Org.Register.Point1" xml:space="preserve"><value>Niekas jos iš anksto netvirtina; moderatoriai naujas organizacijas peržiūri vėliau.</value></data>
-  <data name="Org.Register.Point2" xml:space="preserve"><value>Jūs tapsite pirmuoju jos atstovu. Atstovų vardai viešai nerodomi, o tai, ko prašote jūs pats, su organizacija nesiejama.</value></data>
+  <data name="Org.Register.Point1" xml:space="preserve"><value>Išankstinio patvirtinimo nereikia. Užregistruotą organizaciją vėliau peržiūrės moderatoriai.</value></data>
+  <data name="Org.Register.Point2" xml:space="preserve"><value>Tapsite pirmuoju organizacijos atstovu. Atstovų vardai viešai neskelbiami. Jūsų asmeninės pozicijos su organizacija nesiejamos.</value></data>
 <data name="Org.Register.Point3" xml:space="preserve"><value>Iš pradžių organizacija rodoma kaip „Nepatvirtinta“. Ją patvirtinsite el. pašto adresu organizacijos svetainės domene arba paprašę moderatorių.</value></data>
 <data name="Org.Register.Method" xml:space="preserve"><value>Kaip veikia organizacijos ir ką reiškia patvirtinimas</value></data>
 <data name="Org.Register.Submit" xml:space="preserve"><value>Registruoti</value></data>
@@ -669,7 +669,7 @@
 <data name="Org.Invite.Accept" xml:space="preserve"><value>Tapti atstovu</value></data>
   <data name="Org.Invite.CodeLead" xml:space="preserve"><value>Įveskite kvietimo kodą, kurį jums perdavė organizacijos atstovas.</value></data>
   <data name="Org.Invite.CodeLabel" xml:space="preserve"><value>Kvietimo kodas</value></data>
-  <data name="Org.Invite.CodeLine" xml:space="preserve"><value>Be nuorodos: puslapyje {0} įvedamas šis kodas:</value></data>
+  <data name="Org.Invite.CodeLine" xml:space="preserve"><value>Jei nesinaudojate kvietimo nuoroda, puslapyje {0} įveskite šį kodą:</value></data>
 <data name="Org.MyList.Title" xml:space="preserve"><value>Mano organizacijos</value></data>
 <data name="Org.MyList.None" xml:space="preserve"><value>Jūs neatstovaujate jokiai organizacijai.</value></data>
 <data name="Org.MyList.Register" xml:space="preserve"><value>Registruoti organizaciją</value></data>
@@ -677,7 +677,7 @@
 <data name="Org.State.blocked" xml:space="preserve"><value>Užblokuota</value></data>
 <data name="Org.State.closed" xml:space="preserve"><value>Uždaryta</value></data>
 <data name="Org.List.Title" xml:space="preserve"><value>Organizacijos</value></data>
-  <data name="Org.List.Lead" xml:space="preserve"><value>Organizacijos, skelbiančios pozicijas dėl Seimo projektų. Jų pozicijos neskaičiuojamos tarp dalyvių.</value></data>
+  <data name="Org.List.Lead" xml:space="preserve"><value>Čia skelbiamos organizacijų pozicijos dėl Seimo projektų. Jos neįtraukiamos į dalyvių skaičių.</value></data>
 <data name="Org.List.Search" xml:space="preserve"><value>Ieškoti pagal pavadinimą</value></data>
 <data name="Org.List.SearchButton" xml:space="preserve"><value>Ieškoti</value></data>
 <data name="Org.List.Clear" xml:space="preserve"><value>Rodyti visas</value></data>
@@ -702,7 +702,7 @@
 <data name="Org.Profile.Meaning.domain" xml:space="preserve"><value>„Patvirtinta per el. pašto adresą“: organizacijos atstovas gavo kodą el. pašto adresu nurodytame domene. Tai rodo, kad organizacija valdo domeną, bet ne tai, kad ji yra ta, kuo save vadina.</value></data>
 <data name="Org.Profile.Meaning.moderator" xml:space="preserve"><value>„Patvirtino moderatorius“: organizacija be savo domeno, kurią moderatorius patikrino kitu būdu.</value></data>
 <data name="Org.List.LabelsWhat" xml:space="preserve"><value>Ką reiškia žymos?</value></data>
-<data name="Org.List.LabelsAnswer" xml:space="preserve"><value>Žyma sako, ar ir kaip organizacija patikrinta: per el. pašto adresą jos svetainės domene, moderatoriaus ar niekaip. Ji nerodo, kad organizacija yra ta, kuo save vadina.</value></data>
+<data name="Org.List.LabelsAnswer" xml:space="preserve"><value>Žyma rodo, ar organizacija patvirtinta jos domeno el. pašto adresu, ar ją patikrino moderatorius. Nepatikrintos organizacijos žymimos „Nepatvirtinta“. Žyma negarantuoja organizacijos tapatybės.</value></data>
 <data name="Org.Profile.Statements" xml:space="preserve"><value>Pozicijos dėl projektų</value></data>
 <data name="Org.Profile.NoStatements" xml:space="preserve"><value>Organizacija dar nepaskelbė nė vienos pozicijos.</value></data>
 <data name="Org.Profile.Frozen" xml:space="preserve"><value>Seimas dėl projekto jau balsavo: pozicija nebekeičiama.</value></data>
@@ -735,8 +735,8 @@
 <data name="OrgMod.Action.restrict" xml:space="preserve"><value>Riboti rašymą</value></data>
 <data name="OrgMod.Sentence.keep" xml:space="preserve"><value>Organizacija peržiūrėta ir lieka tokia, kokia yra; atviri pranešimai uždaromi. Atstovams pranešama.</value></data>
 <data name="OrgMod.Sentence.confirm" xml:space="preserve"><value>Organizacija bus rodoma kaip „Patvirtino moderatorius“. Įrašykite, ką patikrinote (matys tik moderatoriai ir atstovai).</value></data>
-<data name="OrgMod.Sentence.unconfirm" xml:space="preserve"><value>Patvirtinimas nuimamas; nuo šiol organizaciją patvirtinti gali tik moderatorius. Paaiškinimas siunčiamas atstovams.</value></data>
-<data name="OrgMod.Sentence.block" xml:space="preserve"><value>Organizacijos pozicijos niekur nebus rodomos, o atstovai negalės skelbti; profilyje bus parašyta, kad ji užblokuota, su jūsų paaiškinimu.</value></data>
+<data name="OrgMod.Sentence.unconfirm" xml:space="preserve"><value>Patvirtinimas bus atšauktas. Pakartotinai patvirtinti organizaciją galės tik moderatorius. Jūsų paaiškinimą gaus organizacijos atstovai.</value></data>
+<data name="OrgMod.Sentence.block" xml:space="preserve"><value>Organizacijos pozicijos nebebus matomos, o atstovai negalės skelbti naujų. Organizacijos puslapyje bus nurodyta, kad ji užblokuota, ir pateiktas jūsų paaiškinimas.</value></data>
 <data name="OrgMod.Sentence.unblock" xml:space="preserve"><value>Grąžinamos lygiai tos pozicijos, kurios buvo rodomos prieš blokavimą.</value></data>
 <data name="OrgMod.Sentence.publish" xml:space="preserve"><value>Laukianti pozicija paskelbiama ir pažymima kaip peržiūrėta.</value></data>
 <data name="OrgMod.Sentence.seen" xml:space="preserve"><value>Pozicija peržiūrėta ir lieka tokia, kokia yra; atviri pranešimai uždaromi.</value></data>
@@ -781,13 +781,13 @@
 <data name="DigMod.KeptOut" xml:space="preserve"><value>Atlikta: organizacija suvestinėse neminima.</value></data>
 <data name="Admin.Group.organisations" xml:space="preserve"><value>Organizacijos</value></data>
 <data name="Admin.Setting.Organisations:PerAccount" xml:space="preserve"><value>Kiek organizacijų gali užregistruoti viena paskyra</value></data>
-<data name="Admin.Help.Organisations:PerAccount" xml:space="preserve"><value>Neleidžia vienam žmogui užplūsti sąrašo. Uždarytos organizacijos nesiskaičiuoja, užblokuotos skaičiuojasi. Sumažinus jau užregistruotos lieka.</value></data>
+<data name="Admin.Help.Organisations:PerAccount" xml:space="preserve"><value>Riba taikoma vienos paskyros užregistruotoms organizacijoms. Užblokuotos organizacijos įskaičiuojamos, uždarytos – ne. Sumažinus ribą, jau užregistruotos organizacijos išlieka.</value></data>
 <data name="Admin.Unit.Organisations:PerAccount" xml:space="preserve"><value>organizacijos</value></data>
 <data name="Org.Code.Title" xml:space="preserve"><value>Organizacijos kvietimo nuoroda</value></data>
   <data name="Org.Code.Lead" xml:space="preserve"><value>Dalinkitės ja su nariais ir rėmėjais: nuoroda atveria registraciją su organizacijos kvietimo kodu.</value></data>
 <data name="Org.Code.Count" xml:space="preserve"><value>Su organizacijos kodu užsiregistravo: {0}</value></data>
   <data name="Org.Code.BillsLead" xml:space="preserve"><value>Tas pats kodas, bet nuoroda atveria projekto puslapį:</value></data>
-  <data name="Org.Code.Private" xml:space="preserve"><value>Matote tik skaičių: ne kas užsiregistravo, ne kada ir ne kurią pusę pasirinko.</value></data>
+  <data name="Org.Code.Private" xml:space="preserve"><value>Rodomas tik bendras registracijų skaičius. Kas ir kada užsiregistravo bei kurią pusę pasirinko, nematysite.</value></data>
 <data name="Org.Code.OffWithOrganisation" xml:space="preserve"><value>Kol organizacija užblokuota, jos kvietimo kodas neveikia, todėl nuorodos parodyti negalime.</value></data>
 <data name="Org.Code.SwitchedOff" xml:space="preserve"><value>Organizacijos kvietimo kodą išjungė administratorius, todėl nuorodos parodyti negalime.</value></data>
 <data name="Org.Code.Ask" xml:space="preserve"><value>Klausimus siųskite moderatoriams:</value></data>
@@ -797,7 +797,7 @@
 <data name="Org.Code.ReplaceConfirm" xml:space="preserve"><value>Dabartinis kodas ir visos jo nuorodos nustos veikti. Skaičius išliks.</value></data>
 <data name="Org.Code.ReplaceYes" xml:space="preserve"><value>Pakeisti</value></data>
 <data name="Org.Code.Replaced" xml:space="preserve"><value>Kodas pakeistas. Ankstesnės nuorodos nebeveikia.</value></data>
-<data name="Follow.SignIn.organisation" xml:space="preserve"><value>Prisijungę gausite laišką, kai organizacija paskelbs poziciją dėl projekto.</value></data>
+<data name="Follow.SignIn.organisation" xml:space="preserve"><value>Prisijungę galite sekti organizaciją ir el. paštu sužinoti, kai ji paskelbia poziciją dėl projekto.</value></data>
 <data name="Follow.What.organisation" xml:space="preserve"><value>Gausite laišką, kai organizacija paskelbs poziciją dėl projekto.</value></data>
 <data name="Follows.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
 <data name="Follows.Email.statements" xml:space="preserve"><value>Kai sekama organizacija paskelbia poziciją dėl projekto</value></data>
@@ -834,7 +834,7 @@
   <data name="Mine.NoSide" xml:space="preserve"><value>Dar nenurodėte, ko prašote</value></data>
   <data name="Mine.NoSideAction" xml:space="preserve"><value>Dar nenurodėte, ko prašote →</value></data>
   <data name="Mine.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
-  <data name="Mod.Shown" xml:space="preserve"><value>Rodoma {0} iš {1}. Kiti rodomi, kai šie bus sutvarkyti.</value></data>
+  <data name="Mod.Shown" xml:space="preserve"><value>Rodoma {0} iš {1}. Peržiūrėjus šiuos įrašus bus parodyti kiti.</value></data>
   <data name="Mine.None" xml:space="preserve"><value>Šiuo metu darbotvarkėje nėra projektų, kuriuos sekate.</value></data>
   <data name="Mine.All" xml:space="preserve"><value>Visi sekami projektai ir Seimo nariai →</value></data>
   <data name="Mine.Only" xml:space="preserve"><value>Tik mano</value></data>
@@ -882,17 +882,17 @@
 <data name="Admin.Help.Registration:OfficialAddressesWithoutInvitation" xml:space="preserve"><value>Kol registracija tik su kvietimu, Seimo nario oficialiu adresu galima registruotis ir be jo. Įjunkite tik kartu su prisistatymo laišku Seimo nariams.</value></data>
 <data name="Admin.Unit.Registration:OfficialAddressesWithoutInvitation" xml:space="preserve"><value>taip / ne</value></data>
   <data name="Admin.Setting.Digest:Sending" xml:space="preserve"><value>Siuntimas Seimo nariams</value></data>
-  <data name="Admin.Help.Digest:Sending" xml:space="preserve"><value>off – suvestinės paruošiamos ir peržiūrimos taip pat, bet išeina kaip bandomosios ir niekam nesiunčiamos; automatic – paruošta suvestinė išsiunčiama Seimo nariams nustatytu laiku.</value></data>
+  <data name="Admin.Help.Digest:Sending" xml:space="preserve"><value>off – suvestinės parengiamos peržiūrai kaip bandomosios. automatic – parengtos suvestinės nustatytu laiku išsiunčiamos Seimo nariams.</value></data>
   <data name="Admin.Unit.Digest:Sending" xml:space="preserve"><value>off arba automatic</value></data>
-  <data name="Admin.Group.follows" xml:space="preserve"><value>Laiškai sekantiems</value></data>
+  <data name="Admin.Group.follows" xml:space="preserve"><value>Laiškai sekėjams</value></data>
   <data name="Admin.Setting.Follows:ResponsesAt" xml:space="preserve"><value>Rytinių laiškų laikas</value></data>
   <data name="Admin.Help.Follows:ResponsesAt" xml:space="preserve"><value>Kurią valandą (Vilniaus laiku) siunčiami laiškai tiems, kurie pasirinko gauti laiškus kartą per dieną, ir pirmadienio laiškai tiems, kurie pasirinko kartą per savaitę.</value></data>
   <data name="Admin.Unit.Follows:ResponsesAt" xml:space="preserve"><value>HH:mm</value></data>
   <data name="DigMod.PageTitle" xml:space="preserve"><value>Suvestinės · Moderavimas · Lietuva 2.0</value></data>
   <data name="DigMod.Title" xml:space="preserve"><value>Suvestinės</value></data>
-  <data name="DigMod.Lead" xml:space="preserve"><value>Suvestinės Seimo nariams paruošiamos iš anksto ir išeina nustatytu laiku. Kol nebuvo išsiųsta, galite paslėpti argumentą, sulaikyti projekto siuntimą, suvestinę patvirtinti arba jos nesiųsti; jei niekas nieko nedaro, ji išeina tokia, kokia paruošta.</value></data>
-  <data name="DigMod.Sending.off" xml:space="preserve"><value>Siuntimas išjungtas: suvestinės paruošiamos ir peržiūrimos taip pat, bet išeina kaip bandomosios ir Seimo nariams nesiunčiamos.</value></data>
-  <data name="DigMod.Sending.automatic" xml:space="preserve"><value>Siuntimas įjungtas: paruošta suvestinė išeina Seimo nariams nustatytu laiku.</value></data>
+  <data name="DigMod.Lead" xml:space="preserve"><value>Suvestinės Seimo nariams parengiamos iš anksto ir siunčiamos nustatytu laiku. Iki siuntimo galite paslėpti argumentą, sulaikyti projektą, patvirtinti suvestinę arba atšaukti jos siuntimą. Jei nesiimsite veiksmų, suvestinė bus išsiųsta pagal planą.</value></data>
+  <data name="DigMod.Sending.off" xml:space="preserve"><value>Siuntimas išjungtas. Suvestinės parengiamos peržiūrai kaip bandomosios. Seimo nariai jų negauna.</value></data>
+  <data name="DigMod.Sending.automatic" xml:space="preserve"><value>Siuntimas įjungtas. Parengta suvestinė Seimo nariams išsiunčiama nustatytu laiku.</value></data>
   <data name="DigMod.Lock.no-introduction" xml:space="preserve"><value>Nustatymas leidžia siųsti, bet pristatymo laiškas dar neišsiųstas, todėl suvestinės lieka bandomosios.</value></data>
   <data name="DigMod.Lock.not-caught" xml:space="preserve"><value>Nustatymas leidžia siųsti, bet duomenys išgalvoti, o laiškai neperimami, todėl suvestinės lieka bandomosios.</value></data>
   <data name="DigMod.None" xml:space="preserve"><value>Suvestinių dar nėra.</value></data>
@@ -920,7 +920,7 @@
   <data name="Intro.TextHint" xml:space="preserve"><value>Kiekviena eilutė – atskira pastraipa. Iki 10 000 ženklų.</value></data>
   <data name="Intro.Signer" xml:space="preserve"><value>Pasirašo (vardas, pavardė)</value></data>
   <data name="Intro.Role" xml:space="preserve"><value>Pareigos</value></data>
-  <data name="Intro.Added" xml:space="preserve"><value>Po parašu sistema prideda tai, ką ir kiekviename laiške Seimo nariui: nuorodą į suvestinių nustatymus ir sakinį apie profilio perėmimą.</value></data>
+  <data name="Intro.Added" xml:space="preserve"><value>Po parašu automatiškai pridedama asmeninė suvestinių nustatymų nuoroda ir informacija, kaip perimti Seimo nario profilį.</value></data>
   <data name="Intro.Save" xml:space="preserve"><value>Išsaugoti</value></data>
   <data name="Intro.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Intro.Test" xml:space="preserve"><value>Siųsti bandomąją kopiją sau</value></data>
@@ -928,9 +928,9 @@
   <data name="Intro.Preview" xml:space="preserve"><value>Peržiūra</value></data>
   <data name="Intro.PreviewAdded" xml:space="preserve"><value>(Čia sistema pridės asmeninę suvestinių nustatymų nuorodą ir sakinį apie profilio perėmimą.)</value></data>
   <data name="Intro.SendTitle" xml:space="preserve"><value>Siuntimas</value></data>
-  <data name="Intro.WouldGoTo" xml:space="preserve"><value>Gautų Seimo narių: {0} (dar negavę laiško, adresas nėra sąraše „Nesiunčiama“).</value></data>
+  <data name="Intro.WouldGoTo" xml:space="preserve"><value>Numatomas gavėjų skaičius: {0}. Skaičiuojami Seimo nariai, kurie dar negavo laiško ir kurių adresų nėra sąraše „Nesiunčiama“.</value></data>
   <data name="Intro.Send" xml:space="preserve"><value>Siųsti Seimo nariams</value></data>
-  <data name="Intro.SendConfirm" xml:space="preserve"><value>Siųsti laišką {0} Seimo nariams? Bus paprašyta dar kartą patvirtinti prieigos raktu.</value></data>
+  <data name="Intro.SendConfirm" xml:space="preserve"><value>Siųsti laišką Seimo nariams? Gavėjų skaičius: {0}. Siuntimą reikės patvirtinti prieigos raktu.</value></data>
   <data name="Intro.SendYes" xml:space="preserve"><value>Taip, siųsti</value></data>
   <data name="Intro.SentTo" xml:space="preserve"><value>Laiškas išsiųstas Seimo nariams: {0}.</value></data>
   <data name="Intro.Public" xml:space="preserve"><value>Viešas laiško puslapis →</value></data>
@@ -954,18 +954,18 @@
   <data name="Supp.Removed" xml:space="preserve"><value>Įrašas pašalintas.</value></data>
   <data name="Usage.PageTitle" xml:space="preserve"><value>Lankomumas · Administravimas · Lietuva 2.0</value></data>
   <data name="Usage.Title" xml:space="preserve"><value>Lankomumas</value></data>
-  <data name="Usage.Lead" xml:space="preserve"><value>Kiek žmonių lankosi svetainėje. Skaičiuojame savo serveryje, be slapukų ir scenarijų; čia tik bendri skaičiai, nieko apie konkretų žmogų.</value></data>
+  <data name="Usage.Lead" xml:space="preserve"><value>Čia matysite, kiek žmonių lankosi svetainėje. Lankomumą skaičiuojame savo serveryje, be slapukų ar naršyklėje vykdomų scenarijų. Rodomi tik bendri skaičiai.</value></data>
   <data name="Usage.About" xml:space="preserve"><value>Kaip skaičiuojama ir ko skaičiai nerodo</value></data>
-  <data name="Usage.About.1" xml:space="preserve"><value>Lankytojas – IP adresas kartu su naršyklės aprašu (IPv6 adreso – tik tinklo dalis), narys – paskyra, kai puslapis atvertas prisijungus. Jie su atsitiktiniais dienos, mėnesio ir metų raktais sudedami į santrauką, iš kurios skaičiuojama, kiek buvo skirtingų. Kol laikotarpis nesibaigė, raktas ir santrauka saugomi duomenų bazėje: kas turėtų visą duomenų bazę, galėtų patikrinti, ar konkreti paskyra ar adresas su naršykle buvo užskaityti. Laikotarpiui pasibaigus raktas ir santrauka ištrinami, ir to patikrinti nebeįmanoma.</value></data>
-  <data name="Usage.About.2" xml:space="preserve"><value>Skaičiuojami tik sėkmingai atverti puslapiai, ne API užklausos, failai ar nukreipimai, ir ne tie, kuriuos naršyklė parsisiuntė iš anksto pati. Lankytojų ir narių skaičiai apytiksliai (paklaida – apie 1 %), peržiūrų – tikslūs. Prie kitų svetainių – kiek lankytojų per dieną iš jų atėjo (vieno lankytojo – ne daugiau kaip trys svetainės).</value></data>
-  <data name="Usage.About.3" xml:space="preserve"><value>Ko skaičiai nerodo: daug žmonių, besijungiančių per tą patį adresą (biuras, mobiliojo ryšio operatorius, Seimas), su vienodomis naršyklėmis skaičiuojami kaip vienas (naujos „Chrome“ versijos apie sistemą praneša mažai, todėl vienodi biuro kompiuteriai atrodo vienodai); tas pats žmogus kitame tinkle ar kita naršykle – kaip du; narys, kol neprisijungė, skaičiuojamas kaip lankytojas; robotai, kurie neprisistato, – kaip lankytojai.</value></data>
+  <data name="Usage.About.1" xml:space="preserve"><value>Lankytojus atskiriame pagal IP adreso ir naršyklės aprašo derinį (IPv6 atveju naudojame tik tinklo dalį). Prisijungusius narius atskirai skaičiuojame pagal paskyrą. Dienos, mėnesio ir metų skaičiavimams naudojame atskirus atsitiktinius raktus. Kol laikotarpis nesibaigė, duomenų bazėje saugome jo raktą ir santrauką. Turint visą duomenų bazę, būtų galima patikrinti, ar tuo laikotarpiu įskaičiuota konkreti paskyra arba IP adreso ir naršyklės derinys. Pasibaigus laikotarpiui, raktą ir santrauką ištriname. Tada to patikrinti nebegalima.</value></data>
+  <data name="Usage.About.2" xml:space="preserve"><value>Skaičiuojame tik sėkmingas puslapių peržiūras. API užklausos, failų atsisiuntimai, nukreipimai ir puslapiai, kuriuos naršyklė atsisiunčia iš anksto, neįskaičiuojami. Peržiūrų skaičius tikslus, o lankytojų ir narių skaičiaus paklaida – apie 1 %. Prie kiekvienos nukreipusios svetainės rodome, kiek lankytojų tą dieną iš jos atėjo. Vienam lankytojui įskaitome iki trijų skirtingų svetainių.</value></data>
+  <data name="Usage.About.3" xml:space="preserve"><value>Žmonės, kurie naudojasi tuo pačiu IP adresu ir vienodai atpažįstamomis naršyklėmis, gali būti įskaičiuoti kaip vienas lankytojas. Taip gali nutikti biure, Seime ar mobiliojo ryšio tinkle. Tas pats žmogus, pakeitęs tinklą ar naršyklę, gali būti įskaičiuotas dar kartą. Neprisijungę nariai ir robotai, kurie neprisistato kaip robotai, skaičiuojami kaip lankytojai.</value></data>
   <data name="Usage.Online" xml:space="preserve"><value>Dabar svetainėje</value></data>
   <data name="Usage.OnlineCounts" xml:space="preserve"><value>Lankytojų: {0} · Narių: {1}</value></data>
-  <data name="Usage.OnlineNote" xml:space="preserve"><value>Tie, kas atvėrė puslapį per pastarąsias 5 minutes.</value></data>
+  <data name="Usage.OnlineNote" xml:space="preserve"><value>Skaičiuojami tie, kurie atvėrė puslapį per pastarąsias 5 minutes.</value></data>
   <data name="Usage.Days" xml:space="preserve"><value>Per dieną, {0}–{1}</value></data>
   <data name="Usage.VisitorsChart" xml:space="preserve"><value>Lankytojai per dieną</value></data>
   <data name="Usage.MembersChart" xml:space="preserve"><value>Nariai per dieną</value></data>
-  <data name="Usage.Table" xml:space="preserve"><value>Skaičiai lentele</value></data>
+  <data name="Usage.Table" xml:space="preserve"><value>Rodyti skaičius lentelėje</value></data>
   <data name="Usage.Day" xml:space="preserve"><value>Diena</value></data>
   <data name="Usage.Month" xml:space="preserve"><value>Mėnuo</value></data>
   <data name="Usage.Year" xml:space="preserve"><value>Metai</value></data>
@@ -975,7 +975,7 @@
   <data name="Usage.Crawlers" xml:space="preserve"><value>Robotų peržiūros</value></data>
   <data name="Usage.Months" xml:space="preserve"><value>Per mėnesį</value></data>
   <data name="Usage.Years" xml:space="preserve"><value>Per metus</value></data>
-  <data name="Usage.Range" xml:space="preserve"><value>Puslapiai ir iš kur ateinama</value></data>
+  <data name="Usage.Range" xml:space="preserve"><value>Lankomi puslapiai ir lankytojų šaltiniai</value></data>
   <data name="Usage.Range.1" xml:space="preserve"><value>Šiandien</value></data>
   <data name="Usage.Range.7" xml:space="preserve"><value>7 dienos</value></data>
   <data name="Usage.Range.30" xml:space="preserve"><value>30 dienų</value></data>
@@ -984,16 +984,16 @@
   <data name="Usage.Referrers" xml:space="preserve"><value>Iš kitų svetainių</value></data>
   <data name="Usage.Host" xml:space="preserve"><value>Svetainė</value></data>
   <data name="Usage.NoPages" xml:space="preserve"><value>Atvertų puslapių nėra.</value></data>
-  <data name="Usage.NoReferrers" xml:space="preserve"><value>Iš kitų svetainių neatėjo niekas.</value></data>
+  <data name="Usage.NoReferrers" xml:space="preserve"><value>Iš kitų svetainių lankytojų neatėjo.</value></data>
   <data name="Usage.About.4" xml:space="preserve"><value>Darbuotojų, Seimo narių ir jų biurų puslapiai, laiškų nuorodos ir kvietimai į organizaciją į puslapių sąrašą neįtraukiami (jų peržiūros skaičiuojamos tik bendrai), kad iš jų nebūtų matyti, kada kuris žmogus lankėsi.</value></data>
   <data name="Usage.Refused" xml:space="preserve"><value>Šį puslapį gali matyti tik administratorius, prisijungęs darbuotojo prieigos raktu.</value></data>
   <data name="Usage.ChartMost" xml:space="preserve"><value>Daugiausia per dieną: {0} ({1}).</value></data>
   <data name="Usage.Referred" xml:space="preserve"><value>Atėjo lankytojų</value></data>
   <data name="Followers.Line" xml:space="preserve"><value>Sekėjai: {0}</value></data>
   <data name="Followers.Hint" xml:space="preserve"><value>Kas yra sekėjai?</value></data>
-  <data name="Followers.Answer" xml:space="preserve"><value>Tiek Lietuva 2.0 narių paprašė laiškų apie tai. Tai ne palaikymas ir ne reprezentatyvi apklausa; kas seka, nerodome niekam.</value></data>
+  <data name="Followers.Answer" xml:space="preserve"><value>Skaičius rodo, kiek „Lietuva 2.0“ narių pasirinko gauti šias naujienas. Kas seka, neviešinama. Sekėjų skaičius nerodo palaikymo ir nėra reprezentatyvios apklausos rezultatas.</value></data>
   <data name="Follow.What.member" xml:space="preserve"><value>Gausite laišką, kai narys paskelbs argumentą ar komentarą.</value></data>
-  <data name="Follow.SignIn.member" xml:space="preserve"><value>Prisijungę gausite laišką, kai narys paskelbs argumentą ar komentarą.</value></data>
+  <data name="Follow.SignIn.member" xml:space="preserve"><value>Prisijungę galite sekti šį narį ir el. paštu sužinoti, kai jis paskelbia argumentą ar komentarą.</value></data>
   <data name="Follow.Own" xml:space="preserve"><value>Tai jūsų viešas profilis.</value></data>
   <data name="Follow.OwnLink" xml:space="preserve"><value>Keisti profilį</value></data>
   <data name="Follows.Members" xml:space="preserve"><value>Nariai</value></data>
@@ -1012,7 +1012,7 @@
   <data name="Member.CommentOn.statement" xml:space="preserve"><value>komentaras po organizacijos pozicija</value></data>
   <data name="Member.CommentOn.response" xml:space="preserve"><value>komentaras po Seimo nario atsakymu</value></data>
   <data name="Member.ReadOnBill" xml:space="preserve"><value>Skaityti projekto puslapyje</value></data>
-  <data name="Member.Note" xml:space="preserve"><value>Šį puslapį narys įsijungė pats. Čia matyti tik tai, ką jis paskelbė viešai.</value></data>
+  <data name="Member.Note" xml:space="preserve"><value>Narys pats pasirinko rodyti šį profilį. Čia matysite tik jo viešai paskelbtą informaciją.</value></data>
   <data name="Member.Report" xml:space="preserve"><value>Pranešti apie profilį</value></data>
   <data name="Card.Open" xml:space="preserve"><value>Profilis</value></data>
   <data name="Report.Ground.person-impersonation" xml:space="preserve"><value>Apsimeta kitu asmeniu ar pareigūnu</value></data>
@@ -1024,17 +1024,17 @@
   <data name="ProfileMod.Action.keep" xml:space="preserve"><value>Palikti</value></data>
   <data name="ProfileMod.Action.hide" xml:space="preserve"><value>Paslėpti „Apie mane“</value></data>
   <data name="ProfileMod.Action.restore" xml:space="preserve"><value>Atkurti</value></data>
-  <data name="ProfileMod.Sentence.keep" xml:space="preserve"><value>Pranešimai užsidaro, profilis lieka toks, koks yra.</value></data>
+  <data name="ProfileMod.Sentence.keep" xml:space="preserve"><value>Profilio turinys nesikeis. Pranešimai apie jį bus uždaryti.</value></data>
   <data name="ProfileMod.Sentence.hide" xml:space="preserve"><value>Tekstas „Apie mane“ niekur nerodomas, kol narys neparašys naujo. Paaiškinimą gaus narys el. paštu.</value></data>
   <data name="ProfileMod.Sentence.restore" xml:space="preserve"><value>Tekstas vėl rodomas profilyje. Paaiškinimą gaus narys el. paštu.</value></data>
   <data name="ProfileMod.Done.keep" xml:space="preserve"><value>Palikta.</value></data>
-  <data name="ProfileMod.Done.hide" xml:space="preserve"><value>„Apie mane“ paslėptas.</value></data>
-  <data name="ProfileMod.Done.restore" xml:space="preserve"><value>„Apie mane“ atkurtas.</value></data>
+  <data name="ProfileMod.Done.hide" xml:space="preserve"><value>Profilio tekstas „Apie mane“ paslėptas.</value></data>
+  <data name="ProfileMod.Done.restore" xml:space="preserve"><value>Profilio tekstas „Apie mane“ atkurtas.</value></data>
   <data name="Rhythm.Title" xml:space="preserve"><value>Kaip dažnai siųsti laiškus</value></data>
-  <data name="Rhythm.Lead" xml:space="preserve"><value>Pagal šį pasirinkimą ateina visi laiškai apie tai, ką sekate. Prisijungimo kodai ir pranešimai apie jūsų paskyrą ar tekstus visada siunčiami iš karto.</value></data>
+  <data name="Rhythm.Lead" xml:space="preserve"><value>Šis nustatymas taikomas visiems laiškams apie tai, ką sekate. Prisijungimo kodus ir pranešimus apie jūsų paskyrą ar tekstus siunčiame iš karto.</value></data>
   <data name="Rhythm.Legend" xml:space="preserve"><value>Laiškai apie tai, ką sekate</value></data>
   <data name="Rhythm.immediate" xml:space="preserve"><value>Iš karto</value></data>
-  <data name="Rhythm.immediate.Hint" xml:space="preserve"><value>Per kelias minutes; kas nutiko per tą laiką, ateina viename laiške.</value></data>
+  <data name="Rhythm.immediate.Hint" xml:space="preserve"><value>Laišką gausite per kelias minutes. Į jį sudėsime visas per tą laiką sukauptas naujienas.</value></data>
   <data name="Rhythm.daily" xml:space="preserve"><value>Kartą per dieną</value></data>
   <data name="Rhythm.daily.Hint" xml:space="preserve"><value>Vienas laiškas rytą. Jei sekamas projektas planuojamas svarstyti anksčiau, nei ateis kitas laiškas, apie tai parašome iš karto.</value></data>
   <data name="Rhythm.weekly" xml:space="preserve"><value>Kartą per savaitę ir artėjant balsavimui</value></data>
@@ -1053,10 +1053,10 @@
   <data name="Comments.Agreed.One" xml:space="preserve"><value>Sutinka: {0}</value></data>
   <data name="Comments.Agreed.Two" xml:space="preserve"><value>Sutinka: {0}, {1}</value></data>
   <data name="Comments.Agreed.Rest" xml:space="preserve"><value>ir dar {0}</value></data>
-  <data name="Comments.Agreed.Count" xml:space="preserve"><value>Sutinkančių: {0}</value></data>
+  <data name="Comments.Agreed.Count" xml:space="preserve"><value>Sutinkančiųjų: {0}</value></data>
   <data name="Comments.Agreed.Unnamed" xml:space="preserve"><value>ir dar {0} be vardo</value></data>
   <data name="Comments.Delete" xml:space="preserve"><value>Ištrinti</value></data>
-  <data name="Comments.DeleteConfirm" xml:space="preserve"><value>Ištrinti komentarą visam laikui? Kartu dings ir „Sutinku“ prie jo.</value></data>
+  <data name="Comments.DeleteConfirm" xml:space="preserve"><value>Ištrinti komentarą visam laikui? Kartu bus ištrintos ir jo žymos „Sutinku“.</value></data>
   <data name="Comments.DeleteYes" xml:space="preserve"><value>Taip, ištrinti</value></data>
   <data name="Comments.Deleted" xml:space="preserve"><value>Komentaras ištrintas.</value></data>
   <data name="Comments.More" xml:space="preserve"><value>Rodyti daugiau komentarų</value></data>
@@ -1064,23 +1064,23 @@
   <data name="Comments.SignIn" xml:space="preserve"><value>Prisijunkite, kad galėtumėte komentuoti</value></data>
   <data name="Comments.Refusal.mp.passkey-required" xml:space="preserve"><value>Seimo nario vardu komentuoti galima tik prisijungus prieigos raktu.</value></data>
   <data name="Comments.Refusal.response.mandate-ended" xml:space="preserve"><value>Seimo nario įgaliojimai baigėsi: jo vardu naujų komentarų rašyti nebegalima.</value></data>
-  <data name="Comments.LimitReached" xml:space="preserve"><value>Po šiuo tekstu jau parašėte {0} komentarus – tiek, kiek leidžiama vienam žmogui.</value></data>
+  <data name="Comments.LimitReached" xml:space="preserve"><value>Pasiekėte vienam žmogui taikomą komentarų po šiuo tekstu ribą. Jūsų komentarų: {0}.</value></data>
   <data name="Comments.Write" xml:space="preserve"><value>Komentuoti</value></data>
-  <data name="Comments.Voice.person" xml:space="preserve"><value>Komentaras bus paskelbtas iš karto, viešai, su jūsų vardu.</value></data>
-  <data name="Comments.Voice.organisation" xml:space="preserve"><value>Komentaras bus paskelbtas iš karto, viešai, organizacijos vardu – ne jūsų.</value></data>
-  <data name="Comments.Voice.mp" xml:space="preserve"><value>Komentaras bus paskelbtas iš karto, viešai, Seimo nario vardu su žyma „Seimo narys arba jo biuras“.</value></data>
+  <data name="Comments.Voice.person" xml:space="preserve"><value>Komentaras iš karto bus paskelbtas viešai su jūsų vardu.</value></data>
+  <data name="Comments.Voice.organisation" xml:space="preserve"><value>Komentaras iš karto bus paskelbtas viešai organizacijos vardu. Jūsų vardas nebus rodomas.</value></data>
+  <data name="Comments.Voice.mp" xml:space="preserve"><value>Komentaras iš karto bus paskelbtas viešai Seimo nario vardu. Prie jo bus žyma „Seimo narys arba jo biuras“.</value></data>
   <data name="Comments.Label" xml:space="preserve"><value>Komentaras</value></data>
-  <data name="Comments.Hint" xml:space="preserve"><value>{0} iš {1} ženklų. Nuoroda, prasidedanti https://, bus rodoma kaip nuoroda.</value></data>
-  <data name="Comments.HintNoLimit" xml:space="preserve"><value>Nuoroda, prasidedanti https://, bus rodoma kaip nuoroda.</value></data>
+  <data name="Comments.Hint" xml:space="preserve"><value>Ženklų: {0} iš {1}. Adresus, prasidedančius https://, skaitytojai galės atverti spustelėję.</value></data>
+  <data name="Comments.HintNoLimit" xml:space="preserve"><value>Adresus, prasidedančius https://, skaitytojai galės atverti spustelėję.</value></data>
   <data name="Comments.Submit" xml:space="preserve"><value>Skelbti</value></data>
   <data name="Comments.Published" xml:space="preserve"><value>Komentaras paskelbtas.</value></data>
   <data name="Comments.Mod.Action.hide" xml:space="preserve"><value>Paslėpti</value></data>
   <data name="Comments.Mod.Action.keep" xml:space="preserve"><value>Palikti</value></data>
   <data name="Comments.Mod.Action.restore" xml:space="preserve"><value>Atkurti</value></data>
   <data name="Comments.Mod.Action.restrict" xml:space="preserve"><value>Riboti autoriaus rašymą</value></data>
-  <data name="Comments.Mod.Sentence.hide" xml:space="preserve"><value>Komentaras dings iš puslapio, o „Sutinku“ prie jo bus ištrinti. Paaiškinimą gaus autorius.</value></data>
+  <data name="Comments.Mod.Sentence.hide" xml:space="preserve"><value>Komentaras bus paslėptas, o jo žymos „Sutinku“ bus ištrintos. Autorius gaus jūsų paaiškinimą.</value></data>
   <data name="Comments.Mod.Sentence.keep" xml:space="preserve"><value>Komentaras liks rodomas, pranešimai apie jį bus uždaryti. Niekam apie tai nepranešama.</value></data>
-  <data name="Comments.Mod.Sentence.restore" xml:space="preserve"><value>Komentaras vėl bus rodomas (be ištrintų „Sutinku“). Paaiškinimą gaus autorius.</value></data>
+  <data name="Comments.Mod.Sentence.restore" xml:space="preserve"><value>Komentaras vėl bus matomas. Ištrintos žymos „Sutinku“ nebus atkurtos. Autorius gaus jūsų paaiškinimą.</value></data>
   <data name="Comments.Mod.Done.hide" xml:space="preserve"><value>Atlikta: komentaras paslėptas.</value></data>
   <data name="Comments.Mod.Done.keep" xml:space="preserve"><value>Atlikta: palikta, pranešimai uždaryti.</value></data>
   <data name="Comments.Mod.Done.restore" xml:space="preserve"><value>Atlikta: komentaras atkurtas.</value></data>
@@ -1110,9 +1110,9 @@
   <data name="Sides.for" xml:space="preserve"><value>Prašo balsuoti už</value></data>
   <data name="Sides.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
-  <data name="Threshold.Aria" xml:space="preserve"><value>{0} dalyvių iš {1}</value></data>
+  <data name="Threshold.Aria" xml:space="preserve"><value>Dalyviai: {0} iš {1}</value></data>
   <data name="Sides.Nobody" xml:space="preserve"><value>Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.</value></data>
-  <data name="Surge.Note" xml:space="preserve"><value>Per paskutines {0} valandas {1} % pozicijų pateikė paskyros, sukurtos per tą patį laiką. Skaičius „senesnės nei 30 d.“ jų neapima.</value></data>
+  <data name="Surge.Note" xml:space="preserve"><value>Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
   <data name="News.Tag" xml:space="preserve"><value>Nauja</value></data>
   <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik naujus</value></data>
   <data name="News.Reasons.One" xml:space="preserve"><value>{0} naujas argumentas</value></data>
@@ -1128,13 +1128,13 @@
   <data name="News.Responses.Few" xml:space="preserve"><value>{0} nauji atsakymai</value></data>
   <data name="News.Responses.Many" xml:space="preserve"><value>{0} naujų atsakymų</value></data>
   <data name="Reasons.EndorseWhat" xml:space="preserve"><value>Kas yra „Man svarbu“?</value></data>
-  <data name="Reasons.EndorseAnswer" xml:space="preserve"><value>Pažymėkite jums svarbiausius argumentus – bet kurios pusės, tik ne savo parašytus. Skaičiuojamos tik žymos prie tos pusės argumentų, kurios prašote patys: daugiausia pažymėti patenka į suvestines Seimo nariams.</value></data>
-  <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Kiek anksčiau paruošiama suvestinė</value></data>
-  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Savaitinė ir prieš posėdį suvestinė paruošiama tiek valandų prieš išsiunčiant: tada nustatoma, kurie projektai ir argumentai į ją pateks, ir apie tai pranešama moderatoriams. Skaičiai imami išsiunčiant.</value></data>
+  <data name="Reasons.EndorseAnswer" xml:space="preserve"><value>Galite pažymėti bet kurios pusės argumentus, išskyrus savo. Sudarant suvestines skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų. Į suvestines Seimo nariams patenka daugiausia tokių žymų surinkę argumentai.</value></data>
+  <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Prieš kiek valandų parengti suvestinę</value></data>
+  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Likus nurodytam valandų skaičiui iki savaitinės ar prieš posėdį siunčiamos suvestinės, atrenkami projektai ir argumentai. Apie tai pranešama moderatoriams. Dalyvių skaičiai nustatomi siuntimo metu.</value></data>
   <data name="Admin.Unit.Digest:ReviewHours" xml:space="preserve"><value>val.</value></data>
-  <data name="DigMod.Line.prepared" xml:space="preserve"><value>Bus siunčiama {0} · gautų Seimo narių: {1}</value></data>
+  <data name="DigMod.Line.prepared" xml:space="preserve"><value>Numatoma siųsti {0}. Numatomas gavėjų skaičius: {1}.</value></data>
   <data name="DigMod.Approved" xml:space="preserve"><value>Patvirtinta {0}</value></data>
-  <data name="DigMod.Line.dropped" xml:space="preserve"><value>Neišėjo: jos laiku neliko nė vieno projekto</value></data>
+  <data name="DigMod.Line.dropped" xml:space="preserve"><value>Suvestinė neišsiųsta, nes siuntimo metu joje nebebuvo projektų</value></data>
   <data name="DigMod.PerMp" xml:space="preserve"><value>Čia – visiems Seimo nariams bendra suvestinės dalis. Partijos rėmėjų skaičiai, paties Seimo nario atsakymas ir asmeninės nuorodos kiekvienam Seimo nariui skiriasi.</value></data>
   <data name="DigMod.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="DigMod.Held" xml:space="preserve"><value>Siuntimas sulaikytas: į šią suvestinę nepateks</value></data>
@@ -1148,13 +1148,13 @@
   <data name="DigMod.Endorsed" xml:space="preserve"><value>„Man svarbu“: {0}</value></data>
   <data name="DigMod.Replacement" xml:space="preserve"><value>Įtrauktas vietoj paslėpto</value></data>
   <data name="DigMod.HideHint" xml:space="preserve"><value>Argumentas bus paslėptas ir projekto puslapyje, o jo autorius gaus jūsų paaiškinimą el. paštu. Jo vietą suvestinėje užims kitas tos pusės argumentas.</value></data>
-  <data name="DigMod.HoldHint" xml:space="preserve"><value>Kol siuntimas sulaikytas, projektas į suvestines nepatenka, ir į šią taip pat.</value></data>
-  <data name="DigMod.ReleaseHint" xml:space="preserve"><value>Projektas vėl gali patekti į suvestines, ir į šią, jei ji dar nebuvo išsiųsta.</value></data>
+  <data name="DigMod.HoldHint" xml:space="preserve"><value>Kol siuntimas sulaikytas, projektas nebus įtrauktas nei į šią, nei į kitas suvestines.</value></data>
+  <data name="DigMod.ReleaseHint" xml:space="preserve"><value>Projektas vėl gali būti įtrauktas į suvestines, taip pat ir į šią, jei ji dar neišsiųsta.</value></data>
   <data name="DigMod.Approve" xml:space="preserve"><value>Patvirtinti</value></data>
-  <data name="DigMod.ApproveHint" xml:space="preserve"><value>Patvirtinta suvestinė išeina savo laiku, ne anksčiau; iki tol dar galima paslėpti argumentą ar sulaikyti projekto siuntimą. Nepatvirtinta išeina taip pat.</value></data>
+  <data name="DigMod.ApproveHint" xml:space="preserve"><value>Suvestinė siunčiama nustatytu laiku ir be patvirtinimo. Iki siuntimo galite paslėpti argumentą ar sulaikyti projektą, net jei suvestinė jau patvirtinta.</value></data>
   <data name="DigMod.ApprovedDone" xml:space="preserve"><value>Suvestinė patvirtinta: ji bus siunčiama nustatytu laiku.</value></data>
   <data name="DigMod.Hidden" xml:space="preserve"><value>Atlikta: argumentas paslėptas, jo vietą užėmė kitas tos pusės argumentas, jei toks yra.</value></data>
-  <data name="Side.PressAgain" xml:space="preserve"><value>Paspaudę dar kartą, atsiimsite.</value></data>
+  <data name="Side.PressAgain" xml:space="preserve"><value>Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.</value></data>
   <data name="Consent.Submit.mark" xml:space="preserve"><value>Sutinku ir pažymiu „Man svarbu“</value></data>
   <data name="Reasons.Uncounted.NoSide.for" xml:space="preserve"><value>Bus skaičiuojama, kai prašysite balsuoti už.</value></data>
   <data name="Reasons.Uncounted.NoSide.against" xml:space="preserve"><value>Bus skaičiuojama, kai prašysite balsuoti prieš.</value></data>
@@ -1171,17 +1171,17 @@
   <data name="Start.1.Text" xml:space="preserve"><value>Žemiau – ką Seimas planuoja svarstyti artimiausiomis dienomis. Pavadinimas veda į projekto puslapį.</value></data>
   <data name="Start.2.Title" xml:space="preserve"><value>Nurodykite, ko prašote</value></data>
   <data name="Start.2.Text" xml:space="preserve"><value>Prie „{0}“ paspauskite „{1}“ arba „{2}“. Paspaudę dar kartą, atsiimsite.</value></data>
-  <data name="Start.3.Title" xml:space="preserve"><value>Paaiškinkite kodėl</value></data>
-  <data name="Start.3.Text" xml:space="preserve"><value>Projekto puslapyje parašykite argumentą arba pažymėkite „{0}“ prie kitų.</value></data>
-  <data name="Start.1.Short" xml:space="preserve"><value>Pasirinkite projektą žemiau.</value></data>
+  <data name="Start.3.Title" xml:space="preserve"><value>Paaiškinkite savo pasirinkimą</value></data>
+  <data name="Start.3.Text" xml:space="preserve"><value>Projekto puslapyje parašykite argumentą arba prie kitų parašytų argumentų pažymėkite „{0}“.</value></data>
+  <data name="Start.1.Short" xml:space="preserve"><value>Pasirinkite projektą iš toliau pateikto sąrašo.</value></data>
   <data name="Start.2.Short" xml:space="preserve"><value>Paspauskite „{0}“ arba „{1}“; paspaudę dar kartą, atsiimsite.</value></data>
-  <data name="Start.3.Short" xml:space="preserve"><value>Projekto puslapyje paaiškinkite kodėl.</value></data>
+  <data name="Start.3.Short" xml:space="preserve"><value>Projekto puslapyje paaiškinkite savo pasirinkimą.</value></data>
   <data name="Start.4.Short" xml:space="preserve"><value>Pasiekus ribą, projektas patenka į suvestinę Seimo nariams.</value></data>
   <data name="Start.How" xml:space="preserve"><value>Kaip tai veikia →</value></data>
   <data name="Start.Saved" xml:space="preserve"><value>Profilis išsaugotas.</value></data>
   <data name="Admin.Group.email" xml:space="preserve"><value>Laiškų siuntimo ribos</value></data>
   <data name="Admin.Setting.Email:CeilingCodesPerDay" xml:space="preserve"><value>Prisijungimo laiškų riba per parą</value></data>
-  <data name="Admin.Help.Email:CeilingCodesPerDay" xml:space="preserve"><value>Daugiausia tiek prisijungimo kodų ir paskyros saugumo laiškų išsiunčiama per 24 valandas. Nustatykite šiek tiek mažiau nei pašto dėžutės riba pas paslaugos teikėją. Pasiekus ribą, laiškai laukia eilėje, o kiti laiškų srautai siunčiami toliau. 0 – riba netaikoma.</value></data>
+  <data name="Admin.Help.Email:CeilingCodesPerDay" xml:space="preserve"><value>Kiek daugiausia prisijungimo kodų ir paskyros saugumo laiškų galima išsiųsti per 24 valandas. Nustatykite šiek tiek mažesnę ribą, nei pašto paslaugos teikėjas taiko šiai dėžutei. Pasiekus ribą, šie laiškai laukia eilėje, o kitų rūšių laiškai siunčiami toliau. Įrašius 0, riba netaikoma.</value></data>
   <data name="Admin.Unit.Email:CeilingCodesPerDay" xml:space="preserve"><value>laiškai per parą (0 – neribojama)</value></data>
   <data name="Admin.Setting.Email:CeilingNoticesPerDay" xml:space="preserve"><value>Pranešimų laiškų riba per parą</value></data>
   <data name="Admin.Help.Email:CeilingNoticesPerDay" xml:space="preserve"><value>Daugiausia tiek narių ir komandos pranešimų (sekimo, moderavimo, organizacijų ir kitų) išsiunčiama per 24 valandas. Pasiekus ribą, laiškai laukia eilėje, o prisijungimo kodai siunčiami toliau. 0 – riba netaikoma.</value></data>
@@ -1199,7 +1199,7 @@
   <data name="Acc.Lock.Address" xml:space="preserve"><value>Paskyros el. pašto adresas</value></data>
   <data name="Acc.Lock.AddressHint" xml:space="preserve"><value>Adresas niekur neįrašomas, tik naudojamas paskyrai surasti.</value></data>
   <data name="Acc.Lock.Statement" xml:space="preserve"><value>Paaiškinimas (privalomas)</value></data>
-  <data name="Acc.Lock.StatementHint" xml:space="preserve"><value>Jį el. paštu gaus žmogus, jis taip pat įrašomas veiksmų žurnale.</value></data>
+  <data name="Acc.Lock.StatementHint" xml:space="preserve"><value>Paskyros savininkas gaus paaiškinimą el. paštu. Paaiškinimas taip pat bus įrašytas veiksmų žurnale.</value></data>
   <data name="Acc.Lock.Lock" xml:space="preserve"><value>Užrakinti paskyrą</value></data>
   <data name="Acc.Lock.Unlock" xml:space="preserve"><value>Atrakinti paskyrą</value></data>
   <data name="Acc.Lock.Locked" xml:space="preserve"><value>Paskyra užrakinta.</value></data>
@@ -1207,15 +1207,15 @@
   <data name="Acc.Passkey.Unsupported" xml:space="preserve"><value>Veiksmas neatliktas: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
   <data name="Acc.Passkey.Cancelled" xml:space="preserve"><value>Veiksmas neatliktas, nes prieigos raktu nepatvirtinote. Spauskite mygtuką dar kartą ir patvirtinkite.</value></data>
   <data name="Acc.Mps.Title" xml:space="preserve"><value>Seimo narių profiliai</value></data>
-  <data name="Acc.Mps.Lead" xml:space="preserve"><value>Seimo nariai, kurių profilį tvarko paskyra. Ryšį administratorius baigia, kai jis klaidingas arba juo piktnaudžiaujama.</value></data>
-  <data name="Acc.Mps.None" xml:space="preserve"><value>Nė vieno Seimo nario profilio niekas neperėmė.</value></data>
+  <data name="Acc.Mps.Lead" xml:space="preserve"><value>Seimo narių profiliai, susieti su paskyromis. Administratorius gali atsieti profilį, jei jis susietas per klaidą arba prieiga piktnaudžiaujama.</value></data>
+  <data name="Acc.Mps.None" xml:space="preserve"><value>Kol kas nė vienas Seimo nario profilis neperimtas.</value></data>
   <data name="Acc.Mps.Since" xml:space="preserve"><value>Perimtas {0}</value></data>
-  <data name="Acc.Mps.End" xml:space="preserve"><value>Baigti ryšį</value></data>
-  <data name="Acc.Mps.Sentence" xml:space="preserve"><value>Ryšį baigus, paskyra nebetvarko profilio, o biuro narių prieiga baigiasi kartu. Paskelbti atsakymai lieka. Paskyros savininkas gauna laišką su jūsų paaiškinimu.</value></data>
+  <data name="Acc.Mps.End" xml:space="preserve"><value>Atsieti profilį</value></data>
+  <data name="Acc.Mps.Sentence" xml:space="preserve"><value>Atsiejus profilį, paskyros savininkas ir biuro nariai neteks prieigos prie jo. Jau paskelbti atsakymai liks matomi. Paskyros savininkas gaus jūsų paaiškinimą el. paštu.</value></data>
   <data name="Acc.Mps.Statement" xml:space="preserve"><value>Paaiškinimas (privalomas)</value></data>
-  <data name="Acc.Mps.Ended" xml:space="preserve"><value>Ryšys baigtas. Seimo narys: {0}.</value></data>
+  <data name="Acc.Mps.Ended" xml:space="preserve"><value>Profilis atsietas. Seimo narys: {0}.</value></data>
   <data name="Lock.Action" xml:space="preserve"><value>Užrakinti autoriaus paskyrą</value></data>
-  <data name="Lock.Done" xml:space="preserve"><value>Paskyra užrakinta; žmogui išsiųstas laiškas.</value></data>
+  <data name="Lock.Done" xml:space="preserve"><value>Paskyra užrakinta. Jos savininkui išsiųstas laiškas.</value></data>
   <data name="Mod.Action.lock" xml:space="preserve"><value>Užrakinti autoriaus paskyrą</value></data>
   <data name="Comments.Mod.Action.lock" xml:space="preserve"><value>Užrakinti autoriaus paskyrą</value></data>
   <data name="OrgMod.Action.lock" xml:space="preserve"><value>Užrakinti autoriaus paskyrą</value></data>
@@ -1227,7 +1227,7 @@
   <data name="Acc.Locked.Unlock" xml:space="preserve"><value>Atrakinti</value></data>
   <data name="Acc.Locked.Sentence" xml:space="preserve"><value>Atrakinta paskyra vėl gali prisijungti, viešas profilis ir sekimo laiškai grįžta. Žmogus gauna laišką su jūsų paaiškinimu.</value></data>
   <data name="VoteMod.Now" xml:space="preserve"><value>Klasifikacija: {0}.</value></data>
-  <data name="VoteMod.ByRules" xml:space="preserve"><value>Nustatė taisyklės pagal balsavimo formuluotę.</value></data>
+  <data name="VoteMod.ByRules" xml:space="preserve"><value>Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę.</value></data>
   <data name="VoteMod.Corrected" xml:space="preserve"><value>Pataisė moderatorius {0}: {1}</value></data>
   <data name="VoteMod.Rules" xml:space="preserve"><value>Taisyklių klasifikacija: {0}.</value></data>
   <data name="VoteMod.Closing" xml:space="preserve"><value>Šiuo balsavimu uždarytas projekto kreipimasis, todėl balsavimo klasifikacijos taisyti negalima: balsavimu uždarytas kreipimasis iš naujo neatveriamas.</value></data>
@@ -1235,7 +1235,7 @@
   <data name="VoteMod.Action.reset" xml:space="preserve"><value>Grąžinti taisyklių klasifikaciją</value></data>
   <data name="VoteMod.Sentence.reclassify" xml:space="preserve"><value>Nurodykite, koks tai balsavimas. Pataisyta klasifikacija rodoma visur, kur rodomas šis balsavimas, ir išlieka, kai Seimo duomenys perskaitomi iš naujo; balsavimo puslapyje parašyta, kad ją pataisė moderatoriai.</value></data>
   <data name="VoteMod.Sentence.reset" xml:space="preserve"><value>Vėl galios taisyklių klasifikacija: {0}.</value></data>
-  <data name="VoteMod.Closes" xml:space="preserve"><value>Priėmimo stadijos balsavimas uždaro projekto kreipimąsi: tai padarys artimiausias kas valandą veikiantis darbas, ir balsavimo klasifikacijos taisyti nebebus galima.</value></data>
+  <data name="VoteMod.Closes" xml:space="preserve"><value>Balsavimas priėmimo stadijoje užbaigia kreipimąsi dėl projekto. Sistema tai atliks per artimiausią kasvalandinę patikrą. Po jos balsavimo klasifikacijos pakeisti nebegalėsite.</value></data>
   <data name="VoteMod.Kind" xml:space="preserve"><value>Koks tai balsavimas</value></data>
   <data name="VoteMod.Kind.stage-result" xml:space="preserve"><value>Stadijos balsavimas</value></data>
   <data name="VoteMod.Kind.amendment" xml:space="preserve"><value>Dėl pasiūlymo</value></data>
@@ -1246,7 +1246,7 @@
   <data name="VoteMod.Done.reset" xml:space="preserve"><value>Grąžinta taisyklių klasifikacija.</value></data>
   <data name="AgendaEntry.PageTitle" xml:space="preserve"><value>Seimo darbotvarkė · Moderavimas · Lietuva 2.0</value></data>
   <data name="AgendaEntry.Title" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
-  <data name="AgendaEntry.Lead" xml:space="preserve"><value>Įveskite vienos posėdžio dienos projektus iš tos dienos darbotvarkės dokumento e. seime. Sąrašas – visa diena: ko jame nėra, išimama iš tos dienos, o svetainei nežinomi projektai sukuriami. Pirma peržiūrėkite, tada įrašykite.</value></data>
+  <data name="AgendaEntry.Lead" xml:space="preserve"><value>Iš e. Seimo darbotvarkės dokumento įveskite visus vienos posėdžio dienos projektus. Anksčiau įrašyti, bet šiame sąraše nepaminėti projektai bus pašalinti iš tos dienos darbotvarkės. Jei projekto svetainėje dar nėra, jis bus sukurtas. Prieš įrašydami peržiūrėkite sąrašą.</value></data>
   <data name="AgendaEntry.Day" xml:space="preserve"><value>Posėdžio diena</value></data>
   <data name="AgendaEntry.Source" xml:space="preserve"><value>Darbotvarkės dokumento adresas</value></data>
   <data name="AgendaEntry.Lines" xml:space="preserve"><value>Projektai, po vieną eilutėje: numeris | stadija | pavadinimas</value></data>
@@ -1254,9 +1254,9 @@
   <data name="AgendaEntry.Save" xml:space="preserve"><value>Įrašyti</value></data>
   <data name="AgendaEntry.Previewed" xml:space="preserve"><value>Peržiūra · {0}</value></data>
   <data name="AgendaEntry.Saved" xml:space="preserve"><value>Įrašyta · {0}</value></data>
-  <data name="AgendaEntry.SavedInfo" xml:space="preserve"><value>Diena {0} įrašyta.</value></data>
+  <data name="AgendaEntry.SavedInfo" xml:space="preserve"><value>Įrašyta posėdžio dienos darbotvarkė ({0}).</value></data>
   <data name="AgendaEntry.Counts" xml:space="preserve"><value>Pridėta {0} · Pakeista stadija {1} · Nepakeista {2} · Išimta iš dienos {3}</value></data>
-  <data name="AgendaEntry.Refused" xml:space="preserve"><value>Šios eilutės netinka; kol jų yra, nieko įrašyti negalima:</value></data>
+  <data name="AgendaEntry.Refused" xml:space="preserve"><value>Pataisykite šias eilutes, kad galėtumėte įrašyti darbotvarkę:</value></data>
   <data name="AgendaEntry.Line" xml:space="preserve"><value>Eilutė {0}:</value></data>
   <data name="AgendaEntry.Refusal.fields" xml:space="preserve"><value>reikia trijų dalių, atskirtų ženklu „|“: numeris | stadija | pavadinimas.</value></data>
   <data name="AgendaEntry.Refusal.number" xml:space="preserve"><value>nerastas projekto numeris (pvz., XVP-0412).</value></data>
@@ -1268,9 +1268,9 @@
   <data name="AgendaEntry.Change.unchanged" xml:space="preserve"><value>nepakeistas</value></data>
   <data name="AgendaEntry.WillBeCreated" xml:space="preserve"><value>bus sukurtas</value></data>
   <data name="AgendaEntry.Created" xml:space="preserve"><value>sukurtas</value></data>
-  <data name="AgendaEntry.RemovedList" xml:space="preserve"><value>Išimta iš dienos:</value></data>
+  <data name="AgendaEntry.RemovedList" xml:space="preserve"><value>Iš dienos darbotvarkės pašalinta:</value></data>
   <data name="AgendaEntry.Days" xml:space="preserve"><value>Įvestos dienos</value></data>
-  <data name="AgendaEntry.NoDays" xml:space="preserve"><value>Nuo šiandien įvestų dienų nėra.</value></data>
+  <data name="AgendaEntry.NoDays" xml:space="preserve"><value>Šiandienos ir vėlesnių posėdžių darbotvarkių dar neįvesta.</value></data>
   <data name="AgendaEntry.DayBills" xml:space="preserve"><value>projektų: {0}</value></data>
   <data name="AgendaEntry.DaySaved" xml:space="preserve"><value>įrašyta {0}</value></data>
   <data name="AgendaEntry.DayUnchanged" xml:space="preserve"><value>Paskutinis įrašymas dienos nepakeitė.</value></data>
