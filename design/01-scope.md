@@ -10,6 +10,10 @@ and their offices who want to know. It has:
 - **Appeals** on Seimas bills: people take a side on a bill and give reasons; MPs receive summary emails instead of
   hundreds of separate ones; an MP can answer once for everyone.
 
+**Not built.** The Government and the ministries (8.31): the Government's opinion on Seimas bills on the bill's page,
+and the Government's drafts open in the same way, with summaries to the members of the Government. A proposal for the
+next stage, not yet agreed.
+
 Voting with delegation is neither designed nor built. Following an MP, an organisation or a member with a public profile
 (8.11.2) is a request for emails, with a public count of followers; it is not a delegation.
 
