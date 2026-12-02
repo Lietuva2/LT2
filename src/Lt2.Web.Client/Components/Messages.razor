@@ -1,21 +1,181 @@
-@* A general error (design/ui: .note) and a short confirmation (.note--quiet) under a form. An error is an alert, which
-   screen readers announce as it appears. A confirmation is polite: its live region is in the page before anything is
-   said in it, since a status region that arrives already filled is often not read; `.live` takes no room while empty. *@
-@if (Message is not null)
+@implements IDisposable
+@inject IStringLocalizer<UiText> T
+
+@* What an action says (design 8.16.6): a general error (.note) and a short confirmation (.note--quiet). By default they float
+   at the bottom of the window (`.toast`), so a "Išsaugota." is seen wherever the form's button was, however long the page;
+   `Inline` keeps them where they stand, for a note that tells the state of the thing beside it (a queue item's "done", a
+   list that could not be read). An error is an alert, which screen readers announce as it appears. A confirmation is
+   polite: its live region is in the page before anything is said in it, since a status region that arrives already filled
+   is often not read; `.live` takes no room while empty. A floating note has a close button; a confirmation also goes by
+   itself after a while that grows with its length, paused while the pointer or the focus is on it; an error stays until it
+   is closed or the next action. Only one floating note shows at a time: a new one, from any island, hides the one before. *@
+@if (Inline)
 {
-    <p class="note" role="alert">@Message</p>
-}
-<div class="live" role="status">
-    @if (Info is not null)
+    @if (Message is not null)
     {
-        <p class="note note--quiet">@Info</p>
+        <p class="note" role="alert">@Message</p>
     }
-</div>
+    <div class="live" role="status">
+        @if (Info is not null)
+        {
+            <p class="note note--quiet">@Info</p>
+        }
+    </div>
+}
+else
+{
+    <div class="toasts">
+        @if (Message is not null && !_hidden)
+        {
+            <div class="note toast" role="alert" @onfocusin="Hold" @onmouseenter="Hold" @onfocusout="Release" @onmouseleave="Release">
+                <p>@Message</p><button type="button" class="toast__close" aria-label="@T["Messages.Close"]" title="@T["Messages.Close"]" @onclick="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </div>
+        }
+        <div class="live" role="status">
+            @if (Info is not null && !_hidden)
+            {
+                <div class="note note--quiet toast" @onfocusin="Hold" @onmouseenter="Hold" @onfocusout="Release" @onmouseleave="Release">
+                    <svg class="toast__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><p>@Info</p><button type="button" class="toast__close" aria-label="@T["Messages.Close"]" title="@T["Messages.Close"]" @onclick="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                </div>
+            }
+        </div>
+    </div>
+}
 
 @code {
+    /// <summary>The floating note shown now, from whichever island: a new one hides it (WebAssembly runs every island).</summary>
+    private static event Action<Messages>? Showing;
+
+    private string? _shownMessage;
+    private string? _shownInfo;
+    private bool _hidden;
+    private bool _listening;
+    private CancellationTokenSource? _timer;
+
     [Parameter]
     public string? Message { get; set; }
 
     [Parameter]
     public string? Info { get; set; }
+
+    /// <summary>Keeps the notes where they stand, for one that tells the state of the thing beside it.</summary>
+    [Parameter]
+    public bool Inline { get; set; }
+
+    /// <summary>How long a floating confirmation stays: <see cref="Floor"/>, and longer for a longer text.</summary>
+    public static TimeSpan Stays(string text) => Floor + TimeSpan.FromMilliseconds(60 * (text?.Length ?? 0));
+
+    /// <summary>The shortest a floating confirmation stays.</summary>
+    public static readonly TimeSpan Floor = TimeSpan.FromSeconds(6);
+
+    protected override void OnInitialized()
+    {
+        // Only in the browser: a page rendered on the server shares this class with every other request.
+        if (!Inline && OperatingSystem.IsBrowser())
+        {
+            Showing += Other;
+            _listening = true;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Inline || (Message == _shownMessage && Info == _shownInfo))
+        {
+            return;
+        }
+
+        _shownMessage = Message;
+        _shownInfo = Info;
+        _hidden = false;
+        Stop();
+        if (Message is null && Info is null)
+        {
+            return;
+        }
+
+        if (_listening)
+        {
+            Showing?.Invoke(this);
+            Start();
+        }
+    }
+
+    private void Other(Messages shown)
+    {
+        if (shown == this || _hidden || (_shownMessage is null && _shownInfo is null))
+        {
+            return;
+        }
+
+        Stop();
+        _hidden = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>A confirmation alone goes by itself; an error stays.</summary>
+    private void Start()
+    {
+        if (Message is not null || Info is null || !_listening)
+        {
+            return;
+        }
+
+        var timer = new CancellationTokenSource();
+        _timer = timer;
+        _ = HideLaterAsync(Stays(Info), timer.Token);
+    }
+
+    private async Task HideLaterAsync(TimeSpan after, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(after, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (!token.IsCancellationRequested)
+            {
+                _hidden = true;
+                StateHasChanged();
+            }
+        });
+    }
+
+    private void Stop()
+    {
+        _timer?.Cancel();
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    private void Hold() => Stop();
+
+    private void Release()
+    {
+        if (!_hidden && _timer is null)
+        {
+            Start();
+        }
+    }
+
+    private void Close()
+    {
+        Stop();
+        _hidden = true;
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        if (_listening)
+        {
+            Showing -= Other;
+        }
+    }
 }

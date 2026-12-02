@@ -40,7 +40,7 @@ else if (Message is not null)
     @* The member's own answer did not come: say so, so the panel is not silently missing. *@
     <section class="sheet stack stack--tight my-agenda" aria-labelledby="h-my-agenda" id="my-agenda-failed">
         <div class="row list-head"><h2 id="h-my-agenda">@L["Mine.Title"]</h2></div>
-        <Messages Message="@Message" />
+        <Messages Inline="true" Message="@Message" />
     </section>
 }
 
