@@ -166,8 +166,8 @@ A person's side on a bill is a political opinion: special-category data under GD
   button (`DatePick`) that fills it from the browser's own picker; the field itself is never `type="date"`.
 - Terms: *kreipimasis* (appeal), *pozicija*, *argumentas* (reason), *atsakymas* (an MP's response), *suvestinė*
   (summary), "Man svarbu", *sritis*, *patikėtinis* (delegate, stage 4). Names are not declined: put an MP's name after a colon.
-- Never promise that the service is free or ad-free, release dates, a public API, municipal councils or the European
-  Parliament, or a licence. Never name the 2013 referendum initiative.
+- Never promise that the service is free or ad-free, release dates, a public API, municipal councils (other than as part
+  of the stage 2 idea, design 8.31) or the European Parliament, or a licence. Never name the 2013 referendum initiative.
 
 ## Test and example data
 
