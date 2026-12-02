@@ -266,8 +266,9 @@ for the lawyer).
 3. Ministers' orders: left out at first (proposed), or covered through the TAIS consultations.
 4. Which items count as being about named people and are never opened (the proposed list is in 8.31.3).
 5. Party group numbers in the Government's summaries: left out (proposed).
-6. The record's key generalised to a subject (`seimas` or `government` and the number) in Appeals and Notifications
-   (proposed), rather than a separate copy of Appeals.
+6. One model for every deciding body (8.31.8): subjects keyed by body and number, members of a body in place of MPs,
+   in Appeals, Notifications and Identity (proposed), rather than a separate copy of Appeals; it leaves room for
+   municipal councils later.
 7. The introduction letter to the members of the Government, and who at the Government's Chancellery hears of it
    before the first summary.
 8. The wording "Prašo pritarti / nepritarti", "Pritarsiu / Nepritarsiu / Dar nesprendžiau", "Vyriausybės išvada", for a
