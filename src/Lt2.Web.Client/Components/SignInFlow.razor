@@ -35,7 +35,7 @@
                 <p class="small">@L["SignIn.PasskeyHint"]</p>
                 <p class="small">@L["SignIn.NoAccount"] <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(Step.Register)">@L["SignIn.ToRegister"]</button></p>
                 <p class="small" id="verification-hint">@L["SignIn.Verification"]</p>
-                <Messages Message="@Message" Info="@Info" />
+                <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
             break;
 
@@ -81,7 +81,7 @@
                 {
                 <button class="btn btn--wide" type="submit" disabled="@Locked">@L["SignIn.SendCode"]</button>
                 }
-                <Messages Message="@Message" Info="@Info" />
+                <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
             break;
 
@@ -136,7 +136,7 @@
                 }
                 <button class="btn btn--wide" type="submit" disabled="@Locked">@L["Complete.Submit"]</button>
                 <p class="small"><button type="button" class="linkish" disabled="@Locked" @onclick="SignOutAsync">@L["Complete.SignOut"]</button></p>
-                <Messages Message="@Message" Info="@Info" />
+                <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
             break;
 
@@ -181,13 +181,16 @@
                     ·
                     <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(_registered ? Step.Register : Step.SignIn)">@L["Code.ChangeEmail"]</button>
                 </p>
-                <Messages Message="@Message" Info="@Info" />
+                <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
             break;
     }
 </div>
 
 @code {
+    /// <summary>A step's note stays beside its one field (design 8.16.6).</summary>
+    protected override bool NoteForFieldErrors => false;
+
     private enum Step { SignIn, Register, Code, Complete, OtherAccount }
 
     private const string LandingKey = BrowserKeys.Landing;

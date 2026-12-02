@@ -22,6 +22,17 @@ public abstract class InteractiveBase<TText> : ComponentBase
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
+    /// <summary>The shared texts: the note that a form's fields were refused (design 8.16.6).</summary>
+    [Inject]
+    private IStringLocalizer<UiText> Ui { get; set; } = default!;
+
+    /// <summary>
+    /// Whether refused fields also bring the general note "Pataisykite pažymėtus laukus." (design 8.16.6): it floats, so a
+    /// press of a button below a long form says that something above it needs fixing. Off where the note stays in place
+    /// beside its one field (the sign-in steps).
+    /// </summary>
+    protected virtual bool NoteForFieldErrors => true;
+
     /// <summary>For the one refusal that leads elsewhere: <c>terms.required</c> (design 8.22.2).</summary>
     [Inject]
     private NavigationManager TermsNavigation { get; set; } = default!;
@@ -112,6 +123,7 @@ public abstract class InteractiveBase<TText> : ComponentBase
                 Message = string.Join(" ", unseen);
             }
 
+            NoteFieldErrors();
             return;
         }
 
@@ -130,12 +142,25 @@ public abstract class InteractiveBase<TText> : ComponentBase
         Errors = result.Errors
             .GroupBy(e => char.ToLowerInvariant(e.PropertyName[0]) + e.PropertyName[1..], StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray(), StringComparer.OrdinalIgnoreCase);
+        NoteFieldErrors();
         return false;
     }
 
     /// <summary>One error for one field, set by the form itself.</summary>
-    protected void FieldFails(string field, string message) =>
+    protected void FieldFails(string field, string message)
+    {
         Errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [field] = [message] };
+        NoteFieldErrors();
+    }
+
+    /// <summary>The general note beside refused fields, unless a note is already said (see <see cref="NoteForFieldErrors"/>).</summary>
+    private void NoteFieldErrors()
+    {
+        if (NoteForFieldErrors && Errors.Count > 0)
+        {
+            Message ??= Ui["Error.Fields"];
+        }
+    }
 
     /// <summary><c>field--error</c> while the field has an error.</summary>
     protected string ErrorClass(string field) => Errors.ContainsKey(field) ? "field--error" : "";

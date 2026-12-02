@@ -34,7 +34,7 @@ else if (State.On && Message is not null)
     @* The member's own answer did not come: say so. *@
     <section class="sheet stack stack--tight" aria-labelledby="h-mine-bills" id="mine-bills-failed">
         <h2 id="h-mine-bills">@L["Mine.OnlyTitle"]</h2>
-        <Messages Message="@Message" />
+        <Messages Inline="true" Message="@Message" />
     </section>
 }
 

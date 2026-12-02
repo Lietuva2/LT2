@@ -112,6 +112,12 @@ Read before changing a page, a component or an island. The rules behind it are d
   an MP's faction and dates under the bubble; a bubble with no name above it takes `bubble--nameless` (no tail).
   Figures in a row (`.pair--keep`, `.totals`, `.analytics-figures`) are a subgrid of five lines at most, top-aligned: a
   figure with more lines needs the span raised.
+- **What an action says is `<Messages Message Info />` (design 8.16.6):** it floats at the bottom of the window (`.toasts`,
+  `.toast`), one at a time across islands, a confirmation going by itself after `Messages.Stays(text)`, an error staying
+  until closed; field errors stay under their fields, and `InteractiveBase` adds the floating "Pataisykite pažymėtus laukus."
+  (`Error.Fields`) unless the component overrides `NoteForFieldErrors`. `Inline="true"` keeps it in place for a note about the thing beside it
+  (a queue item's done, a list that failed to load, the sign-in steps). Never write a form's `.note` or `role="status"` by
+  hand, except a confirmation that replaces its form.
 - **The menu's items come from one list (design 8.28.2).** A new item of the menu or the footer is one entry in
   `MenuSections.Items` with its name and its line (`Menu.{Key}`, `Menu.{Key}.Line` in `UiText`); the menu, the dropdown,
   the tab row, the footer and "Kur ką rasti" follow. Never write a menu or footer link by hand.

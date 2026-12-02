@@ -183,6 +183,9 @@
 </div>
 
 @code {
+    /// <summary>The form says "Nieko neišsaugota" itself (design 8.28.5).</summary>
+    protected override bool NoteForFieldErrors => false;
+
     /// <summary>The mark after "#" on the visit that follows a registration (design 8.28.5).</summary>
     private static readonly string AfterRegistrationMark = AccountScreens.AfterRegistration[AccountScreens.Profile.Length..];
 
