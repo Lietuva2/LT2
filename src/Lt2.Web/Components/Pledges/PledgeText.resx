@@ -64,6 +64,4 @@
   <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime vieną kartą: kai pažadai ir gauta parama kartu pasieks visą tikslą ({0} €), ne po kiekvieno etapo.</value></data>
   <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, pervedate tik pasiekus tikslą.</value></data>
-  <data name="Action.Transfer" xml:space="preserve"><value>Paremti banko pavedimu</value></data>
-  <data name="Action.TransferText" xml:space="preserve"><value>Pervedate iš karto; parama lieka VšĮ LT2.0, nesvarbu, ar tikslą pasieksime.</value></data>
 </root>

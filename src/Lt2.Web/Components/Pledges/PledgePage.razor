@@ -42,12 +42,10 @@
                         <a class="btn" href="@PledgeRoutes.Join" id="pledge-action-pledge">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Action.Pledge"])</a>
                         <p class="small">@T["Action.PledgeText"]</p>
                     </div>
-                    @if (campaign.TransferDetails is not null)
+                    @if (campaign.TransferDetails is { } transfer)
                     {
-                        <div class="pledge-action">
-                            <a class="btn btn--plain" href="@(PledgeRoutes.Page + "#pledge-transfer")" id="pledge-action-transfer">@T["Action.Transfer"]</a>
-                            <p class="small">@T["Action.TransferText"]</p>
-                        </div>
+                        @* Owner, 2026-12-02: giving by transfer is a section in sight with the bank details, not a button. *@
+                        @Transfer(transfer, "pledge-transfer pledge-transfer--inline")
                     }
                 </div>
                 break;
@@ -164,14 +162,10 @@
         </section>
     }
 
-    @if (campaign.TransferDetails is { } details)
+    @if (campaign.State != CampaignStates.Open && campaign.TransferDetails is { } details)
     {
-        @* Design 8.30.3: giving without a pledge, always in sight for whoever looks for the account. *@
-        <section class="sheet stack stack--tight" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
-            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
-            <TypedText Text="@details" Class="stack stack--tight" />
-            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
-        </section>
+        @* Design 8.30.3: giving by transfer stays in sight after the pledges, for whoever looks for the account. *@
+        @Transfer(details, "sheet")
     }
 }
 
@@ -370,6 +364,16 @@
                 <p class="small">@T["Pay.Later"]</p>
             }
         </div>
+    };
+
+    /// <summary>"Paremti banko pavedimu": the bank details and that the money stays with the VšĮ whatever the outcome.</summary>
+    private RenderFragment Transfer(string details, string kind) => __builder =>
+    {
+        <section class="@($"{kind} stack stack--tight")" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
+            <h2 class="pledge-transfer__title" id="pledge-transfer-title">@T["Transfer.Title"]</h2>
+            <TypedText Text="@details" Class="stack stack--tight" />
+            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
+        </section>
     };
 
     private RenderFragment Error(string at) => __builder =>
