@@ -7,15 +7,14 @@
   <data name="PageTitle" xml:space="preserve"><value>Paremkite Lietuva 2.0</value></data>
   <data name="Preview" xml:space="preserve"><value>Pažadėkite ar perveskite paramą Lietuva 2.0. Kai pažadų pakaks tikslui, parašysime, kaip paremti.</value></data>
   <data name="None" xml:space="preserve"><value>Šiuo metu paramos nerenkame.</value></data>
-  <data name="About.Pledge" xml:space="preserve"><value>Pažadas – tai jūsų žodinis įsipareigojimas paremti tuo atveju, jeigu surinksime pakankamai lėšų, reikalingų projektui išlaikyti ir vystyti. Į biudžetą įskaičiuojame tiek realiai gautą paramą, tiek pažadus. Pasiekę tikslą, parašysime Jums, kaip pervesti paramą, ir tikėsimės, kad pažadą įvykdysite. Nieko nenuskaičiuojame automatiškai – tik norime žinoti, ar projektas turi galimybę išsilaikyti iš paramos.</value></data>
+  <data name="About.Pledge" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, jei tikslą pasieksime. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – pinigų nepervedate. Kai pažadai ir gauta parama kartu pasieks {0} € ir rinkimą užbaigsime, atsiųsime laišką su mokėjimo rekvizitais, o pavedimą atliksite patys. Nieko nenuskaičiuojame automatiškai; jei tikslo nepasieksime, tik padėkosime.</value></data>
   <data name="About.Gpm" xml:space="preserve"><value>VšĮ LT2.0 turi paramos gavėjo statusą, todėl jai galite skirti ir 1,2 % gyventojų pajamų mokesčio.</value></data>
   <data name="LastDay" xml:space="preserve"><value>Pažadus renkame iki {0}.</value></data>
-  <data name="NoLastDay" xml:space="preserve"><value>Pažadus renkame, kol rinkimą užbaigsime.</value></data>
   <data name="Awaiting" xml:space="preserve"><value>Pažadų rinkimas baigėsi. Netrukus parašysime visiems pažadėjusiems.</value></data>
   <data name="Closed.Reached" xml:space="preserve"><value>Rinkimas baigtas {0}: tikslas pasiektas. Ačiū visiems pažadėjusiems!</value></data>
   <data name="Closed.NotReached" xml:space="preserve"><value>Rinkimas baigtas {0}: tikslo pasiekti nepavyko. Ačiū visiems pažadėjusiems.</value></data>
   <data name="ReceivedOn" xml:space="preserve"><value>Gautos sumos duomenys {0}.</value></data>
-  <data name="Form.Title" xml:space="preserve"><value>Prisidėti</value></data>
+  <data name="Form.Title" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Form.Email" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Form.EmailHint" xml:space="preserve"><value>Atsiųsime kodą, kuriuo patvirtinsite pažadą.</value></data>
   <data name="Form.MemberAddress" xml:space="preserve"><value>Patvirtinimą ir apie rinkimo baigtį parašysime jūsų paskyros el. pašto adresu.</value></data>
@@ -48,9 +47,9 @@
   <data name="Code.WithdrawConfirmed" xml:space="preserve"><value>Pažadas atšauktas.</value></data>
   <data name="Visitor.Change" xml:space="preserve"><value>Norite pakeisti ar atšaukti pažadą?</value></data>
   <data name="Visitor.ChangeText" xml:space="preserve"><value>Kad pakeistumėte, pažadėkite iš naujo tuo pačiu adresu. Kad atšauktumėte, įrašykite adresą: atsiųsime kodą.</value></data>
-  <data name="Form.Open" xml:space="preserve"><value>Prisidėti</value></data>
+  <data name="Form.Open" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Form.OpenChange" xml:space="preserve"><value>Keisti pažadą</value></data>
-  <data name="Transfer.Title" xml:space="preserve"><value>Paremti be pažado</value></data>
+  <data name="Transfer.Title" xml:space="preserve"><value>Paremti banko pavedimu</value></data>
   <data name="Transfer.Note" xml:space="preserve"><value>Pervesta parama lieka VšĮ LT2.0 ir naudojama svetainei išlaikyti ir plėtoti, nesvarbu, ar tikslas bus pasiektas.</value></data>
   <data name="Strip.Title" xml:space="preserve"><value>Renkame paramą: {0}</value></data>
   <data name="Strip.Link" xml:space="preserve"><value>Prisidėti</value></data>
@@ -59,4 +58,12 @@
   <data name="Pay.Now" xml:space="preserve"><value>Mokėti dabar nebūtina. Jei norite paremti iš karto, perveskite: pervesta suma lieka VšĮ LT2.0, nesvarbu, ar tikslas bus pasiektas.</value></data>
   <data name="Pay.Purpose" xml:space="preserve"><value>Mokėjimo paskirtyje įrašykite {0}, kad pervedimą įskaitytume jūsų pažadui.</value></data>
   <data name="Pay.Later" xml:space="preserve"><value>Jį įrašysite mokėjimo paskirtyje, kai mokėsite.</value></data>
+  <data name="Goal" xml:space="preserve"><value>Tikslas – {0} €</value></data>
+  <data name="Goal.Name" xml:space="preserve"><value>: {0}</value></data>
+  <data name="Goal.Missing" xml:space="preserve"><value>Iki tikslo trūksta {0} €.</value></data>
+  <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime vieną kartą: kai pažadai ir gauta parama kartu pasieks visą tikslą ({0} €), ne po kiekvieno etapo.</value></data>
+  <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
+  <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, pervedate tik pasiekus tikslą.</value></data>
+  <data name="Action.Transfer" xml:space="preserve"><value>Paremti banko pavedimu</value></data>
+  <data name="Action.TransferText" xml:space="preserve"><value>Pervedate iš karto; parama lieka VšĮ LT2.0, nesvarbu, ar tikslą pasieksime.</value></data>
 </root>

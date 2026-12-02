@@ -360,4 +360,6 @@
   <data name="Pledge.Bar.Steps" xml:space="preserve"><value>Etapai</value></data>
   <data name="Pledge.Bar.StepSum" xml:space="preserve"><value>{0} €</value></data>
   <data name="Pledge.Bar.GoalName" xml:space="preserve"><value>Tikslas</value></data>
+  <data name="Pledge.Bar.GoalMark" xml:space="preserve"><value>tikslas</value></data>
+  <data name="Pledge.Bar.StepsNote" xml:space="preserve"><value>Sumos skaičiuojamos nuo pradžios: kiek iš viso reikia surinkti iki kiekvieno etapo. Mokėjimo rekvizitus siunčiame tik pasiekus tikslą.</value></data>
 </root>

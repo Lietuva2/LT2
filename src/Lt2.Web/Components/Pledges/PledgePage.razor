@@ -22,27 +22,48 @@
 
 @if (_campaign is { } campaign)
 {
-    @* Owner, 2026-12-02: the campaign's text and its bar in one card, the bar under a rule. *@
+    @* Owner, 2026-12-02: one card, the bar first with the goal, when the payment details are sent and the two ways to give,
+       so they are on the first screen; the campaign's text under a rule. *@
     <section class="sheet stack" aria-labelledby="pledge-title" id="pledge-state">
-        <TypedText Text="@campaign.Text" Class="stack stack--tight" />
-        <div class="stack pledge-progress-part">
-            <PledgeBar Campaign="campaign" />
-            @switch (campaign.State)
+        <PledgeBar Campaign="campaign" />
+        <p id="pledge-goal">
+            <b class="num">@T.Format("Goal", PledgeBar.Euros(campaign.Goal))</b>@(GoalName(campaign) is { } goalName ? T.Format("Goal.Name", goalName) : "").
+            @if (campaign.State == CampaignStates.Open && Missing(campaign) > 0)
             {
-                case CampaignStates.Open:
-                    <p class="small" id="pledge-last-day">@(campaign.LastDay is { } last ? T.Format("LastDay", Display.Day(last)) : T["NoLastDay"])</p>
-                    break;
-                case CampaignStates.Awaiting:
-                    <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
-                    break;
-                default:
-                    <p class="note" id="pledge-closed">@T.Format(campaign.Outcome == CampaignOutcomes.Reached ? "Closed.Reached" : "Closed.NotReached", Display.Day(campaign.ClosedOn ?? default))</p>
-                    break;
+                <span class="num"> @T.Format("Goal.Missing", PledgeBar.Euros(Missing(campaign)))</span>
             }
-            @if (campaign.ReceivedOn is { } receivedOn)
-            {
-                <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
-            }
+        </p>
+        @switch (campaign.State)
+        {
+            case CampaignStates.Open:
+                <p class="small" id="pledge-when">@T.Format("When", PledgeBar.Euros(campaign.Goal))@(campaign.LastDay is { } last ? " " + T.Format("LastDay", Display.Day(last)) : "")</p>
+                <div class="pledge-actions" id="pledge-actions">
+                    <div class="pledge-action">
+                        <a class="btn" href="@PledgeRoutes.Join" id="pledge-action-pledge">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Action.Pledge"])</a>
+                        <p class="small">@T["Action.PledgeText"]</p>
+                    </div>
+                    @if (campaign.TransferDetails is not null)
+                    {
+                        <div class="pledge-action">
+                            <a class="btn btn--plain" href="@(PledgeRoutes.Page + "#pledge-transfer")" id="pledge-action-transfer">@T["Action.Transfer"]</a>
+                            <p class="small">@T["Action.TransferText"]</p>
+                        </div>
+                    }
+                </div>
+                break;
+            case CampaignStates.Awaiting:
+                <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
+                break;
+            default:
+                <p class="note" id="pledge-closed">@T.Format(campaign.Outcome == CampaignOutcomes.Reached ? "Closed.Reached" : "Closed.NotReached", Display.Day(campaign.ClosedOn ?? default))</p>
+                break;
+        }
+        @if (campaign.ReceivedOn is { } receivedOn)
+        {
+            <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
+        }
+        <div class="stack stack--tight pledge-text-part" id="pledge-text">
+            <TypedText Text="@campaign.Text" Class="stack stack--tight" />
         </div>
     </section>
 
@@ -50,7 +71,7 @@
     {
         <section class="sheet stack" aria-labelledby="pledge-form-title" id="pledge-form-sheet">
             <h2 id="pledge-form-title">@T["Form.Title"]</h2>
-            <p class="small" id="pledge-about">@T["About.Pledge"]</p>
+            <p id="pledge-about">@T.Format("About.Pledge", PledgeBar.Euros(campaign.Goal))</p>
             @if (_info is { } info)
             {
                 <p class="note" role="status" id="pledge-info">@info</p>
@@ -314,6 +335,14 @@
         _errorAt = at;
         _error = message;
     }
+
+    /// <summary>The goal's own name: the milestone at the goal's sum, if there is one.</summary>
+    private static string? GoalName(PledgeCampaignResponse campaign) =>
+        campaign.Milestones.FirstOrDefault(m => m.Amount == campaign.Goal)?.Text;
+
+    /// <summary>What received and pledged still lack of the goal.</summary>
+    private static long Missing(PledgeCampaignResponse campaign) =>
+        Math.Max(0, campaign.Goal - campaign.ReceivedTotal - campaign.Outstanding);
 
     private string What(int amount, string kind, int months) =>
         T.Format("What." + kind, PledgeBar.Euros(amount), Display.Number(months));

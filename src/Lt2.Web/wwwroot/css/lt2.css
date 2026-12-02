@@ -1737,7 +1737,14 @@ html:has(.nav-progress--on) { cursor: progress; }
 .pledge-bar__swatch { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; background: var(--progress); }
 .pledge-bar__swatch--pledged { opacity: 0.45; }
 .pledge-strip { display: grid; gap: var(--sp-3); }
-.pledge-progress-part { padding-block-start: var(--sp-5); border-top: 1px solid var(--rule); }
+.pledge-text-part { padding-block-start: var(--sp-5); border-top: 1px solid var(--rule); }
+/* The two ways to give, side by side where there is room, each with one line under it (owner, 2026-12-02). */
+.pledge-actions { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-6); }
+.pledge-action { display: grid; gap: var(--sp-2); justify-items: start; flex: 1 1 16rem; }
+.pledge-action > p { margin: 0; }
+.pledge-more__note { margin: var(--sp-2) 0 0; color: var(--ink-2); }
+.pledge-more__goal { margin-inline-start: var(--sp-2); }
+.pledge-fields:not(:has(input[value="other"]:checked)) .pledge-other { display: none; }
 .pledge-fields:has(input[value="once"]:checked) .pledge-months-field { display: none; }
 /* A pledge's payment code, and how to pay now, stand out from the text around them (owner, 2026-12-02). */
 .pledge-pay { padding: var(--sp-3) var(--sp-4); border-inline-start: 4px solid var(--progress); background: var(--slate-tint); }
