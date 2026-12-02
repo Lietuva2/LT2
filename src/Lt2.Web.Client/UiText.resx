@@ -122,6 +122,8 @@
 <data name="Party.Public" xml:space="preserve"><value>Rodyti viešame profilyje</value></data>
 <data name="Party.PublicText" xml:space="preserve"><value>Partiją matys visi, kas atvers jūsų viešo profilio puslapį, ją gali rodyti ir paieškos sistemos; nuėmus žymę, pašalinus ar pakeitus partiją arba išjungus profilį, ji iš karto nebebus rodoma.</value></data>
 <data name="Party.PublicNeedsProfile" xml:space="preserve"><value>Partiją rodyti viešame profilyje galima tik jį įjungus.</value></data>
+  <data name="Supporter.Show" xml:space="preserve"><value>Rodyti ženklą „Rėmėjas“ viešame profilyje</value></data>
+  <data name="Supporter.Hint" xml:space="preserve"><value>Jūs parėmėte Lietuva 2.0 – ačiū. Ženklas rodomas tik įjungus viešą profilį; suma nerodoma.</value></data>
 <data name="Data.Title" xml:space="preserve"><value>Jūsų duomenys</value></data>
   <data name="Data.Text" xml:space="preserve"><value>Galite atsisiųsti viską, ką mums pateikėte, arba ištrinti paskyrą.</value></data>
 <data name="Data.Export" xml:space="preserve"><value>Atsisiųsti mano duomenis</value></data>

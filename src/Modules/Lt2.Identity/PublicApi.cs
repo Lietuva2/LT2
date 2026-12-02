@@ -497,19 +497,21 @@ public interface IOrganisationInvitations
 /// The "Profilis" form's state (design 8.28.5): the display name; "Apie mane", whether a moderator hid it (with the statement);
 /// the public id while "Viešas profilis" is on and the consent text's version in force; <c>Texts:MaxLength</c>; the party
 /// supported (private, design 5.2) and whether it is shown on the public profile (design 8.25.9: the consent
-/// <c>party-public</c> in force while the profile is public).
+/// <c>party-public</c> in force while the profile is public); whether the member has supported and ticked "Rodyti „Rėmėjas“"
+/// (design 8.25.10).
 /// </summary>
 public sealed record MyProfileState(
     string? DisplayName, string? About, bool AboutHidden, string? AboutHiddenStatement, string? ProfileId, DateTimeOffset? PublicSince, string ConsentVersion,
-    int TextMaxLength, string? Address, string? Party, bool PartyPublic);
+    int TextMaxLength, string? Address, string? Party, bool PartyPublic, bool Supporter = false, bool SupporterShown = false);
 
 /// <summary>
 /// The whole "Profilis" form (design 8.28.5), saved whole or not at all: the display name, "Apie mane", "Viešas profilis" with
 /// the version of the consent text the form showed, the party with its explicit consent, and "Rodyti viešame profilyje" with
-/// the version of its text. An unticked box withdraws its consent.
+/// the version of its text, and "Rodyti „Rėmėjas“" (design 8.25.10). An unticked box withdraws its consent.
 /// </summary>
 public sealed record ProfileForm(
-    string? DisplayName, string? About, bool Public, string? PublicConsentVersion, string? Party, bool PartyConsent, bool PartyPublic, string? PartyPublicConsentVersion);
+    string? DisplayName, string? About, bool Public, string? PublicConsentVersion, string? Party, bool PartyConsent, bool PartyPublic, string? PartyPublicConsentVersion,
+    bool SupporterShown = false);
 
 /// <summary>A report of a profile as the moderators see it: never who reported.</summary>
 public sealed record ProfileReportInfo(Guid Id, string Ground, string? Text, DateTimeOffset CreatedAt);
@@ -535,7 +537,7 @@ public interface IMemberProfiles
     /// <c>about.too-long</c>, <c>about.personal-code</c>, <c>writing.restricted</c> (a changed name or text),
     /// <c>profile.consent-outdated</c>, <c>profile.name-required</c>, <c>party.unknown</c> (not one of
     /// <paramref name="parties"/>), <c>party.consent-required</c>, <c>party.consent-outdated</c>, <c>party.none</c>,
-    /// <c>party.profile-off</c>, <c>mp.takes-no-part</c>. An unchanged part is not checked, written or audited.
+    /// <c>party.profile-off</c>, <c>mp.takes-no-part</c>, <c>supporter.none</c>. An unchanged part is not checked, written or audited.
     /// </summary>
     Task<Result<MyProfileState>> SaveAsync(ClaimsPrincipal user, ProfileForm form, IReadOnlyCollection<string> parties, string? ipHash, CancellationToken cancellationToken);
 

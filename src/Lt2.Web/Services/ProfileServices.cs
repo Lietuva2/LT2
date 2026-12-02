@@ -31,7 +31,8 @@ internal sealed class MemberReads(IPublicProfiles profiles, IMemberProfiles memb
                     profile.About,
                     await followers.MemberAsync(profile.ProfileId, ct),
                     ProfileRoutes.Page(profile.ProfileId, profile.DisplayName),
-                    await profiles.ShownPartyAsync(profile.ProfileId, ct)),
+                    await profiles.ShownPartyAsync(profile.ProfileId, ct),
+                    profile.Supporter),
             ProfileIdState.Retired => Error.Gone("member.gone"),
             _ => Error.NotFound("member.not-found"),
         };
@@ -110,10 +111,12 @@ internal static class ProfileMapping
         PartyGroupMinimum = groupMinimum,
         PartyPublic = s.PartyPublic,
         PartyPublicConsentVersion = PartyPublicConsent.TextVersion,
+        Supporter = s.Supporter,
+        SupporterShown = s.SupporterShown,
     };
 
     public static ProfileForm ToModule(ProfileRequest r) =>
-        new(r.DisplayName, r.About, r.Public, r.PublicConsentVersion, r.Party, r.PartyConsent, r.PartyPublic, r.PartyPublicConsentVersion);
+        new(r.DisplayName, r.About, r.Public, r.PublicConsentVersion, r.Party, r.PartyConsent, r.PartyPublic, r.PartyPublicConsentVersion, r.SupporterShown);
 
     public static IReadOnlyList<ProfileModerationResponse> Map(IReadOnlyList<ProfileModerationItem> items) =>
         items.Select(i => new ProfileModerationResponse(

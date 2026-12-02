@@ -49,7 +49,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.22-terms-and-storage.md](08.22-terms-and-storage.md) | Terms of use, the privacy notice, what the browser stores, link previews (Open Graph) |
 | [08.23-comments.md](08.23-comments.md) | Comments ("Aptarimas") and "Sutinku" |
 | [08.24-email-rhythm.md](08.24-email-rhythm.md) | How often a member's emails come; the stop link; the gathered email |
-| [08.25-public-profiles.md](08.25-public-profiles.md) | Public profiles, "Apie mane", following a member, the party on the profile |
+| [08.25-public-profiles.md](08.25-public-profiles.md) | Public profiles, "Apie mane", following a member, the party on the profile, "Rėmėjas" |
 | [08.26-analytics.md](08.26-analytics.md) | Analytics ("Statistika"): where the Seimas and the members agree, faction unity |
 | [08.27-usage.md](08.27-usage.md) | Usage statistics: the team's own counting |
 | [08.28-getting-started.md](08.28-getting-started.md) | Getting started: the menu's lines, the new member's start on the front page, "Kur ką rasti", the profile's one form |

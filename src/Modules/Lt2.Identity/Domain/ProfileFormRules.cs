@@ -4,7 +4,10 @@ namespace Lt2.Identity.Domain;
 
 /// <summary>What the "Profilis" form holds now (design 8.28.5): the values a save compares the form with.</summary>
 /// <param name="PartyShown">The consent <c>party-public</c> is in force (only with a party and a public profile).</param>
-internal sealed record ProfileFormBefore(string? DisplayName, string? About, bool Public, string? Party, bool PartyShown);
+/// <param name="Supporter">Money came in against one of the member's pledges (design 8.25.10).</param>
+/// <param name="SupporterShown">"Rodyti „Rėmėjas“" is ticked.</param>
+internal sealed record ProfileFormBefore(
+    string? DisplayName, string? About, bool Public, string? Party, bool PartyShown, bool Supporter = false, bool SupporterShown = false);
 
 /// <summary>
 /// What a save is checked against besides the form: a writing restriction, whether the account is an MP's own,
@@ -18,10 +21,11 @@ internal sealed record ProfileFormFacts(bool Restricted, bool MpAccount, int Abo
 /// </summary>
 /// <param name="GiveShown">The consent <c>party-public</c> is given (the box ticked where it was not, or beside a new party).</param>
 /// <param name="HideShown">The box unticked while the party was shown (switching off and a changed party withdraw it too).</param>
+/// <param name="Supporter">"Rodyti „Rėmėjas“" ticked or unticked (design 8.25.10).</param>
 internal sealed record ProfileFormChanges(
-    bool Name, bool About, bool SwitchOn, bool SwitchOff, bool Party, string? NewParty, bool GiveShown, bool HideShown)
+    bool Name, bool About, bool SwitchOn, bool SwitchOff, bool Party, string? NewParty, bool GiveShown, bool HideShown, bool Supporter = false)
 {
-    public bool Any => Name || About || SwitchOn || SwitchOff || Party || GiveShown || HideShown;
+    public bool Any => Name || About || SwitchOn || SwitchOff || Party || GiveShown || HideShown || Supporter;
 }
 
 /// <summary>
@@ -48,7 +52,8 @@ internal static class ProfileFormRules
             Party: partyChanged,
             NewParty: party,
             GiveShown: form.PartyPublic && (!before.PartyShown || partyChanged),
-            HideShown: !form.PartyPublic && before.PartyShown);
+            HideShown: !form.PartyPublic && before.PartyShown,
+            Supporter: form.SupporterShown != before.SupporterShown);
     }
 
     /// <summary>
@@ -152,6 +157,12 @@ internal static class ProfileFormRules
             }
         }
 
+        // "Rėmėjas" (design 8.25.10): only for a member who has supported; unticking stays open.
+        if (changes.Supporter && form.SupporterShown && !before.Supporter)
+        {
+            refusals.Add(Error.Conflict("supporter.none") with { Field = Fields.SupporterShown });
+        }
+
         return refusals;
     }
 
@@ -164,5 +175,6 @@ internal static class ProfileFormRules
         public const string Party = "party";
         public const string PartyConsent = "partyConsent";
         public const string PartyPublic = "partyPublic";
+        public const string SupporterShown = "supporterShown";
     }
 }

@@ -89,7 +89,13 @@ internal sealed class PledgeHandlers(
             return NotOpen;
         }
 
-        await ReplaceAsync(db, campaign.Id, userId, address.Email, address.Normalized, pledge, cancellationToken);
+        var reference = await ReplaceAsync(db, campaign.Id, userId, address.Email, address.Normalized, pledge, cancellationToken);
+        await outbox.EnqueueAsync(
+            OutboxMessage.Create(
+                MessageKinds.PledgeConfirmedEmail,
+                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, campaign.TransferDetails, Member: true)),
+            transaction.GetDbTransaction(),
+            cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         memo.Clear();
         return Result.Ok();
@@ -514,6 +520,11 @@ internal sealed class PledgeHandlers(
         }
 
         pledge.Paid = (int)paid;
+        if (add > 0)
+        {
+            await MarkSupportersAsync(db, [pledge.UserId], cancellationToken);
+        }
+
         ForgetWhenPaid(pledge);
         await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("pledge.paid", id, new { reference = code, add, paid }, staff, transaction, cancellationToken);
@@ -541,6 +552,7 @@ internal sealed class PledgeHandlers(
         var now = clock.GetUtcNow();
         var statuses = new List<string>(lines.Count);
         var added = new List<object>();
+        var members = new List<Guid?>();
         long euros = 0;
         foreach (var line in lines)
         {
@@ -559,6 +571,7 @@ internal sealed class PledgeHandlers(
             else
             {
                 pledge.Paid += line.Euros;
+                members.Add(pledge.UserId);
                 ForgetWhenPaid(pledge);
                 euros += line.Euros;
                 added.Add(new { reference = code, add = line.Euros, paid = pledge.Paid });
@@ -569,6 +582,7 @@ internal sealed class PledgeHandlers(
 
         if (apply && added.Count > 0)
         {
+            await MarkSupportersAsync(db, members, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await AuditAsync("pledge.imported", id, new { lines = added }, staff, transaction, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -635,6 +649,24 @@ internal sealed class PledgeHandlers(
     }
 
     /// <summary>After a reached close, a pledge paid in full no longer needs its address or account (design 8.30.1).</summary>
+    /// <summary>
+    /// Design 8.25.10: a member whose pledge received money is a supporter from that day on, whatever happens to the pledge;
+    /// the profile shows "Rėmėjas" only while the member ticks it. Called before <see cref="ForgetWhenPaid"/> unlinks the account.
+    /// </summary>
+    private async Task MarkSupportersAsync(IdentityDb db, IEnumerable<Guid?> userIds, CancellationToken ct)
+    {
+        var ids = userIds.OfType<Guid>().Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var today = VilniusTime.Today(clock);
+        await db.Profiles
+            .Where(p => ids.Contains(p.UserId) && p.SupporterSince == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SupporterSince, today), ct);
+    }
+
     private static void ForgetWhenPaid(Pledge pledge)
     {
         if (pledge.KeepUntil is not null && PledgeRules.Outstanding(pledge.Amount, pledge.Kind, pledge.Months, pledge.Paid) == 0)

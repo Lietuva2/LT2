@@ -47,7 +47,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         paragraphs.Add(l["Pledge.Confirmed.Next"]);
-        paragraphs.Add(EmailLayout.LinkLine(l["Pledge.Confirmed.Change"], SiteLinks.Absolute(site.Value.Address, model.Path)));
+        paragraphs.Add(EmailLayout.LinkLine(l[model.Member ? "Pledge.Confirmed.ChangeMember" : "Pledge.Confirmed.Change"], SiteLinks.Absolute(site.Value.Address, model.Path)));
         paragraphs.Add(l[EmailText.Signature]);
         return EmailLayout.Build(model.To, l["Pledge.Confirmed.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: 4);
     }

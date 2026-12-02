@@ -162,6 +162,10 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (second.Sum, second.Count, second.Mine!.Amount, second.Mine.Kind, second.Mine.Months).ShouldBe((30L, 1, 5, "monthly", 6));
             second.Mine.Reference.ShouldBe(reference, "a changed pledge keeps its payment code");
             (await OutboxAsync("email.pledge-code", email)).ShouldBe(0, "a member needs no code");
+            (await OutboxAsync("email.pledge-confirmed", email)).ShouldBe(2, "a member is told of each pledge, as a visitor is");
+            (await Database.ScalarAsync<bool>(
+                "SELECT (payload->>'member')::boolean FROM notify.outbox WHERE kind = 'email.pledge-confirmed' AND payload->>'to' = @to ORDER BY created_at DESC, id DESC LIMIT 1",
+                ("to", email))).ShouldBeTrue();
 
             // In the member's export.
             using (var export = JsonDocument.Parse(await member.Client.GetStringAsync(Lt2.Api.Contracts.ApiRoutes.Me.Export)))
@@ -404,6 +408,63 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var after = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (after.ReceivedTotal, after.Outstanding, after.Received, after.Count).ShouldBe((60L, 0L, (int?)60, 0));
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.25.10: a member whose pledge received money may show "Rėmėjas" on the public profile, by ticking it; one who has
+    /// not supported is refused the box. The mark stays after the pledge is withdrawn, and never carries a sum.
+    /// </summary>
+    [Fact]
+    public async Task A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 1000));
+            const string name = "Remiantis Narys";
+            var (member, email, profileId) = await Factory.PublicMemberAsync(name);
+            using var _m = member;
+
+            // Not yet a supporter: the box is not offered, and ticking it is refused.
+            (await member.MyProfileAsync()).Supporter.ShouldBeFalse();
+            using (var refused = await member.SaveFormAsync(f => f with { SupporterShown = true }))
+            {
+                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "supporter.none");
+            }
+
+            // A pledge alone does not make a supporter; money against it does.
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.MyProfileAsync()).Supporter.ShouldBeFalse();
+            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 20 })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            var mine = await member.MyProfileAsync();
+            (mine.Supporter, mine.SupporterShown).ShouldBe((true, false));
+            (await NewBrowser().GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter
+                .ShouldBeFalse("only by the member's own choice");
+
+            // Ticked: the public profile says so, without a sum; audited.
+            (await member.SavedFormAsync(f => f with { SupporterShown = true })).SupporterShown.ShouldBeTrue();
+            var visitor = NewBrowser();
+            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeTrue();
+            var html = await visitor.Client.GetStringAsync(Lt2.Api.Contracts.Me.ProfileRoutes.Page(profileId, name), TestContext.Current.CancellationToken);
+            html.ShouldContain("id=\"member-supporter\"");
+            html.ShouldNotContain("20 €");
+            var userId = (await Database.UserIdAsync(email)).ToString();
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'profile.supporter-on' AND target = @t", ("t", userId))).ShouldBe(1);
+
+            // Withdrawing the pledge leaves the mark: the support was given.
+            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeTrue();
+
+            // Unticked: gone at once.
+            (await member.SavedFormAsync(f => f with { SupporterShown = false })).SupporterShown.ShouldBeFalse();
+            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeFalse();
         }
         finally
         {

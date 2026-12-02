@@ -19,7 +19,7 @@ public sealed class ProfileFormRuleTests
     /// <summary>The form as it stands: what is held, sent back.</summary>
     private static ProfileForm Unchanged(ProfileFormBefore before) =>
         new(before.DisplayName, before.About, before.Public, before.Public ? PublicProfileConsent.TextVersion : null, before.Party, false, before.PartyShown,
-            before.PartyShown ? PartyPublicConsent.TextVersion : null);
+            before.PartyShown ? PartyPublicConsent.TextVersion : null, before.SupporterShown);
 
     private static IEnumerable<(string? Field, string Code)> Refusals(ProfileFormBefore before, ProfileForm form, ProfileFormFacts? facts = null) =>
         ProfileFormRules.Check(before, form, facts ?? Member).Select(e => (e.Field, e.Code));
@@ -37,6 +37,18 @@ public sealed class ProfileFormRuleTests
 
         // An "Apie mane" over a lowered limit or holding what is refused now is not refused while it is not changed.
         Refusals(Held with { About = new string('a', 3000) }, Unchanged(Held with { About = new string('a', 3000) })).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_supporter_mark_is_refused_only_to_one_who_has_not_supported_and_unticking_it_stays_open()
+    {
+        Refusals(Held, Unchanged(Held) with { SupporterShown = true }).ShouldBe([("supporterShown", "supporter.none")]);
+        var supporter = Held with { Supporter = true };
+        Refusals(supporter, Unchanged(supporter) with { SupporterShown = true }, Member with { Restricted = true }).ShouldBeEmpty();
+        ProfileFormRules.Changes(supporter, Unchanged(supporter) with { SupporterShown = true }).Supporter.ShouldBeTrue();
+        var shown = supporter with { SupporterShown = true };
+        ProfileFormRules.Changes(shown, Unchanged(shown) with { SupporterShown = true }).Any.ShouldBeFalse();
+        Refusals(Held with { SupporterShown = true }, Unchanged(Held)).ShouldBeEmpty("unticking is never refused");
     }
 
     [Fact]

@@ -88,7 +88,9 @@ internal sealed class ProfileHandlers(
             profile.About,
             isPublic,
             partyBefore,
-            partyBefore is not null && isPublic && await PartySupportHandlers.ShownAsync(db, userId, cancellationToken));
+            partyBefore is not null && isPublic && await PartySupportHandlers.ShownAsync(db, userId, cancellationToken),
+            profile.SupporterSince is not null,
+            profile.SupporterShown);
         if (ProfileFormRules.Check(before, form, facts) is { Count: > 0 } refusals)
         {
             return Error.All(refusals);
@@ -145,6 +147,14 @@ internal sealed class ProfileHandlers(
         {
             // Nothing more when switching off or a changed party withdrew it already.
             await parties.WithdrawShownAsync(db, userId, "box", actor, dbTransaction, cancellationToken);
+        }
+
+        // "Rėmėjas" (design 8.25.10): not personal data of a special category; audited that it changed.
+        if (changes.Supporter)
+        {
+            profile.SupporterShown = form.SupporterShown;
+            await db.SaveChangesAsync(cancellationToken);
+            await events.RecordAsync(dbTransaction, form.SupporterShown ? "profile.supporter-on" : "profile.supporter-off", userId, actor, null, null, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -284,6 +294,8 @@ internal sealed class ProfileHandlers(
             await settings.GetAsync(SettingKeys.TextsMaxLength, cancellationToken),
             profile.PublicProfileId is { } id ? MemberAddress.Page(id, profile.DisplayName) : null,
             party,
-            shown);
+            shown,
+            profile.SupporterSince is not null,
+            profile.SupporterShown);
     }
 }
