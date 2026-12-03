@@ -7,6 +7,7 @@
   <data name="PageTitle" xml:space="preserve"><value>Paremkite „Lietuva 2.0“</value></data>
   <data name="Preview" xml:space="preserve"><value>Galite pažadėti paramą „Lietuva 2.0“ arba ją pervesti iš karto. Jei pasieksime tikslą, pažadėjusiems atsiųsime mokėjimo duomenis.</value></data>
   <data name="None" xml:space="preserve"><value>Šiuo metu paramos nerenkame.</value></data>
+  <data name="About.Pledge.FirstStep" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, kai surinksime pirmajam etapui reikalingą sumą: visų etapų sumos surinkti nereikia. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – pinigų nepervedate. Kai pažadai ir gauta parama kartu pasieks {0} € ir rinkimą užbaigsime, atsiųsime laišką su mokėjimo rekvizitais, o pavedimą atliksite patys. Nieko nenuskaičiuojame automatiškai; jei šios sumos nesurinksime, tik padėkosime.</value></data>
   <data name="About.Pledge" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, jei tikslą pasieksime. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – pinigų nepervedate. Kai pažadai ir gauta parama kartu pasieks {0} € ir rinkimą užbaigsime, atsiųsime laišką su mokėjimo rekvizitais, o pavedimą atliksite patys. Nieko nenuskaičiuojame automatiškai; jei tikslo nepasieksime, tik padėkosime.</value></data>
   <data name="About.Gpm" xml:space="preserve"><value>VšĮ LT2.0 turi paramos gavėjo statusą, todėl jai galite skirti ir 1,2 % gyventojų pajamų mokesčio.</value></data>
   <data name="LastDay" xml:space="preserve"><value>Pažadus renkame iki {0}.</value></data>
@@ -61,7 +62,7 @@
   <data name="Goal" xml:space="preserve"><value>Tikslas – {0} €</value></data>
   <data name="Goal.Name" xml:space="preserve"><value>: {0}</value></data>
   <data name="Goal.Missing" xml:space="preserve"><value>Iki tikslo trūksta {0} €.</value></data>
-  <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime vieną kartą: kai pažadai ir gauta parama kartu pasieks visą tikslą ({0} €), ne po kiekvieno etapo.</value></data>
+  <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime vieną kartą: kai pažadai ir gauta parama kartu pasieks tikslą ({0} €), ne po kiekvieno etapo.</value></data>
   <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, pervedate tik pasiekus tikslą.</value></data>
 </root>

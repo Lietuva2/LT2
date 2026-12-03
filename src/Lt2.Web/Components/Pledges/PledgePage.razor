@@ -64,7 +64,7 @@
     {
         <section class="sheet stack" aria-labelledby="pledge-form-title" id="pledge-form-sheet">
             <h2 id="pledge-form-title">@T["Form.Title"]</h2>
-            <p id="pledge-about">@T.Format("About.Pledge", PledgeBar.Euros(campaign.Goal))</p>
+            <p id="pledge-about">@T.Format(GoalIsFirstStep(campaign) ? "About.Pledge.FirstStep" : "About.Pledge", PledgeBar.Euros(campaign.Goal))</p>
             @if (_info is { } info)
             {
                 <p class="note" role="status" id="pledge-info">@info</p>
@@ -326,6 +326,10 @@
     }
 
     /// <summary>The goal's own name: the milestone at the goal's sum, if there is one.</summary>
+    // The goal is the first milestone's mark: reaching that stage alone decides the campaign.
+    private static bool GoalIsFirstStep(PledgeCampaignResponse campaign) =>
+        campaign.Milestones.Count > 0 && campaign.Milestones.Min(m => m.Amount) == campaign.Goal;
+
     private static string? GoalName(PledgeCampaignResponse campaign) =>
         campaign.Milestones.FirstOrDefault(m => m.Amount == campaign.Goal)?.Text;
 
