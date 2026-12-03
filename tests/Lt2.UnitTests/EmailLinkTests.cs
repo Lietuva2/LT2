@@ -25,8 +25,8 @@ public sealed class EmailLinkTests
 
     [Fact]
     public void Of_several_sentences_only_the_last_is_the_link_text() =>
-        EmailLayout.LinkLineHtml("Šį laišką gavote, nes sekate šį projektą Lietuva 2.0. Ką sekate, galite pakeisti paskyroje: " + Url)
-            .ShouldBe("Šį laišką gavote, nes sekate šį projektą Lietuva 2.0. " + Link("Ką sekate, galite pakeisti paskyroje"));
+        EmailLayout.LinkLineHtml("Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“. Ką sekate, galite pakeisti paskyroje: " + Url)
+            .ShouldBe("Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“. " + Link("Ką sekate, galite pakeisti paskyroje"));
 
     [Fact]
     public void A_list_line_keeps_its_dash_outside_the_link() =>

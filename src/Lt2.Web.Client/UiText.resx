@@ -12,7 +12,7 @@
   <data name="SignIn.Title" xml:space="preserve"><value>Prisijunkite</value></data>
   <data name="SignIn.Intro" xml:space="preserve"><value>Atsiųsime vienkartinį kodą el. paštu. Slaptažodžio nereikia.</value></data>
   <data name="Email.Label" xml:space="preserve"><value>El. paštas</value></data>
-  <data name="Email.Placeholder" xml:space="preserve"><value>vardas@pavyzdys.lt</value></data>
+  <data name="Email.Placeholder" xml:space="preserve"><value>vardas@pavyzdys.test</value></data>
   <data name="SignIn.SendCode" xml:space="preserve"><value>Atsiųsti kodą</value></data>
   <data name="SignIn.Passkey" xml:space="preserve"><value>Prisijungti prieigos raktu</value></data>
   <data name="SignIn.PasskeyHint" xml:space="preserve"><value>Piršto atspaudu, veidu ar įrenginio PIN kodu – be kodo el. paštu.</value></data>
@@ -29,16 +29,16 @@
 <data name="MyInvitation.Lead" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu, o kodą galima įvesti ir ranka.</value></data>
 <data name="MyInvitation.Code" xml:space="preserve"><value>Kodas:</value></data>
 <data name="MyInvitation.Count" xml:space="preserve"><value>Su jūsų kodu užsiregistravo: {0}.</value></data>
-<data name="MyInvitation.Private" xml:space="preserve"><value>Matote tik skaičių – ne kas užsiregistravo ir ne kada.</value></data>
+<data name="MyInvitation.Private" xml:space="preserve"><value>Rodomas tik bendras registracijų skaičius. Kas ir kada užsiregistravo, nematysite.</value></data>
 <data name="MyInvitation.Off" xml:space="preserve"><value>Jūsų kvietimo kodą išjungė administratorius, todėl juo užsiregistruoti dabar negalima. Klausimų turite? Rašykite</value></data>
 <data name="MyInvitation.Replace" xml:space="preserve"><value>Pakeisti kodą…</value></data>
 <data name="MyInvitation.ReplaceConfirm" xml:space="preserve"><value>Bus sukurtas naujas kodas, o senasis nebetiks. Skaičius išliks.</value></data>
 <data name="MyInvitation.ReplaceYes" xml:space="preserve"><value>Sukurti naują kodą</value></data>
 <data name="MyInvitation.Cancel" xml:space="preserve"><value>Atšaukti</value></data><data name="Invitation.Label" xml:space="preserve"><value>Kvietimo kodas</value></data>
-  <data name="Invitation.Hint" xml:space="preserve"><value>Kol vyksta bandymas, registruotis galima tik su kvietimo kodu. Kodą davęs žmogus matys tik skaičių, ne jus.</value></data>
+  <data name="Invitation.Hint" xml:space="preserve"><value>Kol vyksta bandymas, registracijai reikia kvietimo kodo. Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.</value></data>
   <data name="DisplayName.Label" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
   <data name="DisplayName.Placeholder" xml:space="preserve"><value>Rūta M.</value></data>
-  <data name="DisplayName.Hint" xml:space="preserve"><value>Šį vardą kiti matys prie jūsų parašytų argumentų. Ar prašote balsuoti už, ar prieš – nemato niekas.</value></data>
+  <data name="DisplayName.Hint" xml:space="preserve"><value>Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
   <data name="Adult.Label" xml:space="preserve"><value>Man yra 18 metų arba daugiau</value></data>
   <data name="Register.Submit" xml:space="preserve"><value>Registruotis</value></data>
   <data name="Register.Fine" xml:space="preserve"><value>Išsiųsime laišką šiuo adresu.</value></data>
@@ -47,7 +47,7 @@
   <data name="Code.Title" xml:space="preserve"><value>Įveskite kodą</value></data>
   <data name="Code.SentAfterRegister.Before" xml:space="preserve"><value>Kodą išsiuntėme adresu</value></data>
   <data name="Code.SentAfterRegister.After" xml:space="preserve"><value>. Jis galioja 10 minučių.</value></data>
-  <data name="Code.OfficialAddress" xml:space="preserve"><value>Registruojatės oficialiu Seimo nario adresu? Tada laiške rasite ne kodą, o nuorodą: ja baigsite registraciją ir perimsite Seimo nario profilį.</value></data>
+  <data name="Code.OfficialAddress" xml:space="preserve"><value>Jei registruojatės oficialiu Seimo nario adresu, el. paštu gausite nuorodą. Ją atvėrę baigsite registraciją ir perimsite profilį.</value></data>
   <data name="Code.SentAfterRequest.Before" xml:space="preserve"><value>Jei adresu</value></data>
   <data name="Code.SentAfterRequest.After" xml:space="preserve"><value>yra paskyra, kodą jau išsiuntėme. Jis galioja 10 minučių.</value></data>
   <data name="Code.Label" xml:space="preserve"><value>Šešių skaitmenų kodas</value></data>
@@ -71,7 +71,7 @@
   <data name="BotCheck.Working" xml:space="preserve"><value>Tikrinama, ar jūs ne robotas…</value></data>
   <data name="Code.Resent" xml:space="preserve"><value>Naujas kodas išsiųstas.</value></data>
   <data name="Passkey.Unsupported" xml:space="preserve"><value>Ši naršyklė nepalaiko prieigos raktų.</value></data>
-  <data name="PasskeyStep.Text" xml:space="preserve"><value>Šiam veiksmui reikia prisijungimo prieigos raktu.</value></data>
+  <data name="PasskeyStep.Text" xml:space="preserve"><value>Kad galėtumėte atlikti šį veiksmą, prisijunkite prieigos raktu.</value></data>
 <data name="PasskeyStep.Confirm" xml:space="preserve"><value>Patvirtinti prieigos raktu</value></data>
 <data name="Passkey.Cancelled" xml:space="preserve"><value>Prieigos rakto naudojimas atšauktas arba nepavyko.</value></data>
   <data name="Error.Generic" xml:space="preserve"><value>Nepavyko. Bandykite dar kartą.</value></data>
@@ -90,7 +90,7 @@
   <data name="Passkeys.Add" xml:space="preserve"><value>Sukurti prieigos raktą</value></data>
   <data name="Passkeys.Added" xml:space="preserve"><value>Prieigos raktas sukurtas.</value></data>
   <data name="Sessions.Title" xml:space="preserve"><value>Jūsų sesijos</value></data>
-  <data name="Sessions.Text" xml:space="preserve"><value>Nepažįstamą sesiją galite baigti.</value></data>
+  <data name="Sessions.Text" xml:space="preserve"><value>Jei neatpažįstate sesijos, galite ją baigti.</value></data>
   <data name="Sessions.Current" xml:space="preserve"><value>Ši sesija</value></data>
   <data name="Sessions.End" xml:space="preserve"><value>Baigti</value></data>
   <data name="Sessions.LastSeen" xml:space="preserve"><value>paskutinį kartą {0}</value></data>
@@ -107,7 +107,7 @@
   <data name="KnownBrowsers.Forgotten" xml:space="preserve"><value>Naršyklė pamiršta.</value></data>
   <data name="SignOut" xml:space="preserve"><value>Atsijungti</value></data>
 <data name="PositionConsent.Title" xml:space="preserve"><value>Sutikimas saugoti pozicijas ir žymas</value></data>
-<data name="PositionConsent.Text" xml:space="preserve"><value>Esate sutikę, kad saugotume jūsų pozicijas dėl įstatymų projektų ir tai, kuriuos argumentus pažymite „Man svarbu“. Atšaukus sutikimą, visos jūsų pozicijos ir „Man svarbu“ žymos bus ištrintos, o bendri skaičiai sumažės. Jūsų parašyti argumentai ir komentarai liks. „Man svarbu“ privatus, o „Sutinku“ prie komentaro viešas su jūsų vardu ir jūsų pusės neparodo.</value></data>
+<data name="PositionConsent.Text" xml:space="preserve"><value>Sutikote, kad saugotume jūsų pozicijas dėl įstatymų projektų ir žymas „Man svarbu“. Atšaukus sutikimą, visos jūsų pozicijos ir šios žymos bus ištrintos, o bendri skaičiai sumažės. Jūsų argumentai ir komentarai liks. Žyma „Man svarbu“ yra privati. Prie komentaro pažymėjus „Sutinku“, jūsų vardas matomas viešai, tačiau ši žyma neatskleidžia jūsų pozicijos dėl projekto.</value></data>
 <data name="PositionConsent.Withdraw" xml:space="preserve"><value>Atšaukti sutikimą ir ištrinti pozicijas bei žymas</value></data>
 <data name="PositionConsent.Withdrawn" xml:space="preserve"><value>Sutikimas atšauktas, jūsų pozicijos ir „Man svarbu“ žymos ištrintos.</value></data>
 <data name="PositionConsent.Outdated" xml:space="preserve"><value>Sutikote su ankstesne šio sutikimo teksto versija. Perskaitykite galiojančią ir patvirtinkite.</value></data>
@@ -123,7 +123,7 @@
 <data name="Party.PublicText" xml:space="preserve"><value>Partiją matys visi, kas atvers jūsų viešo profilio puslapį, ją gali rodyti ir paieškos sistemos; nuėmus žymę, pašalinus ar pakeitus partiją arba išjungus profilį, ji iš karto nebebus rodoma.</value></data>
 <data name="Party.PublicNeedsProfile" xml:space="preserve"><value>Partiją rodyti viešame profilyje galima tik jį įjungus.</value></data>
   <data name="Supporter.Show" xml:space="preserve"><value>Rodyti ženklą „Rėmėjas“ viešame profilyje</value></data>
-  <data name="Supporter.Hint" xml:space="preserve"><value>Jūs parėmėte Lietuva 2.0 – ačiū. Ženklas rodomas tik įjungus viešą profilį; suma nerodoma.</value></data>
+  <data name="Supporter.Hint" xml:space="preserve"><value>Ačiū, kad parėmėte „Lietuva 2.0“. Ženklas matomas tik įjungus viešą profilį. Paramos suma neskelbiama.</value></data>
 <data name="Data.Title" xml:space="preserve"><value>Jūsų duomenys</value></data>
   <data name="Data.Text" xml:space="preserve"><value>Galite atsisiųsti viską, ką mums pateikėte, arba ištrinti paskyrą.</value></data>
 <data name="Data.Export" xml:space="preserve"><value>Atsisiųsti mano duomenis</value></data>
@@ -148,7 +148,7 @@
 <data name="Text.Before" xml:space="preserve"><value>Rodyti tekstą prieš pakeitimą</value></data>
 <data name="Text.Inserted" xml:space="preserve"><value>pridėta:</value></data>
 <data name="Text.Removed" xml:space="preserve"><value>pašalinta:</value></data>
-<data name="Text.LayoutHint" xml:space="preserve"><value>Sąrašą rašykite eilutėmis, pradėtomis „-“ arba „1.“.</value></data><data name="Mp.Title" xml:space="preserve"><value>Seimo nario profilis</value></data>
+<data name="Text.LayoutHint" xml:space="preserve"><value>Kiekvieną sąrašo punktą rašykite atskiroje eilutėje. Ją pradėkite brūkšneliu arba numeriu su tašku, pavyzdžiui, „1.“.</value></data><data name="Mp.Title" xml:space="preserve"><value>Seimo nario profilis</value></data>
 <data name="Mp.Offer" xml:space="preserve"><value>Prisijungėte oficialiu Seimo nario adresu. Seimo narys: {0}.</value></data>
 <data name="Mp.Claim" xml:space="preserve"><value>Perimti profilį</value></data>
 <data name="Mp.LinkSent" xml:space="preserve"><value>Nuorodą išsiuntėme jūsų adresu. Atverkite ją šioje naršyklėje per 24 valandas.</value></data>
@@ -159,7 +159,7 @@
   <data name="MpLine.Manage" xml:space="preserve"><value>Tvarkyti</value></data>
 <data name="Mp.Bills" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi</value></data>
 <data name="Mp.Office.Title" xml:space="preserve"><value>Biuras</value></data>
-<data name="Mp.Office.Lead" xml:space="preserve"><value>Biuro nariai rašo Seimo nario vardu. Kas jie, niekam nerodoma.</value></data>
+<data name="Mp.Office.Lead" xml:space="preserve"><value>Biuro nariai rašo Seimo nario vardu. Jų vardai viešai neskelbiami.</value></data>
 <data name="Mp.Office.None" xml:space="preserve"><value>Biuro narių nėra.</value></data>
 <data name="Mp.Office.NoName" xml:space="preserve"><value>Be vardo</value></data>
 <data name="Mp.Office.Since" xml:space="preserve"><value>nuo {0}</value></data>
@@ -170,7 +170,7 @@
   <data name="Mp.Office.EmailRequired" xml:space="preserve"><value>Įrašykite el. pašto adresą.</value></data>
   <data name="Mp.Office.Send" xml:space="preserve"><value>Siųsti kvietimą</value></data>
   <data name="Mp.Office.Sent" xml:space="preserve"><value>Kvietimą išsiuntėme. Jis galioja iki {0}.</value></data>
-  <data name="Mp.Office.CodeLine" xml:space="preserve"><value>Be nuorodos: puslapyje {0} įvedamas šis kodas:</value></data>
+  <data name="Mp.Office.CodeLine" xml:space="preserve"><value>Jei nesinaudojate kvietimo nuoroda, puslapyje {0} įveskite šį kodą:</value></data>
 <data name="Mp.Office.LinkOnce" xml:space="preserve"><value>Nuoroda rodoma tik dabar: perduokite ją patys. Ji tinka vienam žmogui iki {0}.</value></data>
 <data name="Mp.Office.Remove" xml:space="preserve"><value>Pašalinti</value></data>
 <data name="Mp.Office.Removed" xml:space="preserve"><value>Biuro narys pašalintas.</value></data>
@@ -190,13 +190,13 @@
 <data name="MpTakeover.SignInFirst" xml:space="preserve"><value>Prisijunkite šioje naršyklėje tuo adresu, kuriuo gavote laišką, tada dar kartą atverkite nuorodą arba įveskite kodą iš laiško.</value></data>
 <data name="MpTakeover.Lead" xml:space="preserve"><value>Perėmus profilį:</value></data>
 <data name="MpTakeover.Public" xml:space="preserve"><value>Seimo nario profilyje bus rodoma „Profilį tvarko Seimo narys arba jo biuras“ ir data.</value></data>
-<data name="MpTakeover.NoSides" xml:space="preserve"><value>Ši paskyra kalbės Seimo nario vardu ir pati nebeužims pozicijų: jos pozicijos dabar bus atsiimtos.</value></data>
+<data name="MpTakeover.NoSides" xml:space="preserve"><value>Šią paskyrą naudosite Seimo nario vardu. Perėmus profilį, iš šios paskyros pateiktos pozicijos bus atsiimtos ir naujų pasirinkti nebegalėsite.</value></data>
 <data name="MpTakeover.OnlyPasskey" xml:space="preserve"><value>Dabar sukursite prieigos raktą: jis bus vienintelis šios paskyros raktas, kiti bus pašalinti.</value></data>
 <data name="MpTakeover.Submit" xml:space="preserve"><value>Sukurti prieigos raktą ir perimti</value></data>
 <data name="MpOffice.PageTitle" xml:space="preserve"><value>Kvietimas į Seimo nario biurą · Lietuva 2.0</value></data>
 <data name="MpOffice.Title" xml:space="preserve"><value>Kvietimas į Seimo nario biurą</value></data>
 <data name="MpOffice.What" xml:space="preserve"><value>Ką reiškia būti biuro nariu</value></data>
-<data name="MpOffice.Lead" xml:space="preserve"><value>Biuro narys rašo Seimo nario vardu. Tekstai žymimi „Seimo narys arba jo biuras“; kas juos parašė, viešai nerodoma.</value></data>
+<data name="MpOffice.Lead" xml:space="preserve"><value>Biuro narys rašo Seimo nario vardu. Prie teksto rodoma „Seimo narys arba jo biuras“. Konkretus autorius viešai nenurodomas.</value></data>
 <data name="MpOffice.Accept" xml:space="preserve"><value>Priimti</value></data>
   <data name="MpOffice.CodeLead" xml:space="preserve"><value>Įveskite kvietimo kodą iš laiško ar žinutės, kurią gavote.</value></data>
   <data name="MpOffice.CodeLabel" xml:space="preserve"><value>Kvietimo kodas</value></data>
@@ -205,9 +205,9 @@
   <data name="MpTakeover.RegistrationLead" xml:space="preserve"><value>Pirmiausia baikite registraciją. Tada šiame puslapyje perimsite Seimo nario profilį.</value></data>
   <data name="MpTakeover.SignedOutCodeLead" xml:space="preserve"><value>Registruojatės oficialiu Seimo nario adresu? Įveskite kodą iš registracijos laiško.</value></data>
   <data name="OneTimeCode.Placeholder" xml:space="preserve"><value>ABCD-EFGH-JKMN</value></data>
-  <data name="OneTimeCode.Hint" xml:space="preserve"><value>12 raidžių ir skaitmenų; didžiosios ar mažosios raidės ir brūkšneliai nesvarbu.</value></data>
+  <data name="OneTimeCode.Hint" xml:space="preserve"><value>Kodą sudaro 12 raidžių ir skaitmenų. Galite rašyti didžiosiomis arba mažosiomis raidėmis, su brūkšneliais arba be jų.</value></data>
   <data name="OneTimeCode.Go" xml:space="preserve"><value>Toliau</value></data>
-  <data name="OneTimeCode.Invalid" xml:space="preserve"><value>Kodą sudaro 12 raidžių ir skaitmenų, pvz. ABCD-EFGH-JKMN.</value></data>
+  <data name="OneTimeCode.Invalid" xml:space="preserve"><value>Kodą sudaro 12 raidžių ir skaitmenų, pvz., ABCD-EFGH-JKMN.</value></data>
   <data name="MpOffice.PasskeyHint" xml:space="preserve"><value>Biuro nariui reikia prieigos rakto. Prisijunkite juo – kvietimas bus priimtas iš karto.</value></data>
   <data name="MpOffice.NewPasskeyHint" xml:space="preserve"><value>Biuro nariui reikia prieigos rakto. Jis bus sukurtas šiame įrenginyje, o kvietimas priimtas iš karto.</value></data>
   <data name="MpOffice.SignInAndAccept" xml:space="preserve"><value>Prisijungti prieigos raktu ir priimti</value></data>
@@ -224,7 +224,7 @@
   <data name="Mp.Mail.Saved" xml:space="preserve"><value>Išsaugota. Patvirtinimas išsiųstas oficialiu adresu.</value></data>
   <data name="Menu.Agenda" xml:space="preserve"><value>Darbotvarkė</value></data>
   <data name="Menu.Bills" xml:space="preserve"><value>Projektai</value></data>
-  <data name="Menu.Bills.Line" xml:space="preserve"><value>Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė.</value></data>
+  <data name="Menu.Bills.Line" xml:space="preserve"><value>Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.</value></data>
   <data name="Menu.Votes" xml:space="preserve"><value>Balsavimai</value></data>
   <data name="Menu.Votes.Line" xml:space="preserve"><value>Kaip Seimas balsavo: visi balsavimai nuo naujausio.</value></data>
   <data name="Menu.Digests" xml:space="preserve"><value>Suvestinės</value></data>
@@ -232,7 +232,7 @@
   <data name="Menu.Mps" xml:space="preserve"><value>Seimo nariai</value></data>
   <data name="Menu.Mps.Line" xml:space="preserve"><value>Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.</value></data>
   <data name="Menu.Statistics" xml:space="preserve"><value>Statistika</value></data>
-  <data name="Menu.Statistics.Line" xml:space="preserve"><value>Kiek projektų sulaukė dalyvių ir kur jų dauguma sutampa su Seimo dauguma.</value></data>
+  <data name="Menu.Statistics.Line" xml:space="preserve"><value>Kiek projektų sulaukė dalyvių ir dėl kurių projektų dalyvių daugumos pozicija sutapo su Seimo daugumos balsais.</value></data>
   <data name="Menu.Account" xml:space="preserve"><value>Paskyra</value></data>
   <data name="Menu.Account.Line" xml:space="preserve"><value>Jūsų profilis, sekami projektai, laiškai ir duomenys.</value></data>
   <data name="Menu.Methodology" xml:space="preserve"><value>Metodika</value></data>
@@ -240,7 +240,7 @@
   <data name="Menu.ModerationRules" xml:space="preserve"><value>Moderavimo taisyklės</value></data>
   <data name="Menu.ModerationRules.Line" xml:space="preserve"><value>Kas skelbiama, kas slepiama ir kaip tam paprieštarauti.</value></data>
   <data name="Menu.Terms" xml:space="preserve"><value>Naudojimo taisyklės</value></data>
-  <data name="Menu.Terms.Line" xml:space="preserve"><value>Kam skirta paskyra ir ko joje galima.</value></data>
+  <data name="Menu.Terms.Line" xml:space="preserve"><value>Kam skirta paskyra ir ką galite su ja daryti.</value></data>
   <data name="Menu.Privacy" xml:space="preserve"><value>Privatumas</value></data>
   <data name="Menu.Privacy.Line" xml:space="preserve"><value>Kokius duomenis saugome, kodėl ir kiek laiko.</value></data>
   <data name="Menu.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
@@ -249,10 +249,10 @@
   <data name="Menu.Feedback.Line" xml:space="preserve"><value>Parašykite mums, kas neaišku ar neveikia.</value></data>
   <data name="Menu.Support" xml:space="preserve"><value>Paremkite</value></data>
   <data name="Pledge.Bar.Received" xml:space="preserve"><value>Gauta {0} €</value></data>
-  <data name="Pledge.Bar.Pledged" xml:space="preserve"><value>Pažadėta {0} €</value></data>
+  <data name="Pledge.Bar.Pledged" xml:space="preserve"><value>Iš viso pažadėta {0} €</value></data>
   <data name="Pledge.Bar.Count" xml:space="preserve"><value>Pažadėjo: {0}</value></data>
-  <data name="Pledge.Bar.Aria" xml:space="preserve"><value>Gauta {0} €, pažadėta {1} €, tikslas {2} €</value></data>
-  <data name="Menu.Support.Line" xml:space="preserve"><value>Pažadėkite ar perveskite paramą VšĮ LT2.0.</value></data>
+  <data name="Pledge.Bar.Aria" xml:space="preserve"><value>Gauta {0} €, iš viso pažadėta {1} €, tikslas – {2} €</value></data>
+  <data name="Menu.Support.Line" xml:space="preserve"><value>Galite pažadėti paramą VšĮ LT2.0 arba ją pervesti iš karto.</value></data>
   <data name="Menu.Projects.Line" xml:space="preserve"><value>Keturi puslapiai apie Seimą:</value></data>
   <data name="Where.Title" xml:space="preserve"><value>Kur ką rasti</value></data>
   <data name="Where.Menu" xml:space="preserve"><value>Meniu</value></data>
@@ -269,15 +269,15 @@
   <data name="TermsAccept.Read" xml:space="preserve"><value>Perskaityti naudojimo taisykles</value></data>
   <data name="TermsAccept.InForce" xml:space="preserve"><value>Galioja nuo {0}.</value></data>
   <data name="TermsAccept.Accept" xml:space="preserve"><value>Sutinku</value></data>
-  <data name="TermsAccept.Leave.Before" xml:space="preserve"><value>Kol nesutinkate, galite skaityti, atsisiųsti savo duomenis ir ištrinti paskyrą:</value></data>
+  <data name="TermsAccept.Leave.Before" xml:space="preserve"><value>Kol nesutikote su taisyklėmis, galite skaityti, atsisiųsti savo duomenis arba ištrinti paskyrą:</value></data>
   <data name="TermsAccept.Leave.Link" xml:space="preserve"><value>Jūsų duomenys</value></data>
-  <data name="Hello.TermsRequired" xml:space="preserve"><value>Kol nesutikote su naudojimo taisyklėmis, galite tik skaityti, atsisiųsti savo duomenis, atšaukti duotus sutikimus (ir išjungti viešą profilį) ir ištrinti paskyrą.</value></data>
+  <data name="Hello.TermsRequired" xml:space="preserve"><value>Kol nesutikote su naudojimo taisyklėmis, galite skaityti, atsisiųsti savo duomenis, atšaukti sutikimus, išjungti viešą profilį ar ištrinti paskyrą.</value></data>
   <data name="Hello.TermsLink" xml:space="preserve"><value>Peržiūrėti ir sutikti</value></data>
   <data name="Hello.PasskeyNeeded" xml:space="preserve"><value>Bandomojoje svetainėje laiškai nesiunčiami, todėl kitą kartą prisijungti galėsite tik prieigos raktu. Sukurkite jį, kol esate prisijungę.</value></data>
   <data name="Hello.PasskeyLink" xml:space="preserve"><value>Sukurti prieigos raktą</value></data>
   <data name="StaffKey.PageTitle" xml:space="preserve"><value>Darbuotojo prieigos raktas · Lietuva 2.0</value></data>
   <data name="StaffKey.Title" xml:space="preserve"><value>Prisijungti darbuotojo prieigos raktu</value></data>
-  <data name="StaffKey.Text" xml:space="preserve"><value>Šioje sesijoje prisijungėte ne darbuotojo prieigos raktu, todėl darbuotojo darbai joje neveikia. Patvirtinkite darbuotojo prieigos raktu – atsijungti nereikia.</value></data>
+  <data name="StaffKey.Text" xml:space="preserve"><value>Darbuotojo funkcijoms reikia darbuotojo prieigos rakto. Patvirtinkite juo savo tapatybę šioje sesijoje. Atsijungti nereikia.</value></data>
   <data name="StaffKey.Submit" xml:space="preserve"><value>Patvirtinti prieigos raktu</value></data>
   <data name="Name.Title" xml:space="preserve"><value>Vardas</value></data>
   <data name="Name.Hint" xml:space="preserve"><value>Šis vardas viešai rodomas prie jūsų argumentų, taip pat ir anksčiau parašytų. Ne daugiau kaip 60 ženklų. Palikus tuščią, rodoma „Lietuva 2.0 naudotojas“.</value></data>
@@ -287,7 +287,7 @@
   <data name="Parts.Follows" xml:space="preserve"><value>Sekimas ir laiškai</value></data>
   <data name="Parts.Taking" xml:space="preserve"><value>Dalyvavimas</value></data>
   <data name="Parts.Security" xml:space="preserve"><value>Saugumas ir duomenys</value></data>
-  <data name="Staff.KeyText" xml:space="preserve"><value>Tai darbuotojo paskyra, bet šioje sesijoje prisijungėte ne darbuotojo prieigos raktu, todėl darbuotojo darbai neveikia.</value></data>
+  <data name="Staff.KeyText" xml:space="preserve"><value>Kad šioje sesijoje galėtumėte naudotis darbuotojo teisėmis, patvirtinkite tapatybę darbuotojo prieigos raktu.</value></data>
   <data name="Account.PageTitle" xml:space="preserve"><value>{0} · Lietuva 2.0</value></data>
   <data name="PublicProfile.Title" xml:space="preserve"><value>Viešas profilis ir „Apie mane“</value></data>
   <data name="PublicProfile.IsPublic" xml:space="preserve"><value>Jūsų viešas profilis įjungtas:</value></data>
@@ -295,12 +295,12 @@
   <data name="PublicProfile.AboutHidden" xml:space="preserve"><value>Moderatorius paslėpė jūsų tekstą „Apie mane“: jis niekur nerodomas, kol neparašysite naujo.</value></data>
   <data name="PublicProfile.AboutHiddenWhy" xml:space="preserve"><value>Paaiškinimas: {0}</value></data>
   <data name="PublicProfile.AboutLabel" xml:space="preserve"><value>Apie mane</value></data>
-  <data name="PublicProfile.AboutHint" xml:space="preserve"><value>Rodoma tik viešame profilyje. Galima nuoroda (https://) ir jūsų pačių kontaktai – jie bus vieši ir juos ras paieškos sistemos. Asmens kodo rašyti negalima. {0} iš {1} ženklų.</value></data>
-  <data name="PublicProfile.AboutHintNoLimit" xml:space="preserve"><value>Rodoma tik viešame profilyje. Galima nuoroda (https://) ir jūsų pačių kontaktai – jie bus vieši ir juos ras paieškos sistemos. Asmens kodo rašyti negalima.</value></data>
+  <data name="PublicProfile.AboutHint" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite. Ženklų: {0} iš {1}.</value></data>
+  <data name="PublicProfile.AboutHintNoLimit" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite.</value></data>
   <data name="PublicProfile.Switch" xml:space="preserve"><value>Viešas profilis</value></data>
   <data name="PublicProfile.Consent" xml:space="preserve"><value>Jūsų profilio puslapyje bus jūsų vardas, „Apie mane“ ir viskas, ką viešai parašėte (argumentai ir komentarai), surinkta į vieną vietą su nuorodomis; prie visų jūsų argumentų, komentarų ir „Sutinku“ bus nuoroda į jį. Puslapį gali rodyti paieškos sistemos. Kiti nariai galės jus sekti ir gaus laišką, kai paskelbsite argumentą ar komentarą; puslapyje bus rodomas sekėjų skaičius, bet ne tai, kas jus seka (to nesužinosite ir jūs). Išjungus profilį, puslapis dingsta iš karto, bet paieškos sistemų kopijos išnyksta tik joms vėl apsilankius. Išsaugodami įjungtą profilį sutinkate su tuo.</value></data>
-  <data name="PublicProfile.NameNeeded" xml:space="preserve"><value>Viešam profiliui reikia vardo: pirmiau įrašykite jį aukščiau.</value></data>
-  <data name="PublicProfile.OffText" xml:space="preserve"><value>Išsaugojus profilis išsijungs iš karto: puslapis ir nuorodos prie argumentų, komentarų ir „Sutinku“ dings, visi jus sekantys nebesekys. Jo adresas daugiau niekada nebus naudojamas.</value></data>
+  <data name="PublicProfile.NameNeeded" xml:space="preserve"><value>Kad galėtumėte įjungti viešą profilį, pirmiausia įrašykite vardą.</value></data>
+  <data name="PublicProfile.OffText" xml:space="preserve"><value>Išsaugojus pakeitimą, viešas profilis iš karto bus išjungtas. Jo puslapis ir nuorodos prie argumentų, komentarų bei žymų „Sutinku“ išnyks, o nariai jūsų nebeseks. Profilio adresas nebebus naudojamas.</value></data>
   <data name="Profile.Save" xml:space="preserve"><value>Išsaugoti</value></data>
   <data name="Profile.SaveAndGo" xml:space="preserve"><value>Išsaugoti ir tęsti</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
@@ -308,7 +308,7 @@
   <data name="PublicProfile.SavedOn" xml:space="preserve"><value>Viešas profilis įjungtas.</value></data>
   <data name="PublicProfile.SavedOff" xml:space="preserve"><value>Viešas profilis išjungtas, jo adresas panaikintas.</value></data>
   <data name="Mp.Copies.Title" xml:space="preserve"><value>Suvestinių kopijos jums</value></data>
-  <data name="Mp.Copies.Lead" xml:space="preserve"><value>Seimo nario suvestinių kopijas gaunate savo paskyros adresu. Kaip dažnai – pasirenkate patys; Seimo nario pasirinkimas jų nekeičia:</value></data>
+  <data name="Mp.Copies.Lead" xml:space="preserve"><value>Suvestinių kopijas gaunate savo paskyros el. pašto adresu. Pasirinkite, kaip dažnai jas siųsti. Šis pasirinkimas nepriklauso nuo Seimo nario nustatymų.</value></data>
   <data name="Mp.Copies.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="EmailPart.Title" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="EmailPart.InUse" xml:space="preserve"><value>Paskyros adresas:</value></data>
@@ -325,15 +325,15 @@
   <data name="EmailPart.NewLabel" xml:space="preserve"><value>Kitas el. pašto adresas</value></data>
   <data name="EmailPart.SendCode" xml:space="preserve"><value>Siųsti kodą šiuo adresu</value></data>
   <data name="EmailPart.CodeSent.Before" xml:space="preserve"><value>Kodą išsiuntėme adresu</value></data>
-  <data name="EmailPart.CodeSent.After" xml:space="preserve"><value>. Įveskite jį čia; adresas bus pakeistas, kai kodas tiks.</value></data>
+  <data name="EmailPart.CodeSent.After" xml:space="preserve"><value>. Įveskite gautą kodą, kad patvirtintumėte naują adresą.</value></data>
   <data name="EmailPart.CodeHint" xml:space="preserve"><value>Kodas galioja 10 min. Jei laiško nėra, patikrinkite adresą ir pradėkite iš naujo.</value></data>
   <data name="EmailPart.Confirm" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="EmailPart.Again" xml:space="preserve"><value>Pradėti iš naujo</value></data>
-  <data name="EmailPart.Changed" xml:space="preserve"><value>Adresas pakeistas. Kitose naršyklėse paskyra atjungta. Ankstesniu adresu išsiuntėme laišką apie pakeitimą.</value></data>
+  <data name="EmailPart.Changed" xml:space="preserve"><value>Adresas pakeistas. Kitose naršyklėse jūsų sesijos baigtos. Apie pakeitimą pranešėme ankstesniu el. pašto adresu.</value></data>
   <data name="EmailRestore.PageTitle" xml:space="preserve"><value>Grąžinti ankstesnį adresą · Lietuva 2.0</value></data>
   <data name="EmailRestore.Title" xml:space="preserve"><value>Grąžinti ankstesnį el. pašto adresą</value></data>
   <data name="EmailRestore.Lead" xml:space="preserve"><value>Paskyros el. pašto adresas buvo pakeistas, o šią nuorodą gavote ankstesniu adresu. Jei keitėte ne jūs, grąžinkite ankstesnį adresą.</value></data>
-  <data name="EmailRestore.Sessions" xml:space="preserve"><value>Visos paskyros sesijos bus baigtos: prisijungti reikės iš naujo, ankstesniu adresu.</value></data>
+  <data name="EmailRestore.Sessions" xml:space="preserve"><value>Visos paskyros sesijos bus baigtos. Prisijunkite iš naujo ankstesniu el. pašto adresu.</value></data>
   <data name="EmailRestore.Submit" xml:space="preserve"><value>Grąžinti ankstesnį adresą</value></data>
   <data name="EmailRestore.Done" xml:space="preserve"><value>Ankstesnis adresas grąžintas, visos paskyros sesijos baigtos. Prisijunkite ankstesniu adresu.</value></data>
   <data name="EmailRestore.SignIn" xml:space="preserve"><value>Prisijungti</value></data>
@@ -345,7 +345,7 @@
   <data name="PublicProfile.ConsentAccept" xml:space="preserve"><value>Sutinku</value></data>
   <data name="PublicProfile.ConsentCancel" xml:space="preserve"><value>Atšaukti</value></data>
   <data name="PublicProfile.ConsentAccepted" xml:space="preserve"><value>Sutikimas su galiojančiu tekstu išsaugotas.</value></data>
-<data name="SeatMap.Aria" xml:space="preserve"><value>Seimo narių balsai: kiekvienas taškas – vienas Seimo narys, sugrupuota pagal frakcijas</value></data>
+<data name="SeatMap.Aria" xml:space="preserve"><value>Seimo narių balsai pagal frakcijas. Kiekvienas taškas žymi vieną Seimo narį.</value></data>
 <data name="SeatMap.NoFaction" xml:space="preserve"><value>be frakcijos</value></data>
 <data name="SeatMap.Heading" xml:space="preserve"><value>Kaip balsavo Seimo nariai</value></data>
 <data name="SeatMap.Choice.for" xml:space="preserve"><value>Už</value></data>

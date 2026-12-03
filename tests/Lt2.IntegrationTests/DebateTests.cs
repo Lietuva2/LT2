@@ -8,7 +8,7 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.29: "Ką kalbėjo posėdyje" on a vote's page. The import keeps who spoke on the vote's agenda item (one card per
+/// Design 8.29: "Kas pasakyta posėdyje" on a vote's page. The import keeps who spoke on the vote's agenda item (one card per
 /// person); a card stands in "Už" or "Prieš" by the motive the moderator records from the stenogram, otherwise by an MP's
 /// ballot, otherwise in "Pranešėjai ir kiti". A moderator (or an AI agent in a moderator's session) saves every speaker's
 /// summary at once and removes them, audited without the text; the debates without summaries are "Kalbos be santraukų".
@@ -53,7 +53,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         debate.To.ShouldBe(new DateTimeOffset(2026, 3, 17, 8, 41, 0, TimeSpan.Zero));
 
         var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
-        page.ShouldContain("Ką kalbėjo posėdyje");
+        page.ShouldContain("Kas pasakyta posėdyje");
         page.ShouldContain("kalbėjo 4");
         page.ShouldContain("id=\"debate-none\"");
         page.ShouldContain("Pranešėjai ir kiti");

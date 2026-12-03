@@ -266,7 +266,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
             using (var away = await moderator.Browser.SendAsync(HttpMethod.Put, route, new VoteClassificationRequest { Kind = VoteKinds.Other, Statement = "Klaida." }))
             {
                 await away.ShouldBeProblemAsync(HttpStatusCode.Conflict, "vote-classification.closing-vote");
-                (await away.ProblemAsync()).GetProperty("detail").GetString().ShouldNotBeNull().ShouldContain("atverti iš naujo negalima");
+                (await away.ProblemAsync()).GetProperty("detail").GetString().ShouldNotBeNull().ShouldContain("Jo atnaujinti negalima");
             }
 
             using (var reset = await moderator.Browser.SendAsync(HttpMethod.Delete, route, new VoteClassificationResetRequest { Statement = "Klaida." }))
@@ -284,7 +284,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
         }
     }
 
-    /// <summary>The adoption-stage results in the history of votes on XVP-0412 (design 8.18, "Tik priėmimai").</summary>
+    /// <summary>The adoption-stage results in the history of votes on XVP-0412 (design 8.18, "Tik balsavimai dėl priėmimo").</summary>
     private static async Task<IReadOnlyList<long>> AdoptionsAsync(TestBrowser browser) =>
         (await GetAsync<VoteListResponse>(browser, ParliamentRoutes.Votes + "?kind=adoptions&q=XVP-0412")).Items.Select(i => i.Summary.Vote.Id).ToList();
 

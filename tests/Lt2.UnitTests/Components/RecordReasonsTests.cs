@@ -111,8 +111,8 @@ public sealed class RecordReasonsTests : BunitContext
         served.FindAll(".hint").Count.ShouldBe(1, "one hint beside the list, never one per argument");
         served.Find("#endorse-what").TextContent.ShouldBe("Kas yra „Man svarbu“?");
         var answer = served.Find("#endorse-what-panel .hint__answer").TextContent;
-        answer.ShouldContain("bet kurios pusės, tik ne savo parašytus");
-        answer.ShouldContain("Skaičiuojamos tik žymos prie tos pusės argumentų, kurios prašote patys");
+        answer.ShouldContain("bet kurios pusės argumentus, išskyrus savo");
+        answer.ShouldContain("skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų");
         served.Find("#endorse-what-panel .hint__more").GetAttribute("href").ShouldBe("/metodika#arguments");
         served.Find(".pair--reasons + #reasons-endorse-what").ShouldNotBeNull("under both columns: after the buttons that raise the question (owner, 2026-11-30)");
 
@@ -191,7 +191,7 @@ public sealed class RecordReasonsTests : BunitContext
 
         var own = reasons.Find($"#mark-{Second}");
         own.HasAttribute("disabled").ShouldBeTrue();
-        own.GetAttribute("title").ShouldBe("Savo argumento „Man svarbu“ žymėti negalima.");
+        own.GetAttribute("title").ShouldBe("Negalite pažymėti „Man svarbu“ prie savo argumento.");
         reasons.Find($"#mark-{First}").HasAttribute("disabled").ShouldBeFalse("someone else's argument of one's own side");
     }
 
@@ -276,7 +276,7 @@ public sealed class RecordReasonsTests : BunitContext
         var waiting = Guid.Parse("0193a1b2-0000-7000-8000-00000000000e");
         var reasons = WriteAnArgument(new ReasonCreatedResponse(waiting, "pending"), Reason(First, 3), Reason(Second, 2));
 
-        reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("Argumentą pirma peržiūrės moderatorius."));
+        reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("Pirmiausia argumentą peržiūrės moderatorius."));
         reasons.FindAll($"#reason-{waiting}").ShouldBeEmpty();
         reasons.FindAll(".said--linked").ShouldBeEmpty();
         reasons.FindAll("#reasons-for .said").Select(s => s.Id).ShouldBe([$"reason-{First}", $"reason-{Second}"]);
@@ -371,7 +371,7 @@ public sealed class RecordReasonsTests : BunitContext
 
         reasons.Find("#write-reason").Submit();
         reasons.Find("#too-short-anyway").Click();
-        reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("Argumentą pirma peržiūrės moderatorius."));
+        reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("Pirmiausia argumentą peržiūrės moderatorius."));
         _appeals.Calls.ShouldContain("WriteReasonAsync");
     }
 

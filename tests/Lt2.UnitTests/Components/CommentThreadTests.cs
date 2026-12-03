@@ -259,7 +259,7 @@ public sealed class CommentThreadTests : BunitContext
             .Add(c => c.Count, 1).Add(c => c.PagePath, "/seimas/" + Bill));
 
         var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed");
-        agreed.TextContent.ShouldBe("Sutinkančių: 2");
+        agreed.TextContent.ShouldBe("Sutinkančiųjų: 2");
         agreed.ClassList.ShouldContain("comment__agreed--count");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}").TextContent.ShouldNotContain("Lietuva 2.0 naudotojas");
         thread.FindAll($"#{CommentLimits.ElementId(PersonComment)}-all-agreed").ShouldBeEmpty();
@@ -274,7 +274,7 @@ public sealed class CommentThreadTests : BunitContext
         var thread = RenderThread();
 
         thread.Find($"#comments-write-{Target:N}").Click();
-        thread.Find($"#comment-voice-{Target:N}").TextContent.ShouldContain("organizacijos vardu – ne jūsų");
+        thread.Find($"#comment-voice-{Target:N}").TextContent.ShouldContain("organizacijos vardu. Jūsų vardas nebus rodomas.");
         thread.Find($"#comment-text-{Target:N}").GetAttribute("maxlength").ShouldBe("2000");
     }
 

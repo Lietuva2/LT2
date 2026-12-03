@@ -88,7 +88,7 @@ public sealed class GatheredEmailTests
         text.ShouldContain("Įtraukta į Seimo darbotvarkę:\n– XVP-0412 · " + Title + ". Planuojama 2026-12-01, etapas: priėmimas.\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
         text.ShouldContain("Perkelta Seimo darbotvarkėje:\n– XVP-0413 · Akcizų įstatymo pataisa. Planuojama 2026-12-03, etapas: svarstymas (anksčiau planuota 2026-12-01).\n  Projektas: https://lietuva2.test/seimas/XVP-0413");
         text.IndexOf("Perkelta", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("Įtraukta", StringComparison.Ordinal));
-        text.ShouldContain("data dar gali pasikeisti");
+        text.ShouldContain("darbotvarkė dar gali keistis");
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public sealed class GatheredEmailTests
     {
         var email = Templates().Render(Everything("daily"));
         email.TextBody.ShouldEndWith(
-            "Šį laišką gavote pagal savo laiškų pasirinkimus Lietuva 2.0.\n"
-            + "Keisti periodiškumą: https://lietuva2.test/paskyra/sekimas#email-frequency\n"
+            "Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.\n"
+            + "Keisti laiškų dažnį: https://lietuva2.test/paskyra/sekimas#email-frequency\n"
             + "Kaip tvarkome duomenis, rašoma privatumo pranešime: https://lietuva2.test/privatumas\n");
-        email.HtmlBody!.ShouldContain("<a href=\"https://lietuva2.test/paskyra/sekimas#email-frequency\" style=\"color:#64748b;text-decoration:underline\">Keisti periodiškumą</a>");
+        email.HtmlBody!.ShouldContain("<a href=\"https://lietuva2.test/paskyra/sekimas#email-frequency\" style=\"color:#64748b;text-decoration:underline\">Keisti laiškų dažnį</a>");
         email.HtmlBody!.ShouldNotContain("<img", Case.Insensitive, "no tracking");
     }
 

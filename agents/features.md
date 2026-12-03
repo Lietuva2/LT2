@@ -31,8 +31,8 @@ Voting with delegation is not designed; do not build towards it.
   `Digest.TakeoverButton` are the button's texts, the text part keeps `Digest.Takeover` with its address; `EmailLookTests`
   also writes samples to `output/email-samples/`; a template writes an action line with `EmailLayout.LinkLine(label, url)`; the plain part is unchanged
   and nothing is rewritten or tracked. An email of the member's rhythm is built by `EmailLayout.BuildNotice` (design 8.24.1):
-  its footer holds the reason (`*.Reason` keys, no link), "Keisti periodiškumą arba atsisakyti laiškų" (`Email.Notices.*`;
-  plain part "Keisti periodiškumą: … · Atsisakyti laiškų: …") and the privacy line, with the stop headers.
+  its footer holds the reason (`*.Reason` keys, no link), "Keisti laiškų dažnį arba atsisakyti laiškų" (`Email.Notices.*`;
+  plain part "Keisti laiškų dažnį: … · Atsisakyti laiškų: …") and the privacy line, with the stop headers.
   Deleting an account or purging a pending one calls `IOutbox.ForgetAsync` in the same transaction; it deletes by the row's
   `recipient`, which `OutboxWriter` writes from the payload's `to`. An email that names a member sets
   `OutboxMessage.AboutMembers` (stored in `about_members`, also on each `GatheredNotice`): `IMemberFollowEnd` takes such emails
@@ -679,7 +679,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   moderators' panels, the summaries. The side column is the page's last part (`HasAside`, `.bill-body`; only `SourceLine`
   follows), placed beside the main column on a wide screen and after the votes on a phone (owner, 2026-11-18). The e-seimas link stands once: in `#description-source` or under `#no-description`
   while the page has a side column; only the full-width `StagesSheet(inAside: false)` (hidden record, finished bill nobody
-  took part in) carries "Projektas e-seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
+  took part in) carries "Projektas e. Seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
   when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Aptarimas"
   opens in its side's column (no stacking of the sides); a chosen action of "⋯" opens under the row, above an open
   discussion (`.act > .act__panel` before `.discuss__panel` by `order`).
@@ -1066,7 +1066,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   notices, feedback and MP mail never go through it.
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
   Every email of the rhythm carries `List-Unsubscribe` (`/api/v1/notices/{token}/stop`) with `List-Unsubscribe-Post`
-  (`EmailLayout.StopHeaders`) and, in the footer (owner, 2026-11-17), "Keisti periodiškumą" to `AccountScreens.EmailRhythm`
+  (`EmailLayout.StopHeaders`) and, in the footer (owner, 2026-11-17), "Keisti laiškų dažnį" to `AccountScreens.EmailRhythm`
   (`/paskyra/sekimas#email-frequency`, the payloads' `AccountPath`) "arba atsisakyti laiškų" to `/laiskai/nebegauti/{token}`
   (`EmailLayout.BuildNotice`); paths in `MemberMailLinks` (SharedKernel) and `NoticeStopRoutes` (contracts). The token is one
   per account, `MailKeys.MemberStopToken` (the mail key, account id, generation 0), its hash in `notify.member_mail_token`

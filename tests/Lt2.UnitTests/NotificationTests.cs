@@ -50,7 +50,7 @@ public sealed class NotificationTests
     [InlineData(AccountNotices.PasskeyAdded, null, "pridėtas naujas prieigos raktas")]
     [InlineData(AccountNotices.RoleGranted, "moderator", "suteiktas moderatoriaus vaidmuo")]
     [InlineData(AccountNotices.RoleActivated, "administrator", "administratoriaus vaidmuo aktyvintas")]
-    [InlineData(AccountNotices.AccountReset, null, "iš naujo nustatė jūsų paskyrą")]
+    [InlineData(AccountNotices.AccountReset, null, "pašalino jūsų paskyros prieigos raktus")]
     public void Every_account_change_has_a_lithuanian_notice_that_says_what_to_do_if_it_was_not_you(string notice, string? role, string expected)
     {
         var email = NoticeTemplate().Render(new AccountNoticeEmail("ruta.mockute@pavyzdys.test", notice, role));

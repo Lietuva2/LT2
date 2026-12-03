@@ -176,8 +176,8 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         var follow = HintOf(html, "follow-what-bill");
         follow.Trigger.ShouldBe("Kas yra sekimas?");
         HintWithIconOf(html, "follow-what-bill").Icon.ShouldBeTrue("beside \"Sekti\": the circled \"i\", the question hidden");
-        follow.Answer.ShouldStartWith("Prisijungę gausite laišką, kai projektas bus įtrauktas į darbotvarkę");
-        Regex.Count(html, "Prisijungę gausite laišką").ShouldBe(1, "the sentence beside \"Sekti\" is only in its hint");
+        follow.Answer.ShouldStartWith("Prisijungę galite sekti projektą ir el. paštu sužinoti, kada jis įtrauktas į darbotvarkę");
+        Regex.Count(html, "Prisijungę galite sekti projektą").ShouldBe(1, "the sentence beside \"Sekti\" is only in its hint");
         Regex.IsMatch(html, "<a class=\"mark act__item num\" id=\"mark-[0-9a-f-]+\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">").ShouldBeTrue("a visitor's \"Man svarbu\" signs in and comes back");
         html.ShouldNotContain("id=\"responses\"", Case.Sensitive, "nobody answered: no part");
         html.ShouldNotContain("id=\"organisations\"", Case.Sensitive, "no statement: no section");
@@ -664,13 +664,13 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         method.ShouldContain("darbo dieną prieš posėdį, 12:00");
         method.ShouldContain("kiekviena suvestinė paruošiama 24 val. anksčiau", customMessage: "design 8.19.2, owner 2026-11-17");
         method.ShouldContain("Skaičiai – tokie, kokie yra išsiunčiant.");
-        method.ShouldContain("2 suvestinės vienam Seimo nariui");
+        method.ShouldContain("savaitės riba vienam Seimo nariui: 2");
         method.ShouldContain("pasikeitė bent 10 %");
         method.ShouldContain("Argumentai yra vieši: kiekvienas rodomas su autoriaus vardu ir puse");
         method.ShouldContain("Savo argumentą autorius gali atsiimti, kol dalyvauti dėl projekto galima.");
         method.ShouldContain("Argumentų dėl vieno projekto</dt><dd class=\"num\">neribojama");
         method.ShouldContain("„Man svarbu“ žymų dėl vieno projekto</dt><dd class=\"num\">neribojama");
-        method.ShouldContain("kai bent 30 % per paskutines 72 valandas");
+        method.ShouldContain("kai iš per paskutines 72 val. pateiktų pozicijų bent 30 %");
         // Design 8.4 (owner, 2026-11-17): the party group minimum is the setting Digest:PartyGroupMinimum, as it holds now.
         var groupMinimum = Lt2.SharedKernel.SettingKeys.DigestPartyGroupMinimum.Default;
         method.ShouldContain($"rodomi tik kai grupėje žmonių yra bent {groupMinimum}");

@@ -90,7 +90,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             message.Headers.ShouldNotBeNull();
             message.Headers!["List-Unsubscribe"].ShouldBe($"<{Site}/api/v1/notices/{token}/stop>");
             message.Headers["List-Unsubscribe-Post"].ShouldBe("List-Unsubscribe=One-Click");
-            message.TextBody.ShouldContain($"Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.\nKeisti periodiškumą: {Site}/paskyra/sekimas#email-frequency · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{token}\n");
+            message.TextBody.ShouldContain($"Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.\nKeisti laiškų dažnį: {Site}/paskyra/sekimas#email-frequency · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{token}\n");
             message.HtmlBody.ShouldNotBeNull().ShouldContain($"<a href=\"{Site}/laiskai/nebegauti/{token}\" style=\"color:#64748b;text-decoration:underline\">atsisakyti laiškų</a>");
 
             (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOn);
@@ -185,7 +185,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             token.ShouldBe(Keys.MemberStopToken(await Database.UserIdAsync(email), 0));
             var message = Render("email.gathered-notices", gathered.Payload);
             message.Headers!["List-Unsubscribe"].ShouldBe($"<{Site}/api/v1/notices/{token}/stop>");
-            message.TextBody.ShouldContain($"Šį laišką gavote pagal savo laiškų pasirinkimus Lietuva 2.0.\nKeisti periodiškumą: {Site}/paskyra/sekimas#email-frequency · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{token}\n");
+            message.TextBody.ShouldContain($"Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.\nKeisti laiškų dažnį: {Site}/paskyra/sekimas#email-frequency · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{token}\n");
         }
         finally
         {

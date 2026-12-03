@@ -359,7 +359,7 @@ public sealed class MyAgendaTests : BunitContext
         sidedSide.FindAll("#home-withdraw-2026-11-19-XVP-0412").ShouldBeEmpty("no \"Atsiimti\" (owner, 2026-11-18)");
         // Owner, 2026-11-19: no line under the buttons on taking the side back (a later onboarding is to explain it), only the
         // pressed button's title; and no link to the arguments: the title leads to the bill.
-        sidedSide.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("title").ShouldBe("Paspaudę dar kartą, atsiimsite.");
+        sidedSide.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         sidedSide.Find("#home-against-2026-11-19-XVP-0412").HasAttribute("title").ShouldBeFalse();
         sidedSide.FindAll(".tl-ask button[aria-describedby]").ShouldBeEmpty();
         sidedSide.Find(".tl-item__side").TextContent.ShouldNotContain("Paspaudę dar kartą");
@@ -480,7 +480,7 @@ public sealed class MyAgendaTests : BunitContext
         side.FindAll("#home-nobody-2026-11-19-XVP-0618").ShouldBeEmpty();
         side.FindAll("[role=status]").Select(s => s.TextContent.Trim()).ShouldAllBe(s => s.Length == 0, "no line says the bill is followed now: the mark's \"Sekate\" does (owner, 2026-11-19)");
         side.Find(".tl-item__side").TextContent.ShouldNotContain("Paspaudę dar kartą", customMessage: "no line after a press either (owner, 2026-11-19)");
-        side.Find("#home-for-2026-11-19-XVP-0618").GetAttribute("title").ShouldBe("Paspaudę dar kartą, atsiimsite.");
+        side.Find("#home-for-2026-11-19-XVP-0618").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         mark.WaitForAssertion(() => mark.Find(".tag").TextContent.ShouldBe(Text("Mine.Following")));
         mark.Find(".choice--for").ShouldNotBeNull();
         panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0412", "my-agenda-XVP-0618"]));

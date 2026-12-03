@@ -289,7 +289,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
 - "Stadijos Seime" heads the side column; under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
-- The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e-seime" under the
+- The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the
   stages (2026-11-18).
 - On a narrow screen the side column, the moderators' panels with it, comes after everything else, and it is last in the
   markup too; "Tai nėra reprezentatyvi apklausa …" stands in "Ko prašo" under the counts and side buttons on every width
@@ -487,7 +487,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   numbers and the chosen rhythm stay, and switches turned on again undo it. No confirmation email after a stop, nothing
   audited when every switch was already off. The page names nobody and answers the same for any token; the link does not
   expire and has no "new link" (8.24.1, 2026-11-17).
-- Every email of the rhythm ends with its reason (one sentence, no link), "Keisti periodiškumą arba atsisakyti laiškų"
+- Every email of the rhythm ends with its reason (one sentence, no link), "Keisti laiškų dažnį arba atsisakyti laiškų"
   and the privacy line, in the footer; the `List-Unsubscribe` headers are unchanged (8.24.1, 2026-11-17).
 - In a member's email a line "text: https://…" is the text as a link, the address not printed under it; every link in
   the footer, the MP footer's included, is the footer's grey and underlined (8.11.2, 2026-11-17).

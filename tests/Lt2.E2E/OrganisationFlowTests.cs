@@ -122,7 +122,7 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
             await report.ClickAsync();
             await rp.Locator("#organisations").GetByLabel("Apsimeta kita organizacija").CheckAsync();
             await rp.Locator("#organisations").GetByRole(AriaRole.Button, new() { Name = "Pranešti moderatoriams" }).ClickAsync();
-            await Assertions.Expect(rp.GetByText("Ačiū. Moderatoriai peržiūrės.")).ToBeVisibleAsync();
+            await Assertions.Expect(rp.GetByText("Ačiū. Moderatoriai peržiūrės jūsų pranešimą.")).ToBeVisibleAsync();
 
             // 6. The moderator's queue: the new organisation and the reported statement; blocks the organisation.
             await mod.SetViewportSizeAsync(1280, 900);

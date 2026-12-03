@@ -91,7 +91,7 @@ public sealed class AppealStatsTests(DatabaseFixture database) : ApiTest(databas
             surged.Surge.ShouldBe(new SurgeResponse(100, 72));
             using var page = await stranger.Client.GetAsync("/seimas/XVP-0618");
             WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync())
-                .ShouldContain("Per paskutines 72 valandas 100 % pozicijų pateikė paskyros, sukurtos per tą patį laiką. Skaičius „senesnės nei 30 d.“ jų neapima.");
+                .ShouldContain("Per pastarąsias 72 val. sukurtoms paskyroms tenka 100 % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.");
             var queued = (await moderator.Browser.GetJsonAsync<ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Records.Single(a => a.Id == record.Id);
             queued.Surge.ShouldBe(new SurgeResponse(100, 72));
 

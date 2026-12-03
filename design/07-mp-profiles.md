@@ -109,7 +109,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   every bill of the group under "Balsuota dėl kelių projektų kartu"; the API's vote answer carries them in `bills`.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
   session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force
-  ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Nustatė taisyklės pagal balsavimo formuluotę." or
+  ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę." or
   "Pataisė moderatorius {yyyy-MM-dd HH:mm}: {statement}" with the rules' own classification under it; never who. Nothing
   waits on a vote, so there is no filled button (8.3): "Veiksmai" holds "Pataisyti klasifikaciją" (the kind as radios:
   stage result, amendment, procedural, other; the stage as radios, shown only for a stage result; a required statement)

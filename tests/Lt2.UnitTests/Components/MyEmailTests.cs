@@ -124,7 +124,7 @@ public sealed class MyEmailTests : BunitContext
     [Fact]
     public void A_refused_address_is_said_under_its_field_and_the_form_stays()
     {
-        const string same = "Šį adresą paskyra ir naudoja. Įveskite kitą adresą.";
+        const string same = "Tai dabartinis jūsų paskyros el. pašto adresas. Įveskite kitą adresą.";
         var part = Render(PasskeyMember);
         _me.On("ChangeEmailAsync", ApiResult.Fail(new ApiProblem
         {

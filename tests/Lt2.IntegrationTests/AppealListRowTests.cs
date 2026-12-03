@@ -286,11 +286,11 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
 
             // A query matching both: each view links to the other with the other's count, the query escaped as the list's links do.
             var onActive = await PageAsync(visitor, "/projektai?q=XVP&rikiuoti=data&planuojami=taip");
-            onActive.ShouldContain($"<p class=\"small num\" id=\"other-closed\"><a href=\"/projektai/uzdaryti?q=XVP\">Uždarytuose rasta: {Display.Number(closed)} →</a></p>");
+            onActive.ShouldContain($"<p class=\"small num\" id=\"other-closed\"><a href=\"/projektai/uzdaryti?q=XVP\">Rasta tarp uždarytų projektų: {Display.Number(closed)} →</a></p>");
             onActive.ShouldNotContain("id=\"other-active\"");
             onActive.IndexOf("id=\"found\"", StringComparison.Ordinal).ShouldBeLessThan(onActive.IndexOf("id=\"other-closed\"", StringComparison.Ordinal), "under the count line");
             var onClosed = await PageAsync(visitor, "/projektai/uzdaryti?q=XVP");
-            onClosed.ShouldContain($"<p class=\"small num\" id=\"other-active\"><a href=\"/projektai?q=XVP\">Aktyviuose rasta: {Display.Number(active)} →</a></p>");
+            onClosed.ShouldContain($"<p class=\"small num\" id=\"other-active\"><a href=\"/projektai?q=XVP\">Rasta tarp aktyvių projektų: {Display.Number(active)} →</a></p>");
             onClosed.ShouldNotContain("id=\"other-closed\"");
 
             // The closed view has no match for the query, so it is not offered there; the order and the filter of the active view are not carried to the link.
@@ -315,13 +315,13 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             // The count is the closed list's for that query: a query only the closed bill matches says 1 on "Aktyvūs".
             var closedOnly = await PageAsync(visitor, "/projektai?q=" + Open);
             closedOnly.ShouldContain("id=\"other-closed\"");
-            closedOnly.ShouldContain("Uždarytuose rasta: 1 →");
-            (await PageAsync(visitor, "/projektai/uzdaryti?q=" + Empty)).ShouldContain("Aktyviuose rasta: 1 →");
+            closedOnly.ShouldContain("Rasta tarp uždarytų projektų: 1 →");
+            (await PageAsync(visitor, "/projektai/uzdaryti?q=" + Empty)).ShouldContain("Rasta tarp aktyvių projektų: 1 →");
 
             // Public and the same for everyone: a member's page holds the same line.
             var (member, _) = await Factory.MemberAsync();
             using var _m = member;
-            (await PageAsync(member, "/projektai?q=" + Open)).ShouldContain("Uždarytuose rasta: 1 →");
+            (await PageAsync(member, "/projektai?q=" + Open)).ShouldContain("Rasta tarp uždarytų projektų: 1 →");
         }
         finally
         {

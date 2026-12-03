@@ -152,7 +152,7 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
             await Assertions.Expect(panel.Locator("form")).ToHaveCountAsync(0);
             await Assertions.Expect(panel.Locator("#feedback-title")).ToBeFocusedAsync();
 
-            // Design 8.15 (annex F-5): reporting on GitHub is one click away, behind "Pranešti viešai GitHub".
+            // Design 8.15 (annex F-5): reporting on GitHub is one click away, behind "Pranešti viešai platformoje „GitHub“".
             await Assertions.Expect(panel.Locator("a[href='https://github.com/Lietuva2/LT2/issues']")).ToBeHiddenAsync();
             await panel.Locator("details[id^='feedback-issues-'] > summary").ClickAsync();
             await Assertions.Expect(panel.Locator("a[href='https://github.com/Lietuva2/LT2/issues']")).ToBeVisibleAsync();

@@ -162,7 +162,7 @@ public sealed class MenuTests : E2ETest
         Directory.CreateDirectory(Shots);
         string[] lines =
         [
-            "Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė.",
+            "Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.",
             "Kaip Seimas balsavo: visi balsavimai nuo naujausio.",
             "Ką apie dalyvių prašymus sužino Seimo nariai.",
             "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.",

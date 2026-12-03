@@ -225,9 +225,9 @@ public sealed class SharedComponentTests : BunitContext
         form.Find("#r-consent-title").TextContent.ShouldBe(Text("Consent.Title"));
         var text = form.Find("#r-consent p").TextContent;
         text.ShouldBe(Text("Consent.Text"));
-        text.ShouldContain("ar prašote balsuoti už, ar prieš");
-        text.ShouldContain("kuriuos argumentus pažymite „Man svarbu“");
-        text.ShouldContain("visos jūsų pozicijos ir „Man svarbu“ žymos bus ištrintos");
+        text.ShouldContain("kaip prašote balsuoti");
+        text.ShouldContain("žymos „Man svarbu“ atskleidžia jūsų politinę nuomonę");
+        text.ShouldContain("ištrinsime visas jūsų pozicijas ir žymas „Man svarbu“");
         var check = form.Find("label.check span").TextContent;
         check.ShouldBe(Text("Consent.Check"));
         check.ShouldContain("mano pozicijas dėl įstatymų projektų ir „Man svarbu“ žymas");
