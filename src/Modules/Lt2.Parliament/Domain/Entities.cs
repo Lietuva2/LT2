@@ -372,6 +372,8 @@ internal sealed class RawDocument
 
     public string Url { get; set; } = "";
 
+    /// <summary>The answer's fingerprint (<see cref="Import.Client.SeimasAnswers.Fingerprint"/>): its SHA-256 without the
+    /// second the open data made it.</summary>
     public string Sha256 { get; set; } = "";
 
     /// <summary>The body as received, gzip-compressed.</summary>

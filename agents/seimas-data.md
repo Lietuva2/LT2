@@ -74,7 +74,8 @@ Read before touching the Parliament module's client or import. The design is [07
   missing one within `Seimas:RefetchDays`, then on `IsMissingResultDue`; the TAIS projects hourly). Agendas and
   proceedings go oldest sitting first (`UpsertAgendaItems` gives a bill the last applied agenda's title and link), then
   every result newest vote first. An unchanged answer only moves `raw_document.last_fetched_at` (`ExecuteUpdateAsync`,
-  the stored body is not loaded). `RunAsync(ImportParts force, …)`:
+  the stored body is not loaded). Unchanged means the same `SeimasAnswers.Fingerprint`: the SHA-256 without the value of
+  the root's `suformavimo_laikas`, the second the open data made the answer, which differs on every fetch. `RunAsync(ImportParts force, …)`:
   the scheduled job passes `None`; the manual jobs (`ParliamentImportPartsJob` in `Lt2.Jobs`, ids `parliament-members`,
   `-sittings`, `-votes`, `-everything`, registered with `Cron.Never()`) force a part, which skips its rule
   (`ImportSchedule.IsForced`) and nothing else. The forced parts are written after the address in `import_run.source`

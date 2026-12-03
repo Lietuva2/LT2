@@ -258,7 +258,8 @@ internal sealed class ParliamentImporter(
         _run.Synthetic |= response.Synthetic;
 
         var now = clock.GetUtcNow();
-        var hash = Convert.ToHexStringLower(SHA256.HashData(response.Body));
+        // The same data made at another second is the same answer (SeimasAnswers): its first copy stays the stored one.
+        var hash = SeimasAnswers.Fingerprint(response.Body);
 
         // A body already stored is only marked as seen again, without loading it: most answers are unchanged.
         var rawId = await db.RawDocuments.Where(r => r.Request == key && r.Sha256 == hash).Select(r => (Guid?)r.Id).FirstOrDefaultAsync(ct);
@@ -305,7 +306,7 @@ internal sealed class ParliamentImporter(
         if (!unchanged)
         {
             _run.ChangedAnswers = (_run.ChangedAnswers ?? 0) + 1;
-            // The stored body is this one, byte for byte (the same SHA-256).
+            // The stored body is this one, but for the second it was made at (the same fingerprint).
             await ApplyStoredAsync(key, response.Body, apply, ct);
         }
     }

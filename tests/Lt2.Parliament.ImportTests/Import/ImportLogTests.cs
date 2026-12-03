@@ -66,6 +66,29 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_answer_made_at_another_second_with_the_same_data_is_not_stored_or_parsed_again()
+    {
+        var responses = StandInFixture.Responses();
+        const string terms = "p2b.ad_seimo_kadencijos";
+        var text = responses.Text(terms);
+        string Stamped(string at) => text.Replace("<SeimoInformacija>", $"<SeimoInformacija suformavimo_laikas=\"{at}\">", StringComparison.Ordinal);
+        responses.Replace(terms, Stamped("2026-11-12 09:00:01"));
+        await using var import = new ImportHarness(database, responses);
+        await import.RunAsync();
+        var stored = await database.ScalarAsync<long>("SELECT count(*) FROM parliament.raw_document");
+
+        responses.Replace(terms, Stamped("2026-11-13 10:00:02"));
+        import.Clock.Advance(TimeSpan.FromHours(25)); // the terms are read again daily
+        await import.RunAsync();
+
+        var run = (await import.ImportLogAsync(Day.AddDays(1))).Runs.ShouldHaveSingleItem();
+        run.Requests.ShouldBeGreaterThan(0);
+        run.ChangedAnswers.ShouldBe(0);
+        run.Changes.ShouldBe(0);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.raw_document")).ShouldBe(stored);
+    }
+
+    [Fact]
     public async Task A_changed_mp_list_is_noted_as_members_only_and_the_days_around_link_each_other()
     {
         var responses = StandInFixture.Responses();
