@@ -56,12 +56,14 @@
         @* Every mark, a sum and a name per line, one click away. *@
         <details class="small pledge-more" id="@($"{IdPrefix}pledge-more")">
             <summary class="linkish">@L["Pledge.Bar.Steps"]</summary>
+            @* Owner, 2026-12-02: the sums are totals from the start, and the goal is named among the marks. *@
+            <p class="pledge-more__note">@L["Pledge.Bar.StepsNote"]</p>
             <dl class="pledge-more__list">
                 @foreach (var s in stretches)
                 {
                     <div class="pledge-more__item">
                         <dt class="num">@SumLabel(s)</dt>
-                        <dd>@Label(s)</dd>
+                        <dd>@Label(s)@if (s.Text is not null && s.To == Campaign.Goal) {<span class="tag pledge-more__goal">@L["Pledge.Bar.GoalMark"]</span>}</dd>
                     </div>
                 }
             </dl>

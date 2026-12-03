@@ -18,20 +18,31 @@
     {
         <p class="lead" id="pledge-none">@T["None"]</p>
     }
-    else
-    {
-        <TypedText Text="@_campaign.Text" Class="stack stack--tight" />
-    }
 </section>
 
 @if (_campaign is { } campaign)
 {
-    <section class="sheet stack" aria-label="@T["PageTitle"]" id="pledge-state">
+    @* Owner, 2026-12-02: one card, the bar first with the goal, when the payment details are sent and the two ways to give,
+       so they are on the first screen; the campaign's text under a rule. *@
+    <section class="sheet stack" aria-labelledby="pledge-title" id="pledge-state">
         <PledgeBar Campaign="campaign" />
+        <p id="pledge-goal">
+            <b class="num">@T.Format("Goal", PledgeBar.Euros(campaign.Goal))</b>@(GoalName(campaign) is { } goalName ? T.Format("Goal.Name", goalName) : "").
+            @if (campaign.State == CampaignStates.Open && Missing(campaign) > 0)
+            {
+                <span class="num"> @T.Format("Goal.Missing", PledgeBar.Euros(Missing(campaign)))</span>
+            }
+        </p>
         @switch (campaign.State)
         {
             case CampaignStates.Open:
-                <p class="small" id="pledge-last-day">@(campaign.LastDay is { } last ? T.Format("LastDay", Display.Day(last)) : T["NoLastDay"])</p>
+                <p class="small" id="pledge-when">@T.Format("When", PledgeBar.Euros(campaign.Goal))@(campaign.LastDay is { } last ? " " + T.Format("LastDay", Display.Day(last)) : "")</p>
+                <div class="pledge-actions" id="pledge-actions">
+                    <div class="pledge-action">
+                        <a class="btn" href="@PledgeRoutes.Join" id="pledge-action-pledge">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Action.Pledge"])</a>
+                        <p class="small">@T["Action.PledgeText"]</p>
+                    </div>
+                </div>
                 break;
             case CampaignStates.Awaiting:
                 <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
@@ -44,13 +55,16 @@
         {
             <p class="small num" id="pledge-received-on">@T.Format("ReceivedOn", Display.Day(receivedOn))</p>
         }
+        <div class="stack stack--tight pledge-text-part" id="pledge-text">
+            <TypedText Text="@campaign.Text" Class="stack stack--tight" />
+        </div>
     </section>
 
     @if (campaign.State == CampaignStates.Open)
     {
         <section class="sheet stack" aria-labelledby="pledge-form-title" id="pledge-form-sheet">
             <h2 id="pledge-form-title">@T["Form.Title"]</h2>
-            <p class="small" id="pledge-about">@T["About.Pledge"]</p>
+            <p id="pledge-about">@T.Format(GoalIsFirstStep(campaign) ? "About.Pledge.FirstStep" : "About.Pledge", PledgeBar.Euros(campaign.Goal))</p>
             @if (_info is { } info)
             {
                 <p class="note" role="status" id="pledge-info">@info</p>
@@ -145,12 +159,8 @@
 
     @if (campaign.TransferDetails is { } details)
     {
-        @* Design 8.30.3: giving without a pledge, always in sight for whoever looks for the account. *@
-        <section class="sheet stack stack--tight" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
-            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
-            <TypedText Text="@details" Class="stack stack--tight" />
-            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
-        </section>
+        @* Design 8.30.3: giving by transfer, a card of its own under the pledges, always shown (owner, 2026-12-02). *@
+        @Transfer(details, "sheet")
     }
 }
 
@@ -315,6 +325,18 @@
         _error = message;
     }
 
+    /// <summary>The goal's own name: the milestone at the goal's sum, if there is one.</summary>
+    // The goal is the first milestone's mark: reaching that stage alone decides the campaign.
+    private static bool GoalIsFirstStep(PledgeCampaignResponse campaign) =>
+        campaign.Milestones.Count > 0 && campaign.Milestones.Min(m => m.Amount) == campaign.Goal;
+
+    private static string? GoalName(PledgeCampaignResponse campaign) =>
+        campaign.Milestones.FirstOrDefault(m => m.Amount == campaign.Goal)?.Text;
+
+    /// <summary>What received and pledged still lack of the goal.</summary>
+    private static long Missing(PledgeCampaignResponse campaign) =>
+        Math.Max(0, campaign.Goal - campaign.ReceivedTotal - campaign.Outstanding);
+
     private string What(int amount, string kind, int months) =>
         T.Format("What." + kind, PledgeBar.Euros(amount), Display.Number(months));
 
@@ -341,6 +363,16 @@
                 <p class="small">@T["Pay.Later"]</p>
             }
         </div>
+    };
+
+    /// <summary>"Paremti banko pavedimu": the bank details and that the money stays with the VšĮ whatever the outcome.</summary>
+    private RenderFragment Transfer(string details, string kind) => __builder =>
+    {
+        <section class="@($"{kind} stack stack--tight")" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
+            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
+            <TypedText Text="@details" Class="stack stack--tight" />
+            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
+        </section>
     };
 
     private RenderFragment Error(string at) => __builder =>
