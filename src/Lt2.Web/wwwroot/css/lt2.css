@@ -844,6 +844,36 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
    in it, taking no room of its own while empty. */
 .live { display: contents; }
 
+/* What an action says floats at the bottom of the window (design 8.16.6, Messages.razor): one note at a time, centred, at a
+   readable width, clear of the feedback button in the corner at every width; the region lets the pointer through where it
+   is empty. Its own colours (.note, .note--quiet) with a shadow and a line, so it stands off the page in both themes. */
+.toasts {
+  position: fixed; inset-block-end: 0.75rem; inset-inline: 4.25rem; z-index: 25;
+  display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: var(--sp-3);
+  inline-size: min(32rem, 100%); max-block-size: 40vh; overflow-y: auto;
+  border: 1px solid var(--rule); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25); overflow-wrap: anywhere;
+}
+.toast > p { flex: 1; max-inline-size: none; margin: 0; padding-block: 0.125rem; }
+.toast__close {
+  flex: none; display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem;
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) 0;
+  background: none; border: 0; padding: 0; color: inherit; cursor: pointer;
+}
+.toast__mark { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin-block-start: 0.125rem; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.toast__close svg { inline-size: 1.125rem; block-size: 1.125rem; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; fill: none; }
+.toast__close:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+/* On a phone the note takes the width left of the feedback button. */
+@media (max-width: 40rem) {
+  .toasts { inset-inline: 0.75rem 4.25rem; align-items: stretch; }
+  .toast { inline-size: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: feedback-slide 0.18s ease-out; }
+}
+
 /* Feedback balloon (design 8.10): a disclosure, so it opens and closes without JavaScript. The button floats in the
    bottom corner at every width; the page ends with room for it, so nothing at the end of a page lies under it (while
    scrolling it passes over the page like any floating button). The open panel lies over the page at a readable width,
