@@ -97,7 +97,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
         using var browser = NewBrowser();
         using var response = await browser.Client.GetAsync("/paskyra");
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location!.ToString().ShouldStartWith("https://lt2.test/prisijungti");
+        response.Headers.Location!.ToString().ShouldStartWith("/prisijungti");
     }
 
     /// <summary>Design 8.21: a visitor sent to sign in from an account screen comes back to it (the page after the "#").</summary>
@@ -111,7 +111,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
         using var browser = NewBrowser();
         using var response = await browser.Client.GetAsync(screen);
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location!.ToString().ShouldBe("https://lt2.test/prisijungti#tikslas=" + escaped);
+        response.Headers.Location!.ToString().ShouldBe("/prisijungti#tikslas=" + escaped);
     }
 
     [Fact]

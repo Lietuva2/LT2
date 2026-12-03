@@ -100,7 +100,7 @@ public sealed class MpLinksScreenTests(DatabaseFixture database) : ApiTest(datab
             using var visitor = NewBrowser();
             using var stranger = await visitor.Client.GetAsync(Page, TestContext.Current.CancellationToken);
             stranger.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-            stranger.Headers.Location!.ToString().ShouldStartWith("https://lt2.test/prisijungti");
+            stranger.Headers.Location!.ToString().ShouldStartWith("/prisijungti");
         }
         finally
         {

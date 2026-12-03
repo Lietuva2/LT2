@@ -586,7 +586,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         using var stranger = NewBrowser();
         using var response = await stranger.Client.GetAsync(path);
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location!.ToString().ShouldStartWith("https://lt2.test/prisijungti");
+        response.Headers.Location!.ToString().ShouldStartWith("/prisijungti");
     }
 
     [Fact]

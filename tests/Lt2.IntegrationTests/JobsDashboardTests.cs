@@ -35,7 +35,7 @@ public sealed partial class JobsDashboardTests(DatabaseFixture database) : ApiTe
         {
             using var response = await visitor.Client.GetAsync(path);
             response.StatusCode.ShouldBe(HttpStatusCode.Redirect, path);
-            response.Headers.Location!.AbsolutePath.ShouldBe("/prisijungti");
+            response.Headers.Location!.OriginalString.ShouldStartWith("/prisijungti", Case.Sensitive, path);
             (await response.Content.ReadAsStringAsync()).ShouldNotContain("hangfire", Case.Insensitive);
         }
 
