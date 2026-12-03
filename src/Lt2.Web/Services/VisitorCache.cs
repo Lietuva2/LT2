@@ -33,7 +33,7 @@ internal static class VisitorCache
         "/", "/darbotvarke", "/projektai", "/projektai/uzdaryti", "/seimas/{Number}", "/seimas/{Number}/istorija",
         "/seimas/balsavimai", "/seimas/balsavimai/{Id:long}", "/seimo-nariai", "/p/{Slug}", "/p/{Slug}/balsavimai",
         "/frakcijos/{Slug}", "/komitetai/{Slug}", "/organizacijos", "/o/{Slug}", "/nariai/{Id}", "/statistika", "/suvestines",
-        "/suvestines/{Date}", "/metodika", "/taisykles", "/privatumas", "/moderavimo-taisykles",
+        "/suvestines/{Date}", "/metodika", "/seimo-duomenys", "/taisykles", "/privatumas", "/moderavimo-taisykles",
     };
 
     /// <summary>The tag of a bill's pages (its page and its history).</summary>

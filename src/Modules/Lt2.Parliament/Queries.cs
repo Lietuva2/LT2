@@ -127,6 +127,36 @@ public sealed record VoteHistoryPage(IReadOnlyList<VoteHistoryItem> Items, int T
 /// <param name="ParliamentDataInvented">The data came from the stand-in.</param>
 public sealed record ImportsInfo(DateTimeOffset? LastSuccessAt, DateTimeOffset? LastRunAt, string? LastRunStatus, bool ParliamentDataInvented);
 
+/// <summary>A sitting named in the import log: its number and when it started, or is planned to start.</summary>
+public sealed record ImportLogSitting(long Id, string? Number, DateTimeOffset? At);
+
+/// <summary>
+/// One thing of one kind a run brought (design 7.2, "What each run brought"): a sitting, a vote or a bill when the kind is about
+/// one, a day for the approved agenda; with how many rows (agenda items added to a sitting, for example).
+/// </summary>
+public sealed record ImportLogItem(int Count, ImportLogSitting? Sitting, VoteRef? Vote, BillRef? Bill, DateOnly? Day);
+
+/// <summary>
+/// What a run brought of one kind (<see cref="ImportChangeKinds"/>): the total, and the first <see cref="ImportLog.ItemsShown"/>
+/// things it is about (none for a kind that is only a count).
+/// </summary>
+/// <param name="More">How many more things it is about than <paramref name="Items"/> names.</param>
+public sealed record ImportLogChange(string Kind, int Count, IReadOnlyList<ImportLogItem> Items, int More);
+
+/// <param name="Interrupted">A failed run that was cut off (the process stopped), not failed by the service.</param>
+/// <param name="Forced">An administrator started it by hand, forcing parts of the walk (design 7.2).</param>
+/// <param name="ChangedAnswers">Answers that differed from the one last applied for their request.</param>
+public sealed record ImportLogRun(
+    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int ChangedAnswers,
+    int Changes, IReadOnlyList<ImportLogChange> Brought);
+
+/// <summary>The import runs of one Vilnius day, newest first, and the nearest days before and after it that had runs.</summary>
+public sealed record ImportLog(DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRun> Runs)
+{
+    /// <summary>How many things of one kind a run names; the rest are counted.</summary>
+    public const int ItemsShown = 10;
+}
+
 /// <summary>Read side of the Parliament module, for the public API and the pages. Null means not found.</summary>
 public interface IParliamentQueries
 {
@@ -158,6 +188,9 @@ public interface IParliamentQueries
     Task<VoteHistoryPage> VoteHistoryAsync(VoteHistoryFilter filter, CancellationToken cancellationToken);
 
     Task<ImportsInfo> ImportsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Design 7.2, "What each run brought": the import runs started on a Vilnius day and what each changed.</summary>
+    Task<ImportLog> ImportLogAsync(DateOnly day, CancellationToken cancellationToken);
 
     /// <summary>
     /// Stage-result votes on bills held on the last <paramref name="days"/> Vilnius days that had one, however long ago,

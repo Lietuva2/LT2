@@ -153,6 +153,26 @@ stands only on the profile, orders no list and is never added up per faction or 
   sentence is shown beside a vote only when its per-MP votes do not add up.
 - A run the service fails is marked failed and logged as an error for the alerting (9.4); the next period retries, and
   the pages keep showing the last good data with its import time.
+- **What each run brought** (owner, 2026-12-03). Anyone can see when the import ran and what it brought, on a public,
+  server-rendered page `/seimo-duomenys` ("Seimo duomenų gavimas"), with no script. While a run applies an answer, it
+  notes what the changes it is about to save mean to a reader (`ImportChangeNotes`, from the change tracker) and saves
+  the notes in the same transaction (`import_change`: the run, a kind, what it is about, a count). The kinds
+  (`ImportChangeKinds`): a sitting listed for the first time, started (its start given) or ended; items a sitting's
+  agenda started or stopped listing (by sitting); a vote the proceedings give for the first time; a vote's per-MP results
+  read for the first time; a bill the site did not know; speeches; any change to the terms, MPs, memberships, contacts or
+  sessions (one count); the day's approved agenda changing that day's planned bills (8.4, by day); every other change
+  (a title, a stage, a vote's totals or wording) as one count. A result's ballots, a vote's bills and the statistics come
+  with a change already named and are not counted on their own; a new place in an agenda alone is not noted. Each run
+  also counts the answers that differed from the one last applied for their request (`import_run.changed_answers`).
+  The page shows one Vilnius day (`?diena=yyyy-MM-dd`, today without one), its runs newest first: the start time, a tag
+  when a run failed ("Nepavyko"), was cut off ("Nutrūko"), is running ("Vyksta") or was started by hand ("Paleista
+  rankiniu būdu"), the requests made and the changed answers, then each kind with its count and the first ten things it
+  is about (sittings with their number and time, votes linked to their page with bill, stage and time, bills linked to
+  their page, days), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
+  day's runs can be scanned. Runs in a row that succeeded and brought nothing are one line
+  ("12:00–13:45 · tikrinta kartų: 8, pokyčių nebuvo"; `ImportLogRules.Lines`, pure). Links lead to the nearest earlier and
+  later days with runs. A failure's own text is never shown. The time in every page's source line ("atnaujinta …") and
+  the methodology's "Iš kur duomenys" link to it. The notes are kept like the runs; nothing deletes them.
 
 ## 7.3 What a profile shows
 
@@ -210,6 +230,7 @@ GET /api/v1/bills/{number}
 GET /api/v1/votes?q=&kind=&until=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot
 GET /api/v1/meta/imports                    last successful import per source
+GET /api/v1/meta/imports/log?day=           a Vilnius day's import runs and what each brought (7.2), today without one
 ```
 
 A moderator's (7.2): `GET`, `PUT` (kind, stage, statement) and `DELETE` (statement)

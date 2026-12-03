@@ -221,6 +221,13 @@ internal sealed class ImportHarness : IAsyncDisposable
         return await queries.BillsDiscussedAsync(term, from, to, CancellationToken.None);
     }
 
+    /// <summary>Design 7.2, "What each run brought": the runs of a Vilnius day as the public log reads them.</summary>
+    public async Task<ImportLog> ImportLogAsync(DateOnly day)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IParliamentQueries>().ImportLogAsync(day, CancellationToken.None);
+    }
+
     /// <summary>A run as the scheduled job starts it, or, with <paramref name="force"/>, as an administrator's manual job does.</summary>
     public async Task<ImportOutcome> RunAsync(ImportParts force = ImportParts.None)
     {

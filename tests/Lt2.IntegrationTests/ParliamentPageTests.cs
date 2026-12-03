@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Lt2.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
 
     public static TheoryData<string> Pages() => new(
         "/seimo-nariai", "/p/jonas-petraitis", "/p/jonas-petraitis/balsavimai", "/frakcijos/reformu-partijos-frakcija",
-        "/komitetai/biudzeto-ir-finansu-komitetas", "/seimas/XVP-0412", "/seimas/balsavimai", "/seimas/balsavimai/99100002", "/metodika");
+        "/komitetai/biudzeto-ir-finansu-komitetas", "/seimas/XVP-0412", "/seimas/balsavimai", "/seimas/balsavimai/99100002", "/metodika", "/seimo-duomenys");
 
     [Theory]
     [MemberData(nameof(Pages))]
@@ -282,6 +283,32 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         html.ShouldContain("bendru sutarimu");
         html.ShouldContain("Paskutinį kartą duomenys sėkmingai atnaujinti");
         html.ShouldContain("CC BY 4.0");
+    }
+
+    [Fact]
+    public async Task The_import_log_shows_a_days_runs_with_what_each_brought_and_every_source_line_links_to_it()
+    {
+        using var browser = NewBrowser();
+        var imports = (await browser.Client.GetFromJsonAsync<Lt2.Api.Contracts.Meta.ImportsResponse>(Lt2.Api.Contracts.ParliamentRoutes.Imports))!;
+        var day = Lt2.Web.Client.Display.DayOf(imports.Sources.Single().LastRunAt!.Value);
+
+        var html = await OkAsync($"/seimo-duomenys?diena={Lt2.Web.Client.Display.Day(day)}");
+
+        html.ShouldContain("Seimo duomenų gavimas");
+        html.ShouldContain($"<span class=\"num\">{Lt2.Web.Client.Display.Day(day)}</span>");
+        html.ShouldContain("Pirmą kartą gauta projektų");
+        html.ShouldContain("href=\"/seimas/XVP-0412\"");
+        html.ShouldContain("Gauta balsavimų");
+        html.ShouldContain("href=\"/seimas/balsavimai/99100002\"");
+        (await OkAsync("/seimas/balsavimai")).ShouldContain("<a href=\"/seimo-duomenys\" class=\"source-line__log\">");
+        (await OkAsync("/metodika")).ShouldContain("id=\"m-source-log\"");
+    }
+
+    [Fact]
+    public async Task The_import_log_of_a_day_without_runs_says_so_and_a_date_it_cannot_read_says_how_to_write_one()
+    {
+        (await OkAsync("/seimo-duomenys?diena=2001-01-01")).ShouldContain("id=\"import-log-empty\"");
+        (await OkAsync("/seimo-duomenys?diena=vakar")).ShouldContain("id=\"import-log-none\"");
     }
 
     [Theory]

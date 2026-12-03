@@ -334,7 +334,29 @@ internal sealed class ImportRun
     /// <summary>Data rows added, changed or removed.</summary>
     public int Changes { get; set; }
 
+    /// <summary>Answers that differed from the one last applied for their request, and so were applied (design 7.2).</summary>
+    public int ChangedAnswers { get; set; }
+
     public string? Error { get; set; }
+}
+
+/// <summary>
+/// One thing an import run changed in the site's data (design 7.2, "What each run brought"), written in the transaction of
+/// the change: its kind (<see cref="ImportChangeKinds"/>), what it is about (a sitting's or a vote's Seimas id, a bill's
+/// number, a day as <c>yyyy-MM-dd</c>; none for a count) and how many rows. One run can hold several rows of one kind and
+/// subject; a reader sums them.
+/// </summary>
+internal sealed class ImportChange
+{
+    public Guid Id { get; set; }
+
+    public Guid ImportRunId { get; set; }
+
+    public string Kind { get; set; } = "";
+
+    public string? Subject { get; set; }
+
+    public int Count { get; set; }
 }
 
 /// <summary>Every distinct response, compressed, so parsing can be re-run and any number traced to its source.</summary>

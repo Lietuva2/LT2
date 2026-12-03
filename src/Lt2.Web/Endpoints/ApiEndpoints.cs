@@ -73,6 +73,7 @@ internal static class ApiEndpoints
         DebateEndpoints.Map(api);
         AgendaEntryEndpoints.Map(api);
         GetImportsEndpoint.Map(api);
+        GetImportLogEndpoint.Map(api);
 
         GetAppealRulesEndpoint.Map(api);
         GetAppealsEndpoint.Map(api);
