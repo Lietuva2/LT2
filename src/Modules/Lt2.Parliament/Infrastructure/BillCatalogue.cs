@@ -11,8 +11,10 @@ namespace Lt2.Parliament.Infrastructure;
 /// </summary>
 internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : IBillCatalogue
 {
-    // Official wording confirmed in the full proceedings, e.g. vote -60862. The outcome and the motion both matter.
+    // Official wordings confirmed in the full proceedings: "siūlymo" in vote -60862, "pasiūlymo" in votes -61008 and -61009
+    // (2026-12-03). The outcome and the motion both matter.
     private const string ApprovedRejection = "Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą";
+    private const string ApprovedRejectionProposal = "Pritarta – dėl pagrindinio komiteto pasiūlymo atmesti šį projektą";
 
     public async Task<BillFacts?> FindAsync(string number, CancellationToken cancellationToken)
     {
@@ -109,9 +111,10 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                     select new { l.BillId, v.Id, v.HeldAt, v.Wording };
         var decisions = await (from bill in db.Bills.AsNoTracking()
                                join vote in votes on bill.Id equals vote.BillId
-                               where list.Contains(bill.Number) && vote.Wording == ApprovedRejection
+                               where list.Contains(bill.Number) && (vote.Wording == ApprovedRejection || vote.Wording == ApprovedRejectionProposal)
                                    && !votes.Any(later => later.BillId == bill.Id && later.Id != vote.Id
-                                       && (later.HeldAt > vote.HeldAt || (later.HeldAt == vote.HeldAt && later.Wording != ApprovedRejection)))
+                                       && (later.HeldAt > vote.HeldAt || (later.HeldAt == vote.HeldAt
+                                           && later.Wording != ApprovedRejection && later.Wording != ApprovedRejectionProposal)))
                                select new { bill.Number, vote.Id, vote.HeldAt }).ToListAsync(cancellationToken);
 
         return decisions.OrderBy(v => v.Id).DistinctBy(v => v.Number, StringComparer.Ordinal)

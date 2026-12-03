@@ -19,6 +19,7 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
     private const string Bill = AppealSteps.ThirdBill;
     private const string Source = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas";
     private const string ApprovedRejection = "Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą";
+    private const string ApprovedRejectionProposal = "Pritarta – dėl pagrindinio komiteto pasiūlymo atmesti šį projektą";
     private const long RejectionVote = 99199700;
     private const long LaterVote = 99199701;
 
@@ -109,8 +110,8 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
                 changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
             }
 
-            await PutMotionAsync(LaterVote, held.AddHours(1), ApprovedRejection);
-            (await CloseFinishedAsync()).ShouldBe(1);
+            await PutMotionAsync(LaterVote, held.AddHours(1), ApprovedRejectionProposal);
+            (await CloseFinishedAsync()).ShouldBe(1, "the Seimas words the same motion with \"pasiūlymo\" too");
             var closedAgain = await visitor.RecordAsync(Bill);
             closedAgain.Counts.For.ShouldBe(1);
             closedAgain.ClosedSourceUrl.ShouldBe("https://www.lrs.lt/sip/portal.show?p_r=37067&p_bals_id=99199701");

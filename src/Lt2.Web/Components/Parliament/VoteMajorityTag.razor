@@ -5,8 +5,9 @@
    chip says the majority of those who voted, as the analytics page does (8.26.2, AnalyticsRules.SeimasMajority), counted
    here (Of) and drawn by the client's MajorityTag, which an island draws too. Nothing while the vote has no numbers. What it
    is, is one hint beside the list (MajorityHint), never one per row; the agenda's lists (the front page, /darbotvarke) carry
-   none (owner, 2026-11-21). *@
-<Lt2.Web.Client.Components.MajorityTag IsConsensus="IsConsensus" Majority="@Of(IsConsensus, HasResult, For, Against, Abstain)" />
+   none (owner, 2026-11-21). Where the vote's wording carries the official outcome and the two disagree, no chip
+   (AnalyticsRules.SeimasMajorityBeside; owner, 2026-12-03). *@
+<Lt2.Web.Client.Components.MajorityTag IsConsensus="IsConsensus" Majority="@Of(IsConsensus, HasResult, For, Against, Abstain, Wording)" />
 
 @code {
     [Parameter] public bool IsConsensus { get; set; }
@@ -20,7 +21,12 @@
 
     [Parameter] public int? Abstain { get; set; }
 
+    /// <summary>The vote's wording, whose official outcome hides a chip that disagrees with it; null to show the chip as counted.</summary>
+    [Parameter] public string? Wording { get; set; }
+
     /// <summary>The majority of those who voted for the chip (<see cref="SeimasMajorities"/>); null for a consensus or a vote without numbers.</summary>
-    public static string? Of(bool isConsensus, bool hasResult, int? votesFor, int? against, int? abstain) =>
-        !isConsensus && hasResult ? AnalyticsRules.SeimasMajority(new SeimasVoteNumbers(false, votesFor, against, abstain)) : null;
+    public static string? Of(bool isConsensus, bool hasResult, int? votesFor, int? against, int? abstain, string? wording = null) =>
+        !isConsensus && hasResult
+            ? AnalyticsRules.SeimasMajorityBeside(wording, AnalyticsRules.SeimasMajority(new SeimasVoteNumbers(false, votesFor, against, abstain)))
+            : null;
 }

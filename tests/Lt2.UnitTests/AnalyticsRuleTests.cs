@@ -442,3 +442,20 @@ public sealed class ComparedBillListRuleTests
         AnalyticsRules.InDays(day, null, null).ShouldBeTrue();
     }
 }
+
+/// <summary>Design 8.18, "The majority": the chip beside a vote never contradicts the official outcome in its wording.</summary>
+public sealed class SeimasMajorityBesideRuleTests
+{
+    [Theory]
+    [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", "for", null)]
+    [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", "none", "none")]
+    [InlineData("Nepritarta – dėl pritarimo po pateikimo", "for", null)]
+    [InlineData("Nepritarta – dėl V. Ąžuolo pasiūlymo", "against", "against")]
+    [InlineData("Pritarta – dėl pasiūlymo svarstymo", "none", null)]
+    [InlineData("Pritarta – dėl šio įstatymo priėmimo", "for", "for")]
+    [InlineData("Dėl pertraukos", "none", "none")]
+    [InlineData(null, "for", "for")]
+    [InlineData("Pritarta – dėl šio įstatymo priėmimo", null, null)]
+    public void The_chip_shows_only_where_it_agrees_with_the_official_outcome(string? wording, string? majority, string? shown) =>
+        AnalyticsRules.SeimasMajorityBeside(wording, majority).ShouldBe(shown);
+}

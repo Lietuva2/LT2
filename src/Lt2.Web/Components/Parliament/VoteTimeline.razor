@@ -43,7 +43,7 @@ else
                            Kind="@vote.Kind" Day="@(OnBillPage ? Display.DayOf(vote.HeldAt) : null)" Wording="@wording"
                            OfficialNote="@summary.OfficialNote" />
             <div class="tl-item__side">
-                <VotedItemResult IsConsensus="vote.IsConsensus" HasResult="vote.HasResult" Totals="summary.Totals" />
+                <VotedItemResult IsConsensus="vote.IsConsensus" HasResult="vote.HasResult" Totals="summary.Totals" Wording="@vote.Wording" />
             </div>
         </li>
     };

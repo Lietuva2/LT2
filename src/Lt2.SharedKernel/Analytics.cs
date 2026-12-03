@@ -137,6 +137,32 @@ public static class AnalyticsRules
             false => SeimasMajorityAgainst(vote) == true ? SeimasMajorities.Against : SeimasMajorities.None,
         };
 
+    /// <summary>
+    /// The majority chip beside a vote whose wording carries the Seimas's official outcome (design 8.18, "The majority"):
+    /// the chip shows only when it agrees with that outcome. "Pritarta" agrees only with a majority for; "Nepritarta" and
+    /// "Sprendimas nepriimtas" with anything but a majority for. The ballot majority cannot see a qualified majority, a
+    /// lower threshold or the quorum, so where the two differ the official outcome stands alone (owner, 2026-12-03, after
+    /// XVP-1611: "Sprendimas nepriimtas" at 86 : 0 : 20). A wording without one of these outcomes leaves the chip as counted.
+    /// </summary>
+    public static string? SeimasMajorityBeside(string? wording, string? majority)
+    {
+        if (majority is null || string.IsNullOrWhiteSpace(wording))
+        {
+            return majority;
+        }
+
+        var w = wording.Trim();
+        var dash = w.IndexOf(" – ", StringComparison.Ordinal);
+        var outcome = (dash > 0 ? w[..dash] : w).Trim();
+        var agrees = outcome.ToLowerInvariant() switch
+        {
+            "pritarta" => majority == SeimasMajorities.For,
+            "nepritarta" or "sprendimas nepriimtas" => majority != SeimasMajorities.For,
+            _ => true,
+        };
+        return agrees ? majority : null;
+    }
+
     /// <summary>The members' majority: "for" when more chose for, not "for" when more chose against, none on a tie.</summary>
     public static bool? MembersMajorityFor(int @for, int against) => @for > against ? true : against > @for ? false : null;
 
