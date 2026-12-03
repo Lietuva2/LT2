@@ -247,11 +247,12 @@ public static class IdentityModule
 
         // A page that needs a signed-in member (the account screens, design 8.21) sends a visitor to sign in with the page to
         // come back to after the '#' (design 6.8, 8.11.5: "tikslas"), which the sign-in page accepts only for its own list of
-        // pages; anything else signs in to the account. The page's address is never put in a query.
+        // pages; anything else signs in to the account. The page's address is never put in a query. Both redirects are
+        // paths on this site, never built from the request's Host header.
         var request = context.Request;
         context.Response.Redirect(apiStatus == StatusCodes.Status401Unauthorized
-            ? $"{request.Scheme}://{request.Host}{request.PathBase}{SignInPath}#tikslas={Uri.EscapeDataString(request.PathBase + request.Path)}"
-            : context.RedirectUri);
+            ? $"{request.PathBase}{SignInPath}#tikslas={Uri.EscapeDataString(request.PathBase + request.Path)}"
+            : $"{request.PathBase}{context.Options.AccessDeniedPath}");
         return Task.CompletedTask;
     }
 }
