@@ -47,6 +47,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
 
+    public DbSet<ImportChange> ImportChanges => Set<ImportChange>();
+
     public DbSet<Import.Agenda.PlannedItem> PlannedItems => Set<Import.Agenda.PlannedItem>();
 
     public DbSet<Import.Agenda.AgendaSnapshot> AgendaSnapshots => Set<Import.Agenda.AgendaSnapshot>();
@@ -231,6 +233,14 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.ToTable("import_run");
             e.Property(x => x.Status).HasMaxLength(16);
             e.HasIndex(x => x.StartedAt);
+        });
+        modelBuilder.Entity<ImportChange>(e =>
+        {
+            e.ToTable("import_change");
+            e.Property(x => x.Kind).HasMaxLength(32);
+            e.Property(x => x.Subject).HasMaxLength(64);
+            e.HasIndex(x => x.ImportRunId);
+            e.HasOne<ImportRun>().WithMany().HasForeignKey(x => x.ImportRunId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<RawDocument>(e =>
         {

@@ -287,6 +287,38 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
+    public async Task The_import_log_lists_a_days_runs_with_what_each_brought_from_the_open_data()
+    {
+        var imports = await GetAsync<ImportsResponse>(ParliamentRoutes.Imports);
+        var day = Lt2.Web.Client.Display.DayOf(imports.Sources.Single().LastRunAt!.Value);
+
+        var log = await GetAsync<ImportLogResponse>(ParliamentRoutes.ImportLogOf(day));
+
+        log.Day.ShouldBe(day);
+        log.Runs.ShouldNotBeEmpty();
+        log.Runs.Select(r => r.StartedAt).ShouldBeInOrder(SortDirection.Descending);
+        var brought = log.Runs.SelectMany(r => r.Brought).ToList();
+        brought.Where(c => c.Kind == "bill-added").SelectMany(c => c.Items).ShouldContain(i => i.Bill!.Number == "XVP-0412");
+        var vote = brought.Where(c => c.Kind == "vote-added").SelectMany(c => c.Items).Single(i => i.Vote!.Id == 99100002).Vote!;
+        vote.Bill!.Number.ShouldBe("XVP-0412");
+        brought.Where(c => c.Kind == "agenda-added").SelectMany(c => c.Items).ShouldAllBe(i => i.Sitting != null && i.Count > 0);
+
+        (await GetAsync<ImportLogResponse>(ParliamentRoutes.ImportLogOf(new DateOnly(2001, 1, 1)))).Runs.ShouldBeEmpty();
+
+        // Design 7.2: a description a moderator wrote today is among today's entries, with its source and never who.
+        using var moderator = await ModeratorAsync();
+        using var member = NewBrowser();
+        await Database.PrepareBillAsync(member, moderator.Browser, AppealSteps.ThirdBill, side: null);
+        var today = await GetAsync<ImportLogResponse>(ParliamentRoutes.ImportLog);
+        var written = today.Entries.Where(e => e.Bill?.Number == AppealSteps.ThirdBill).ToList();
+        written.ShouldNotBeEmpty();
+        written.ShouldAllBe(e => e.Kind == "description-written" || e.Kind == "description-changed");
+        written.ShouldAllBe(e => e.Source != null);
+        using var browser = NewBrowser();
+        (await browser.Client.GetAsync(ParliamentRoutes.ImportLog + "?day=vakar")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Public_answers_carry_an_etag_and_a_matching_if_none_match_gets_304()
     {
         using var browser = NewBrowser();
@@ -308,7 +340,7 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         var document = await browser.Client.GetStringAsync("/openapi/v1.json");
 
         foreach (var path in new[] { "/api/v1/terms/current", "/api/v1/mps", "/api/v1/mps/{slug}", "/api/v1/mps/{slug}/votes", "/api/v1/factions", "/api/v1/factions/{slug}",
-            "/api/v1/committees", "/api/v1/committees/{slug}", "/api/v1/bills", "/api/v1/bills/{number}", "/api/v1/votes", "/api/v1/votes/{id}", "/api/v1/meta/imports" })
+            "/api/v1/committees", "/api/v1/committees/{slug}", "/api/v1/bills", "/api/v1/bills/{number}", "/api/v1/votes", "/api/v1/votes/{id}", "/api/v1/meta/imports", "/api/v1/meta/imports/log" })
         {
             document.ShouldContain($"\"{path}\"", customMessage: path);
         }

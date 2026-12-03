@@ -434,6 +434,113 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             return new ImportsInfo(success, last?.StartedAt, last?.Status, await notice.IsParliamentDataInventedAsync(cancellationToken));
         }))!;
 
+    public async Task<ImportLog> ImportLogAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var from = VilniusTime.StartOf(day);
+        var to = VilniusTime.StartOf(day.AddDays(1));
+        var runs = await db.ImportRuns.AsNoTracking().Where(r => r.StartedAt >= from && r.StartedAt < to)
+            .OrderByDescending(r => r.StartedAt).ToListAsync(cancellationToken);
+        var before = await db.ImportRuns.AsNoTracking().Where(r => r.StartedAt < from).MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
+        var after = await db.ImportRuns.AsNoTracking().Where(r => r.StartedAt >= to).MinAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
+
+        var runIds = runs.Select(r => r.Id).ToList();
+        var changes = await db.ImportChanges.AsNoTracking().Where(c => runIds.Contains(c.ImportRunId))
+            .GroupBy(c => new { c.ImportRunId, c.Kind, c.Subject })
+            .Select(g => new { g.Key.ImportRunId, g.Key.Kind, g.Key.Subject, Count = g.Sum(c => c.Count) })
+            .ToListAsync(cancellationToken);
+
+        // Only the things shown are looked up: the first few of each kind in each run.
+        var shown = changes.GroupBy(c => (c.ImportRunId, c.Kind))
+            .SelectMany(g => g.Where(c => c.Subject is not null).OrderBy(c => c.Subject, StringComparer.Ordinal).Take(ImportLog.ItemsShown))
+            .ToList();
+        var sittingIds = shown.Where(c => IsAboutSitting(c.Kind)).Select(c => Long(c.Subject!)).OfType<long>().Distinct().ToList();
+        var voteIds = shown.Where(c => c.Kind is ImportChangeKinds.VoteAdded or ImportChangeKinds.VoteResult).Select(c => Long(c.Subject!)).OfType<long>().Distinct().ToList();
+        var billNumbers = shown.Where(c => c.Kind == ImportChangeKinds.BillAdded).Select(c => c.Subject!).Distinct().ToList();
+
+        var sittings = await db.Sittings.AsNoTracking().Where(x => sittingIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => new ImportLogSitting(x.Id, x.Number, x.StartsAt ?? x.PlannedStartsAt), cancellationToken);
+        var votes = await db.Votes.AsNoTracking().Where(v => voteIds.Contains(v.Id)).ToListAsync(cancellationToken);
+        var voteBills = await BillsOfVotesAsync(db, votes, cancellationToken);
+        var voteRefs = votes.ToDictionary(v => v.Id, v => Ref(v, voteBills));
+        var bills = await db.Bills.AsNoTracking().Where(b => billNumbers.Contains(b.Number))
+            .ToDictionaryAsync(b => b.Number, b => new BillRef(b.Number, b.Title), cancellationToken);
+
+        ImportLogItem? Item(string kind, string subject, int count)
+        {
+            if (IsAboutSitting(kind))
+            {
+                return Long(subject) is { } id ? new ImportLogItem(count, sittings.GetValueOrDefault(id) ?? new ImportLogSitting(id, null, null), null, null, null) : null;
+            }
+
+            return kind switch
+            {
+                ImportChangeKinds.VoteAdded or ImportChangeKinds.VoteResult =>
+                    Long(subject) is { } id && voteRefs.TryGetValue(id, out var vote) ? new ImportLogItem(count, null, vote, null, null) : null,
+                ImportChangeKinds.BillAdded => new ImportLogItem(count, null, null, bills.GetValueOrDefault(subject) ?? new BillRef(subject, ""), null),
+                ImportChangeKinds.ApprovedAgenda =>
+                    DateOnly.TryParseExact(subject, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? new ImportLogItem(count, null, null, null, d) : null,
+                _ => null,
+            };
+        }
+
+        var byRun = changes.ToLookup(c => c.ImportRunId);
+        var result = runs.Select(r => new ImportLogRun(
+            r.StartedAt,
+            r.FinishedAt,
+            r.Status,
+            r.Status == ImportStatuses.Failed && r.Error == "abandoned",
+            r.Source.Contains(" forced: ", StringComparison.Ordinal),
+            r.Requests,
+            r.ChangedAnswers,
+            r.Changes,
+            byRun[r.Id].GroupBy(c => c.Kind)
+                .OrderBy(g => KindOrder(g.Key))
+                .Select(g => new ImportLogChange(
+                    g.Key,
+                    g.Sum(c => c.Count),
+                    g.Where(c => c.Subject is not null).OrderBy(c => c.Subject, StringComparer.Ordinal).Take(ImportLog.ItemsShown)
+                        .Select(c => Item(g.Key, c.Subject!, c.Count)).OfType<ImportLogItem>()
+                        .OrderBy(i => i.Sitting?.At ?? i.Vote?.HeldAt ?? DateTimeOffset.MaxValue).ThenBy(i => i.Bill?.Number, StringComparer.Ordinal).ThenBy(i => i.Day)
+                        .ToList(),
+                    Math.Max(0, g.Count(c => c.Subject is not null) - ImportLog.ItemsShown)))
+                .ToList())).ToList();
+        // Design 7.2: what staff and the moderators' AI agent entered from e-seimas that day, never who.
+        var entries = (await db.AgendaEntries.AsNoTracking().Where(e => e.EnteredAt >= from && e.EnteredAt < to).ToListAsync(cancellationToken))
+            .Select(e => new ImportLogEntry(e.EnteredAt, ImportLogEntryKinds.AgendaEntered, e.PlannedDate,
+                new ImportLogAgenda(e.Rows, e.Added, e.Changed, e.Removed, e.CreatedBills), null, null))
+            .ToList();
+        var debates = await db.Debates.AsNoTracking().Where(d => d.WrittenAt >= from && d.WrittenAt < to).ToListAsync(cancellationToken);
+        if (debates.Count > 0)
+        {
+            var items = debates.Select(d => d.AgendaItemId).ToList();
+            var itemVotes = (await db.Votes.AsNoTracking().Where(v => items.Contains(v.AgendaItemId)).ToListAsync(cancellationToken))
+                .GroupBy(v => v.AgendaItemId).ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).First());
+            var debateBills = await BillsOfVotesAsync(db, itemVotes.Values, cancellationToken);
+            entries.AddRange(debates.Where(d => itemVotes.ContainsKey(d.AgendaItemId)).Select(d => new ImportLogEntry(
+                d.WrittenAt, ImportLogEntryKinds.DebateSummaries, null, null, Ref(itemVotes[d.AgendaItemId], debateBills), d.Source)));
+        }
+
+        return new ImportLog(
+            day, before is { } b2 ? VilniusTime.DateOf(b2) : null, after is { } a ? VilniusTime.DateOf(a) : null, result,
+            entries.OrderByDescending(e => e.At).ToList());
+    }
+
+    private static bool IsAboutSitting(string kind) => kind is ImportChangeKinds.SittingListed or ImportChangeKinds.SittingStarted
+        or ImportChangeKinds.SittingEnded or ImportChangeKinds.AgendaAdded or ImportChangeKinds.AgendaRemoved;
+
+    private static long? Long(string text) => long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    /// <summary>The order a run's kinds are shown in: the sittings, their agendas, the votes, the bills, the rest.</summary>
+    private static int KindOrder(string kind) => Array.IndexOf(ImportChangeOrder, kind) is var i and >= 0 ? i : ImportChangeOrder.Length;
+
+    private static readonly string[] ImportChangeOrder =
+    [
+        ImportChangeKinds.SittingStarted, ImportChangeKinds.SittingEnded, ImportChangeKinds.SittingListed, ImportChangeKinds.AgendaAdded,
+        ImportChangeKinds.AgendaRemoved, ImportChangeKinds.ApprovedAgenda, ImportChangeKinds.VoteAdded, ImportChangeKinds.VoteResult,
+        ImportChangeKinds.BillAdded, ImportChangeKinds.Speeches, ImportChangeKinds.Members, ImportChangeKinds.Other,
+    ];
+
     public async Task<IReadOnlyList<VoteSummary>> StageResultsOfLastDaysAsync(int days, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);

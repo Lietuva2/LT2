@@ -31,3 +31,68 @@ public static class AgendaWatchStatuses
     /// <summary>The page could not be fetched, or held no rows.</summary>
     public const string Failed = "failed";
 }
+
+/// <summary>
+/// What one import run changed in the site's data (design 7.2, "What each run brought"): stored in
+/// <c>parliament.import_change</c>, sent by <c>GET /api/v1/meta/imports/log</c> and shown on <c>/seimo-duomenys</c>.
+/// </summary>
+public static class ImportChangeKinds
+{
+    /// <summary>A sitting the open data lists for the first time (usually one planned ahead).</summary>
+    public const string SittingListed = "sitting-listed";
+
+    /// <summary>A sitting's start was given (it began).</summary>
+    public const string SittingStarted = "sitting-started";
+
+    /// <summary>A sitting's end was given.</summary>
+    public const string SittingEnded = "sitting-ended";
+
+    /// <summary>Items a sitting's agenda lists that it did not list before.</summary>
+    public const string AgendaAdded = "agenda-added";
+
+    /// <summary>Items a sitting's agenda stopped listing.</summary>
+    public const string AgendaRemoved = "agenda-removed";
+
+    /// <summary>A vote the proceedings give for the first time.</summary>
+    public const string VoteAdded = "vote-added";
+
+    /// <summary>A vote's per-MP results were read for the first time.</summary>
+    public const string VoteResult = "vote-result";
+
+    /// <summary>A bill the site did not know (from an agenda, the proceedings or the TAIS projects).</summary>
+    public const string BillAdded = "bill-added";
+
+    /// <summary>Speeches the proceedings list for the first time.</summary>
+    public const string Speeches = "speeches";
+
+    /// <summary>Changes to the terms, the MPs, their memberships and contacts, or the sessions.</summary>
+    public const string Members = "members";
+
+    /// <summary>A day's approved agenda changed the day's planned bills (design 8.4).</summary>
+    public const string ApprovedAgenda = "approved-agenda";
+
+    /// <summary>Any other change: a bill's title or link, an agenda item's stage, a vote's totals or wording.</summary>
+    public const string Other = "other";
+}
+
+/// <summary>
+/// What staff and the moderators' AI agent entered from e-seimas, shown in the same public log between the import's runs
+/// (design 7.2, "What each run brought"): sent by <c>GET /api/v1/meta/imports/log</c>.
+/// </summary>
+public static class ImportLogEntryKinds
+{
+    /// <summary>A sitting day's agenda entered from its e-seimas document (design 8.4).</summary>
+    public const string AgendaEntered = "agenda-entered";
+
+    /// <summary>A bill's first description (design 8.13).</summary>
+    public const string DescriptionWritten = "description-written";
+
+    /// <summary>A bill's description replaced by another text.</summary>
+    public const string DescriptionChanged = "description-changed";
+
+    /// <summary>A bill's description removed.</summary>
+    public const string DescriptionRemoved = "description-removed";
+
+    /// <summary>The summaries of a debate saved from the sitting's stenogram (design 8.29).</summary>
+    public const string DebateSummaries = "debate-summaries";
+}

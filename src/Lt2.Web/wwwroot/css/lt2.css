@@ -1779,3 +1779,22 @@ html:has(.nav-progress--on) { cursor: progress; }
 /* A pledge's payment code, and how to pay now, stand out from the text around them (owner, 2026-12-02). */
 .pledge-pay { padding: var(--sp-3) var(--sp-4); border-inline-start: 4px solid var(--progress); background: var(--slate-tint); }
 .pledge-amounts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+
+/* Design 7.2, "What each run brought": the public log of the Seimas import (/seimo-duomenys), one run a row, what it brought
+   as a list under its time; runs in a row that brought nothing are one quiet line. */
+.import-log__days { gap: var(--sp-4); }
+.import-log { list-style: none; margin: 0; padding: 0; }
+.import-run {
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  padding-block: var(--sp-3); border-bottom: 1px solid var(--rule);
+}
+.import-run:first-child { padding-top: 0; }
+.import-run:last-child { border-bottom: 0; padding-bottom: 0; }
+.import-run__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); margin: 0; }
+.import-run__brought { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding-inline-start: var(--sp-5); }
+.import-run__items { display: flex; flex-direction: column; gap: var(--sp-1); margin: var(--sp-1) 0 0; padding-inline-start: var(--sp-5); font-size: var(--fs-1); }
+.import-run__items > li { overflow-wrap: anywhere; }
+.import-run--quiet { display: block; font-size: var(--fs-1); color: var(--ink-2); }
+@media (max-width: 30rem) {
+  .import-run__brought, .import-run__items { padding-inline-start: var(--sp-3); }
+}

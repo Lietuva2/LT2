@@ -99,6 +99,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   and a row per bill in `vote_bill`; the lists by bill (the start page, the history) show a row per bill, the lists by
   vote (an MP's, a faction's, the split votes) one row with the main bill and the count of the others ("+3 projektai",
   owner 2026-12-01); the vote's page names them all.
+- A public log of what the import received from lrs.lt (7.2, 2026-12-03: "a public activity log to see what was received
+  from lrs.lt"). The designer's choices as built, for the owner to review: what each run changed in the site's data,
+  noted with the change, not the raw answers; one Vilnius day per page at `/seimo-duomenys`; quiet runs folded into one
+  line; the source line's time links to it. The owner added (2026-12-03): the scheduled tasks' inputs from e-seimas
+  (agendas, descriptions, debate summaries) belong in it, and a link in the footer.
 
 ## 8.1 Life of an appeal
 

@@ -27,6 +27,7 @@
         <p>@F.T["Method.Source.1"]</p>
         <p>@F.T["Method.Source.2"]</p>
         <p class="num">@(_lastSuccess is { } at ? F.T.Format("Method.Source.Last", F.Time(at)) : F.T["Method.Source.Never"])</p>
+        <p><a href="@Lt2.Web.Client.Parliament.ImportLogRules.Path" id="m-source-log">@F.T["Method.Source.Log"]</a></p>
         <SourceLine UpdatedAt="@_lastSuccess" HideMethodology="true" />
     </section>
 

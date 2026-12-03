@@ -1,9 +1,10 @@
 @inject Formats F
 
-@* Every page with Seimas data: the CC BY 4.0 attribution, when the data was imported, and how it is counted. *@
+@* Every page with Seimas data: the CC BY 4.0 attribution, when the data was imported (a link to what each import brought,
+   design 7.2), and how it is counted. *@
 <p class="fine">
     @F.T["Source.Text"] <a href="https://creativecommons.org/licenses/by/4.0/deed.lt" rel="license">@F.T["Source.Licence"]</a>
-    · @(UpdatedAt is { } at ? F.T.Format("Source.Updated", F.Time(at)) : F.T["Source.NotYet"])
+    · <a href="@Lt2.Web.Client.Parliament.ImportLogRules.Path" class="source-line__log">@(UpdatedAt is { } at ? F.T.Format("Source.Updated", F.Time(at)) : F.T["Source.NotYet"])</a>
     @if (!HideMethodology)
     {
         <text> · </text><a href="/metodika">@F.T["Source.How"]</a>

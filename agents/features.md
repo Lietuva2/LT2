@@ -383,6 +383,16 @@ inserts) calls `RefreshBillCardsAsync`. The jobs' triggers are audited as `jobs.
 `ImportTests.Forcing_*`, `Only_one_import_runs_at_a_time_a_forced_one_included`, `ImportScheduleTests`,
 `ParliamentImportJobTests`, `JobsDashboardTests.The_imports_manual_jobs_are_listed_never_scheduled_and_an_administrator_triggers_one_audited`.
 
+**What each run brought (design 7.2, owner 2026-12-03).** `ParliamentImporter.ApplyStoredAsync` notes, before it saves,
+what the change tracker holds (`Import/ImportChangeNotes.cs`, kinds `ImportChangeKinds` in `Lt2.Vocabulary/ImportCodes.cs`)
+as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgendasAsync` notes a changed approved day;
+`ImportAsync` counts `import_run.changed_answers` (migration `ImportChanges`). Read: `IParliamentQueries.ImportLogAsync`
+(a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
+(readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
+`Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding by the pure
+`Lt2.Web.Client/Parliament/ImportLogRules.cs`; `SourceLine` and the methodology link to it. Tests: `ImportLogTests`
+(import), `ImportLogRulesTests`, `ParliamentApiTests.The_import_log_lists_*`, `ParliamentPageTests.The_import_log_*`.
+
 **A moderator corrects a vote's classification (design 7.2, owner 2026-11-20).** Storage: `parliament.vote` keeps the
 correction apart from the rules' result (`kind_override`, `stage_override`, `overridden_at`, `overridden_by`,
 `override_statement`; migration `VoteClassificationOverride`), and `kind`/`stage` hold the classification in force,

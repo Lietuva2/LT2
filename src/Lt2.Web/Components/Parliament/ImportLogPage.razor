@@ -1,0 +1,343 @@
+@page "/seimo-duomenys"
+@using Lt2.Api.Contracts.Meta
+@using Lt2.Api.Contracts.Parliament
+@using Lt2.Web.Client.Parliament
+@inject IMetaApi Meta
+@inject Formats F
+@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+
+@* Design 7.2, "What each run brought": when the Seimas import ran and what each run brought from the open data, one Vilnius day
+   at a time, newest run first. Public, server-rendered, the same for everyone: no island, no script. The day is the address
+   (?diena=yyyy-MM-dd, today without one); the nearest days with runs before and after it are links on the ground above the
+   list's sheet. Runs in a row that brought nothing are one line, and what staff and the moderators' AI agent entered from
+   e-seimas between two runs is one block, never who (ImportLogRules.Lines). *@
+<PageTitle>@F.T["ImportLog.Title"] · Lietuva 2.0</PageTitle>
+<LinkPreview Title="@F.T["ImportLog.Title"]" Description="@F.T["ImportLog.Preview"]" />
+
+<section class="stack" aria-labelledby="import-log-title">
+    <h1 id="import-log-title">@F.T["ImportLog.Title"]</h1>
+    <p class="lead">@F.T["ImportLog.Lead"] <a href="/metodika#source">@F.T["ImportLog.More"]</a></p>
+    @if (_log is not null)
+    {
+        <nav class="row import-log__days" aria-label="@F.T["ImportLog.Days"]">
+            @if (_log.Previous is { } previous)
+            {
+                <a href="@ImportLogRules.DayPath(previous)" id="import-log-previous" rel="prev">← <span class="num">@Display.Day(previous)</span></a>
+            }
+            @if (_log.Next is { } next)
+            {
+                <a href="@ImportLogRules.DayPath(next)" id="import-log-next" rel="next"><span class="num">@Display.Day(next)</span> →</a>
+            }
+        </nav>
+    }
+</section>
+
+<div class="sheet stack" id="import-log">
+    @if (_log is null)
+    {
+        <p id="import-log-none">@F.T["ImportLog.BadDay"] <a href="@ImportLogRules.Path">@F.T["ImportLog.Today"]</a></p>
+    }
+    else
+    {
+        <div class="row list-head">
+            <h2 id="import-log-day"><span class="num">@Display.Day(_log.Day)</span>, @F.Weekday(_log.Day)</h2>
+            @if (_log.Runs.Count > 0)
+            {
+                <span class="small num" id="import-log-count">@F.T.Format("ImportLog.Runs", _log.Runs.Count)</span>
+            }
+        </div>
+        @if (_log.Runs.Count == 0)
+        {
+            <p id="import-log-empty">@F.T["ImportLog.Empty"]</p>
+        }
+        else
+        {
+            <ol class="import-log" role="list">
+                @foreach (var line in ImportLogRules.Lines(_log.Runs, _log.Entries))
+                {
+                    @if (line.Run is { } run)
+                    {
+                        <li class="import-run" id="run-@Display.Time(run.StartedAt).Replace(":", "", StringComparison.Ordinal)">
+                            <p class="import-run__head">
+                                <strong class="num">@Display.Time(run.StartedAt)</strong>
+                                @if (Status(run) is { } status)
+                                {
+                                    <span class="tag">@status</span>
+                                }
+                                @if (run.Forced)
+                                {
+                                    <span class="tag">@F.T["ImportLog.Forced"]</span>
+                                }
+                                @if (run.ChangedAnswers is { } changedAnswers)
+                                {
+                                    <span class="small num">@F.T.Format("ImportLog.Requests", run.Requests, changedAnswers)</span>
+                                }
+                                else
+                                {
+                                    @* A run from before runs noted what they brought: only its count of changed rows is known. *@
+                                    <span class="small num">@F.T.Format("ImportLog.Unnoted", run.Requests, run.Changes)</span>
+                                }
+                            </p>
+                            @if (run.Brought.Count > 0)
+                            {
+                                <ul class="import-run__brought">
+                                    @foreach (var change in run.Brought)
+                                    {
+                                        <li data-kind="@change.Kind">
+                                            @if (change.Items.Count > ItemsOpen)
+                                            {
+                                                @* Design 8.15: a long list of votes is one click away, so a sitting day's runs can be scanned. *@
+                                                <details class="more stack stack--tight">
+                                                    <summary class="linkish">@Heading(change)</summary>
+                                                    @Items(change)
+                                                </details>
+                                            }
+                                            else
+                                            {
+                                                <span>@Heading(change)</span>
+                                                @Items(change)
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                    else if (line.Entries.Count > 0)
+                    {
+                        <li class="import-run import-run--entries">
+                            <p class="import-run__head">
+                                <strong class="num">@Span(line)</strong>
+                                <span class="tag">@F.T["ImportLog.Entered"]</span>
+                                @if (line.Quiet.Count > 0)
+                                {
+                                    <span class="small num">@F.T.Format(line.Quiet.Count == 1 ? "ImportLog.QuietAmongOne" : "ImportLog.QuietAmong", line.Quiet.Count)</span>
+                                }
+                            </p>
+                            <ul class="import-run__brought">
+                                @foreach (var group in line.Entries.GroupBy(e => e.Kind).OrderBy(g => Array.IndexOf(EntryOrder, g.Key)))
+                                {
+                                    var list = group.OrderBy(e => e.At).ToList();
+                                    <li data-kind="@group.Key">
+                                        @if (list.Count > ItemsOpen)
+                                        {
+                                            <details class="more stack stack--tight">
+                                                <summary class="linkish">@F.T["ImportLog.Entry." + group.Key]: <span class="num">@Display.Number(list.Count)</span></summary>
+                                                @Entries(list)
+                                            </details>
+                                        }
+                                        else
+                                        {
+                                            <span>@F.T["ImportLog.Entry." + group.Key]: <span class="num">@Display.Number(list.Count)</span></span>
+                                            @Entries(list)
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="import-run import-run--quiet">
+                            @if (line.Quiet.Count == 1)
+                            {
+                                <span class="num">@Display.Time(line.From)</span>
+                            }
+                            else
+                            {
+                                <span class="num">@Display.Time(line.From)–@Display.Time(line.To)</span>
+                            }
+                            · @F.T.Format(line.Quiet.Count == 1 ? "ImportLog.QuietOne" : "ImportLog.Quiet", line.Quiet.Count)
+                        </li>
+                    }
+                }
+            </ol>
+        }
+    }
+</div>
+
+<SourceLine UpdatedAt="@_updatedAt" />
+
+@code {
+    private ImportLogResponse? _log;
+    private DateTimeOffset? _updatedAt;
+
+    [SupplyParameterFromQuery(Name = "diena")] public string? Day { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _log = null;
+        DateOnly? day = null;
+        if (!string.IsNullOrWhiteSpace(Day))
+        {
+            if (!Display.TryReadDate(Day, out var read))
+            {
+                return;
+            }
+
+            day = read;
+        }
+
+        _log = (await Meta.GetImportLogAsync(day)).Value;
+        _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
+    }
+
+    private static readonly string[] EntryOrder =
+    [
+        ImportLogEntryKinds.AgendaEntered, ImportLogEntryKinds.DescriptionWritten, ImportLogEntryKinds.DescriptionChanged,
+        ImportLogEntryKinds.DescriptionRemoved, ImportLogEntryKinds.DebateSummaries,
+    ];
+
+    private static string Span(ImportLogLine line) =>
+        line.From == line.To || Display.Time(line.From) == Display.Time(line.To)
+            ? Display.Time(line.From)
+            : $"{Display.Time(line.From)}–{Display.Time(line.To)}";
+
+    private RenderFragment Entries(IReadOnlyList<ImportLogEntryResponse> list) => __builder =>
+    {
+        <ul class="import-run__items">
+            @foreach (var e in list)
+            {
+                <li>@Entry(e)</li>
+            }
+        </ul>
+    };
+
+    private RenderFragment Entry(ImportLogEntryResponse e) => __builder =>
+    {
+        if (e.Day is { } day && e.Agenda is { } agenda)
+        {
+            <span class="num"><a href="/darbotvarke">@Display.Day(day)</a>: @F.T.Format("ImportLog.AgendaRows", agenda.Rows)</span>
+            <span class="small num"> · @string.Join(" · ", AgendaFacts(agenda).Append(Display.Time(e.At)))</span>
+        }
+        else if (e.Bill is { } bill)
+        {
+            <a href="/seimas/@Uri.EscapeDataString(bill.Number)">@bill.Number</a>
+            @if (bill.PlainTitle is { Length: > 0 } title)
+            {
+                <span> · @title</span>
+            }
+            <span class="small num"> · @string.Join(" · ", SourceFacts(e))</span>
+        }
+        else if (e.Vote is { } vote)
+        {
+            <a href="@VoteLinks.Page(vote.Id)">@(vote.Bill is { } b ? b.PlainTitle ?? b.Title : vote.Wording)</a>
+            <span class="small num"> · @string.Join(" · ", VoteFacts(vote).SkipLast(1).Concat(SourceFacts(e)))</span>
+        }
+    };
+
+    private IEnumerable<string> AgendaFacts(ImportLogAgendaResponse a)
+    {
+        if (a.Added > 0)
+        {
+            yield return F.T.Format("ImportLog.AgendaAdded", a.Added);
+        }
+
+        if (a.Changed > 0)
+        {
+            yield return F.T.Format("ImportLog.AgendaChanged", a.Changed);
+        }
+
+        if (a.Removed > 0)
+        {
+            yield return F.T.Format("ImportLog.AgendaRemoved", a.Removed);
+        }
+
+        if (a.Added == 0 && a.Changed == 0 && a.Removed == 0)
+        {
+            yield return F.T["ImportLog.AgendaSame"];
+        }
+    }
+
+    private IEnumerable<string> SourceFacts(ImportLogEntryResponse e)
+    {
+        if (e.Source is { } source)
+        {
+            yield return A["What.Source." + source];
+        }
+
+        yield return Display.Time(e.At);
+    }
+
+    /// <summary>How many things of a kind are listed open under it; a longer list is a disclosure.</summary>
+    private const int ItemsOpen = 3;
+
+    private RenderFragment Heading(ImportLogChangeResponse change) => __builder =>
+    {
+        @F.T["ImportLog.Kind." + change.Kind]<text>: </text><span class="num">@Display.Number(change.Count)</span>
+    };
+
+    private RenderFragment Items(ImportLogChangeResponse change) => __builder =>
+    {
+        @if (change.Items.Count > 0)
+        {
+            <ul class="import-run__items">
+                @foreach (var item in change.Items)
+                {
+                    <li>@Item(change.Kind, item)</li>
+                }
+                @if (change.More > 0)
+                {
+                    <li class="small">@F.T.Format("ImportLog.AndMore", change.More)</li>
+                }
+            </ul>
+        }
+    };
+
+    private string? Status(ImportLogRunResponse run) => run.Status switch
+    {
+        ImportStatuses.Running => F.T["ImportLog.Running"].Value,
+        ImportStatuses.Failed => F.T[run.Interrupted ? "ImportLog.Interrupted" : "ImportLog.Failed"].Value,
+        _ => null,
+    };
+
+    private RenderFragment Item(string kind, ImportLogItemResponse item) => __builder =>
+    {
+        if (item.Sitting is { } sitting)
+        {
+            <span>@Sitting(sitting)</span>
+            @if (kind is ImportChangeKinds.AgendaAdded or ImportChangeKinds.AgendaRemoved)
+            {
+                <span class="num">: @Display.Number(item.Count)</span>
+            }
+        }
+        else if (item.Vote is { } vote)
+        {
+            <a href="@VoteLinks.Page(vote.Id)">@(vote.Bill is { } b ? b.PlainTitle ?? b.Title : vote.Wording)</a>
+            <span class="small num"> · @string.Join(" · ", VoteFacts(vote))</span>
+        }
+        else if (item.Bill is { } bill)
+        {
+            <a href="/seimas/@Uri.EscapeDataString(bill.Number)">@bill.Number</a>
+            @if ((bill.PlainTitle ?? bill.Title) is { Length: > 0 } title)
+            {
+                <span> · @title</span>
+            }
+        }
+        else if (item.Day is { } day)
+        {
+            <span class="num"><a href="/darbotvarke">@Display.Day(day)</a>: @Display.Number(item.Count)</span>
+        }
+    };
+
+    private string Sitting(ImportLogSittingResponse sitting)
+    {
+        var name = sitting.Number is { Length: > 0 } number ? F.T.Format("ImportLog.Sitting", number) : F.T["ImportLog.SittingNoNumber"];
+        return sitting.At is { } at ? $"{name}, {Display.DayTime(at)}" : name;
+    }
+
+    private IEnumerable<string> VoteFacts(VoteLink vote)
+    {
+        if (vote.Bill is { } bill)
+        {
+            yield return bill.Number;
+            if (vote.OtherBills > 0)
+            {
+                yield return F.OtherBills(vote.OtherBills);
+            }
+        }
+
+        yield return vote.Stage is { } stage ? F.Stage(stage).ToLowerInvariant() : F.Kind(vote.Kind).ToLowerInvariant();
+        yield return Display.Time(vote.HeldAt);
+    }
+}

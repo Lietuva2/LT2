@@ -26,7 +26,8 @@ role's list of readable or withheld tables (5.5).
 | `ballot` | `vote_id`, `person_id`, `faction_id`, `faction_label`, `choice` | About 141 rows per vote; a few million rows per term. `faction_label` is the faction as the result states it. |
 | `faction_position` | `vote_id`, `faction_label`, `faction_id`, `position` or "free", counts | Derived: the option chosen by at least two thirds of the faction's members who voted. Only for factions: the mixed group and MPs outside a faction have no row. |
 | `mp_stat` | `person_id`, `term_id`, votes held, votes taken part in, votes with a faction position, with-faction count, free-vote count | Derived, recomputed after each import that changed data. |
-| `import_run`, `raw_document`, `fetch_state` | source address, request, fetch times, hash, compressed body, `synthetic`; per request the stored response, when it was parsed and by which parser version | Every distinct response is kept, so parsing can be re-run and any number traced to its source; a newer parser applies stored responses again. `synthetic` marks what came from the stand-in. |
+| `import_run`, `raw_document`, `fetch_state` | source address, request, fetch times, hash, compressed body, `synthetic`; per request the stored response, when it was parsed and by which parser version; per run the requests, the changed answers and the rows changed | Every distinct response is kept, so parsing can be re-run and any number traced to its source; a newer parser applies stored responses again. `synthetic` marks what came from the stand-in. |
+| `import_change` | run, kind, subject (a sitting's or a vote's Seimas id, a bill's number, a day), count | What each run brought (7.2), written with the change; read by the public log `/seimo-duomenys`. |
 
 ## 5.2 `identity`
 

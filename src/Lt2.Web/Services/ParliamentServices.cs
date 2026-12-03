@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
     private static readonly Error NotFound = Error.NotFound("not-found");
@@ -194,6 +194,46 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         return new ImportsResponse([info.ToResponse(ImportSource)], info.ParliamentDataInvented, await inventedMembers.HoldsInventedMembersAsync(ct));
     }
 
+    /// <summary>
+    /// Design 7.2, "What each run brought": the runs of a Vilnius day, today without one; the votes' and the bills' readable
+    /// titles as in every list (design 8.13.1).
+    /// </summary>
+    public async Task<Result<ImportLogResponse>> ImportLogAsync(DateOnly? day, CancellationToken ct)
+    {
+        var log = await queries.ImportLogAsync(day ?? VilniusTime.DateOf(clock.GetUtcNow()), ct);
+        var descriptions = await appeals.DescriptionWritesAsync(VilniusTime.StartOf(log.Day), VilniusTime.StartOf(log.Day.AddDays(1)), ct);
+        var items = log.Runs.SelectMany(r => r.Brought).SelectMany(c => c.Items).ToList();
+        var titles = await PlainTitlesAsync(
+            items.Select(i => i.Vote?.Bill?.Number ?? i.Bill?.Number)
+                .Concat(log.Entries.Select(e => e.Vote?.Bill?.Number))
+                .Concat(descriptions.Select(d => d.BillNumber)).OfType<string>(), ct);
+        var entries = log.Entries.Select(e => new ImportLogEntryResponse(
+                e.At, e.Kind, e.Day,
+                e.Agenda is { } a ? new ImportLogAgendaResponse(a.Rows, a.Added, a.Changed, a.Removed, a.CreatedBills) : null,
+                e.Vote is { } v ? Titled(v.ToResponse(), titles) : null, null, e.Source))
+            .Concat(descriptions.Select(d => new ImportLogEntryResponse(
+                d.At, d.Change, null, null, null, new BillLink(d.BillNumber, "", titles.GetValueOrDefault(d.BillNumber)), d.Source)))
+            .OrderByDescending(e => e.At).ToList();
+        BillLink Bill(BillRef b) => new(b.Number, b.Title, titles.GetValueOrDefault(b.Number));
+        return new ImportLogResponse(
+            log.Day,
+            log.Previous,
+            log.Next,
+            log.Runs.Select(r => new ImportLogRunResponse(
+                r.StartedAt, r.FinishedAt, r.Status, r.Interrupted, r.Forced, r.Requests, r.ChangedAnswers, r.Changes,
+                r.Brought.Select(c => new ImportLogChangeResponse(
+                    c.Kind,
+                    c.Count,
+                    c.Items.Select(i => new ImportLogItemResponse(
+                        i.Count,
+                        i.Sitting is { } s ? new ImportLogSittingResponse(s.Id, s.Number, s.At) : null,
+                        i.Vote is { } v ? Titled(v.ToResponse(), titles) : null,
+                        i.Bill is { } b ? Bill(b) : null,
+                        i.Day)).ToList(),
+                    c.More)).ToList())).ToList(),
+            entries);
+    }
+
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }
 
@@ -329,6 +369,9 @@ internal sealed class ServerVoteModerationApi(VoteClassificationReads reads, Err
 /// </summary>
 internal sealed class ServerMetaApi(ParliamentReads reads, ErrorMapper errors, ILogger<ServerMetaApi> logger) : IMetaApi
 {
+    public async Task<ApiResult<ImportLogResponse>> GetImportLogAsync(DateOnly? day = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.ImportLogAsync(day, cancellationToken));
+
     public async Task<ApiResult<ImportsResponse>> GetImportsAsync(CancellationToken cancellationToken = default)
     {
         try

@@ -228,4 +228,50 @@
   <data name="Debate.Ballot.did-not-vote" xml:space="preserve"><value>Nebalsavo</value></data>
   <data name="Vote.Moderation" xml:space="preserve"><value>Moderavimas</value></data>
   <data name="Method.Classification.2" xml:space="preserve"><value>Kai taisyklės balsavimą priskiria klaidingai, moderatoriai jo klasifikaciją pataiso ir nurodo priežastį. Pataisymas išlieka ir tada, kai Seimo duomenys perskaitomi iš naujo, o tokio balsavimo puslapyje parašyta „Klasifikaciją pataisė moderatoriai“. Balsavimas, kuriuo uždarytas projekto kreipimasis, lieka priėmimo stadijos balsavimu.</value></data>
+  <data name="ImportLog.Title" xml:space="preserve"><value>Seimo duomenų gavimas</value></data>
+  <data name="ImportLog.Lead" xml:space="preserve"><value>Kada Lietuva 2.0 tikrino Seimo atviruosius duomenis ir ką iš jų gavo, taip pat kas įvesta iš e-seimas dokumentų: posėdžių darbotvarkės, projektų aprašymai, kalbų santraukos. Posėdžių dienomis tikrinama kas 15 minučių, kitomis dienomis – kas valandą.</value></data>
+  <data name="ImportLog.More" xml:space="preserve"><value>Plačiau</value></data>
+  <data name="ImportLog.Preview" xml:space="preserve"><value>Kada Lietuva 2.0 tikrino Seimo atviruosius duomenis ir ką iš jų gavo.</value></data>
+  <data name="ImportLog.Days" xml:space="preserve"><value>Kitos dienos</value></data>
+  <data name="ImportLog.BadDay" xml:space="preserve"><value>Datą rašykite taip: 2026-12-03.</value></data>
+  <data name="ImportLog.Today" xml:space="preserve"><value>Šiandien</value></data>
+  <data name="ImportLog.Runs" xml:space="preserve"><value>Tikrinta kartų: {0}</value></data>
+  <data name="ImportLog.Empty" xml:space="preserve"><value>Šią dieną duomenys netikrinti.</value></data>
+  <data name="ImportLog.Forced" xml:space="preserve"><value>Paleista rankiniu būdu</value></data>
+  <data name="ImportLog.Requests" xml:space="preserve"><value>užklausų: {0} · pakitusių atsakymų: {1}</value></data>
+  <data name="ImportLog.Unnoted" xml:space="preserve"><value>užklausų: {0} · pakeistų įrašų: {1} · išsamiau neužrašyta</value></data>
+  <data name="ImportLog.Running" xml:space="preserve"><value>Vyksta</value></data>
+  <data name="ImportLog.Failed" xml:space="preserve"><value>Nepavyko</value></data>
+  <data name="ImportLog.Interrupted" xml:space="preserve"><value>Nutrūko</value></data>
+  <data name="ImportLog.Quiet" xml:space="preserve"><value>tikrinta kartų: {0}, pokyčių nebuvo</value></data>
+  <data name="ImportLog.QuietOne" xml:space="preserve"><value>pokyčių nebuvo</value></data>
+  <data name="ImportLog.AndMore" xml:space="preserve"><value>ir dar {0}</value></data>
+  <data name="ImportLog.Sitting" xml:space="preserve"><value>posėdis Nr. {0}</value></data>
+  <data name="ImportLog.SittingNoNumber" xml:space="preserve"><value>posėdis</value></data>
+  <data name="ImportLog.Kind.sitting-started" xml:space="preserve"><value>Prasidėjo posėdis</value></data>
+  <data name="ImportLog.Kind.sitting-ended" xml:space="preserve"><value>Baigėsi posėdis</value></data>
+  <data name="ImportLog.Kind.sitting-listed" xml:space="preserve"><value>Į sąrašą įtraukta posėdžių</value></data>
+  <data name="ImportLog.Kind.agenda-added" xml:space="preserve"><value>Į posėdžio darbotvarkę įtraukta klausimų</value></data>
+  <data name="ImportLog.Kind.agenda-removed" xml:space="preserve"><value>Iš posėdžio darbotvarkės išbraukta klausimų</value></data>
+  <data name="ImportLog.Kind.approved-agenda" xml:space="preserve"><value>Pagal patvirtintą darbotvarkę pakeista dienos projektų</value></data>
+  <data name="ImportLog.Kind.vote-added" xml:space="preserve"><value>Gauta balsavimų</value></data>
+  <data name="ImportLog.Kind.vote-result" xml:space="preserve"><value>Gauta vardinių balsavimo rezultatų</value></data>
+  <data name="ImportLog.Kind.bill-added" xml:space="preserve"><value>Pirmą kartą gauta projektų</value></data>
+  <data name="ImportLog.Kind.speeches" xml:space="preserve"><value>Gauta kalbų</value></data>
+  <data name="ImportLog.Kind.members" xml:space="preserve"><value>Seimo narių, frakcijų ir sesijų duomenų pakeitimai</value></data>
+  <data name="ImportLog.Kind.other" xml:space="preserve"><value>Kiti pakeitimai</value></data>
+  <data name="Method.Source.Log" xml:space="preserve"><value>Kada duomenys tikrinti ir ką gavome</value></data>
+  <data name="ImportLog.Entered" xml:space="preserve"><value>Įvesta iš e-seimas</value></data>
+  <data name="ImportLog.QuietAmong" xml:space="preserve"><value>tuo metu tikrinta kartų: {0}, pokyčių nebuvo</value></data>
+  <data name="ImportLog.QuietAmongOne" xml:space="preserve"><value>tuo metu tikrinta, pokyčių nebuvo</value></data>
+  <data name="ImportLog.Entry.agenda-entered" xml:space="preserve"><value>Įvestos posėdžių darbotvarkės</value></data>
+  <data name="ImportLog.Entry.description-written" xml:space="preserve"><value>Parašyta projektų aprašymų</value></data>
+  <data name="ImportLog.Entry.description-changed" xml:space="preserve"><value>Pakeista projektų aprašymų</value></data>
+  <data name="ImportLog.Entry.description-removed" xml:space="preserve"><value>Pašalinta projektų aprašymų</value></data>
+  <data name="ImportLog.Entry.debate-summaries" xml:space="preserve"><value>Išsaugota kalbų santraukų</value></data>
+  <data name="ImportLog.AgendaRows" xml:space="preserve"><value>projektų: {0}</value></data>
+  <data name="ImportLog.AgendaAdded" xml:space="preserve"><value>įtraukta: {0}</value></data>
+  <data name="ImportLog.AgendaChanged" xml:space="preserve"><value>pakeista stadija: {0}</value></data>
+  <data name="ImportLog.AgendaRemoved" xml:space="preserve"><value>išbraukta: {0}</value></data>
+  <data name="ImportLog.AgendaSame" xml:space="preserve"><value>be pokyčių</value></data>
 </root>

@@ -304,6 +304,7 @@ internal sealed class ParliamentImporter(
         _states[key] = tracked;
         if (!unchanged)
         {
+            _run.ChangedAnswers = (_run.ChangedAnswers ?? 0) + 1;
             // The stored body is this one, byte for byte (the same SHA-256).
             await ApplyStoredAsync(key, response.Body, apply, ct);
         }
@@ -318,6 +319,7 @@ internal sealed class ParliamentImporter(
         tracked.ParsedAt = clock.GetUtcNow();
         tracked.ParserVersion = ParserVersion;
         _run.Changes += CountDataChanges();
+        Note(ImportChangeNotes.Of(db.ChangeTracker.Entries()));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         db.ChangeTracker.Clear();
@@ -326,7 +328,16 @@ internal sealed class ParliamentImporter(
 
     private int CountDataChanges() => db.ChangeTracker.Entries()
         .Count(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-            && e.Entity is not (FetchState or RawDocument or ImportRun));
+            && e.Entity is not (FetchState or RawDocument or ImportRun or ImportChange));
+
+    /// <summary>Design 7.2, "What each run brought": what the change being saved brought, saved with it.</summary>
+    private void Note(IEnumerable<ImportChangeNote> notes)
+    {
+        foreach (var note in notes)
+        {
+            db.ImportChanges.Add(new ImportChange { Id = Ids.New(clock), ImportRunId = _run.Id, Kind = note.Kind, Subject = note.Subject, Count = note.Count });
+        }
+    }
 
     // ---- Apply: parse a stored body and upsert by Seimas identifiers ------------------------------------------------
 
@@ -525,6 +536,11 @@ internal sealed class ParliamentImporter(
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var changes = await ApplyApprovedDayAsync(day.Key, day.Any(s => s.StartsAt is not null), today, now, ct);
+            if (changes > 0)
+            {
+                Note([ImportChangeNotes.ApprovedDay(day.Key, changes)]);
+            }
+
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             db.ChangeTracker.Clear();

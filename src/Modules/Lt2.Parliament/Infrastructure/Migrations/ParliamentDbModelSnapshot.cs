@@ -404,12 +404,51 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("fetch_state", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.ImportChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.Property<Guid>("ImportRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_run_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_import_change");
+
+                    b.HasIndex("ImportRunId")
+                        .HasDatabaseName("ix_import_change_import_run_id");
+
+                    b.ToTable("import_change", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.ImportRun", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int?>("ChangedAnswers")
+                        .HasColumnType("integer")
+                        .HasColumnName("changed_answers");
 
                     b.Property<int>("Changes")
                         .HasColumnType("integer")
@@ -1190,6 +1229,16 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_faction_position_vote_vote_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ImportChange", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.ImportRun", null)
+                        .WithMany()
+                        .HasForeignKey("ImportRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_import_change_import_run_import_run_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Mandate", b =>

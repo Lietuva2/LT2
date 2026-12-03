@@ -147,6 +147,12 @@ public static class ParliamentRoutes
     public const string Vote = Votes + "/{id:long}";
     public const string Imports = ApiRoutes.Prefix + "/meta/imports";
 
+    /// <summary>Design 7.2, "What each run brought": the runs of a Vilnius day (<c>?day=yyyy-MM-dd</c>, today without one).</summary>
+    public const string ImportLog = Imports + "/log";
+
+    public static string ImportLogOf(DateOnly? day) =>
+        day is { } d ? $"{ImportLog}?day={d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}" : ImportLog;
+
     public static string MpBySlug(string slug) => $"{Mps}/{Uri.EscapeDataString(slug)}";
 
     public static string MpVotesBySlug(string slug) => $"{MpBySlug(slug)}/votes";
