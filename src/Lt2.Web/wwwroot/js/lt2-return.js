@@ -17,7 +17,11 @@
  * taken from elsewhere on the page (owner, 2026-11-30: a bill opened from "Jūsų projektai" came back as its row in the
  * agenda), and for a few seconds the link is kept in its place whenever the page changes, since islands above it grow
  * the page (owner, 2026-11-29: Back from the first day's last bill landed at the end of the second day), until the
- * reader scrolls. When the link does not come, the distance stays.
+ * reader scrolls. While the link is not there, the nearest element with an id around it that is (in the same place of the
+ * page) is kept where it stood instead, and the link takes over when it comes: a link the reader took away on the page it
+ * led to (owner, 2026-12-03: a bill unfollowed on its page is gone from "Jūsų projektai" on Back, and the page landed on
+ * the agenda below it, since the distance was held while the panel had not filled in and the panel then grew above it)
+ * leaves its list where it stood, with the next row in its place. When nothing around it comes, the distance stays.
  * An address this page has no place for (it was read before the page was loaded again: the owner, 2026-11-30, "if I
  * reload details page, it goes back to the bottom of the list on back. Should probably better stay on top?") opens at
  * its top, held there in the same way. The browser's own place from its history comes too late to use: it is not
@@ -33,12 +37,13 @@
   var KEEP = 3000;
 
   // Per address, the link the reader followed from it: its href as written, the ids of the elements around it (nearest
-  // first), which of the links with both it was, and where it stood on the screen.
+  // first), which of the links with both it was, where it stood on the screen, and where each element around it stood.
   var followed = new Map();
   var holding = null;
   // The followed link of the page Back went to, looked for once the page has loaded and until KEEP has passed.
   var anchor = null;
-  // The followed link found again, kept where it stood until KEEP has passed or the reader scrolls.
+  // The followed link found again (or, until it is, the nearest element around it that is), kept where it stood until KEEP
+  // has passed or the reader scrolls. level: 0 for the link, k for the k-th element around it.
   var keeping = null;
 
   function partsOf(link) {
@@ -66,6 +71,16 @@
     if (Math.abs(delta) > 1) window.scrollBy(0, delta);
   }
 
+  // The nearest element around the followed link that the page has, in the same place (the same ids around it).
+  function around(anchor) {
+    var ids = anchor.parts ? anchor.parts.split(' ') : [];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && partsOf(el) === ids.slice(i + 1).join(' ')) return { el: el, level: i + 1, top: anchor.around[i] };
+    }
+    return null;
+  }
+
   // Back to the followed link's place on the screen once the page has it (an island may bring it later), and kept there
   // for a while.
   function toAnchor() {
@@ -76,9 +91,16 @@
     }
     var links = linksTo(anchor.href, anchor.parts);
     var link = links[anchor.nth] || links[0];
-    if (!link) return;
-    keeping = { link: link, top: anchor.top, until: anchor.until };
-    anchor = null;
+    if (link) {
+      keeping = { link: link, top: anchor.top, until: anchor.until, level: 0 };
+      anchor = null;
+    } else {
+      // Still looked for: an island may bring the link later.
+      var near = around(anchor);
+      if (near && (keeping === null || !keeping.link.isConnected || near.level <= keeping.level)) {
+        keeping = { link: near.el, top: near.top, until: anchor.until, level: near.level };
+      }
+    }
     keep();
   }
 
@@ -114,7 +136,13 @@
     if (!link) return;
     var href = link.getAttribute('href');
     var parts = partsOf(link);
-    followed.set(window.location.href, { href: href, parts: parts, nth: linksTo(href, parts).indexOf(link), top: link.getBoundingClientRect().top });
+    var tops = [];
+    for (var el = link.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el.id) tops.push(el.getBoundingClientRect().top);
+    }
+    followed.set(window.location.href, {
+      href: href, parts: parts, nth: linksTo(href, parts).indexOf(link), top: link.getBoundingClientRect().top, around: tops
+    });
   }, true);
 
   function pageOf(href) {
