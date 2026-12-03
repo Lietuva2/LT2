@@ -56,3 +56,24 @@ public sealed class ImportLogRulesTests
         lines[1].To.ShouldBe(Noon.AddMinutes(50));
     }
 }
+
+/// <summary>Design 7.2: every kind the log names, and every kind of record another change touched, has its words.</summary>
+public sealed class ImportLogWordsTests
+{
+    [Fact]
+    public void Every_kind_of_change_and_of_record_has_its_name_in_the_page_text()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !folder.EnumerateFiles("LT2.sln").Any())
+        {
+            folder = folder.Parent;
+        }
+
+        var resx = System.Xml.Linq.XDocument.Load(Path.Combine(folder!.FullName, "src", "Lt2.Web", "Components", "Parliament", "ParliamentText.resx"));
+        var keys = resx.Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet(StringComparer.Ordinal);
+        string[] Values(Type type) => [.. type.GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!)];
+
+        Values(typeof(Lt2.Vocabulary.ImportChangeKinds)).Select(k => "ImportLog.Kind." + k).Where(k => !keys.Contains(k)).ShouldBeEmpty();
+        Values(typeof(Lt2.Vocabulary.ImportRecordKinds)).Select(k => "ImportLog.Record." + k).Where(k => !keys.Contains(k)).ShouldBeEmpty();
+    }
+}

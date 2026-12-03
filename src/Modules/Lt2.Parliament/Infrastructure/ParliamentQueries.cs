@@ -465,6 +465,13 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var voteRefs = votes.ToDictionary(v => v.Id, v => Ref(v, voteBills));
         var bills = await db.Bills.AsNoTracking().Where(b => billNumbers.Contains(b.Number))
             .ToDictionaryAsync(b => b.Number, b => new BillRef(b.Number, b.Title), cancellationToken);
+        var itemIds = shown.Where(c => c.Kind == ImportChangeKinds.Speeches).Select(c => Long(c.Subject!)).OfType<long>().Distinct().ToList();
+        var topics = await (from i in db.AgendaItems.AsNoTracking()
+                            where itemIds.Contains(i.Id)
+                            join b in db.Bills.AsNoTracking() on i.BillId equals b.Id into ib
+                            from b in ib.DefaultIfEmpty()
+                            select new { i.Id, i.Title, Number = b != null ? b.Number : i.Number, i.Stage })
+            .ToDictionaryAsync(x => x.Id, x => new ImportLogTopic(x.Title, x.Number, x.Stage), cancellationToken);
 
         ImportLogItem? Item(string kind, string subject, int count)
         {
@@ -478,6 +485,9 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                 ImportChangeKinds.VoteAdded or ImportChangeKinds.VoteResult =>
                     Long(subject) is { } id && voteRefs.TryGetValue(id, out var vote) ? new ImportLogItem(count, null, vote, null, null) : null,
                 ImportChangeKinds.BillAdded => new ImportLogItem(count, null, null, bills.GetValueOrDefault(subject) ?? new BillRef(subject, ""), null),
+                ImportChangeKinds.Speeches =>
+                    Long(subject) is { } id && topics.TryGetValue(id, out var topic) ? new ImportLogItem(count, null, null, null, null, topic) : null,
+                ImportChangeKinds.Other => new ImportLogItem(count, null, null, null, null, null, subject),
                 ImportChangeKinds.ApprovedAgenda =>
                     DateOnly.TryParseExact(subject, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? new ImportLogItem(count, null, null, null, d) : null,
                 _ => null,

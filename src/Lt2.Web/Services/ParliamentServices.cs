@@ -229,7 +229,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                         i.Sitting is { } s ? new ImportLogSittingResponse(s.Id, s.Number, s.At) : null,
                         i.Vote is { } v ? Titled(v.ToResponse(), titles) : null,
                         i.Bill is { } b ? Bill(b) : null,
-                        i.Day)).ToList(),
+                        i.Day,
+                        i.Topic is { } t ? new ImportLogTopicResponse(t.Title, t.BillNumber, t.Stage) : null,
+                        i.Record)).ToList(),
                     c.More)).ToList())).ToList(),
             entries);
     }

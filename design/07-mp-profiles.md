@@ -170,7 +170,9 @@ stands only on the profile, orders no list and is never added up per faction or 
   when a run failed ("Nepavyko"), was cut off ("Nutrūko"), is running ("Vyksta") or was started by hand ("Paleista
   rankiniu būdu"), the requests made and the changed answers, then each kind with its count and the first ten things it
   is about (sittings with their number and time, votes linked to their page with bill, stage and time, bills linked to
-  their page, days), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
+  their page, days, the agenda items speeches were given on with bill and stage and no link, as their text comes only
+  with the stenogram, and for other changes the kind of record changed, such as "posėdžių duomenys", so a change repeated
+  on every run shows what it touches), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
   day's runs can be scanned. Runs in a row that succeeded and brought nothing are one line
   ("12:00–13:45 · tikrinta kartų: 8, pokyčių nebuvo"; `ImportLogRules.Lines`, pure). Links lead to the nearest earlier and
   later days with runs. A failure's own text is never shown. The same day also shows what reached the site from e-seimas

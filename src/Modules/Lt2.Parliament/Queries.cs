@@ -132,9 +132,14 @@ public sealed record ImportLogSitting(long Id, string? Number, DateTimeOffset? A
 
 /// <summary>
 /// One thing of one kind a run brought (design 7.2, "What each run brought"): a sitting, a vote or a bill when the kind is about
-/// one, a day for the approved agenda; with how many rows (agenda items added to a sitting, for example).
+/// one, a day for the approved agenda, the agenda item speeches were given on, the kind of record another change touched
+/// (<see cref="ImportRecordKinds"/>); with how many rows (agenda items added to a sitting, for example).
 /// </summary>
-public sealed record ImportLogItem(int Count, ImportLogSitting? Sitting, VoteRef? Vote, BillRef? Bill, DateOnly? Day);
+public sealed record ImportLogItem(
+    int Count, ImportLogSitting? Sitting, VoteRef? Vote, BillRef? Bill, DateOnly? Day, ImportLogTopic? Topic = null, string? Record = null);
+
+/// <summary>An agenda item named in the import log: its title, its bill's number and its stage as the Seimas gives them.</summary>
+public sealed record ImportLogTopic(string Title, string? BillNumber, string? Stage);
 
 /// <summary>
 /// What a run brought of one kind (<see cref="ImportChangeKinds"/>): the total, and the first <see cref="ImportLog.ItemsShown"/>
