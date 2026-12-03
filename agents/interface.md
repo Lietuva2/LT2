@@ -212,7 +212,9 @@ has replaced the markup; it remembers for the page being read only and forgets w
 keeps the reader's place on Back and Forward while enhanced navigation patches the page in, in memory only; owner,
 2026-11-17; on Back to a link the reader followed it puts that link (the same href inside the same elements with an id, waiting
 for an island to bring it) where it stood on the screen and keeps it there for 3 s
-while islands fill in above it (a list may have re-sorted, "Jūsų projektai" fills in late; owner, 2026-11-28, 2026-11-29); an address it has no place for (the page was loaded again since) opens at its top, owner, 2026-11-30; `js/lt2-navigation.js` shows `#nav-progress` while an enhanced navigation waits and, on a link to another path,
+while islands fill in above it (a list may have re-sorted, "Jūsų projektai" fills in late; owner, 2026-11-28, 2026-11-29);
+until the link is there, or when it is gone (a bill unfollowed on its page), the nearest element with an id around it
+stays where it stood instead (owner, 2026-12-03); an address it has no place for (the page was loaded again since) opens at its top, owner, 2026-11-30; `js/lt2-navigation.js` shows `#nav-progress` while an enhanced navigation waits and, on a link to another path,
 undoes blazor.web.js's scroll to the top at the press and goes to the top once the page is patched in, design 8.21); the summary
 names what opens ("Kaip tai veikia"; a bare "Plačiau" only when it is the only one on the screen).
 **New screens follow the rule from the start** (design 8.15).
