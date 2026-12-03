@@ -71,8 +71,32 @@ public static class ImportChangeKinds
     /// <summary>A day's approved agenda changed the day's planned bills (design 8.4).</summary>
     public const string ApprovedAgenda = "approved-agenda";
 
-    /// <summary>Any other change: a bill's title or link, an agenda item's stage, a vote's totals or wording.</summary>
+    /// <summary>Any other change: a bill's title or link, an agenda item's stage, a vote's totals or wording; noted by the
+    /// kind of record it changed (<see cref="ImportRecordKinds"/>).</summary>
     public const string Other = "other";
+}
+
+/// <summary>
+/// The kind of record an <see cref="ImportChangeKinds.Other"/> change was made to, named in the public log (design 7.2, "What
+/// each run brought"), so a change repeated on every run shows what it touches.
+/// </summary>
+public static class ImportRecordKinds
+{
+    public const string Sitting = "sitting";
+
+    public const string AgendaItem = "agenda-item";
+
+    public const string Vote = "vote";
+
+    public const string Bill = "bill";
+
+    public const string Speech = "speech";
+
+    /// <summary>A planned day's row of the agenda (design 8.4).</summary>
+    public const string PlannedItem = "planned-item";
+
+    /// <summary>Any record not named above.</summary>
+    public const string Record = "record";
 }
 
 /// <summary>

@@ -20,9 +20,14 @@ public sealed record ImportLogSittingResponse(long Id, string? Number, DateTimeO
 
 /// <summary>
 /// One thing a run brought (design 7.2, "What each run brought"): a sitting, a vote or a bill when its kind is about one, a
-/// Vilnius day for the approved agenda; <c>Count</c> rows of it (agenda items added to a sitting, for example).
+/// Vilnius day for the approved agenda, the agenda item speeches were given on, or the kind of record another change touched
+/// (<c>ImportRecordKinds</c>); <c>Count</c> rows of it (agenda items added to a sitting, for example).
 /// </summary>
-public sealed record ImportLogItemResponse(int Count, ImportLogSittingResponse? Sitting, VoteLink? Vote, BillLink? Bill, DateOnly? Day);
+public sealed record ImportLogItemResponse(
+    int Count, ImportLogSittingResponse? Sitting, VoteLink? Vote, BillLink? Bill, DateOnly? Day, ImportLogTopicResponse? Topic, string? Record);
+
+/// <summary>An agenda item named in the import log: its title, its bill's number and its stage as the Seimas gives them.</summary>
+public sealed record ImportLogTopicResponse(string Title, string? BillNumber, string? Stage);
 
 /// <param name="Kind">One of <see cref="ImportChangeKinds"/>.</param>
 /// <param name="Count">How many, all told.</param>

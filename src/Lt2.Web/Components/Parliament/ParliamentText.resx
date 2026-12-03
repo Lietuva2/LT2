@@ -260,6 +260,13 @@
   <data name="ImportLog.Kind.speeches" xml:space="preserve"><value>Gauta kalbų</value></data>
   <data name="ImportLog.Kind.members" xml:space="preserve"><value>Seimo narių, frakcijų ir sesijų duomenų pakeitimai</value></data>
   <data name="ImportLog.Kind.other" xml:space="preserve"><value>Kiti pakeitimai</value></data>
+  <data name="ImportLog.Record.sitting" xml:space="preserve"><value>posėdžių duomenys</value></data>
+  <data name="ImportLog.Record.agenda-item" xml:space="preserve"><value>darbotvarkės klausimai</value></data>
+  <data name="ImportLog.Record.vote" xml:space="preserve"><value>balsavimų duomenys</value></data>
+  <data name="ImportLog.Record.bill" xml:space="preserve"><value>projektų duomenys</value></data>
+  <data name="ImportLog.Record.speech" xml:space="preserve"><value>kalbų duomenys</value></data>
+  <data name="ImportLog.Record.planned-item" xml:space="preserve"><value>planuojamos darbotvarkės eilutės</value></data>
+  <data name="ImportLog.Record.record" xml:space="preserve"><value>kiti įrašai</value></data>
   <data name="Method.Source.Log" xml:space="preserve"><value>Kada duomenys tikrinti ir ką gavome</value></data>
   <data name="ImportLog.Entered" xml:space="preserve"><value>Įvesta iš e-seimas</value></data>
   <data name="ImportLog.QuietAmong" xml:space="preserve"><value>tuo metu tikrinta kartų: {0}, pokyčių nebuvo</value></data>

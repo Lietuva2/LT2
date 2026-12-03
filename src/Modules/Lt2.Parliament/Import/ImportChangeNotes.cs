@@ -58,7 +58,7 @@ internal static class ImportChangeNotes
 
                     if (modified && !started && !ended)
                     {
-                        Add(ImportChangeKinds.Other);
+                        Add(ImportChangeKinds.Other, RecordOf(entry.Entity));
                     }
 
                     break;
@@ -76,7 +76,7 @@ internal static class ImportChangeNotes
                     else if (OthersModified(entry, nameof(AgendaItem.Position)) || added || entry.State == EntityState.Deleted)
                     {
                         // An item only the proceedings know, a new stage or title; a new place in the agenda alone is not news.
-                        Add(ImportChangeKinds.Other);
+                        Add(ImportChangeKinds.Other, RecordOf(entry.Entity));
                     }
 
                     break;
@@ -91,18 +91,18 @@ internal static class ImportChangeNotes
                     }
                     else
                     {
-                        Add(ImportChangeKinds.Other);
+                        Add(ImportChangeKinds.Other, RecordOf(entry.Entity));
                     }
 
                     break;
                 case Bill bill when added:
                     Add(ImportChangeKinds.BillAdded, bill.Number);
                     break;
-                case Speech when added:
-                    Add(ImportChangeKinds.Speeches);
+                case Speech speech when added:
+                    Add(ImportChangeKinds.Speeches, Id(speech.AgendaItemId));
                     break;
                 default:
-                    Add(ImportChangeKinds.Other);
+                    Add(ImportChangeKinds.Other, RecordOf(entry.Entity));
                     break;
             }
         }
@@ -113,6 +113,17 @@ internal static class ImportChangeNotes
     /// <summary>A day's approved agenda that changed <paramref name="count"/> of the day's planned rows (design 8.4).</summary>
     public static ImportChangeNote ApprovedDay(DateOnly day, int count) =>
         new(ImportChangeKinds.ApprovedAgenda, day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), count);
+
+    private static string RecordOf(object entity) => entity switch
+    {
+        Sitting => ImportRecordKinds.Sitting,
+        AgendaItem => ImportRecordKinds.AgendaItem,
+        Vote => ImportRecordKinds.Vote,
+        Bill => ImportRecordKinds.Bill,
+        Speech => ImportRecordKinds.Speech,
+        Agenda.PlannedItem => ImportRecordKinds.PlannedItem,
+        _ => ImportRecordKinds.Record,
+    };
 
     private static string Id(long id) => id.ToString(CultureInfo.InvariantCulture);
 

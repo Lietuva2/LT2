@@ -300,6 +300,10 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         html.ShouldContain("href=\"/seimas/XVP-0412\"");
         html.ShouldContain("Gauta balsavimų");
         html.ShouldContain("href=\"/seimas/balsavimai/99100002\"");
+        var speeches = html[html.IndexOf("data-kind=\"speeches\"", StringComparison.Ordinal)..];
+        speeches = speeches[..speeches.IndexOf("</li></ul>", StringComparison.Ordinal)];
+        speeches.ShouldContain("Gauta kalbų");
+        speeches.ShouldNotContain("<a ", Case.Sensitive, "the agenda items speeches were given on, without links");
         (await OkAsync("/seimas/balsavimai")).ShouldContain("<a href=\"/seimo-duomenys\" class=\"source-line__log\">");
         (await OkAsync("/metodika")).ShouldContain("id=\"m-source-log\"");
     }

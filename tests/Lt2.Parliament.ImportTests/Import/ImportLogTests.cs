@@ -53,6 +53,12 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         Kind(first, "agenda-added").Items.ShouldAllBe(i => i.Sitting != null && i.Sitting.Number != null);
         Kind(first, "members").Count.ShouldBeGreaterThan(0);
         Kind(first, "members").Items.ShouldBeEmpty("a count only");
+        var speeches = Kind(first, "speeches");
+        speeches.Items.ShouldNotBeEmpty();
+        speeches.Items.ShouldAllBe(i => i.Topic != null && i.Topic.Title != "" && i.Vote == null && i.Bill == null, "the agenda items, without links");
+        Kind(first, "other").Items.ShouldNotBeEmpty();
+        Kind(first, "other").Items.Sum(i => i.Count).ShouldBe(Kind(first, "other").Count, "each counted by the kind of record it changed");
+        Kind(first, "other").Items.ShouldAllBe(i => i.Record != null);
 
         second.ChangedAnswers.ShouldBe(0);
         second.Changes.ShouldBe(0);

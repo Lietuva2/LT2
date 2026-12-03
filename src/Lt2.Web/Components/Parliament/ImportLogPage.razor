@@ -318,6 +318,16 @@
         {
             <span class="num"><a href="/darbotvarke">@Display.Day(day)</a>: @Display.Number(item.Count)</span>
         }
+        else if (item.Topic is { } topic)
+        {
+            @* Design 7.2: no link, as the speeches' text comes only with the stenogram. *@
+            <span>@topic.Title</span>
+            <span class="small num">@string.Concat(new[] { topic.BillNumber, topic.Stage?.ToLowerInvariant() }.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => " · " + t)): @Display.Number(item.Count)</span>
+        }
+        else if (item.Record is { } record)
+        {
+            <span>@F.T["ImportLog.Record." + record]<span class="num">: @Display.Number(item.Count)</span></span>
+        }
     };
 
     private string Sitting(ImportLogSittingResponse sitting)
