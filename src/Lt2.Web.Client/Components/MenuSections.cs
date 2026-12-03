@@ -27,6 +27,7 @@ public static class MenuSections
         new("statistics", Statistics, "Statistics", MenuPlace.Menu),
         new("account", AccountScreens.Profile, "Account", MenuPlace.Account),
         new("methodology", "/metodika", "Methodology", MenuPlace.FooterAbout),
+        new("import-log", Parliament.ImportLogRules.Path, "ImportLog", MenuPlace.FooterAbout),
         new("moderation-rules", "/moderavimo-taisykles", "ModerationRules", MenuPlace.FooterAbout),
         new("terms", "/taisykles", "Terms", MenuPlace.FooterAbout),
         new("privacy", "/privatumas", "Privacy", MenuPlace.FooterAbout),

@@ -237,6 +237,8 @@
   <data name="Menu.Account.Line" xml:space="preserve"><value>Jūsų profilis, sekami projektai, laiškai ir duomenys.</value></data>
   <data name="Menu.Methodology" xml:space="preserve"><value>Metodika</value></data>
   <data name="Menu.Methodology.Line" xml:space="preserve"><value>Iš kur duomenys, kaip skaičiuojama ir kas matoma viešai.</value></data>
+  <data name="Menu.ImportLog" xml:space="preserve"><value>Seimo duomenys</value></data>
+  <data name="Menu.ImportLog.Line" xml:space="preserve"><value>Kada tikrinti Seimo duomenys ir kas iš jų gauta ar įvesta iš e-seimas.</value></data>
   <data name="Menu.ModerationRules" xml:space="preserve"><value>Moderavimo taisyklės</value></data>
   <data name="Menu.ModerationRules.Line" xml:space="preserve"><value>Kas skelbiama, kas slepiama ir kaip tam paprieštarauti.</value></data>
   <data name="Menu.Terms" xml:space="preserve"><value>Naudojimo taisyklės</value></data>

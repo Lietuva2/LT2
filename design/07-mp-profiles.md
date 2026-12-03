@@ -171,8 +171,15 @@ stands only on the profile, orders no list and is never added up per faction or 
   their page, days), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
   day's runs can be scanned. Runs in a row that succeeded and brought nothing are one line
   ("12:00–13:45 · tikrinta kartų: 8, pokyčių nebuvo"; `ImportLogRules.Lines`, pure). Links lead to the nearest earlier and
-  later days with runs. A failure's own text is never shown. The time in every page's source line ("atnaujinta …") and
-  the methodology's "Iš kur duomenys" link to it. The notes are kept like the runs; nothing deletes them.
+  later days with runs. A failure's own text is never shown. The same day also shows what reached the site from e-seimas
+  through the moderators' pages (owner, 2026-12-03), by staff or the moderators' AI agent (the scheduled tasks), never
+  who: the sitting days' agendas entered (8.4: the day, its bills and how many were added, changed or taken off), the
+  bills' descriptions written, changed or removed (8.13, with their source label), and the debates' summaries saved
+  (8.29, by the item's latest vote, with its source label). They are read from what those actions already keep
+  (`agenda_entry`, the Appeals module's revisions of a description, `debate.written_at`; a debate saved twice shows its
+  last save); what was entered between two runs that brought something is one block, "Įvesta iš e-seimas", with the quiet
+  runs among them counted in its head. The time in every page's source line ("atnaujinta …"), the methodology's "Iš kur
+  duomenys" and the footer's "Seimo duomenys" (8.21) link to it. The notes are kept like the runs; nothing deletes them.
 
 ## 7.3 What a profile shows
 

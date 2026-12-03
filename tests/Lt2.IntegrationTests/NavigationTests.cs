@@ -29,7 +29,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
     private static readonly string[] FooterLinks =
     [
         "/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai", "/statistika",
-        "/metodika", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
+        "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
     ];
 
     private static string FooterOf(string html)
@@ -176,7 +176,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         links.Select(l => l.Path).ShouldBe(
         [
             "/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai", "/statistika", "/paskyra",
-            "/metodika", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
+            "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
         ]);
         links.Select(l => l.Path).Where(p => p != "/paskyra").ShouldBe(FooterLinks, "the footer's links, the account item besides");
         links.ShouldContain(("/seimo-nariai", "Seimo nariai", "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai."));

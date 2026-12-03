@@ -505,7 +505,25 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                         .ToList(),
                     Math.Max(0, g.Count(c => c.Subject is not null) - ImportLog.ItemsShown)))
                 .ToList())).ToList();
-        return new ImportLog(day, before is { } b2 ? VilniusTime.DateOf(b2) : null, after is { } a ? VilniusTime.DateOf(a) : null, result);
+        // Design 7.2: what staff and the moderators' AI agent entered from e-seimas that day, never who.
+        var entries = (await db.AgendaEntries.AsNoTracking().Where(e => e.EnteredAt >= from && e.EnteredAt < to).ToListAsync(cancellationToken))
+            .Select(e => new ImportLogEntry(e.EnteredAt, ImportLogEntryKinds.AgendaEntered, e.PlannedDate,
+                new ImportLogAgenda(e.Rows, e.Added, e.Changed, e.Removed, e.CreatedBills), null, null))
+            .ToList();
+        var debates = await db.Debates.AsNoTracking().Where(d => d.WrittenAt >= from && d.WrittenAt < to).ToListAsync(cancellationToken);
+        if (debates.Count > 0)
+        {
+            var items = debates.Select(d => d.AgendaItemId).ToList();
+            var itemVotes = (await db.Votes.AsNoTracking().Where(v => items.Contains(v.AgendaItemId)).ToListAsync(cancellationToken))
+                .GroupBy(v => v.AgendaItemId).ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).First());
+            var debateBills = await BillsOfVotesAsync(db, itemVotes.Values, cancellationToken);
+            entries.AddRange(debates.Where(d => itemVotes.ContainsKey(d.AgendaItemId)).Select(d => new ImportLogEntry(
+                d.WrittenAt, ImportLogEntryKinds.DebateSummaries, null, null, Ref(itemVotes[d.AgendaItemId], debateBills), d.Source)));
+        }
+
+        return new ImportLog(
+            day, before is { } b2 ? VilniusTime.DateOf(b2) : null, after is { } a ? VilniusTime.DateOf(a) : null, result,
+            entries.OrderByDescending(e => e.At).ToList());
     }
 
     private static bool IsAboutSitting(string kind) => kind is ImportChangeKinds.SittingListed or ImportChangeKinds.SittingStarted

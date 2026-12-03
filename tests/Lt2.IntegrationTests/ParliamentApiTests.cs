@@ -304,6 +304,16 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         brought.Where(c => c.Kind == "agenda-added").SelectMany(c => c.Items).ShouldAllBe(i => i.Sitting != null && i.Count > 0);
 
         (await GetAsync<ImportLogResponse>(ParliamentRoutes.ImportLogOf(new DateOnly(2001, 1, 1)))).Runs.ShouldBeEmpty();
+
+        // Design 7.2: a description a moderator wrote today is among today's entries, with its source and never who.
+        using var moderator = await ModeratorAsync();
+        using var member = NewBrowser();
+        await Database.PrepareBillAsync(member, moderator.Browser, AppealSteps.ThirdBill, side: null);
+        var today = await GetAsync<ImportLogResponse>(ParliamentRoutes.ImportLog);
+        var written = today.Entries.Where(e => e.Bill?.Number == AppealSteps.ThirdBill).ToList();
+        written.ShouldNotBeEmpty();
+        written.ShouldAllBe(e => e.Kind == "description-written" || e.Kind == "description-changed");
+        written.ShouldAllBe(e => e.Source != null);
         using var browser = NewBrowser();
         (await browser.Client.GetAsync(ParliamentRoutes.ImportLog + "?day=vakar")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

@@ -74,3 +74,25 @@ public static class ImportChangeKinds
     /// <summary>Any other change: a bill's title or link, an agenda item's stage, a vote's totals or wording.</summary>
     public const string Other = "other";
 }
+
+/// <summary>
+/// What staff and the moderators' AI agent entered from e-seimas, shown in the same public log between the import's runs
+/// (design 7.2, "What each run brought"): sent by <c>GET /api/v1/meta/imports/log</c>.
+/// </summary>
+public static class ImportLogEntryKinds
+{
+    /// <summary>A sitting day's agenda entered from its e-seimas document (design 8.4).</summary>
+    public const string AgendaEntered = "agenda-entered";
+
+    /// <summary>A bill's first description (design 8.13).</summary>
+    public const string DescriptionWritten = "description-written";
+
+    /// <summary>A bill's description replaced by another text.</summary>
+    public const string DescriptionChanged = "description-changed";
+
+    /// <summary>A bill's description removed.</summary>
+    public const string DescriptionRemoved = "description-removed";
+
+    /// <summary>The summaries of a debate saved from the sitting's stenogram (design 8.29).</summary>
+    public const string DebateSummaries = "debate-summaries";
+}

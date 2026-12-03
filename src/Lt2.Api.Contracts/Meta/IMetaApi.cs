@@ -39,8 +39,24 @@ public sealed record ImportLogRunResponse(
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int ChangedAnswers, int Changes,
     IReadOnlyList<ImportLogChangeResponse> Brought);
 
-/// <summary>The import runs of one Vilnius day, newest first; the nearest earlier and later days with runs.</summary>
-public sealed record ImportLogResponse(DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRunResponse> Runs);
+/// <summary>What a save of a day's agenda entered from e-seimas left: the day's bills, and how many were added, changed, taken off or created.</summary>
+public sealed record ImportLogAgendaResponse(int Rows, int Added, int Changed, int Removed, int CreatedBills);
+
+/// <summary>
+/// One thing entered from e-seimas (design 7.2), never who: a day's agenda (<c>Day</c>, <c>Agenda</c>), a bill's description
+/// (<c>Bill</c>, <c>Source</c>) or a debate's summaries (<c>Vote</c>, <c>Source</c>).
+/// </summary>
+/// <param name="Kind">One of <see cref="ImportLogEntryKinds"/>.</param>
+/// <param name="Source">One of <see cref="DescriptionSources"/>: who made the text, a person or an AI agent; null for an agenda or a removal.</param>
+public sealed record ImportLogEntryResponse(
+    DateTimeOffset At, string Kind, DateOnly? Day, ImportLogAgendaResponse? Agenda, VoteLink? Vote, BillLink? Bill, string? Source);
+
+/// <summary>
+/// The import runs of one Vilnius day, newest first; what was entered from e-seimas that day, newest first; the nearest earlier
+/// and later days with runs.
+/// </summary>
+public sealed record ImportLogResponse(
+    DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRunResponse> Runs, IReadOnlyList<ImportLogEntryResponse> Entries);
 
 /// <summary>Design 7.4 <c>GET /api/v1/meta/imports</c>: the last successful import per source.</summary>
 public interface IMetaApi

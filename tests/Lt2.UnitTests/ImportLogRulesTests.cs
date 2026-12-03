@@ -33,4 +33,20 @@ public sealed class ImportLogRulesTests
     [Fact]
     public void A_days_address_names_the_day_as_digits() =>
         ImportLogRules.DayPath(new DateOnly(2026, 12, 3)).ShouldBe("/seimo-duomenys?diena=2026-12-03");
+
+    private static ImportLogEntryResponse Entry(int minutes) => new(Noon.AddMinutes(minutes), "description-written", null, null, null, null, "ai");
+
+    [Fact]
+    public void Entries_between_two_runs_that_brought_something_are_one_block_with_the_quiet_runs_among_them_and_older_quiet_runs_follow_it()
+    {
+        var runs = new[] { Run(60, brought: true), Run(45), Run(30), Run(15), Run(0, brought: true) };
+        var entries = new[] { Entry(50), Entry(35), Entry(40) };
+
+        var lines = ImportLogRules.Lines(runs, entries);
+
+        lines.Select(l => l.Run is not null ? "run" : l.Entries.Count > 0 ? $"block {l.Entries.Count} quiet {l.Quiet.Count}" : $"quiet {l.Quiet.Count}")
+            .ShouldBe(["run", "block 3 quiet 1", "quiet 2", "run"]);
+        lines[1].From.ShouldBe(Noon.AddMinutes(35));
+        lines[1].To.ShouldBe(Noon.AddMinutes(50));
+    }
 }

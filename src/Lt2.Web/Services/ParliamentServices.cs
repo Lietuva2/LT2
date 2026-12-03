@@ -201,9 +201,19 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     public async Task<Result<ImportLogResponse>> ImportLogAsync(DateOnly? day, CancellationToken ct)
     {
         var log = await queries.ImportLogAsync(day ?? VilniusTime.DateOf(clock.GetUtcNow()), ct);
+        var descriptions = await appeals.DescriptionWritesAsync(VilniusTime.StartOf(log.Day), VilniusTime.StartOf(log.Day.AddDays(1)), ct);
         var items = log.Runs.SelectMany(r => r.Brought).SelectMany(c => c.Items).ToList();
         var titles = await PlainTitlesAsync(
-            items.Select(i => i.Vote?.Bill?.Number ?? i.Bill?.Number).OfType<string>(), ct);
+            items.Select(i => i.Vote?.Bill?.Number ?? i.Bill?.Number)
+                .Concat(log.Entries.Select(e => e.Vote?.Bill?.Number))
+                .Concat(descriptions.Select(d => d.BillNumber)).OfType<string>(), ct);
+        var entries = log.Entries.Select(e => new ImportLogEntryResponse(
+                e.At, e.Kind, e.Day,
+                e.Agenda is { } a ? new ImportLogAgendaResponse(a.Rows, a.Added, a.Changed, a.Removed, a.CreatedBills) : null,
+                e.Vote is { } v ? Titled(v.ToResponse(), titles) : null, null, e.Source))
+            .Concat(descriptions.Select(d => new ImportLogEntryResponse(
+                d.At, d.Change, null, null, null, new BillLink(d.BillNumber, "", titles.GetValueOrDefault(d.BillNumber)), d.Source)))
+            .OrderByDescending(e => e.At).ToList();
         BillLink Bill(BillRef b) => new(b.Number, b.Title, titles.GetValueOrDefault(b.Number));
         return new ImportLogResponse(
             log.Day,
@@ -220,7 +230,8 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                         i.Vote is { } v ? Titled(v.ToResponse(), titles) : null,
                         i.Bill is { } b ? Bill(b) : null,
                         i.Day)).ToList(),
-                    c.More)).ToList())).ToList());
+                    c.More)).ToList())).ToList(),
+            entries);
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

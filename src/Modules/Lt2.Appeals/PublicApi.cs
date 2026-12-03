@@ -346,6 +346,12 @@ public sealed record DescriptionRevision(
 public sealed record PlainTitleInfo(string Title, string Source);
 
 /// <summary>
+/// One write of a bill's description (design 7.2, "What each run brought"; 8.13): when, whether it was the first text, a changed
+/// one or a removal (<c>ImportLogEntryKinds.Description*</c>), the description's source now (null once removed), never who.
+/// </summary>
+public sealed record DescriptionWrite(string BillNumber, DateTimeOffset At, string Change, string? Source);
+
+/// <summary>
 /// An AI draft (design 8.11.4): the description and, when the answer was valid, the readable title, the public statement
 /// (8.13) and the address of the document it rests on (only for a document the reader read, never for pasted text).
 /// </summary>
@@ -396,6 +402,12 @@ public interface IAppealsModule
     /// one, with the source of its description. For composing other modules' lists.
     /// </summary>
     Task<IReadOnlyDictionary<string, PlainTitleInfo>> PlainTitlesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The descriptions written, changed or removed from <paramref name="from"/> to before <paramref name="to"/>, oldest first, of
+    /// records shown in public (open or closed), for the public log of what reached the site (design 7.2). Never who.
+    /// </summary>
+    Task<IReadOnlyList<DescriptionWrite>> DescriptionWritesAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes or changes the person's side. The value is true when the person had no side on the bill before (a first side,

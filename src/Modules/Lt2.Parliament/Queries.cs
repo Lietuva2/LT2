@@ -150,8 +150,22 @@ public sealed record ImportLogRun(
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int ChangedAnswers,
     int Changes, IReadOnlyList<ImportLogChange> Brought);
 
-/// <summary>The import runs of one Vilnius day, newest first, and the nearest days before and after it that had runs.</summary>
-public sealed record ImportLog(DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRun> Runs)
+/// <summary>What a save of a day's agenda entered from e-seimas left (design 8.4): the day's bills and what changed.</summary>
+public sealed record ImportLogAgenda(int Rows, int Added, int Changed, int Removed, int CreatedBills);
+
+/// <summary>
+/// One thing entered from e-seimas on the day (design 7.2, "What each run brought"), never who: a day's agenda
+/// (<see cref="ImportLogEntryKinds.AgendaEntered"/>, with <see cref="Day"/> and <see cref="Agenda"/>) or a debate's summaries
+/// (<see cref="ImportLogEntryKinds.DebateSummaries"/>, with the latest <see cref="Vote"/> of its item and the
+/// <see cref="Source"/>, one of <c>DescriptionSources</c>). The host adds the descriptions, which are the Appeals module's.
+/// </summary>
+public sealed record ImportLogEntry(DateTimeOffset At, string Kind, DateOnly? Day, ImportLogAgenda? Agenda, VoteRef? Vote, string? Source);
+
+/// <summary>
+/// The import runs of one Vilnius day, newest first, what was entered from e-seimas that day (newest first), and the nearest days
+/// before and after it that had runs.
+/// </summary>
+public sealed record ImportLog(DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRun> Runs, IReadOnlyList<ImportLogEntry> Entries)
 {
     /// <summary>How many things of one kind a run names; the rest are counted.</summary>
     public const int ItemsShown = 10;

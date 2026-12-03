@@ -253,6 +253,23 @@ internal sealed class AppealsService(
         return found.ToDictionary(r => r.BillNumber, r => new PlainTitleInfo(r.PlainTitle!, r.DescriptionSource ?? DescriptionSources.Moderator), StringComparer.Ordinal);
     }
 
+    public async Task<IReadOnlyList<DescriptionWrite>> DescriptionWritesAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await (from v in db.Revisions.AsNoTracking()
+                          join r in db.BillRecords.AsNoTracking().Shown() on v.EntityId equals r.Id
+                          where v.EntityKind == "record" && v.Field == "description" && v.ChangedAt >= @from && v.ChangedAt < to
+                          orderby v.ChangedAt
+                          select new { r.BillNumber, v.ChangedAt, v.OldValue, v.NewValue, r.DescriptionSource })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => new DescriptionWrite(
+            r.BillNumber,
+            r.ChangedAt,
+            r.NewValue is null ? ImportLogEntryKinds.DescriptionRemoved
+                : r.OldValue is null ? ImportLogEntryKinds.DescriptionWritten : ImportLogEntryKinds.DescriptionChanged,
+            r.NewValue is null ? null : r.DescriptionSource)).ToList();
+    }
+
     public async Task<Result<MyBillRecord>> MineAsync(string billNumber, Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);

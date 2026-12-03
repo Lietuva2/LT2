@@ -104,4 +104,34 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         removed.Count.ShouldBe(1);
         removed.Sitting!.Id.ShouldBe(99001101);
     }
+
+    [Fact]
+    public async Task An_agenda_entered_and_a_debates_summaries_saved_that_day_are_the_days_entries_newest_first_and_never_say_who()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+        await database.RowsAsync("""
+            INSERT INTO parliament.agenda_entry (id, planned_date, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+            VALUES (gen_random_uuid(), DATE '2026-11-13', 'https://e-seimas.lrs.lt/pavyzdys', 'XVP-0412 | svarstymas | Pataisa',
+                    TIMESTAMPTZ '2026-11-12 05:10Z', gen_random_uuid(), 7, 2, 1, 0, 0);
+            INSERT INTO parliament.debate (agenda_item_id, stenogram_url, source, written_at, written_by)
+            SELECT i.id, NULL, 'ai', TIMESTAMPTZ '2026-11-12 13:20Z', gen_random_uuid()
+            FROM parliament.agenda_item i JOIN parliament.vote v ON v.agenda_item_id = i.id WHERE v.id = 99100002;
+            INSERT INTO parliament.agenda_entry (id, planned_date, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+            VALUES (gen_random_uuid(), DATE '2026-11-14', 'https://e-seimas.lrs.lt/pavyzdys', 'x', TIMESTAMPTZ '2026-11-12 22:30Z', gen_random_uuid(), 1, 1, 0, 0, 0);
+            """);
+
+        var log = await import.ImportLogAsync(Day);
+
+        log.Entries.Select(e => e.Kind).ShouldBe(["debate-summaries", "agenda-entered"], "newest first; 00:30 on the 13th Vilnius time is the next day");
+        var debate = log.Entries[0];
+        debate.Vote!.Id.ShouldBeOneOf(
+            (await database.RowsAsync("SELECT v.id FROM parliament.vote v JOIN parliament.vote w ON w.agenda_item_id = v.agenda_item_id WHERE w.id = 99100002"))
+                .Select(long.Parse).ToArray());
+        debate.Source.ShouldBe("ai");
+        var agenda = log.Entries[1];
+        agenda.Day.ShouldBe(new DateOnly(2026, 11, 13));
+        agenda.Agenda.ShouldBe(new ImportLogAgenda(7, 2, 1, 0, 0));
+        (await import.ImportLogAsync(Day.AddDays(1))).Entries.ShouldHaveSingleItem().Day.ShouldBe(new DateOnly(2026, 11, 14));
+    }
 }
