@@ -114,7 +114,7 @@
 <data name="party.consent-outdated" xml:space="preserve"><value>Galioja kitas sutikimo tekstas. Perskaitykite jį ir pažymėkite dar kartą.</value></data>
 <data name="party.none" xml:space="preserve"><value>Pirmiausia pasirinkite, kurią partiją palaikote.</value></data>
 <data name="party.profile-off" xml:space="preserve"><value>Partiją rodyti galima tik įjungus viešą profilį.</value></data>
-<data name="supporter.none" xml:space="preserve"><value>Ženklą „Rėmėjas“ galima rodyti tik tada, kai pagal jūsų pažadą jau gavome paramą.</value></data>
+<data name="supporter.none" xml:space="preserve"><value>Ženklą „Rėmėjas“ galėsite rodyti, kai gausime ir pagal jūsų mokėjimo kodą įskaitysime paramą.</value></data>
 <data name="display-name.too-long" xml:space="preserve"><value>Vardas per ilgas. Galite įvesti iki 60 ženklų.</value></data>
 <data name="statement.required" xml:space="preserve"><value>Parašykite paaiškinimą.</value></data>
 <data name="staff-statement.too-long" xml:space="preserve"><value>Paaiškinimas per ilgas: ne daugiau kaip 1 000 ženklų.</value></data>
@@ -253,26 +253,26 @@
   <data name="agenda-entry.empty" xml:space="preserve"><value>Šiai dienai jau įvesta projektų, todėl tuščio sąrašo įrašyti negalima.</value></data>
   <data name="agenda-entry.too-long" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
   <data name="agenda-entry.approved" xml:space="preserve"><value>Seimas jau patvirtino šios dienos darbotvarkę. Ją gauname iš Seimo atvirųjų duomenų.</value></data>
-  <data name="pledge.amount" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų.</value></data>
-  <data name="pledge.kind" xml:space="preserve"><value>Pasirinkite, ar parama vienkartinė, ar kas mėnesį.</value></data>
-  <data name="pledge.months" xml:space="preserve"><value>Pasirinkite, kiek mėnesių remsite (nuo 1 iki 24).</value></data>
+  <data name="pledge.amount" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų be centų.</value></data>
+  <data name="pledge.kind" xml:space="preserve"><value>Pasirinkite, ar paramą skirtumėte vieną kartą, ar kas mėnesį.</value></data>
+  <data name="pledge.months" xml:space="preserve"><value>Nurodykite, kiek mėnesių skirtumėte paramą (nuo 1 iki 24).</value></data>
   <data name="pledge.code-invalid" xml:space="preserve"><value>Kodas neteisingas arba nebegalioja. Paprašykite naujo.</value></data>
-  <data name="pledge.not-open" xml:space="preserve"><value>Ši kampanija nebepriima pažadų.</value></data>
+  <data name="pledge.not-open" xml:space="preserve"><value>Šiuo metu šiai kampanijai paramos pažadėti negalima.</value></data>
   <data name="pledge.no-campaign" xml:space="preserve"><value>Šiuo metu paramos kampanijos nėra.</value></data>
   <data name="pledge.campaign-not-found" xml:space="preserve"><value>Tokios kampanijos nėra.</value></data>
   <data name="pledge.campaign-not-closed" xml:space="preserve"><value>Pirmiausia uždarykite dabartinę kampaniją.</value></data>
   <data name="pledge.campaign-closed" xml:space="preserve"><value>Kampanija jau uždaryta.</value></data>
-  <data name="pledge.campaign-title" xml:space="preserve"><value>Įrašykite pavadinimą (iki 120 ženklų).</value></data>
-  <data name="pledge.campaign-text" xml:space="preserve"><value>Įrašykite tekstą (iki 4 000 ženklų).</value></data>
-  <data name="pledge.campaign-goal" xml:space="preserve"><value>Tikslas turi būti nuo 1 iki 1 000 000 eurų.</value></data>
-  <data name="pledge.campaign-last-day" xml:space="preserve"><value>Paskutinė diena negali būti praeityje.</value></data>
-  <data name="pledge.transfer-details" xml:space="preserve"><value>Duomenys pervedimui per ilgi (iki 2 000 ženklų).</value></data>
-  <data name="pledge.outcome" xml:space="preserve"><value>Pasirinkite rezultatą.</value></data>
+  <data name="pledge.campaign-title" xml:space="preserve"><value>Įrašykite kampanijos pavadinimą (iki 120 ženklų).</value></data>
+  <data name="pledge.campaign-text" xml:space="preserve"><value>Aprašykite, ką galėsite padaryti už surinktas lėšas (iki 4 000 ženklų).</value></data>
+  <data name="pledge.campaign-goal" xml:space="preserve"><value>Nurodykite, kiek siekiate surinkti – nuo 1 iki 1 000 000 eurų be centų.</value></data>
+  <data name="pledge.campaign-last-day" xml:space="preserve"><value>Pasirinkite šiandienos arba vėlesnę datą.</value></data>
+  <data name="pledge.transfer-details" xml:space="preserve"><value>Banko duomenims skirta iki 2 000 ženklų.</value></data>
+  <data name="pledge.outcome" xml:space="preserve"><value>Pasirinkite, ar kampanijos tikslas pasiektas.</value></data>
   <data name="pledge.payment-details" xml:space="preserve"><value>Kai tikslas pasiektas, įrašykite mokėjimo duomenis (iki 2 000 ženklų).</value></data>
   <data name="pledge.received" xml:space="preserve"><value>Gauta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
-  <data name="pledge.milestones" xml:space="preserve"><value>Iki 5 etapų: kiekvienas su skirtinga suma nuo 1 iki 1 000 000 eurų ir tekstu iki 120 ženklų.</value></data>
+  <data name="pledge.milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
   <data name="pledge.reference" xml:space="preserve"><value>Tokio mokėjimo kodo šioje kampanijoje nėra.</value></data>
-  <data name="pledge.payment" xml:space="preserve"><value>Iš viso sumokėta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
-  <data name="pledge.not-reached" xml:space="preserve"><value>Priminti galima tik tada, kai rinkimas baigtas pasiekus tikslą.</value></data>
-  <data name="pledge.statement" xml:space="preserve"><value>Tai ne banko išrašas, kurį galima perskaityti: įkelkite SEB išrašą CSV formatu.</value></data>
+  <data name="pledge.payment" xml:space="preserve"><value>Bendra pagal šį kodą įskaityta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
+  <data name="pledge.not-reached" xml:space="preserve"><value>Priminimus galima siųsti tik uždarius kampaniją ir pažymėjus, kad jos tikslas pasiektas.</value></data>
+  <data name="pledge.statement" xml:space="preserve"><value>Nepavyko perskaityti banko išrašo. Įkelkite SEB sąskaitos išrašą CSV formatu.</value></data>
 </root>
