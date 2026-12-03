@@ -216,6 +216,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Every voted row says how the vote went in a neutral chip: the majority of those who voted ("Dauguma už", "Dauguma
   prieš", "Nėra daugumos"; a consensus "Pritarta bendru sutarimu"), never "Priimta" read from the numbers, which cannot
   see qualified majorities or the quorum (8.18, 2026-11-18).
+- Where the vote's wording is shown, a majority chip that disagrees with its official outcome ("Pritarta",
+  "Nepritarta", "Sprendimas nepriimtas") is not shown (8.18, 2026-12-03).
+- An approved main committee's motion to reject closes the record in either official wording, "siūlymo" or
+  "pasiūlymo atmesti šį projektą" (8.1, 2026-12-03).
 - The agenda's rows are the front page's, one component: a coming bill's row offers "Prašau balsuoti" "už" and "prieš";
   a visitor's are sign-in links back to the bill's page; a member's parts are filled in the browser, so the served page
   holds nothing of anyone's own. "Jūsų projektai" and the greeting stay on the front page only (8.11.1, 2026-11-19).
