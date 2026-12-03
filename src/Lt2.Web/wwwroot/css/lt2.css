@@ -1766,7 +1766,9 @@ html:has(.nav-progress--on) { cursor: progress; }
 .pledge-bar__key { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .pledge-bar__swatch { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; background: var(--progress); }
 .pledge-bar__swatch--pledged { opacity: 0.45; }
-.pledge-strip { display: grid; gap: var(--sp-3); }
+/* The strip stands a stack's distance below the header or the notices above it, and a little further from the page under it
+   (main's own padding adds to its end), so it reads as the site's line, not the page's first part (owner, 2026-12-03). */
+.pledge-strip { display: grid; gap: var(--sp-3); padding-block: var(--sp-5) var(--sp-4); }
 .pledge-text-part { padding-block-start: var(--sp-5); border-top: 1px solid var(--rule); }
 /* The pledge's button with one line under it, on the first screen (owner, 2026-12-02). */
 .pledge-actions { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-6); }
