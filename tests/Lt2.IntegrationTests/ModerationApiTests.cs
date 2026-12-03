@@ -91,7 +91,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         // Owner, 2026-11-18: no "Apie ką projektas" here, so the full-width "Stadijos Seime" keeps the e-seimas link.
         var eSeimas = (await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(AppealSteps.ThirdBill))).ESeimasUrl.ShouldNotBeNull();
         page.ShouldNotContain("id=\"about\"");
-        page[page.IndexOf("id=\"stages\"", StringComparison.Ordinal)..].ShouldContain($"<a href=\"{eSeimas}\" target=\"_blank\" rel=\"external noopener\">Projektas e-seime</a>");
+        page[page.IndexOf("id=\"stages\"", StringComparison.Ordinal)..].ShouldContain($"<a href=\"{eSeimas}\" target=\"_blank\" rel=\"external noopener\">Projektas e. Seime</a>");
 
         using (var side = await member.TakeSideAsync(AppealSteps.ThirdBill, "for"))
         {

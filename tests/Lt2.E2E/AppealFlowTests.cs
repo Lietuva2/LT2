@@ -132,7 +132,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
         // 4. ... and cannot mark their own argument "Man svarbu" (owner, 2026-11-17); "Atsiimti" is in its "⋯" (design 8.16.1).
         await Assertions.Expect(mine.Locator("button.mark")).ToBeDisabledAsync();
-        await Assertions.Expect(mine.Locator("button.mark")).ToHaveAttributeAsync("title", "Savo argumento „Man svarbu“ žymėti negalima.");
+        await Assertions.Expect(mine.Locator("button.mark")).ToHaveAttributeAsync("title", "Negalite pažymėti „Man svarbu“ prie savo argumento.");
         await Assertions.Expect(b.Locator("#not-a-poll")).ToContainTextAsync("Tai nėra reprezentatyvi apklausa");
         await mine.Locator(".act__more").ClickAsync();
         await Assertions.Expect(b.Locator(".menu:popover-open").GetByRole(AriaRole.Button, new() { Name = "Atsiimti", Exact = true })).ToBeVisibleAsync();
@@ -356,7 +356,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         var run = DateTime.UtcNow.ToString("HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         await r.Locator("#about textarea").FillAsync($"Rinkliavų dydžių skelbimo terminas kitas ({run}).");
         await r.GetByRole(AriaRole.Button, new() { Name = "Pranešti moderatoriams" }).ClickAsync();
-        await Assertions.Expect(r.GetByText("Ačiū. Moderatoriai peržiūrės.")).ToBeVisibleAsync();
+        await Assertions.Expect(r.GetByText("Ačiū. Moderatoriai peržiūrės jūsų pranešimą.")).ToBeVisibleAsync();
 
         // The moderators' queue: the bill with its AI summary, its label and the report; "Patvirtinti aprašymą" first.
         await mod.GotoAsync($"{Base}/moderavimas?skiltis=projektai");
@@ -369,7 +369,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(item.Locator(".menu__group").First.Locator("button.menu__item").First).ToHaveTextAsync("Patvirtinti aprašymą");
         await E2ESteps.NoSidewaysScrollAsync(mod);
         await ActAsync(item, "confirm");
-        await Assertions.Expect(item.GetByText("Atlikta: aprašymas patvirtintas.")).ToBeVisibleAsync(new() { Timeout = 30_000 });
+        await Assertions.Expect(item.GetByText("Aprašymas patvirtintas.")).ToBeVisibleAsync(new() { Timeout = 30_000 });
         await Assertions.Expect(item.Locator("button[id^='action-confirm-']")).ToHaveCountAsync(0);
 
         // The page now says people have read it.
@@ -385,7 +385,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         var said = $"Aprašyme neminima, nuo kada taikoma ({run}).";
         await r.Locator("#about textarea").FillAsync(said);
         await r.GetByRole(AriaRole.Button, new() { Name = "Pranešti moderatoriams" }).ClickAsync();
-        await Assertions.Expect(r.GetByText("Ačiū. Moderatoriai peržiūrės.")).ToBeVisibleAsync();
+        await Assertions.Expect(r.GetByText("Ačiū. Moderatoriai peržiūrės jūsų pranešimą.")).ToBeVisibleAsync();
 
         await mod.GotoAsync($"{Base}/seimas/{Bill}");
         var panel = mod.Locator("#moderation-panel");
@@ -633,7 +633,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     {
         await page.GetByRole(AriaRole.Button, new() { Name = "Paskelbti", Exact = true }).ClickAsync();
         var published = page.GetByText("Argumentas paskelbtas.");
-        var anyway = page.GetByRole(AriaRole.Button, new() { Name = "Vis tiek paskelbti savo" });
+        var anyway = page.GetByRole(AriaRole.Button, new() { Name = "Vis tiek paskelbti savo argumentą" });
         await Assertions.Expect(published.Or(anyway)).ToBeVisibleAsync();
         if (await anyway.IsVisibleAsync())
         {

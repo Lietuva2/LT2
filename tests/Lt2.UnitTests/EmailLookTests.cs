@@ -168,9 +168,9 @@ public sealed class EmailLookTests
         var preferences = Site + "/suvestines/nustatymai/" + Token;
         foreach (var email in new[] { Introduction(), Digest() })
         {
-            email.HtmlBody!.ShouldContain($"<a href=\"{preferences}\" style=\"color:#475569;text-decoration:underline\">Keisti suvestinių dažnumą arba jų atsisakyti</a>");
-            email.TextBody.ShouldContain("Keisti suvestinių dažnumą arba jų atsisakyti: " + preferences);
-            email.TextBody.ShouldContain("galite perimti savo Seimo nario profilį ir atsakyti visiems iš karto: " + Site + "/prisijungti");
+            email.HtmlBody!.ShouldContain($"<a href=\"{preferences}\" style=\"color:#475569;text-decoration:underline\">Keisti suvestinių siuntimo dažnį arba jų atsisakyti</a>");
+            email.TextBody.ShouldContain("Keisti suvestinių siuntimo dažnį arba jų atsisakyti: " + preferences);
+            email.TextBody.ShouldContain("galėsite perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius: " + Site + "/prisijungti");
             email.HtmlBody!.ShouldNotContain(">" + preferences, Case.Sensitive);
             email.Headers![MpMailTemplates.ListUnsubscribe].ShouldBe("<" + Site + "/api/v1/mp-mail/" + Token + "/stop>");
             email.Headers[MpMailTemplates.ListUnsubscribePost].ShouldBe("List-Unsubscribe=One-Click");
@@ -186,7 +186,7 @@ public sealed class EmailLookTests
         html.ShouldContain(">Perimti profilį ir atsakyti visiems iš karto</a>");
         html.ShouldContain("color:#ffffff;text-decoration:none", Case.Sensitive, "white on the green");
         html.ShouldContain("bgcolor=\"#1f6b3a\"", Case.Sensitive);
-        html.ShouldContain("Prisijungę prie Lietuva 2.0 šiuo adresu, galite perimti savo Seimo nario profilį ir atsakyti visiems iš karto.");
+        html.ShouldContain("Prisijungę prie „Lietuva 2.0“ oficialiu el. pašto adresu galėsite perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius.");
         html.IndexOf("border-top:1px solid #cbd5e1\"><p", StringComparison.Ordinal).ShouldBeGreaterThan(html.IndexOf("VšĮ Lietuva 2.0 direktorius", StringComparison.Ordinal), "below the signature");
     }
 
@@ -196,7 +196,7 @@ public sealed class EmailLookTests
         var html = Introduction().HtmlBody!;
 
         html.ShouldContain("<p style=\"margin:32px 0 0;font-weight:600\">Donatas Šimelis</p><p style=\"margin:2px 0 24px;color:#475569\">VšĮ Lietuva 2.0 direktorius</p>");
-        Introduction().TextBody.ShouldContain("Donatas Šimelis\nVšĮ Lietuva 2.0 direktorius\n\nKeisti suvestinių dažnumą");
+        Introduction().TextBody.ShouldContain("Donatas Šimelis\nVšĮ Lietuva 2.0 direktorius\n\nKeisti suvestinių siuntimo dažnį");
     }
 
     [Fact]
@@ -208,9 +208,9 @@ public sealed class EmailLookTests
 
         var summary = Digest().TextBody;
         var signOff = summary.IndexOf("\n\nLietuva 2.0\n\nKeisti suvestinių", StringComparison.Ordinal);
-        signOff.ShouldBeGreaterThan(summary.IndexOf("Ta pati suvestinė viešai", StringComparison.Ordinal));
+        signOff.ShouldBeGreaterThan(summary.IndexOf("Peržiūrėti viešą suvestinę", StringComparison.Ordinal));
         var html = Digest().HtmlBody!;
-        html.IndexOf(">Ši suvestinė viešai<", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("font-weight:600\">Lietuva 2.0</p>", StringComparison.Ordinal));
+        html.IndexOf(">Vieša suvestinė<", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("font-weight:600\">Lietuva 2.0</p>", StringComparison.Ordinal));
         html.IndexOf("font-weight:600\">Lietuva 2.0</p>", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("Perimti profilį ir atsakyti visiems iš karto</a>", StringComparison.Ordinal));
         Introduction().HtmlBody!.ShouldNotContain("font-weight:600\">Lietuva 2.0</p>", Case.Sensitive);
     }
@@ -232,7 +232,7 @@ public sealed class EmailLookTests
         html.ShouldNotContain("Visi skaičiai ir argumentai");
         html.ShouldNotContain("Atsakyti vieną kartą visiems");
         html.ShouldContain($"<a href=\"{Site}/seimas/XVP-0413\" style=\"font-weight:600;color:#1f6b3a\">Keisti arba papildyti</a>", Case.Sensitive, "the MP's own response with its link");
-        html.ShouldContain($">Ši suvestinė viešai</a>", Case.Sensitive);
+        html.ShouldContain($">Vieša suvestinė</a>", Case.Sensitive);
     }
 
     [Fact]

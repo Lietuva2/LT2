@@ -81,10 +81,10 @@ public sealed class SidePickerTests : BunitContext
 
         picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         picker.Find("#my-side").TextContent.ShouldBe("Jūs prašote balsuoti už. Tai matote tik jūs.", "no line on taking it back, after a press either (owner, 2026-11-19)");
-        picker.Find("#side-for").GetAttribute("title").ShouldBe("Paspaudę dar kartą, atsiimsite.");
+        picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         figures.WaitForAssertion(() => figures.Find("#count-for .figure__num").TextContent.ShouldBe("1"));
         figures.FindAll("#nobody-yet").ShouldBeEmpty();
-        figures.Find("#surge-note").TextContent.ShouldStartWith("Per paskutines 24 valandas 100 %");
+        figures.Find("#surge-note").TextContent.ShouldStartWith("Per pastarąsias 24 val. sukurtoms paskyroms tenka 100 %");
         threshold.WaitForAssertion(() => threshold.Find("p.num b").TextContent.ShouldBe("1"));
         follow.WaitForAssertion(() => follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("true"));
         follow.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 3");
@@ -152,7 +152,7 @@ public sealed class SidePickerTests : BunitContext
         closed.Find("#threshold-summary").TextContent.ShouldBe("Bandomoji suvestinė sudaryta 2026-11-16; Seimo nariams ji nesiųsta.");
 
         var under = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(40)));
-        under.Find(".ruler").GetAttribute("aria-label").ShouldBe("40 dalyvių iš 100");
+        under.Find(".ruler").GetAttribute("aria-label").ShouldBe("Dalyviai: 40 iš 100");
         under.FindAll("#threshold-reached").ShouldBeEmpty();
         _digests.Calls.ShouldBeEmpty("the day is the server's, given with the page");
     }
@@ -234,7 +234,7 @@ public sealed class SidePickerTests : BunitContext
         picker.Find("#my-side").TextContent.ShouldBe("Jūs prašote balsuoti už. Tai matote tik jūs.");
         picker.Markup.ShouldNotContain(">Paspaudę dar kartą", customMessage: "only the pressed button's title says it");
         picker.Find("#side-for").GetAttribute("aria-describedby").ShouldBe("my-side");
-        picker.Find("#side-for").GetAttribute("title").ShouldBe("Paspaudę dar kartą, atsiimsite.");
+        picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         picker.Find("#side-against").HasAttribute("aria-describedby").ShouldBeFalse();
 
         picker.Find("#side-for").Click(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Detail = 2 });

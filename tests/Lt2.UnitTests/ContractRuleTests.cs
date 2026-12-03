@@ -46,7 +46,7 @@ public sealed class ContractRuleTests
     public void A_display_name_is_at_most_sixty_characters() =>
         new CompleteRegistrationRequestValidator(L)
             .Validate(new CompleteRegistrationRequest { ConfirmsAdult = true, AcceptsTerms = true, DisplayName = new string('a', 61) })
-            .Errors.Single().ErrorMessage.ShouldBe("Vardas per ilgas: ne daugiau kaip 60 ženklų.");
+            .Errors.Single().ErrorMessage.ShouldBe("Vardas per ilgas. Galite įvesti iki 60 ženklų.");
 
     [Theory]
     [InlineData("12345")]

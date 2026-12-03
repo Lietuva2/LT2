@@ -24,7 +24,7 @@ else if (_loading)
     <p class="small" id="seimas-seats-loading">@L["Loading"]</p>
 }
 
-<Messages Message="@Message" />
+<Messages Inline="true" Message="@Message" />
 
 @code {
     private IReadOnlyList<BallotResponse>? _ballots;

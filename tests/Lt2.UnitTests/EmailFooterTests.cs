@@ -26,7 +26,7 @@ public sealed class EmailFooterTests
             "line-height:1.5;color:#64748b\"><a href=\"https://lt2.test/privatumas\" style=\"color:#64748b;text-decoration:underline\">Kaip tvarkome duomenis, rašoma privatumo pranešime</a></div>");
         email.HtmlBody!.IndexOf("privatumas", StringComparison.Ordinal).ShouldBeGreaterThan(email.HtmlBody.IndexOf("482915", StringComparison.Ordinal), "at the end");
 
-        // Only the emails of the member's rhythm carry "Keisti periodiškumą arba atsisakyti laiškų" (design 8.24.1).
+        // Only the emails of the member's rhythm carry "Keisti laiškų dažnį arba atsisakyti laiškų" (design 8.24.1).
         email.TextBody.ShouldNotContain("periodiškumą", Case.Insensitive);
         email.TextBody.ShouldNotContain("Atsisakyti", Case.Insensitive);
         email.Headers.ShouldBeNull();

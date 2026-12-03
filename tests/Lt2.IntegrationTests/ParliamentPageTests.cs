@@ -276,8 +276,8 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     {
         var html = await OkAsync("/metodika");
 
-        html.ShouldContain("bent dviejų trečdalių jos narių");
-        html.ShouldContain("Balsavimai, kuriuose Seimo narys nedalyvavo, čia neskaičiuojami");
+        html.ShouldContain("bent du trečdaliai balsavusių jos narių");
+        html.ShouldContain("Nedalyvavimas atsispindi atskirame dalyvavimo rodiklyje");
         html.ShouldContain("Mišri Seimo narių grupė nėra frakcija, todėl pozicijos neturi");
         html.ShouldContain("bendru sutarimu");
         html.ShouldContain("Paskutinį kartą duomenys sėkmingai atnaujinti");

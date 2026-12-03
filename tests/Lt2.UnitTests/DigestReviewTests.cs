@@ -119,7 +119,7 @@ public sealed class DigestReviewTests
         email.Subject.ShouldBe("Suvestinė Seimo nariams bus siunčiama 2026-11-16 07:00");
         email.TextBody.ShouldContain("Savaitinė suvestinė Seimo nariams paruošta ir bus siunčiama 2026-11-16 07:00: 3 projektai, 5 argumentai.");
         email.TextBody.ShouldContain("https://lt2.test/moderavimas/suvestines");
-        email.TextBody.ShouldContain("patvirtinti suvestinę arba jos nesiųsti");
+        email.TextBody.ShouldContain("patvirtinti suvestinę arba atšaukti jos siuntimą");
     }
 
     [Fact]

@@ -58,7 +58,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
 
         html.ShouldContain("<html lang=\"lt\">");
         // Owner, 2026-11-26: the headline is the slogan with its subline under it; the title stays the name.
-        System.Net.WebUtility.HtmlDecode(html).ShouldContain("<h1 id=\"home-title\">Padėkite Seimui <span class=\"home-slogan__end\">jus atstovauti.</span></h1>");
+        System.Net.WebUtility.HtmlDecode(html).ShouldContain("<h1 id=\"home-title\">Padėkite Seimui <span class=\"home-slogan__end\">jums atstovauti.</span></h1>");
         System.Net.WebUtility.HtmlDecode(html).ShouldContain("<p class=\"lead\" id=\"home-subline\">Pasakykite Seimui, ko prašote, ir pamatykite, ką jis nusprendė.</p>");
         html.ShouldContain("<title>Lietuva 2.0</title>");
         System.Net.WebUtility.HtmlDecode(html).ShouldContain("Vyksta uždaras bandymas");

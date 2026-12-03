@@ -31,14 +31,14 @@ public sealed class MemberStopLinkTests
     /// <summary>Why each email of <see cref="EveryKind"/> came, in its order: the footer's first sentence.</summary>
     private static readonly string[] Reasons =
     [
-        "Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.",
-        "Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.",
-        "Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.",
-        "Šį laišką gavote, nes sekate šią organizaciją Lietuva 2.0.",
-        "Šį laišką gavote, nes sekate šį projektą Lietuva 2.0.",
-        "Šį laišką gavote, nes sekate šį narį Lietuva 2.0.",
+        "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šią organizaciją platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šį narį platformoje „Lietuva 2.0“.",
         "Šį laišką gavote, nes šis argumentas – jūsų.",
-        "Šį laišką gavote pagal savo laiškų pasirinkimus Lietuva 2.0.",
+        "Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.",
     ];
 
     private static readonly IStringLocalizer<EmailTemplates> L =
@@ -86,7 +86,7 @@ public sealed class MemberStopLinkTests
 
     /// <summary>
     /// Owner, 2026-11-17: the footer, under the rule in small grey type, says why the email came (one sentence, no link), then
-    /// "Keisti periodiškumą arba atsisakyti laiškų" with the two links, then the privacy line; the body holds neither link.
+    /// "Keisti laiškų dažnį arba atsisakyti laiškų" with the two links, then the privacy line; the body holds neither link.
     /// </summary>
     [Fact]
     public void Every_email_of_the_rhythm_ends_with_the_footer_linking_how_often_and_the_stop_page_not_the_api()
@@ -98,11 +98,11 @@ public sealed class MemberStopLinkTests
             var email = emails[i];
             var lines = email.TextBody.TrimEnd('\n').Split('\n');
             lines[^3].ShouldBe(Reasons[i], email.Subject);
-            lines[^2].ShouldBe($"Keisti periodiškumą: {Site}{Account} · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{Token}", email.Subject);
+            lines[^2].ShouldBe($"Keisti laiškų dažnį: {Site}{Account} · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{Token}", email.Subject);
             lines[^1].ShouldBe($"Kaip tvarkome duomenis, rašoma privatumo pranešime: {Site}/privatumas", email.Subject);
             email.TextBody.ShouldNotContain("/api/v1/notices/", Case.Sensitive, email.Subject);
             email.TextBody.ShouldNotContain("Nebegauti šių laiškų", Case.Insensitive, "the old line is gone");
-            email.TextBody.ShouldNotContain("paskyroje", Case.Insensitive, "the old link clause is gone");
+            email.TextBody.ShouldNotContain("paskyroje:", Case.Insensitive, "the old link clause is gone");
             email.TextBody.IndexOf(Site + "/laiskai/nebegauti/", StringComparison.Ordinal)
                 .ShouldBe(email.TextBody.LastIndexOf(Site + "/laiskai/nebegauti/", StringComparison.Ordinal), "the stop page once, in the footer");
 
@@ -112,11 +112,11 @@ public sealed class MemberStopLinkTests
             var footer = html[footerAt..];
             footer.ShouldBe(
                 FooterStart + System.Net.WebUtility.HtmlEncode(Reasons[i])
-                + $"<br><a href=\"{System.Net.WebUtility.HtmlEncode(Site + Account)}\" style=\"color:#64748b;text-decoration:underline\">Keisti periodiškumą</a> arba <a href=\"{Site}/laiskai/nebegauti/{Token}\" style=\"color:#64748b;text-decoration:underline\">atsisakyti laiškų</a>"
+                + $"<br><a href=\"{System.Net.WebUtility.HtmlEncode(Site + Account)}\" style=\"color:#64748b;text-decoration:underline\">Keisti laiškų dažnį</a> arba <a href=\"{Site}/laiskai/nebegauti/{Token}\" style=\"color:#64748b;text-decoration:underline\">atsisakyti laiškų</a>"
                 + $"<br><a href=\"{Site}/privatumas\" style=\"color:#64748b;text-decoration:underline\">Kaip tvarkome duomenis, rašoma privatumo pranešime</a></div></td></tr></table></td></tr></table></body></html>",
                 email.Subject);
             html[..footerAt].ShouldNotContain("laiskai/nebegauti", Case.Sensitive, "only the footer links the stop page");
-            html[..footerAt].ShouldNotContain("Keisti periodiškumą", Case.Sensitive);
+            html[..footerAt].ShouldNotContain("Keisti laiškų dažnį", Case.Sensitive);
         }
     }
 
@@ -129,8 +129,8 @@ public sealed class MemberStopLinkTests
         {
             without[i].Headers.ShouldBeNull(without[i].Subject);
             without[i].TextBody.ShouldNotContain("laiskai/nebegauti", Case.Sensitive);
-            without[i].TextBody.ShouldContain($"\nKeisti periodiškumą: {Site}{Account}\n", Case.Sensitive, without[i].Subject);
-            without[i].HtmlBody.ShouldNotBeNull().ShouldContain($"<br><a href=\"{System.Net.WebUtility.HtmlEncode(Site + Account)}\" style=\"color:#64748b;text-decoration:underline\">Keisti periodiškumą</a><br>");
+            without[i].TextBody.ShouldContain($"\nKeisti laiškų dažnį: {Site}{Account}\n", Case.Sensitive, without[i].Subject);
+            without[i].HtmlBody.ShouldNotBeNull().ShouldContain($"<br><a href=\"{System.Net.WebUtility.HtmlEncode(Site + Account)}\" style=\"color:#64748b;text-decoration:underline\">Keisti laiškų dažnį</a><br>");
             without[i].HtmlBody!.ShouldNotContain("atsisakyti", Case.Insensitive);
             with[i].TextBody.Replace($" · Atsisakyti laiškų: {Site}/laiskai/nebegauti/{Token}", "", StringComparison.Ordinal)
                 .ShouldBe(without[i].TextBody, "the token adds the stop link and nothing else");

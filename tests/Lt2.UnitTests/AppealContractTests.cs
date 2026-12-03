@@ -95,7 +95,7 @@ public sealed class AppealContractTests
 
         var tooLong = validator.Validate(Request(new string('x', 91))).Errors.Single();
         tooLong.PropertyName.ShouldBe("plainTitle");
-        tooLong.ErrorMessage.ShouldBe("Trumpas pavadinimas gali būti iki 90 ženklų.");
+        tooLong.ErrorMessage.ShouldBe("Trumpą pavadinimą gali sudaryti iki 90 ženklų.");
 
         var twoLines = validator.Validate(Request("Pirma eilutė\nAntra eilutė")).Errors.Single();
         twoLines.PropertyName.ShouldBe("plainTitle");

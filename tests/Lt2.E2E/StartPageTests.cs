@@ -175,7 +175,7 @@ public sealed partial class StartPageTests : E2ETest
             // Owner, 2026-11-19 ("minimise non-essential texts"): no link to the arguments (the title leads to the bill), and no
             // line on taking the side back, after the press either; the pressed button's title says it.
             await Assertions.Expect(row.Locator(".tl-item__side a")).ToHaveCountAsync(0);
-            await Assertions.Expect(forButton).ToHaveAttributeAsync("title", "Paspaudę dar kartą, atsiimsite.");
+            await Assertions.Expect(forButton).ToHaveAttributeAsync("title", "Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
             (await row.InnerTextAsync()).ShouldNotContain("Paspaudę dar kartą");
             (await row.InnerTextAsync()).ShouldNotContain("Argumentai ir pozicijos");
 
@@ -212,7 +212,7 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(row.Locator(".mine .choice--against")).ToBeVisibleAsync();
 
             // Pressing the pressed button again takes the side back (owner, 2026-11-18: no "Atsiimti"); the follow stays.
-            await Assertions.Expect(againstButton).ToHaveAttributeAsync("title", "Paspaudę dar kartą, atsiimsite.");
+            await Assertions.Expect(againstButton).ToHaveAttributeAsync("title", "Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
             await Assertions.Expect(page.Locator($"#home-withdraw-{place}")).ToHaveCountAsync(0);
             await againstButton.ClickAsync();
             await Assertions.Expect(againstButton).ToHaveAttributeAsync("aria-pressed", "false", new() { Timeout = E2ESteps.Slow });

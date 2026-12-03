@@ -18,17 +18,17 @@
 <data name="Kind.idea" xml:space="preserve"><value>pasiūlymas</value></data>
 <data name="Kind.unclear" xml:space="preserve"><value>neaišku</value></data>
 <data name="Kind.other" xml:space="preserve"><value>kita</value></data>
-<data name="Attached" xml:space="preserve"><value>Kartu išsiųsime (galite atžymėti):</value></data>
+<data name="Attached" xml:space="preserve"><value>Kartu su atsiliepimu siunčiami duomenys (galite nuimti varneles):</value></data>
 <data name="Page" xml:space="preserve"><value>puslapis</value></data>
 <data name="Browser" xml:space="preserve"><value>naršyklė</value></data>
 <data name="MayReply" xml:space="preserve"><value>Galite man atsakyti</value></data>
-  <data name="MayReplyHint" xml:space="preserve"><value>Pažymėjus, atsiliepimą susiesime su paskyra ir atsakysime el. paštu (adreso komanda nemato). Kitaip jis išsaugomas be ryšio su paskyra.</value></data>
+  <data name="MayReplyHint" xml:space="preserve"><value>Jei pažymėsite šį laukelį, atsiliepimas bus susietas su jūsų paskyra ir komanda galės atsakyti el. paštu. Komanda jūsų adreso nematys. Nepažymėjus laukelio, atsiliepimas su paskyra nesiejamas.</value></data>
 <data name="Send" xml:space="preserve"><value>Siųsti</value></data>
 <data name="Sent" xml:space="preserve"><value>Ačiū! Atsiliepimą gavome.</value></data>
 <data name="Visitor" xml:space="preserve"><value>Atsiliepimus svetainėje gali palikti prisijungę Lietuva 2.0 naudotojai.</value></data>
 <data name="CannotSignIn" xml:space="preserve"><value>Nepavyksta prisijungti? Parašykite mums:</value></data>
-<data name="Issues" xml:space="preserve"><value>Darbus komanda tvarko ir GitHub: ten galite pranešti apie klaidą ar pasiūlyti patobulinimą.</value></data>
-<data name="IssuesLink" xml:space="preserve"><value>Lietuva 2.0 darbai GitHub</value></data>
+<data name="Issues" xml:space="preserve"><value>Apie klaidą ar siūlomą patobulinimą taip pat galite parašyti projekto „GitHub“ puslapyje.</value></data>
+<data name="IssuesLink" xml:space="preserve"><value>„Lietuva 2.0“ darbai platformoje „GitHub“</value></data>
 <data name="IssuesPublic" xml:space="preserve"><value>Ten parašytas pranešimas yra viešas ir rodomas su jūsų GitHub vardu.</value></data>
-  <data name="IssuesMore" xml:space="preserve"><value>Pranešti viešai GitHub</value></data>
+  <data name="IssuesMore" xml:space="preserve"><value>Pranešti viešai platformoje „GitHub“</value></data>
 </root>
