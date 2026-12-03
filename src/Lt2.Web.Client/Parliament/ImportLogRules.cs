@@ -23,9 +23,10 @@ public static class ImportLogRules
 
     public static string DayPath(DateOnly day) => $"{Path}?diena={Display.Day(day)}";
 
-    /// <summary>A run with nothing to tell: it succeeded and changed nothing a reader is told about.</summary>
+    /// <summary>A run with nothing to tell: it succeeded and changed nothing a reader is told about. A run from before runs
+    /// noted what they brought is quiet only when it changed no data row.</summary>
     public static bool IsQuiet(ImportLogRunResponse run) =>
-        run.Status == ImportStatuses.Succeeded && run.Brought.Count == 0;
+        run.Status == ImportStatuses.Succeeded && run.Brought.Count == 0 && (run.ChangedAnswers is not null || run.Changes == 0);
 
     /// <summary>The day's lines in time order, newest first: every run that is not quiet on its own, each stretch of quiet runs
     /// as one, and the entries between two runs that are not quiet as one block (a quiet run does not split a block).</summary>

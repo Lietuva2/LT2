@@ -239,6 +239,7 @@
   <data name="ImportLog.Empty" xml:space="preserve"><value>Šią dieną duomenys netikrinti.</value></data>
   <data name="ImportLog.Forced" xml:space="preserve"><value>Paleista rankiniu būdu</value></data>
   <data name="ImportLog.Requests" xml:space="preserve"><value>užklausų: {0} · pakitusių atsakymų: {1}</value></data>
+  <data name="ImportLog.Unnoted" xml:space="preserve"><value>užklausų: {0} · pakeistų įrašų: {1} · išsamiau neužrašyta</value></data>
   <data name="ImportLog.Running" xml:space="preserve"><value>Vyksta</value></data>
   <data name="ImportLog.Failed" xml:space="preserve"><value>Nepavyko</value></data>
   <data name="ImportLog.Interrupted" xml:space="preserve"><value>Nutrūko</value></data>

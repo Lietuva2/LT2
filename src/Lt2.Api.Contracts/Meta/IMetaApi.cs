@@ -33,10 +33,11 @@ public sealed record ImportLogChangeResponse(string Kind, int Count, IReadOnlyLi
 /// <param name="Status">One of <see cref="ImportStatuses"/>: running, succeeded or failed.</param>
 /// <param name="Interrupted">A failed run that was cut off (the process stopped) rather than failed by the service.</param>
 /// <param name="Forced">Started by an administrator by hand, forcing parts of the walk.</param>
-/// <param name="ChangedAnswers">Answers that differed from the one last applied for their request.</param>
+/// <param name="ChangedAnswers">Answers that differed from the one last applied for their request; null for a run from before runs noted
+/// what they brought, whose <paramref name="Changes"/> are then all the log knows.</param>
 /// <param name="Changes">Data rows added, changed or removed.</param>
 public sealed record ImportLogRunResponse(
-    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int ChangedAnswers, int Changes,
+    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int? ChangedAnswers, int Changes,
     IReadOnlyList<ImportLogChangeResponse> Brought);
 
 /// <summary>What a save of a day's agenda entered from e-seimas left: the day's bills, and how many were added, changed, taken off or created.</summary>

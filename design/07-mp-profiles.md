@@ -164,6 +164,8 @@ stands only on the profile, orders no list and is never added up per faction or 
   (a title, a stage, a vote's totals or wording) as one count. A result's ballots, a vote's bills and the statistics come
   with a change already named and are not counted on their own; a new place in an agenda alone is not noted. Each run
   also counts the answers that differed from the one last applied for their request (`import_run.changed_answers`).
+  A run from before runs noted what they brought (`changed_answers` empty) shows its requests and changed rows with
+  "išsamiau neužrašyta" and is folded only when it changed no row; its notes are not rebuilt.
   The page shows one Vilnius day (`?diena=yyyy-MM-dd`, today without one), its runs newest first: the start time, a tag
   when a run failed ("Nepavyko"), was cut off ("Nutrūko"), is running ("Vyksta") or was started by hand ("Paleista
   rankiniu būdu"), the requests made and the changed answers, then each kind with its count and the first ten things it

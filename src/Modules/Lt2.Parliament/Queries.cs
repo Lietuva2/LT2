@@ -145,9 +145,10 @@ public sealed record ImportLogChange(string Kind, int Count, IReadOnlyList<Impor
 
 /// <param name="Interrupted">A failed run that was cut off (the process stopped), not failed by the service.</param>
 /// <param name="Forced">An administrator started it by hand, forcing parts of the walk (design 7.2).</param>
-/// <param name="ChangedAnswers">Answers that differed from the one last applied for their request.</param>
+/// <param name="ChangedAnswers">Answers that differed from the one last applied for their request; null for a run from before runs noted
+/// what they brought, whose <paramref name="Changes"/> are then all the log knows.</param>
 public sealed record ImportLogRun(
-    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int ChangedAnswers,
+    DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int? ChangedAnswers,
     int Changes, IReadOnlyList<ImportLogChange> Brought);
 
 /// <summary>What a save of a day's agenda entered from e-seimas left (design 8.4): the day's bills and what changed.</summary>

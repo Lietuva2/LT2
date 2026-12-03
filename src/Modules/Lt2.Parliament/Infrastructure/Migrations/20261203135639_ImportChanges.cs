@@ -16,8 +16,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                 schema: "parliament",
                 table: "import_run",
                 type: "integer",
-                nullable: false,
-                defaultValue: 0);
+                nullable: true);
 
             migrationBuilder.CreateTable(
                 name: "import_change",

@@ -83,6 +83,20 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_run_from_before_runs_noted_what_they_brought_says_so_with_its_changed_rows()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+        await database.RowsAsync("UPDATE parliament.import_run SET changed_answers = NULL; DELETE FROM parliament.import_change;");
+
+        var run = (await import.ImportLogAsync(Day)).Runs.ShouldHaveSingleItem();
+
+        run.ChangedAnswers.ShouldBeNull();
+        run.Changes.ShouldBeGreaterThan(0);
+        run.Brought.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task An_item_the_agenda_stops_listing_is_noted_as_taken_off_its_sitting()
     {
         var responses = StandInFixture.Responses();

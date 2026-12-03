@@ -68,7 +68,15 @@
                                 {
                                     <span class="tag">@F.T["ImportLog.Forced"]</span>
                                 }
-                                <span class="small num">@F.T.Format("ImportLog.Requests", run.Requests, run.ChangedAnswers)</span>
+                                @if (run.ChangedAnswers is { } changedAnswers)
+                                {
+                                    <span class="small num">@F.T.Format("ImportLog.Requests", run.Requests, changedAnswers)</span>
+                                }
+                                else
+                                {
+                                    @* A run from before runs noted what they brought: only its count of changed rows is known. *@
+                                    <span class="small num">@F.T.Format("ImportLog.Unnoted", run.Requests, run.Changes)</span>
+                                }
                             </p>
                             @if (run.Brought.Count > 0)
                             {

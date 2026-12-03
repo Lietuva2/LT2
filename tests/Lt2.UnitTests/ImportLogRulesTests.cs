@@ -30,6 +30,12 @@ public sealed class ImportLogRulesTests
     public void A_run_still_running_is_never_folded_even_when_it_has_brought_nothing_yet() =>
         ImportLogRules.IsQuiet(Run(0, "running")).ShouldBeFalse();
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(4, false)]
+    public void A_run_from_before_runs_noted_what_they_brought_is_folded_only_when_it_changed_no_row(int changes, bool quiet) =>
+        ImportLogRules.IsQuiet(new(Noon, Noon.AddMinutes(1), "succeeded", false, false, 20, null, changes, [])).ShouldBe(quiet);
+
     [Fact]
     public void A_days_address_names_the_day_as_digits() =>
         ImportLogRules.DayPath(new DateOnly(2026, 12, 3)).ShouldBe("/seimo-duomenys?diena=2026-12-03");

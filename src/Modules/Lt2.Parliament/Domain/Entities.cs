@@ -334,8 +334,9 @@ internal sealed class ImportRun
     /// <summary>Data rows added, changed or removed.</summary>
     public int Changes { get; set; }
 
-    /// <summary>Answers that differed from the one last applied for their request, and so were applied (design 7.2).</summary>
-    public int ChangedAnswers { get; set; }
+    /// <summary>Answers that differed from the one last applied for their request, and so were applied (design 7.2);
+    /// null for a run from before runs counted them.</summary>
+    public int? ChangedAnswers { get; set; } = 0;
 
     public string? Error { get; set; }
 }

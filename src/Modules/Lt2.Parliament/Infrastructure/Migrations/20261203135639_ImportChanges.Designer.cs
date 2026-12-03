@@ -449,7 +449,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<int>("ChangedAnswers")
+                    b.Property<int?>("ChangedAnswers")
                         .HasColumnType("integer")
                         .HasColumnName("changed_answers");
 

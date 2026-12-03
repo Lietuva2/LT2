@@ -304,7 +304,7 @@ internal sealed class ParliamentImporter(
         _states[key] = tracked;
         if (!unchanged)
         {
-            _run.ChangedAnswers++;
+            _run.ChangedAnswers = (_run.ChangedAnswers ?? 0) + 1;
             // The stored body is this one, byte for byte (the same SHA-256).
             await ApplyStoredAsync(key, response.Body, apply, ct);
         }
