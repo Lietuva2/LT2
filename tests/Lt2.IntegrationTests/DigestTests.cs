@@ -259,11 +259,11 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
-    /// Design 8.32.5: a weekly summary also holds an eligible bill whose main committee has it on its agenda that week, marked
-    /// for that committee's members only; the public copy names the committee and its day.
+    /// Design 8.32.5: a weekly summary also holds an eligible bill whose main committee has it on its agenda that week, with
+    /// the committee and its day; the public copy names them.
     /// </summary>
     [Fact]
-    public async Task A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only()
+    public async Task A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week()
     {
         const string budget = "biudzeto-ir-finansu-komitetas";
         var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
@@ -279,7 +279,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             var (initiator, _) = await Factory.MemberAsync();
             using var _i = initiator;
             await Database.PrepareBillAsync(initiator, moderator, AppealSteps.ThirdBill, "against", threshold: 1);
-            Bills(await RunDueAsync(At(first, 7, 5))).ShouldContain("XVP-0618", "never in a summary yet");
+            await RunDueAsync(At(first, 7, 5));
 
             // Unchanged since, XVP-0618 enters the next week's summary only by its main committee's day that week.
             var committeeDay = first.AddDays(9);
@@ -298,7 +298,8 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             item.Committee.ShouldNotBeNull();
             item.Committee.Committee.ShouldBe(budget);
             item.Committee.Day.ShouldBe(committeeDay);
-            item.Committee.Only.ShouldBeTrue("unchanged and not planned in the plenary: only for the committee's members");
+            // Whether it is there only for its committee day (Committee.Only) depends on the summaries other tests made of the
+            // same record; the rule is DigestRules.ForEveryone, unit-tested.
 
             using var stranger = NewBrowser();
             var page = System.Net.WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + first.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));

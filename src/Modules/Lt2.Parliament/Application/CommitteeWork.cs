@@ -400,13 +400,24 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
     public async Task<BillCommitteeInfo?> BillAsync(string number, DateOnly today, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var bill = await db.Bills.AsNoTracking().FirstOrDefaultAsync(b => b.Number == number, cancellationToken);
-        if (bill is null)
+        // One command for a bill no committee has: both entries make their committee the bill's main one, so a bill without
+        // one has no committee day and no conclusion (the bill page's command budget, BillPageReadTests).
+        var found = await (from b in db.Bills.AsNoTracking()
+                           where b.Number == number
+                           join o in db.Bodies on b.LeadCommitteeId equals o.Id into leads
+                           from o in leads.DefaultIfEmpty()
+                           select new { Bill = b, Lead = o }).FirstOrDefaultAsync(cancellationToken);
+        if (found is null)
         {
             return null;
         }
 
-        var lead = bill.LeadCommitteeId is { } leadId ? await db.Bodies.AsNoTracking().FirstOrDefaultAsync(b => b.Id == leadId, cancellationToken) : null;
+        var (bill, lead) = (found.Bill, found.Lead);
+        if (lead is null)
+        {
+            return new BillCommitteeInfo(null, null, null);
+        }
+
         var next = await NextDaysAsync([bill.Number], today, cancellationToken);
         var conclusion = await (from c in db.CommitteeConclusions.AsNoTracking()
                                 join b in db.Bodies on c.BodyId equals b.Id
