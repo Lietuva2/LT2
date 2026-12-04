@@ -109,6 +109,36 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
         (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE target = @t AND details::text LIKE '%@%'", ("t", $"agenda:{Day:yyyy-MM-dd}"))).ShouldBe(0);
     }
 
+    /// <summary>
+    /// Design 8.4, 8.11.1 (owner, 2026-12-04): a bill on two days' agendas (svarstymas on one, priėmimas on the next) is on both
+    /// days of the agenda, each with its own stage, whichever day was entered last; the bill's planned date is the first of them.
+    /// Each day links its own agenda document.
+    /// </summary>
+    [Fact]
+    public async Task A_bill_on_two_days_agendas_is_on_both_and_each_day_links_its_own_document()
+    {
+        using var moderator = await ModeratorAsync();
+        await SaveAsync(moderator.Browser, Day, Document, "XVP-9106 | svarstymas | Dviejų dienų projektas\nXVP-9107 | pateikimas | Pirmos dienos projektas");
+        await SaveAsync(moderator.Browser, NextDay, OtherDocument, "XVP-9106 | priėmimas | Dviejų dienų projektas");
+
+        using var visitor = NewBrowser();
+        var agenda = await GetAsync<AgendaResponse>(visitor, AgendaRoutes.Agenda);
+        var first = agenda.Days.Single(d => d.Date == Day);
+        var next = agenda.Days.Single(d => d.Date == NextDay);
+        first.Items.Select(i => (i.Number, i.Stage, i.Place)).ShouldBe([("XVP-9106", BillStages.Consideration, (int?)1), ("XVP-9107", BillStages.Presentation, (int?)2)]);
+        next.Items.Select(i => (i.Number, i.Stage)).ShouldBe([("XVP-9106", BillStages.Adoption)]);
+        (first.SourceUrl, next.SourceUrl).ShouldBe((Document, OtherDocument));
+
+        var bill = await GetAsync<BillResponse>(visitor, ParliamentRoutes.BillByNumber("XVP-9106"));
+        (bill.Planned?.Date, bill.Planned?.Stage).ShouldBe((Day, BillStages.Consideration), "the first of its days");
+
+        var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
+        page.ShouldContain($"id=\"agenda-{Day:yyyy-MM-dd}-XVP-9106\"");
+        page.ShouldContain($"id=\"agenda-{NextDay:yyyy-MM-dd}-XVP-9106\"");
+        page.ShouldContain($"href=\"{Document}\" id=\"day-{Day:yyyy-MM-dd}-source\"");
+        page.ShouldContain($"href=\"{OtherDocument}\" id=\"day-{NextDay:yyyy-MM-dd}-source\"");
+    }
+
     [Fact]
     public async Task Saving_a_day_again_replaces_a_changed_stage_takes_a_missing_bill_off_and_leaves_other_rows_and_days_alone()
     {

@@ -10,7 +10,13 @@
    50 (AgendaPaging.MorePerDay, ?diena=2026-11-24:60), keeping the viewport in place. The served page holds only the rows it shows;
    enhanced navigation swaps the grown page in without a reload, the rows' islands keyed by their place. *@
 <section class="tl-day" aria-label="@($"{T["Agenda.Planned"]} {F.DayMonth(Day)}")" id="@Id">
-    <TimelineDate Label="@T["Agenda.Planned"]" Day="Day" Count="@AgendaWords.Bills(T, View.Count)" />
+    <TimelineDate Label="@T["Agenda.Planned"]" Day="Day" Count="@AgendaWords.Bills(T, View.Count)">
+        @* Owner, 2026-12-04: each day links its own agenda document. *@
+        @if (Source is { } source && source.StartsWith("https://", StringComparison.Ordinal))
+        {
+            <Lt2.Web.Client.Components.OfficialLink Class="small" Href="@source" Id="@($"{Id}-source")">@T["Agenda.SourceLink"]</Lt2.Web.Client.Components.OfficialLink>
+        }
+    </TimelineDate>
     <div class="tl-rows">
         @if (Approved is { } changes)
         {
@@ -56,6 +62,9 @@
 
     /// <summary>What the Seimas's approval of the day changed against the draft (design 8.11.1); null when not approved.</summary>
     [Parameter] public AgendaDayChangesResponse? Approved { get; set; }
+
+    /// <summary>The day's agenda document on lrs.lt (<see cref="AgendaDayResponse.SourceUrl"/>); none when null.</summary>
+    [Parameter] public string? Source { get; set; }
 
 
     /// <summary>Rendered for a signed-in member: the rows' islands. The same HTML for every member.</summary>

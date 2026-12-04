@@ -110,7 +110,7 @@
     private AgendaResponse? _agenda;
 
     /// <summary>The next sitting days the page shows, each cut to its first rows (design 8.7, owner 2026-11-18).</summary>
-    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, AgendaDayChangesResponse? Approved)> _coming = [];
+    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, AgendaDayChangesResponse? Approved, string? Source)> _coming = [];
 
     /// <summary>The last voting days the page shows, each cut to its first rows.</summary>
     private List<(DateOnly Day, AgendaDayView<AgendaVoteResponse> View)> _voted = [];
@@ -145,7 +145,7 @@
         // daugiau" adds 50 in place by the address (AgendaPaging.Front, ?diena=2026-11-24:55), as on the agenda page. A
         // bill the open data does not know yet is counted in its day and listed (one folded line) once every known row shows.
         _coming = _agenda.Days.Take(AgendaRules.FrontDays)
-            .Select(d => (d.Date, Cut(d.Items, i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved))
+            .Select(d => (d.Date, Cut(d.Items, i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved, d.SourceUrl))
             .ToList();
         _voted = _agenda.RecentVotes.GroupBy(v => Display.DayOf(v.HeldAt)).OrderByDescending(g => g.Key).Take(AgendaRules.FrontDays)
             .Select(g => (g.Key, Cut(g.ToList(), _ => true, voted.GetValueOrDefault(g.Key))))
@@ -160,10 +160,10 @@
 
     private RenderFragment Coming(bool member) => __builder =>
     {
-        foreach (var (day, view, approved) in _coming)
+        foreach (var (day, view, approved, source) in _coming)
         {
             <PlannedDay Page="AgendaPaging.Front" Day="day" View="view" First="AgendaRules.FrontPerDay" Planned="_grownPlanned" Voted="_grownVoted" Member="member"
-                Approved="approved" />
+                Approved="approved" Source="@source" />
         }
     };
 

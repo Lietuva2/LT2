@@ -6,7 +6,7 @@
 <div class="tl-date"><span class="label">@Label</span><b>@F.DayMonth(Day)</b><span class="small">@F.Weekday(Day)@if (Count is not null)
     {
         @(" · ")<span class="num">@Count</span>
-    }</span></div>
+    }</span>@ChildContent</div>
 
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = "";
@@ -15,4 +15,7 @@
 
     /// <summary>"40 projektų", "26 balsavimai"; none where the day's count is not said.</summary>
     [Parameter] public string? Count { get; set; }
+
+    /// <summary>What stands under the weekday: a planned day's link to its agenda document (design 8.11.1).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 }

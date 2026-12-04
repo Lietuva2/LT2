@@ -28,6 +28,8 @@ internal sealed class AgendaReads(
         var recent = await parliament.StageResultsOfLastDaysAsync(AgendaRules.FrontDays, ct);
         // Design 8.11.1: an approved day says what the approval added and left out against the draft.
         var approved = (await agenda.ApprovedChangesAsync(today, DateOnly.MaxValue, ct)).ToDictionary(c => c.Day);
+        // Owner, 2026-12-04: each day links its own agenda document.
+        var documents = await agenda.DayDocumentsAsync(today, DateOnly.MaxValue, ct);
         var numbers = planned.Select(p => p.BillNumber).Concat(recent.Select(v => v.Vote.Bill!.Number))
             .Concat(approved.Values.SelectMany(c => c.Dropped)).Distinct().ToList();
         var facts = numbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(numbers, ct);
@@ -88,7 +90,12 @@ internal sealed class AgendaReads(
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
                         i => i.Place, i => i.Stage, i => i.Number)
                     .ToList(),
-                approved.TryGetValue(g.Key, out var change) ? Changes(change) : null))
+                approved.TryGetValue(g.Key, out var change) ? Changes(change) : null)
+            {
+                // A day nobody entered links the agenda page the watcher read it from (its rows link each bill's own text).
+                SourceUrl = documents.GetValueOrDefault(g.Key)
+                    ?? (g.Any(p => !p.Entered && !p.Approved && !p.SetByModerator) ? read.WatcherUrl : null),
+            })
             .ToList();
         var votes = recent
             .Select(v => new AgendaVoteResponse(

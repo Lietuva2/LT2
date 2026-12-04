@@ -24,6 +24,9 @@ internal sealed class AgendaOfRequest(IPlannedAgenda agenda, IHttpContextAccesso
     public Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         agenda.BetweenAsync(from, to, cancellationToken);
 
+    public Task<IReadOnlyDictionary<DateOnly, string>> DayDocumentsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        agenda.DayDocumentsAsync(from, to, cancellationToken);
+
     public Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         agenda.ApprovedChangesAsync(from, to, cancellationToken);
 

@@ -884,7 +884,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   says so only in a row without side buttons, owner 2026-11-19); the answer also names, per bill, the organisations with a public statement (as on the bill's page, never
   counted), and its place in the day's agenda (`AgendaItemResponse.Place`). The answer's days are by activity
   (`AgendaRules.WithinDay`); `/darbotvarke?rikiuoti=seimo` reorders them on the page by place (`AgendaRules.InAgendaOrder`,
-  `#sort`, `AgendaPaging.AgendaBySeimas` keeps the order in "Rodyti daugiau"; owner 2026-12-04). Tests:
+  `#sort`, `AgendaPaging.AgendaBySeimas` keeps the order in "Rodyti daugiau"; owner 2026-12-04). A bill on several days'
+  agendas is on each (`PlannedAgenda.Days`, `PlannedDaysTests`; its planned date elsewhere is the first), and each day
+  links its own document (`AgendaDayResponse.SourceUrl` from `IPlannedAgenda.DayDocumentsAsync`, `#day-…-source` in
+  `TimelineDate`; `AgendaEntryTests.A_bill_on_two_days_agendas_*`). Tests:
   `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
   timeline of sitting days: a visitor first gets "Kaip tai veikia" (the same texts as `/metodika#how-it-works`) and
   links to register or sign in, never a form; a member gets "Jūsų projektai" (the bills they follow, and only those: owner,
