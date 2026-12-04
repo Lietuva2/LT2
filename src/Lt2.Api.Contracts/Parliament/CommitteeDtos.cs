@@ -9,15 +9,14 @@ public sealed record CommitteePlanResponse(CommitteeRefResponse Committee, DateO
 /// <summary>A committee's sitting from the open data's events (design 8.32.1): start, end, room and its marks.</summary>
 public sealed record CommitteeSittingResponse(DateTimeOffset StartsAt, DateTimeOffset? EndsAt, string? Room, bool Closed, bool Remote, bool Extraordinary);
 
-/// <summary>A bill on a committee's day: its number, official title and stage code (<see cref="BillStages"/>, null when none was named).</summary>
-public sealed record CommitteeDayBillResponse(string Number, string Title, string? Stage);
-
 /// <summary>
 /// One committee's day (design 8.32.4): the committee, the day, its first sitting that day when the open data lists one, the
-/// agenda page its bills were entered from (null with none) and its bills in the agenda's order.
+/// agenda page its bills were entered from (null with none) and its bills in the agenda's order, each as the agenda's row
+/// carries it (its official title, the stage the line named, its numbers, organisations and readable title; never a planned
+/// committee day, which this day is).
 /// </summary>
 public sealed record CommitteeDayResponse(
-    CommitteeRefResponse Committee, DateOnly Day, CommitteeSittingResponse? Sitting, string? SourceUrl, IReadOnlyList<CommitteeDayBillResponse> Bills);
+    CommitteeRefResponse Committee, DateOnly Day, CommitteeSittingResponse? Sitting, string? SourceUrl, IReadOnlyList<Agenda.AgendaItemResponse> Bills);
 
 /// <summary>What a bill's page says of its committee (design 8.32.4): the main committee, its next day from today and its latest conclusion.</summary>
 public sealed record BillCommitteeResponse(CommitteeRefResponse? Lead, CommitteePlanResponse? Next, CommitteeConclusionResponse? Conclusion);

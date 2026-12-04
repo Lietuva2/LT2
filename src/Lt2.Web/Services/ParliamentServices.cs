@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
 
@@ -130,7 +130,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         var today = VilniusTime.Today(clock);
         return response with
         {
-            Sittings = (await committees.DaysAsync(today, today.AddDays(CommitteeDaysAhead), slug, ct)).Select(CommitteeMapping.Map).ToList(),
+            Sittings = await committeeRows.MapAsync(await committees.DaysAsync(today, today.AddDays(CommitteeDaysAhead), slug, ct), ct),
             Conclusions = (await committees.ConclusionsAsync(slug, CommitteeConclusionsShown, ct)).Select(CommitteeEntryWrites.Map).ToList(),
         };
     }

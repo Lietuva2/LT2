@@ -1447,9 +1447,11 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - Host: `CommitteeEntryWrites`/`ServerCommitteeEntryApi` (`Services/CommitteeEntryServices.cs`), `Endpoints/Parliament/
   CommitteeEntryEndpoints.cs` (`/api/v1/moderation/committees`, preview, day, conclusion); `CommitteeMapping`;
   `ParliamentReads` (a bill's committee, a committee's sittings and conclusions), `AgendaReads` (rows' `Committee`, the
-  `CommitteeDays`), `BillListReads` (`committee`, `inCommittee` through Appeals' `BillListQuery.Only`, 14 days).
+  `CommitteeDays`), `CommitteeRows` (each committee day's bills as the agenda's `AgendaItemResponse` rows, for both),
+  `BillListReads` (`committee`, `inCommittee` through Appeals' `BillListQuery.Only`, 14 days).
 - Pages: `Lt2.Web.Client/Pages/CommitteeEntryStaff.razor` (`/moderavimas/komitetai`; the ids the skill drives),
-  `Components/Parliament/CommitteeDays.razor`, the bill page's `#committee` block, `BodyPage` (`#committee-sittings`,
+  `Components/Parliament/CommitteeDays.razor` (dates as the timeline's `tl-day`, rows are `TimelineItem` with
+  `Scope="committee-{slug}"`, so ids are `committee-{slug}-{yyyy-MM-dd}-{number}`), the bill page's `#committee` block, `BodyPage` (`#committee-sittings`,
   `#committee-conclusions`), the agenda's `#agenda-committees` with `#committee-filter` (`?komitetas=`), the row tag
   `committee-plan-{place}`, `/projektai`'s `komitetas` and `komitete=taip`, `/metodika#committees`.
 - Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;
