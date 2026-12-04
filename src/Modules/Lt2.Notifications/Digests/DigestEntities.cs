@@ -129,6 +129,21 @@ internal sealed class DigestItem
     /// snapshot made before the line was kept, which then show none.
     /// </summary>
     public string? Organisations { get; set; }
+
+    /// <summary>
+    /// The bill's committee day in a weekly summary's week (design 8.32.5): the committee's address and name, the day and its
+    /// sitting's start; null without one.
+    /// </summary>
+    public string? Committee { get; set; }
+
+    public string? CommitteeName { get; set; }
+
+    public DateOnly? CommitteeDay { get; set; }
+
+    public DateTimeOffset? CommitteeStartsAt { get; set; }
+
+    /// <summary>The bill is in the summary only for its committee day, so it goes only to that committee's members (design 8.32.5).</summary>
+    public bool CommitteeOnly { get; set; }
 }
 
 /// <summary>

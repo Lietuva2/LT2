@@ -191,6 +191,9 @@
   <data name="Mp.response-hidden.Body" xml:space="preserve"><value>moderatorius paslėpė Seimo nario atsakymą dėl projekto {1}. Seimo narys: {0}. Atsakymo vietoje rodoma „Atsakymas paslėptas moderatorių“ ir paaiškinimas. Projekto puslapis: {2}</value></data>
   <data name="Mp.response-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimo nario atsakymas atkurtas</value></data>
   <data name="Mp.response-restored.Body" xml:space="preserve"><value>moderatorius atkūrė Seimo nario atsakymą dėl projekto {1}: jis vėl rodomas. Seimo narys: {0}. Projekto puslapis: {2}</value></data>
+  <data name="Digest.InYourCommittee" xml:space="preserve"><value>Jūsų komitete</value></data>
+  <data name="Digest.OtherBills" xml:space="preserve"><value>Kiti projektai</value></data>
+  <data name="Digest.CommitteePlanned" xml:space="preserve"><value>Komitete planuojama {0} d.{1}</value></data>
   <data name="Digest.StagePlanned" xml:space="preserve"><value>{0} · planuojama {1} d.</value></data>
   <data name="Digest.CopyOf" xml:space="preserve"><value>Tai Seimo nario suvestinės kopija, siunčiama jo patvirtintu papildomu adresu. Seimo narys: {0}.</value></data>
   <data name="Digest.CopySubject" xml:space="preserve"><value>Lietuva 2.0 suvestinės kopija, {0}</value></data>

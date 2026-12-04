@@ -199,4 +199,76 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
 
         return result;
     }
+
+    public async Task<IReadOnlyDictionary<string, DigestCommitteePlan>> CommitteePlansAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var numbers = billNumbers.Distinct().ToList();
+        if (numbers.Count == 0)
+        {
+            return new Dictionary<string, DigestCommitteePlan>();
+        }
+
+        var first = from; // "from" is a query keyword inside the query below
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await (from i in db.CommitteeItems.AsNoTracking()
+                          join b in db.Bills on i.BillId equals b.Id
+                          join o in db.Bodies on i.BodyId equals o.Id
+                          where i.GoneAt == null && b.LeadCommitteeId == i.BodyId && i.Day >= first && i.Day <= to && numbers.Contains(b.Number)
+                          select new { b.Number, i.BodyId, o.Slug, o.Name, i.Day }).ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return new Dictionary<string, DigestCommitteePlan>();
+        }
+
+        var bodies = rows.Select(r => r.BodyId).Distinct().ToList();
+        var start = VilniusTime.StartOf(from);
+        var end = VilniusTime.StartOf(to.AddDays(1));
+        var sittings = (await db.CommitteeSittings.AsNoTracking()
+                .Where(s => s.GoneAt == null && s.StartsAt >= start && s.StartsAt < end && bodies.Contains(s.BodyId))
+                .Select(s => new { s.BodyId, s.StartsAt })
+                .ToListAsync(cancellationToken))
+            .GroupBy(s => (s.BodyId, VilniusTime.DateOf(s.StartsAt)))
+            .ToDictionary(g => g.Key, g => g.Min(s => s.StartsAt));
+        return rows
+            .GroupBy(r => r.Number, StringComparer.Ordinal)
+            .Select(g => g.OrderBy(r => r.Day).ThenBy(r => r.Name, StringComparer.Ordinal).First())
+            .ToDictionary(
+                r => r.Number,
+                r => new DigestCommitteePlan(r.Slug, r.Name, r.Day, sittings.TryGetValue((r.BodyId, r.Day), out var at) ? at : null),
+                StringComparer.Ordinal);
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> LeadCommitteesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
+    {
+        var numbers = billNumbers.Distinct().ToList();
+        if (numbers.Count == 0)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (from b in db.Bills.AsNoTracking()
+                      join o in db.Bodies on b.LeadCommitteeId equals o.Id
+                      where numbers.Contains(b.Number)
+                      select new { b.Number, o.Slug }).ToDictionaryAsync(x => x.Number, x => x.Slug, StringComparer.Ordinal, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<long, IReadOnlySet<string>>> CommitteeMembershipsAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var term = await CurrentTerm.FindAsync(db, cancellationToken);
+        if (term is null)
+        {
+            return new Dictionary<long, IReadOnlySet<string>>();
+        }
+
+        var rows = await (from m in db.Memberships.AsNoTracking()
+                          join b in db.Bodies.AsNoTracking() on m.BodyId equals b.Id
+                          join p in db.People.AsNoTracking() on m.PersonId equals p.Id
+                          where b.TermId == term.Id && b.Kind == Lt2.Parliament.Import.Parsing.BodyKind.Committee && m.From <= day && (m.To == null || m.To >= day)
+                          select new { p.SeimasPersonId, b.Slug }).ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.SeimasPersonId)
+            .ToDictionary(g => g.Key, g => (IReadOnlySet<string>)g.Select(r => r.Slug).ToHashSet(StringComparer.Ordinal));
+    }
 }

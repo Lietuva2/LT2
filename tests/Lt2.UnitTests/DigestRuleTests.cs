@@ -86,6 +86,23 @@ public sealed class DigestRuleTests
     }
 
     [Fact]
+    public void A_weekly_summary_also_holds_eligible_bills_with_a_main_committee_day_that_week_for_that_committee_only()
+    {
+        var onAgenda = Candidate("ON", planned: new PlannedDate("ON", Monday.AddDays(3), "adoption", null, false));
+        var committee = Candidate("COMMITTEE", participants: 100);
+        var both = Candidate("BOTH", participants: 120);
+        var below = Candidate("BELOW", reached: false);
+        var last = new Dictionary<Guid, int> { [onAgenda.RecordId] = 100, [committee.RecordId] = 100, [both.RecordId] = 100 };
+        var inCommittee = new HashSet<string> { "COMMITTEE", "BOTH", "BELOW" };
+
+        DigestRules.WeeklyItems([onAgenda, committee, both, below], Monday, last, 0.10m, inCommittee).Select(c => c.BillNumber)
+            .ShouldBe(["ON", "BOTH", "COMMITTEE"], "a bill below its threshold stays out whatever its committee");
+        DigestRules.ForEveryone(committee, Monday, last, 0.10m).ShouldBeFalse("there only for its committee day");
+        DigestRules.ForEveryone(both, Monday, last, 0.10m).ShouldBeTrue("changed notably: every recipient gets it");
+        DigestRules.ForEveryone(onAgenda, Monday, last, 0.10m).ShouldBeTrue("planned in the plenary that week");
+    }
+
+    [Fact]
     public void A_record_changed_notably_when_its_participants_changed_by_at_least_the_set_share_since_its_last_summary()
     {
         DigestRules.ChangedNotably(110, 100, 0.10m).ShouldBeTrue("exactly the share");

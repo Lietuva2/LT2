@@ -26,7 +26,11 @@ internal static class MpMailKinds
 internal sealed record DeliveryRef(Guid RunId, string MpSlug, string Recipient, Guid? OfficeUserId = null);
 
 /// <summary>One bill in one MP's summary: the frozen item, the MP's party numbers (groups of 20 or more) and the MP's response.</summary>
-internal sealed record MpDigestBill(DigestItemInfo Item, DeliveryParty? Party, MpStance? Response);
+internal sealed record MpDigestBill(DigestItemInfo Item, DeliveryParty? Party, MpStance? Response)
+{
+    /// <summary>The bill's main committee is one of the MP's: the email's first group, "Jūsų komitete" (design 8.32.5).</summary>
+    public bool InYourCommittee { get; init; }
+}
 
 /// <summary>
 /// Payload of <see cref="MpMailKinds.Digest"/> (design 8.19.3, appendix A): one MP's summary, to the official address or, as a

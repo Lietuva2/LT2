@@ -85,12 +85,23 @@ internal static class DigestRules
         participantsAtLastSummary is not { } last
         || (last == 0 ? participantsNow > 0 : Math.Abs(participantsNow - last) >= notableShare * last);
 
-    /// <summary>The weekly summary lists eligible records on that week's agenda or changed notably since their last summary.</summary>
+    /// <summary>
+    /// The weekly summary lists eligible records on that week's agenda, changed notably since their last summary, or (design
+    /// 8.32.5) with a committee day that week as the main committee (<paramref name="inCommittee"/>, by bill number).
+    /// </summary>
     public static IReadOnlyList<DigestCandidate> WeeklyItems(
-        IEnumerable<DigestCandidate> candidates, DateOnly weekStart, IReadOnlyDictionary<Guid, int> participantsAtLastSummary, decimal notableShare) =>
+        IEnumerable<DigestCandidate> candidates, DateOnly weekStart, IReadOnlyDictionary<Guid, int> participantsAtLastSummary, decimal notableShare,
+        IReadOnlySet<string>? inCommittee = null) =>
         Order(candidates.Where(c => Eligible(c)
-            && ((c.Planned is { } p && p.Date >= weekStart && p.Date < weekStart.AddDays(7))
-                || ChangedNotably(c.For + c.Against, participantsAtLastSummary.TryGetValue(c.RecordId, out var last) ? last : null, notableShare))));
+            && (ForEveryone(c, weekStart, participantsAtLastSummary, notableShare) || (inCommittee?.Contains(c.BillNumber) ?? false))));
+
+    /// <summary>
+    /// A weekly summary's bill goes to every recipient when it is planned in the plenary that week or changed notably; a bill
+    /// there only for its committee day goes only to that committee's members (design 8.32.5).
+    /// </summary>
+    public static bool ForEveryone(DigestCandidate c, DateOnly weekStart, IReadOnlyDictionary<Guid, int> participantsAtLastSummary, decimal notableShare) =>
+        (c.Planned is { } p && p.Date >= weekStart && p.Date < weekStart.AddDays(7))
+        || ChangedNotably(c.For + c.Against, participantsAtLastSummary.TryGetValue(c.RecordId, out var last) ? last : null, notableShare);
 
     /// <summary>
     /// The before-vote summary: eligible records whose bill is planned for that sitting at a stage that is voted on, unless
@@ -102,7 +113,7 @@ internal static class DigestRules
 
     /// <summary>
     /// Most relevant first (design 8.4): bills on the agenda in the coming days by date, then the rest by participation.
-    /// The MP's lead committee would come first, but bills have no lead committee without the e-seimas enrichment.
+    /// Each MP's own order then puts the bills of their committees first (<see cref="SendingRules.OrderForMp"/>).
     /// </summary>
     public static IReadOnlyList<DigestCandidate> Order(IEnumerable<DigestCandidate> items) =>
         items.OrderBy(c => c.Planned is null)

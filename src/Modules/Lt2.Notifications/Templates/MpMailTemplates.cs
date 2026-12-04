@@ -109,14 +109,32 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         blocks.Add(l.Format("Digest.Intro", model.Bills.Count));
+        // Bills whose main committee is one of the MP's come first, under "Jūsų komitete"; the rest then under "Kiti projektai"
+        // (design 8.32.5). A summary with none of the first has no headings.
+        var grouped = model.Bills.Any(b => b.InYourCommittee);
+        var others = false;
+        if (grouped)
+        {
+            blocks.Add(Heading(l["Digest.InYourCommittee"]));
+        }
+
         foreach (var bill in model.Bills)
         {
+            if (grouped && !bill.InYourCommittee && !others)
+            {
+                blocks.Add(Heading(l["Digest.OtherBills"]));
+                others = true;
+            }
+
             blocks.Add(Bill(bill, copy, model));
         }
 
         blocks.AddRange(Closing(copy ? null : model.PreferencesPath, copy ? model.CopyStopPath : null, model.PublicCopyPath));
         return (l.Format(copy ? "Digest.CopySubject" : "Digest.Subject", day), blocks);
     }
+
+    private static EmailBlock Heading(string heading) =>
+        new(heading, "<h2 style=\"margin:24px 0 10px;font-size:16px;line-height:1.35;font-weight:700;color:#1e293b\">" + EmailLayout.Encode(heading) + "</h2>");
 
     private const string ForColour = "#1b6034";
     private const string AgainstColour = "#85322f";
@@ -155,10 +173,30 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             when = stage;
         }
 
-        if (when is not null)
+        // A bill in the MP's committee says when the committee plans it, under the stage line (design 8.32.5).
+        string? committee = null;
+        if (bill.InYourCommittee && item.Committee is { } c)
         {
-            Line(when);
-            html.Append("<p style=\"margin:0 0 14px;font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(when)).Append("</p>");
+            var at = c.StartsAt is { } starts ? " " + TimeZoneInfo.ConvertTime(starts, VilniusTime.Zone).ToString("HH:mm", CultureInfo.InvariantCulture) : "";
+            committee = l.Format("Digest.CommitteePlanned", c.Day.ToString("MMMM d", lt), at);
+        }
+
+        if (when is not null || committee is not null)
+        {
+            html.Append("<p style=\"margin:0 0 14px;font-size:14px;color:#64748b\">");
+            if (when is not null)
+            {
+                Line(when);
+                html.Append(EmailLayout.Encode(when));
+            }
+
+            if (committee is not null)
+            {
+                Line(committee);
+                html.Append(when is null ? "" : "<br>").Append(EmailLayout.Encode(committee));
+            }
+
+            html.Append("</p>");
         }
         else
         {

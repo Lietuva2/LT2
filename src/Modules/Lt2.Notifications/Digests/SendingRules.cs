@@ -145,9 +145,9 @@ internal static class SendingRules
         : DeliveryStatuses.Queued;
 
     /// <summary>
-    /// The bills in one MP's email, most relevant first (design 8.4, 8.19.3): bills whose lead committee is one of the MP's,
-    /// then bills planned in the coming days by date, then the rest by participants. The import does not know lead committees
-    /// yet, so that group is empty and the rest holds.
+    /// The bills in one MP's email, most relevant first (design 8.4, 8.19.3, 8.32.5): bills whose main committee is one of the
+    /// MP's (<paramref name="ledByMpsCommittees"/>, by bill number), then bills planned in the coming days by date, then the rest
+    /// by participants.
     /// </summary>
     public static IReadOnlyList<DigestItemInfo> OrderForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> ledByMpsCommittees) =>
         items.OrderBy(i => !ledByMpsCommittees.Contains(i.BillNumber))
@@ -156,6 +156,13 @@ internal static class SendingRules
             .ThenByDescending(i => i.For + i.Against)
             .ThenBy(i => i.BillNumber, StringComparer.Ordinal)
             .ToList();
+
+    /// <summary>
+    /// The bills of a summary one MP gets (design 8.32.5): every bill, except a bill there only for its committee day, which only
+    /// that committee's members get (<paramref name="mpsCommittees"/>, by address).
+    /// </summary>
+    public static IReadOnlyList<DigestItemInfo> ItemsForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> mpsCommittees) =>
+        items.Where(i => i.Committee is not { Only: true } c || mpsCommittees.Contains(c.Committee)).ToList();
 
     /// <summary>The extra recipient's address as the page takes it: one plain address, at most 254 characters.</summary>
     public static bool IsAddress(string? address) =>

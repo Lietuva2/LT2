@@ -145,6 +145,26 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("bill_title");
 
+                    b.Property<string>("Committee")
+                        .HasColumnType("text")
+                        .HasColumnName("committee");
+
+                    b.Property<DateOnly?>("CommitteeDay")
+                        .HasColumnType("date")
+                        .HasColumnName("committee_day");
+
+                    b.Property<string>("CommitteeName")
+                        .HasColumnType("text")
+                        .HasColumnName("committee_name");
+
+                    b.Property<bool>("CommitteeOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("committee_only");
+
+                    b.Property<DateTimeOffset?>("CommitteeStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("committee_starts_at");
+
                     b.Property<int>("ForCount")
                         .HasColumnType("integer")
                         .HasColumnName("for_count");

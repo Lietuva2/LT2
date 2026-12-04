@@ -34,6 +34,7 @@
 <data name="Closed.Decision.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė {0}.</value></data>
 <data name="Closed.Source" xml:space="preserve"><value>Šaltinis</value></data>
 <data name="Planned" xml:space="preserve"><value>Planuojama {0} {1} d.</value></data>
+<data name="InCommittee" xml:space="preserve"><value>Komitete planuojama {1} {2} d.: {0}</value></data>
 <data name="Planned.Hint" xml:space="preserve"><value>Iš kur ši data?</value></data>
 <data name="Planned.Answer.agenda" xml:space="preserve"><value>Tai Seimo posėdžio data iš darbotvarkės projekto, kurį lrs.lt skelbia maždaug 10–12 dienų į priekį. Tokios datos dažnai keičiasi.</value></data>
 <data name="Planned.Answer.approved" xml:space="preserve"><value>Seimas šios dienos darbotvarkę patvirtino posėdžio pradžioje; ją imame iš atvirųjų Seimo duomenų. Posėdžio metu ji dar gali keistis.</value></data>
