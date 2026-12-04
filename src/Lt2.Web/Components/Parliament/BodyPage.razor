@@ -57,8 +57,8 @@
                     else
                     {
                         <AuthorizeView>
-                            <Authorized><CommitteeDays Days="b.Sittings" Id="committee-days" Member="true" /></Authorized>
-                            <NotAuthorized><CommitteeDays Days="b.Sittings" Id="committee-days" /></NotAuthorized>
+                            <Authorized><CommitteeDays Days="b.Sittings" Id="committee-days" Member="true" Stacked="true" /></Authorized>
+                            <NotAuthorized><CommitteeDays Days="b.Sittings" Id="committee-days" Stacked="true" /></NotAuthorized>
                         </AuthorizeView>
                     }
                 </section>

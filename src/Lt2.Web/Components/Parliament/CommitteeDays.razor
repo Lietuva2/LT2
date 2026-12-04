@@ -8,7 +8,7 @@
    sitting that day and its marks when the open data lists one, and the agenda page on lrs.lt; then its bills as the agenda's
    rows (TimelineItem: number, stage, title, sides, the numbers, "Prašau balsuoti"), each row's place scoped by the committee
    so a bill also planned for the plenary that day keeps rows apart. Neutral words: no countdown. *@
-<div class="stack" id="@Id">
+<div class="@(Stacked ? "stack tl--stacked" : "stack")" id="@Id">
     @foreach (var date in Days.GroupBy(d => d.Day).OrderBy(g => g.Key))
     {
         <section class="tl-day" aria-label="@($"{T["Agenda.Planned"]} {F.DayMonth(date.Key)}")" id="@Id-@Display.Day(date.Key)">
@@ -80,6 +80,12 @@
 
     /// <summary>Whether each day names its committee (the agenda's sheet); a committee's own page does not.</summary>
     [Parameter] public bool ShowCommittee { get; set; }
+
+    /// <summary>
+    /// Each date's head a band above its rows on every screen, as on a narrow one: a committee's page, whose main column
+    /// stands beside the members' column, leaves the rows too little room beside the date.
+    /// </summary>
+    [Parameter] public bool Stacked { get; set; }
 
     /// <summary>Rendered for a signed-in member: the rows' mark and side column become islands, as on the agenda.</summary>
     [Parameter] public bool Member { get; set; }

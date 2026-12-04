@@ -1285,6 +1285,15 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
    rows, at the rows' left edge. */
 .tl-rows { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .tl-items > .tl-item { scroll-margin-top: var(--list-landing); }
+/* A committee's page (design 8.32.4): its main column stands beside the members' column, so each date's head is the
+   narrow screen's band above its rows on every screen and the rows keep the column's width. */
+.tl--stacked .tl-day { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+.tl--stacked .tl-date {
+  position: static; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-2) var(--sp-3); background: var(--sheet-2); border-inline-start: 4px solid var(--brand);
+}
+.tl--stacked .tl-date b { font-size: var(--fs-4); }
+.tl--stacked .tl-day + .tl-day { margin-block-start: var(--sp-4); }
 .tl-unknown > summary, .tl-changes > summary { padding-block: var(--sp-1); }
 .tl-unknown__list, .tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .tl-unknown__list > li, .tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
