@@ -333,27 +333,48 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
     {
         var first = from; // "from" is a query keyword inside the queries below
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var committees = await BodiesAsync(db, cancellationToken);
-        Body? only = null;
-        if (committee is not null)
+
+        // All committees' days (the agenda's sheet): the entered rows first, so a fortnight with none costs one read.
+        if (committee is null)
         {
-            only = committees.Values.FirstOrDefault(c => c.Slug == committee);
-            if (only is null)
+            var all = await RowsAsync(null);
+            if (all.Count == 0)
             {
                 return [];
             }
+
+            var committees = await BodiesAsync(db, cancellationToken);
+            var inTerm = all.Where(r => committees.ContainsKey(r.BodyId)).ToList();
+            var bodyIds = inTerm.Select(r => r.BodyId).Distinct().ToList();
+            return Days(committees, inTerm, await SittingsAsync(db, bodyIds, from, to, cancellationToken), withSittings: false);
         }
 
-        var bodyIds = only is null ? committees.Keys.ToList() : [only.Id];
-        var rows = await (from i in db.CommitteeItems.AsNoTracking()
-                          join b in db.Bills on i.BillId equals b.Id
-                          where i.GoneAt == null && i.Day >= first && i.Day <= to && bodyIds.Contains(i.BodyId)
-                          select new { i.BodyId, i.Day, i.Position, i.Stage, i.SourceUrl, b.Number, b.Title }).ToListAsync(cancellationToken);
-        var sittings = await SittingsAsync(db, bodyIds, from, to, cancellationToken);
-        var keys = rows.Select(r => (r.BodyId, r.Day)).ToHashSet();
+        // One committee's page: its sittings from the open data too, with or without entered bills.
+        if (await CommitteeAsync(db, committee, cancellationToken) is not { } only)
+        {
+            return [];
+        }
 
-        // A committee's own page shows its sittings from the open data too, with or without entered bills.
-        if (only is not null)
+        var rows = await RowsAsync(only.Id);
+        var own = new Dictionary<Guid, Body> { [only.Id] = only };
+        return Days(own, rows, await SittingsAsync(db, [only.Id], from, to, cancellationToken), withSittings: true);
+
+        Task<List<DayRow>> RowsAsync(Guid? bodyId) =>
+            (from i in db.CommitteeItems.AsNoTracking()
+             join b in db.Bills on i.BillId equals b.Id
+             where i.GoneAt == null && i.Day >= first && i.Day <= to && (bodyId == null || i.BodyId == bodyId)
+             select new DayRow(i.BodyId, i.Day, i.Position, i.Stage, i.SourceUrl, b.Number, b.Title)).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>An entered bill of a committee day, as the days read it.</summary>
+    private sealed record DayRow(Guid BodyId, DateOnly Day, int Position, string? Stage, string SourceUrl, string Number, string Title);
+
+    /// <summary>The committee days of the entered rows (and, with <paramref name="withSittings"/>, of the sittings), by day, start and name.</summary>
+    private static List<CommitteeDay> Days(
+        Dictionary<Guid, Body> committees, List<DayRow> rows, Dictionary<(Guid BodyId, DateOnly Day), CommitteeSittingInfo> sittings, bool withSittings)
+    {
+        var keys = rows.Select(r => (r.BodyId, r.Day)).ToHashSet();
+        if (withSittings)
         {
             keys.UnionWith(sittings.Keys);
         }

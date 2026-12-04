@@ -878,9 +878,10 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
 
     /// <summary>
     /// The agenda answer's commands, setting reads left out (15 before the readable titles came with the row states; one more,
-    /// owner 2026-12-01, for the planned bills' Seimas results of their days, read once for every row).
+    /// owner 2026-12-01, for the planned bills' Seimas results of their days, read once for every row; two more, design 8.32.4,
+    /// for the planned bills' next committee days and the committees' entered days, each one read while none is entered).
     /// </summary>
-    private const int AgendaAnswerCommands = 15;
+    private const int AgendaAnswerCommands = 17;
 
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
