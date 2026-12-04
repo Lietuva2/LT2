@@ -1456,5 +1456,5 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `email.follow-committee` (`FollowCommitteeEmail`, `FollowTemplates.Committee`/`CommitteePart`, part order 15).
 - Tests: `CommitteeEntryRulesTests`, `CommitteeSittingRulesTests`, `DigestRuleTests`, `SendingRuleTests`,
   `MpMailTemplateTests`, `FollowTemplateTests`, `ReasonsToComeRuleTests` (unit); `CommitteeEntryTests`,
-  `CommitteePageTests`, `DigestTests.A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week`,
+  `CommitteePageTests`, `DigestTests.A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only`,
   `FollowTests.A_follower_gets_one_email_when_the_bill_goes_on_its_main_committees_agenda` (integration).

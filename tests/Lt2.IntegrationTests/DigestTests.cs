@@ -259,16 +259,16 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
-    /// Design 8.32.5: a weekly summary also holds an eligible bill whose main committee has it on its agenda that week, with
-    /// the committee and its day; the public copy names them.
+    /// Design 8.32.5: a weekly summary also holds an eligible bill whose main committee has it on its agenda that week, marked
+    /// for that committee's members only; the public copy names the committee and its day.
     /// </summary>
     [Fact]
-    public async Task A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week()
+    public async Task A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only()
     {
         const string budget = "biudzeto-ir-finansu-komitetas";
         var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
         await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
-        var first = ReasonsToComeSteps.MondayInWeeks(30);
+        var first = ReasonsToComeSteps.MondayInWeeks(40); // weeks 40 and 41: no other test makes summaries there
         try
         {
             foreach (var monday in new[] { first, first.AddDays(7) })
@@ -279,6 +279,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             var (initiator, _) = await Factory.MemberAsync();
             using var _i = initiator;
             await Database.PrepareBillAsync(initiator, moderator, AppealSteps.ThirdBill, "against", threshold: 1);
+            // In this week's summary when no summary held it yet (other tests' may have); either way it is unchanged after.
             await RunDueAsync(At(first, 7, 5));
 
             // Unchanged since, XVP-0618 enters the next week's summary only by its main committee's day that week.
@@ -298,8 +299,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             item.Committee.ShouldNotBeNull();
             item.Committee.Committee.ShouldBe(budget);
             item.Committee.Day.ShouldBe(committeeDay);
-            // Whether it is there only for its committee day (Committee.Only) depends on the summaries other tests made of the
-            // same record; the rule is DigestRules.ForEveryone, unit-tested.
+            item.Committee.Only.ShouldBeTrue("unchanged and not planned in the plenary: only for the committee's members");
 
             using var stranger = NewBrowser();
             var page = System.Net.WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + first.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
