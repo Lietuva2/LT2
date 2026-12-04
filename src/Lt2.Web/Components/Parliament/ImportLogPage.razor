@@ -184,7 +184,7 @@
 
     private static readonly string[] EntryOrder =
     [
-        ImportLogEntryKinds.AgendaEntered, ImportLogEntryKinds.DescriptionWritten, ImportLogEntryKinds.DescriptionChanged,
+        ImportLogEntryKinds.AgendaEntered, ImportLogEntryKinds.CommitteeAgendaEntered, ImportLogEntryKinds.DescriptionWritten, ImportLogEntryKinds.DescriptionChanged,
         ImportLogEntryKinds.DescriptionRemoved, ImportLogEntryKinds.DebateSummaries,
     ];
 
@@ -205,7 +205,12 @@
 
     private RenderFragment Entry(ImportLogEntryResponse e) => __builder =>
     {
-        if (e.Day is { } day && e.Agenda is { } agenda)
+        if (e.Day is { } committeeDay && e.Agenda is { } committeeAgenda && e.Committee is { } committee)
+        {
+            <span class="num"><a href="/komitetai/@Uri.EscapeDataString(committee.Slug)">@committee.Name</a>, @Display.Day(committeeDay): @F.T.Format("ImportLog.AgendaRows", committeeAgenda.Rows)</span>
+            <span class="small num"> · @string.Join(" · ", AgendaFacts(committeeAgenda).Append(Display.Time(e.At)))</span>
+        }
+        else if (e.Day is { } day && e.Agenda is { } agenda)
         {
             <span class="num"><a href="/darbotvarke">@Display.Day(day)</a>: @F.T.Format("ImportLog.AgendaRows", agenda.Rows)</span>
             <span class="small num"> · @string.Join(" · ", AgendaFacts(agenda).Append(Display.Time(e.At)))</span>

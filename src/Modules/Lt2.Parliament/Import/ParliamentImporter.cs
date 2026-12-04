@@ -380,6 +380,7 @@ internal sealed class ParliamentImporter(
         var memberships = await db.Memberships.Where(m => bodyIds.Contains(m.BodyId)).ToListAsync(ct);
         var contacts = await db.Contacts.Where(c => personIds.Contains(c.PersonId)).ToListAsync(ct);
 
+        var bodyNames = CurrentBodyNames(parsed.SelectMany(m => m.Memberships));
         foreach (var m in parsed)
         {
             if (!people.TryGetValue(m.PersonId, out var person))
@@ -421,7 +422,7 @@ internal sealed class ParliamentImporter(
                     bodies[ms.BodyId] = body2;
                 }
 
-                body2.Name = ms.BodyName;
+                body2.Name = bodyNames[ms.BodyId];
                 body2.Kind = ms.Kind;
 
                 var membership = memberships.FirstOrDefault(x => x.PersonId == person.Id && x.BodyId == body2.Id && x.From == ms.From);
@@ -913,6 +914,19 @@ internal sealed class ParliamentImporter(
             }
         }
     }
+
+    /// <summary>
+    /// Each body's name as it is now: the name its latest membership carries (the latest start, an open one first). Older
+    /// memberships keep a body's former name ("Ekonomikos komitetas" for today's "Ekonomikos ir inovacijų komitetas"), and the
+    /// name must not depend on which MP the answer lists last: the committees' events and agendas use the current name.
+    /// </summary>
+    internal static Dictionary<long, string> CurrentBodyNames(IEnumerable<ParsedMembership> memberships) =>
+        memberships
+            .GroupBy(ms => ms.BodyId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(ms => ms.From).ThenBy(ms => ms.To is null ? 0 : 1).ThenByDescending(ms => ms.To)
+                    .ThenBy(ms => ms.BodyName, StringComparer.Ordinal).First().BodyName);
 
     /// <summary>
     /// Design 8.32.1: each event that is a committee's sitting (<see cref="CommitteeSittingRules.Match"/>) is a row per committee

@@ -281,7 +281,8 @@ for the lawyer).
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the
   committee page's "Artimiausi posėdžiai" and "Komiteto išvados", the methodology's `#committees`, the staff page's texts
   (`AppealUi` `CommitteeEntry.*`, `CommitteeConclusion.*`), the summary's "Jūsų komitete", "Kiti projektai" and
-  "Komitete planuojama …", and the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`).
+  "Komitete planuojama …", the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
+  import log's group "Įvestos komitetų darbotvarkės" (`ParliamentText` `ImportLog.Entry.committee-agenda-entered`).
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", and the readable-title rules in both prompts.
 - 7.2: a moderator's correction of a vote's classification: the public hint "Klasifikaciją pataisė moderatoriai" and its
   answer, the methodology's paragraph (`ParliamentText` `Vote.Corrected`, `Vote.Corrected.Answer`,

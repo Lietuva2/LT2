@@ -111,6 +111,9 @@ public static class ImportLogEntryKinds
     /// <summary>A sitting day's agenda entered from its e-seimas document (design 8.4).</summary>
     public const string AgendaEntered = "agenda-entered";
 
+    /// <summary>A main committee's day's agenda entered from its lrs.lt page (design 8.32.2).</summary>
+    public const string CommitteeAgendaEntered = "committee-agenda-entered";
+
     /// <summary>A bill's first description (design 8.13).</summary>
     public const string DescriptionWritten = "description-written";
 

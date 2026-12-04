@@ -520,6 +520,13 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             .Select(e => new ImportLogEntry(e.EnteredAt, ImportLogEntryKinds.AgendaEntered, e.PlannedDate,
                 new ImportLogAgenda(e.Rows, e.Added, e.Changed, e.Removed, e.CreatedBills), null, null))
             .ToList();
+        // Design 8.32.2: the committees' days entered from lrs.lt, with the committee's name as it is now.
+        var committeeEntries = await db.CommitteeEntries.AsNoTracking().Where(e => e.EnteredAt >= from && e.EnteredAt < to)
+            .Join(db.Bodies.AsNoTracking(), e => e.BodyId, b => b.Id, (e, b) => new { Entry = e, b.Slug, b.Name })
+            .ToListAsync(cancellationToken);
+        entries.AddRange(committeeEntries.Select(c => new ImportLogEntry(c.Entry.EnteredAt, ImportLogEntryKinds.CommitteeAgendaEntered, c.Entry.Day,
+            new ImportLogAgenda(c.Entry.Rows, c.Entry.Added, c.Entry.Changed, c.Entry.Removed, c.Entry.CreatedBills), null, null,
+            new CommitteeRef(c.Slug, c.Name))));
         var debates = await db.Debates.AsNoTracking().Where(d => d.WrittenAt >= from && d.WrittenAt < to).ToListAsync(cancellationToken);
         if (debates.Count > 0)
         {

@@ -273,6 +273,7 @@
   <data name="ImportLog.QuietAmong" xml:space="preserve"><value>tuo metu tikrinta kartų: {0}, pokyčių nebuvo</value></data>
   <data name="ImportLog.QuietAmongOne" xml:space="preserve"><value>tuo metu tikrinta, pokyčių nebuvo</value></data>
   <data name="ImportLog.Entry.agenda-entered" xml:space="preserve"><value>Įvestos posėdžių darbotvarkės</value></data>
+  <data name="ImportLog.Entry.committee-agenda-entered" xml:space="preserve"><value>Įvestos komitetų darbotvarkės</value></data>
   <data name="ImportLog.Entry.description-written" xml:space="preserve"><value>Parašyta projektų aprašymų</value></data>
   <data name="ImportLog.Entry.description-changed" xml:space="preserve"><value>Pakeista projektų aprašymų</value></data>
   <data name="ImportLog.Entry.description-removed" xml:space="preserve"><value>Pašalinta projektų aprašymų</value></data>
