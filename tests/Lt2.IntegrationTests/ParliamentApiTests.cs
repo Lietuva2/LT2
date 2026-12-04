@@ -155,7 +155,8 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         ]);
 
         var raf = await GetAsync<BodyResponse>(ParliamentRoutes.FactionBySlug("regionu-aljanso-frakcija"));
-        raf.Members.Where(m => m.Current).Select(m => m.Mp.LastName).ShouldBe(["Eglaitė", "Gluosnis", "Kadagytė", "Liepaitis", "Šermukšnytė"]);
+        // Owner, 2026-12-04: the head (seniūnas) first, then by name.
+        raf.Members.Where(m => m.Current).Select(m => m.Mp.LastName).ShouldBe(["Gluosnis", "Eglaitė", "Kadagytė", "Liepaitis", "Šermukšnytė"]);
         raf.Members.Where(m => !m.Current).Select(m => m.Mp.LastName).ShouldBe(["Alksninis"]);
         raf.RecentVotes.Count.ShouldBe(7);
         raf.RecentVotes.Single(v => v.Vote.Id == 99100002).Split.Position.ShouldBe("free");
@@ -170,6 +171,9 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         var budget = await GetAsync<BodyResponse>(ParliamentRoutes.CommitteeBySlug("biudzeto-ir-finansu-komitetas"));
         budget.Body.Kind.ShouldBe("committee");
         budget.Members.Single(m => m.Mp.LastName == "Beržinytė").Role.ShouldBe("Komiteto pirmininkė");
+        // Owner, 2026-12-04: the chair first, then the deputies, then the members by name.
+        budget.Members.Where(m => m.Current).Select(m => Lt2.Parliament.Domain.BodyRoleRules.Rank(m.Role)).ShouldBeInOrder();
+        budget.Members[0].Role.ShouldBe("Komiteto pirmininkė");
         budget.RecentVotes.ShouldBeEmpty();
     }
 
