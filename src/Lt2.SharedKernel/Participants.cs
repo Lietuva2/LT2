@@ -239,6 +239,21 @@ public sealed record PlannedDate(
 /// </summary>
 public sealed record ApprovedDayChanges(DateOnly Day, IReadOnlyList<string> Added, IReadOnlyList<string> Dropped);
 
+/// <summary>
+/// A bill's next day on its main committee's agenda (design 8.32): the committee's address and name, the day, the start of the
+/// committee's first sitting that day when the open data lists one, the stage the agenda named, and when the site first had
+/// this day for this bill (so a follower is not told of a day already on the bill's page when they followed).
+/// </summary>
+public sealed record BillCommitteeDay(
+    string BillNumber, string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt, string? Stage, DateTimeOffset Since);
+
+/// <summary>The committees' agendas, read by other modules. Implemented by the Parliament module.</summary>
+public interface ICommitteeAgenda
+{
+    /// <summary>Each given bill's first day from <paramref name="from"/> on on its main committee's agenda, if any.</summary>
+    Task<IReadOnlyDictionary<string, BillCommitteeDay>> NextForBillsAsync(IReadOnlyCollection<string> numbers, DateOnly from, CancellationToken cancellationToken);
+}
+
 /// <summary>Planned dates of bills. Implemented by the Parliament module.</summary>
 public interface IPlannedAgenda
 {

@@ -89,6 +89,10 @@
 <data name="Follow.Planned.Date" xml:space="preserve"><value>Planuojama {0}.</value></data>
 <data name="Follow.Planned.DateMoved" xml:space="preserve"><value>Planuojama {0} (anksčiau planuota {1}).</value></data>
 <data name="Follow.Planned.Moves" xml:space="preserve"><value>Posėdžio darbotvarkė dar gali keistis.</value></data>
+<data name="Follow.Committee.Subject" xml:space="preserve"><value>Lietuva 2.0: projektas {0} komiteto darbotvarkėje ({1})</value></data>
+<data name="Follow.Committee.Body" xml:space="preserve"><value>jūsų sekamas projektas {0} įtrauktas į pagrindinio komiteto posėdžio darbotvarkę. Komitetas: {1}.</value></data>
+<data name="Follow.Committee.Moves" xml:space="preserve"><value>Komiteto darbotvarkė dar gali keistis.</value></data>
+<data name="Follow.Committee.Link" xml:space="preserve"><value>Komiteto posėdžiai: {0}</value></data>
 <data name="Follow.BillLink" xml:space="preserve"><value>Projektas: {0}</value></data>
 <data name="Follow.Voted.Subject" xml:space="preserve"><value>Lietuva 2.0: Seimas balsavo dėl {0}</value></data>
 <data name="Follow.Voted.Body" xml:space="preserve"><value>{1} Seimas balsavo dėl jūsų sekamo projekto {0}.</value></data>
@@ -261,6 +265,8 @@
   <data name="Gathered.Planned.Title" xml:space="preserve"><value>Įtraukta į Seimo darbotvarkę:</value></data>
   <data name="Gathered.Planned.Line" xml:space="preserve"><value>– {0}. Planuojama {1}.</value></data>
   <data name="Gathered.Planned.DateStage" xml:space="preserve"><value>{0}, etapas: {1}</value></data>
+  <data name="Gathered.Committee.Title" xml:space="preserve"><value>Įtraukta į komiteto darbotvarkę:</value></data>
+  <data name="Gathered.Committee.Line" xml:space="preserve"><value>– {0}. Planuojama {1}. Komitetas: {2}.</value></data>
   <data name="Gathered.Planned.MovedTitle" xml:space="preserve"><value>Perkelta Seimo darbotvarkėje:</value></data>
   <data name="Gathered.Planned.MovedLine" xml:space="preserve"><value>– {0}. Planuojama {1} (anksčiau planuota {2}).</value></data>
   <data name="Gathered.Voted.Title" xml:space="preserve"><value>Seimas balsavo:</value></data>

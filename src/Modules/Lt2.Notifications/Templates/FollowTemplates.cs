@@ -33,6 +33,44 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         return Message(model.To, Format("Follow.Planned.Subject", model.BillNumber, day), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
     }
 
+    /// <summary>A followed bill's day on its main committee's agenda (design 8.32.6).</summary>
+    public EmailMessage Committee(FollowCommitteeEmail model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var paragraphs = new List<string>
+        {
+            l[EmailText.Greeting],
+            Format("Follow.Committee.Body", $"{model.BillNumber} · {model.BillTitle}", model.CommitteeName),
+        };
+        if (model.Stage is { } stage)
+        {
+            paragraphs.Add(Format("Follow.Stage", l["Stage." + stage]));
+        }
+
+        paragraphs.Add(Format("Follow.Planned.Date", CommitteeWhen(model)));
+        paragraphs.Add(l["Follow.Committee.Moves"]);
+        paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
+        paragraphs.Add(Format("Follow.Committee.Link", Link("/komitetai/" + Uri.EscapeDataString(model.Committee))));
+        paragraphs.Add(l[EmailText.Signature]);
+        return Message(model.To, Format("Follow.Committee.Subject", model.BillNumber, Day(model.Day)), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+    }
+
+    /// <summary>The "committee" part of a gathered email (design 8.32.6): a line per bill with its committee, day and stage.</summary>
+    public string CommitteePart(IReadOnlyList<FollowCommitteeEmail> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var lines = items.Select(m => Format(
+            "Gathered.Committee.Line",
+            $"{m.BillNumber} · {m.BillTitle}",
+            m.Stage is { } stage ? Format("Gathered.Planned.DateStage", CommitteeWhen(m), l["Stage." + stage]) : CommitteeWhen(m),
+            m.CommitteeName) + BillLinkLine(m.BillPath));
+        return l["Gathered.Committee.Title"] + "\n" + string.Join("\n", lines) + "\n\n" + l["Follow.Committee.Moves"];
+    }
+
+    /// <summary>A committee day with the sitting's start in Vilnius when known: "2026-12-09 10:00".</summary>
+    private static string CommitteeWhen(FollowCommitteeEmail m) =>
+        m.StartsAt is { } starts ? Day(m.Day) + " " + TimeZoneInfo.ConvertTime(starts, VilniusTime.Zone).ToString("HH:mm", CultureInfo.InvariantCulture) : Day(m.Day);
+
     public EmailMessage Voted(FollowVotedEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);

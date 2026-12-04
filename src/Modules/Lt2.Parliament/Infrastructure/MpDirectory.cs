@@ -203,40 +203,9 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
     public async Task<IReadOnlyDictionary<string, DigestCommitteePlan>> CommitteePlansAsync(
         IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var numbers = billNumbers.Distinct().ToList();
-        if (numbers.Count == 0)
-        {
-            return new Dictionary<string, DigestCommitteePlan>();
-        }
-
-        var first = from; // "from" is a query keyword inside the query below
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var rows = await (from i in db.CommitteeItems.AsNoTracking()
-                          join b in db.Bills on i.BillId equals b.Id
-                          join o in db.Bodies on i.BodyId equals o.Id
-                          where i.GoneAt == null && b.LeadCommitteeId == i.BodyId && i.Day >= first && i.Day <= to && numbers.Contains(b.Number)
-                          select new { b.Number, i.BodyId, o.Slug, o.Name, i.Day }).ToListAsync(cancellationToken);
-        if (rows.Count == 0)
-        {
-            return new Dictionary<string, DigestCommitteePlan>();
-        }
-
-        var bodies = rows.Select(r => r.BodyId).Distinct().ToList();
-        var start = VilniusTime.StartOf(from);
-        var end = VilniusTime.StartOf(to.AddDays(1));
-        var sittings = (await db.CommitteeSittings.AsNoTracking()
-                .Where(s => s.GoneAt == null && s.StartsAt >= start && s.StartsAt < end && bodies.Contains(s.BodyId))
-                .Select(s => new { s.BodyId, s.StartsAt })
-                .ToListAsync(cancellationToken))
-            .GroupBy(s => (s.BodyId, VilniusTime.DateOf(s.StartsAt)))
-            .ToDictionary(g => g.Key, g => g.Min(s => s.StartsAt));
-        return rows
-            .GroupBy(r => r.Number, StringComparer.Ordinal)
-            .Select(g => g.OrderBy(r => r.Day).ThenBy(r => r.Name, StringComparer.Ordinal).First())
-            .ToDictionary(
-                r => r.Number,
-                r => new DigestCommitteePlan(r.Slug, r.Name, r.Day, sittings.TryGetValue((r.BodyId, r.Day), out var at) ? at : null),
-                StringComparer.Ordinal);
+        return (await CommitteeAgenda.NextAsync(db, billNumbers, from, to, cancellationToken)).ToDictionary(
+            p => p.Key, p => new DigestCommitteePlan(p.Value.Committee, p.Value.CommitteeName, p.Value.Day, p.Value.StartsAt), StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlyDictionary<string, string>> LeadCommitteesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)

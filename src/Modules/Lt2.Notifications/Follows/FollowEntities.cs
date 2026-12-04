@@ -132,6 +132,12 @@ internal static class BillEventKinds
     public const string Closed = "closed";
 
     /// <summary>
+    /// A followed bill has a day on its main committee's agenda (design 8.32.6; key: <see cref="FollowRules.CommitteeKey"/>, the
+    /// committee and the day). Under the "planned" switch. No person.
+    /// </summary>
+    public const string Committee = "committee";
+
+    /// <summary>
     /// An argument on the bill got comments and its author was told (design 8.23.9, 8.23.14; key: the argument's id and the run's
     /// moment). No person and no text; the latest one's <see cref="BillEvent.FirstSeen"/> is where the next run starts reading.
     /// </summary>

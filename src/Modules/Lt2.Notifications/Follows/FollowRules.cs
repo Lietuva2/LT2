@@ -88,6 +88,16 @@ internal static class FollowRules
     /// </summary>
     public static bool PlannedIsSendable(DateOnly plannedDate, DateTimeOffset firstSeen) => plannedDate > VilniusTime.DateOf(firstSeen);
 
+    /// <summary>A committee day's key: the committee's address and the day, "biudzeto-ir-finansu-komitetas/2026-12-09".</summary>
+    public static string CommitteeKey(string committee, DateOnly day) => committee + "/" + PlannedKey(day);
+
+    /// <summary>
+    /// A committee day is sent only while it is still the bill's next day on its main committee's agenda and not past, as a
+    /// planned date (design 8.32.6); otherwise it is never sent.
+    /// </summary>
+    public static bool CommitteeStillHolds(string key, BillCommitteeDay? current, DateTimeOffset now) =>
+        current is { } plan && CommitteeKey(plan.Committee, plan.Day) == key && plan.Day >= VilniusTime.DateOf(now);
+
     /// <summary>A vote held more than three days before it was first seen is recorded and never sent.</summary>
     public static bool VoteIsSendable(DateTimeOffset heldAt, DateTimeOffset firstSeen) => firstSeen - heldAt <= VoteSendWindow;
 

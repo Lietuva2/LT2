@@ -29,6 +29,21 @@ public sealed class FollowTemplateTests
     }
 
     [Fact]
+    public void The_committee_email_names_the_committee_the_day_with_the_sittings_start_and_links_the_committees_page()
+    {
+        var model = new FollowCommitteeEmail(
+            "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas",
+            new DateOnly(2026, 11, 18), new DateTimeOffset(2026, 11, 18, 8, 0, 0, TimeSpan.Zero), "consideration", "/seimas/XVP-0412", "/paskyra#followed-items");
+        var email = Templates().Committee(model);
+        email.Subject.ShouldBe("Lietuva 2.0: projektas XVP-0412 komiteto darbotvarkėje (2026-11-18)");
+        email.TextBody.ShouldContain("pagrindinio komiteto posėdžio darbotvarkę. Komitetas: Biudžeto ir finansų komitetas.");
+        email.TextBody.ShouldContain("Planuojama 2026-11-18 10:00.");
+        email.TextBody.ShouldContain("Etapas: svarstymas.");
+        email.TextBody.ShouldContain("/komitetai/biudzeto-ir-finansu-komitetas");
+        Templates().CommitteePart([model with { StartsAt = null }]).ShouldContain("Planuojama 2026-11-18, etapas: svarstymas. Komitetas: Biudžeto ir finansų komitetas.");
+    }
+
+    [Fact]
     public void A_planned_email_for_a_moved_date_says_it_moved_and_the_date_before()
     {
         var email = Templates().Planned(new FollowPlannedEmail(

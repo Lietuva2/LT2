@@ -230,6 +230,69 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.32.6 (owner, 2026-12-04): a follower hears once that the bill is on its main committee's agenda, with the
+    /// committee, the day and the sitting's start, under the "planned" switch; a day no longer the bill's is never sent.
+    /// </summary>
+    [Fact]
+    public async Task A_follower_gets_one_email_when_the_bill_goes_on_its_main_committees_agenda()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        await Database.ForgetEventsAsync(AppealSteps.SecondBill);
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.SecondBill);
+        await Database.AgeFollowsAsync(email, TimeSpan.FromHours(1));
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(4);
+        var starts = Lt2.SharedKernel.VilniusTime.StartOf(day).AddHours(10);
+        await Database.ExecuteAsync(
+            """
+            WITH c AS (SELECT id FROM parliament.body WHERE slug = @slug), b AS (SELECT id FROM parliament.bill WHERE number = @n),
+            e AS (INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+                  SELECT gen_random_uuid(), c.id, @d, 'https://www.lrs.lt/sip/portal.show?p_r=35763', @n, now(), gen_random_uuid(), 1, 1, 0, 0, 0 FROM c RETURNING id, body_id)
+            INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
+            SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b;
+            UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = @n;
+            INSERT INTO parliament.committee_sitting (id, body_id, starts_at, ends_at, room, title, closed, remote, extraordinary, first_seen)
+            SELECT gen_random_uuid(), id, @s, NULL, NULL, 'Biudžeto ir finansų komiteto posėdis', false, false, false, now() FROM parliament.body WHERE slug = @slug;
+            """,
+            ("slug", budget), ("n", AppealSteps.SecondBill), ("d", day), ("s", starts));
+        try
+        {
+            await RunJobAsync();
+            (await Database.EmailsAsync("email.follow-committee", email)).ShouldBe(1);
+            using (var payload = JsonDocument.Parse((await Database.LatestEmailAsync("email.follow-committee", email))!))
+            {
+                payload.RootElement.GetProperty("billNumber").GetString().ShouldBe(AppealSteps.SecondBill);
+                payload.RootElement.GetProperty("committee").GetString().ShouldBe(budget);
+                payload.RootElement.GetProperty("day").GetString().ShouldBe(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+                payload.RootElement.GetProperty("startsAt").GetDateTimeOffset().ShouldBe(starts);
+                payload.RootElement.GetProperty("stage").GetString().ShouldBe("consideration");
+            }
+
+            await RunJobAsync();
+            (await Database.EmailsAsync("email.follow-committee", email)).ShouldBe(1, "once per committee day");
+
+            // With the "planned" switch off, a new committee day is not told.
+            await Database.ExecuteAsync("UPDATE parliament.committee_item SET day = day + 2 WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = @n)", ("n", AppealSteps.SecondBill));
+            await using (var scope = Factory.Services.CreateAsyncScope())
+            {
+                var userId = await Database.UserIdAsync(email);
+                (await scope.ServiceProvider.GetRequiredService<IFollows>().SetNoticesAsync(userId, new NoticeSettings(false, true), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+            }
+
+            await RunJobAsync();
+            (await Database.EmailsAsync("email.follow-committee", email)).ShouldBe(1, "the planned switch is off");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.committee_item");
+            await Database.ExecuteAsync("DELETE FROM parliament.committee_entry");
+            await Database.ExecuteAsync("DELETE FROM parliament.committee_sitting WHERE title = 'Biudžeto ir finansų komiteto posėdis'");
+            await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = NULL");
+        }
+    }
+
+    /// <summary>
     /// Design 8.11.2: a bill taken off a day still ahead and planned for another is a move, and the email says from which date.
     /// </summary>
     [Fact]
