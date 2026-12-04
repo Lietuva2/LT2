@@ -268,7 +268,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         const string budget = "biudzeto-ir-finansu-komitetas";
         var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
         await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
-        var first = ReasonsToComeSteps.MondayInWeeks(40); // weeks 40 and 41: no other test makes summaries there
+        var first = ReasonsToComeSteps.MondayInWeeks(60); // weeks 60 and 61: no other test makes summaries there
         try
         {
             foreach (var monday in new[] { first, first.AddDays(7) })
