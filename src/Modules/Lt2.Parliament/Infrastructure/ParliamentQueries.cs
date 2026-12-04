@@ -225,7 +225,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                               where m.BodyId == body.Id
                               select new { m, p }).ToListAsync(cancellationToken))
             .Select(x => new BodyMember(new MpRef(x.p.Slug, x.p.FirstName, x.p.LastName), x.m.Role, x.m.From, x.m.To, x.m.To is null || x.m.To >= today))
-            .OrderByDescending(x => x.Current).ThenBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
+            .OrderByDescending(x => x.Current).ThenBy(x => BodyRoleRules.Rank(x.Role))
+            .ThenBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
             .ToList();
 
         var recent = new List<FactionVote>();
