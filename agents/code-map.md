@@ -102,6 +102,8 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,
                            IRecordClosureFeed (moderators' closes of rejected or withdrawn bills, for the follow emails),
+                           ICommitteeAgenda (each bill's next day on its main committee's agenda, for the follow
+                           emails; Parliament's CommitteeAgenda, which IMpDirectory.CommitteePlansAsync shares),
                            IClosingVotes (whether a vote closed a bill's record, for correcting its classification),
                            IWritingRestrictions, IStaffAddresses). The host
                            composes the agenda (GET /api/v1/agenda) and /me/follows from the modules' interfaces, and

@@ -1428,3 +1428,33 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.
 - Tests: `PledgeRuleTests`, `BankStatementTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code,
   a statement's import, closing with emails, milestones, the page's forms without JavaScript).
+
+## Committees (design 8.32, built 2026-12-04)
+
+- Owner, 2026-12-04: main committees only; the conclusion recorded; committee bills in the Monday summary to the
+  committee's members (no email of their own); members find them by row tags, the `/projektai` filters, the agenda's
+  sheet with its committee filter and the committees' pages; followers told under the "planned" switch.
+- Module: Parliament. `Domain/Committees.cs`: `CommitteeSitting`, `CommitteeEntry`, `CommitteeItem` (with `Position`),
+  `CommitteeConclusion`; pure rules `CommitteeSittingRules` (the events' titles) and `CommitteeEntryRules` (`DayAccepted`,
+  `ConclusionDayAccepted`, `ConclusionSource`, `ResultAccepted`; `CommitteeEntryRulesTests`). `Application/CommitteeWork.cs`
+  implements `ICommitteeWork` (staff writes, under the advisory lock `lt2.committee-entry:{body}:{day}`; unknown bills are
+  created; the committee becomes the bill's `lead_committee_id`; audited `committee-agenda.entered`,
+  `committee-conclusion.entered`) and `ICommitteeReads` (days, a bill's committee, conclusions, `InCommitteeAsync`).
+  `Infrastructure/CommitteeAgenda.cs` implements the SharedKernel port `ICommitteeAgenda`.
+- Host: `CommitteeEntryWrites`/`ServerCommitteeEntryApi` (`Services/CommitteeEntryServices.cs`), `Endpoints/Parliament/
+  CommitteeEntryEndpoints.cs` (`/api/v1/moderation/committees`, preview, day, conclusion); `CommitteeMapping`;
+  `ParliamentReads` (a bill's committee, a committee's sittings and conclusions), `AgendaReads` (rows' `Committee`, the
+  `CommitteeDays`), `BillListReads` (`committee`, `inCommittee` through Appeals' `BillListQuery.Only`, 14 days).
+- Pages: `Lt2.Web.Client/Pages/CommitteeEntryStaff.razor` (`/moderavimas/komitetai`; the ids the skill drives),
+  `Components/Parliament/CommitteeDays.razor`, the bill page's `#committee` block, `BodyPage` (`#committee-sittings`,
+  `#committee-conclusions`), the agenda's `#agenda-committees` with `#committee-filter` (`?komitetas=`), the row tag
+  `committee-plan-{place}`, `/projektai`'s `komitetas` and `komitete=taip`, `/metodika#committees`.
+- Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;
+  `DigestRules.WeeklyItems(…, inCommittee)` and `ForEveryone`; `digest_item.committee*` columns; `SendingRules.ItemsForMp`
+  and `OrderForMp`; `MpDigestBill.InYourCommittee` ("Jūsų komitete" / "Kiti projektai" in `MpMailTemplates`).
+- Followers (8.32.6): `Follows/CommitteeNotices.cs` (kind `committee`, `FollowRules.CommitteeKey`, `CommitteeStillHolds`),
+  `email.follow-committee` (`FollowCommitteeEmail`, `FollowTemplates.Committee`/`CommitteePart`, part order 15).
+- Tests: `CommitteeEntryRulesTests`, `CommitteeSittingRulesTests`, `DigestRuleTests`, `SendingRuleTests`,
+  `MpMailTemplateTests`, `FollowTemplateTests`, `ReasonsToComeRuleTests` (unit); `CommitteeEntryTests`,
+  `CommitteePageTests`, `DigestTests.A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only`,
+  `FollowTests.A_follower_gets_one_email_when_the_bill_goes_on_its_main_committees_agenda` (integration).

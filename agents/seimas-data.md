@@ -62,6 +62,13 @@ Read before touching the Parliament module's client or import. The design is [07
   on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).
 - `BillCatalogue.RejectionsAsync` recognises the confirmed plenary wording for an approved motion to reject a specific
   bill (for example vote -60862). A later vote on that bill supersedes the rejection for automatic closure.
+- Committee sittings (design 8.32.1) come from `p2b.ad_seimo_renginiai` (all Seimas events, about five days ahead, no
+  id), read at most hourly: an event whose title names a committee in the genitive with "posėdis" is that committee's
+  sitting (`CommitteeSittingRules`; closed, remote and extraordinary from the title), upserted into
+  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again. What a
+  sitting considers is only on lrs.lt's agenda pages (`portal.show?p_r=35763&p_k=1`, a bot check): staff enter it on
+  `/moderavimas/komitetai` (`CommitteeWork`), in practice the browser agent `.claude/skills/seimas-committee-agenda`,
+  which also enters the main committees' conclusions from e-seimas. No service gives a committee's per-member vote.
 - The service is slow at times and drops connections: retry, and never let an outage take the site down.
 - Confirm any field you have not seen in a live response before relying on it.
 - A vote's `kind` and `stage` are the classification in force: `VoteClassification.Effective` of the rules'
