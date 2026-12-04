@@ -1,0 +1,83 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.IntegrationTests.Infrastructure;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.12.5, "Tik mano" (owner, 2026-12-04): a member's filter of the bills list like the others, combined with the search
+/// and the other filters, in the same rows. Only the member's own answer holds it (never cached); a visitor is refused it on the
+/// API and has no box on the page, where <c>mano=taip</c> is ignored.
+/// </summary>
+public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTest(database)
+{
+    [GeneratedRegex("<li class=\"tl-item\" id=\"bill-([^\"]+)\"")]
+    private static partial Regex Row();
+
+    private static List<string> Rows(string html) => Row().Matches(html).Select(m => m.Groups[1].Value).ToList();
+
+    [Fact]
+    public async Task Tik_mano_keeps_only_the_members_followed_bills_with_the_other_filters_and_only_in_their_own_answer()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.SecondBill);
+        await member.FollowBillAsync(AppealSteps.ThirdBill);
+
+        using var answer = await member.Client.GetAsync(AppealRoutes.AppealsList(null, false, false, null, limit: BillListLimits.Max, mine: true), ct);
+        answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+        answer.Headers.CacheControl!.NoStore.ShouldBeTrue("the member's own answer is never kept");
+        answer.Headers.ETag.ShouldBeNull();
+        var mine = await member.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: BillListLimits.Max, mine: true));
+        mine.Items.Select(i => i.Bill.Number).ShouldBe([AppealSteps.SecondBill, AppealSteps.ThirdBill], ignoreOrder: true);
+        mine.Total.ShouldBe(2);
+
+        // It combines with the search as any filter does.
+        var searched = await member.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(AppealSteps.ThirdBill, false, false, null, mine: true));
+        searched.Items.Select(i => i.Bill.Number).ShouldBe([AppealSteps.ThirdBill]);
+        (await member.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(AppealSteps.TaxBill, false, false, null, mine: true))).Items.ShouldBeEmpty();
+
+        // Another member's "Tik mano" is their own; a visitor has none.
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        (await other.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, mine: true))).Items.ShouldBeEmpty();
+        using var visitor = NewBrowser();
+        using var refused = await visitor.Client.GetAsync(AppealRoutes.AppealsList(null, false, false, null, mine: true), ct);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task The_page_lists_the_members_bills_in_the_same_rows_and_a_visitor_gets_the_whole_list()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.SecondBill);
+
+        using var page = await member.Client.GetAsync("/projektai?mano=taip", ct);
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        page.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(ct));
+        Rows(html).ShouldBe([AppealSteps.SecondBill]);
+        html.ShouldContain("id=\"mine-only\" name=\"mano\" value=\"taip\" checked");
+        html.ShouldContain("href=\"/projektai\">Išvalyti</a>", customMessage: "\"Tik mano\" is a filter that \"Išvalyti\" clears");
+        html.ShouldContain("href=\"/projektai?rikiuoti=data&mano=taip\" id=\"sort-data\"", customMessage: "an order keeps the filter");
+
+        var searched = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai?q=" + AppealSteps.TaxBill + "&mano=taip", ct));
+        Rows(searched).ShouldBeEmpty();
+        searched.ShouldContain("id=\"no-appeals\"");
+
+        // Unticked, the member's list is everyone's.
+        var all = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai", ct));
+        Rows(all).Count.ShouldBeGreaterThan(1);
+        all.ShouldNotContain("id=\"mine-only\" name=\"mano\" value=\"taip\" checked");
+
+        using var visitor = NewBrowser();
+        var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?mano=taip", ct));
+        theirs.ShouldNotContain("id=\"mine-only\"", customMessage: "a visitor has no box");
+        Rows(theirs).ShouldBe(Rows(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai", ct))), "a visitor's mano=taip is ignored");
+    }
+}

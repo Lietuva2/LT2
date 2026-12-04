@@ -344,12 +344,19 @@ public static class AppealRoutes
     /// <c>GET /appeals</c> (design 8.12.5): <c>q</c> searches number and title, <c>planned=true</c> keeps those planned soon,
     /// <c>tab=closed</c> lists the closed ones, <c>sort</c> is <c>activity</c> (the default), <c>participants</c>,
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
-    /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start.
+    /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start; <c>mine=true</c> keeps only the bills the signed-in
+    /// caller follows ("Tik mano").
     /// </summary>
     public static string AppealsList(
-        string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false)
+        string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false,
+        bool mine = false)
     {
         var query = new List<string>();
+        if (mine)
+        {
+            query.Add("mine=true");
+        }
+
         if (!string.IsNullOrWhiteSpace(committee))
         {
             query.Add("committee=" + Uri.EscapeDataString(committee.Trim()));

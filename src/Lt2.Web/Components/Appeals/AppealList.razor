@@ -8,13 +8,15 @@
 @inject IAppealsApi Appeals
 @inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
+@inject IStringLocalizer<AppealUi> U
 @inject Formats F
 @inject NavigationManager Navigation
 
 @* The bills people can take part on (design 8.12.5, GET /appeals), server-rendered and readable without JavaScript: every
    active bill, by activity (participants plus published arguments plus followers; no row shows the followers) unless sorted by planned date or by the latest activity
    (owner, 2026-11-17: those three orders; in the last each row says "Paskutinė veikla …"). The search is a plain form with the box "Planuojami per 14 dienų", applied with
-   "Rodyti" (owner, 2026-11-21); the order (keeping the search and the filter), the closed view and "Rodyti daugiau" are
+   "Rodyti" (owner, 2026-11-21), as an enhanced form, so the page is patched in where the reader stands instead of loading
+   again at its top (owner, 2026-12-04); the order (keeping the search and the filter), the closed view and "Rodyti daugiau" are
    plain links. The closed view is its own address, /projektai/uzdaryti (owner, 2026-11-23), the same page; every address the
    page builds stays on the view it is on, and no query parameter chooses the view. Each row is the agenda's (TimelineItem, owner 2026-11-23) with the number of arguments added to its participants'
    line in the right column (owner, 2026-11-23). Nothing
@@ -35,7 +37,7 @@
             <Lt2.Web.Client.Components.NeedsScript />
         </Authorized>
     </AuthorizeView>
-    <form class="filters" method="get" action="@Base" role="search" id="bill-search">
+    <form class="filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
         @if (!Closed && Sort != "aktyvumas")
         {
             <input type="hidden" name="rikiuoti" value="@Sort" />
@@ -65,8 +67,16 @@
             @* Design 8.32.4: a committee day within 14 days from today. *@
             <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
         }
-        @* "Tik mano": a member's own bills instead of the list (design 8.12.5); an island, so nothing of any member is in this page. *@
-        <MineOnlyBox @rendermode="Islands.Mode" />
+        @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in the
+           same list; a visitor has no box. An "i" after the label says what it is (design 8.15), a sibling of the label, never inside it. *@
+        <AuthorizeView>
+            <Authorized>
+                <div class="row check-line">
+                    <label class="check small"><input type="checkbox" id="mine-only" name="mano" value="taip" checked="@Mine" /><span>@U["Mine.Only"]</span></label>
+                    <Lt2.Web.Client.Components.Hint Id="mine-only-what" Icon="true" Text="@U["Mine.Hint"]" Answer="@U["Mine.HintAnswer"]" />
+                </div>
+            </Authorized>
+        </AuthorizeView>
         <div class="row">
             <button class="btn" type="submit">@T["List.SearchButton"]</button>
             @if (Filtered)
@@ -99,9 +109,6 @@
         }
     </p>
 }
-
-@* "Mano projektai" while "Tik mano" is ticked; the list below and its order line are then hidden by CSS (lt2.css). *@
-<MineBills @rendermode="Islands.Mode" />
 
 @if (_page is { } page)
 {
@@ -217,7 +224,17 @@
 
     private bool Planned => !Closed && PlannedFlag == "taip";
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned || Committee is not null || InCommittee;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned || Committee is not null || InCommittee || Mine;
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    [SupplyParameterFromQuery(Name = "mano")] public string? MineFlag { get; set; }
+
+    /// <summary>
+    /// "Tik mano" (design 8.12.5): only the bills the signed-in member follows, in both views. A visitor's <c>mano=taip</c> is
+    /// ignored, and so is a signed-in person the API refuses it to (no member's session).
+    /// </summary>
+    private bool Mine { get; set; }
 
     /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
     private IReadOnlyList<Lt2.Api.Contracts.Parliament.BodyListItem> _committees = [];
@@ -238,12 +255,35 @@
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
-        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, Closed ? null : ApiSorts[Sort], _shown, Committee, InCommittee)).Value;
+        Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        var sort = Closed ? null : ApiSorts[Sort];
+        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine)).Value;
+        if (_page is null && Mine)
+        {
+            Mine = false;
+            _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee)).Value;
+        }
+
         _other = _page?.OtherTotal ?? 0;
     }
 
-    /// <summary>The same search in the other view: only the search is carried, not the order or the filter.</summary>
-    private string OtherLink() => (Closed ? MenuSections.ProjectsPath : MenuSections.ClosedProjectsPath) + "?q=" + Uri.EscapeDataString(Q!.Trim());
+    /// <summary>The same search in the other view: only the search and "Tik mano" are carried, not the order or the other filters.</summary>
+    private string OtherLink()
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Q))
+        {
+            query.Add("q=" + Uri.EscapeDataString(Q.Trim()));
+        }
+
+        if (Mine)
+        {
+            query.Add("mano=taip");
+        }
+
+        var path = Closed ? MenuSections.ProjectsPath : MenuSections.ClosedProjectsPath;
+        return query.Count == 0 ? path : path + "?" + string.Join("&", query);
+    }
 
     /// <summary>The same search and view, with the given page (none = the first), order, filter and length (none = the first 20).</summary>
     private string Link(string? next, string sort, bool planned, int? shown = null)
@@ -272,6 +312,11 @@
         if (InCommittee)
         {
             query.Add("komitete=taip");
+        }
+
+        if (Mine)
+        {
+            query.Add("mano=taip");
         }
 
         if (next is not null)

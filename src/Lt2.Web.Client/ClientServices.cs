@@ -71,7 +71,6 @@ public static class ClientServices
         Microsoft.AspNetCore.Components.Infrastructure.RegisterPersistentComponentStateServiceCollectionExtensions
             .AddPersistentServiceRegistration<Appeals.MyBillState>(services, Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveWebAssembly);
         services.AddScoped<Agenda.MyAgendaState>();
-        services.AddScoped<Appeals.MineOnlyState>();
         services.AddScoped<Comments.CommentState>();
         services.AddScoped<Components.MyAccountState>();
         services.TryAddSingleton(TimeProvider.System);

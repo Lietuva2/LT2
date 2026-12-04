@@ -1013,7 +1013,12 @@ The line of what the approval changed, on the agenda page and the front page (de
   `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
   read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
   indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
-  (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21); each row has "už … · prieš …" beside its bar (`List.Counts`,
+  (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Tik mano"
+  (`input#mine-only`, `mano=taip`, API `mine=true`: `AppealsReads.AppealsAsync` reads `IFollows.FollowedBillsAsync` and
+  `BillListReads` narrows by them as by the committee filters; the page is server-rendered for the member, the one exception
+  to the same served page, and the API answer skips `PublicJson`, so no ETag and no-store; `BillListMineTests`; owner
+  2026-12-04). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
+  (owner 2026-12-04); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
   so the tab row of `SeimasHead` is its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
   the latest-activity order "Paskutinė veikla {yyyy-MM-dd HH:mm}". The last activity is one time per bill,

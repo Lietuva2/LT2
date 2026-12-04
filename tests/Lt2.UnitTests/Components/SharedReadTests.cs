@@ -89,13 +89,12 @@ public sealed class SharedReadTests : BunitContext
     {
         var answer = new MyBillsResponse([new MyBillResponse(Bill, "for", true)], true);
         _bills.OnEachTask("GetAsync", Failed<MyBillsResponse>(failure), Task.FromResult(ApiResult<MyBillsResponse>.Ok(answer)));
-        _follows.OnEachTask("GetMineAsync", Failed<MyFollowsResponse>(failure), Failed<MyFollowsResponse>(failure),
+        _follows.OnEachTask("GetMineAsync", Failed<MyFollowsResponse>(failure),
             Task.FromResult(ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([], [], []))));
         var state = Services.GetRequiredService<MyAgendaState>();
 
         (await state.MineAsync([Bill])).ShouldBeNull();
         (await state.PanelAsync()).ShouldBeNull();
-        (await state.FollowedAsync()).ShouldBeNull("\"Tik mano\" says the answer failed, as for a refusal");
 
         (await state.MineAsync([Bill]))!.Bills[Bill].Side.ShouldBe("for");
         (await state.PanelAsync()).ShouldBe([]);

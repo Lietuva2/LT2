@@ -95,7 +95,7 @@
         {
             @* Design 8.32.4: one committee's days (?komitetas=…), a plain form that works without JavaScript; the planned days
                grown and the order chosen travel with it. *@
-            <form class="filters" method="get" action="/darbotvarke#agenda-committees" id="committee-filter">
+            <form class="filters" method="get" action="/darbotvarke#agenda-committees" data-enhance id="committee-filter">
                 @if (BySeimas)
                 {
                     <input type="hidden" name="@AgendaPaging.SortParameter" value="@AgendaPaging.BySeimas" />

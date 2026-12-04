@@ -30,10 +30,12 @@ public interface IAppealsApi
     /// <c>/projektai</c> (design 8.12.5): active bills in the order <paramref name="sort"/> (<c>activity</c> by default,
     /// <c>participants</c>, <c>arguments</c>, <c>planned</c>, <c>latest</c>); a search by number or title; only those planned soon; or, with
     /// <paramref name="closed"/>, the closed ones; <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on.
+    /// With <paramref name="mine"/> ("Tik mano"), only the bills the signed-in member follows: the caller's own answer, never
+    /// cached; a visitor gets 401.
     /// </summary>
     Task<ApiResult<BillListResponse>> GetAppealsAsync(
         string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
-        bool inCommittee = false, CancellationToken cancellationToken = default);
+        bool inCommittee = false, bool mine = false, CancellationToken cancellationToken = default);
 
     /// <summary>The bill as people take part on it; an active bill nobody took part in answers the empty open state.</summary>
     Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default);

@@ -21,7 +21,7 @@
 <SeimasHead Current="SeimasTab.Votes" />
 <div class="stack page-head__rest">
     <p class="lead">@F.T["Votes.Lead"]</p>
-    <form class="filters" method="get" action="@VoteHistory.Path" role="search" id="votes-search">
+    <form class="filters" method="get" action="@VoteHistory.Path" data-enhance role="search" id="votes-search">
         <div class="field">
             <label for="votes-q">@A["List.Search"]</label>
             <input class="input" id="votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />

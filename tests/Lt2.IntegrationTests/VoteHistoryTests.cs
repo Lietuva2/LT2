@@ -243,7 +243,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         html.ShouldContain("<a href=\"/darbotvarke\" id=\"tab-bills\">Projektai</a>", customMessage: "Projektai is not marked");
         html.ShouldNotContain("id=\"view-agenda\"", customMessage: "no views row: the page is reached by a link");
         html.ShouldNotContain("id=\"to-agenda\"", customMessage: "the tab row leads back to the agenda; no breadcrumb");
-        html.ShouldContain("<form class=\"filters\" method=\"get\" action=\"/seimas/balsavimai\" role=\"search\" id=\"votes-search\">");
+        html.ShouldContain("<form class=\"filters\" method=\"get\" action=\"/seimas/balsavimai\" data-enhance role=\"search\" id=\"votes-search\">");
         // "Iki" is a text field with the calendar button right after it, in one row; the field is never type=date.
         Regex.IsMatch(html, "<div class=\"date-row\">[\r\n ]*<input [^>]*id=\"votes-to\"[^>]*type=\"text\"[^>]*/?>[\r\n ]*<button type=\"button\" class=\"date-pick\" data-date-pick=\"votes-to\" aria-label=\"Pasirinkti datą iš kalendoriaus\" hidden>")
             .ShouldBeTrue("the calendar button is hidden until js/lt2-dates.js shows it");
