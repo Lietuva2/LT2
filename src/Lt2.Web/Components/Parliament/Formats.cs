@@ -28,6 +28,12 @@ internal sealed class Formats(IStringLocalizer<ParliamentText> t)
 
     public string Time(DateTimeOffset at) => t.Format("Time.Format", Date(at), Display.Time(at));
 
+    /// <summary>A main committee's conclusion as a neutral line (design 8.32.4): "pritarti · bendru sutarimu" or "… · už 7, prieš 0, susilaikė 2".</summary>
+    public string Conclusion(Lt2.Api.Contracts.Parliament.CommitteeConclusionResponse c) =>
+        t[$"CommitteeDecision.{c.Decision}"] + " · " + (c.Consensus
+            ? t["Committee.Consensus"]
+            : t.Format("Committee.Votes", Display.Number(c.For ?? 0), Display.Number(c.Against ?? 0), Display.Number(c.Abstain ?? 0)));
+
     public string Choice(string? code) => code is null ? t["Consensus.Tag"] : t[$"Choice.{code}"];
 
     /// <summary>The mark of an MP's choice or a faction's position: for, against, or the hollow mark for no vote.</summary>

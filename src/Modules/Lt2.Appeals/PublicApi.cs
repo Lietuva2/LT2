@@ -182,7 +182,14 @@ public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, 
 /// search by number or title, only those planned soon, the order (<see cref="BillSorts"/>; activity by default) and the page:
 /// <paramref name="Limit"/> bills (20 when none; 1 to 200) from <paramref name="Cursor"/> on.
 /// </summary>
-public sealed record BillListQuery(string? Search = null, bool PlannedOnly = false, bool Closed = false, string? Cursor = null, string? Sort = null, int? Limit = null);
+public sealed record BillListQuery(string? Search = null, bool PlannedOnly = false, bool Closed = false, string? Cursor = null, string? Sort = null, int? Limit = null)
+{
+    /// <summary>
+    /// The bills the host narrows the list to, from another module (design 8.32.4: those a committee leads, those with a
+    /// committee day within 14 days); null for no such narrowing. Applied as the search is, to both tabs.
+    /// </summary>
+    public IReadOnlySet<string>? Only { get; init; }
+}
 
 /// <summary>The orders of <c>/projektai</c> (design 8.12.5, decided 2026-11-14; <see cref="Latest"/> owner, 2026-11-17).</summary>
 public static class BillSorts

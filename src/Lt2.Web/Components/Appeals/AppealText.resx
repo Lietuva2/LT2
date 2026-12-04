@@ -163,6 +163,9 @@
 <data name="List.EmptyClosed" xml:space="preserve"><value>Uždarytų projektų dar nėra.</value></data>
 <data name="List.Found" xml:space="preserve"><value>Rasta projektų: {0}</value></data>
 <data name="List.Planned" xml:space="preserve"><value>Planuojami per 14 dienų</value></data>
+<data name="List.InCommittee" xml:space="preserve"><value>Svarstomi komitete per 14 dienų</value></data>
+<data name="List.Committee" xml:space="preserve"><value>Komitetas</value></data>
+<data name="List.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
 <data name="List.Search" xml:space="preserve"><value>Projekto Nr. arba pavadinimas</value></data>
 <data name="List.SearchButton" xml:space="preserve"><value>Rodyti</value></data>
 <data name="List.Sort.aktyvumas" xml:space="preserve"><value>pagal aktyvumą</value></data>
@@ -201,6 +204,9 @@
   <data name="Digests.HowLink" xml:space="preserve"><value>Kaip sudaroma suvestinė →</value></data>
   <data name="Method.Dates" xml:space="preserve"><value>Planuojamos datos</value></data>
   <data name="Method.Dates.1" xml:space="preserve"><value>Planuojamas datas imame iš Seimo darbotvarkių projektų, kuriuos lrs.lt skelbia maždaug 10–12 dienų į priekį. Jie dažnai keičiasi, todėl data gali pasislinkti. Posėdžio pradžioje Seimas darbotvarkę patvirtina; nuo tada tos dienos projektus imame iš atvirųjų Seimo duomenų. Jei data neteisinga, projekto dalyviai gali apie tai pranešti, o moderatorius ją patikrina ir pataiso.</value></data>
+<data name="Method.Committees" xml:space="preserve"><value>Komitetų posėdžiai ir išvados</value></data>
+<data name="Method.Committees.1" xml:space="preserve"><value>Pagrindinis komitetas svarsto projektą tarp jo pateikimo ir svarstymo Seimo posėdyje. Komitetų posėdžių laiką ir vietą gauname iš Seimo atvirųjų duomenų. Kuriuos projektus komitetas svarstys kaip pagrindinis, Lietuva 2.0 komanda įveda iš komiteto darbotvarkės svetainėje lrs.lt, o pagrindinio komiteto išvadą – iš e. Seimo.</value></data>
+<data name="Method.Committees.2" xml:space="preserve"><value>Komitetai neskelbia, kaip balsavo kiekvienas jų narys: išvadoje nurodoma tik, kad sprendimas priimtas bendru sutarimu, arba balsų skaičius. Todėl Seimo narių profiliuose komitetų balsavimų nėra.</value></data>
   <data name="Method.Privacy" xml:space="preserve"><value>Kas matoma viešai, o kas ne</value></data>
   <data name="Method.Privacy.1" xml:space="preserve"><value>Jūsų pozicijų ir žymų „Man svarbu“ nemato nei kiti naudotojai, nei moderatoriai, nei administratoriai. Viešai skelbiami tik bendri skaičiai. Poziciją galite pakeisti ar atsiimti, kol dėl projekto galima dalyvauti. Ką sekate, matote tik jūs. Kiti gali matyti tik bendrą projekto, Seimo nario, organizacijos ar nario sekėjų skaičių. Kvietimo kodo savininkas mato tik registracijų su jo kodu skaičių. Kas ir kada užsiregistravo, jam nerodoma.</value></data>
   <data name="Method.Privacy.Follow" xml:space="preserve"><value>Galite sekti projektus, Seimo narius, organizacijas ir narius, turinčius viešą profilį. Apie sekamą projektą laišką gausite jį įtraukus į Seimo darbotvarkę, Seimui dėl jo balsavus arba Seimo nariui pateikus atsakymą. Laiške apie balsavimą matysite, kaip balsavo jūsų sekami Seimo nariai. Taip pat galite gauti laišką, kai sekama organizacija paskelbia poziciją arba sekamas narys parašo argumentą ar komentarą. Paskyroje galite pasirinkti laiškų dažnį ar išjungti atskiras jų rūšis. Viešas tik sekėjų skaičius. Kas konkrečiai seka, nemato net pats sekamas narys. Sekimas nerodo palaikymo ir nėra reprezentatyvi apklausa. Viešą profilį narys įjungia pats. Jame matyti vardas, tekstas „Apie mane“, paskelbti argumentai ir komentarai. Palaikoma partija rodoma tik nariui atskirai pasirinkus. Pozicijos, žymos „Man svarbu“, komentarų, prie kurių narys pažymėjo „Sutinku“, sąrašas ir tai, ką narys seka, profilyje nerodomi.</value></data>

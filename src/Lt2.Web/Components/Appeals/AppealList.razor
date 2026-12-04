@@ -6,6 +6,7 @@
 @inject Lt2.Web.Services.Islands Islands
 @inject IStringLocalizer<Lt2.Web.Components.PageText> P
 @inject IAppealsApi Appeals
+@inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
 @inject Formats F
 @inject NavigationManager Navigation
@@ -43,10 +44,26 @@
             <label for="q">@T["List.Search"]</label>
             <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
         </div>
+        @if (_committees.Count > 0)
+        {
+            @* Design 8.32.4: the bills a committee leads as the main committee; "Visi komitetai" the default. *@
+            <div class="field">
+                <label for="committee">@T["List.Committee"]</label>
+                <select class="input" id="committee" name="komitetas">
+                    <option value="" selected="@(Committee is null)">@T["List.AllCommittees"]</option>
+                    @foreach (var c in _committees)
+                    {
+                        <option value="@c.Slug" selected="@(c.Slug == Committee)">@c.Name</option>
+                    }
+                </select>
+            </div>
+        }
         @if (!Closed)
         {
             @* Owner, 2026-11-21: the filter is a box in the search form, right above "Rodyti", applied with it. *@
             <label class="check small"><input type="checkbox" id="planned-only" name="planuojami" value="taip" checked="@Planned" /><span>@T["List.Planned"]</span></label>
+            @* Design 8.32.4: a committee day within 14 days from today. *@
+            <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
         }
         @* "Tik mano": a member's own bills instead of the list (design 8.12.5); an island, so nothing of any member is in this page. *@
         <MineOnlyBox @rendermode="Islands.Mode" />
@@ -154,7 +171,10 @@
     /// <summary>The list's item as the shared row takes it: the stage is the planned item's, the figures the record's public numbers.</summary>
     private static AgendaItemResponse AsRow(BillListItemResponse item) => new(
         item.Bill.Number, item.Bill.Title, item.Planned?.Stage, item.Planned?.SetByModerator ?? false, item.Planned?.SourceUrl,
-        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Summary = item.Summary, Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle);
+        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Summary = item.Summary, Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
+    {
+        Committee = item.Committee,
+    };
 
     [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
 
@@ -197,7 +217,19 @@
 
     private bool Planned => !Closed && PlannedFlag == "taip";
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned || Committee is not null || InCommittee;
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<Lt2.Api.Contracts.Parliament.BodyListItem> _committees = [];
+
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "komitete")] public string? InCommitteeFlag { get; set; }
+
+    /// <summary>The committee chosen: one of the term's, by its address; anything else is none.</summary>
+    private string? Committee => CommitteeParameter is { Length: > 0 } slug && _committees.Any(c => c.Slug == slug) ? slug : null;
+
+    private bool InCommittee => !Closed && InCommitteeFlag == "taip";
 
 
     protected override async Task OnParametersSetAsync()
@@ -205,7 +237,8 @@
         Closed = string.Equals(new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/'), MenuSections.ClosedProjectsPath, StringComparison.OrdinalIgnoreCase);
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
-        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, Closed ? null : ApiSorts[Sort], _shown)).Value;
+        _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
+        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, Closed ? null : ApiSorts[Sort], _shown, Committee, InCommittee)).Value;
         _other = _page?.OtherTotal ?? 0;
     }
 
@@ -229,6 +262,16 @@
         if (!Closed && planned)
         {
             query.Add("planuojami=taip");
+        }
+
+        if (Committee is { } committee)
+        {
+            query.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        if (InCommittee)
+        {
+            query.Add("komitete=taip");
         }
 
         if (next is not null)

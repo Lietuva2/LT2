@@ -31,7 +31,9 @@ public interface IAppealsApi
     /// <c>participants</c>, <c>arguments</c>, <c>planned</c>, <c>latest</c>); a search by number or title; only those planned soon; or, with
     /// <paramref name="closed"/>, the closed ones; <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on.
     /// </summary>
-    Task<ApiResult<BillListResponse>> GetAppealsAsync(string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, CancellationToken cancellationToken = default);
+    Task<ApiResult<BillListResponse>> GetAppealsAsync(
+        string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
+        bool inCommittee = false, CancellationToken cancellationToken = default);
 
     /// <summary>The bill as people take part on it; an active bill nobody took part in answers the empty open state.</summary>
     Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default);

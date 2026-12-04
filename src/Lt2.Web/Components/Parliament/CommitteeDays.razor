@@ -1,0 +1,75 @@
+@using Lt2.Api.Contracts.Parliament
+@inject Formats F
+
+@* Design 8.32.4: committee days, one item each: the date, the committee (linking to its page, on the agenda's sheet), the time
+   and room of its first sitting that day and its marks when the open data lists one, the agenda page on lrs.lt, and the bills
+   entered for the day, each with its number and title linking to the bill's page. Nothing about sides: the bills' rows and
+   pages carry them. Neutral words: no countdown. *@
+<ul class="stack" id="@Id">
+    @foreach (var day in Days)
+    {
+        var key = day.Committee.Slug + "-" + Display.Day(day.Day);
+        <li class="stack stack--tight" id="@Id-@key" @key="key">
+            <p>
+                <b class="num">@F.Date(day.Day)</b>
+                @if (ShowCommittee)
+                {
+                    @(" · ")<a href="/komitetai/@Uri.EscapeDataString(day.Committee.Slug)">@day.Committee.Name</a>
+                }
+            </p>
+            <p class="small num">
+                @if (day.Sitting is { } sitting)
+                {
+                    @Display.Time(sitting.StartsAt)
+                    @if (sitting.Room is { } room)
+                    {
+                        @(" · ")@room
+                    }
+                    @if (sitting.Closed)
+                    {
+                        @(" ")<span class="tag">@F.T["Committee.Closed"]</span>
+                    }
+                    @if (sitting.Remote)
+                    {
+                        @(" ")<span class="tag">@F.T["Committee.Remote"]</span>
+                    }
+                    @if (sitting.Extraordinary)
+                    {
+                        @(" ")<span class="tag">@F.T["Committee.Extraordinary"]</span>
+                    }
+                }
+                else
+                {
+                    @F.T["Committee.NoTime"]
+                }
+                @if (day.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
+                {
+                    @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@source">@F.T["Committee.Agenda"]</Lt2.Web.Client.Components.OfficialLink>
+                }
+            </p>
+            @if (day.Bills.Count == 0)
+            {
+                <p class="small">@F.T["Committee.NoBills"]</p>
+            }
+            else
+            {
+                <ul class="stack stack--tight">
+                    @foreach (var bill in day.Bills)
+                    {
+                        <li><a class="num" href="/seimas/@Uri.EscapeDataString(bill.Number)">@bill.Number</a> · @bill.Title</li>
+                    }
+                </ul>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CommitteeDayResponse> Days { get; set; } = [];
+
+    /// <summary>The element's id; each day's is this id, the committee's address and the day.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>Whether each day names its committee (the agenda's sheet); a committee's own page does not.</summary>
+    [Parameter] public bool ShowCommittee { get; set; }
+}

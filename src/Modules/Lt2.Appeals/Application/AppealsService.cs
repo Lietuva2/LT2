@@ -49,6 +49,11 @@ internal sealed class AppealsService(
 
         // The one search of bills (design 8.12.5): the numbers it keeps, or null for no search; each list then filters by them.
         var found = (await cards.SearchAsync(query.Search, cancellationToken))?.ToHashSet(StringComparer.Ordinal);
+        if (query.Only is { } only)
+        {
+            // Design 8.32.4: the committee filters narrow the list as the search does.
+            found = found is null ? only.ToHashSet(StringComparer.Ordinal) : found.Where(only.Contains).ToHashSet(StringComparer.Ordinal);
+        }
 
         if (query.Closed)
         {

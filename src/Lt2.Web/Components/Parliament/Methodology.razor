@@ -66,6 +66,13 @@
         <p>@A["Method.Dates.1"]</p>
     </section>
 
+    @* Design 8.32.4: where the committees' sittings, agendas and conclusions come from, and that no member's committee vote is published. *@
+    <section class="stack" aria-labelledby="m-committees" id="committees">
+        <h2 id="m-committees">@A["Method.Committees"]</h2>
+        <p>@A["Method.Committees.1"]</p>
+        <p>@A["Method.Committees.2"]</p>
+    </section>
+
     @if (_rules is { } r)
     {
         @* Design 8.4: the rules that decide what MPs would receive, with their current values (runtime settings). *@

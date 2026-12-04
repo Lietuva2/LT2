@@ -346,9 +346,20 @@ public static class AppealRoutes
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
     /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start.
     /// </summary>
-    public static string AppealsList(string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null)
+    public static string AppealsList(
+        string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false)
     {
         var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(committee))
+        {
+            query.Add("committee=" + Uri.EscapeDataString(committee.Trim()));
+        }
+
+        if (inCommittee)
+        {
+            query.Add("inCommittee=true");
+        }
+
         if (!string.IsNullOrEmpty(sort))
         {
             query.Add("sort=" + Uri.EscapeDataString(sort));

@@ -44,6 +44,22 @@
                     }
                 </section>
             }
+            @if (!IsFaction)
+            {
+                @* Design 8.32.4: the committee's sittings from today to 14 days ahead (the open data's) with the bills entered for
+                   each day, and a day with entered bills and no sitting in the open data too, without a time. *@
+                <section class="sheet stack" aria-labelledby="h-sittings" id="committee-sittings">
+                    <div class="row list-head"><h2 id="h-sittings">@F.T["Committee.Sittings"]</h2></div>
+                    @if (b.Sittings.Count == 0)
+                    {
+                        <p id="committee-sittings-none">@F.T["Committee.NoSittings"]</p>
+                    }
+                    else
+                    {
+                        <CommitteeDays Days="b.Sittings" Id="committee-days" />
+                    }
+                </section>
+            }
             <section class="sheet stack" aria-labelledby="h-members">
                 <div class="row list-head"><h2 id="h-members">@F.T["Body.Members"]</h2></div>
                 <MemberRows Members="b.Members.Where(m => m.Current).ToList()" />
@@ -55,6 +71,25 @@
                 <section class="sheet stack stack--tight" aria-labelledby="h-former">
                     <div class="row list-head"><h3 id="h-former">@F.T["Body.FormerMembers"]</h3></div>
                     <MemberRows Members="b.Members.Where(m => !m.Current).ToList()" />
+                </section>
+            }
+            @if (!IsFaction && b.Conclusions.Count > 0)
+            {
+                @* Design 8.32.4: the latest 20 conclusions: date, bill, decision as a neutral chip, result. *@
+                <section class="sheet stack stack--tight" aria-labelledby="h-conclusions" id="committee-conclusions">
+                    <div class="row list-head"><h3 id="h-conclusions">@F.T["Committee.Conclusions"]</h3></div>
+                    <ul class="stack stack--tight small">
+                        @foreach (var c in b.Conclusions)
+                        {
+                            <li class="num" id="conclusion-@c.BillNumber-@Display.Day(c.Day)">
+                                @F.Date(c.Day) · <a href="/seimas/@Uri.EscapeDataString(c.BillNumber)">@c.BillNumber</a> <span class="tag">@F.Conclusion(c)</span>
+                                @if (c.SourceUrl.StartsWith("https://", StringComparison.Ordinal))
+                                {
+                                    @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@c.SourceUrl">@F.T["Bill.ConclusionLink"]</Lt2.Web.Client.Components.OfficialLink>
+                                }
+                            </li>
+                        }
+                    </ul>
                 </section>
             }
             <SourceLine UpdatedAt="@_updatedAt" />
