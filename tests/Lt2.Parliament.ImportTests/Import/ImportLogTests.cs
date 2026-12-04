@@ -177,4 +177,26 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         agenda.Agenda.ShouldBe(new ImportLogAgenda(7, 2, 1, 0, 0));
         (await import.ImportLogAsync(Day.AddDays(1))).Entries.ShouldHaveSingleItem().Day.ShouldBe(new DateOnly(2026, 11, 14));
     }
+
+    [Fact]
+    public async Task A_committees_day_entered_is_an_entry_with_the_committee_as_it_is_named_now()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+        var committee = (await database.RowsAsync("SELECT slug || '|' || name FROM parliament.body WHERE kind = 'Committee' ORDER BY slug LIMIT 1"))
+            .ShouldHaveSingleItem().Split('|');
+        await database.RowsAsync($"""
+            INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+            SELECT gen_random_uuid(), b.id, DATE '2026-11-18', 'https://www.lrs.lt/pavyzdys', 'XVP-0412 | svarstymas | Pataisa',
+                   TIMESTAMPTZ '2026-11-12 06:00Z', gen_random_uuid(), 3, 3, 0, 0, 1
+            FROM parliament.body b WHERE b.slug = '{committee[0]}';
+            """);
+
+        var entry = (await import.ImportLogAsync(Day)).Entries.ShouldHaveSingleItem();
+
+        entry.Kind.ShouldBe("committee-agenda-entered");
+        entry.Day.ShouldBe(new DateOnly(2026, 11, 18));
+        entry.Committee.ShouldBe(new CommitteeRef(committee[0], committee[1]));
+        entry.Agenda.ShouldBe(new ImportLogAgenda(3, 3, 0, 0, 1));
+    }
 }

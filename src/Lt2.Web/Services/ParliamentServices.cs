@@ -231,7 +231,8 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         var entries = log.Entries.Select(e => new ImportLogEntryResponse(
                 e.At, e.Kind, e.Day,
                 e.Agenda is { } a ? new ImportLogAgendaResponse(a.Rows, a.Added, a.Changed, a.Removed, a.CreatedBills) : null,
-                e.Vote is { } v ? Titled(v.ToResponse(), titles) : null, null, e.Source))
+                e.Vote is { } v ? Titled(v.ToResponse(), titles) : null, null, e.Source,
+                e.Committee is { } c ? new CommitteeRefResponse(c.Slug, c.Name) : null))
             .Concat(descriptions.Select(d => new ImportLogEntryResponse(
                 d.At, d.Change, null, null, null, new BillLink(d.BillNumber, "", titles.GetValueOrDefault(d.BillNumber)), d.Source)))
             .OrderByDescending(e => e.At).ToList();

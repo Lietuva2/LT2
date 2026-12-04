@@ -61,6 +61,18 @@ public sealed class CommitteeEntryTests(DatabaseFixture database) : ApiTest(data
         day.Bills.ShouldBe(["XVP-9201", "XVP-9202"]);
         day.LastSaved.ShouldNotBeNull();
 
+        // The public import log lists the day under what was entered that day, with the committee, never who (design 7.2).
+        using (var visitor = NewBrowser())
+        {
+            var log = await visitor.GetJsonAsync<Lt2.Api.Contracts.Meta.ImportLogResponse>(ParliamentRoutes.ImportLogOf(null));
+            var entry = log.Entries.Single(e => e.Kind == "committee-agenda-entered" && e.Day == Day);
+            entry.Committee.ShouldBe(new CommitteeRefResponse(Budget, "Biudžeto ir finansų komitetas"));
+            (entry.Agenda!.Rows, entry.Agenda.Added, entry.Agenda.CreatedBills).ShouldBe((2, 2, 2));
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimo-duomenys"));
+            html.ShouldContain("Įvestos komitetų darbotvarkės");
+            html.ShouldContain($"<a href=\"/komitetai/{Budget}\">Biudžeto ir finansų komitetas</a>, {Lt2.Web.Client.Display.Day(Day)}: projektų: 2");
+        }
+
         // A bill only on a committee's agenda, created by the entry, is an active bill: /projektai lists it under its main committee.
         using (var visitor = NewBrowser())
         {

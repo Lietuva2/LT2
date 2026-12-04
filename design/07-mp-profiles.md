@@ -181,9 +181,11 @@ stands only on the profile, orders no list and is never added up per faction or 
   later days with runs. A failure's own text is never shown. The same day also shows what reached the site from e-seimas
   through the moderators' pages (owner, 2026-12-03), by staff or the moderators' AI agent (the scheduled tasks), never
   who: the sitting days' agendas entered (8.4: the day, its bills and how many were added, changed or taken off), the
+  main committees' days entered from lrs.lt (8.32.2, "Įvestos komitetų darbotvarkės": the committee, linked to its page, the
+  day and the same counts), the
   bills' descriptions written, changed or removed (8.13, with their source label), and the debates' summaries saved
   (8.29, by the item's latest vote, with its source label). They are read from what those actions already keep
-  (`agenda_entry`, the Appeals module's revisions of a description, `debate.written_at`; a debate saved twice shows its
+  (`agenda_entry`, `committee_entry`, the Appeals module's revisions of a description, `debate.written_at`; a debate saved twice shows its
   last save); what was entered between two runs that brought something is one block, "Įvesta iš e-seimas", with the quiet
   runs among them counted in its head. The time in every page's source line ("atnaujinta …"), the methodology's "Iš kur
   duomenys" and the footer's "Seimo duomenys" (8.21) link to it. The notes are kept like the runs; nothing deletes them.

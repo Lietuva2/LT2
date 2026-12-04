@@ -161,11 +161,13 @@ public sealed record ImportLogAgenda(int Rows, int Added, int Changed, int Remov
 
 /// <summary>
 /// One thing entered from e-seimas on the day (design 7.2, "What each run brought"), never who: a day's agenda
-/// (<see cref="ImportLogEntryKinds.AgendaEntered"/>, with <see cref="Day"/> and <see cref="Agenda"/>) or a debate's summaries
+/// (<see cref="ImportLogEntryKinds.AgendaEntered"/>, with <see cref="Day"/> and <see cref="Agenda"/>), a committee's day's agenda
+/// (<see cref="ImportLogEntryKinds.CommitteeAgendaEntered"/>, also with the <see cref="Committee"/>) or a debate's summaries
 /// (<see cref="ImportLogEntryKinds.DebateSummaries"/>, with the latest <see cref="Vote"/> of its item and the
 /// <see cref="Source"/>, one of <c>DescriptionSources</c>). The host adds the descriptions, which are the Appeals module's.
 /// </summary>
-public sealed record ImportLogEntry(DateTimeOffset At, string Kind, DateOnly? Day, ImportLogAgenda? Agenda, VoteRef? Vote, string? Source);
+public sealed record ImportLogEntry(
+    DateTimeOffset At, string Kind, DateOnly? Day, ImportLogAgenda? Agenda, VoteRef? Vote, string? Source, CommitteeRef? Committee = null);
 
 /// <summary>
 /// The import runs of one Vilnius day, newest first, what was entered from e-seimas that day (newest first), and the nearest days
