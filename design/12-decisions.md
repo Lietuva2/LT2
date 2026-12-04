@@ -286,6 +286,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   earlier summary sent, its participants now under the threshold: "Projektas jau buvo suvestinėje Seimo nariams –
   balsuoti prašo {n} dalyvių." (8.12.2, 2026-11-21).
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
+- "Tik mano" on `/projektai` is a filter like the others (`mano=taip`), combined with the search, filters and order in the
+  same rows, and rendered by the server for the member: the one exception to the same served page for every member
+  (8.12.5, 8.16.1, 2026-12-04). Applying a list's filters keeps the reader's place (8.12.5, 2026-12-04).
 - `/projektai` orders by activity (the default; a plain sum of participants, published arguments and, since
   2026-11-25, followers, which also picks the front page's cards), by planned date, or by the latest activity: the last side, argument, comment, organisation's
   statement or MP's response, each row then showing "Paskutinė veikla …"; nothing per person is kept; the same side
