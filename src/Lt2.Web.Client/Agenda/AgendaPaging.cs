@@ -2,9 +2,15 @@ using System.Globalization;
 
 namespace Lt2.Web.Client.Agenda;
 
-/// <summary>A page whose days grow by the address: its path and the ids of its day blocks (a date follows the prefix).</summary>
+/// <summary>
+/// A page whose days grow by the address: its path and the ids of its day blocks (a date follows the prefix), and what its
+/// address holds besides the days (<see cref="Query"/>, such as the agenda page's chosen order), which its links carry on.
+/// </summary>
 public sealed record AgendaPagingPage(string Path, string PlannedPrefix, string VotedPrefix)
 {
+    /// <summary>The address's other parameters, before the days (<c>rikiuoti=seimo</c>); none when null.</summary>
+    public string? Query { get; init; }
+
     /// <summary>A planned day's block.</summary>
     public string PlannedDayId(DateOnly day) => PlannedPrefix + Display.Day(day);
 
@@ -29,11 +35,26 @@ public static class AgendaPaging
     /// <summary>The voted days grown: <c>yyyy-MM-dd:N</c>.</summary>
     public const string VotedParameter = "balsuota";
 
+    /// <summary>
+    /// The agenda page's order (design 8.11.1; owner, 2026-12-04): <see cref="ByActivity"/>, the default and never in the
+    /// address, or <see cref="BySeimas"/>, the Seimas agenda's own order; any other value is the default.
+    /// </summary>
+    public const string SortParameter = "rikiuoti";
+
+    /// <summary>By activity (<see cref="AgendaRules.WithinDay{T}"/>), the default.</summary>
+    public const string ByActivity = "aktyvumas";
+
+    /// <summary>In the Seimas agenda's order (<see cref="AgendaRules.InAgendaOrder{T}"/>).</summary>
+    public const string BySeimas = "seimo";
+
     /// <summary>At most this many days of each kind are read from the address (the agenda reaches 10–12 days ahead, the votes seven back).</summary>
     public const int MaxDays = 31;
 
     /// <summary>The agenda page, <c>/darbotvarke</c>: <c>#day-…</c>, <c>#voted-day-…</c>.</summary>
     public static readonly AgendaPagingPage Agenda = new("/darbotvarke", "day-", "voted-day-");
+
+    /// <summary>The agenda page in the Seimas agenda's order: <c>/darbotvarke?rikiuoti=seimo</c>, its links keeping it.</summary>
+    public static readonly AgendaPagingPage AgendaBySeimas = Agenda with { Query = SortParameter + "=" + BySeimas };
 
     /// <summary>The front page's timeline: <c>#home-day-…</c>, <c>#home-voted-…</c>.</summary>
     public static readonly AgendaPagingPage Front = new("/", "home-day-", "home-voted-");
@@ -77,14 +98,15 @@ public static class AgendaPaging
         return days;
     }
 
-    /// <summary>The page with these days grown. Days at their initial length are omitted.</summary>
+    /// <summary>The page with these days grown, after its other parameters. Days at their initial length are omitted.</summary>
     public static string Address(
         AgendaPagingPage page, IReadOnlyDictionary<DateOnly, int> planned, IReadOnlyDictionary<DateOnly, int> voted)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(planned);
         ArgumentNullException.ThrowIfNull(voted);
-        var parts = planned.OrderBy(d => d.Key).Select(d => PlannedParameter + "=" + Value(d.Key, d.Value))
+        var parts = (page.Query is { Length: > 0 } query ? [query] : Array.Empty<string>())
+            .Concat(planned.OrderBy(d => d.Key).Select(d => PlannedParameter + "=" + Value(d.Key, d.Value)))
             .Concat(voted.OrderBy(d => d.Key).Select(d => VotedParameter + "=" + Value(d.Key, d.Value)))
             .ToList();
         return parts.Count == 0 ? page.Path : page.Path + "?" + string.Join("&", parts);
