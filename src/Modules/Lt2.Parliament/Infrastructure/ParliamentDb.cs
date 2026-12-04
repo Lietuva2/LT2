@@ -55,6 +55,14 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<AgendaEntry> AgendaEntries => Set<AgendaEntry>();
 
+    public DbSet<CommitteeSitting> CommitteeSittings => Set<CommitteeSitting>();
+
+    public DbSet<CommitteeItem> CommitteeItems => Set<CommitteeItem>();
+
+    public DbSet<CommitteeEntry> CommitteeEntries => Set<CommitteeEntry>();
+
+    public DbSet<CommitteeConclusion> CommitteeConclusions => Set<CommitteeConclusion>();
+
     public DbSet<RawDocument> RawDocuments => Set<RawDocument>();
 
     public DbSet<FetchState> FetchStates => Set<FetchState>();
@@ -147,6 +155,50 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.ToTable("bill");
             e.Property(x => x.ESeimasUrl).HasColumnName("e_seimas_url");
             e.HasIndex(x => x.Number).IsUnique();
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.LeadCommitteeId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<CommitteeSitting>(e =>
+        {
+            e.ToTable("committee_sitting");
+            e.Property(x => x.Room).HasMaxLength(CommitteeSittingRules.RoomMaxLength);
+            e.Property(x => x.Title).HasMaxLength(CommitteeSittingRules.TitleMaxLength);
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BodyId, x.StartsAt }).IsUnique();
+            e.HasIndex(x => x.StartsAt);
+        });
+
+        modelBuilder.Entity<CommitteeItem>(e =>
+        {
+            e.ToTable("committee_item");
+            e.Property(x => x.Stage).HasMaxLength(16);
+            e.Property(x => x.SourceUrl).HasMaxLength(AgendaEntryRules.SourceMaxLength);
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<CommitteeEntry>().WithMany().HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BodyId, x.Day, x.GoneAt });
+            e.HasIndex(x => new { x.BillId, x.GoneAt });
+            e.HasIndex(x => x.Day);
+        });
+
+        modelBuilder.Entity<CommitteeEntry>(e =>
+        {
+            e.ToTable("committee_entry");
+            e.Property(x => x.SourceUrl).HasMaxLength(AgendaEntryRules.SourceMaxLength);
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BodyId, x.Day, x.EnteredAt });
+            e.HasIndex(x => x.EnteredAt);
+        });
+
+        modelBuilder.Entity<CommitteeConclusion>(e =>
+        {
+            e.ToTable("committee_conclusion");
+            e.Property(x => x.Decision).HasMaxLength(16);
+            e.Property(x => x.SourceUrl).HasMaxLength(AgendaEntryRules.SourceMaxLength);
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BillId, x.BodyId, x.Day }).IsUnique();
+            e.HasIndex(x => new { x.BodyId, x.Day });
         });
         modelBuilder.Entity<AgendaItem>(e =>
         {

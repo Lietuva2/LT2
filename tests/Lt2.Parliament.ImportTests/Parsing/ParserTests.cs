@@ -206,6 +206,26 @@ public sealed class ParserTests
     }
 
     [Fact]
+    public void Events_are_read_with_their_times_in_utc_and_an_event_without_a_title_or_start_is_left_out()
+    {
+        var events = SeimasParsers.Events(Xml("""
+            <SeimoInformacija pavadinimas="Renginiai Seime">
+              <RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="2026-12-09 10:00:00" pabaiga="2026-12-09 12:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas=""/>
+              <RenginysSeime renginys="Kaimo reikalų komiteto posėdis" pradžia="2026-06-10 09:00" vieta="" apibūdinimas="III r. 2 a."/>
+              <RenginysSeime renginys="" pradžia="2026-12-09 10:00:00"/>
+              <RenginysSeime renginys="Be laiko"/>
+            </SeimoInformacija>
+            """));
+
+        events.ShouldBe(
+        [
+            new ParsedEvent("Biudžeto ir finansų komiteto posėdis", new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero), "Seimo I rūmai, 315 kab.", null),
+            new ParsedEvent("Kaimo reikalų komiteto posėdis", new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero), null, null, "III r. 2 a."),
+        ]);
+        SeimasParsers.Events(Synthetic("p2b.ad_seimo_renginiai")).Count.ShouldBe(7);
+    }
+
+    [Fact]
     public void An_untitled_agenda_item_keeps_its_stage_id_and_the_next_item_is_read()
     {
         var items = SeimasParsers.Agenda(Xml("""

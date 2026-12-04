@@ -19,6 +19,9 @@ internal static class SeimasServices
     /// <summary>The TAIS projects of every institution with an event on the current day; no parameter (design 7.2).</summary>
     public const string Projects = "p2b.tais_docs";
 
+    /// <summary>The events in the Seimas, committee sittings among them; no parameter (design 8.32.1).</summary>
+    public const string Events = "p2b.ad_seimo_renginiai";
+
     public const string TermParameter = "kadencijos_id";
     public const string SessionParameter = "sesijos_id";
     public const string SittingParameter = "posedzio_id";
@@ -49,6 +52,8 @@ internal sealed record SeimasRequest(string Service, string? Parameter = null, s
     public static SeimasRequest VoteResults(long voteId) => new(SeimasServices.VoteResults, SeimasServices.VoteParameter, Text(voteId));
 
     public static SeimasRequest Projects() => new(SeimasServices.Projects);
+
+    public static SeimasRequest Events() => new(SeimasServices.Events);
 
     private static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

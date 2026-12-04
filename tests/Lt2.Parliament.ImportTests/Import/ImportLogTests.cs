@@ -36,8 +36,8 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         second.StartedAt.ShouldBeGreaterThan(first.StartedAt, "newest first");
 
         first.Status.ShouldBe("succeeded");
-        first.Requests.ShouldBe(21);
-        first.ChangedAnswers.ShouldBe(21, "every answer is the first of its request");
+        first.Requests.ShouldBe(22);
+        first.ChangedAnswers.ShouldBe(22, "every answer is the first of its request");
         first.Brought.Select(c => c.Kind).ShouldBe(
             ["sitting-started", "sitting-ended", "sitting-listed", "agenda-added", "vote-added", "vote-result", "bill-added", "speeches", "members", "other"],
             "the sittings, their agendas, the votes, the bills, the rest");

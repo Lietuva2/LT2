@@ -49,6 +49,7 @@ public static class DatabaseRoles
         "appeals.comment_agreement", // design 8.23.10: public under the name, tells no side, as an argument
         "config.setting",
         "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.body",
+        "parliament.committee_conclusion", "parliament.committee_entry", "parliament.committee_item", "parliament.committee_sitting",
         "parliament.contact", "parliament.debate", "parliament.debate_speaker", "parliament.faction_position", "parliament.fetch_state",
         "parliament.import_change", "parliament.import_run", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item",
         "parliament.raw_document", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",

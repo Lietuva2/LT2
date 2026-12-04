@@ -65,3 +65,6 @@ internal sealed record ParsedProject(string BillNumber, string? Title, string? U
 
 /// <param name="PersonId"><c>asmens_id</c> on the per-MP row: assumed, so the import also matches by name when it is missing.</param>
 internal sealed record ParsedBallot(long? PersonId, string FirstName, string LastName, string? FactionLabel, BallotChoice Choice);
+
+/// <summary>An event of the Seimas as the open data lists it (<c>p2b.ad_seimo_renginiai</c>, design 8.32.1).</summary>
+internal sealed record ParsedEvent(string Title, DateTimeOffset StartsAt, DateTimeOffset? EndsAt, string? Place, string? Description);

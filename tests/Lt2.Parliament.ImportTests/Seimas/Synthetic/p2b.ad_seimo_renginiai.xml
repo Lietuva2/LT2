@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for tests and the local stand-in. NOT a recorded Seimas response.
+     Shape: as the live p2b.ad_seimo_renginiai of 2026-12-04 (../ASSUMPTIONS.md, C1-C8), trimmed. Every title, time and room is fictional. -->
+<SeimoInformacija pavadinimas="Renginiai Seime" suformavimo_laikas="2026-11-12 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="2026-11-18 10:00:00" pabaiga="2026-11-18 12:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto posėdis (nuotoliniu būdu)" pradžia="2026-11-18 09:00:00" pabaiga="2026-11-18 10:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Bendras uždaras Biudžeto ir finansų komiteto ir Socialinių reikalų ir darbo komiteto posėdis" pradžia="2026-11-19 15:00:00" pabaiga="2026-11-19 16:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas="III r. 2 a."/>
+<RenginysSeime renginys="Biudžeto ir finansų komiteto neeilinis posėdis" pradžia="2026-11-20 10:30:00" pabaiga="2026-11-20 11:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto klausymai" pradžia="2026-11-20 13:00:00" pabaiga="2026-11-20 15:00:00" vieta="Seimo I rūmai, 210 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Seimo nario Jono Petraičio spaudos konferencija" pradžia="2026-11-18 09:00:00" pabaiga="2026-11-18 09:30:00" vieta="Spaudos konferencijų salė" apibūdinimas="II r. 2 a."/>
+<RenginysSeime renginys="Antikorupcijos komisijos posėdis" pradžia="2026-11-18 13:00:00" pabaiga="2026-11-18 14:00:00" vieta="Seimo III rūmai" apibūdinimas=""/>
+</SeimoInformacija>

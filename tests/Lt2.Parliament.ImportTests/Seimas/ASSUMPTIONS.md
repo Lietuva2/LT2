@@ -8,7 +8,7 @@ contract suite (`LT2_SEIMAS_LIVE=1`, see `Recorded/README.md`) and it reports on
 Sources of "seen":
 
 - **live XML**: official `apps.lrs.lt/sip` responses for term 10, session 145, sittings -502176, -502205 and -502206, and vote -60034;
-  `p2b.tais_docs` of 2026-11-25 (lines marked with that date); and session 145's sittings and the agendas of sittings
+  `p2b.tais_docs` of 2026-11-25 (lines marked with that date); `p2b.ad_seimo_renginiai` of 2026-12-04; and session 145's sittings and the agendas of sittings
   -502206, -502207 and -502208, read through 2026-12-01 before and after the day's two sittings began (lines marked with
   that date);
 - the following are from the September 2026 discovery work on the `docs` branch:
@@ -141,8 +141,16 @@ name; a namespace on the real elements would contradict every element line.
 | D5 | p2b.tais_docs | behaviour | a Seimas bill's projectRegistrationNo is its registration number, a revision written after it (XVP-1334(2), XIVP-3900(2)); other institutions' projects are numbered otherwise (26-14366) | Document | seen | live XML 2026-11-25 (21 of 133 documents are Seimas bills) | which projects are bills (`BillNumbers.Whole`); several revisions of one bill: the highest wins |
 | D6 | p2b.tais_docs | behaviour | one answer, without parameters, holds only the projects with an event in TAIS on the current day (eventsDate) | TAISProjEvents | seen | live XML 2026-11-25 (`eventsDate="2026-11-25"`) | a day not read is not read later; earlier bills come from the agendas |
 | D7 | p2b.tais_docs | behaviour | the answer is made anew during the day (creationDate), so a later request sees the day's later events | TAISProjEvents | assumed | one answer seen, `creationDate="2026-11-25 15:00:00"` | asked at most hourly (`ImportSchedule.IsProjectsDue`) |
+| C1 | p2b.ad_seimo_renginiai | element | RenginysSeime | (document) | seen | live XML 2026-12-04 (752 events from 2026-09-09) | one event each: committee and commission sittings, hearings, press conferences |
+| C2 | p2b.ad_seimo_renginiai | attribute | renginys | RenginysSeime | seen | live XML 2026-12-04 ("Biudžeto ir finansų komiteto posėdis") | the title: which committees sit, and the closed, remote and extraordinary marks (design 8.32.1) |
+| C3 | p2b.ad_seimo_renginiai | attribute | pradžia | RenginysSeime | seen | live XML 2026-12-04 ("2026-12-09 10:00:00") | the sitting's start, with its committee its key |
+| C4 | p2b.ad_seimo_renginiai | attribute | pabaiga | RenginysSeime | seen | live XML 2026-12-04 | the sitting's end |
+| C5 | p2b.ad_seimo_renginiai | attribute | vieta | RenginysSeime | seen | live XML 2026-12-04 ("Seimo I rūmai, 455 kab.") | the room |
+| C6 | p2b.ad_seimo_renginiai | attribute | apibūdinimas | RenginysSeime | seen | live XML 2026-12-04 ("III r. 2 a.", often empty) | the room's second part |
+| C7 | p2b.ad_seimo_renginiai | behaviour | no identifier; a committee's sitting is titled "{the committee's name in the genitive} posėdis", a joint one names each committee | RenginysSeime | seen | live XML 2026-12-04 ("Bendras uždaras Europos reikalų komiteto ir Užsienio reikalų komiteto posėdis") | `CommitteeSittingRules.Match` |
+| C8 | p2b.ad_seimo_renginiai | behaviour | the answer holds the session's events so far and those planned, about five days ahead | SeimoInformacija | seen | live XML 2026-12-04 (all 13 committee sittings of 2026-12-09 listed) | asked at most hourly (`ImportSchedule.IsEventsDue`); a sitting ahead no longer listed is marked gone |
 | F1 | (all) | format | dates are yyyy-MM-dd | data_nuo, data_iki | assumed | | dates |
-| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga, balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
+| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga (also the events'), balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
 | F3 | (all) | format | identifiers are integers and may be negative | *_id | seen | notes: vote -60034 | keys (bigint) |
 | F4 | (all) | format | responses are well-formed UTF-8 XML without a namespace | | assumed | | parsing |
 | F5 | (all) | behaviour | the service sometimes answers without the expected content; asking again helps | | seen | fetch_vote retries up to five times until the totals element appears | malformed answers are retried |

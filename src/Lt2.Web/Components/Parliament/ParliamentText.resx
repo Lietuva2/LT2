@@ -266,6 +266,7 @@
   <data name="ImportLog.Record.bill" xml:space="preserve"><value>projektų duomenys</value></data>
   <data name="ImportLog.Record.speech" xml:space="preserve"><value>kalbų duomenys</value></data>
   <data name="ImportLog.Record.planned-item" xml:space="preserve"><value>planuojamos darbotvarkės eilutės</value></data>
+  <data name="ImportLog.Record.committee-sitting" xml:space="preserve"><value>komitetų posėdžiai</value></data>
   <data name="ImportLog.Record.record" xml:space="preserve"><value>kiti įrašai</value></data>
   <data name="Method.Source.Log" xml:space="preserve"><value>Kada duomenys tikrinti ir ką gavome</value></data>
   <data name="ImportLog.Entered" xml:space="preserve"><value>Įvesta iš e-seimas</value></data>

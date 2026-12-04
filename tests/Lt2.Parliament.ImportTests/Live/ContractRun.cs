@@ -100,7 +100,8 @@ internal static partial class ContractRun
             await Get(SeimasRequest.VoteResults(vote));
         }
 
-        // The day's TAIS projects, as the walk asks for them after the sittings (design 7.2).
+        // The events (design 8.32.1) and the day's TAIS projects, as the walk asks for them after the sittings (design 7.2).
+        await Get(SeimasRequest.Events());
         await Get(SeimasRequest.Projects());
 
         var parseErrors = new List<string>();

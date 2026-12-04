@@ -225,6 +225,10 @@ internal sealed class ParliamentImporter(
                 ct);
         }
 
+        // The events, for the committees' sittings (design 8.32.1): at most hourly, after the votes and before the TAIS projects;
+        // a forced run of the sittings reads them too.
+        await ImportAsync(SeimasRequest.Events(), ImportParts.Sittings, s => ImportSchedule.IsEventsDue(now, s.FetchedAt), body => ApplyEvents(termId, body, ct), ct);
+
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
         await ImportAsync(SeimasRequest.Projects(), ImportParts.None, s => ImportSchedule.IsProjectsDue(now, s.FetchedAt), body => ApplyProjects(body, ct), ct);
@@ -907,6 +911,60 @@ internal sealed class ParliamentImporter(
             {
                 bill.ESeimasUrl = p.Url;
             }
+        }
+    }
+
+    /// <summary>
+    /// Design 8.32.1: each event that is a committee's sitting (<see cref="CommitteeSittingRules.Match"/>) is a row per committee
+    /// and start time, its end, room, title and marks as listed; a sitting from now on that the answer no longer lists gets
+    /// <c>gone_at</c>, and loses it when it is listed again. Past sittings are kept as they are.
+    /// </summary>
+    private async Task ApplyEvents(int termId, byte[] body, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var committees = await db.Bodies.AsNoTracking()
+            .Where(b => b.TermId == termId && b.Kind == BodyKind.Committee)
+            .Select(b => new CommitteeName(b.Id, b.Name))
+            .ToListAsync(ct);
+        var listed = new Dictionary<(Guid Body, DateTimeOffset Starts), (ParsedEvent Event, CommitteeSittingMatch Match)>();
+        foreach (var e in SeimasParsers.Events(body))
+        {
+            if (CommitteeSittingRules.Match(e.Title, committees) is not { } match)
+            {
+                continue;
+            }
+
+            foreach (var committee in match.Committees)
+            {
+                listed.TryAdd((committee, e.StartsAt), (e, match));
+            }
+        }
+
+        var rows = await db.CommitteeSittings.ToListAsync(ct);
+        var byKey = rows.ToDictionary(r => (r.BodyId, r.StartsAt));
+        foreach (var ((bodyId, starts), (e, match)) in listed)
+        {
+            if (!byKey.TryGetValue((bodyId, starts), out var row))
+            {
+                row = new CommitteeSitting { Id = Ids.New(clock), BodyId = bodyId, StartsAt = starts, FirstSeen = now };
+                db.CommitteeSittings.Add(row);
+            }
+
+            var title = e.Title.Length > CommitteeSittingRules.TitleMaxLength ? e.Title[..CommitteeSittingRules.TitleMaxLength] : e.Title;
+            var room = CommitteeSittingRules.Room(e.Place, e.Description);
+            // Assigning an unchanged value leaves the row unchanged: only a real change counts in the run (design 7.2).
+            row.EndsAt = e.EndsAt;
+            row.Room = room;
+            row.Title = title;
+            row.Closed = match.Closed;
+            row.Remote = match.Remote;
+            row.Extraordinary = match.Extraordinary;
+            row.GoneAt = null;
+        }
+
+        foreach (var row in rows.Where(r => r.StartsAt >= now && r.GoneAt is null && !listed.ContainsKey((r.BodyId, r.StartsAt))))
+        {
+            row.GoneAt = now;
         }
     }
 

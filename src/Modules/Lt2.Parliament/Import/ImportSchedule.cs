@@ -87,6 +87,9 @@ internal static class ImportSchedule
     /// </summary>
     public static bool IsProjectsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => now - lastFetchedAt >= TimeSpan.FromHours(1) - Slack;
 
+    /// <summary>The events, committee sittings among them (design 8.32.1): at most hourly, like the TAIS projects.</summary>
+    public static bool IsEventsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => IsProjectsDue(now, lastFetchedAt);
+
     /// <summary>Whether a request of <paramref name="part"/> is fetched whatever its freshness: its part is forced (owner 2026-11-18).</summary>
     public static bool IsForced(ImportParts force, ImportParts part) => (force & part) != 0;
 
