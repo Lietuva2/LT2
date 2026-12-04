@@ -152,7 +152,7 @@ internal sealed class AnalyticsCopies(IServiceScopeFactory scopes, TimeProvider 
 /// </summary>
 internal sealed class AnalyticsReads(
     IParliamentQueries parliament, IAppealsModule appeals, IBillCards billCards, IMpDirectory mps, IPoliticians politicians,
-    IMemberCounts members, IOrganisations organisations, AnalyticsCopies copies, TimeProvider clock)
+    IMemberCounts members, IOrganisations organisations, AnalyticsCopies copies, ICommitteeReads committees, TimeProvider clock)
 {
     /// <summary>What a kept copy was made from: the closed records and the last finished import (design 8.26.6).</summary>
     public async Task<string> DataVersionAsync(CancellationToken ct)
@@ -177,7 +177,14 @@ internal sealed class AnalyticsReads(
         var version = await DataVersionAsync(ct);
         var key = string.Create(CultureInfo.InvariantCulture, $"{year?.ToString(CultureInfo.InvariantCulture) ?? "term"}|{olderAccounts}|{version}");
         var whole = await copies.PublicAsync(key, services => services.GetRequiredService<AnalyticsReads>().BuildAsync(year, olderAccounts, CancellationToken.None));
-        return Select(whole, bills, await billCards.SearchAsync(bills.Search, ct));
+        var searched = await billCards.SearchAsync(bills.Search, ct);
+        if (bills.Committee is { } committee)
+        {
+            // Design 8.32.4: the bills the committee leads as the main committee, as on the other lists of bills.
+            searched = FollowsOfRequest.Narrowed(searched, await committees.LedByAsync(committee, ct));
+        }
+
+        return Select(whole, bills, searched);
     }
 
     /// <summary>

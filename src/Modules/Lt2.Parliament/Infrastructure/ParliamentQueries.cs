@@ -127,6 +127,11 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             list = list.Where(m => members.Contains(m.Slug));
         }
 
+        if (filter.Slugs is { } slugs)
+        {
+            list = list.Where(m => slugs.Contains(m.Slug));
+        }
+
         if (!string.IsNullOrWhiteSpace(filter.Query))
         {
             var query = Fold(filter.Query);

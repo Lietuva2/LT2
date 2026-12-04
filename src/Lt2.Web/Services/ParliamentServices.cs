@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowedBillsOfRequest followedBills, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowsOfRequest followsOfRequest, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
 
@@ -31,9 +31,22 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     public async Task<Result<TermResponse>> CurrentTermAsync(CancellationToken ct) =>
         await queries.CurrentTermAsync(ct) is { } term ? term.ToResponse() : NotFound;
 
-    public async Task<Result<MpListResponse>> MpsAsync(string? faction, string? committee, string? q, string? cursor, CancellationToken ct)
+    /// <summary>The MPs of the term (design 7.3); with <paramref name="mine"/> ("Tik mano"), only those the caller follows.</summary>
+    public async Task<Result<MpListResponse>> MpsAsync(string? faction, string? committee, string? q, string? cursor, bool mine, CancellationToken ct)
     {
-        var page = await queries.MpsAsync(new MpFilter(Blank(faction), Blank(committee), Blank(q), cursor), ct);
+        IReadOnlySet<string>? slugs = null;
+        if (mine)
+        {
+            var followed = await followsOfRequest.MpsAsync(ct);
+            if (!followed.IsSuccess)
+            {
+                return followed.Error!;
+            }
+
+            slugs = followed.Value;
+        }
+
+        var page = await queries.MpsAsync(new MpFilter(Blank(faction), Blank(committee), Blank(q), cursor) { Slugs = slugs }, ct);
         return new MpListResponse(page.Items.Select(m => m.ToResponse()).ToList(), page.Total, page.NextCursor);
     }
 
@@ -204,7 +217,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         var found = await billCards.SearchAsync(VoteListQuery.Query(q), ct);
         if (!string.IsNullOrWhiteSpace(committee))
         {
-            found = FollowedBillsOfRequest.Narrowed(found, await committees.LedByAsync(committee.Trim(), ct));
+            found = FollowsOfRequest.Narrowed(found, await committees.LedByAsync(committee.Trim(), ct));
         }
 
         if (!mine)
@@ -212,9 +225,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return Result<IReadOnlyCollection<string>?>.Success(found);
         }
 
-        var followed = await followedBills.ReadAsync(ct);
+        var followed = await followsOfRequest.BillsAsync(ct);
         return followed.IsSuccess
-            ? Result<IReadOnlyCollection<string>?>.Success(FollowedBillsOfRequest.Narrowed(found, followed.Value))
+            ? Result<IReadOnlyCollection<string>?>.Success(FollowsOfRequest.Narrowed(found, followed.Value))
             : followed.Error!;
     }
 
@@ -390,8 +403,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
     public async Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CurrentTermAsync(cancellationToken));
 
-    public async Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpsAsync(faction, committee, q, cursor, cancellationToken));
+    public async Task<ApiResult<MpListResponse>> GetMpsAsync(
+        string? faction = null, string? committee = null, string? q = null, string? cursor = null, bool mine = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpsAsync(faction, committee, q, cursor, mine, cancellationToken));
 
     public async Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpAsync(slug, cancellationToken));

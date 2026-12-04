@@ -108,6 +108,30 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             alone.ShouldContain("id=\"compare-plot-none\"");
             alone.ShouldNotContain("id=\"compare-plot\"");
             Regex.Match(alone, "<details[^>]*id=\"compare-table\"[^>]*>").Value.ShouldContain("open");
+
+            // The main committee (owner, 2026-12-04): the bills the committee leads, as the other lists of bills; a committee
+            // that leads nothing keeps nothing, and the page leaves out one the term does not have.
+            const string Budget = "biudzeto-ir-finansu-komitetas";
+            var lead = await Database.ScalarAsync<Guid?>("SELECT lead_committee_id FROM parliament.bill WHERE number = @number", ("number", Bill));
+            try
+            {
+                await Database.ExecuteAsync(
+                    "UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = @number",
+                    ("slug", Budget), ("number", Bill));
+                (await visitor.GetJsonAsync<AnalyticsResponse>(AnalyticsRoutes.Of(null, false, new AnalyticsBillQuery(Committee: Budget))))
+                    .Bills.ShouldContain(b => b.Number == Bill);
+                (await visitor.GetJsonAsync<AnalyticsResponse>(AnalyticsRoutes.Analytics + "?committee=nera-tokio")).Bills.ShouldBeEmpty();
+                var byCommittee = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/statistika?komitetas={Budget}"));
+                byCommittee.ShouldContain($"<option value=\"{Budget}\" selected");
+                byCommittee.ShouldContain("id=\"compare-filters-toggle\">Filtrai (1)</summary>");
+                TableRow(byCommittee, Bill).ShouldNotBeEmpty();
+                var unknown = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika?komitetas=nera-tokio"));
+                unknown.ShouldContain("id=\"compare-filters-toggle\">Filtrai</summary>", customMessage: "a committee the term does not have is none");
+            }
+            finally
+            {
+                await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = @lead WHERE number = @number", ("lead", lead is { } l ? l : DBNull.Value), ("number", Bill));
+            }
             var sitting = answer.Figures.MpsSitting;
             Regex.Match(html, "<div[^>]*id=\"figure-mps\".*?</div>", RegexOptions.Singleline).Value
                 .ShouldContain(LithuanianCounts.Pick(sitting, $"iš {sitting} Seimo nario", $"iš {sitting} Seimo narių", $"iš {sitting} Seimo narių"));

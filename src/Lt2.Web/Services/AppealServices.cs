@@ -128,7 +128,7 @@ internal static class AppealMapping
 /// <c>RequireAuthorization</c> answers first).
 /// </summary>
 internal sealed class AppealsReads(
-    IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowedBillsOfRequest followedBills, IHttpContextAccessor accessor)
+    IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
@@ -146,7 +146,7 @@ internal sealed class AppealsReads(
         IReadOnlySet<string>? followed = null;
         if (mine)
         {
-            var read = await followedBills.ReadAsync(ct);
+            var read = await followsOfRequest.BillsAsync(ct);
             if (!read.IsSuccess)
             {
                 return read.Error!;

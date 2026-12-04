@@ -14,7 +14,11 @@ public sealed record MpRef(string Slug, string FirstName, string LastName);
 /// <param name="Sitting">The mandate has not ended; false means "former MP".</param>
 public sealed record MpSummary(string Slug, string FirstName, string LastName, string? Gender, bool Sitting, BodyRef? Faction, string? NominatingParty);
 
-public sealed record MpFilter(string? Faction = null, string? Committee = null, string? Query = null, string? Cursor = null, int Limit = 200);
+public sealed record MpFilter(string? Faction = null, string? Committee = null, string? Query = null, string? Cursor = null, int Limit = 200)
+{
+    /// <summary>The MPs (by slug) the host narrows the list to ("Tik mano": those a member follows); null for no narrowing.</summary>
+    public IReadOnlySet<string>? Slugs { get; init; }
+}
 
 public sealed record MpPage(IReadOnlyList<MpSummary> Items, int Total, string? NextCursor);
 

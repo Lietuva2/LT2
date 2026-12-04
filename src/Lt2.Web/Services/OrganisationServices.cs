@@ -81,13 +81,29 @@ internal static class OrganisationMapping
 /// </summary>
 internal sealed class OrganisationReads(
     IOrganisations organisations, IOrganisationModeration moderation, IOrganisationInvitations codes, IFollowerCounts followers, IConfiguration configuration,
-    IHttpContextAccessor accessor)
+    FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
     private static readonly Error Forbidden = Error.Forbidden("forbidden");
 
-    public async Task<Result<OrganisationListResponse>> ListAsync(string? search, CancellationToken ct) =>
-        OrganisationMapping.Map(await organisations.ListAsync(search, ct));
+    /// <summary>The organisations (design 8.14.14); with <paramref name="mine"/> ("Tik mano"), only those the caller follows.</summary>
+    public async Task<Result<OrganisationListResponse>> ListAsync(string? search, bool mine, CancellationToken ct)
+    {
+        var list = OrganisationMapping.Map(await organisations.ListAsync(search, ct));
+        if (!mine)
+        {
+            return list;
+        }
+
+        var followed = await followsOfRequest.OrganisationsAsync(ct);
+        if (!followed.IsSuccess)
+        {
+            return followed.Error!;
+        }
+
+        var kept = list.Items.Where(o => followed.Value.Contains(o.Slug)).ToList();
+        return new OrganisationListResponse(kept, kept.Count);
+    }
 
     /// <summary>The public profile with how many follow the organisation (design 8.11.2): a number only.</summary>
     public async Task<Result<OrganisationProfileResponse>> ProfileAsync(string slug, CancellationToken ct)
@@ -192,8 +208,8 @@ internal sealed class ServerOrganisationsApi(OrganisationReads reads, ErrorMappe
     public Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 
-    public async Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.ListAsync(search, cancellationToken));
+    public async Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, bool mine = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.ListAsync(search, mine, cancellationToken));
 
     public async Task<ApiResult<OrganisationProfileResponse>> GetProfileAsync(string slug, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ProfileAsync(slug, cancellationToken));

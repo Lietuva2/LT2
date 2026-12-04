@@ -13,8 +13,9 @@ internal sealed class HttpParliamentApi(ApiHttp http) : IParliamentApi
     public Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default) =>
         Get<TermResponse>(ParliamentRoutes.CurrentTerm, cancellationToken);
 
-    public Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        Get<MpListResponse>(ParliamentRoutes.Mps + Query(("faction", faction), ("committee", committee), ("q", q), ("cursor", cursor)), cancellationToken);
+    public Task<ApiResult<MpListResponse>> GetMpsAsync(
+        string? faction = null, string? committee = null, string? q = null, string? cursor = null, bool mine = false, CancellationToken cancellationToken = default) =>
+        Get<MpListResponse>(ParliamentRoutes.Mps + Query(("faction", faction), ("committee", committee), ("q", q), ("cursor", cursor), ("mine", mine ? "true" : null)), cancellationToken);
 
     public Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default) =>
         Get<MpProfileResponse>(ParliamentRoutes.MpBySlug(slug), cancellationToken);

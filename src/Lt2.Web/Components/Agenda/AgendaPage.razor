@@ -4,6 +4,8 @@
 @inject IAgendaApi Api
 @inject IStringLocalizer<PageText> T
 @inject Formats F
+@inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 @* The agenda (design 8.11.1): public, server-rendered, readable without JavaScript. What the Seimas plans to consider, by
    day, earliest first, from the lrs.lt agenda (10–12 days ahead, changes often: "Planuojama …", never a countdown); the
@@ -37,7 +39,7 @@
         @T["Agenda.Sort"]@(" ")
         @if (BySeimas)
         {
-            <a href="@AgendaPaging.Address(AgendaPaging.Agenda, _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
+            <a href="@AgendaPaging.Address(Mined(AgendaPaging.Agenda), _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
             @(" · ")
             <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
         }
@@ -45,10 +47,34 @@
         {
             <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
             @(" · ")
-            <a href="@AgendaPaging.Address(AgendaPaging.AgendaBySeimas, _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
+            <a href="@AgendaPaging.Address(Mined(AgendaPaging.AgendaBySeimas), _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
         }
     </p>
 }
+
+@* "Tik mano" (owner, 2026-12-04): a member's filter, as in the other lists, keeping only the bills they follow on both sheets;
+   the server renders that member's page (design 8.16.1, the one exception). A visitor has no form. The order chosen
+   travels with it; the days grown start again. *@
+<AuthorizeView>
+    <Authorized>
+        <form class="filters" method="get" action="/darbotvarke" data-enhance id="agenda-filter">
+            @if (BySeimas)
+            {
+                <input type="hidden" name="@AgendaPaging.SortParameter" value="@AgendaPaging.BySeimas" />
+            }
+            @if (Committee is { Length: > 0 })
+            {
+                <input type="hidden" name="komitetas" value="@Committee" />
+            }
+            <FilterBox Id="agenda-filters" Active="@(_mine ? 1 : 0)">
+                <MineOnlyBox Id="agenda-mine" Checked="_mine" Answer="@U["Mine.AgendaHintAnswer"]" />
+            </FilterBox>
+            <div class="row">
+                <button class="btn" type="submit">@T["Agenda.CommitteeShow"]</button>
+            </div>
+        </form>
+    </Authorized>
+</AuthorizeView>
 
 @* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays under the tab row while the sheet scrolls past,
    as the committees' sheet's "Komitetų posėdžiai" does, so the reader sees whose sitting a day is (owner, 2026-12-04).
@@ -68,7 +94,11 @@
         }
         @* Each day links its own agenda document beside its date (PlannedDay; owner, 2026-12-04). *@
     </p>
-    @if (_agenda is null || _agenda.Days.Count == 0)
+    @if (_mine && _agenda is { Days.Count: 0 })
+    {
+        <p id="agenda-none">@T["Agenda.MineNone"]</p>
+    }
+    else if (_agenda is null || _agenda.Days.Count == 0)
     {
         <p id="agenda-none">@T["Agenda.NonePlanned"]</p>
     }
@@ -99,6 +129,10 @@
                 @if (BySeimas)
                 {
                     <input type="hidden" name="@AgendaPaging.SortParameter" value="@AgendaPaging.BySeimas" />
+                }
+                @if (_mine)
+                {
+                    <input type="hidden" name="@Lt2.Web.Client.Parliament.MineOnly.Parameter" value="@Lt2.Web.Client.Parliament.MineOnly.Value" />
                 }
                 @foreach (var grown in Planned ?? [])
                 {
@@ -151,16 +185,57 @@
     /// <summary>The committee whose days the sheet "Komitetų posėdžiai" shows (<c>?komitetas=biudzeto-ir-finansu-komitetas</c>); none, every committee.</summary>
     [SupplyParameterFromQuery(Name = "komitetas")] public string? Committee { get; set; }
 
+    [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    /// <summary>"Tik mano": only the bills the signed-in member follows; a visitor's mano=taip is ignored.</summary>
+    private bool _mine;
+
     /// <summary>The Seimas agenda's order chosen (<c>?rikiuoti=seimo</c>); any other value is the default, by activity.</summary>
     private bool BySeimas => Sort == AgendaPaging.BySeimas;
 
     /// <summary>The page as its links carry it on: in the order chosen.</summary>
-    private AgendaPagingPage Page => BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda;
+    private AgendaPagingPage Page => Mined(BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda);
+
+    /// <summary>The page with "Tik mano" kept in its links when it is on.</summary>
+    private AgendaPagingPage Mined(AgendaPagingPage page)
+    {
+        if (!_mine)
+        {
+            return page;
+        }
+
+        var mine = Lt2.Web.Client.Parliament.MineOnly.Parameter + "=" + Lt2.Web.Client.Parliament.MineOnly.Value;
+        return page with { Query = page.Query is { Length: > 0 } query ? query + "&" + mine : mine };
+    }
 
     protected override async Task OnParametersSetAsync()
     {
         var planned = AgendaPaging.Read(Planned);
         _agenda = (await Api.GetAgendaAsync()).Value;
+        _mine = false;
+        if (Mine == Lt2.Web.Client.Parliament.MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true
+            && (await Follows.GetMineAsync()).Value is { } follows)
+        {
+            // Refused (no member's session): the page without the filter.
+            _mine = true;
+            var followed = follows.Bills.Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
+            if (_agenda is not null)
+            {
+                _agenda = _agenda with
+                {
+                    Days = _agenda.Days
+                        .Select(d => d with { Items = d.Items.Where(i => followed.Contains(i.Number)).ToList() })
+                        .Where(d => d.Items.Count > 0)
+                        .ToList(),
+                    CommitteeDays = _agenda.CommitteeDays
+                        .Select(d => d with { Bills = d.Bills.Where(i => followed.Contains(i.Number)).ToList() })
+                        .Where(d => d.Bills.Count > 0)
+                        .ToList(),
+                };
+            }
+        }
 
         // Owner, 2026-11-18: one block per sitting day with its date, weekday and count; the first ten rows of a day in the
         // agenda's order (AgendaRules). Owner, 2026-11-19: then the shared "Rodyti daugiau", 50 more a click by the address

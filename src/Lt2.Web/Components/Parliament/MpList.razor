@@ -4,6 +4,7 @@
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 <PageTitle>@F.T["Mps.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@F.T["Mps.Title"]" />
@@ -44,6 +45,8 @@
                     }
                 </select>
             </div>
+            @* "Tik mano" (owner, 2026-12-04): only the MPs the member follows. *@
+            <MineOnlyBox Id="mps-mine" Checked="_mine" Answer="@U["Mine.MpsHintAnswer"]" />
         </FilterBox>
         <div class="row">
             <button class="btn" type="submit">@F.T["Mps.Show"]</button>
@@ -129,10 +132,17 @@ else
 
     [SupplyParameterFromQuery(Name = "komitetas")] public string? Committee { get; set; }
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || !string.IsNullOrWhiteSpace(Faction) || !string.IsNullOrWhiteSpace(Committee);
+    [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    /// <summary>"Tik mano": only the MPs the signed-in member follows; a visitor's mano=taip is ignored.</summary>
+    private bool _mine;
+
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
 
     /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
-    private int ActiveFilters => (string.IsNullOrWhiteSpace(Faction) ? 0 : 1) + (string.IsNullOrWhiteSpace(Committee) ? 0 : 1);
+    private int ActiveFilters => (string.IsNullOrWhiteSpace(Faction) ? 0 : 1) + (string.IsNullOrWhiteSpace(Committee) ? 0 : 1) + (_mine ? 1 : 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -140,12 +150,18 @@ else
         _factions = (await Api.GetFactionsAsync()).Value ?? [];
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
+        _mine = Mine == Lt2.Web.Client.Parliament.MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        if (_mine && (await Api.GetMpsAsync(Faction, Committee, Q, null, mine: true)).Value is null)
+        {
+            // Refused (no member's session): the list without the filter.
+            _mine = false;
+        }
 
         // Every page of the list, so the whole term is on one page (about 141 MPs plus former ones).
         string? cursor = null;
         do
         {
-            var page = (await Api.GetMpsAsync(Faction, Committee, Q, cursor)).Value;
+            var page = (await Api.GetMpsAsync(Faction, Committee, Q, cursor, _mine)).Value;
             if (page is null)
             {
                 break;

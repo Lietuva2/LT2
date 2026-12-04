@@ -32,8 +32,12 @@ public interface IParliamentApi
 {
     Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>MPs of the current term, alphabetical by last name. Filters are slugs; <paramref name="q"/> searches names.</summary>
-    Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// MPs of the current term, alphabetical by last name. Filters are slugs; <paramref name="q"/> searches names; with
+    /// <paramref name="mine"/> ("Tik mano"), only the MPs the signed-in member follows (never cached; 401 for a visitor).
+    /// </summary>
+    Task<ApiResult<MpListResponse>> GetMpsAsync(
+        string? faction = null, string? committee = null, string? q = null, string? cursor = null, bool mine = false, CancellationToken cancellationToken = default);
 
     Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default);
 

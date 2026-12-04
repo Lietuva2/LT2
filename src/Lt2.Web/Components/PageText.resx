@@ -47,6 +47,7 @@
   <data name="Agenda.SeimasDays" xml:space="preserve"><value>Seimo posėdžiai</value></data>
   <data name="Agenda.Committee" xml:space="preserve"><value>Komitetas</value></data>
   <data name="Agenda.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
+  <data name="Agenda.MineNone" xml:space="preserve"><value>Tarp planuojamų projektų nėra jūsų sekamų.</value></data>
   <data name="Agenda.CommitteeShow" xml:space="preserve"><value>Rodyti</value></data>
   <data name="Agenda.CommitteeNone" xml:space="preserve"><value>Šis komitetas per artimiausias 14 dienų posėdžių su įrašytais projektais neturi.</value></data>
   <data name="Agenda.Source" xml:space="preserve"><value>Darbotvarkių projektai dažnai keičiasi, todėl datos gali pasislinkti.</value></data>

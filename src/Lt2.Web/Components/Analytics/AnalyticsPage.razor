@@ -12,6 +12,7 @@
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
 @inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 @inject Formats F
+@inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 
 @* Design 8.26: the statistics page, "Statistika" in the main menu (owner, 2026-11-17; it was "Analitika", the fourth tab under
    "Projektai", at /seimas/analitika). Public, server-rendered, the same for everyone and readable without JavaScript. The
@@ -183,6 +184,7 @@
                             }
                         </select>
                     </div>
+                    <CommitteeSelect Id="compare-committee" Committees="_committees" Selected="@_state.Committee" />
                     <div class="field">
                         <label for="compare-sort">@T["Filter.Sort"]</label>
                         <select class="input" id="compare-sort" name="rikiuoti">
@@ -484,12 +486,29 @@
                     yield return (name, value);
                 }
             }
+
+            if (_state.Committee is { } committee)
+            {
+                yield return ("komitetas", committee);
+            }
         }
     }
 
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<Lt2.Api.Contracts.Parliament.BodyListItem> _committees = [];
+
     protected override async Task OnParametersSetAsync()
     {
-        _state = AnalyticsList.Read(Year, Accounts, From, To, Query, Result, Majority, Sort, Show);
+        _state = AnalyticsList.Read(Year, Accounts, From, To, Query, Result, Majority, Sort, Show, CommitteeParameter);
+        _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
+        if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
+        {
+            // Design 8.32.4: anything but one of the term's committees is none.
+            _state = _state with { Committee = null };
+        }
+
         _data = (await Api.GetAsync(_state.Year, _state.Older, AnalyticsList.Query(_state))).Value;
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }

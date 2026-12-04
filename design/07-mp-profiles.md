@@ -225,7 +225,9 @@ The profile is `/p/{slug}`.
 - The MP's responses (8.5.6), "Profilį tvarko Seimo narys arba jo biuras" when the profile is taken over (8.5.2), and
   "Sekti" with how many members follow the MP (8.11.2).
 
-Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and committee), faction and committee pages
+Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and committee, and a signed-in member's "Tik
+mano", `mano=taip`, the MPs they follow, rendered by the server for them, 8.16.1; the filters beyond the search under
+"Filtrai", 8.12.5), faction and committee pages
 (`/frakcijos/{slug}`, `/komitetai/{slug}`), a vote page with the seat map rendered as SVG on the server
 (`/seimas/balsavimai/{id}`), a bill page with its stages and votes (`/seimas/{number}`), and a public methodology page
 (`/metodika`) that states each formula above in plain language.

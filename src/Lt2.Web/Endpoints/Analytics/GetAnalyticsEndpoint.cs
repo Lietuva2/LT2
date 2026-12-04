@@ -35,11 +35,12 @@ internal static class GetAnalyticsEndpoint
         string? majority,
         string? sort,
         string? limit,
+        string? committee,
         CancellationToken ct)
     {
         int? asked = int.TryParse(year, NumberStyles.None, CultureInfo.InvariantCulture, out var y) ? y : null;
         var older = string.Equals(accounts, AnalyticsRoutes.OlderAccounts, StringComparison.Ordinal);
-        var bills = AnalyticsBillQuery.Read(from, to, q, result, majority, sort, limit);
+        var bills = AnalyticsBillQuery.Read(from, to, q, result, majority, sort, limit, committee);
         return PublicJson.From(http, errors, Result<AnalyticsResponse>.Success(await reads.ReadAsync(asked, older, bills, ct)), maxAgeSeconds: 0);
     }
 }
