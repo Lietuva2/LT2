@@ -89,6 +89,13 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         var agendaPage = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
         agendaPage.ShouldContain("id=\"agenda-committees\"");
         agendaPage.ShouldContain($"id=\"committee-days-{Budget}-{Day:yyyy-MM-dd}\"");
+        // The sheet's filter (design 8.32.4): one committee's days by ?komitetas=, a form that works without JavaScript.
+        var budgetOnly = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?komitetas=" + Budget));
+        budgetOnly.ShouldContain($"id=\"committee-days-{Budget}-{Day:yyyy-MM-dd}\"");
+        var socialOnly = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?komitetas=" + Social));
+        socialOnly.ShouldContain("id=\"committee-filter\"");
+        socialOnly.ShouldContain("id=\"committee-days-none\"");
+        socialOnly.ShouldNotContain($"id=\"committee-days-{Budget}-");
 
         // The committee's page: the sitting with its bill and marks, the conclusion.
         var body = await visitor.GetJsonAsync<BodyResponse>(ParliamentRoutes.CommitteeBySlug(Budget));

@@ -61,6 +61,14 @@ public sealed class CommitteeEntryTests(DatabaseFixture database) : ApiTest(data
         day.Bills.ShouldBe(["XVP-9201", "XVP-9202"]);
         day.LastSaved.ShouldNotBeNull();
 
+        // A bill only on a committee's agenda, created by the entry, is an active bill: /projektai lists it under its main committee.
+        using (var visitor = NewBrowser())
+        {
+            var listed = await visitor.GetJsonAsync<Lt2.Api.Contracts.Appeals.BillListResponse>(
+                AppealRoutes.AppealsList(null, false, false, null, limit: 200, committee: Budget));
+            listed.Items.Select(i => i.Bill.Number).ShouldContain("XVP-9201");
+        }
+
         // Another committee's day, then the first committee's day again: a missing bill leaves only that committee's day, and
         // the latest entry decides the main committee.
         await SaveAsync(moderator.Browser, Social, Day, Page, "XVP-9202 | svarstymas | Kitas išgalvotas projektas");

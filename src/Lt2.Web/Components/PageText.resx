@@ -45,6 +45,10 @@
   <data name="Agenda.Lead" xml:space="preserve"><value>Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</value></data>
   <data name="Agenda.Coming" xml:space="preserve"><value>Planuojami projektai</value></data>
   <data name="Agenda.CommitteeDays" xml:space="preserve"><value>Komitetų posėdžiai</value></data>
+  <data name="Agenda.Committee" xml:space="preserve"><value>Komitetas</value></data>
+  <data name="Agenda.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
+  <data name="Agenda.CommitteeShow" xml:space="preserve"><value>Rodyti</value></data>
+  <data name="Agenda.CommitteeNone" xml:space="preserve"><value>Šis komitetas per artimiausias 14 dienų posėdžių su įrašytais projektais neturi.</value></data>
   <data name="Agenda.Source" xml:space="preserve"><value>Darbotvarkių projektai dažnai keičiasi, todėl datos gali pasislinkti.</value></data>
   <data name="Agenda.ReadAt" xml:space="preserve"><value>Paskutinį kartą perskaityta {0}.</value></data>
   <data name="Agenda.NeverRead" xml:space="preserve"><value>Darbotvarkės iš lrs.lt dar nepavyko perskaityti.</value></data>
