@@ -83,10 +83,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             html.ShouldNotContain("/kreipimasis\"");
             Countdown().IsMatch(html).ShouldBeFalse("never a countdown");
 
-            // The coming list is the only sheet and has no heading row (the tab row of Seimas is the sticky part); the votes
-            // held are the tab "Balsavimai", not a list. Nothing under the list: no note, no hint, no "not a representative poll".
-            html.ShouldContain("<section class=\"sheet stack\" aria-label=\"Planuojami projektai\" id=\"agenda-coming\">");
-            html.ShouldNotContain("list-head");
+            // The coming list's sheet has the heading row "Seimo posėdžiai", which stays under the tab row of Seimas, so a reader
+            // sees whose sitting a day is (owner, 2026-12-04); the votes held are the tab "Balsavimai", not a list. Nothing under
+            // the list: no note, no hint, no "not a representative poll".
+            html.ShouldContain("<section class=\"sheet stack\" aria-labelledby=\"h-coming\" id=\"agenda-coming\">");
+            html.ShouldContain("<div class=\"row list-head\"><h2 id=\"h-coming\">Seimo posėdžiai</h2></div>");
             html.ShouldNotContain("id=\"agenda-recent\"");
             html.ShouldNotContain("id=\"agenda-no-recent\"");
             html.ShouldNotContain("agenda-votes-older");

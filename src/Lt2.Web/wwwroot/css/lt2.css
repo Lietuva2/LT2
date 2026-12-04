@@ -1239,6 +1239,9 @@ main > .page-head {
 main > * + .page-head { margin-block-start: calc(var(--sp-5) - var(--sp-7) - var(--page-head-pad)); }
 main > .page-head + .page-head__rest { margin-block-start: calc(var(--sp-5) - var(--sp-7)); }
 main > .page-head ~ * .tl-date { top: calc(var(--page-head) + var(--sp-4)); }
+/* Under a list's heading row that stays under the page head (the agenda's "Seimo posėdžiai", "Komitetų posėdžiai"), a day's
+   date stays under both. */
+main > .page-head ~ .sheet:has(> .list-head) .tl-date { top: calc(var(--page-head) + var(--list-head) + var(--sp-4)); }
 main > .page-head ~ [id], main > .page-head ~ * [id] { scroll-margin-top: calc(var(--page-head) + var(--page-head-wrap) + var(--sp-4)); }
 /* A list's heading row on a page with a page head (the groups of the list of MPs) stays just under the page head, and what a
    link lands on after it stops below both. */

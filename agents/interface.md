@@ -166,7 +166,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   above it scrolls away), a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
   rule; a label or crumbs above it stay outside, and the lead and the filters follow in `div.stack.page-head__rest`. Its
   margins assume `main`'s `.stack--loose` gap. `--page-head` (one line of title, with or without the tabs, through
-  `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. The count line in the
+  `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. A sheet under the page
+  head may still have its own `.list-head` (the agenda's two sheets): it sticks just under the page head and the dates under both. The count line in the
   sheet stays an ordinary line. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
   filters and sheet, in one container with them** (the statistics' comparison), gives that h2 `class="ground-head"`:
   sticky within that container on the ground's colour, `--ground-head` its height for the landings after it.

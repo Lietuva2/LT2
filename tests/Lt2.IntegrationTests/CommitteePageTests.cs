@@ -92,6 +92,8 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         committeeRow.Committee.ShouldBeNull();
         var agendaPage = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
         agendaPage.ShouldContain("id=\"agenda-committees\"");
+        // Owner, 2026-12-04: its heading row stays under the tab row, as the Seimas days' "Seimo posėdžiai" does.
+        agendaPage.ShouldContain("<div class=\"row list-head\"><h2 id=\"h-committee-days\">Komitetų posėdžiai</h2></div>");
         agendaPage.ShouldContain($"id=\"committee-days-{Budget}-{Day:yyyy-MM-dd}\"");
         var place = $"committee-{Budget}-{Day:yyyy-MM-dd}-{AppealSteps.TaxBill}";
         agendaPage.ShouldContain($"<li class=\"tl-item\" id=\"{place}\">");
@@ -114,6 +116,8 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         committeePage.ShouldContain("uždaras");
         committeePage.ShouldContain($"<li class=\"tl-item\" id=\"{place}\">");
         committeePage.ShouldContain("id=\"committee-conclusions\"");
+        // Owner, 2026-12-04: one committee a date, so its agenda document's link stands under the date, as a Seimas day's.
+        committeePage.ShouldContain($"href=\"{Page}\" id=\"committee-days-{Day:yyyy-MM-dd}-source\"");
         (await visitor.GetJsonAsync<BodyResponse>(ParliamentRoutes.CommitteeBySlug(Social))).Conclusions.ShouldBeEmpty();
     }
 

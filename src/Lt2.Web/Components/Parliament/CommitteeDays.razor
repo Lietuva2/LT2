@@ -5,14 +5,23 @@
 @* Design 8.32.4 (owner, 2026-12-04: the committees' lists look like the agenda): committee days as the agenda's timeline, one
    block per date with the date's head ("Planuojama", the date, the weekday and how many bills), and under it each committee
    of that date: a line with the committee (linking to its page, on the agenda's sheet), the time and room of its first
-   sitting that day and its marks when the open data lists one, and the agenda page on lrs.lt; then its bills as the agenda's
+   sitting that day and its marks when the open data lists one, and the agenda page on lrs.lt (under the date instead
+   when the date holds this committee alone, as a Seimas day's); then its bills as the agenda's
    rows (TimelineItem: number, stage, title, sides, the numbers, "Prašau balsuoti"), each row's place scoped by the committee
    so a bill also planned for the plenary that day keeps rows apart. Neutral words: no countdown. *@
 <div class="@(Stacked ? "stack tl--stacked" : "stack")" id="@Id">
     @foreach (var date in Days.GroupBy(d => d.Day).OrderBy(g => g.Key))
     {
         <section class="tl-day" aria-label="@($"{T["Agenda.Planned"]} {F.DayMonth(date.Key)}")" id="@Id-@Display.Day(date.Key)">
-            <TimelineDate Label="@T["Agenda.Planned"]" Day="date.Key" Count="@AgendaWords.Bills(T, date.Sum(d => d.Bills.Count))" />
+            @* Owner, 2026-12-04: as a Seimas day's, the agenda document's link stands under the date when the date holds one
+               committee (a committee's page, one committee chosen); with several, each committee's line carries its own. *@
+            @{ var single = date.Count() == 1 ? date.First() : null; }
+            <TimelineDate Label="@T["Agenda.Planned"]" Day="date.Key" Count="@AgendaWords.Bills(T, date.Sum(d => d.Bills.Count))">
+                @if (single is { SourceUrl: { } source } && source.StartsWith("https://", StringComparison.Ordinal))
+                {
+                    <Lt2.Web.Client.Components.OfficialLink Class="small" Href="@source" Id="@($"{Id}-{Display.Day(date.Key)}-source")">@F.T["Committee.Agenda"]</Lt2.Web.Client.Components.OfficialLink>
+                }
+            </TimelineDate>
             <div class="tl-rows">
                 @foreach (var day in date)
                 {
@@ -47,7 +56,7 @@
                             {
                                 @F.T["Committee.NoTime"]
                             }
-                            @if (day.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
+                            @if (single is null && day.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
                             {
                                 @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@source">@F.T["Committee.Agenda"]</Lt2.Web.Client.Components.OfficialLink>
                             }

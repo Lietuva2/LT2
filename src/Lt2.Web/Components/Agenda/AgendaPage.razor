@@ -50,9 +50,11 @@
     </p>
 }
 
-@* The list of what is coming on its sheet; it has no heading row of its own (the tab row is the one that stays at the top).
+@* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays under the tab row while the sheet scrolls past,
+   as the committees' sheet's "Komitetų posėdžiai" does, so the reader sees whose sitting a day is (owner, 2026-12-04).
    Nothing stands under it: what the numbers are is said on the bill's page and the methodology (owner, 2026-11-21). *@
-<section class="sheet stack" aria-label="@T["Agenda.Coming"]" id="agenda-coming">
+<section class="sheet stack" aria-labelledby="h-coming" id="agenda-coming">
+    <div class="row list-head"><h2 id="h-coming">@T["Agenda.SeimasDays"]</h2></div>
     <p class="small" id="agenda-source">
         @* An explicit space: Razor drops the white space between the sentences. *@
         @T["Agenda.Source"]@(" ")
@@ -84,7 +86,7 @@
     @* Design 8.32.4: after what the Seimas plans, the committees' days from today to 14 days ahead that have entered bills,
        by date and time, with the agenda's rows (owner, 2026-12-04). *@
     <section class="sheet stack" aria-labelledby="h-committee-days" id="agenda-committees">
-        <h2 id="h-committee-days">@T["Agenda.CommitteeDays"]</h2>
+        <div class="row list-head"><h2 id="h-committee-days">@T["Agenda.CommitteeDays"]</h2></div>
         @{
             var committees = withCommittees.CommitteeDays.Select(d => d.Committee).DistinctBy(c => c.Slug).OrderBy(c => c.Name, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("lt-LT"), false)).ToList();
             var shown = Committee is { Length: > 0 } slug ? withCommittees.CommitteeDays.Where(d => d.Committee.Slug == slug).ToList() : withCommittees.CommitteeDays;

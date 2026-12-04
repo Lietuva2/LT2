@@ -43,8 +43,8 @@
   
   <data name="Agenda.Title" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
   <data name="Agenda.Lead" xml:space="preserve"><value>Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</value></data>
-  <data name="Agenda.Coming" xml:space="preserve"><value>Planuojami projektai</value></data>
   <data name="Agenda.CommitteeDays" xml:space="preserve"><value>Komitetų posėdžiai</value></data>
+  <data name="Agenda.SeimasDays" xml:space="preserve"><value>Seimo posėdžiai</value></data>
   <data name="Agenda.Committee" xml:space="preserve"><value>Komitetas</value></data>
   <data name="Agenda.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
   <data name="Agenda.CommitteeShow" xml:space="preserve"><value>Rodyti</value></data>
