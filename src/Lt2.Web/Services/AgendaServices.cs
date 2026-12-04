@@ -1,5 +1,6 @@
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
+using Lt2.Api.Contracts.Digests;
 using Lt2.Api.Contracts.Organisations;
 using Lt2.Appeals;
 using Lt2.Parliament;
@@ -17,7 +18,7 @@ namespace Lt2.Web.Services;
 /// </summary>
 internal sealed class AgendaReads(
     IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations, RowSummaries summaries,
-    ICommitteeReads committees, TimeProvider clock)
+    ICommitteeReads committees, CommitteeRows committeeRows, TimeProvider clock)
 {
     public async Task<AgendaResponse> ReadAsync(CancellationToken ct)
     {
@@ -40,17 +41,14 @@ internal sealed class AgendaReads(
 
         // Design 8.12.2 (owner, 2026-11-21): a reached bill's row names its summary's day, read once for every row.
         var summaryOf = await summaries.OfAsync(states.Values.Select(s => (s.RecordId, s.Status, s.Threshold.Reached)), ct);
-        AgendaRecordResponse? Record(BillRecordState? state)
-        {
-            var numbers = Numbers(state);
-            return numbers is { Id: { } id } && summaryOf.TryGetValue(id, out var summary) ? numbers with { Summary = summary } : numbers;
-        }
+        AgendaRecordResponse? Record(BillRecordState? state) => RecordOf(state, summaryOf);
 
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
 
         // Design 8.32.4: each planned bill's next committee day, and the committees' days of the coming 14 days.
         var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
-        var committeeDays = await committees.DaysAsync(today, today.AddDays(ParliamentReads.CommitteeDaysAhead), null, ct);
+        var committeeDays = await committeeRows.MapAsync(
+            await committees.DaysAsync(today, today.AddDays(ParliamentReads.CommitteeDaysAhead), null, ct), ct);
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers, ct);
         var read = await parliament.AgendaReadAsync(ct);
         // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
@@ -105,7 +103,7 @@ internal sealed class AgendaReads(
             .OrderByDescending(g => g.Key)
             .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
             .ToList();
-        return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl) { CommitteeDays = committeeDays.Select(CommitteeMapping.Map).ToList() };
+        return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl) { CommitteeDays = committeeDays };
 
         AgendaDayChangesResponse Changes(ApprovedDayChanges c)
         {
@@ -118,7 +116,7 @@ internal sealed class AgendaReads(
     /// The organisations with a public statement on a bill, ordered as on its page (design 8.7); none while its record is
     /// hidden (its page then shows none) or when the bill is not in the catalogue.
     /// </summary>
-    private static List<AgendaOrganisationResponse> Organisations(BillRecordState? state, IReadOnlyList<BillOrganisation>? shown) =>
+    internal static List<AgendaOrganisationResponse> Organisations(BillRecordState? state, IReadOnlyList<BillOrganisation>? shown) =>
         state is null || state.Status == BillRecordStatuses.Rejected ? [] : OrganisationsOf(shown);
 
     /// <summary>
@@ -129,6 +127,13 @@ internal sealed class AgendaReads(
         shown is null
             ? []
             : shown.Select(o => new AgendaOrganisationResponse(o.Slug, o.Name, new OrganisationLabelResponse(o.Label.ConfirmedBy, o.Label.Domain), o.Stance)).ToList();
+
+    /// <summary>A row's numbers (<see cref="Numbers"/>) with its summary's day when its threshold is reached (design 8.12.2).</summary>
+    internal static AgendaRecordResponse? RecordOf(BillRecordState? state, IReadOnlyDictionary<Guid, RecordSummaryResponse> summaryOf)
+    {
+        var numbers = Numbers(state);
+        return numbers is { Id: { } id } && summaryOf.TryGetValue(id, out var summary) ? numbers with { Summary = summary } : numbers;
+    }
 
     /// <summary>A bill the catalogue knows has numbers (zeros while nobody took part); one it does not know has none.</summary>
     private static AgendaRecordResponse? Numbers(BillRecordState? state) =>

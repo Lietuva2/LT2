@@ -82,7 +82,7 @@
 @if (_agenda is { CommitteeDays.Count: > 0 } withCommittees)
 {
     @* Design 8.32.4: after what the Seimas plans, the committees' days from today to 14 days ahead that have entered bills,
-       by date and time; nothing about sides (the rows above and the bills' pages carry them). *@
+       by date and time, with the agenda's rows (owner, 2026-12-04). *@
     <section class="sheet stack" aria-labelledby="h-committee-days" id="agenda-committees">
         <h2 id="h-committee-days">@T["Agenda.CommitteeDays"]</h2>
         @{
@@ -121,7 +121,10 @@
         }
         else
         {
-            <Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" />
+            <AuthorizeView>
+                <Authorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" Member="true" /></Authorized>
+                <NotAuthorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" /></NotAuthorized>
+            </AuthorizeView>
         }
     </section>
 }

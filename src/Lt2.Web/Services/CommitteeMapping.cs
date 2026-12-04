@@ -12,9 +12,6 @@ internal static class CommitteeMapping
     public static CommitteeSittingResponse? Map(CommitteeSittingInfo? s) =>
         s is null ? null : new(s.StartsAt, s.EndsAt, s.Room, s.Closed, s.Remote, s.Extraordinary);
 
-    public static CommitteeDayResponse Map(CommitteeDay d) =>
-        new(CommitteeEntryWrites.Ref(d.Committee), d.Day, Map(d.Sitting), d.SourceUrl, d.Bills.Select(b => new CommitteeDayBillResponse(b.Number, b.Title, b.Stage)).ToList());
-
     public static BillCommitteeResponse? Map(BillCommitteeInfo? b) =>
         b is null || (b.Lead is null && b.Next is null && b.Conclusion is null)
             ? null

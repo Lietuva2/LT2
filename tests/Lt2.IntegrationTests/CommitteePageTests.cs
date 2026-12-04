@@ -86,9 +86,16 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         var day = agenda.CommitteeDays.Single(d => d.Committee.Slug == Budget && d.Day == Day);
         (day.Sitting!.StartsAt, day.Sitting.Closed, day.SourceUrl).ShouldBe((starts, true, Page));
         day.Bills.Select(b => b.Number).ShouldBe([AppealSteps.TaxBill]);
+        // Owner, 2026-12-04: the agenda's rows, with the bill's numbers and no committee tag (the day is that).
+        var committeeRow = day.Bills.Single();
+        committeeRow.Record.ShouldNotBeNull();
+        committeeRow.Committee.ShouldBeNull();
         var agendaPage = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
         agendaPage.ShouldContain("id=\"agenda-committees\"");
         agendaPage.ShouldContain($"id=\"committee-days-{Budget}-{Day:yyyy-MM-dd}\"");
+        var place = $"committee-{Budget}-{Day:yyyy-MM-dd}-{AppealSteps.TaxBill}";
+        agendaPage.ShouldContain($"<li class=\"tl-item\" id=\"{place}\">");
+        agendaPage.ShouldContain($"id=\"home-for-{place}\"");
         // The sheet's filter (design 8.32.4): one committee's days by ?komitetas=, a form that works without JavaScript.
         var budgetOnly = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?komitetas=" + Budget));
         budgetOnly.ShouldContain($"id=\"committee-days-{Budget}-{Day:yyyy-MM-dd}\"");
@@ -105,6 +112,7 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         committeePage.ShouldContain("id=\"committee-sittings\"");
         committeePage.ShouldContain("Seimo I rūmai, 315 kab.");
         committeePage.ShouldContain("uždaras");
+        committeePage.ShouldContain($"<li class=\"tl-item\" id=\"{place}\">");
         committeePage.ShouldContain("id=\"committee-conclusions\"");
         (await visitor.GetJsonAsync<BodyResponse>(ParliamentRoutes.CommitteeBySlug(Social))).Conclusions.ShouldBeEmpty();
     }

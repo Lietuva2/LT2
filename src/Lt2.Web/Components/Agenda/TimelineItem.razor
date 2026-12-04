@@ -138,6 +138,12 @@
     /// </summary>
     [Parameter] public DateOnly? Day { get; set; }
 
+    /// <summary>
+    /// What else the row is under besides its day, on a page that may list the same bill on the same day twice: a committee's
+    /// day ("committee-{address}", design 8.32.4) beside the plenary's. Part of the row's id and place; none on the agenda's days.
+    /// </summary>
+    [Parameter] public string? Scope { get; set; }
+
     /// <summary>More tags after the stage, in the list the planned date ("Planuojama …"); none when not given.</summary>
     [Parameter] public RenderFragment? Tags { get; set; }
 
@@ -165,7 +171,8 @@
 
     private string SignInHref => LandingPath.SignInLink(BillPath);
 
-    private string Place => Day is { } day ? Display.Day(day) + "-" + Item.Number : Item.Number;
+    private string Place => (Scope is { } scope ? scope + "-" : "") + (Day is { } day ? Display.Day(day) + "-" + Item.Number : Item.Number);
 
-    private string RowId => Day is { } day ? Lt2.Web.Client.Agenda.AgendaPaging.PlannedRowId(day, Item.Number) : "bill-" + Item.Number;
+    private string RowId => Scope is not null ? Place
+        : Day is { } day ? Lt2.Web.Client.Agenda.AgendaPaging.PlannedRowId(day, Item.Number) : "bill-" + Item.Number;
 }

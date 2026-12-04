@@ -56,7 +56,10 @@
                     }
                     else
                     {
-                        <CommitteeDays Days="b.Sittings" Id="committee-days" />
+                        <AuthorizeView>
+                            <Authorized><CommitteeDays Days="b.Sittings" Id="committee-days" Member="true" /></Authorized>
+                            <NotAuthorized><CommitteeDays Days="b.Sittings" Id="committee-days" /></NotAuthorized>
+                        </AuthorizeView>
                     }
                 </section>
             }
