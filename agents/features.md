@@ -969,8 +969,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `day:N` only (a bare day, a word, a number ≤ 0 dropped); `AgendaRules.ShownKnown` ignores a number not above the first
   rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.ShownCount`: the known rows shown, plus the unknown bills
   once their line shows; M is the head's count; the last page has the status and no link. Enhanced navigation swaps it in
-  with script. `/darbotvarke` has the same two sheets (`#agenda-coming`, `#agenda-recent`), `a#agenda-votes-older` beside
-  `#h-recent` in its heading row. Neither page has a note, a hint or `#not-a-poll` under its lists, and the rows show one
+  with script. `/darbotvarke` has two sheets, `#agenda-coming` (heading row `#h-coming` "Seimo posėdžiai") and `#agenda-committees`
+  (`#h-committee-days` "Komitetų posėdžiai"), each `div.row.list-head` sticking under the tab row (owner, 2026-12-04: the
+  reader sees whose sittings a day holds). Neither page has a note, a hint or `#not-a-poll` under its lists, and the rows show one
   number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
   `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
   on both pages;
