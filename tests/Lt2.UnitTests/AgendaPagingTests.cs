@@ -42,6 +42,15 @@ public sealed class AgendaPagingTests
             .ShouldBe("/darbotvarke?diena=2026-11-24:110&diena=2026-11-26:60&balsuota=2026-11-17:110");
 
     [Fact]
+    public void The_agenda_in_the_seimas_order_keeps_it_in_its_links_before_the_days()
+    {
+        AgendaPaging.Address(AgendaPaging.AgendaBySeimas, None, None).ShouldBe("/darbotvarke?rikiuoti=seimo");
+        AgendaPaging.MorePlanned(AgendaPaging.AgendaBySeimas, new Dictionary<DateOnly, int> { [Thursday] = 60 }, None, Tuesday, 60)
+            .ShouldBe("/darbotvarke?rikiuoti=seimo&diena=2026-11-24:60&diena=2026-11-26:60");
+        AgendaPaging.AgendaBySeimas.PlannedDayId(Tuesday).ShouldBe(AgendaPaging.Agenda.PlannedDayId(Tuesday), "the same blocks");
+    }
+
+    [Fact]
     public void Without_days_the_address_is_the_page() => AgendaPaging.Address(AgendaPaging.Front, None, None).ShouldBe("/");
 
     [Fact]

@@ -223,10 +223,11 @@ public sealed class ApprovedAgendaTests(ImportDatabase database) : IAsyncLifetim
 
     /// <summary>
     /// Design 8.11.1, "The order within a day" (owner, 2026-12-01): each approved bill keeps its place in the day's agenda, the
-    /// morning sitting's items before the evening's, each sitting in its agenda's own order (not the bills' numbers).
+    /// morning sitting's items before the evening's, each sitting in its agenda's own order (not the bills' numbers); an
+    /// agenda read again in another order moves the places.
     /// </summary>
     [Fact]
-    public async Task An_approved_bill_keeps_its_place_in_the_days_agenda_the_morning_before_the_evening()
+    public async Task An_approved_bill_keeps_its_place_in_the_days_agenda_the_morning_before_the_evening_and_follows_a_new_order()
     {
         var responses = FirstOfDecember(morningStarted: true);
         responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001151", Evening((99015102, "XVP-0700", "Pateikimas"), (99015101, "XVP-0618", "Svarstymas")));
@@ -238,6 +239,14 @@ public sealed class ApprovedAgendaTests(ImportDatabase database) : IAsyncLifetim
         (await database.RowsAsync(
             "SELECT bill_number, position FROM parliament.planned_item WHERE gone_at IS NULL AND source = 'approved' ORDER BY position"))
             .ShouldBe(["XVP-0412 | 1", "XVP-0700 | 2", "XVP-0618 | 3"]);
+
+        // The evening's agenda read again in another order (owner, 2026-12-04): the places follow it.
+        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001151", Evening((99015101, "XVP-0618", "Svarstymas"), (99015102, "XVP-0700", "Pateikimas")));
+        import.Clock.Now = MorningStarted.AddMinutes(15);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await database.RowsAsync(
+            "SELECT bill_number, position FROM parliament.planned_item WHERE gone_at IS NULL AND source = 'approved' ORDER BY position"))
+            .ShouldBe(["XVP-0412 | 1", "XVP-0618 | 2", "XVP-0700 | 3"]);
     }
 
     [Fact]

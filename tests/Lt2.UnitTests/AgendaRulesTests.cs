@@ -85,6 +85,31 @@ public sealed class AgendaRulesTests
         Order(new Row("XVP-0001", false, 0, 0, "adoption"), new Row("XVP-0900", true, 0, 0, null)).ShouldBe(["XVP-0900", "XVP-0001"]);
     }
 
+    private static List<string> SeimasOrder(params Row[] rows) =>
+        AgendaRules.InAgendaOrder(rows, r => r.Known, r => r.Position, r => r.Stage, r => r.Number).Select(r => r.Number).ToList();
+
+    [Fact]
+    public void The_seimas_order_goes_by_the_place_in_the_days_agenda_whatever_the_activity_or_the_days_votes()
+    {
+        SeimasOrder(
+                new Row("XVP-0001", true, 900, 40, "adoption", Followers: 50, Position: 14),
+                new Row("XVP-0002", true, 0, 0, "presentation", Voted: true, Position: 3),
+                new Row("XVP-0003", true, 0, 0, "consideration", Position: 1))
+            .ShouldBe(["XVP-0003", "XVP-0002", "XVP-0001"]);
+    }
+
+    [Fact]
+    public void The_seimas_order_puts_a_bill_with_no_place_last_by_stage_then_number_and_the_unknown_after_every_known()
+    {
+        SeimasOrder(
+                new Row("XVP-0009", false, 0, 0, "adoption", Position: 1),
+                new Row("XVP-0005", true, 0, 0, "presentation"),
+                new Row("XVP-0004", true, 0, 0, "adoption"),
+                new Row("XVP-0003", true, 0, 0, "adoption"),
+                new Row("XVP-0002", true, 0, 0, null, Position: 2))
+            .ShouldBe(["XVP-0002", "XVP-0003", "XVP-0004", "XVP-0005", "XVP-0009"]);
+    }
+
     [Theory]
     [InlineData(3, 3, 0)]
     [InlineData(10, 10, 0)]

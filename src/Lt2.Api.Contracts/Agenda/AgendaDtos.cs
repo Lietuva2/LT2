@@ -53,6 +53,14 @@ public sealed record AgendaItemResponse(
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Parliament.CommitteePlanResponse? Committee { get; init; }
+
+    /// <summary>
+    /// The bill's place in the day's agenda (design 8.11.1, "The order within a day"): its line in the entered agenda document,
+    /// the approved agenda or the agenda page, counted from 1, as the latest import or entry put it; null when it has none.
+    /// The agenda page's "pagal Seimo darbotvarkę" orders by it (owner, 2026-12-04).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Place { get; init; }
 }
 
 /// <summary>

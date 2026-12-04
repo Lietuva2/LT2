@@ -163,6 +163,74 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     }
 
     /// <summary>
+    /// Design 8.11.1, "The other order" (owner, 2026-12-04): the answer gives each bill's place in the day's agenda, and
+    /// <c>?rikiuoti=seimo</c> puts the day in that order, activity not counting; "Rikiuoti:" marks the order chosen and links
+    /// the other. A day read again in another order shows the new order.
+    /// </summary>
+    [Fact]
+    public async Task The_agenda_page_offers_the_seimas_order_by_each_bills_place_and_follows_a_new_reading()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
+        var (initiator, _) = await Factory.MemberAsync();
+        using var _i = initiator;
+        foreach (var bill in new[] { AppealSteps.SecondBill, AppealSteps.ThirdBill })
+        {
+            await Database.UnfollowBillAsync(bill);
+        }
+
+        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
+        await Database.FreeBillAsync(AppealSteps.SecondBill);
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(7);
+        await Database.PlanAsync(AppealSteps.SecondBill, day, "adoption", position: 1);
+        await Database.PlanAsync(AppealSteps.ThirdBill, day, "adoption", position: 2);
+        try
+        {
+            ForgetAgenda();
+            using var visitor = NewBrowser();
+            var items = (await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda)).Days.Single(d => d.Date == day).Items;
+            items.Where(i => i.Number is AppealSteps.SecondBill or AppealSteps.ThirdBill).Select(i => (i.Number, i.Place))
+                .ShouldBe([(AppealSteps.ThirdBill, (int?)2), (AppealSteps.SecondBill, (int?)1)], "the answer by activity, each with its place");
+
+            string Block(string html)
+            {
+                var id = $"day-{day:yyyy-MM-dd}";
+                var block = html[html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal)..];
+                return block[..block.IndexOf("</section>", StringComparison.Ordinal)];
+            }
+
+            int At(string block, string number) => block.IndexOf($"id=\"agenda-{day:yyyy-MM-dd}-{number}\"", StringComparison.Ordinal);
+
+            var byActivity = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
+            byActivity.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">pagal aktyvumą</b>");
+            byActivity.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo\" id=\"sort-seimo\">pagal Seimo darbotvarkę</a>");
+            At(Block(byActivity), AppealSteps.ThirdBill).ShouldBeLessThan(At(Block(byActivity), AppealSteps.SecondBill), "the active bill first");
+
+            var bySeimas = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?rikiuoti=seimo"));
+            bySeimas.ShouldContain("<a href=\"/darbotvarke\" id=\"sort-aktyvumas\">pagal aktyvumą</a>");
+            bySeimas.ShouldContain("<b aria-current=\"true\" id=\"sort-seimo\">pagal Seimo darbotvarkę</b>");
+            At(Block(bySeimas), AppealSteps.SecondBill).ShouldBeGreaterThan(0);
+            At(Block(bySeimas), AppealSteps.SecondBill).ShouldBeLessThan(At(Block(bySeimas), AppealSteps.ThirdBill), "the agenda's first line first");
+
+            var other = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?rikiuoti=bet-kaip"));
+            other.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">", customMessage: "any other value is the default");
+
+            // The agenda read again with the lines swapped: the Seimas order follows it.
+            await Database.ExecuteAsync(
+                "UPDATE parliament.planned_item SET position = CASE bill_number WHEN @s THEN 2 ELSE 1 END WHERE planned_date = @d AND bill_number IN (@s, @t)",
+                ("s", AppealSteps.SecondBill), ("t", AppealSteps.ThirdBill), ("d", day));
+            ForgetAgenda();
+            bySeimas = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?rikiuoti=seimo"));
+            At(Block(bySeimas), AppealSteps.ThirdBill).ShouldBeLessThan(At(Block(bySeimas), AppealSteps.SecondBill), "the new reading's order");
+        }
+        finally
+        {
+            await Database.UnplanAsync(AppealSteps.SecondBill);
+            await Database.UnplanAsync(AppealSteps.ThirdBill);
+            ForgetAgenda();
+        }
+    }
+
+    /// <summary>
     /// Owner, 2026-11-19 (one way for every list): the page holds only the rows it shows. A long day shows ten, then the
     /// shared "show more": "Rodoma 10 iš 66" (the day's head count, the bills the open data does not know yet included) and
     /// "Rodyti daugiau", a link to the page with that day grown by 50 (owner, 2026-11-19: the first page small, each further one
