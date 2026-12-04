@@ -56,6 +56,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.29-debates.md](08.29-debates.md) | What was said in the sitting: who spoke on a vote's item, summaries of their speeches from the stenogram, the side they spoke on |
 | [08.30-pledges.md](08.30-pledges.md) | Pledges: one campaign with a goal, milestones and bank details for giving now; pledges by members and, with a code, by visitors; the bar; closing with an outcome email |
 | [08.31-government.md](08.31-government.md) | The Government and the municipalities (not built, a proposal for the next stage): the Government's opinion on Seimas bills, Government drafts open on one page, summaries to the members of the Government, ministers' responses, what is reused |
+| [08.32-committees.md](08.32-committees.md) | Committees: their sittings from open data, the bills they consider and their conclusions entered by staff, where members see them, committee bills in the Monday summary |
 | [09-hosting.md](09-hosting.md) | Hosting and operations: layout, environments, delivery, watching it, database connections |
 | [10-quality.md](10-quality.md) | Quality |
 | [12-decisions.md](12-decisions.md) | The owner's decisions that hold, by section |

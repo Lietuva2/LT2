@@ -35,6 +35,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 - 8.31: the Government and the municipalities, all of it: a proposal for the next stage, not yet agreed (questions under
   "Awaiting the owner", 8.31).
 
+- 8.32: telling followers that a bill is on a committee's agenda; additional committees' agendas and conclusions.
+
 ## Where the code does not do what a rule says
 
 For the owner to decide in each case: fix the code or change the rule.
@@ -42,8 +44,6 @@ For the owner to decide in each case: fix the code or change the rule.
 - 8.1: participants were to get one closing email at the final vote; there is no such email, and they hear through
   the follow email about the vote (a first side follows the bill, 8.11.2).
 - 6.4: Caddy was to rate-limit per IP address; the Caddyfile has no rate limiting, only the ASP.NET policies.
-- 8.4: in an MP's summary, bills led by the MP's committee come first; the group is always empty, because lead
-  committees are not imported.
 - 8.4 (deliverability): only permanent SMTP 5xx refusals about the recipient's mailbox go to the suppression list; complaints and later bounces are not handled (plain SMTP reports none, 8.19.6).
 
 ## Awaiting the owner

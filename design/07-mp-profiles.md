@@ -13,6 +13,7 @@ page). The import reads one chain of services (`SeimasServices`), one query para
 | Agenda items with the bill number in the title, and the stage's ID, name and e-seimas link in `KlausimoStadija`; the sitting's planned time (`laikas_nuo`, `laikas_iki`) | `p2b.ad_sp_darbotvarke?posedzio_id=` |
 | Votes of the sitting's items, with the motion and official outcome in `aprasas`, joined to the agenda by `kl_stad_id` when available, and by the agenda numbers in `nr` for a group of items voted on together | `p2b.ad_seimo_posedzio_eiga_full?posedzio_id=` |
 | Totals, the official note, and each MP's vote with faction | `p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=` |
+| Events in the Seimas, among them committee sittings with their times and rooms (8.32) | `p2b.ad_seimo_renginiai` (no parameter) |
 | Bills registered or changed in TAIS today: registration number, title, the e-seimas project link | `p2b.tais_docs` (no parameter) |
 
 The term imported is `Seimas:TermId` (10, 2024–2028). Factions, committees, commissions and groups come from the MPs'
