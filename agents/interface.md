@@ -171,6 +171,10 @@ Read before changing a page, a component or an island. The rules behind it are d
   sheet stays an ordinary line. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
   filters and sheet, in one container with them** (the statistics' comparison), gives that h2 `class="ground-head"`:
   sticky within that container on the ground's colour, `--ground-head` its height for the landings after it.
+- **A list's filter form (owner, 2026-12-04):** one GET form with `data-enhance` (applying keeps the reader's place), the
+  search field and "Rodyti" in view, every other filter inside `<FilterBox Id Active>` (`Components/Appeals`, the closed
+  `details.more.filters__more`, open with "Filtrai (n)" once one is set); the committee is `<CommitteeSelect>`, a member's
+  "Tik mano" `<MineOnlyBox>` (`mano=taip`, `MineOnly`). Links that filter ("Pagal balsą", "Rikiuoti") stay outside it.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than
   30 days in brackets, no note, no hint, no "not a representative poll"; those stay on the bill's page, the summaries,
   the statistics page and the methodology.
