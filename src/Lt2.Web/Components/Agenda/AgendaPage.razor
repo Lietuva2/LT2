@@ -29,6 +29,27 @@
     </AuthorizeView>
 </div>
 
+@if (_agenda is { Days.Count: > 0 })
+{
+    @* Design 8.11.1 (owner, 2026-12-04): two orders for the whole page as plain links, placed as
+       the bills' list places its own (8.12.5): under the head, outside the sheet; the days grown stay grown. *@
+    <p class="small" id="sort">
+        @T["Agenda.Sort"]@(" ")
+        @if (BySeimas)
+        {
+            <a href="@AgendaPaging.Address(AgendaPaging.Agenda, _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
+            @(" · ")
+            <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
+        }
+        else
+        {
+            <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
+            @(" · ")
+            <a href="@AgendaPaging.Address(AgendaPaging.AgendaBySeimas, _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
+        }
+    </p>
+}
+
 @* The list of what is coming on its sheet; it has no heading row of its own (the tab row is the one that stays at the top).
    Nothing stands under it: what the numbers are is said on the bill's page and the methodology (owner, 2026-11-21). *@
 <section class="sheet stack" aria-label="@T["Agenda.Coming"]" id="agenda-coming">
@@ -54,23 +75,6 @@
     }
     else
     {
-        @* Design 8.11.1 (owner, 2026-12-04): two orders as plain links, as the bills' list offers its own (8.12.5); the days
-           grown stay grown. *@
-        <p class="small" id="sort">
-            @T["Agenda.Sort"]@(" ")
-            @if (BySeimas)
-            {
-                <a href="@AgendaPaging.Address(AgendaPaging.Agenda, _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
-                @(" · ")
-                <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
-            }
-            else
-            {
-                <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
-                @(" · ")
-                <a href="@AgendaPaging.Address(AgendaPaging.AgendaBySeimas, _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
-            }
-        </p>
         <AuthorizeView>
             <Authorized>@Coming(true)</Authorized>
             <NotAuthorized>@Coming(false)</NotAuthorized>
