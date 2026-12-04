@@ -161,7 +161,12 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var contacts = await db.Contacts.AsNoTracking().Where(c => c.PersonId == person.Id).OrderBy(c => c.Kind).ThenBy(c => c.Value)
             .Select(c => new ContactInfo(c.Kind, c.Value)).ToListAsync(cancellationToken);
         var stat = await db.MpStats.AsNoTracking().FirstOrDefaultAsync(s => s.PersonId == person.Id && s.TermId == term.Id, cancellationToken);
-        var votes = await VotesOfAsync(db, person, mandate, term.Id, 0, 10, cancellationToken, participatedOnly: true);
+        var personId = person.Id;
+        var recent = await VotesOf(db, mandate, term.Id)
+            .Where(v => v.HasResult && !v.IsConsensus && db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId
+                && (b.Choice == BallotChoice.For || b.Choice == BallotChoice.Against || b.Choice == BallotChoice.Abstain)))
+            .OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).Take(10).ToListAsync(cancellationToken);
+        var votes = await RowsOfAsync(db, person, recent, cancellationToken);
 
         return new MpProfile(
             summaries[person.Id],
@@ -170,11 +175,12 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             memberships,
             contacts,
             stat is null ? null : ToInfo(stat),
-            votes.Items);
+            votes);
     }
 
-    public async Task<MpVotePage?> MpVotesAsync(string slug, string? cursor, int limit, CancellationToken cancellationToken)
+    public async Task<MpVotePage?> MpVotesAsync(string slug, MpVoteFilter filter, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(filter);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var context = await MpContextAsync(db, slug, cancellationToken);
         if (context is null)
@@ -183,7 +189,55 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         }
 
         var (person, mandate, term) = context.Value;
-        return await VotesOfAsync(db, person, mandate, term.Id, Offset(cursor), Math.Clamp(limit, 1, 300), cancellationToken);
+        var votes = VotesOf(db, mandate, term.Id);
+        votes = filter.Kind switch
+        {
+            VoteHistoryKind.All => votes,
+            VoteHistoryKind.Adoptions => votes.Where(v => v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption && db.VoteBills.Any(l => l.VoteId == v.Id)),
+            _ => votes.Where(v => v.Kind == VoteKind.StageResult && db.VoteBills.Any(l => l.VoteId == v.Id)),
+        };
+
+        // "Held on that day or earlier": before the next Vilnius midnight. The last day there is has no next one.
+        if (filter.Until is { } until && until < DateOnly.MaxValue)
+        {
+            var stop = VilniusTime.StartOf(until.AddDays(1));
+            votes = votes.Where(v => v.HeldAt < stop);
+        }
+
+        // The search of bills (design 8.12.5) is the Appeals module's; a vote is found by any of its bills (a group of items, 7.2).
+        if (filter.BillNumbers is { } numbers)
+        {
+            votes = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && numbers.Contains(b.Number))));
+        }
+
+        // The MP's ballot: only a vote with a result, not by consensus, has one; no row of the MP's counts as not voting.
+        var personId = person.Id;
+        var voted = votes.Where(v => v.HasResult && !v.IsConsensus);
+        IQueryable<Vote> With(BallotChoice choice) => choice == BallotChoice.DidNotVote
+            ? voted.Where(v => !db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId
+                && (b.Choice == BallotChoice.For || b.Choice == BallotChoice.Against || b.Choice == BallotChoice.Abstain)))
+            : voted.Where(v => db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice == choice));
+
+        var counts = new MpVoteTally(
+            await votes.CountAsync(cancellationToken),
+            await With(BallotChoice.For).CountAsync(cancellationToken),
+            await With(BallotChoice.Against).CountAsync(cancellationToken),
+            await With(BallotChoice.Abstain).CountAsync(cancellationToken),
+            await With(BallotChoice.DidNotVote).CountAsync(cancellationToken));
+        var (chosen, total) = filter.Choice switch
+        {
+            BallotChoices.For => (With(BallotChoice.For), counts.For),
+            BallotChoices.Against => (With(BallotChoice.Against), counts.Against),
+            BallotChoices.Abstain => (With(BallotChoice.Abstain), counts.Abstain),
+            BallotChoices.DidNotVote => (With(BallotChoice.DidNotVote), counts.DidNotVote),
+            _ => (votes, counts.All),
+        };
+
+        var offset = Offset(filter.Cursor);
+        var limit = Math.Clamp(filter.Limit, 1, 300);
+        var page = await chosen.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).Skip(offset).Take(limit).ToListAsync(cancellationToken);
+        var next = offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null;
+        return new MpVotePage(await RowsOfAsync(db, person, page, cancellationToken), total, counts, next);
     }
 
     public async Task<IReadOnlyList<BodySummary>> BodiesAsync(string kind, CancellationToken cancellationToken)
@@ -225,7 +279,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                               where m.BodyId == body.Id
                               select new { m, p }).ToListAsync(cancellationToken))
             .Select(x => new BodyMember(new MpRef(x.p.Slug, x.p.FirstName, x.p.LastName), x.m.Role, x.m.From, x.m.To, x.m.To is null || x.m.To >= today))
-            .OrderByDescending(x => x.Current).ThenBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
+            .OrderByDescending(x => x.Current).ThenBy(x => BodyRoleRules.Rank(x.Role))
+            .ThenBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
             .ToList();
 
         var recent = new List<FactionVote>();
@@ -692,23 +747,22 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return (person, mandate, term);
     }
 
-    /// <summary>The votes of the term held during the mandate, newest first, with the MP's choice and faction split.</summary>
-    private static async Task<MpVotePage> VotesOfAsync(ParliamentDb db, Person person, Mandate mandate, int termId, int offset, int limit,
-        CancellationToken cancellationToken, bool participatedOnly = false)
+    /// <summary>The votes of the term held during the mandate.</summary>
+    private static IQueryable<Vote> VotesOf(ParliamentDb db, Mandate mandate, int termId)
     {
         var start = VilniusTime.StartOf(mandate.From);
         var stop = mandate.To is { } last ? VilniusTime.StartOf(last.AddDays(1)) : new DateTimeOffset(3000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var votes = await (from v in db.Votes.AsNoTracking()
-                           join i in db.AgendaItems on v.AgendaItemId equals i.Id
-                           join s in db.Sittings on i.SittingId equals s.Id
-                           join ses in db.Sessions on s.SessionId equals ses.Id
-                           where ses.TermId == termId && v.HeldAt >= start && v.HeldAt < stop
-                             && (!participatedOnly || (v.HasResult && !v.IsConsensus && db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == person.Id
-                                 && (b.Choice == BallotChoice.For || b.Choice == BallotChoice.Against || b.Choice == BallotChoice.Abstain))))
-                           orderby v.HeldAt descending, v.Id descending
-                           select v).Skip(offset).Take(limit + 1).ToListAsync(cancellationToken);
-        var more = votes.Count > limit;
-        votes = votes.Take(limit).ToList();
+        return from v in db.Votes.AsNoTracking()
+               join i in db.AgendaItems on v.AgendaItemId equals i.Id
+               join s in db.Sittings on i.SittingId equals s.Id
+               join ses in db.Sessions on s.SessionId equals ses.Id
+               where ses.TermId == termId && v.HeldAt >= start && v.HeldAt < stop
+               select v;
+    }
+
+    /// <summary>The given votes, in their order, with the MP's choice and the faction's split.</summary>
+    private static async Task<IReadOnlyList<MpVote>> RowsOfAsync(ParliamentDb db, Person person, IReadOnlyList<Vote> votes, CancellationToken cancellationToken)
+    {
         var ids = votes.Select(v => v.Id).ToList();
         var ballots = await db.Ballots.AsNoTracking().Where(b => b.PersonId == person.Id && ids.Contains(b.VoteId)).ToDictionaryAsync(b => b.VoteId, cancellationToken);
         var positions = await (from fp in db.FactionPositions.AsNoTracking()
@@ -718,7 +772,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                                select new { fp, b }).ToListAsync(cancellationToken);
         var bills = await BillsOfVotesAsync(db, votes, cancellationToken);
 
-        var items = votes.Select(v =>
+        return votes.Select(v =>
         {
             if (v.IsConsensus || !v.HasResult)
             {
@@ -731,7 +785,6 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                 : null;
             return new MpVote(Ref(v, bills), Codes.Of(ballot?.Choice ?? BallotChoice.DidNotVote), split);
         }).ToList();
-        return new MpVotePage(items, more ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null);
     }
 
     /// <summary>The bills of each given vote (design 7.2), the main one first, then by number; a vote without a bill has none.</summary>
