@@ -116,6 +116,72 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
+    public async Task The_votes_of_an_mp_are_found_by_ballot_kind_day_and_bill_and_each_ballot_is_counted()
+    {
+        const string Slug = "jonas-petraitis";
+        var route = ParliamentRoutes.MpVotesBySlug(Slug);
+        var all = await GetAsync<MpVotesResponse>(route + "?limit=300");
+        var c = all.Counts;
+
+        all.Total.ShouldBe(all.Items.Count);
+        c.All.ShouldBe(all.Total);
+        c.For.ShouldBe(all.Items.Count(v => v.Choice == "for"));
+        c.Against.ShouldBe(all.Items.Count(v => v.Choice == "against"));
+        c.Abstain.ShouldBe(all.Items.Count(v => v.Choice == "abstain"));
+        c.DidNotVote.ShouldBe(all.Items.Count(v => v.Choice == "did-not-vote"));
+        (c.For + c.Against + c.Abstain + c.DidNotVote).ShouldBe(c.All - all.Items.Count(v => v.Choice is null), "consensus and votes without a result only under all");
+
+        var against = await GetAsync<MpVotesResponse>(route + "?choice=against&limit=300");
+        against.Items.ShouldAllBe(v => v.Choice == "against");
+        against.Total.ShouldBe(c.Against);
+        against.Counts.ShouldBe(c, "the counts are before the ballot is chosen");
+        (await GetAsync<MpVotesResponse>(route + "?choice=did-not-vote&limit=300")).Items.Select(v => v.Vote.Id)
+            .ShouldBe(all.Items.Where(v => v.Choice == "did-not-vote").Select(v => v.Vote.Id));
+
+        var stages = await GetAsync<MpVotesResponse>(route + "?kind=stage-results&limit=300");
+        stages.Items.ShouldAllBe(v => v.Vote.Kind == "stage-result" && v.Vote.Bill != null);
+        stages.Items.Select(v => v.Vote.Id).ShouldBe(all.Items.Where(v => v.Vote.Kind == "stage-result" && v.Vote.Bill != null).Select(v => v.Vote.Id));
+        (await GetAsync<MpVotesResponse>(route + "?kind=adoptions&limit=300")).Items.ShouldAllBe(v => v.Vote.Kind == "stage-result" && v.Vote.Stage == "adoption");
+
+        var day = Lt2.Web.Client.Display.DayOf(all.Items[^1].Vote.HeldAt);
+        var until = await GetAsync<MpVotesResponse>(route + $"?until={day:yyyy-MM-dd}&limit=300");
+        until.Items.ShouldNotBeEmpty();
+        until.Items.ShouldAllBe(v => Lt2.Web.Client.Display.DayOf(v.Vote.HeldAt) <= day);
+
+        var number = all.Items.First(v => v.Vote.Bill != null).Vote.Bill!.Number;
+        var found = await GetAsync<MpVotesResponse>(route + "?q=" + Uri.EscapeDataString(number) + "&limit=300");
+        found.Items.ShouldNotBeEmpty();
+        found.Items.ShouldContain(v => v.Vote.Bill!.Number == number);
+        found.Total.ShouldBeLessThan(all.Total);
+
+        (await GetAsync<MpVotesResponse>(route + "?kind=nera&choice=nera&until=vakar&limit=300")).Items.Select(v => v.Vote.Id)
+            .ShouldBe(all.Items.Select(v => v.Vote.Id), "a value the API would not make falls back to its default");
+    }
+
+    [Fact]
+    public async Task The_page_of_an_mps_votes_filters_by_one_get_form_and_the_ballots_links_without_script()
+    {
+        const string Slug = "jonas-petraitis";
+        var all = await GetAsync<MpVotesResponse>(ParliamentRoutes.MpVotesBySlug(Slug) + "?limit=300");
+        using var browser = NewBrowser();
+
+        var page = await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai", TestContext.Current.CancellationToken);
+        page.ShouldContain($"<form class=\"filters\" method=\"get\" action=\"/p/{Slug}/balsavimai\" role=\"search\" id=\"mp-votes-search\">");
+        page.ShouldContain($"<b aria-current=\"true\" id=\"mp-votes-all\">Visi <span class=\"num\">{all.Counts.All}</span></b>");
+        page.ShouldContain($"href=\"/p/{Slug}/balsavimai?balsas=pries\" id=\"mp-votes-against\"");
+        page.ShouldNotContain("id=\"mp-votes-clear\"");
+
+        var against = await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai?kas=etapai&balsas=pries", TestContext.Current.CancellationToken);
+        against.ShouldContain("<input type=\"hidden\" name=\"balsas\" value=\"pries\" />");
+        against.ShouldContain("<option value=\"etapai\" selected");
+        against.ShouldContain($"href=\"/p/{Slug}/balsavimai\" id=\"mp-votes-clear\"");
+        against.ShouldContain("<b aria-current=\"true\" id=\"mp-votes-against\">");
+
+        var none = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai?q=XVP-9999", TestContext.Current.CancellationToken));
+        none.ShouldContain("id=\"mp-votes-none\">Nerasta nė vieno balsavimo.");
+    }
+
+    [Fact]
     public async Task Recent_votes_exclude_missed_votes_that_the_full_history_keeps()
     {
         const string slug = "darius-liepaitis";

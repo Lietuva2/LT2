@@ -6,6 +6,7 @@
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
+@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
 @inject NavigationManager Navigation
 
 @if (_mp is { } p && _votes is { } votes)
@@ -13,7 +14,7 @@
     <PageTitle>@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}") · Lietuva 2.0</PageTitle>
     <LinkPreview Title="@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}")" />
     @* Design 8.16.5 (owner, 2026-11-21): the list's sheet has no heading of its own, so the page's title stays at the top of
-       the screen while the list scrolls past, the days' dates just under it; the way back above it scrolls away. *@
+       the screen while the list scrolls past, the days' dates just under it; the way back above it, and the form, scroll away. *@
     <ol class="crumbs">
         <li><a href="/seimo-nariai">@F.T["Mps.Title"]</a></li>
         <li><a href="/p/@p.Mp.Slug">@p.Mp.FirstName @p.Mp.LastName</a></li>
@@ -22,12 +23,83 @@
         <h1>@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}")</h1>
     </div>
 
-    @* Owner, 2026-11-18: by day, as the history of votes (design 8.18): the first fifty, then "Rodyti daugiau" in place by the
-       address. Once the page holds 300, "Ankstesni balsavimai" goes on from there. *@
-    <div class="sheet stack" id="mp-votes">
+    @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
+       ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
+    <div class="stack page-head__rest">
+        <form class="filters" method="get" action="@MpVotePaging.Path(Slug)" role="search" id="mp-votes-search">
+            @if (MpVotePaging.SlugOf(_state.Choice) is { } ballot)
+            {
+                <input type="hidden" name="balsas" value="@ballot" />
+            }
+            <div class="field">
+                <label for="mp-votes-q">@A["List.Search"]</label>
+                <input class="input" id="mp-votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
+                <select class="input" id="mp-votes-kind" name="kas">
+                    @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
+                    {
+                        <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="mp-votes-to">@F.T["Votes.Until"]</label>
+                <div class="date-row">
+                    <input class="input num" id="mp-votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
+                           placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
+                    <DatePick InputId="mp-votes-to" />
+                </div>
+            </div>
+            <div class="row">
+                <button class="btn" type="submit">@F.T["Mps.Show"]</button>
+                @if (_state.Filtered)
+                {
+                    <a href="@MpVotePaging.Path(Slug)" id="mp-votes-clear">@F.T["Ballots.Clear"]</a>
+                }
+            </div>
+        </form>
+        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
+           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
+        <p class="small" id="mp-votes-choices">
+            @F.T["Ballots.ByChoice"]@(" ")
+            @for (var i = 0; i < _choices.Count; i++)
+            {
+                var (choice, count) = _choices[i];
+                var id = "mp-votes-" + (choice ?? "all");
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (choice == _state.Choice)
+                {
+                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
+                }
+                else if (count == 0)
+                {
+                    @* Nothing to open: the ballot is named, its count is no link. *@
+                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
+                }
+                else
+                {
+                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
+                }
+            }
+        </p>
+    </div>
+
+    <div class="sheet stack" id="@MpVotePaging.ListId">
         @if (votes.Items.Count == 0)
         {
-            <p>@F.T["Mp.NoVotes"]</p>
+            @if (_state.Filtered)
+            {
+                <p id="mp-votes-none">@F.T["Votes.None"] <a href="@MpVotePaging.Path(Slug)">@F.T["Ballots.Clear"]</a></p>
+            }
+            else
+            {
+                <p id="mp-votes-none">@F.T["Mp.NoVotes"]</p>
+            }
         }
         else
         {
@@ -40,18 +112,19 @@
                     </div>
                 </section>
             }
-            @* The shared "show more" (owner, 2026-11-19); the votes come by a cursor without a total, so no "Rodoma N iš M". *@
-            <Lt2.Web.Client.Components.ShowMore Id="mp-votes-more" Shown="votes.Items.Count"
-                Href="@(MpVotePaging.More(_shown, votes.NextCursor is not null) is { } more ? Address(Cursor, more) : null)" />
+            @* The shared "show more" grows the list in place; "Ankstesni balsavimai" opens an older page once this one is full. *@
+            <Lt2.Web.Client.Components.ShowMore Id="mp-votes-more" StatusId="mp-votes-shown" Shown="votes.Items.Count" Total="votes.Total"
+                Href="@MpVotePaging.More(Slug, _state, votes.Items.Count, votes.Total)">
+                @if (MpVotePaging.Older(Slug, _state, votes.Items, votes.Total) is { } older)
+                {
+                    <a href="@older" id="mp-votes-older">@F.T["Mp.Votes.Older"]</a>
+                }
+            </Lt2.Web.Client.Components.ShowMore>
         }
     </div>
 
     <p class="row">
         <a href="/p/@p.Mp.Slug">@F.T["Mp.Votes.Back"]</a>
-        @if (MpVotePaging.Older(_shown, votes.NextCursor) is { } next)
-        {
-            <a href="@Address(next, null)" id="mp-votes-older">@F.T["Mp.Votes.Older"]</a>
-        }
     </p>
     <SourceLine UpdatedAt="@_updatedAt" />
 }
@@ -59,44 +132,37 @@
 @code {
     private MpProfileResponse? _mp;
     private MpVotesResponse? _votes;
+    private MpVoteState _state = MpVotePaging.Read(null, null, null, null, null);
+    private IReadOnlyList<(string? Choice, int Count)> _choices = [];
     private DateTimeOffset? _updatedAt;
-    private int _shown = MpVotePaging.First;
 
     [Parameter] public string Slug { get; set; } = "";
 
-    [SupplyParameterFromQuery(Name = "nuo")] public string? Cursor { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+
+    [SupplyParameterFromQuery(Name = "kas")] public string? Kind { get; set; }
+
+    [SupplyParameterFromQuery(Name = "balsas")] public string? Ballot { get; set; }
+
+    [SupplyParameterFromQuery(Name = "iki")] public string? Until { get; set; }
 
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
-    /// <summary>This page's address from <paramref name="cursor"/> with <paramref name="shown"/> votes (defaults left out).</summary>
-    private string Address(string? cursor, int? shown)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrEmpty(cursor))
-        {
-            parts.Add("nuo=" + Uri.EscapeDataString(cursor));
-        }
-
-        if (shown is { } n && n != MpVotePaging.First)
-        {
-            parts.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        var path = "/p/" + Uri.EscapeDataString(Slug) + "/balsavimai";
-        return parts.Count == 0 ? path : path + "?" + string.Join("&", parts);
-    }
-
     protected override async Task OnParametersSetAsync()
     {
-        _shown = MpVotePaging.Shown(Show);
+        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show);
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, Cursor, _shown)).Value;
+        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown)).Value;
         if (_mp is null || _votes is null)
         {
             Navigation.NotFound();
             return;
         }
 
+        var c = _votes.Counts;
+        _choices = [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
+
+    private string ChoiceName(string? choice) => choice is null ? F.T["Ballots.All"] : F.Choice(choice);
 }

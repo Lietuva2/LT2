@@ -61,7 +61,7 @@ public sealed class ListPagingTests
         BillListPaging.More(BillListPaging.First, 0, 500).ShouldBe(70, "/projektai: 20, then 70");
         BillListPaging.More(170, 0, 500).ShouldBe(BillListPaging.Cap, "the last press before the cap adds fewer");
         VoteHistory.More(VoteHistory.Read(null, null, null, null), 30, 1000).ShouldBe("/seimas/balsavimai?rodyti=80");
-        MpVotePaging.More(MpVotePaging.First, hasMore: true).ShouldBe(100);
+        MpVotePaging.More("jonas-petraitis", MpVotePaging.Read(null, null, null, null, null), MpVotePaging.First, 1000).ShouldBe("/p/jonas-petraitis/balsavimai?rodyti=100");
         AnalyticsList.More(AnalyticsList.Read(null, null, null, null, null, null, null, null, null), 400)
             .ShouldBe("/statistika?rodyti=60");
         ProfileLimits.More(null).ShouldBe(60, "a member's page: 10, then 60");

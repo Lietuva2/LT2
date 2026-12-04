@@ -91,17 +91,32 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             ? since
             : null;
 
-    /// <summary>The MP's votes, newest first; <paramref name="limit"/> as <see cref="MpVoteLimits.Of(int?)"/> reads it.</summary>
-    public async Task<Result<MpVotesResponse>> MpVotesAsync(string slug, string? cursor, int? limit, CancellationToken ct)
+    /// <summary>
+    /// The MP's votes, newest first (design 7.3, 8.18); the search, kind, ballot and limit as <see cref="VoteListQuery"/> and
+    /// <see cref="MpVoteLimits"/> read them (an unknown kind every vote, an unknown ballot every ballot, a limit out of range the default).
+    /// </summary>
+    public async Task<Result<MpVotesResponse>> MpVotesAsync(
+        string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, CancellationToken ct)
     {
-        if (await queries.MpVotesAsync(slug, cursor, MpVoteLimits.Of(limit), ct) is not { } page)
+        var votesKind = MpVoteLimits.Kind(kind) switch
+        {
+            VoteListQuery.StageResults => VoteHistoryKind.StageResults,
+            VoteListQuery.Adoptions => VoteHistoryKind.Adoptions,
+            _ => VoteHistoryKind.All,
+        };
+        var filter = new MpVoteFilter(
+            await billCards.SearchAsync(VoteListQuery.Query(q), ct), votesKind, until, MpVoteLimits.Choice(choice), cursor, MpVoteLimits.Of(limit));
+        if (await queries.MpVotesAsync(slug, filter, ct) is not { } page)
         {
             return NotFound;
         }
 
         var items = page.Items.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(items.Select(i => i.Vote), ct);
-        return new MpVotesResponse(items.Select(i => i with { Vote = Titled(i.Vote, titles) }).ToList(), page.NextCursor);
+        var c = page.Counts;
+        return new MpVotesResponse(
+            items.Select(i => i with { Vote = Titled(i.Vote, titles) }).ToList(), page.Total,
+            new MpVoteCounts(c.All, c.For, c.Against, c.Abstain, c.DidNotVote), page.NextCursor);
     }
 
     public async Task<Result<IReadOnlyList<BodyListItem>>> BodiesAsync(string kind, CancellationToken ct) =>
@@ -342,8 +357,10 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
     public async Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpAsync(slug, cancellationToken));
 
-    public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(string slug, string? cursor = null, int? limit = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpVotesAsync(slug, cursor, limit, cancellationToken));
+    public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
+        string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
+        CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpVotesAsync(slug, q, kind, choice, until, limit, cursor, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Faction, cancellationToken));

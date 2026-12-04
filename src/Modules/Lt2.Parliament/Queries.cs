@@ -45,7 +45,18 @@ public sealed record FactionSplit(string Label, BodyRef? Faction, string Positio
 /// <param name="Faction">The split of the MP's faction in that vote; null without per-MP votes or a faction label.</param>
 public sealed record MpVote(VoteRef Vote, string? Choice, FactionSplit? Faction);
 
-public sealed record MpVotePage(IReadOnlyList<MpVote> Items, string? NextCursor);
+/// <param name="Total">The votes the filter finds, its ballot included.</param>
+/// <param name="Counts">The votes the filter finds before its ballot: all, and each ballot's.</param>
+public sealed record MpVotePage(IReadOnlyList<MpVote> Items, int Total, MpVoteTally Counts, string? NextCursor);
+
+/// <param name="DidNotVote">Votes with a result, not by consensus, where the MP did not vote for, against or abstain.</param>
+public sealed record MpVoteTally(int All, int For, int Against, int Abstain, int DidNotVote);
+
+/// <summary>Which of an MP's votes to list (design 7.3, 8.18).</summary>
+/// <param name="BillNumbers">The bills a search of bills kept (design 8.12.5); a vote is found by any of its bills. Null: no search.</param>
+/// <param name="Until">The last Vilnius day included.</param>
+/// <param name="Choice">The MP's ballot (<c>BallotChoices</c>); null for every vote.</param>
+public sealed record MpVoteFilter(IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Choice, string? Cursor, int Limit);
 
 public sealed record MpProfile(
     MpSummary Mp,
@@ -189,7 +200,7 @@ public interface IParliamentQueries
 
     Task<MpProfile?> MpAsync(string slug, CancellationToken cancellationToken);
 
-    Task<MpVotePage?> MpVotesAsync(string slug, string? cursor, int limit, CancellationToken cancellationToken);
+    Task<MpVotePage?> MpVotesAsync(string slug, MpVoteFilter filter, CancellationToken cancellationToken);
 
     /// <param name="kind"><c>faction</c> or <c>committee</c>.</param>
     Task<IReadOnlyList<BodySummary>> BodiesAsync(string kind, CancellationToken cancellationToken);
