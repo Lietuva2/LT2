@@ -199,6 +199,24 @@ public sealed class SendingRuleTests
             .ShouldBe("XVP-0005", "a bill the MP's committee leads comes first");
     }
 
+    [Fact]
+    public void A_bill_there_only_for_its_committee_day_goes_only_to_that_committees_members()
+    {
+        static DigestItemInfo Item(string number, DigestItemCommittee? committee) =>
+            new(number, number, null, null, 10, 0, 0, 0, null, null, [], Committee: committee);
+        var day = new DateOnly(2026, 12, 9);
+        var items = new[]
+        {
+            Item("XVP-0001", null),
+            Item("XVP-0002", new("biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas", day, null, Only: true)),
+            Item("XVP-0003", new("socialiniu-reikalu-ir-darbo-komitetas", "Socialinių reikalų ir darbo komitetas", day, null, Only: false)),
+        };
+
+        SendingRules.ItemsForMp(items, new HashSet<string>()).Select(i => i.BillNumber).ShouldBe(["XVP-0001", "XVP-0003"]);
+        SendingRules.ItemsForMp(items, new HashSet<string> { "biudzeto-ir-finansu-komitetas" }).Select(i => i.BillNumber)
+            .ShouldBe(["XVP-0001", "XVP-0002", "XVP-0003"]);
+    }
+
     [Theory]
     [InlineData("padejeja@pavyzdys.test", true)]
     [InlineData("  padejeja@pavyzdys.test ", true)]

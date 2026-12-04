@@ -92,6 +92,12 @@ internal static class N
     public const string ProjectNumber = "projectRegistrationNo";
     public const string ProjectTitle = "title";
     public const string ProjectUrl = "url";
+
+    // p2b.ad_seimo_renginiai (design 8.32.1)
+    public const string Event = "RenginysSeime";
+    public const string EventTitle = "renginys";
+    public const string EventPlace = "vieta";
+    public const string EventDescription = "apibūdinimas";
 }
 
 /// <summary>
@@ -169,6 +175,17 @@ internal static partial class SeimasParsers
     /// Every sitting of the session, also those the Seimas has not started: they are listed with an empty <c>pradžia</c>
     /// (register P7) and dated from their agenda (<see cref="AgendaTimes"/>, design 7.2).
     /// </summary>
+    /// <summary>
+    /// The events in the Seimas (design 8.32.1): title, start, end, place and description, each event with a title and a start.
+    /// No identifier: the import keys a committee's sitting by its committee and start.
+    /// </summary>
+    public static IReadOnlyList<ParsedEvent> Events(byte[] body) =>
+        XmlRead.Load(body).All(N.Event)
+            .Select(e => (Title: e.Optional(N.EventTitle), Starts: e.OptionalTime(N.Starts), Element: e))
+            .Where(e => e.Title is not null && e.Starts is not null)
+            .Select(e => new ParsedEvent(e.Title!, e.Starts!.Value, e.Element.OptionalTime(N.Ends), e.Element.Optional(N.EventPlace), e.Element.Optional(N.EventDescription)))
+            .ToList();
+
     public static IReadOnlyList<ParsedSitting> Sittings(byte[] body) =>
         XmlRead.Load(body).All(N.Sitting)
             .Select(e => new ParsedSitting(e.RequiredId(N.SittingId), e.Optional(N.Number), e.Optional(N.SittingKind),

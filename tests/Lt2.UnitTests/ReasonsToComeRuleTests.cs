@@ -176,6 +176,19 @@ public sealed class FollowRuleTests
     }
 
     [Fact]
+    public void A_committee_day_is_sent_only_while_it_is_the_bills_next_one_on_its_main_committees_agenda_and_not_past()
+    {
+        static BillCommitteeDay Plan(string committee, DateOnly day) => new("XVP-0412", committee, "Komitetas", day, null, null, Now);
+        var key = FollowRules.CommitteeKey("biudzeto-ir-finansu-komitetas", new DateOnly(2026, 11, 17));
+        key.ShouldBe("biudzeto-ir-finansu-komitetas/2026-11-17");
+        FollowRules.CommitteeStillHolds(key, Plan("biudzeto-ir-finansu-komitetas", new DateOnly(2026, 11, 17)), Now).ShouldBeTrue();
+        FollowRules.CommitteeStillHolds(key, Plan("biudzeto-ir-finansu-komitetas", new DateOnly(2026, 11, 19)), Now).ShouldBeFalse("another day");
+        FollowRules.CommitteeStillHolds(key, Plan("socialiniu-reikalu-ir-darbo-komitetas", new DateOnly(2026, 11, 17)), Now).ShouldBeFalse("another committee");
+        FollowRules.CommitteeStillHolds(key, null, Now).ShouldBeFalse("off the agenda");
+        FollowRules.CommitteeStillHolds(key, Plan("biudzeto-ir-finansu-komitetas", new DateOnly(2026, 11, 17)), Now.AddDays(5)).ShouldBeFalse("past");
+    }
+
+    [Fact]
     public void An_event_goes_only_to_those_who_followed_before_it_was_first_seen()
     {
         FollowRules.IsRecipient(Now.AddMinutes(-1), Now, null).ShouldBeTrue();

@@ -31,7 +31,12 @@ internal static class DigestMapping
         i.Reasons.Select(x => new DigestReasonResponse(x.Side, x.Text, x.Endorsements)).ToList(),
         DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
         DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
-        Map(i.Organisations));
+        Map(i.Organisations))
+    {
+        Committee = i.Committee is { } c
+            ? new(c.Committee, c.CommitteeName, c.Day, c.StartsAt)
+            : null,
+    };
 
     /// <summary>The organisations' line (design 8.14.4); null stays null: a snapshot made before it was kept shows none.</summary>
     private static List<DigestOrganisationResponse>? Map(IReadOnlyList<DigestOrganisation>? organisations) =>

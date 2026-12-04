@@ -578,6 +578,14 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
   asker's card (2026-12-01).
 
+## 8.32 Committees
+
+- Committee sittings come from the open data's events; the bills a committee considers and its conclusions are entered
+  by staff through a browser agent; main committees only for now; the main committee's conclusion is recorded; the
+  committee's bills go into the Monday summary for its members, with no email of their own (2026-12-04).
+- Members find committee work on the rows ("Komitete planuojama …"), the bill's page, a committee filter in the list,
+  the agenda page and the committee's page (2026-12-04).
+
 ## 9. Hosting
 
 - A signed-out visitor's public page may be answered from a copy kept 10 seconds in the web process, evicted by the

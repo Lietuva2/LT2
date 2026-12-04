@@ -199,4 +199,45 @@ internal sealed class MpDirectory(IDbContextFactory<ParliamentDb> contexts, Time
 
         return result;
     }
+
+    public async Task<IReadOnlyDictionary<string, DigestCommitteePlan>> CommitteePlansAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return (await CommitteeAgenda.NextAsync(db, billNumbers, from, to, cancellationToken)).ToDictionary(
+            p => p.Key, p => new DigestCommitteePlan(p.Value.Committee, p.Value.CommitteeName, p.Value.Day, p.Value.StartsAt), StringComparer.Ordinal);
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> LeadCommitteesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
+    {
+        var numbers = billNumbers.Distinct().ToList();
+        if (numbers.Count == 0)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (from b in db.Bills.AsNoTracking()
+                      join o in db.Bodies on b.LeadCommitteeId equals o.Id
+                      where numbers.Contains(b.Number)
+                      select new { b.Number, o.Slug }).ToDictionaryAsync(x => x.Number, x => x.Slug, StringComparer.Ordinal, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<long, IReadOnlySet<string>>> CommitteeMembershipsAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var term = await CurrentTerm.FindAsync(db, cancellationToken);
+        if (term is null)
+        {
+            return new Dictionary<long, IReadOnlySet<string>>();
+        }
+
+        var rows = await (from m in db.Memberships.AsNoTracking()
+                          join b in db.Bodies.AsNoTracking() on m.BodyId equals b.Id
+                          join p in db.People.AsNoTracking() on m.PersonId equals p.Id
+                          where b.TermId == term.Id && b.Kind == Lt2.Parliament.Import.Parsing.BodyKind.Committee && m.From <= day && (m.To == null || m.To >= day)
+                          select new { p.SeimasPersonId, b.Slug }).ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.SeimasPersonId)
+            .ToDictionary(g => g.Key, g => (IReadOnlySet<string>)g.Select(r => r.Slug).ToHashSet(StringComparer.Ordinal));
+    }
 }

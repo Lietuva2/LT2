@@ -233,7 +233,26 @@ public interface IMpDirectory
     /// more than one such MP belongs to nobody. Null for every other address. No address leaves the module otherwise.
     /// </summary>
     Task<MpFacts?> OfficialAddressOwnerAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Design 8.32.5: each given bill's earliest entered committee day in [from, to] as its main committee, with the start of
+    /// that committee's first sitting that day when the open data lists one. Bills with none are missing.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, DigestCommitteePlan>> CommitteePlansAsync(
+        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>Design 8.32.2: each given bill's main committee by its address; bills with none are missing.</summary>
+    Task<IReadOnlyDictionary<string, string>> LeadCommitteesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Design 8.32.5: the committees (by address) each MP of the current term was a member of on <paramref name="day"/>, any role,
+    /// by Seimas person id. MPs of no committee are missing.
+    /// </summary>
+    Task<IReadOnlyDictionary<long, IReadOnlySet<string>>> CommitteeMembershipsAsync(DateOnly day, CancellationToken cancellationToken);
 }
+
+/// <summary>A bill's committee day in a summary's week (design 8.32.5): the committee's address and name, the day and its sitting's start.</summary>
+public sealed record DigestCommitteePlan(string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt);
 
 /// <summary>
 /// Design 8.19.2 (owner, 2026-11-17): where the notice of a prepared summary goes. Implemented by Identity: the own addresses of

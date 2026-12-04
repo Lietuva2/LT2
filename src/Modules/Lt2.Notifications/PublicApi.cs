@@ -66,7 +66,15 @@ public sealed record DigestItemInfo(
     IReadOnlyList<Lt2.SharedKernel.DigestReason> Reasons,
     int? ForReasonCount = null,
     int? AgainstReasonCount = null,
-    IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null);
+    IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
+    DigestItemCommittee? Committee = null);
+
+/// <summary>
+/// A weekly summary's bill with a committee day in its week (design 8.32.5): the committee's address and name, the day and its
+/// sitting's start; <paramref name="Only"/> when the bill is in the summary for that alone, so it goes only to the committee's
+/// members.
+/// </summary>
+public sealed record DigestItemCommittee(string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt, bool Only);
 
 /// <summary>A summary run (design 8.7, 8.19) as its public copy shows it: without MP-specific figures and never which MPs.</summary>
 /// <param name="Status">

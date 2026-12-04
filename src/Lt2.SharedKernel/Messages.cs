@@ -48,6 +48,9 @@ public static class MessageKinds
     /// <summary>The Seimas held a stage vote on a followed bill (design 8.11.2).</summary>
     public const string FollowVotedEmail = "email.follow-voted";
 
+    /// <summary>A followed bill was put on its main committee's agenda (design 8.32.6), under the "planned" switch.</summary>
+    public const string FollowCommitteeEmail = "email.follow-committee";
+
     /// <summary>
     /// A followed bill's record was closed by a moderator because the Seimas rejected the bill or its initiators withdrew it
     /// (design 8.1 step 6, 8.6): the counterpart of the voted email where there is no vote. Under the "voted" switch.
@@ -274,6 +277,17 @@ public static class OrganisationNotices
 /// <param name="MovedFrom">The date the bill was planned for before, when the date moved (<c>FollowRules.PlannedMovedFrom</c>); null when the bill was put on the agenda.</param>
 public sealed record FollowPlannedEmail(
     string To, string BillNumber, string BillTitle, string? Stage, DateOnly Date, string BillPath, string AccountPath, string? StopToken = null, DateOnly? MovedFrom = null);
+
+/// <summary>
+/// Payload of <see cref="MessageKinds.FollowCommitteeEmail"/> (design 8.32.6): a followed bill's day on its main committee's
+/// agenda, with the sitting's start when known. Nothing about the person's side, the record's counts or other people.
+/// </summary>
+/// <param name="Committee">The committee's address on the site (<c>/komitetai/{Committee}</c>).</param>
+/// <param name="StartsAt">The committee's first sitting that day, when the open data lists one.</param>
+/// <param name="Stage"><c>presentation</c>, <c>consideration</c>, <c>adoption</c> or null.</param>
+public sealed record FollowCommitteeEmail(
+    string To, string BillNumber, string BillTitle, string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt, string? Stage,
+    string BillPath, string AccountPath, string? StopToken = null);
 
 /// <summary>How one MP the person follows voted: <c>for</c>, <c>against</c>, <c>abstain</c>, <c>did-not-vote</c>, or null (no per-MP votes).</summary>
 public sealed record FollowedMpChoice(string Name, string? Choice);

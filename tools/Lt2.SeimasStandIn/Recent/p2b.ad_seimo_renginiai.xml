@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for the LOCAL stand-in only (tools/Lt2.SeimasStandIn/Recent). NOT a recorded
+     Seimas response. {{day:N}} is today plus N days (yyyy-MM-dd). Written by tools/standin_overlay.py; do not edit by hand: each committee's
+     sittings over three weeks around today (design 8.32.1), a joint closed one, an extraordinary one, hearings and other
+     events that are no committee's sitting. -->
+<SeimoInformacija pavadinimas="Renginiai Seime" suformavimo_laikas="{{day:0}} 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="{{day:-6}} 08:00:00" pabaiga="{{day:-6}} 09:30:00" vieta="Seimo I rūmai, 300 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="{{day:1}} 08:00:00" pabaiga="{{day:1}} 09:30:00" vieta="Seimo I rūmai, 300 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="{{day:8}} 08:00:00" pabaiga="{{day:8}} 09:30:00" vieta="Seimo I rūmai, 300 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto posėdis" pradžia="{{day:-5}} 10:00:00" pabaiga="{{day:-5}} 11:30:00" vieta="Seimo I rūmai, 301 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto posėdis" pradžia="{{day:2}} 10:00:00" pabaiga="{{day:2}} 11:30:00" vieta="Seimo I rūmai, 301 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto posėdis" pradžia="{{day:9}} 10:00:00" pabaiga="{{day:9}} 11:30:00" vieta="Seimo I rūmai, 301 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Ekonomikos komiteto posėdis" pradžia="{{day:-4}} 12:00:00" pabaiga="{{day:-4}} 13:30:00" vieta="Seimo I rūmai, 302 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Ekonomikos komiteto posėdis" pradžia="{{day:3}} 12:00:00" pabaiga="{{day:3}} 13:30:00" vieta="Seimo I rūmai, 302 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Ekonomikos komiteto posėdis" pradžia="{{day:10}} 12:00:00" pabaiga="{{day:10}} 13:30:00" vieta="Seimo I rūmai, 302 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:-3}} 14:00:00" pabaiga="{{day:-3}} 15:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:4}} 14:00:00" pabaiga="{{day:4}} 15:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:11}} 14:00:00" pabaiga="{{day:11}} 15:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Nacionalinio saugumo ir gynybos komiteto posėdis" pradžia="{{day:-2}} 08:00:00" pabaiga="{{day:-2}} 09:30:00" vieta="Seimo I rūmai, 304 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Nacionalinio saugumo ir gynybos komiteto posėdis" pradžia="{{day:5}} 08:00:00" pabaiga="{{day:5}} 09:30:00" vieta="Seimo I rūmai, 304 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Nacionalinio saugumo ir gynybos komiteto posėdis" pradžia="{{day:12}} 08:00:00" pabaiga="{{day:12}} 09:30:00" vieta="Seimo I rūmai, 304 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Užsienio reikalų komiteto posėdis" pradžia="{{day:-6}} 10:00:00" pabaiga="{{day:-6}} 11:30:00" vieta="Seimo I rūmai, 305 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Užsienio reikalų komiteto posėdis" pradžia="{{day:1}} 10:00:00" pabaiga="{{day:1}} 11:30:00" vieta="Seimo I rūmai, 305 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Užsienio reikalų komiteto posėdis" pradžia="{{day:8}} 10:00:00" pabaiga="{{day:8}} 11:30:00" vieta="Seimo I rūmai, 305 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Sveikatos reikalų komiteto posėdis" pradžia="{{day:-5}} 12:00:00" pabaiga="{{day:-5}} 13:30:00" vieta="Seimo I rūmai, 306 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Sveikatos reikalų komiteto posėdis" pradžia="{{day:2}} 12:00:00" pabaiga="{{day:2}} 13:30:00" vieta="Seimo I rūmai, 306 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Sveikatos reikalų komiteto posėdis" pradžia="{{day:9}} 12:00:00" pabaiga="{{day:9}} 13:30:00" vieta="Seimo I rūmai, 306 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Švietimo ir mokslo komiteto posėdis" pradžia="{{day:-4}} 14:00:00" pabaiga="{{day:-4}} 15:30:00" vieta="Seimo I rūmai, 307 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Švietimo ir mokslo komiteto posėdis" pradžia="{{day:3}} 14:00:00" pabaiga="{{day:3}} 15:30:00" vieta="Seimo I rūmai, 307 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Švietimo ir mokslo komiteto posėdis" pradžia="{{day:10}} 14:00:00" pabaiga="{{day:10}} 15:30:00" vieta="Seimo I rūmai, 307 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kaimo reikalų komiteto posėdis" pradžia="{{day:-3}} 08:00:00" pabaiga="{{day:-3}} 09:30:00" vieta="Seimo I rūmai, 308 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kaimo reikalų komiteto posėdis" pradžia="{{day:4}} 08:00:00" pabaiga="{{day:4}} 09:30:00" vieta="Seimo I rūmai, 308 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kaimo reikalų komiteto posėdis" pradžia="{{day:11}} 08:00:00" pabaiga="{{day:11}} 09:30:00" vieta="Seimo I rūmai, 308 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:-2}} 10:00:00" pabaiga="{{day:-2}} 11:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:5}} 10:00:00" pabaiga="{{day:5}} 11:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" pradžia="{{day:12}} 10:00:00" pabaiga="{{day:12}} 11:30:00" vieta="Nuotoliniu būdu" apibūdinimas=""/>
+<RenginysSeime renginys="Valstybės valdymo ir savivaldybių komiteto posėdis" pradžia="{{day:-6}} 12:00:00" pabaiga="{{day:-6}} 13:30:00" vieta="Seimo I rūmai, 310 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Valstybės valdymo ir savivaldybių komiteto posėdis" pradžia="{{day:1}} 12:00:00" pabaiga="{{day:1}} 13:30:00" vieta="Seimo I rūmai, 310 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Valstybės valdymo ir savivaldybių komiteto posėdis" pradžia="{{day:8}} 12:00:00" pabaiga="{{day:8}} 13:30:00" vieta="Seimo I rūmai, 310 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kultūros komiteto posėdis" pradžia="{{day:-5}} 14:00:00" pabaiga="{{day:-5}} 15:30:00" vieta="Seimo I rūmai, 311 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kultūros komiteto posėdis" pradžia="{{day:2}} 14:00:00" pabaiga="{{day:2}} 15:30:00" vieta="Seimo I rūmai, 311 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Kultūros komiteto posėdis" pradžia="{{day:9}} 14:00:00" pabaiga="{{day:9}} 15:30:00" vieta="Seimo I rūmai, 311 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Audito komiteto posėdis" pradžia="{{day:-4}} 08:00:00" pabaiga="{{day:-4}} 09:30:00" vieta="Seimo I rūmai, 312 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Audito komiteto posėdis" pradžia="{{day:3}} 08:00:00" pabaiga="{{day:3}} 09:30:00" vieta="Seimo I rūmai, 312 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Audito komiteto posėdis" pradžia="{{day:10}} 08:00:00" pabaiga="{{day:10}} 09:30:00" vieta="Seimo I rūmai, 312 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Europos reikalų komiteto posėdis" pradžia="{{day:-3}} 10:00:00" pabaiga="{{day:-3}} 11:30:00" vieta="Seimo I rūmai, 313 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Europos reikalų komiteto posėdis" pradžia="{{day:4}} 10:00:00" pabaiga="{{day:4}} 11:30:00" vieta="Seimo I rūmai, 313 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Europos reikalų komiteto posėdis" pradžia="{{day:11}} 10:00:00" pabaiga="{{day:11}} 11:30:00" vieta="Seimo I rūmai, 313 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Žmogaus teisių komiteto posėdis" pradžia="{{day:-2}} 12:00:00" pabaiga="{{day:-2}} 13:30:00" vieta="Seimo I rūmai, 314 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Žmogaus teisių komiteto posėdis" pradžia="{{day:5}} 12:00:00" pabaiga="{{day:5}} 13:30:00" vieta="Seimo I rūmai, 314 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Žmogaus teisių komiteto posėdis" pradžia="{{day:12}} 12:00:00" pabaiga="{{day:12}} 13:30:00" vieta="Seimo I rūmai, 314 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Bendras uždaras Biudžeto ir finansų komiteto ir Socialinių reikalų ir darbo komiteto posėdis" pradžia="{{day:2}} 15:00:00" pabaiga="{{day:2}} 16:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas="III r. 2 a."/>
+<RenginysSeime renginys="Biudžeto ir finansų komiteto neeilinis posėdis" pradžia="{{day:0}} 16:30:00" pabaiga="{{day:0}} 17:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Socialinių reikalų ir darbo komiteto klausymai" pradžia="{{day:3}} 13:00:00" pabaiga="{{day:3}} 15:00:00" vieta="Seimo I rūmai, 210 kab." apibūdinimas=""/>
+<RenginysSeime renginys="Seimo nario Jono Petraičio spaudos konferencija" pradžia="{{day:1}} 09:00:00" pabaiga="{{day:1}} 09:30:00" vieta="Spaudos konferencijų salė" apibūdinimas="II r. 2 a."/>
+<RenginysSeime renginys="Antikorupcijos komisijos posėdis" pradžia="{{day:2}} 13:00:00" pabaiga="{{day:2}} 14:00:00" vieta="Seimo III rūmai" apibūdinimas=""/>
+</SeimoInformacija>

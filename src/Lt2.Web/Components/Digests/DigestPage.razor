@@ -75,6 +75,10 @@
                                 {
                                     <span class="tag">@T.Format("Planned", F.T["Month." + planned.Month], planned.Day)</span>
                                 }
+                                @if (item.Committee is { } committee)
+                                {
+                                    <a class="tag" href="/komitetai/@Uri.EscapeDataString(committee.Committee)">@T.Format("InCommittee", committee.CommitteeName, F.T["Month." + committee.Day.Month], committee.Day.Day)</a>
+                                }
                             </div>
                             <h3><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)">@item.BillTitle</a></h3>
                             <div class="pair pair--keep">

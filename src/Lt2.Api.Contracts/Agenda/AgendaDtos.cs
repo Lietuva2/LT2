@@ -50,6 +50,10 @@ public sealed record AgendaItemResponse(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public AgendaSeimasResponse? Seimas { get; init; }
 
+    /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Parliament.CommitteePlanResponse? Committee { get; init; }
+
     /// <summary>
     /// The bill's place in the day's agenda (design 8.11.1, "The order within a day"): its line in the entered agenda document,
     /// the approved agenda or the agenda page, counted from 1, as the latest import or entry put it; null when it has none.
@@ -93,7 +97,11 @@ public sealed record AgendaVoteResponse(
 /// <param name="AgendaReadAt">When the lrs.lt agenda was last read; null when never.</param>
 /// <param name="AgendaSourceUrl">Where it was read from.</param>
 public sealed record AgendaResponse(
-    IReadOnlyList<AgendaDayResponse> Days, IReadOnlyList<AgendaVoteResponse> RecentVotes, DateTimeOffset? AgendaReadAt, string? AgendaSourceUrl);
+    IReadOnlyList<AgendaDayResponse> Days, IReadOnlyList<AgendaVoteResponse> RecentVotes, DateTimeOffset? AgendaReadAt, string? AgendaSourceUrl)
+{
+    /// <summary>"Komitetų posėdžiai" (design 8.32.4): the committee days from today to 14 days ahead with entered bills, by day and start.</summary>
+    public IReadOnlyList<Parliament.CommitteeDayResponse> CommitteeDays { get; init; } = [];
+}
 
 public static class AgendaRoutes
 {

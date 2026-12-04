@@ -176,6 +176,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("e_seimas_url");
 
+                    b.Property<Guid?>("LeadCommitteeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lead_committee_id");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasColumnType("text")
@@ -188,6 +192,9 @@ namespace Lt2.Parliament.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bill");
+
+                    b.HasIndex("LeadCommitteeId")
+                        .HasDatabaseName("ix_bill_lead_committee_id");
 
                     b.HasIndex("Number")
                         .IsUnique()
@@ -239,6 +246,267 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_body_term_id_slug");
 
                     b.ToTable("body", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeConclusion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<bool>("Consensus")
+                        .HasColumnType("boolean")
+                        .HasColumnName("consensus");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("decision");
+
+                    b.Property<DateTimeOffset>("EnteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entered_at");
+
+                    b.Property<Guid>("EnteredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entered_by");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("source_url");
+
+                    b.Property<int?>("VotesAbstain")
+                        .HasColumnType("integer")
+                        .HasColumnName("votes_abstain");
+
+                    b.Property<int?>("VotesAgainst")
+                        .HasColumnType("integer")
+                        .HasColumnName("votes_against");
+
+                    b.Property<int?>("VotesFor")
+                        .HasColumnType("integer")
+                        .HasColumnName("votes_for");
+
+                    b.HasKey("Id")
+                        .HasName("pk_committee_conclusion");
+
+                    b.HasIndex("BodyId", "Day")
+                        .HasDatabaseName("ix_committee_conclusion_body_id_day");
+
+                    b.HasIndex("BillId", "BodyId", "Day")
+                        .IsUnique()
+                        .HasDatabaseName("ix_committee_conclusion_bill_id_body_id_day");
+
+                    b.ToTable("committee_conclusion", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("integer")
+                        .HasColumnName("added");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<int>("Changed")
+                        .HasColumnType("integer")
+                        .HasColumnName("changed");
+
+                    b.Property<int>("CreatedBills")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_bills");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<DateTimeOffset>("EnteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entered_at");
+
+                    b.Property<Guid>("EnteredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entered_by");
+
+                    b.Property<int>("Removed")
+                        .HasColumnType("integer")
+                        .HasColumnName("removed");
+
+                    b.Property<int>("Rows")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("source_url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_committee_entry");
+
+                    b.HasIndex("EnteredAt")
+                        .HasDatabaseName("ix_committee_entry_entered_at");
+
+                    b.HasIndex("BodyId", "Day", "EnteredAt")
+                        .HasDatabaseName("ix_committee_entry_body_id_day_entered_at");
+
+                    b.ToTable("committee_entry", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<DateTimeOffset>("FirstSeen")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen");
+
+                    b.Property<DateTimeOffset?>("GoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gone_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("source_url");
+
+                    b.Property<string>("Stage")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("stage");
+
+                    b.HasKey("Id")
+                        .HasName("pk_committee_item");
+
+                    b.HasIndex("Day")
+                        .HasDatabaseName("ix_committee_item_day");
+
+                    b.HasIndex("EntryId")
+                        .HasDatabaseName("ix_committee_item_entry_id");
+
+                    b.HasIndex("BillId", "GoneAt")
+                        .HasDatabaseName("ix_committee_item_bill_id_gone_at");
+
+                    b.HasIndex("BodyId", "Day", "GoneAt")
+                        .HasDatabaseName("ix_committee_item_body_id_day_gone_at");
+
+                    b.ToTable("committee_item", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeSitting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<bool>("Closed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("closed");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("Extraordinary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("extraordinary");
+
+                    b.Property<DateTimeOffset>("FirstSeen")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen");
+
+                    b.Property<DateTimeOffset?>("GoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gone_at");
+
+                    b.Property<bool>("Remote")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remote");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("room");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_committee_sitting");
+
+                    b.HasIndex("StartsAt")
+                        .HasDatabaseName("ix_committee_sitting_starts_at");
+
+                    b.HasIndex("BodyId", "StartsAt")
+                        .IsUnique()
+                        .HasDatabaseName("ix_committee_sitting_body_id_starts_at");
+
+                    b.ToTable("committee_sitting", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Contact", b =>
@@ -1175,6 +1443,15 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasConstraintName("fk_ballot_vote_vote_id");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.Bill", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("LeadCommitteeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_bill_body_lead_committee_id");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.Body", b =>
                 {
                     b.HasOne("Lt2.Parliament.Domain.Term", null)
@@ -1183,6 +1460,67 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_body_term_term_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeConclusion", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_conclusion_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_conclusion_body_body_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeEntry", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_entry_body_body_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeItem", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_item_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_item_body_body_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.CommitteeEntry", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_item_committee_entries_entry_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.CommitteeSitting", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_committee_sitting_body_body_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Contact", b =>

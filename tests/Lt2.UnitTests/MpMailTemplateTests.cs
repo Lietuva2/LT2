@@ -159,6 +159,24 @@ public sealed class MpMailTemplateTests
     }
 
     [Fact]
+    public void The_bills_of_the_mps_committee_come_first_under_their_heading_with_the_committees_day()
+    {
+        var committee = new DigestItemCommittee("biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas", Monday.AddDays(2), new DateTimeOffset(2026, 11, 18, 8, 0, 0, TimeSpan.Zero), Only: true);
+        var mine = Bill("XVP-0412") with { InYourCommittee = true };
+        mine = mine with { Item = mine.Item with { Committee = committee } };
+        var other = Bill("XVP-0413");
+
+        var text = Templates().Digest(Email() with { Bills = [mine, other] }).TextBody;
+
+        text.ShouldContain("Jūsų komitete");
+        text.ShouldContain("Komitete planuojama lapkričio 18 d. 10:00");
+        text.IndexOf("Jūsų komitete", StringComparison.Ordinal).ShouldBeLessThan(text.IndexOf("XVP-0412", StringComparison.Ordinal));
+        text.IndexOf("Kiti projektai", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("XVP-0412", StringComparison.Ordinal));
+        text.IndexOf("Kiti projektai", StringComparison.Ordinal).ShouldBeLessThan(text.IndexOf("XVP-0413", StringComparison.Ordinal));
+        Templates().Digest(Email()).TextBody.ShouldNotContain("Jūsų komitete", customMessage: "no committee bill: no headings");
+    }
+
+    [Fact]
     public void Without_a_response_the_mp_gets_the_link_to_answer_once_for_everyone()
     {
         var text = Templates().Digest(Email()).TextBody;

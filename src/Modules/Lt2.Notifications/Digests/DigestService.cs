@@ -37,8 +37,23 @@ internal sealed class DigestService(
     /// <summary>The moderators' summaries screen (<c>DigestRoutes.ModerationPage</c> in the contracts; a unit test pins them).</summary>
     internal const string ReviewPath = "/moderavimas/suvestines";
 
-    /// <summary>The import does not know the bills' lead committees yet (design 8.19.3): that group of the order is empty.</summary>
-    private static readonly IReadOnlySet<string> NoLeadCommittees = new HashSet<string>();
+    /// <summary>
+    /// The committees as a summary's sending reads them (design 8.32.5): each MP's committees by address, on the summary's
+    /// preparation day, and each bill's main committee.
+    /// </summary>
+    private sealed record CommitteeView(IReadOnlyDictionary<long, IReadOnlySet<string>> Memberships, IReadOnlyDictionary<string, string> Leads)
+    {
+        private static readonly IReadOnlySet<string> None = new HashSet<string>();
+
+        public IReadOnlySet<string> Of(MpRecipient mp) => Memberships.GetValueOrDefault(mp.SeimasPersonId) ?? None;
+
+        /// <summary>The bills whose main committee is one of the MP's.</summary>
+        public HashSet<string> LedBy(MpRecipient mp, IEnumerable<DigestItemInfo> items)
+        {
+            var mine = Of(mp);
+            return items.Where(i => Leads.TryGetValue(i.BillNumber, out var lead) && mine.Contains(lead)).Select(i => i.BillNumber).ToHashSet(StringComparer.Ordinal);
+        }
+    }
 
     /// <summary>The statuses of a summary that has gone or was declined, which the public copy shows.</summary>
     private static readonly string[] PublicStatuses = [DigestRunStatuses.DryRun, DigestRunStatuses.Sent, DigestRunStatuses.Cancelled];
@@ -71,8 +86,18 @@ internal sealed class DigestService(
                     candidates ??= await source.CandidatesAsync(cancellationToken);
                     var last = await LastParticipantsAsync(db, sendingOn, cancellationToken);
                     var notable = await settings.GetAsync(SettingKeys.DigestNotableChange, cancellationToken);
-                    var items = DigestRules.WeeklyItems(candidates, monday, last, notable);
-                    if (items.Count > 0 && await PrepareAsync(db, DigestRules.Weekly, monday, null, sendAt, items, now, null, async () => !await WeeklyMadeAsync(), cancellationToken) is { } weekly)
+
+                    // Design 8.32.5: an eligible bill with a committee day that week, as the main committee, is in it too; one there
+                    // for that alone goes only to the committee's members.
+                    var plans = await mps.CommitteePlansAsync(
+                        candidates.Where(DigestRules.Eligible).Select(c => c.BillNumber).ToList(), monday, monday.AddDays(6), cancellationToken);
+                    var items = DigestRules.WeeklyItems(candidates, monday, last, notable, plans.Keys.ToHashSet(StringComparer.Ordinal));
+                    DigestItemCommittee? CommitteeOf(DigestCandidate c) =>
+                        plans.TryGetValue(c.BillNumber, out var plan)
+                            ? new DigestItemCommittee(plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, !DigestRules.ForEveryone(c, monday, last, notable))
+                            : null;
+                    if (items.Count > 0
+                        && await PrepareAsync(db, DigestRules.Weekly, monday, null, sendAt, items, now, null, async () => !await WeeklyMadeAsync(), cancellationToken, CommitteeOf) is { } weekly)
                     {
                         touched.Add(weekly.Id);
                     }
@@ -501,7 +526,7 @@ internal sealed class DigestService(
     /// </summary>
     private async Task<DigestRun?> PrepareAsync(
         NotificationsDb db, string kind, DateOnly runDate, DateOnly? sitting, DateTimeOffset dueAt, IReadOnlyList<DigestCandidate> items, DateTimeOffset now,
-        (StaffActor Moderator, string Statement)? approved, Func<Task<bool>> stillDue, CancellationToken ct)
+        (StaffActor Moderator, string Statement)? approved, Func<Task<bool>> stillDue, CancellationToken ct, Func<DigestCandidate, DigestItemCommittee?>? committeeOf = null)
     {
         var pool = await source.ReasonPoolAsync(items.Select(i => i.RecordId).ToList(), now, ct);
         var chosen = ChoiceRules.Choose(pool, DigestRules.ReasonsPerSide);
@@ -530,8 +555,14 @@ internal sealed class DigestService(
         var position = 0;
         foreach (var c in items)
         {
+            var committee = committeeOf?.Invoke(c);
             db.DigestItems.Add(new DigestItem
             {
+                Committee = committee?.Committee,
+                CommitteeName = committee?.CommitteeName,
+                CommitteeDay = committee?.Day,
+                CommitteeStartsAt = committee?.StartsAt?.ToUniversalTime(),
+                CommitteeOnly = committee?.Only ?? false,
                 Id = Ids.New(clock),
                 RunId = run.Id,
                 Position = position++,
@@ -706,6 +737,15 @@ internal sealed class DigestService(
 
         run.SentAt = now.ToUniversalTime();
         var kept = await FreezeAsync(db, run, now, ct);
+
+        // Design 8.32.5: each MP's committees on the preparation day and the bills' main committees; an MP left with no bill (a
+        // summary of committee bills of committees the MP is not on) gets nothing and has no delivery row.
+        var committees = new CommitteeView(
+            await mps.CommitteeMembershipsAsync(VilniusTime.DateOf(run.CreatedAt), ct),
+            await mps.LeadCommitteesAsync(kept.Select(i => i.BillNumber).ToList(), ct));
+        recipients = recipients
+            .Where(mp => kept.Any(i => !i.CommitteeOnly || committees.Of(mp).Contains(i.Committee!)))
+            .ToList();
         if (kept.Count == 0)
         {
             run.Status = DigestRunStatuses.Dropped;
@@ -757,7 +797,7 @@ internal sealed class DigestService(
             await db.SaveChangesAsync(ct);
             var info = (await InfoAsync(db, [run], ct))[0];
             var bySlug = recipients.ToDictionary(m => m.Slug);
-            await LetGoAsync(db, run, info, recordIds, plan, slug => PartyJson(bySlug[slug]), now, ct);
+            await LetGoAsync(db, run, info, recordIds, plan, slug => PartyJson(bySlug[slug]), committees, now, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -812,7 +852,7 @@ internal sealed class DigestService(
     /// </summary>
     private async Task LetGoAsync(
         NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<Guid> recordIds, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson,
-        DateTimeOffset now, CancellationToken ct)
+        CommitteeView committees, DateTimeOffset now, CancellationToken ct)
     {
         var letter = await MpSender.SentLetterAsync(db, ct);
         var responses = await source.PublishedResponsesAsync(info.Items.Select(i => i.BillNumber).ToList(), ct);
@@ -846,7 +886,7 @@ internal sealed class DigestService(
                 var token = await sender.PreferencesTokenAsync(db, p.Mp.SeimasPersonId, p.Pref?.TokenGeneration ?? 0, ct);
                 emails.Add(MpSender.Message(
                     MpMailKinds.Digest,
-                    Email(info, p.Mp, p.Address!, Recipients.Official, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
+                    Email(info, p.Mp, p.Address!, Recipients.Official, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
                         MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), null, new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Official))));
             }
             else if (official == DeliveryStatuses.Introduced)
@@ -865,13 +905,13 @@ internal sealed class DigestService(
                     var stop = await sender.ExtraStopTokenAsync(db, p.Mp.SeimasPersonId, pref.ExtraGeneration, ct);
                     emails.Add(MpSender.Message(
                         MpMailKinds.Digest,
-                        Email(info, p.Mp, extraAddress, Recipients.Extra, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
+                        Email(info, p.Mp, extraAddress, Recipients.Extra, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
                             null, null, MpMailPaths.StopCopies(stop), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Extra))));
                 }
             }
         }
 
-        await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, emails, ct);
+        await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, committees, emails, ct);
         await sender.EnqueueManyAsync(db, emails, ct);
         run.Status = DigestRunStatuses.Sent;
         run.SentCount = plan.Count(p => p.Official == DeliveryStatuses.Queued);
@@ -886,7 +926,7 @@ internal sealed class DigestService(
     /// </summary>
     private async Task OfficeCopiesAsync(
         NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson,
-        IReadOnlyList<MpStance> responses, List<OutboxMessage> emails, CancellationToken ct)
+        IReadOnlyList<MpStance> responses, CommitteeView committees, List<OutboxMessage> emails, CancellationToken ct)
     {
         var byPerson = plan.GroupBy(p => p.Mp.SeimasPersonId).ToDictionary(g => g.Key, g => g.First());
         var members = await links.OfficeMembersAsync(byPerson.Keys.ToList(), ct);
@@ -929,7 +969,7 @@ internal sealed class DigestService(
             var party = JsonSerializer.Deserialize<List<DeliveryParty>>(json, JsonSerializerOptions.Web) ?? [];
             emails.Add(MpSender.Message(
                 MpMailKinds.Digest,
-                Email(info, p.Mp, member.Email, Recipients.Office, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses,
+                Email(info, p.Mp, member.Email, Recipients.Office, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
                     null, MpMailPaths.OneClick(token), MpMailPaths.StopCopies(token), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Office, member.UserId))));
         }
     }
@@ -951,18 +991,27 @@ internal sealed class DigestService(
                       select new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
     }
 
-    /// <summary>One MP's email: the bills in the MP's order, each with the MP's party numbers and own response.</summary>
+    /// <summary>
+    /// One MP's email: the bills the MP gets (design 8.32.5) in the MP's order, those whose main committee is one of the MP's
+    /// first and marked so, each with the MP's party numbers and own response.
+    /// </summary>
     private static MpDigestEmail Email(
         DigestRunInfo info, MpRecipient mp, string to, string recipient, Func<string, DeliveryParty?> party, IReadOnlyList<MpStance> responses,
-        string? preferencesPath, string? unsubscribePath, string? copyStopPath, DeliveryRef? delivery) =>
-        new(
+        CommitteeView committees, string? preferencesPath, string? unsubscribePath, string? copyStopPath, DeliveryRef? delivery)
+    {
+        var items = SendingRules.ItemsForMp(info.Items, committees.Of(mp));
+        var led = committees.LedBy(mp, items);
+        return new(
             to,
             recipient,
             mp.FirstName + " " + mp.LastName,
             info.Kind,
             info.RunDate,
-            SendingRules.OrderForMp(info.Items, NoLeadCommittees)
-                .Select(i => new MpDigestBill(i, party(i.BillNumber), responses.FirstOrDefault(r => r.SeimasPersonId == mp.SeimasPersonId && r.BillNumber == i.BillNumber)))
+            SendingRules.OrderForMp(items, led)
+                .Select(i => new MpDigestBill(i, party(i.BillNumber), responses.FirstOrDefault(r => r.SeimasPersonId == mp.SeimasPersonId && r.BillNumber == i.BillNumber))
+                {
+                    InYourCommittee = led.Contains(i.BillNumber),
+                })
                 .ToList(),
             MpMailPaths.PublicCopy(info.RunDate),
             preferencesPath,
@@ -970,6 +1019,7 @@ internal sealed class DigestService(
             copyStopPath,
             delivery,
             info.Id);
+    }
 
     /// <summary>How many summaries each MP has this week, counting only the runs and deliveries of design 8.19.1.</summary>
     private static async Task<IReadOnlyDictionary<string, int>> CeilingCountsAsync(NotificationsDb db, DateOnly weekStart, bool sendingOn, Guid? exclude, CancellationToken ct)
@@ -1074,7 +1124,10 @@ internal sealed class DigestService(
                     Snapshot(i),
                     i.ForReasonCount,
                     i.AgainstReasonCount,
-                    OrganisationsOf(i))).ToList(),
+                    OrganisationsOf(i),
+                    i.Committee is { } committee
+                        ? new DigestItemCommittee(committee, i.CommitteeName ?? committee, i.CommitteeDay!.Value, i.CommitteeStartsAt, i.CommitteeOnly)
+                        : null)).ToList(),
                 r.SentCount,
                 r.SentAt,
                 r.DueAt,

@@ -200,6 +200,24 @@ public static class ParliamentRoutes
 
     /// <summary>The page where staff enter the agenda ("Seimo darbotvarkė", design 8.3).</summary>
     public const string AgendaEntryPage = "/moderavimas/darbotvarke";
+
+    /// <summary>Design 8.32.2, moderator: the committees, the entered committee days from 7 days back and the latest conclusions (<c>GET</c>).</summary>
+    public const string CommitteeWork = ApiRoutes.Prefix + "/moderation/committees";
+
+    /// <summary>Design 8.32.2, moderator: what saving a committee day's lines would do; stores nothing (<c>POST</c>).</summary>
+    public const string CommitteeEntryPreview = CommitteeWork + "/preview";
+
+    /// <summary>Design 8.32.2, moderator: a committee day's whole list of bills (<c>PUT</c>), the committee's address and the day.</summary>
+    public const string CommitteeEntryDay = CommitteeWork + "/{committee}/{day}";
+
+    public static string CommitteeEntryDayOf(string committee, DateOnly day) =>
+        CommitteeWork + "/" + Uri.EscapeDataString(committee) + "/" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Design 8.32.3, moderator: a main committee's conclusion (<c>PUT</c>), replacing one of the same bill, committee and day.</summary>
+    public const string CommitteeConclusion = CommitteeWork + "/conclusion";
+
+    /// <summary>The page where staff enter the committees' agendas and conclusions ("Komitetai", design 8.32.2).</summary>
+    public const string CommitteeEntryPage = "/moderavimas/komitetai";
 }
 
 /// <summary>Design 8.8, 8.12: bills as people take part on them, positions, arguments, endorsements, reports and moderation.</summary>
@@ -328,9 +346,20 @@ public static class AppealRoutes
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
     /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start.
     /// </summary>
-    public static string AppealsList(string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null)
+    public static string AppealsList(
+        string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false)
     {
         var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(committee))
+        {
+            query.Add("committee=" + Uri.EscapeDataString(committee.Trim()));
+        }
+
+        if (inCommittee)
+        {
+            query.Add("inCommittee=true");
+        }
+
         if (!string.IsNullOrEmpty(sort))
         {
             query.Add("sort=" + Uri.EscapeDataString(sort));

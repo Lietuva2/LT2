@@ -182,6 +182,7 @@ public static class DemoEmailSet
         var follows = FollowPayloads(today);
         Add(MessageKinds.FollowPlannedEmail, "follow-planned", to => follows.Planned with { To = to });
         Add(MessageKinds.FollowPlannedEmail, "follow-planned-moved", to => follows.PlannedMoved with { To = to });
+        Add(MessageKinds.FollowCommitteeEmail, "follow-committee", to => follows.Committee with { To = to });
         Add(MessageKinds.FollowVotedEmail, "follow-voted", to => follows.Voted with { To = to });
         Add(MessageKinds.FollowVotedEmail, "follow-voted-consensus", to => follows.Consensus with { To = to });
         Add(MessageKinds.FollowClosedEmail, "follow-closed-rejected", to => follows.Rejected with { To = to });
@@ -200,6 +201,7 @@ public static class DemoEmailSet
                 [
                     Part(MessageKinds.FollowPlannedEmail, follows.Planned with { To = to }),
                     Part(MessageKinds.FollowPlannedEmail, follows.PlannedMoved with { To = to }),
+                    Part(MessageKinds.FollowCommitteeEmail, follows.Committee with { To = to }),
                     Part(MessageKinds.FollowVotedEmail, follows.Voted with { To = to }),
                     Part(MessageKinds.FollowClosedEmail, follows.Rejected with { To = to }),
                     Part(MessageKinds.FollowStatementEmail, follows.Statement with { To = to }),
@@ -221,6 +223,7 @@ public static class DemoEmailSet
     private sealed record FollowSet(
         FollowPlannedEmail Planned,
         FollowPlannedEmail PlannedMoved,
+        FollowCommitteeEmail Committee,
         FollowVotedEmail Voted,
         FollowVotedEmail Consensus,
         FollowClosedEmail Rejected,
@@ -245,6 +248,9 @@ public static class DemoEmailSet
         return new FollowSet(
             new FollowPlannedEmail(to, Bill, BillTitle, BillStages.Adoption, today.AddDays(3), BillPath, account, Token),
             new FollowPlannedEmail(to, OtherBill, OtherBillTitle, BillStages.Consideration, today.AddDays(5), OtherBillPath, account, Token, today.AddDays(2)),
+            new FollowCommitteeEmail(
+                to, Bill, BillTitle, "biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas", today.AddDays(2),
+                VilniusTime.StartOf(today.AddDays(2)).AddHours(10), BillStages.Consideration, BillPath, account, Token),
             voted,
             voted with { IsConsensus = true, For = null, Against = null, Abstain = null, OfficialNote = null, Mps = [] },
             closed,

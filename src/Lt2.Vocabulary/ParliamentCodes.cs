@@ -131,3 +131,18 @@ public static class DebatePlaceBases
     public const string Role = "role";
     public const string None = "none";
 }
+
+/// <summary>A main committee's decision in its conclusion on a bill (design 8.32.3).</summary>
+public static class CommitteeDecisions
+{
+    /// <summary>"Pritarti": to the bill as presented or as the committee improved it.</summary>
+    public const string Approve = "approve";
+
+    /// <summary>"Grąžinti tobulinti": back to the initiators.</summary>
+    public const string Return = "return";
+
+    /// <summary>"Atmesti".</summary>
+    public const string Reject = "reject";
+
+    public static readonly IReadOnlyList<string> All = [Approve, Return, Reject];
+}

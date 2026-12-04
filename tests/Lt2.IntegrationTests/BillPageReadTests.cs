@@ -15,12 +15,12 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
 {
     /// <summary>
     /// A visitor's page of a bill with an argument, a statement and a comment under each (55 before the reads were shared, 39
-    /// before the statements' counts used the record already read).
+    /// before the statements' counts used the record already read; one more for the bill's main committee, design 8.32.4).
     /// </summary>
-    private const int VisitorPageCommands = 38;
+    private const int VisitorPageCommands = 39;
 
     /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
-    private const int MemberPageCommands = 65;
+    private const int MemberPageCommands = 66;
 
     /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the rejection, the planned date.</summary>
     private static readonly (string Name, Func<string, bool> Is)[] SharedReads =
@@ -93,7 +93,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
                  {
                      ($"/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}", 7),
                      ($"/img/votes/{ReasonsToComeSteps.TaxConsiderationVote}/0000000000000000.png", 7),
-                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 6),
+                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 7),
                  })
         {
             (await counter.GetAsync(visitor.Client, path)).Response.Dispose();

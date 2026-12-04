@@ -136,8 +136,9 @@ internal sealed class AppealsReads(
         AppealMapping.Map(await appeals.RulesAsync(ct));
 
     /// <summary>Design 8.12.5: <paramref name="limit"/> is already read by <see cref="BillListLimits"/>.</summary>
-    public async Task<Result<BillListResponse>> AppealsAsync(string? search, bool planned, bool closed, string? cursor, string? sort, int limit, CancellationToken ct) =>
-        await list.ListAsync(new BillListQuery(search, planned, closed, cursor, sort, limit), ct);
+    public async Task<Result<BillListResponse>> AppealsAsync(
+        string? search, bool planned, bool closed, string? cursor, string? sort, int limit, string? committee, bool inCommittee, CancellationToken ct) =>
+        await list.ListAsync(new BillListQuery(search, planned, closed, cursor, sort, limit), committee, inCommittee, ct);
 
     public async Task<Result<BillRecordResponse>> RecordAsync(string number, CancellationToken ct) =>
         Mapped(await record.GetAsync(number, ct), AppealMapping.Map);
@@ -205,8 +206,10 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
     public async Task<ApiResult<AppealRulesResponse>> GetRulesAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RulesAsync(cancellationToken));
 
-    public async Task<ApiResult<BillListResponse>> GetAppealsAsync(string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.AppealsAsync(search, planned, closed, cursor, sort, BillListLimits.Of(limit), cancellationToken));
+    public async Task<ApiResult<BillListResponse>> GetAppealsAsync(
+        string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
+        bool inCommittee = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.AppealsAsync(search, planned, closed, cursor, sort, BillListLimits.Of(limit), committee, inCommittee, cancellationToken));
 
     public async Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RecordAsync(number, cancellationToken));

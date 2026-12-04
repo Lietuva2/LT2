@@ -36,7 +36,17 @@ public sealed record DigestItemResponse(
     IReadOnlyList<DigestReasonResponse> Reasons,
     int? ForReasonsOf = null,
     int? AgainstReasonsOf = null,
-    IReadOnlyList<DigestOrganisationResponse>? Organisations = null);
+    IReadOnlyList<DigestOrganisationResponse>? Organisations = null)
+{
+    /// <summary>
+    /// The bill's main committee and its day in the summary's week, when the bill is in the weekly summary for it or has one
+    /// (design 8.32.5); null otherwise.
+    /// </summary>
+    public DigestCommitteeResponse? Committee { get; init; }
+}
+
+/// <summary>A bill's main committee (its address and name) and the committee's day in a weekly summary's week (design 8.32.5).</summary>
+public sealed record DigestCommitteeResponse(string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt);
 
 /// <summary>
 /// A summary as its public copy shows it. <paramref name="CreatedAt"/>: when it was prepared; <paramref name="MpCount"/>: MPs it

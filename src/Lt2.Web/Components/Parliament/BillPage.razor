@@ -555,6 +555,41 @@
                     }
                 </p>
             }
+            @if (b.Committee is { } committee)
+            {
+                @* Design 8.32.4: the main committee, its next day from today and its latest conclusion, under the plenary stages;
+                   neutral words, no countdown, the decision a plain chip whatever it is. *@
+                <div class="stack stack--tight small" id="committee">
+                    @if (committee.Lead is { } lead)
+                    {
+                        <p id="committee-lead">@F.T["Bill.LeadCommittee"] <a href="/komitetai/@Uri.EscapeDataString(lead.Slug)">@lead.Name</a></p>
+                    }
+                    @if (committee.Next is { } next)
+                    {
+                        <p class="num" id="committee-next">
+                            @F.T.Format("Bill.InCommittee", next.StartsAt is { } starts ? F.Date(next.Day) + " " + Display.Time(starts) : F.Date(next.Day))
+                            @if (next.SourceUrl.StartsWith("https://", StringComparison.Ordinal))
+                            {
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@next.SourceUrl" Id="committee-agenda">@F.T["Bill.CommitteeAgenda"]</Lt2.Web.Client.Components.OfficialLink>
+                            }
+                        </p>
+                    }
+                    @if (committee.Conclusion is { } conclusion)
+                    {
+                        <p class="num" id="committee-conclusion">
+                            @F.T.Format("Bill.Conclusion", F.Date(conclusion.Day)) <span class="tag">@F.Conclusion(conclusion)</span>
+                            @if (conclusion.SourceUrl.StartsWith("https://", StringComparison.Ordinal))
+                            {
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@conclusion.SourceUrl" Id="committee-conclusion-link">@F.T["Bill.ConclusionLink"]</Lt2.Web.Client.Components.OfficialLink>
+                            }
+                        </p>
+                    }
+                    @if (committee.Next is not null || committee.Conclusion is not null)
+                    {
+                        <p><Lt2.Web.Client.Components.Hint Id="committee-from" Text="@F.T["Bill.CommitteeHint"]" Answer="@F.T["Bill.CommitteeAnswer"]" More="/metodika#committees" /></p>
+                    }
+                </div>
+            }
             @if (inAside && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
             {
                 @* Design 8.4, 8.12.1 (owner, 2026-11-17): "Data neteisinga?" beside the planned stage's date it reports, for

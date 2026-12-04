@@ -258,6 +258,64 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>
+    /// Design 8.32.5: a weekly summary also holds an eligible bill whose main committee has it on its agenda that week, marked
+    /// for that committee's members only; the public copy names the committee and its day.
+    /// </summary>
+    [Fact]
+    public async Task A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
+        await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
+        var first = ReasonsToComeSteps.MondayInWeeks(60); // weeks 60 and 61: no other test makes summaries there
+        try
+        {
+            foreach (var monday in new[] { first, first.AddDays(7) })
+            {
+                await PlanAsync("XVP-0533", monday.AddDays(3), "consideration");
+            }
+
+            var (initiator, _) = await Factory.MemberAsync();
+            using var _i = initiator;
+            await Database.PrepareBillAsync(initiator, moderator, AppealSteps.ThirdBill, "against", threshold: 1);
+            // In this week's summary when no summary held it yet (other tests' may have); either way it is unchanged after.
+            await RunDueAsync(At(first, 7, 5));
+
+            // Unchanged since, XVP-0618 enters the next week's summary only by its main committee's day that week.
+            var committeeDay = first.AddDays(9);
+            await Database.ExecuteAsync(
+                """
+                WITH c AS (SELECT id FROM parliament.body WHERE slug = @slug), b AS (SELECT id FROM parliament.bill WHERE number = 'XVP-0618'),
+                e AS (INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+                      SELECT gen_random_uuid(), c.id, @d, 'https://www.lrs.lt/sip/portal.show?p_r=35763', 'XVP-0618', now(), gen_random_uuid(), 1, 1, 0, 0, 0 FROM c RETURNING id, body_id)
+                INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
+                SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b
+                """,
+                ("slug", budget), ("d", committeeDay));
+            await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = 'XVP-0618'", ("slug", budget));
+
+            var item = (await RunDueAsync(At(first.AddDays(7), 7, 5))).SelectMany(r => r.Items).Single(i => i.BillNumber == "XVP-0618");
+            item.Committee.ShouldNotBeNull();
+            item.Committee.Committee.ShouldBe(budget);
+            item.Committee.Day.ShouldBe(committeeDay);
+            item.Committee.Only.ShouldBeTrue("unchanged and not planned in the plenary: only for the committee's members");
+
+            using var stranger = NewBrowser();
+            var page = System.Net.WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + first.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+            page.ShouldContain("Komitete planuojama");
+            page.ShouldContain("/komitetai/" + budget);
+        }
+        finally
+        {
+            await admin.ResetSettingAsync("Digest:ThresholdMinimum");
+            await Database.ExecuteAsync("DELETE FROM parliament.committee_item");
+            await Database.ExecuteAsync("DELETE FROM parliament.committee_entry");
+            await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = NULL");
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
+        }
+    }
+
     /// <summary>Design 8.1: records are opened without arguments, so a summary meets a side, or a whole record, with none.</summary>
     [Fact]
     public async Task A_summary_copes_with_a_record_without_arguments_and_with_a_side_without_any()

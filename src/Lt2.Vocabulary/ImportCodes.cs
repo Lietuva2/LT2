@@ -95,6 +95,9 @@ public static class ImportRecordKinds
     /// <summary>A planned day's row of the agenda (design 8.4).</summary>
     public const string PlannedItem = "planned-item";
 
+    /// <summary>A committee's sitting from the open data's events (design 8.32.1).</summary>
+    public const string CommitteeSitting = "committee-sitting";
+
     /// <summary>Any record not named above.</summary>
     public const string Record = "record";
 }

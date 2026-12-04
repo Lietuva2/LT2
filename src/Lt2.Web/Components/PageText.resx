@@ -44,6 +44,11 @@
   <data name="Agenda.Title" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
   <data name="Agenda.Lead" xml:space="preserve"><value>Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</value></data>
   <data name="Agenda.Coming" xml:space="preserve"><value>Planuojami projektai</value></data>
+  <data name="Agenda.CommitteeDays" xml:space="preserve"><value>Komitetų posėdžiai</value></data>
+  <data name="Agenda.Committee" xml:space="preserve"><value>Komitetas</value></data>
+  <data name="Agenda.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
+  <data name="Agenda.CommitteeShow" xml:space="preserve"><value>Rodyti</value></data>
+  <data name="Agenda.CommitteeNone" xml:space="preserve"><value>Šis komitetas per artimiausias 14 dienų posėdžių su įrašytais projektais neturi.</value></data>
   <data name="Agenda.Source" xml:space="preserve"><value>Darbotvarkių projektai dažnai keičiasi, todėl datos gali pasislinkti.</value></data>
   <data name="Agenda.ReadAt" xml:space="preserve"><value>Paskutinį kartą perskaityta {0}.</value></data>
   <data name="Agenda.NeverRead" xml:space="preserve"><value>Darbotvarkės iš lrs.lt dar nepavyko perskaityti.</value></data>
@@ -55,6 +60,7 @@
   <data name="Agenda.Day" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="Agenda.NoRecent" xml:space="preserve"><value>Atviruosiuose Seimo duomenyse balsavimų dėl projektų etapų dar nėra.</value></data>
   <data name="Agenda.ByModerator" xml:space="preserve"><value>datą patikslino moderatorius</value></data>
+  <data name="Agenda.InCommittee" xml:space="preserve"><value>Komitete planuojama {0} {1} d.</value></data>
   <data name="Agenda.NoTitle" xml:space="preserve"><value>Projekto atviruosiuose Seimo duomenyse dar nėra.</value></data>
   <data name="Agenda.ToSource" xml:space="preserve"><value>Darbotvarkėje lrs.lt</value></data>
   <data name="Agenda.ToClosedAppeal" xml:space="preserve"><value>Uždarytas →</value></data>

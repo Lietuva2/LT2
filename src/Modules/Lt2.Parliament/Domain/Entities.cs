@@ -152,6 +152,9 @@ internal sealed class Bill
     public string Title { get; set; } = "";
 
     public string? ESeimasUrl { get; set; }
+
+    /// <summary>The main committee: the committee of the bill's latest entered committee row or conclusion (design 8.32.2).</summary>
+    public Guid? LeadCommitteeId { get; set; }
 }
 
 internal sealed class AgendaItem

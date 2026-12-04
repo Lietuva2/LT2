@@ -16,7 +16,8 @@ namespace Lt2.Web.Services;
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
 internal sealed class AgendaReads(
-    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations, RowSummaries summaries, TimeProvider clock)
+    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations, RowSummaries summaries,
+    ICommitteeReads committees, TimeProvider clock)
 {
     public async Task<AgendaResponse> ReadAsync(CancellationToken ct)
     {
@@ -44,6 +45,10 @@ internal sealed class AgendaReads(
         }
 
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
+
+        // Design 8.32.4: each planned bill's next committee day, and the committees' days of the coming 14 days.
+        var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
+        var committeeDays = await committees.DaysAsync(today, today.AddDays(ParliamentReads.CommitteeDaysAhead), null, ct);
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers, ct);
         var read = await parliament.AgendaReadAsync(ct);
         // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
@@ -77,6 +82,7 @@ internal sealed class AgendaReads(
                                 Seimas = result is null
                                     ? null
                                     : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
+                                Committee = CommitteeMapping.Map(committeeNext.GetValueOrDefault(p.BillNumber)),
                             };
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
@@ -92,7 +98,7 @@ internal sealed class AgendaReads(
             .OrderByDescending(g => g.Key)
             .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
             .ToList();
-        return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl);
+        return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl) { CommitteeDays = committeeDays.Select(CommitteeMapping.Map).ToList() };
 
         AgendaDayChangesResponse Changes(ApprovedDayChanges c)
         {

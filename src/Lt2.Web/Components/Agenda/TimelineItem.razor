@@ -54,6 +54,11 @@
                 <span class="tag">@T["Agenda.ByModerator"]</span>
             }
             @Tags
+            @if (Item.Committee is { } committee)
+            {
+                @* Design 8.32.4: the bill's earliest committee day from today, after its stage and planned date, linking nowhere. *@
+                <span class="tag" id="committee-plan-@Place">@T.Format("Agenda.InCommittee", F.T["Month." + committee.Day.Month], committee.Day.Day)</span>
+            }
         </span>
         @if (Item.Title is { } title)
         {

@@ -17,9 +17,15 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
+
+    /// <summary>A committee's page and the agenda's sheet show committee days from today to this many days ahead (design 8.32.4).</summary>
+    public const int CommitteeDaysAhead = 14;
+
+    /// <summary>A committee's page shows its latest this many conclusions (design 8.32.4).</summary>
+    public const int CommitteeConclusionsShown = 20;
     private static readonly Error NotFound = Error.NotFound("not-found");
 
     public async Task<Result<TermResponse>> CurrentTermAsync(CancellationToken ct) =>
@@ -110,11 +116,23 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
 
         var recent = b.RecentVotes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
-        return new BodyResponse(
+        var response = new BodyResponse(
             b.Body.ToResponse(),
             b.Term.ToResponse(),
             b.Members.Select(m => m.ToResponse()).ToList(),
             recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList());
+        if (kind != BodyKinds.Committee)
+        {
+            return response;
+        }
+
+        // Design 8.32.4: a committee's sittings from today to 14 days ahead with the bills entered for each, and its latest conclusions.
+        var today = VilniusTime.Today(clock);
+        return response with
+        {
+            Sittings = (await committees.DaysAsync(today, today.AddDays(CommitteeDaysAhead), slug, ct)).Select(CommitteeMapping.Map).ToList(),
+            Conclusions = (await committees.ConclusionsAsync(slug, CommitteeConclusionsShown, ct)).Select(CommitteeEntryWrites.Map).ToList(),
+        };
     }
 
     public async Task<Result<BillListResponse>> BillsAsync(string? q, string? cursor, CancellationToken ct)
@@ -144,7 +162,10 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         };
         var votes = b.Votes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(votes.Select(v => v.Vote), ct);
-        return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage);
+        return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage)
+        {
+            Committee = CommitteeMapping.Map(await committees.BillAsync(b.Number, VilniusTime.Today(clock), ct)),
+        };
     }
 
     /// <summary>

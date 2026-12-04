@@ -54,6 +54,7 @@ public static class NotificationsModule
         // Design 8.24: the member emails that go in the person's rhythm, each declaring itself; the delivery knows none of them.
         services.AddScoped<Rhythm.NoticeDelivery>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.PlannedNotices>();
+        services.AddScoped<Rhythm.IMemberNoticeKind, Follows.CommitteeNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.VotedNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.ClosedNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.StatementNotices>();
@@ -111,6 +112,7 @@ public static class NotificationsModule
         services.AddEmail<OrganisationCodeEmail, OrganisationTemplates>(MessageKinds.OrganisationCodeEmail, t => t.Render);
         services.AddEmail<OrganisationNoticeEmail, OrganisationTemplates>(MessageKinds.OrganisationNoticeEmail, t => t.Render);
         services.AddEmail<FollowPlannedEmail, FollowTemplates>(MessageKinds.FollowPlannedEmail, t => t.Planned);
+        services.AddEmail<FollowCommitteeEmail, FollowTemplates>(MessageKinds.FollowCommitteeEmail, t => t.Committee);
         services.AddEmail<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, t => t.Voted);
         services.AddEmail<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, t => t.Closed);
         services.AddEmail<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, t => t.Statement);
@@ -122,6 +124,7 @@ public static class NotificationsModule
         services.AddSingleton<GatheredTemplates>();
         services.AddEmail<GatheredNoticesEmail, GatheredTemplates>(MessageKinds.GatheredNoticesEmail, t => t.Render);
         services.AddNoticePart<FollowPlannedEmail, FollowTemplates>(MessageKinds.FollowPlannedEmail, 10, t => t.PlannedPart);
+        services.AddNoticePart<FollowCommitteeEmail, FollowTemplates>(MessageKinds.FollowCommitteeEmail, 15, t => t.CommitteePart);
         services.AddNoticePart<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, 20, t => t.VotedPart);
         services.AddNoticePart<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, 25, t => t.ClosedPart);
         services.AddNoticePart<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, 30, t => t.StatementPart);

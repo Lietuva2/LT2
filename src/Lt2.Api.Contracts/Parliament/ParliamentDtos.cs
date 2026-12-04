@@ -59,7 +59,14 @@ public sealed record BodyMemberResponse(MpLink Mp, string Role, DateOnly From, D
 
 public sealed record FactionVoteResponse(VoteLink Vote, FactionSplitResponse Split);
 
-public sealed record BodyResponse(BodyListItem Body, TermResponse Term, IReadOnlyList<BodyMemberResponse> Members, IReadOnlyList<FactionVoteResponse> RecentVotes);
+public sealed record BodyResponse(BodyListItem Body, TermResponse Term, IReadOnlyList<BodyMemberResponse> Members, IReadOnlyList<FactionVoteResponse> RecentVotes)
+{
+    /// <summary>A committee's days from today to 14 days ahead: its sittings and the bills entered for each (design 8.32.4); empty for a faction.</summary>
+    public IReadOnlyList<CommitteeDayResponse> Sittings { get; init; } = [];
+
+    /// <summary>A committee's latest 20 conclusions, newest first (design 8.32.4); empty for a faction.</summary>
+    public IReadOnlyList<CommitteeConclusionResponse> Conclusions { get; init; } = [];
+}
 
 public sealed record BillListItem(string Number, string Title, DateTimeOffset? LastVoteAt);
 
@@ -79,7 +86,11 @@ public sealed record VoteSummaryResponse(VoteLink Vote, VoteTotalsResponse Total
 /// </param>
 public sealed record BillResponse(
     string Number, string Title, string? ESeimasUrl, IReadOnlyList<VoteSummaryResponse> Votes, Appeals.PlannedDateResponse? Planned = null,
-    string? PlannedAgendaUrl = null);
+    string? PlannedAgendaUrl = null)
+{
+    /// <summary>Its main committee, next committee day and latest conclusion (design 8.32.4); null when the site holds none of them.</summary>
+    public BillCommitteeResponse? Committee { get; init; }
+}
 
 /// <summary>One vote of the history (design 8.18); <paramref name="AgendaItemTitle"/> names a vote without a bill.</summary>
 public sealed record VoteListItem(VoteSummaryResponse Summary, string AgendaItemTitle);
