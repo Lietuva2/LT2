@@ -63,12 +63,31 @@
                     }
                 </section>
             }
-            <section class="sheet stack" aria-labelledby="h-members">
-                <div class="row list-head"><h2 id="h-members">@F.T["Body.Members"]</h2></div>
-                <MemberRows Members="b.Members.Where(m => m.Current).ToList()" />
-            </section>
+            @if (IsFaction)
+            {
+                <section class="sheet stack" aria-labelledby="h-members">
+                    <div class="row list-head"><h2 id="h-members">@F.T["Body.Members"]</h2></div>
+                    <MemberRows Members="b.Members.Where(m => m.Current).ToList()" />
+                </section>
+            }
         </div>
         <aside class="stack">
+            @* Owner, 2026-12-04: a committee's members head its side column, the former members (only when there are any) under
+               them, then the conclusions; a faction's members stay beside its positions. *@
+            @if (!IsFaction)
+            {
+                <section class="sheet stack stack--tight" aria-labelledby="h-members">
+                    <div class="row list-head"><h3 id="h-members">@F.T["Body.Members"]</h3></div>
+                    <MemberRows Members="b.Members.Where(m => m.Current).ToList()" />
+                </section>
+            }
+            @if (b.Members.Any(m => !m.Current))
+            {
+                <section class="sheet stack stack--tight" aria-labelledby="h-former">
+                    <div class="row list-head"><h3 id="h-former">@F.T["Body.FormerMembers"]</h3></div>
+                    <MemberRows Members="b.Members.Where(m => !m.Current).ToList()" />
+                </section>
+            }
             @if (!IsFaction && b.Conclusions.Count > 0)
             {
                 @* Design 8.32.4: the latest 20 conclusions: date, bill, decision as a neutral chip, result. *@
@@ -86,14 +105,6 @@
                             </li>
                         }
                     </ul>
-                </section>
-            }
-            @* Owner, 2026-12-04: the former members last, under the conclusions, and only when there are any. *@
-            @if (b.Members.Any(m => !m.Current))
-            {
-                <section class="sheet stack stack--tight" aria-labelledby="h-former">
-                    <div class="row list-head"><h3 id="h-former">@F.T["Body.FormerMembers"]</h3></div>
-                    <MemberRows Members="b.Members.Where(m => !m.Current).ToList()" />
                 </section>
             }
             <SourceLine UpdatedAt="@_updatedAt" />
