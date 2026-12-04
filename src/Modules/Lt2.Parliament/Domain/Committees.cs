@@ -46,6 +46,9 @@ internal sealed class CommitteeItem
     /// <summary>The stage code (<c>ParliamentCodes</c> stage) or null when the line named none.</summary>
     public string? Stage { get; set; }
 
+    /// <summary>The bill's 1-based line in the save that last listed it: the day's bills keep the agenda's order.</summary>
+    public int Position { get; set; }
+
     public string SourceUrl { get; set; } = "";
 
     public Guid EntryId { get; set; }
@@ -198,4 +201,43 @@ internal static class CommitteeSittingRules
 
         return false;
     }
+}
+
+/// <summary>
+/// Design 8.32.2 and 8.32.3: which committee day, conclusion day, address and result staff may send. Pure; the module's
+/// service (<c>Application/CommitteeWork</c>) applies it for every caller.
+/// </summary>
+internal static class CommitteeEntryRules
+{
+    /// <summary>The furthest day back a committee's day can be entered, counted from today (Vilnius).</summary>
+    public const int DaysBack = 7;
+
+    /// <summary>The furthest day back a conclusion can be dated.</summary>
+    public const int ConclusionDaysBack = 365;
+
+    /// <summary>The most votes of one kind a committee's result may hold.</summary>
+    public const int VotesMax = 30;
+
+    /// <summary>The host of the conclusions.</summary>
+    public const string ConclusionHost = "e-seimas.lrs.lt";
+
+    /// <summary>A committee day from <see cref="DaysBack"/> days back to <see cref="AgendaEntryRules.DaysAhead"/> days ahead.</summary>
+    public static bool DayAccepted(DateOnly day, DateOnly today) => day >= today.AddDays(-DaysBack) && day <= today.AddDays(AgendaEntryRules.DaysAhead);
+
+    /// <summary>A conclusion's day: not after today, at most <see cref="ConclusionDaysBack"/> days back.</summary>
+    public static bool ConclusionDayAccepted(DateOnly day, DateOnly today) => day <= today && day >= today.AddDays(-ConclusionDaysBack);
+
+    /// <summary>The conclusion's address, trimmed, when it is an https address on e-seimas.lrs.lt; null otherwise.</summary>
+    public static string? ConclusionSource(string? address) =>
+        AgendaEntryRules.Source(address) is { } source && new Uri(source).IdnHost.Equals(ConclusionHost, StringComparison.OrdinalIgnoreCase)
+            ? source
+            : null;
+
+    /// <summary>"bendru sutarimu" with no numbers, or no consensus and three numbers (for, against, abstained) each 0 to <see cref="VotesMax"/>.</summary>
+    public static bool ResultAccepted(bool consensus, int? votesFor, int? against, int? abstain) =>
+        consensus
+            ? votesFor is null && against is null && abstain is null
+            : InRange(votesFor) && InRange(against) && InRange(abstain);
+
+    private static bool InRange(int? votes) => votes is >= 0 and <= VotesMax;
 }

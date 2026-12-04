@@ -253,6 +253,16 @@
   <data name="agenda-entry.empty" xml:space="preserve"><value>Šiai dienai jau įvesta projektų, todėl tuščio sąrašo įrašyti negalima.</value></data>
   <data name="agenda-entry.too-long" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
   <data name="agenda-entry.approved" xml:space="preserve"><value>Seimas jau patvirtino šios dienos darbotvarkę. Ją gauname iš Seimo atvirųjų duomenų.</value></data>
+  <data name="committee-entry.committee" xml:space="preserve"><value>Tokio šios kadencijos komiteto nėra.</value></data>
+  <data name="committee-entry.day" xml:space="preserve"><value>Galite įvesti komiteto posėdį nuo 7 dienų atgal iki 31 dienos į priekį.</value></data>
+  <data name="committee-entry.source" xml:space="preserve"><value>Nurodykite adresą svetainėje www.lrs.lt arba e-seimas.lrs.lt. Adresas turi prasidėti https://.</value></data>
+  <data name="committee-entry.lines" xml:space="preserve"><value>Kai kurios eilutės netinka, todėl niekas neįrašyta. Peržiūrėkite eilutes.</value></data>
+  <data name="committee-entry.too-long" xml:space="preserve"><value>Per ilgas tekstas vienai komiteto posėdžio dienai.</value></data>
+  <data name="committee-conclusion.bill" xml:space="preserve"><value>Tokio projekto svetainėje nėra.</value></data>
+  <data name="committee-conclusion.day" xml:space="preserve"><value>Išvados data negali būti vėlesnė nei šiandien ar senesnė nei metai.</value></data>
+  <data name="committee-conclusion.decision" xml:space="preserve"><value>Pasirinkite vieną iš trijų sprendimų.</value></data>
+  <data name="committee-conclusion.result" xml:space="preserve"><value>Pažymėkite „bendru sutarimu“ arba įrašykite tris skaičius nuo 0 iki 30: už, prieš ir susilaikė.</value></data>
+  <data name="committee-conclusion.source" xml:space="preserve"><value>Nurodykite išvados adresą svetainėje e-seimas.lrs.lt. Adresas turi prasidėti https://.</value></data>
   <data name="pledge.amount" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų be centų.</value></data>
   <data name="pledge.kind" xml:space="preserve"><value>Pasirinkite, ar paramą skirtumėte vieną kartą, ar kas mėnesį.</value></data>
   <data name="pledge.months" xml:space="preserve"><value>Nurodykite, kiek mėnesių skirtumėte paramą (nuo 1 iki 24).</value></data>

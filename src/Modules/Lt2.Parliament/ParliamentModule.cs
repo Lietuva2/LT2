@@ -39,6 +39,9 @@ public static class ParliamentModule
 
         // Design 8.4: staff enter a sitting day's agenda (needs IAuditLog).
         services.AddScoped<IAgendaEntries, Application.AgendaEntries>();
+        services.AddScoped<Application.CommitteeWork>();
+        services.AddScoped<ICommitteeWork>(s => s.GetRequiredService<Application.CommitteeWork>());
+        services.AddScoped<ICommitteeReads>(s => s.GetRequiredService<Application.CommitteeWork>());
 
         // Design 8.19.3: the one way an official address leaves this module, for sending MP mail only.
         services.AddScoped<IMpMailAddresses, MpDirectory>();

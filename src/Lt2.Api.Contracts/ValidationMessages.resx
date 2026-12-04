@@ -97,6 +97,12 @@
   <data name="AgendaEntry.Day" xml:space="preserve"><value>Nurodykite posėdžio dieną.</value></data>
   <data name="AgendaEntry.Source" xml:space="preserve"><value>Įrašykite darbotvarkės dokumento adresą.</value></data>
   <data name="AgendaEntry.TooLong" xml:space="preserve"><value>Per ilgas tekstas vienai posėdžio dienai.</value></data>
+  <data name="CommitteeEntry.Committee" xml:space="preserve"><value>Pasirinkite komitetą.</value></data>
+  <data name="CommitteeEntry.Day" xml:space="preserve"><value>Nurodykite komiteto posėdžio dieną.</value></data>
+  <data name="CommitteeConclusion.Bill" xml:space="preserve"><value>Įrašykite projekto numerį.</value></data>
+  <data name="CommitteeConclusion.Day" xml:space="preserve"><value>Nurodykite išvados datą.</value></data>
+  <data name="CommitteeConclusion.Decision" xml:space="preserve"><value>Pasirinkite sprendimą.</value></data>
+  <data name="CommitteeConclusion.Result" xml:space="preserve"><value>Pažymėkite „bendru sutarimu“ arba įrašykite tris skaičius nuo 0 iki 30: už, prieš ir susilaikė.</value></data>
   <data name="Pledge.Milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
   <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą eurais be centų. Jei taisote per didelę įrašytą sumą, įveskite skirtumą su minuso ženklu.</value></data>

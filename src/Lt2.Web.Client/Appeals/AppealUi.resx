@@ -1278,6 +1278,40 @@
   <data name="AgendaEntry.DayAdded" xml:space="preserve"><value>Pridėta:</value></data>
   <data name="AgendaEntry.DayStageChanged" xml:space="preserve"><value>Pakeista stadija:</value></data>
   <data name="AgendaEntry.Document" xml:space="preserve"><value>Darbotvarkės dokumentas</value></data>
+  <data name="CommitteeEntry.PageTitle" xml:space="preserve"><value>Komitetai · Moderavimas · Lietuva 2.0</value></data>
+  <data name="CommitteeEntry.Title" xml:space="preserve"><value>Komitetai</value></data>
+  <data name="CommitteeEntry.Lead" xml:space="preserve"><value>Iš komiteto darbotvarkės svetainėje lrs.lt įveskite projektus, kuriuos komitetas tą dieną svarsto kaip pagrindinis. Papildomo komiteto klausimų ir klausimų be projekto neveskite. Anksčiau įrašyti, bet šiame sąraše nepaminėti tos dienos projektai bus pašalinti. Žemiau įveskite pagrindinio komiteto išvadą iš e. Seimo.</value></data>
+  <data name="CommitteeEntry.AgendaTitle" xml:space="preserve"><value>Komiteto posėdžio darbotvarkė</value></data>
+  <data name="CommitteeEntry.Committee" xml:space="preserve"><value>Komitetas</value></data>
+  <data name="CommitteeEntry.Choose" xml:space="preserve"><value>Pasirinkite</value></data>
+  <data name="CommitteeEntry.Day" xml:space="preserve"><value>Posėdžio diena</value></data>
+  <data name="CommitteeEntry.Source" xml:space="preserve"><value>Darbotvarkės adresas lrs.lt</value></data>
+  <data name="CommitteeEntry.Lines" xml:space="preserve"><value>Projektai, kuriuos komitetas svarsto kaip pagrindinis, po vieną eilutėje: numeris | stadija | pavadinimas</value></data>
+  <data name="CommitteeEntry.Previewed" xml:space="preserve"><value>Peržiūra · {0} · {1}</value></data>
+  <data name="CommitteeEntry.Saved" xml:space="preserve"><value>Įrašyta · {0} · {1}</value></data>
+  <data name="CommitteeEntry.SavedInfo" xml:space="preserve"><value>Įrašyta: {0}, {1}.</value></data>
+  <data name="CommitteeEntry.RemovedList" xml:space="preserve"><value>Iš komiteto dienos pašalinta:</value></data>
+  <data name="CommitteeEntry.Days" xml:space="preserve"><value>Įvesti komitetų posėdžiai</value></data>
+  <data name="CommitteeEntry.NoDays" xml:space="preserve"><value>Komitetų posėdžių nuo savaitės atgal dar neįvesta.</value></data>
+  <data name="CommitteeEntry.Document" xml:space="preserve"><value>Darbotvarkė lrs.lt</value></data>
+  <data name="CommitteeConclusion.Title" xml:space="preserve"><value>Komiteto išvada</value></data>
+  <data name="CommitteeConclusion.Bill" xml:space="preserve"><value>Projekto numeris</value></data>
+  <data name="CommitteeConclusion.Day" xml:space="preserve"><value>Išvados data</value></data>
+  <data name="CommitteeConclusion.Decision" xml:space="preserve"><value>Sprendimas</value></data>
+  <data name="CommitteeConclusion.Result" xml:space="preserve"><value>Balsavimo rezultatai</value></data>
+  <data name="CommitteeConclusion.Consensus" xml:space="preserve"><value>bendru sutarimu</value></data>
+  <data name="CommitteeConclusion.For" xml:space="preserve"><value>Už</value></data>
+  <data name="CommitteeConclusion.Against" xml:space="preserve"><value>Prieš</value></data>
+  <data name="CommitteeConclusion.Abstain" xml:space="preserve"><value>Susilaikė</value></data>
+  <data name="CommitteeConclusion.Votes" xml:space="preserve"><value>už {0}, prieš {1}, susilaikė {2}</value></data>
+  <data name="CommitteeConclusion.Source" xml:space="preserve"><value>Išvados adresas e. Seime</value></data>
+  <data name="CommitteeConclusion.SavedInfo" xml:space="preserve"><value>Įrašyta išvada: {0}, {1}.</value></data>
+  <data name="CommitteeConclusion.Latest" xml:space="preserve"><value>Paskutinės įvestos išvados</value></data>
+  <data name="CommitteeConclusion.None" xml:space="preserve"><value>Išvadų dar neįvesta.</value></data>
+  <data name="CommitteeConclusion.Document" xml:space="preserve"><value>Išvada e. Seime</value></data>
+  <data name="CommitteeDecision.approve" xml:space="preserve"><value>pritarti</value></data>
+  <data name="CommitteeDecision.return" xml:space="preserve"><value>grąžinti tobulinti</value></data>
+  <data name="CommitteeDecision.reject" xml:space="preserve"><value>atmesti</value></data>
   <data name="PledgeAdmin.PageTitle" xml:space="preserve"><value>Parama · Administravimas · Lietuva 2.0</value></data>
   <data name="PledgeAdmin.Title" xml:space="preserve"><value>Paramos kampanija</value></data>
   <data name="PledgeAdmin.Lead" xml:space="preserve"><value>Vienu metu gali vykti viena paramos kampanija. Žmonės nurodo, kiek pažada skirti. Jei uždarote kampaniją pažymėję, kad tikslas pasiektas, jie el. paštu gauna mokėjimo duomenis. Viešas kampanijos puslapis:</value></data>

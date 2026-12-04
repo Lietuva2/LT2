@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Parliament.Infrastructure.Migrations
 {
     [DbContext(typeof(ParliamentDb))]
-    [Migration("20261204053234_Committees")]
+    [Migration("20261204054148_Committees")]
     partial class Committees
     {
         /// <inheritdoc />
@@ -415,6 +415,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("GoneAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("gone_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
 
                     b.Property<string>("SourceUrl")
                         .IsRequired()

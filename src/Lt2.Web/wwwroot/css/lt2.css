@@ -381,6 +381,8 @@ lt2-logo-spin {
 }
 .textarea { min-height: 7rem; resize: vertical; font-family: var(--font-voice); font-size: var(--fs-3); }
 .input--code { font: 700 2rem/1 var(--font-display); letter-spacing: 0.35em; max-width: 14rem; }
+/* A count of a few digits (a committee's votes, design 8.32.3). */
+.input--short { max-width: 5rem; }
 .field--error .input { border-color: var(--error); }
 /* A typed date and its calendar button (DatePick, js/lt2-dates.js): one row, the button as tall as the field with the same
    frame and square corners. The button is hidden until the script shows it. The native date input the script makes on

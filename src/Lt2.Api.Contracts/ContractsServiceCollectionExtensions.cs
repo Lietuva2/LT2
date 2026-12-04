@@ -61,6 +61,9 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<Parliament.DebateSaveRequest>, Parliament.DebateSaveRequestValidator>();
         services.AddScoped<IValidator<Parliament.AgendaEntryRequest>, Parliament.AgendaEntryRequestValidator>();
         services.AddScoped<IValidator<Parliament.AgendaEntryPreviewRequest>, Parliament.AgendaEntryPreviewRequestValidator>();
+        services.AddScoped<IValidator<Parliament.CommitteeEntryRequest>, Parliament.CommitteeEntryRequestValidator>();
+        services.AddScoped<IValidator<Parliament.CommitteeEntryPreviewRequest>, Parliament.CommitteeEntryPreviewRequestValidator>();
+        services.AddScoped<IValidator<Parliament.CommitteeConclusionRequest>, Parliament.CommitteeConclusionRequestValidator>();
         services.AddScoped<IValidator<Digests.UrgentDigestRequest>, Appeals.UrgentDigestRequestValidator>();
         services.AddScoped<IValidator<Appeals.DescriptionDraftRequest>, Appeals.DescriptionDraftRequestValidator>();
         services.AddScoped<IValidator<Organisations.OrganisationRequest>, Organisations.OrganisationRequestValidator>();

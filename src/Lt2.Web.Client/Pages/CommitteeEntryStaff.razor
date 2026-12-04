@@ -1,0 +1,359 @@
+@page "/moderavimas/komitetai"
+@attribute [Authorize]
+@rendermode InteractiveWebAssembly
+@using Lt2.Api.Contracts.Parliament
+@using Lt2.Web.Client.Appeals
+@inherits InteractiveBase<AppealUi>
+@inject ICommitteeEntryApi CommitteeEntryApi
+
+@* Design 8.32.2 and 8.32.3: staff enter, from the committee's agenda page on lrs.lt, the bills a committee considers on a day
+   as the main committee (one line a bill: number | stage | title), and, one at a time, a main committee's conclusion from
+   e-seimas. "Peržiūrėti" stores nothing; "Įrašyti" is offered only while a preview without refused lines is shown for exactly
+   what the form holds. Under the forms, the committee days from 7 days back with entered bills and the latest conclusions.
+   The element ids are what a browser agent drives (.claude/skills/seimas-committee-agenda): keep them. Moderators and
+   administrators in a staff-passkey session; the server refuses anyone else. *@
+<PageTitle>@L["CommitteeEntry.PageTitle"]</PageTitle>
+
+<div class="stack">
+    <p class="label">Lietuva 2.0</p>
+    <h1>@L["CommitteeEntry.Title"]</h1>
+    <NeedsScript />
+    <p class="lead">@L["CommitteeEntry.Lead"]</p>
+    <p class="row"><a href="/moderavimas" id="moderation-link">@L["Mod.Title"]</a></p>
+</div>
+
+<Messages Message="@Message" Info="@Info" />
+
+@if (_refused)
+{
+    <p class="note" role="alert">@L["Mod.Refused"]</p>
+    <PasskeyStep Staff="true" />
+}
+else if (Work is null)
+{
+    <p class="small">@L["Loading"]</p>
+}
+else
+{
+    <form class="sheet stack" id="committee-entry-form" @onsubmit="PreviewAsync" novalidate aria-labelledby="committee-entry-title">
+        <h2 id="committee-entry-title">@L["CommitteeEntry.AgendaTitle"]</h2>
+        <div class="field @ErrorClass("committee")">
+            <label for="committee-entry-committee">@L["CommitteeEntry.Committee"]</label>
+            <select class="input" id="committee-entry-committee" @bind="_committee" disabled="@Locked"
+                    aria-describedby="@DescribedBy("committee", "committee-entry-committee")" aria-invalid="@Invalid("committee")">
+                <option value="">@L["CommitteeEntry.Choose"]</option>
+                @foreach (var c in Work.Committees)
+                {
+                    <option value="@c.Slug">@c.Name</option>
+                }
+            </select>
+            <FieldError Errors="Errors" Field="committee" For="committee-entry-committee" />
+        </div>
+        <div class="field @ErrorClass("day")">
+            <label for="committee-entry-day">@L["CommitteeEntry.Day"]</label>
+            <div class="date-row">
+                <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
+                       id="committee-entry-day" aria-describedby="@DescribedBy("day", "committee-entry-day")" aria-invalid="@Invalid("day")"
+                       @bind="_day" @bind:event="oninput" disabled="@Locked" />
+                <DatePick InputId="committee-entry-day" Disabled="Locked" />
+            </div>
+            <FieldError Errors="Errors" Field="day" For="committee-entry-day" />
+        </div>
+        <div class="field @ErrorClass("sourceUrl")">
+            <label for="committee-entry-source">@L["CommitteeEntry.Source"]</label>
+            <input class="input" type="url" inputmode="url" autocomplete="off" id="committee-entry-source" maxlength="@AgendaEntryLimits.SourceMaxLength"
+                   placeholder="https://www.lrs.lt/sip/portal.show?p_r=…"
+                   aria-describedby="@DescribedBy("sourceUrl", "committee-entry-source")" aria-invalid="@Invalid("sourceUrl")"
+                   @bind="_source" @bind:event="oninput" disabled="@Locked" />
+            <FieldError Errors="Errors" Field="sourceUrl" For="committee-entry-source" />
+        </div>
+        <div class="field @ErrorClass("lines")">
+            <label for="committee-entry-lines">@L["CommitteeEntry.Lines"]</label>
+            <textarea class="textarea" id="committee-entry-lines" rows="8" spellcheck="false" maxlength="@AgendaEntryLimits.LinesMaxLength"
+                      placeholder="XVP-0412 | svarstymas | Gyventojų pajamų mokesčio įstatymo pataisa"
+                      aria-describedby="@DescribedBy("lines", "committee-entry-lines")" aria-invalid="@Invalid("lines")"
+                      @bind="_lines" @bind:event="oninput" disabled="@Locked"></textarea>
+            <FieldError Errors="Errors" Field="lines" For="committee-entry-lines" />
+        </div>
+        <div class="row">
+            <button class="btn btn--plain" type="submit" id="committee-entry-preview" disabled="@Locked">@L["AgendaEntry.Preview"]</button>
+            <button class="btn" type="button" id="committee-entry-save" disabled="@(Locked || !CanSave)" @onclick="SaveAsync">@L["AgendaEntry.Save"]</button>
+        </div>
+    </form>
+
+    @if (_shown is { } result)
+    {
+        <section class="sheet stack" id="committee-entry-result" aria-labelledby="committee-entry-result-title" data-saved="@(result.Saved ? "true" : "false")">
+            <h2 id="committee-entry-result-title">@(result.Saved ? L.Format("CommitteeEntry.Saved", result.Committee.Name, Display.Day(result.Day)) : L.Format("CommitteeEntry.Previewed", result.Committee.Name, Display.Day(result.Day)))</h2>
+            <p class="num" id="committee-entry-counts">@L.Format("AgendaEntry.Counts", Display.Number(result.Added), Display.Number(result.StageChanged), Display.Number(result.Unchanged), Display.Number(result.Removed))</p>
+            @if (result.Refused.Count > 0)
+            {
+                <div class="note stack stack--tight" id="committee-entry-errors" role="alert">
+                    <p>@L["AgendaEntry.Refused"]</p>
+                    <ul>
+                        @foreach (var refusal in result.Refused)
+                        {
+                            <li data-line="@refusal.Line" data-reason="@refusal.Reason">@L.Format("AgendaEntry.Line", Display.Number(refusal.Line)) @L["AgendaEntry.Refusal." + refusal.Reason]</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (result.Bills.Count > 0)
+            {
+                <ol class="stack stack--tight" id="committee-entry-bills">
+                    @foreach (var bill in result.Bills)
+                    {
+                        <li id="committee-entry-bill-@bill.Number" data-change="@bill.Change" data-created="@(bill.Created ? "true" : "false")">
+                            <b class="num">@bill.Number</b> · @(bill.Stage is { } stage ? L["Mod.Stage." + stage] : L["AgendaEntry.NoStage"]) · @bill.Title
+                            <span class="tag">@L["AgendaEntry.Change." + bill.Change]</span>
+                            @if (bill.Created)
+                            {
+                                <span class="tag">@(result.Saved ? L["AgendaEntry.Created"] : L["AgendaEntry.WillBeCreated"])</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            @if (result.RemovedNumbers.Count > 0)
+            {
+                <p id="committee-entry-removed">@L["CommitteeEntry.RemovedList"] <span class="num">@string.Join(", ", result.RemovedNumbers)</span></p>
+            }
+        </section>
+    }
+
+    <form class="sheet stack" id="committee-conclusion-form" @onsubmit="SaveConclusionAsync" novalidate aria-labelledby="committee-conclusion-title">
+        <h2 id="committee-conclusion-title">@L["CommitteeConclusion.Title"]</h2>
+        <div class="field @ErrorClass("billNumber")">
+            <label for="committee-conclusion-bill">@L["CommitteeConclusion.Bill"]</label>
+            <input class="input num" type="text" autocomplete="off" id="committee-conclusion-bill" placeholder="XVP-0412"
+                   aria-describedby="@DescribedBy("billNumber", "committee-conclusion-bill")" aria-invalid="@Invalid("billNumber")"
+                   @bind="_cBill" @bind:event="oninput" disabled="@Locked" />
+            <FieldError Errors="Errors" Field="billNumber" For="committee-conclusion-bill" />
+        </div>
+        <div class="field">
+            <label for="committee-conclusion-committee">@L["CommitteeEntry.Committee"]</label>
+            <select class="input" id="committee-conclusion-committee" @bind="_cCommittee" disabled="@Locked">
+                <option value="">@L["CommitteeEntry.Choose"]</option>
+                @foreach (var c in Work.Committees)
+                {
+                    <option value="@c.Slug">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field @ErrorClass("day")">
+            <label for="committee-conclusion-day">@L["CommitteeConclusion.Day"]</label>
+            <div class="date-row">
+                <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
+                       id="committee-conclusion-day" @bind="_cDay" @bind:event="oninput" disabled="@Locked" />
+                <DatePick InputId="committee-conclusion-day" Disabled="Locked" />
+            </div>
+        </div>
+        <div class="field @ErrorClass("decision")">
+            <label for="committee-conclusion-decision">@L["CommitteeConclusion.Decision"]</label>
+            <select class="input" id="committee-conclusion-decision" @bind="_cDecision" disabled="@Locked"
+                    aria-describedby="@DescribedBy("decision", "committee-conclusion-decision")" aria-invalid="@Invalid("decision")">
+                <option value="">@L["CommitteeEntry.Choose"]</option>
+                @foreach (var d in CommitteeDecisions.All)
+                {
+                    <option value="@d">@L["CommitteeDecision." + d]</option>
+                }
+            </select>
+            <FieldError Errors="Errors" Field="decision" For="committee-conclusion-decision" />
+        </div>
+        <fieldset class="field @ErrorClass("result")" id="committee-conclusion-result" aria-describedby="@DescribedBy("result", "committee-conclusion-result")">
+            <legend>@L["CommitteeConclusion.Result"]</legend>
+            <label class="check"><input type="checkbox" id="committee-conclusion-consensus" @bind="_cConsensus" disabled="@Locked" /> @L["CommitteeConclusion.Consensus"]</label>
+            @if (!_cConsensus)
+            {
+                <div class="row">
+                    <label for="committee-conclusion-for">@L["CommitteeConclusion.For"]</label>
+                    <input class="input num input--short" type="text" inputmode="numeric" id="committee-conclusion-for" @bind="_cFor" @bind:event="oninput" disabled="@Locked" />
+                    <label for="committee-conclusion-against">@L["CommitteeConclusion.Against"]</label>
+                    <input class="input num input--short" type="text" inputmode="numeric" id="committee-conclusion-against" @bind="_cAgainst" @bind:event="oninput" disabled="@Locked" />
+                    <label for="committee-conclusion-abstain">@L["CommitteeConclusion.Abstain"]</label>
+                    <input class="input num input--short" type="text" inputmode="numeric" id="committee-conclusion-abstain" @bind="_cAbstain" @bind:event="oninput" disabled="@Locked" />
+                </div>
+            }
+            <FieldError Errors="Errors" Field="result" For="committee-conclusion-result" />
+        </fieldset>
+        <div class="field @ErrorClass("sourceUrl")">
+            <label for="committee-conclusion-source">@L["CommitteeConclusion.Source"]</label>
+            <input class="input" type="url" inputmode="url" autocomplete="off" id="committee-conclusion-source" maxlength="@AgendaEntryLimits.SourceMaxLength"
+                   placeholder="https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/…" @bind="_cSource" @bind:event="oninput" disabled="@Locked" />
+        </div>
+        <div class="row">
+            <button class="btn" type="submit" id="committee-conclusion-save" disabled="@Locked">@L["AgendaEntry.Save"]</button>
+        </div>
+    </form>
+
+    <section class="sheet stack" id="committee-days" aria-labelledby="committee-days-title">
+        <h2 id="committee-days-title">@L["CommitteeEntry.Days"]</h2>
+        @if (Work.Days.Count == 0)
+        {
+            <p class="small" id="committee-days-none">@L["CommitteeEntry.NoDays"]</p>
+        }
+        else
+        {
+            <ul class="stack stack--tight">
+                @foreach (var day in Work.Days)
+                {
+                    <li id="committee-days-@day.Committee.Slug-@Display.Day(day.Day)" @key="(day.Committee.Slug, day.Day)">
+                        <b class="num">@Display.Day(day.Day)</b> · @day.Committee.Name · <span class="num">@string.Join(", ", day.Bills)</span>
+                        @if (day.LastSaved is { } saved)
+                        {
+                            @(" · ")<span class="num">@L.Format("AgendaEntry.DaySaved", Display.DayTime(saved))</span>
+                        }
+                        @if (day.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
+                        {
+                            @(" · ")<OfficialLink Href="@source">@L["CommitteeEntry.Document"]</OfficialLink>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="sheet stack" id="committee-conclusions" aria-labelledby="committee-conclusions-title">
+        <h2 id="committee-conclusions-title">@L["CommitteeConclusion.Latest"]</h2>
+        @if (Work.Conclusions.Count == 0)
+        {
+            <p class="small" id="committee-conclusions-none">@L["CommitteeConclusion.None"]</p>
+        }
+        else
+        {
+            <ul class="stack stack--tight">
+                @foreach (var c in Work.Conclusions)
+                {
+                    <li id="committee-conclusion-@c.BillNumber-@c.Committee.Slug-@Display.Day(c.Day)">
+                        <b class="num">@Display.Day(c.Day)</b> · <span class="num">@c.BillNumber</span> · @c.Committee.Name ·
+                        <span class="tag">@L["CommitteeDecision." + c.Decision]</span> · <span class="num">@ResultText(c)</span>
+                        @(" · ")<OfficialLink Href="@c.SourceUrl">@L["CommitteeConclusion.Document"]</OfficialLink>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private bool _refused;
+    private string? _committee;
+    private string? _day;
+    private string? _source;
+    private string? _lines;
+    private string? _cBill;
+    private string? _cCommittee;
+    private string? _cDay;
+    private string? _cDecision;
+    private bool _cConsensus = true;
+    private string? _cFor;
+    private string? _cAgainst;
+    private string? _cAbstain;
+    private string? _cSource;
+
+    /// <summary>The preview or the saved result on the page.</summary>
+    private CommitteeEntryResponse? _shown;
+
+    /// <summary>The committee, day, address and text the preview on the page was made from.</summary>
+    private (string? Committee, string? Day, string? Source, string? Lines) _shownFor;
+
+    [PersistentState] public CommitteeWorkResponse? Work { get; set; }
+
+    /// <summary>"Įrašyti" only for a preview on the page without refused lines, made from exactly what the form holds.</summary>
+    private bool CanSave => _shown is { Saved: false, Refused.Count: 0 } && _shownFor == (_committee, _day, _source, _lines);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Work is null)
+        {
+            var work = await CommitteeEntryApi.GetAsync();
+            _refused = work.Problem?.Status is 401 or 403;
+            Work = work.Value;
+            if (!work.IsSuccess && !_refused)
+            {
+                Show(work.Problem);
+            }
+        }
+    }
+
+    private string ResultText(CommitteeConclusionResponse c) =>
+        c.Consensus
+            ? L["CommitteeConclusion.Consensus"]
+            : L.Format("CommitteeConclusion.Votes", Display.Number(c.For ?? 0), Display.Number(c.Against ?? 0), Display.Number(c.Abstain ?? 0));
+
+    private Task PreviewAsync() => RunAsync(async () =>
+    {
+        _shown = null;
+        if (!Display.TryReadDate(_day, out var day))
+        {
+            FieldFails("day", L.Format("Date.Invalid", Display.DateExample));
+            return;
+        }
+
+        var sent = (_committee, _day, _source, _lines);
+        var result = await CommitteeEntryApi.PreviewAsync(
+            new CommitteeEntryPreviewRequest { Committee = _committee ?? "", Day = day, SourceUrl = _source ?? "", Lines = _lines ?? "" });
+        if (Succeeded(result, "committee", "day", "sourceUrl", "lines"))
+        {
+            _shown = result.Value;
+            _shownFor = sent;
+        }
+    });
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        if (!CanSave || !Display.TryReadDate(_day, out var day) || string.IsNullOrEmpty(_committee))
+        {
+            return;
+        }
+
+        var result = await CommitteeEntryApi.SaveAsync(_committee, day, new CommitteeEntryRequest { SourceUrl = _source ?? "", Lines = _lines ?? "" });
+        if (!Succeeded(result, "committee", "day", "sourceUrl", "lines"))
+        {
+            return;
+        }
+
+        _shown = result.Value;
+        await ReloadAsync();
+        Info = L.Format("CommitteeEntry.SavedInfo", result.Value!.Committee.Name, Display.Day(day));
+    });
+
+    private Task SaveConclusionAsync() => RunAsync(async () =>
+    {
+        if (!Display.TryReadDate(_cDay, out var day))
+        {
+            FieldFails("day", L.Format("Date.Invalid", Display.DateExample));
+            return;
+        }
+
+        int? Votes(string? text) => _cConsensus ? null : int.TryParse(text?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1;
+        var result = await CommitteeEntryApi.SaveConclusionAsync(new CommitteeConclusionRequest
+        {
+            BillNumber = _cBill ?? "",
+            Committee = _cCommittee ?? "",
+            Day = day,
+            Decision = _cDecision ?? "",
+            Consensus = _cConsensus,
+            For = Votes(_cFor),
+            Against = Votes(_cAgainst),
+            Abstain = Votes(_cAbstain),
+            SourceUrl = _cSource ?? "",
+        });
+        if (!Succeeded(result, "billNumber", "committee", "day", "decision", "result", "sourceUrl"))
+        {
+            return;
+        }
+
+        await ReloadAsync();
+        Info = L.Format("CommitteeConclusion.SavedInfo", result.Value!.BillNumber, result.Value.Committee.Name);
+    });
+
+    private async Task ReloadAsync()
+    {
+        var work = await CommitteeEntryApi.GetAsync();
+        if (work.IsSuccess)
+        {
+            Work = work.Value;
+        }
+    }
+}

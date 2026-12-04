@@ -124,6 +124,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     day = table.Column<DateOnly>(type: "date", nullable: false),
                     bill_id = table.Column<Guid>(type: "uuid", nullable: false),
                     stage = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: true),
+                    position = table.Column<int>(type: "integer", nullable: false),
                     source_url = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
                     entry_id = table.Column<Guid>(type: "uuid", nullable: false),
                     first_seen = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
