@@ -123,4 +123,6 @@
   <data name="Preview.Projects" xml:space="preserve"><value>Seimo projektai, dėl kurių Lietuva 2.0 naudotojai prašo balsuoti už ar prieš ir pateikia argumentus.</value></data>
   <data name="Preview.Statistics" xml:space="preserve"><value>Kaip Seimas balsavo ir ko prašė „Lietuva 2.0“ naudotojai dėl baigtų svarstyti projektų. Frakcijų balsavimo vieningumas.</value></data>
   <data name="Preview.Methodology" xml:space="preserve"><value>Kaip veikia „Lietuva 2.0“: dalyvių pozicijos ir argumentai, duomenų skaičiavimo metodai ir projektų atranka į suvestines Seimo nariams.</value></data>
+  <data name="Filter.Toggle" xml:space="preserve"><value>Filtrai</value></data>
+  <data name="Filter.ToggleCount" xml:space="preserve"><value>Filtrai ({0})</value></data>
 </root>

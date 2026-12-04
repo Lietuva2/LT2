@@ -16,16 +16,19 @@
             <label for="ballot-q">@F.T["Mps.Search"]</label>
             <input class="input" id="ballot-q" name="q" type="search" value="@_view.Query" maxlength="@BallotList.MaxQueryLength" autocomplete="off" />
         </div>
-        <div class="field">
-            <label for="ballot-faction">@F.T["Mps.Faction"]</label>
-            <select class="input" id="ballot-faction" name="frakcija">
-                <option value="">@F.T["Mps.AllFactions"]</option>
-                @foreach (var f in _view.Factions)
-                {
-                    <option value="@f.Slug" selected="@(f.Slug == _view.Faction)">@(f.Name ?? F.T["Ballots.NoFaction"])</option>
-                }
-            </select>
-        </div>
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+        <FilterBox Id="ballot-filters" Active="@(_view.Faction is null ? 0 : 1)">
+            <div class="field">
+                <label for="ballot-faction">@F.T["Mps.Faction"]</label>
+                <select class="input" id="ballot-faction" name="frakcija">
+                    <option value="">@F.T["Mps.AllFactions"]</option>
+                    @foreach (var f in _view.Factions)
+                    {
+                        <option value="@f.Slug" selected="@(f.Slug == _view.Faction)">@(f.Name ?? F.T["Ballots.NoFaction"])</option>
+                    }
+                </select>
+            </div>
+        </FilterBox>
         <div class="row">
             <button class="btn" type="submit">@F.T["Mps.Show"]</button>
             @if (_view.Query is not null || _view.Faction is not null)

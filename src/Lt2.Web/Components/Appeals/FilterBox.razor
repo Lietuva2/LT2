@@ -1,0 +1,21 @@
+@inject IStringLocalizer<Lt2.Web.Components.PageText> P
+
+@* A list's filters beyond its search (owner, 2026-12-04: "the filters section could be expandable everywhere, closed by
+   default"): the browser's own disclosure inside the list's GET form, closed until one of them is set, so the reader always
+   sees what applies; its summary counts them, "Filtrai (2)", as the statistics page's (8.26). Its fields are sent with the
+   form whether it is open or not. No script. *@
+<details class="more filters__more" id="@Id" open="@(Active > 0)">
+    <summary class="linkish small" id="@(Id + "-toggle")">@(Active == 0 ? P["Filter.Toggle"] : P.Format("Filter.ToggleCount", Display.Number(Active)))</summary>
+    <div class="filters">
+        @ChildContent
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>How many of the filters inside are set.</summary>
+    [Parameter] public int Active { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -21,10 +21,10 @@ internal sealed class HttpParliamentApi(ApiHttp http) : IParliamentApi
 
     public Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
         string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
-        CancellationToken cancellationToken = default) =>
+        string? committee = null, bool mine = false, CancellationToken cancellationToken = default) =>
         Get<MpVotesResponse>(
             ParliamentRoutes.MpVotesBySlug(slug) + Query(("q", q), ("kind", kind), ("choice", choice),
-                ("until", until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("limit", Number(limit)), ("cursor", cursor)),
+                ("until", until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("limit", Number(limit)), ("cursor", cursor), ("committee", committee), ("mine", mine ? "true" : null)),
             cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
@@ -46,9 +46,11 @@ internal sealed class HttpParliamentApi(ApiHttp http) : IParliamentApi
         Get<BillResponse>(ParliamentRoutes.BillByNumber(number), cancellationToken);
 
     public Task<ApiResult<VoteListResponse>> GetVotesAsync(
-        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default) =>
         Get<VoteListResponse>(
-            ParliamentRoutes.Votes + Query(("q", q), ("kind", kind), ("until", until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("limit", Number(limit)), ("cursor", cursor)),
+            ParliamentRoutes.Votes + Query(("q", q), ("kind", kind), ("until", until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("limit", Number(limit)), ("cursor", cursor),
+                ("committee", committee), ("mine", mine ? "true" : null)),
             cancellationToken);
 
     public Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default) =>

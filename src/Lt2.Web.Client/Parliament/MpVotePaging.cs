@@ -11,13 +11,18 @@ public sealed record MpVoteDay(DateOnly Day, IReadOnlyList<(int Number, MpVoteRe
 /// <param name="Choice">The MP's ballot chosen, an API code (<c>BallotChoices</c>), null for every vote.</param>
 /// <param name="Until">The last day shown, null for "up to the latest vote".</param>
 /// <param name="Shown">How many votes to show.</param>
-public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown)
+/// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
+/// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
+public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null)
 {
     /// <summary>The kind as the API names it.</summary>
     public string ApiKind => MpVotePaging.Kinds.First(k => k.Slug == Kind).ApiKind;
 
     /// <summary>Anything chosen in the form or the ballot's links (a search, a kind other than every vote, a day, a ballot).</summary>
-    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null;
+    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Tik mano".</summary>
+    public int Active => (Kind != MpVotePaging.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (Mine ? 1 : 0);
+
+    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null || Mine || Committee is not null;
 }
 
 /// <summary>
@@ -61,11 +66,11 @@ public static class MpVotePaging
     public static string Path(string slug) => "/p/" + Uri.EscapeDataString(slug) + "/balsavimai";
 
     /// <summary>The state from the address; anything the page would not make is the default.</summary>
-    public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show)
+    public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show, string? mine = null, string? committee = null)
     {
         var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
         var choice = Choices.Where(c => c.Slug == ballot).Select(c => c.Choice).FirstOrDefault();
-        return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show));
+        return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show), mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim());
     }
 
     /// <summary>How many the page shows: <c>rodyti</c> when it is a whole number from <see cref="First"/> to <see cref="Cap"/>.</summary>
@@ -95,6 +100,16 @@ public static class MpVotePaging
         if (state.Until is { } until)
         {
             parts.Add("iki=" + Display.Day(until));
+        }
+
+        if (state.Committee is { } committee)
+        {
+            parts.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        if (state.Mine)
+        {
+            parts.Add(MineOnly.Parameter + "=" + MineOnly.Value);
         }
 
         if (state.Shown != First)

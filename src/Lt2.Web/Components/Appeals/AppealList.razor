@@ -8,7 +8,6 @@
 @inject IAppealsApi Appeals
 @inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
-@inject IStringLocalizer<AppealUi> U
 @inject Formats F
 @inject NavigationManager Navigation
 
@@ -46,37 +45,20 @@
             <label for="q">@T["List.Search"]</label>
             <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
         </div>
-        @if (_committees.Count > 0)
-        {
-            @* Design 8.32.4: the bills a committee leads as the main committee; "Visi komitetai" the default. *@
-            <div class="field">
-                <label for="committee">@T["List.Committee"]</label>
-                <select class="input" id="committee" name="komitetas">
-                    <option value="" selected="@(Committee is null)">@T["List.AllCommittees"]</option>
-                    @foreach (var c in _committees)
-                    {
-                        <option value="@c.Slug" selected="@(c.Slug == Committee)">@c.Name</option>
-                    }
-                </select>
-            </div>
-        }
-        @if (!Closed)
-        {
-            @* Owner, 2026-11-21: the filter is a box in the search form, right above "Rodyti", applied with it. *@
-            <label class="check small"><input type="checkbox" id="planned-only" name="planuojami" value="taip" checked="@Planned" /><span>@T["List.Planned"]</span></label>
-            @* Design 8.32.4: a committee day within 14 days from today. *@
-            <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
-        }
-        @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in the
-           same list; a visitor has no box. An "i" after the label says what it is (design 8.15), a sibling of the label, never inside it. *@
-        <AuthorizeView>
-            <Authorized>
-                <div class="row check-line">
-                    <label class="check small"><input type="checkbox" id="mine-only" name="mano" value="taip" checked="@Mine" /><span>@U["Mine.Only"]</span></label>
-                    <Lt2.Web.Client.Components.Hint Id="mine-only-what" Icon="true" Text="@U["Mine.Hint"]" Answer="@U["Mine.HintAnswer"]" />
-                </div>
-            </Authorized>
-        </AuthorizeView>
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+        <FilterBox Id="bill-filters" Active="ActiveFilters">
+            <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
+            @if (!Closed)
+            {
+                @* Owner, 2026-11-21: the filter is a box in the search form, applied with "Rodyti". *@
+                <label class="check small"><input type="checkbox" id="planned-only" name="planuojami" value="taip" checked="@Planned" /><span>@T["List.Planned"]</span></label>
+                @* Design 8.32.4: a committee day within 14 days from today. *@
+                <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
+            }
+            @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
+               the same list; a visitor has no box. *@
+            <MineOnlyBox Id="mine-only" Checked="Mine" />
+        </FilterBox>
         <div class="row">
             <button class="btn" type="submit">@T["List.SearchButton"]</button>
             @if (Filtered)
@@ -224,7 +206,10 @@
 
     private bool Planned => !Closed && PlannedFlag == "taip";
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned || Committee is not null || InCommittee || Mine;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
+
+    /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
+    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (Mine ? 1 : 0);
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 

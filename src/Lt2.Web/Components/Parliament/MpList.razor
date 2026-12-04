@@ -22,26 +22,29 @@
             <label for="q">@F.T["Mps.Search"]</label>
             <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
         </div>
-        <div class="field">
-            <label for="faction">@F.T["Mps.Faction"]</label>
-            <select class="input" id="faction" name="frakcija">
-                <option value="">@F.T["Mps.AllFactions"]</option>
-                @foreach (var f in _factions)
-                {
-                    <option value="@f.Slug" selected="@(f.Slug == Faction)">@f.Name</option>
-                }
-            </select>
-        </div>
-        <div class="field">
-            <label for="committee">@F.T["Mps.Committee"]</label>
-            <select class="input" id="committee" name="komitetas">
-                <option value="">@F.T["Mps.AllCommittees"]</option>
-                @foreach (var c in _committees)
-                {
-                    <option value="@c.Slug" selected="@(c.Slug == Committee)">@c.Name</option>
-                }
-            </select>
-        </div>
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+        <FilterBox Id="mp-filters" Active="@ActiveFilters">
+            <div class="field">
+                <label for="faction">@F.T["Mps.Faction"]</label>
+                <select class="input" id="faction" name="frakcija">
+                    <option value="">@F.T["Mps.AllFactions"]</option>
+                    @foreach (var f in _factions)
+                    {
+                        <option value="@f.Slug" selected="@(f.Slug == Faction)">@f.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="committee">@F.T["Mps.Committee"]</label>
+                <select class="input" id="committee" name="komitetas">
+                    <option value="">@F.T["Mps.AllCommittees"]</option>
+                    @foreach (var c in _committees)
+                    {
+                        <option value="@c.Slug" selected="@(c.Slug == Committee)">@c.Name</option>
+                    }
+                </select>
+            </div>
+        </FilterBox>
         <div class="row">
             <button class="btn" type="submit">@F.T["Mps.Show"]</button>
             @if (Filtered)
@@ -127,6 +130,9 @@ else
     [SupplyParameterFromQuery(Name = "komitetas")] public string? Committee { get; set; }
 
     private bool Filtered => !string.IsNullOrWhiteSpace(Q) || !string.IsNullOrWhiteSpace(Faction) || !string.IsNullOrWhiteSpace(Committee);
+
+    /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
+    private int ActiveFilters => (string.IsNullOrWhiteSpace(Faction) ? 0 : 1) + (string.IsNullOrWhiteSpace(Committee) ? 0 : 1);
 
     protected override async Task OnInitializedAsync()
     {

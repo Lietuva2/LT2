@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowedBillsOfRequest followedBills, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
 
@@ -95,9 +95,16 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// The MP's votes, newest first (design 7.3, 8.18); the search, kind, ballot and limit as <see cref="VoteListQuery"/> and
     /// <see cref="MpVoteLimits"/> read them (an unknown kind every vote, an unknown ballot every ballot, a limit out of range the default).
     /// </summary>
+    /// <summary>The MP's votes (design 7.3, 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
     public async Task<Result<MpVotesResponse>> MpVotesAsync(
-        string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, CancellationToken ct)
+        string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, CancellationToken ct)
     {
+        var bills = await BillsOfAsync(q, committee, mine, ct);
+        if (!bills.IsSuccess)
+        {
+            return bills.Error!;
+        }
+
         var votesKind = MpVoteLimits.Kind(kind) switch
         {
             VoteListQuery.StageResults => VoteHistoryKind.StageResults,
@@ -105,7 +112,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             _ => VoteHistoryKind.All,
         };
         var filter = new MpVoteFilter(
-            await billCards.SearchAsync(VoteListQuery.Query(q), ct), votesKind, until, MpVoteLimits.Choice(choice), cursor, MpVoteLimits.Of(limit));
+            bills.Value, votesKind, until, MpVoteLimits.Choice(choice), cursor, MpVoteLimits.Of(limit));
         if (await queries.MpVotesAsync(slug, filter, ct) is not { } page)
         {
             return NotFound;
@@ -187,8 +194,40 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// Design 8.18: the history of votes; the kind, the search and the limit are read as <see cref="VoteListQuery"/> reads them
     /// (an unknown kind the stage results, a limit out of range the default).
     /// </summary>
-    public async Task<Result<VoteListResponse>> VotesAsync(string? q, string? kind, DateOnly? until, int? limit, string? cursor, CancellationToken ct)
+    /// <summary>
+    /// The bills a list of votes keeps (design 8.18): the search's (null for every bill), those <paramref name="committee"/> leads
+    /// as the main committee (8.32.4) and, with <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused
+    /// without a member's session.
+    /// </summary>
+    private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, CancellationToken ct)
     {
+        var found = await billCards.SearchAsync(VoteListQuery.Query(q), ct);
+        if (!string.IsNullOrWhiteSpace(committee))
+        {
+            found = FollowedBillsOfRequest.Narrowed(found, await committees.LedByAsync(committee.Trim(), ct));
+        }
+
+        if (!mine)
+        {
+            return Result<IReadOnlyCollection<string>?>.Success(found);
+        }
+
+        var followed = await followedBills.ReadAsync(ct);
+        return followed.IsSuccess
+            ? Result<IReadOnlyCollection<string>?>.Success(FollowedBillsOfRequest.Narrowed(found, followed.Value))
+            : followed.Error!;
+    }
+
+    /// <summary>The history of votes (design 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
+    public async Task<Result<VoteListResponse>> VotesAsync(
+        string? q, string? kind, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, CancellationToken ct)
+    {
+        var bills = await BillsOfAsync(q, committee, mine, ct);
+        if (!bills.IsSuccess)
+        {
+            return bills.Error!;
+        }
+
         var historyKind = VoteListQuery.Kind(kind) switch
         {
             VoteListQuery.All => VoteHistoryKind.All,
@@ -196,7 +235,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             _ => VoteHistoryKind.StageResults,
         };
         var page = await queries.VoteHistoryAsync(
-            new VoteHistoryFilter(await billCards.SearchAsync(VoteListQuery.Query(q), ct), historyKind, until, cursor, VoteListQuery.Limit(limit)), ct);
+            new VoteHistoryFilter(bills.Value, historyKind, until, cursor, VoteListQuery.Limit(limit)), ct);
         var items = page.Items.Select(i => i.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(items.Select(i => i.Summary.Vote), ct);
         return new VoteListResponse(items.Select(i => i with { Summary = Titled(i.Summary, titles) }).ToList(), page.Total, page.NextCursor);
@@ -359,8 +398,8 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 
     public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
         string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
-        CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpVotesAsync(slug, q, kind, choice, until, limit, cursor, cancellationToken));
+        string? committee = null, bool mine = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpVotesAsync(slug, q, kind, choice, until, limit, cursor, committee, mine, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Faction, cancellationToken));
@@ -381,8 +420,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
         errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
 
     public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
-        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, cancellationToken));
+        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, committee, mine, cancellationToken));
 
     public async Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.VoteAsync(id, cancellationToken));

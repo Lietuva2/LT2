@@ -839,6 +839,7 @@
   <data name="Mine.All" xml:space="preserve"><value>Visi sekami projektai ir Seimo nariai →</value></data>
   <data name="Mine.Only" xml:space="preserve"><value>Tik mano</value></data>
   <data name="Mine.Hint" xml:space="preserve"><value>Kas yra „Tik mano“?</value></data>
+  <data name="Mine.VotesHintAnswer" xml:space="preserve"><value>Rodo tik balsavimus dėl jūsų sekamų projektų. Projektas tampa sekamas, kai nurodote, ko prašote, arba paspaudžiate „Sekti“.</value></data>
   <data name="Mine.HintAnswer" xml:space="preserve"><value>Rodo tik jūsų sekamus projektus. Projektas tampa sekamas, kai nurodote, ko prašote, arba paspaudžiate „Sekti“.</value></data>
   <data name="Agenda.Nobody" xml:space="preserve"><value>Niekas nenurodė, ko prašo</value></data>
   <data name="Agenda.For" xml:space="preserve"><value>už</value></data>

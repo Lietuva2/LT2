@@ -7,6 +7,7 @@
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 @inject NavigationManager Navigation
 
 @if (_mp is { } p && _votes is { } votes)
@@ -35,23 +36,29 @@
                 <label for="mp-votes-q">@A["List.Search"]</label>
                 <input class="input" id="mp-votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />
             </div>
-            <div class="field">
-                <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
-                <select class="input" id="mp-votes-kind" name="kas">
-                    @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
-                    {
-                        <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
-                    }
-                </select>
-            </div>
-            <div class="field">
-                <label for="mp-votes-to">@F.T["Votes.Until"]</label>
-                <div class="date-row">
-                    <input class="input num" id="mp-votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
-                           placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
-                    <DatePick InputId="mp-votes-to" />
+            @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+            <FilterBox Id="mp-votes-filters" Active="_state.Active">
+                <div class="field">
+                    <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
+                    <select class="input" id="mp-votes-kind" name="kas">
+                        @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
+                        {
+                            <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
+                        }
+                    </select>
                 </div>
-            </div>
+                <div class="field">
+                    <label for="mp-votes-to">@F.T["Votes.Until"]</label>
+                    <div class="date-row">
+                        <input class="input num" id="mp-votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
+                               placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
+                        <DatePick InputId="mp-votes-to" />
+                    </div>
+                </div>
+                @* Design 8.18 (owner, 2026-12-04): a member's "Tik mano", only votes on the bills they follow. *@
+                <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
+                <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
+            </FilterBox>
             <div class="row">
                 <button class="btn" type="submit">@F.T["Mps.Show"]</button>
                 @if (_state.Filtered)
@@ -148,11 +155,40 @@
 
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
+    [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<BodyListItem> _committees = [];
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
-        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show);
+        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show, Mine, CommitteeParameter);
+        _committees = (await Api.GetCommitteesAsync()).Value ?? [];
+        if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
+        {
+            // Design 8.32.4: anything but one of the term's committees is none.
+            _state = _state with { Committee = null };
+        }
+
+        if (_state.Mine && (Auth is null || (await Auth).User.Identity?.IsAuthenticated != true))
+        {
+            // A visitor's mano=taip is ignored.
+            _state = _state with { Mine = false };
+        }
+
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown)).Value;
+        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine)).Value;
+        if (_votes is null && _state.Mine)
+        {
+            // Refused (no member's session): the list without the filter.
+            _state = _state with { Mine = false };
+            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee)).Value;
+        }
+
         if (_mp is null || _votes is null)
         {
             Navigation.NotFound();

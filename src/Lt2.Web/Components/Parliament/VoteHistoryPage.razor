@@ -6,10 +6,12 @@
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 @* Design 8.18: the history of the Seimas's votes, the long form of the start page's "Balsuota", the tab "Balsavimai" of "Seimas" (also reached
    by the links "Ankstesni balsavimai" of the start page). Public, server-rendered, the same for everyone: no island, no script, nothing about the caller and no
-   participants' numbers in the rows (today's numbers beside an old vote would read as what people asked then). The state
+   participants' numbers in the rows, except a member's "Tik mano" (mano=taip, design 8.18; owner, 2026-12-04): only votes on the bills
+   they follow, rendered for them and never kept (today's numbers beside an old vote would read as what people asked then). The state
    is the address (VoteHistory reads it); the controls are one GET form on the ground above the list's sheet (8.16). The
    votes are read and counted a part at a time by the API (GET /api/v1/votes), never all loaded. *@
 <PageTitle>@F.T["Votes.Title"] · Lietuva 2.0</PageTitle>
@@ -26,23 +28,28 @@
             <label for="votes-q">@A["List.Search"]</label>
             <input class="input" id="votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />
         </div>
-        <div class="field">
-            <label for="votes-kind">@F.T["Votes.Kind"]</label>
-            <select class="input" id="votes-kind" name="kas">
-                @foreach (var (slug, apiKind) in VoteHistory.Kinds)
-                {
-                    <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
-                }
-            </select>
-        </div>
-        <div class="field">
-            <label for="votes-to">@F.T["Votes.Until"]</label>
-            <div class="date-row">
-                <input class="input num" id="votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
-                       placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
-                <DatePick InputId="votes-to" />
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+        <FilterBox Id="votes-filters" Active="_state.Active">
+            <div class="field">
+                <label for="votes-kind">@F.T["Votes.Kind"]</label>
+                <select class="input" id="votes-kind" name="kas">
+                    @foreach (var (slug, apiKind) in VoteHistory.Kinds)
+                    {
+                        <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
+                    }
+                </select>
             </div>
-        </div>
+            <div class="field">
+                <label for="votes-to">@F.T["Votes.Until"]</label>
+                <div class="date-row">
+                    <input class="input num" id="votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
+                           placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
+                    <DatePick InputId="votes-to" />
+                </div>
+            </div>
+            <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
+            <Lt2.Web.Components.Appeals.MineOnlyBox Id="votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
+        </FilterBox>
         <div class="row">
             <button class="btn" type="submit">@F.T["Mps.Show"]</button>
             @if (_state.Filtered)
@@ -96,10 +103,39 @@
 
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
+    [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<BodyListItem> _committees = [];
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
-        _state = VoteHistory.Read(Query, Kind, Until, Show);
-        var page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown)).Value;
+        _state = VoteHistory.Read(Query, Kind, Until, Show, Mine, CommitteeParameter);
+        _committees = (await Api.GetCommitteesAsync()).Value ?? [];
+        if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
+        {
+            // Design 8.32.4: anything but one of the term's committees is none.
+            _state = _state with { Committee = null };
+        }
+
+        if (_state.Mine && (Auth is null || (await Auth).User.Identity?.IsAuthenticated != true))
+        {
+            // A visitor's mano=taip is ignored.
+            _state = _state with { Mine = false };
+        }
+
+        var page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine)).Value;
+        if (page is null && _state.Mine)
+        {
+            // Refused (no member's session): the list without the filter.
+            _state = _state with { Mine = false };
+            page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee)).Value;
+        }
+
         _items = page?.Items ?? [];
         _total = page?.Total ?? 0;
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;

@@ -699,6 +699,10 @@ body > .page { width: 100%; }
 
 /* MP list filters: a plain GET form that works without JavaScript. */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-4); align-items: end; }
+/* A list's filters beyond its search (owner, 2026-12-04, FilterBox.razor): a row of their own under the search, closed until
+   one of them is set, laid out as the form's own grid once opened. */
+.filters > .filters__more { grid-column: 1 / -1; }
+.filters__more > .filters { margin-top: var(--sp-3); }
 /* A select keeps the field's look: the browser's own arrow sits hard against the frame, so it is drawn here (two
    triangles in the text colour, so both themes and a disabled select follow) with room to its right. */
 select.input {
