@@ -33,7 +33,8 @@ public sealed record AgendaDayView<T>(IReadOnlyList<T> Shown, IReadOnlyList<T> R
 /// the bills the Seimas already voted on that day first, then the bill's place in the day's agenda (none last), then how far
 /// the bill may go that day (priėmimas, svarstymas, pateikimas, none), then the bill's number. A bill the open data does not
 /// know yet comes after every known one. Nothing else ranks a bill: not whether the reader follows it (the server's page is
-/// the same for everyone). The numbers are the design's, not settings.
+/// the same for everyone). The agenda page offers the Seimas agenda's own order too (<see cref="InAgendaOrder{T}"/>). The
+/// numbers are the design's, not settings.
 /// </summary>
 public static class AgendaRules
 {
@@ -97,6 +98,22 @@ public static class AgendaRules
             .OrderByDescending(known)
             .ThenByDescending(activity)
             .ThenByDescending(voted)
+            .ThenBy(r => position(r) ?? int.MaxValue)
+            .ThenBy(r => StageRank(stage(r)))
+            .ThenBy(number, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The rows of one day in the Seimas agenda's order, the agenda page's other order (owner, 2026-12-04): known bills first,
+    /// by their place in the day's agenda (none last), then stage and number; activity and the day's votes do not count.
+    /// </summary>
+    public static IReadOnlyList<T> InAgendaOrder<T>(
+        IEnumerable<T> rows, Func<T, bool> known, Func<T, int?> position, Func<T, string?> stage, Func<T, string> number)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows
+            .OrderByDescending(known)
             .ThenBy(r => position(r) ?? int.MaxValue)
             .ThenBy(r => StageRank(stage(r)))
             .ThenBy(number, StringComparer.Ordinal)

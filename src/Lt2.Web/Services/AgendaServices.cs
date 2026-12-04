@@ -58,7 +58,6 @@ internal sealed class AgendaReads(
         // then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first; the
         // votes' days newest first.
         int ActivityOf(string number) => states.GetValueOrDefault(number)?.Activity ?? 0;
-        var positionOf = planned.ToDictionary(p => (p.BillNumber, p.Date), p => p.Position);
         var days = planned
             .GroupBy(p => p.Date)
             .OrderBy(g => g.Key)
@@ -74,13 +73,14 @@ internal sealed class AgendaReads(
                                 p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
                             {
+                                Place = p.Position,
                                 Seimas = result is null
                                     ? null
                                     : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
                             };
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
-                        i => positionOf.GetValueOrDefault((i.Number, g.Key)), i => i.Stage, i => i.Number)
+                        i => i.Place, i => i.Stage, i => i.Number)
                     .ToList(),
                 approved.TryGetValue(g.Key, out var change) ? Changes(change) : null))
             .ToList();

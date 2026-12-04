@@ -882,7 +882,10 @@ The line of what the approval changed, on the agenda page and the front page (de
 - The agenda (`/darbotvarke`, where the menu item "Seimas" leads) and the front page's "Artimiausiu metu Seime" come from one public,
   cacheable answer that holds nothing about the caller, and show both sides for every bill (a bill nobody took part in
   says so only in a row without side buttons, owner 2026-11-19); the answer also names, per bill, the organisations with a public statement (as on the bill's page, never
-  counted). The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
+  counted), and its place in the day's agenda (`AgendaItemResponse.Place`). The answer's days are by activity
+  (`AgendaRules.WithinDay`); `/darbotvarke?rikiuoti=seimo` reorders them on the page by place (`AgendaRules.InAgendaOrder`,
+  `#sort`, `AgendaPaging.AgendaBySeimas` keeps the order in "Rodyti daugiau"; owner 2026-12-04). Tests:
+  `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
   timeline of sitting days: a visitor first gets "Kaip tai veikia" (the same texts as `/metodika#how-it-works`) and
   links to register or sign in, never a form; a member gets "Jūsų projektai" (the bills they follow, and only those: owner,
   2026-11-17, "followed only"; a side alone shows in its row) and their marks in the rows, islands filled

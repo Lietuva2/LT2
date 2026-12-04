@@ -29,6 +29,27 @@
     </AuthorizeView>
 </div>
 
+@if (_agenda is { Days.Count: > 0 })
+{
+    @* Design 8.11.1 (owner, 2026-12-04): two orders for the whole page as plain links, placed as
+       the bills' list places its own (8.12.5): under the head, outside the sheet; the days grown stay grown. *@
+    <p class="small" id="sort">
+        @T["Agenda.Sort"]@(" ")
+        @if (BySeimas)
+        {
+            <a href="@AgendaPaging.Address(AgendaPaging.Agenda, _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
+            @(" · ")
+            <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
+        }
+        else
+        {
+            <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
+            @(" · ")
+            <a href="@AgendaPaging.Address(AgendaPaging.AgendaBySeimas, _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
+        }
+    </p>
+}
+
 @* The list of what is coming on its sheet; it has no heading row of its own (the tab row is the one that stays at the top).
    Nothing stands under it: what the numbers are is said on the bill's page and the methodology (owner, 2026-11-21). *@
 <section class="sheet stack" aria-label="@T["Agenda.Coming"]" id="agenda-coming">
@@ -76,6 +97,14 @@
 
     [SupplyParameterFromQuery(Name = AgendaPaging.PlannedParameter)] public string[]? Planned { get; set; }
 
+    [SupplyParameterFromQuery(Name = AgendaPaging.SortParameter)] public string? Sort { get; set; }
+
+    /// <summary>The Seimas agenda's order chosen (<c>?rikiuoti=seimo</c>); any other value is the default, by activity.</summary>
+    private bool BySeimas => Sort == AgendaPaging.BySeimas;
+
+    /// <summary>The page as its links carry it on: in the order chosen.</summary>
+    private AgendaPagingPage Page => BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda;
+
     protected override async Task OnParametersSetAsync()
     {
         var planned = AgendaPaging.Read(Planned);
@@ -85,10 +114,17 @@
         // agenda's order (AgendaRules). Owner, 2026-11-19: then the shared "Rodyti daugiau", 50 more a click by the address
         // (AgendaPaging, ?diena=2026-11-24:60), and the served page holds only the rows it shows.
         _coming = (_agenda?.Days ?? [])
-            .Select(d => (d.Date, Cut(d.Items, i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved))
+            .Select(d => (d.Date, Cut(Ordered(d.Items), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved))
             .ToList();
         _planned = AgendaPaging.Grown(_coming.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.PagePerDay);
     }
+
+    /// <summary>
+    /// A day's rows in the order chosen: the answer's own (by activity, AgendaRules.WithinDay), or the Seimas agenda's by each
+    /// bill's place in it (AgendaRules.InAgendaOrder; owner, 2026-12-04).
+    /// </summary>
+    private IReadOnlyList<AgendaItemResponse> Ordered(IReadOnlyList<AgendaItemResponse> items) =>
+        BySeimas ? AgendaRules.InAgendaOrder(items, i => i.Title is not null, i => i.Place, i => i.Stage, i => i.Number) : items;
 
     /// <summary>A day cut for this page: its first ten known rows, or as many as the address asks.</summary>
     private static AgendaDayView<TRow> Cut<TRow>(IReadOnlyList<TRow> rows, Func<TRow, bool> known, int asked) =>
@@ -98,7 +134,7 @@
     {
         foreach (var (day, view, approved) in _coming)
         {
-            <PlannedDay Page="AgendaPaging.Agenda" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
+            <PlannedDay Page="Page" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
                 Approved="approved" />
         }
     };

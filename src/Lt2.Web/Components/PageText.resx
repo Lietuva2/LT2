@@ -47,6 +47,9 @@
   <data name="Agenda.Source" xml:space="preserve"><value>Darbotvarkių projektai dažnai keičiasi, todėl datos gali pasislinkti.</value></data>
   <data name="Agenda.ReadAt" xml:space="preserve"><value>Paskutinį kartą perskaityta {0}.</value></data>
   <data name="Agenda.NeverRead" xml:space="preserve"><value>Darbotvarkės iš lrs.lt dar nepavyko perskaityti.</value></data>
+  <data name="Agenda.Sort" xml:space="preserve"><value>Rikiuoti:</value></data>
+  <data name="Agenda.Sort.Activity" xml:space="preserve"><value>pagal aktyvumą</value></data>
+  <data name="Agenda.Sort.Seimas" xml:space="preserve"><value>pagal Seimo darbotvarkę</value></data>
   <data name="Agenda.SourceLink" xml:space="preserve"><value>Darbotvarkė lrs.lt</value></data>
   <data name="Agenda.NonePlanned" xml:space="preserve"><value>Artimiausių posėdžių darbotvarkėse projektų kol kas nėra. Čia juos matysite, kai jie bus įtraukti į darbotvarkę.</value></data>
   <data name="Agenda.Day" xml:space="preserve"><value>Planuojama {0}</value></data>

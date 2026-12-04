@@ -133,6 +133,13 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
                 ("d", Day)))
             .ShouldBe("XVP-9102 1 | XVP-9105 2");
 
+        // The same lines saved again in another order: each bill takes its new place.
+        await SaveAsync(moderator.Browser, Day, Document, "XVP-9105 | svarstymas | Antrasis projektas\nXVP-9102 | pateikimas | Pirmasis projektas");
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(bill_number || ' ' || position, ' | ' ORDER BY position) FROM parliament.planned_item WHERE planned_date = @d AND source = 'entry' AND gone_at IS NULL",
+                ("d", Day)))
+            .ShouldBe("XVP-9105 1 | XVP-9102 2");
+
         var preview = await PreviewAsync(moderator.Browser, Day, OtherDocument, "XVP-9102 | svarstymas | Pirmasis projektas");
         (preview.Added, preview.StageChanged, preview.Unchanged, preview.Removed).ShouldBe((0, 1, 0, 1));
         preview.RemovedNumbers.ShouldBe(["XVP-9105"]);
