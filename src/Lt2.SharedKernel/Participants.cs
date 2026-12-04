@@ -257,11 +257,23 @@ public interface ICommitteeAgenda
 /// <summary>Planned dates of bills. Implemented by the Parliament module.</summary>
 public interface IPlannedAgenda
 {
-    /// <summary>The current planned date of each given bill that has one today or later, with when the site first had that date.</summary>
+    /// <summary>
+    /// The current planned date of each given bill that has one today or later (the first of its days, owner, 2026-12-04), with
+    /// when the site first had that date.
+    /// </summary>
     Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
-    /// <summary>Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>], with its place in its day.</summary>
+    /// <summary>
+    /// Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>], with its place in its day; a bill
+    /// on several days' agendas once on each.
+    /// </summary>
     Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Each entered day in [<paramref name="from"/>, <paramref name="to"/>] with the agenda document its last entry named (design
+    /// 8.11.1, a link beside each day; a day only the watcher read links the page it read).
+    /// </summary>
+    Task<IReadOnlyDictionary<DateOnly, string>> DayDocumentsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// The days in [<paramref name="from"/>, <paramref name="to"/>] whose approved agenda the open data lists and that had a

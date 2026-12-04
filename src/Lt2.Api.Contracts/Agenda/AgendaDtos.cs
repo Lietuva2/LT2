@@ -77,7 +77,15 @@ public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool Ha
 /// </summary>
 /// <param name="Approved">For a day whose agenda the Seimas approved, what the approval added and left out against the draft
 /// (design 8.11.1); null for a day not yet approved or that had no draft.</param>
-public sealed record AgendaDayResponse(DateOnly Date, IReadOnlyList<AgendaItemResponse> Items, AgendaDayChangesResponse? Approved = null);
+public sealed record AgendaDayResponse(DateOnly Date, IReadOnlyList<AgendaItemResponse> Items, AgendaDayChangesResponse? Approved = null)
+{
+    /// <summary>
+    /// The day's own agenda document on lrs.lt (design 8.11.1, "Darbotvarkė lrs.lt" beside the day; owner, 2026-12-04): the one
+    /// its last entry named, else the address the watcher read it from; null when none.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceUrl { get; init; }
+}
 
 /// <summary>A bill named in a day's changes: its number, its official title (when the site knows it) and its readable title.</summary>
 public sealed record AgendaBillResponse(string Number, string? Title, string? PlainTitle);
@@ -95,7 +103,7 @@ public sealed record AgendaVoteResponse(
 
 /// <param name="RecentVotes">By Vilnius day, newest day first; within a day in the agenda's order (as the planned items).</param>
 /// <param name="AgendaReadAt">When the lrs.lt agenda was last read; null when never.</param>
-/// <param name="AgendaSourceUrl">Where it was read from.</param>
+/// <param name="AgendaSourceUrl">Where it was read from last (each day names its own document, <see cref="AgendaDayResponse.SourceUrl"/>).</param>
 public sealed record AgendaResponse(
     IReadOnlyList<AgendaDayResponse> Days, IReadOnlyList<AgendaVoteResponse> RecentVotes, DateTimeOffset? AgendaReadAt, string? AgendaSourceUrl)
 {

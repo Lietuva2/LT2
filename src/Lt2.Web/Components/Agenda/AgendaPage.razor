@@ -64,10 +64,7 @@
         {
             @T["Agenda.NeverRead"]
         }
-        @if (_agenda?.AgendaSourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
-        {
-            @(" ")<Lt2.Web.Client.Components.OfficialLink Href="@source">@T["Agenda.SourceLink"]</Lt2.Web.Client.Components.OfficialLink>
-        }
+        @* Each day links its own agenda document beside its date (PlannedDay; owner, 2026-12-04). *@
     </p>
     @if (_agenda is null || _agenda.Days.Count == 0)
     {
@@ -137,7 +134,7 @@
     private IReadOnlyDictionary<DateOnly, int> _planned = new Dictionary<DateOnly, int>();
 
     /// <summary>Each planned day with its rows as the page cuts them.</summary>
-    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, AgendaDayChangesResponse? Approved)> _coming = [];
+    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, AgendaDayChangesResponse? Approved, string? Source)> _coming = [];
 
     /// <summary>The page has no voted days (the votes held are in the vote history), so none is grown in its links.</summary>
     private static readonly IReadOnlyDictionary<DateOnly, int> NoVoted = new Dictionary<DateOnly, int>();
@@ -164,7 +161,7 @@
         // agenda's order (AgendaRules). Owner, 2026-11-19: then the shared "Rodyti daugiau", 50 more a click by the address
         // (AgendaPaging, ?diena=2026-11-24:60), and the served page holds only the rows it shows.
         _coming = (_agenda?.Days ?? [])
-            .Select(d => (d.Date, Cut(Ordered(d.Items), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved))
+            .Select(d => (d.Date, Cut(Ordered(d.Items), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved, d.SourceUrl))
             .ToList();
         _planned = AgendaPaging.Grown(_coming.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.PagePerDay);
     }
@@ -182,10 +179,10 @@
 
     private RenderFragment Coming(bool member) => __builder =>
     {
-        foreach (var (day, view, approved) in _coming)
+        foreach (var (day, view, approved, source) in _coming)
         {
             <PlannedDay Page="Page" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
-                Approved="approved" />
+                Approved="approved" Source="@source" />
         }
     };
 }

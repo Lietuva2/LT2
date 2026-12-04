@@ -19,13 +19,14 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
         var rows = await db.PlannedItems.AsNoTracking()
             .Where(p => list.Contains(p.BillNumber) && p.PlannedDate >= today)
             .ToListAsync(cancellationToken);
+        // A bill's planned date is the first of its days (owner, 2026-12-04): the one a follower needs to hear about first.
         return rows.Where(p => p.GoneAt == null)
             .GroupBy(p => p.BillNumber)
             .ToDictionary(
                 g => g.Key,
                 g =>
                 {
-                    var current = Current(g);
+                    var current = Days(g)[0];
                     var since = rows.Where(r => r.BillNumber == current.BillNumber && r.PlannedDate == current.PlannedDate).Min(r => r.FirstSeen);
                     return ToDate(current) with { Since = since };
                 },
@@ -34,20 +35,29 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
 
     public async Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        // The same order as ForBillsAsync: rows outside the window are left out first, then each bill's current row is
-        // chosen, so a moderator's row whose date has passed does not hide a newer date from the agenda page.
+        // The same order as ForBillsAsync: rows outside the window are left out first, then each bill's days are chosen, so a
+        // moderator's row whose date has passed does not hide a newer date from the agenda page. A bill on two days' agendas
+        // (svarstymas on Tuesday, priėmimas on Thursday) is on both (owner, 2026-12-04).
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await db.PlannedItems.AsNoTracking()
             .Where(p => p.GoneAt == null && p.PlannedDate >= from && p.PlannedDate <= to)
             .ToListAsync(cancellationToken);
         return rows.GroupBy(p => p.BillNumber)
-            .Select(g =>
-            {
-                var current = Current(g);
-                return ToDate(current) with { Position = PositionOf(current, g) };
-            })
+            .SelectMany(g => Days(g).Select(day => ToDate(day) with { Position = PositionOf(day, g) }))
             .OrderBy(p => p.Date).ThenBy(p => p.BillNumber, StringComparer.Ordinal)
             .ToList();
+    }
+
+    public async Task<IReadOnlyDictionary<DateOnly, string>> DayDocumentsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        // Design 8.4, 8.11.1 (owner, 2026-12-04): each entered day's own agenda document, the one its last entry named (an
+        // approved day keeps it). One command.
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var entered = await db.AgendaEntries.AsNoTracking()
+            .Where(e => e.PlannedDate >= from && e.PlannedDate <= to)
+            .Select(e => new { e.PlannedDate, e.SourceUrl, e.EnteredAt })
+            .ToListAsync(cancellationToken);
+        return entered.GroupBy(e => e.PlannedDate).ToDictionary(g => g.Key, g => g.MaxBy(e => e.EnteredAt)!.SourceUrl);
     }
 
     public async Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -115,15 +125,30 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
     }
 
     /// <summary>
-    /// The moderator's row if there is one, then the approved agenda's, otherwise the row seen most recently, the watcher's or an
-    /// entered one (design 8.4: between them the one seen last wins).
+    /// The days of one bill, from its rows in force, the earliest first (design 8.4; owner, 2026-12-04: a bill on two days'
+    /// agendas is on both). A moderator's row decides alone: its day only. Otherwise each day an approved agenda lists it, and
+    /// the days of the source seen last of the entered agenda and the watcher (between them the one seen last wins, so a bill
+    /// moved by one is not kept at its old day by the other), on the days no approved agenda decides; within a day the row
+    /// seen last. Never empty for rows that are not.
     /// </summary>
-    internal static PlannedItem Current(IEnumerable<PlannedItem> rows) =>
-        rows.OrderByDescending(p => p.Source == PlannedSources.Moderator)
-            .ThenByDescending(p => p.Source == PlannedSources.Approved)
-            .ThenByDescending(p => p.LastSeen)
-            .ThenBy(p => p.PlannedDate)
-            .First();
+    internal static IReadOnlyList<PlannedItem> Days(IEnumerable<PlannedItem> rows)
+    {
+        var list = rows.ToList();
+        if (list.Where(p => p.Source == PlannedSources.Moderator).MaxBy(p => p.LastSeen) is { } corrected)
+        {
+            return [corrected];
+        }
+
+        var approved = list.Where(p => p.Source == PlannedSources.Approved).ToList();
+        var approvedDays = approved.Select(p => p.PlannedDate).ToHashSet();
+        var drafts = list.Where(p => p.Source != PlannedSources.Approved && !approvedDays.Contains(p.PlannedDate)).ToList();
+        var lastSource = drafts.MaxBy(p => p.LastSeen)?.Source;
+        return approved.Concat(drafts.Where(p => p.Source == lastSource))
+            .GroupBy(p => p.PlannedDate)
+            .Select(day => day.MaxBy(p => p.LastSeen)!)
+            .OrderBy(p => p.PlannedDate)
+            .ToList();
+    }
 
     /// <summary>
     /// The current row's place in its day (design 8.11.1, "The order within a day"): its own, or for a moderator's row, which
