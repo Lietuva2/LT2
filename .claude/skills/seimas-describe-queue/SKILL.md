@@ -1,6 +1,6 @@
 ---
 name: seimas-describe-queue
-description: Work through the Lietuva 2.0 moderators' "Projektai be aprašymo" queue (https://<site>/moderavimas?skiltis=be-aprasymo), through the bills planned on the Seimas agenda page (https://<site>/darbotvarke), or through the bills of the latest voting days on the start page (https://<site>/, "Paskutiniai balsavimai") - draft each undescribed Seimas bill's description from e-seimas, save it as written by an AI agent ("Sukurta DI · žmonių neperžiūrėta"), then report. Use when asked to "aprašyk eilę", "describe the queue", "užpildyk projektus be aprašymo", "aprašyk darbotvarkės projektus", "describe the agenda's bills", "aprašyk paskutinių balsavimų projektus", "describe the latest votes' bills", or after seimas-agenda has entered new days. Takes the queue's, the agenda's or the start page's address as its argument, e.g. "/seimas-describe-queue https://<site>/moderavimas?skiltis=be-aprasymo". Needs Claude in Chrome and a moderator signed in to Lietuva 2.0 with a staff passkey. Uses seimas-project-description for each bill.
+description: Describe undescribed Seimas bills in Lietuva 2.0 from e-seimas and save each as written by an AI agent ("Sukurta DI · žmonių neperžiūrėta"), then report. Works through the moderators' queue "Projektai be aprašymo" (https://<site>/moderavimas?skiltis=be-aprasymo), the agenda's planned bills (https://<site>/darbotvarke), its committees' sheet (https://<site>/darbotvarke#agenda-committees) or the start page's latest votes (https://<site>/). Use when asked to "aprašyk eilę", "describe the queue", "aprašyk darbotvarkės projektus", "aprašyk komitetų darbotvarkių projektus", "aprašyk paskutinių balsavimų projektus", or after seimas-agenda or seimas-committee-agenda entered days. Takes that address as its argument, e.g. "/seimas-describe-queue https://<site>/moderavimas?skiltis=be-aprasymo". Needs Claude in Chrome and a moderator signed in with a staff passkey. Uses seimas-project-description for each bill.
 ---
 
 # Describe the bills in the "Be aprašymo" queue, on the agenda or in the latest votes (Lietuva 2.0)
@@ -25,6 +25,10 @@ open, so with no address given, ask for it (the full address: the site varies). 
   after seimas-agenda saved days. It lists every bill the Seimas plans to consider, by day, including new bills nobody
   follows yet and that the queue does not show. If the user names days (or the address has `?diena=…`), take only those
   days; otherwise every planned day on the page.
+- **The committees' agendas:** `https://<site>/darbotvarke#agenda-committees` (the agenda's sheet "Komitetų posėdžiai"),
+  right after seimas-committee-agenda saved committee days. It lists the bills entered for the main committees' days from
+  today to 14 days ahead, many of them not on the plenary agenda yet. If the user names committee days (a committee and a
+  date) or dates, take only those; otherwise every committee day on the sheet.
 - **The latest votes:** `https://<site>/` (the start page), its sheet "Paskutiniai balsavimai": the last two days the
   Seimas voted on a bill's stage, however long ago. It holds bills the Seimas has just finished too (adopted or
   rejected); those can be described as well (a finished bill nobody took part in shows the "Moderavimas" panel with
@@ -32,7 +36,7 @@ open, so with no address given, ask for it (the full address: the site varies). 
   with the vote history instead, as step 1 says.
 
 **Invoking this skill is the user's approval to save descriptions** for the bills collected in step 1 during this run,
-and only those: the queue's rows, the agenda days' bills, or the voting days' bills that step 2 says to write. It covers nothing else on the site
+and only those: the queue's rows, the agenda days' bills, the committee days' bills, or the voting days' bills that step 2 says to write. It covers nothing else on the site
 (arguments, hiding, restrictions, other actions or tabs, the agenda itself).
 
 For each bill, follow **seimas-project-description** (load it with the Skill tool; in the repository it is
@@ -64,6 +68,17 @@ the changes below.
 - On the agenda a described bill is normal, not a bug: in step 2 a person's description is skipped quietly
   ("jau aprašytas") rather than reported as a site bug.
 
+**From the committees' agendas:**
+
+- The sheet is `#agenda-committees` (absent: no committee day with entered bills, nothing to do). Each date is a
+  `section.tl-day` with the id `committee-days-<yyyy-MM-dd>`; each committee day in it is a block with the id
+  `committee-days-<committee-address>-<yyyy-MM-dd>`, its bills `li.tl-item[id^="committee-<committee-address>-<date>-"]`.
+  The sheet is not paged.
+- Collect with JS, keeping the output short: for each row of a taken committee day, the number from its
+  `a.num[href^="/seimas/"]` and the title. A bill on several committee days, or also on the plenary agenda taken in the
+  same run, is taken once. A row with `.tl-item__official` under its title link has a readable title: put it last, as on
+  the agenda. A described bill is normal here too: "jau aprašytas", not a site bug.
+
 **From the latest votes:**
 
 - Each voting day is a `section.tl-day` with the id `home-voted-<yyyy-MM-dd>` inside `#home-recent`
@@ -83,7 +98,7 @@ the changes below.
 
 - Create a task list with one item per bill plus a final "Report" item. If there are more than 30 bills, say how many and
   in which order you go, and carry on; the user can stop the run.
-- Use two tabs of your own: the one you opened the queue, the agenda or the start page in, for the bill pages, and one for e-seimas, reused
+- Use two tabs of your own: the one you opened the queue, the agenda (or its committees' sheet) or the start page in, for the bill pages, and one for e-seimas, reused
   for every bill. Close both at the end.
 
 ## 2. Per bill
@@ -92,8 +107,8 @@ the changes below.
 2. **What is there already:**
    - "Šio projekto aprašymo dar nėra.": write one.
    - "Parašė moderatorius" or "Sukurta DI · taisė žmonės" (a person wrote or reviewed it): skip it, do not overwrite,
-     and note it. From the queue it should not be there, so report it as a possible site bug; from the agenda or the
-     latest votes it is simply "jau aprašytas".
+     and note it. From the queue it should not be there, so report it as a possible site bug; from the agenda, the
+     committees' agendas or the latest votes it is simply "jau aprašytas".
    - "Sukurta DI · žmonių neperžiūrėta": open `/seimas/<NUMBER>/istorija`. If the newest entry's "Paaiškinimas" starts
      with "Aprašymą automatiškai parengė ir išsaugojo Claude", an earlier run of this skill saved it and it waits for a
      moderator: skip it. Otherwise it is the site's own AI summary: write a fresh one from the sources (the old one stays
@@ -106,7 +121,7 @@ the changes below.
    must be accurate (nobody reads it before it is saved) and hold nothing that should not be public:
 
    ```
-   Aprašymą automatiškai parengė ir išsaugojo Claude (DI asistentas) moderatoriaus nurodymu, apdorojant <projektų be aprašymo eilę | Seimo darbotvarkės projektus | paskutinių Seimo balsavimų projektus>; prieš išsaugant žmogus jo neperžiūrėjo.
+   Aprašymą automatiškai parengė ir išsaugojo Claude (DI asistentas) moderatoriaus nurodymu, apdorojant <projektų be aprašymo eilę | Seimo darbotvarkės projektus | Seimo komitetų darbotvarkių projektus | paskutinių Seimo balsavimų projektus>; prieš išsaugant žmogus jo neperžiūrėjo.
    Perskaityta:
    - <document>, <yyyy-MM-dd>
    - …
@@ -115,7 +130,8 @@ the changes below.
    ```
 
    Keep the first sentence word for word, with "projektų be aprašymo eilę" from the queue, "Seimo darbotvarkės
-   projektus" from the agenda or "paskutinių Seimo balsavimų projektus" from the latest votes: step 2 recognises earlier runs by its opening words. Drop a line that has nothing to say.
+   projektus" from the agenda, "Seimo komitetų darbotvarkių projektus" from the committees' agendas or "paskutinių Seimo
+   balsavimų projektus" from the latest votes: step 2 recognises earlier runs by its opening words. Drop a line that has nothing to say.
    If it replaces an AI summary, add "Pakeičia DI santrauką."
 5. **Fill the form** as that skill says (open it, find each field by its label, set it with `form_input`), and then,
    unlike that skill, **tick the checkbox labelled "Tik DI agentams: …"** (`input[name=writtenByAi]`). It is invisible
