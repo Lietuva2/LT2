@@ -6,10 +6,26 @@ namespace Lt2.Web.Client.Parliament;
 /// <summary>One Vilnius day of an MP's votes, newest first, each with its place in the list (1 for the first).</summary>
 public sealed record MpVoteDay(DateOnly Day, IReadOnlyList<(int Number, MpVoteResponse Vote)> Rows);
 
+/// <param name="Query">The search as used (trimmed), null when none.</param>
+/// <param name="Kind">The word of the votes chosen in the address (<c>visi</c>, <c>etapai</c>, <c>priemimai</c>).</param>
+/// <param name="Choice">The MP's ballot chosen, an API code (<c>BallotChoices</c>), null for every vote.</param>
+/// <param name="Until">The last day shown, null for "up to the latest vote".</param>
+/// <param name="Shown">How many votes to show.</param>
+public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown)
+{
+    /// <summary>The kind as the API names it.</summary>
+    public string ApiKind => MpVotePaging.Kinds.First(k => k.Slug == Kind).ApiKind;
+
+    /// <summary>Anything chosen in the form or the ballot's links (a search, a kind other than every vote, a day, a ballot).</summary>
+    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null;
+}
+
 /// <summary>
-/// An MP's votes, <c>/p/{slug}/balsavimai</c> (owner, 2026-11-18), as the history of votes grows (design 8.18): by day, the
-/// first <see cref="First"/>, then "Rodyti daugiau" adds <see cref="Step"/> in place by the address (<c>?rodyti=</c>), up to <see cref="Cap"/> on one page; after that "Ankstesni balsavimai" starts the next page where
-/// this one ends (<c>?nuo=</c>). A value the page would not make falls back to the default, never to an error.
+/// An MP's votes, <c>/p/{slug}/balsavimai</c> (design 7.3, 8.18): filtered and grown as the history of votes is. The state is
+/// the page's address (<c>?q=</c>, <c>?kas=</c>, <c>?balsas=</c>, <c>?iki=</c>, <c>?rodyti=</c>); a value the page would not make
+/// falls back to the default, never to an error. By day, the first <see cref="First"/>, then "Rodyti daugiau" adds
+/// <see cref="Step"/> in place, up to <see cref="Cap"/> on one page; after that "Ankstesni balsavimai" starts again from the day
+/// of the last vote shown.
 /// </summary>
 public static class MpVotePaging
 {
@@ -21,15 +37,109 @@ public static class MpVotePaging
     /// <summary>The most one page shows (the API's <c>limit</c> at most).</summary>
     public const int Cap = MpVoteLimits.Max;
 
+    /// <summary>Every vote: the page is the MP's whole record unless narrowed.</summary>
+    public const string DefaultKind = "visi";
+
+    /// <summary>The id of the list's sheet, where "Ankstesni balsavimai" lands.</summary>
+    public const string ListId = "mp-votes";
+
+    /// <summary>The choices of the dropdown in its order, with their words in the address and the API's kinds.</summary>
+    public static IReadOnlyList<(string Slug, string ApiKind)> Kinds { get; } =
+        [(DefaultKind, VoteListQuery.All), ("etapai", VoteListQuery.StageResults), ("priemimai", VoteListQuery.Adoptions)];
+
+    /// <summary>
+    /// The MP's ballots in the order of the links, with their words in the address, as the ballot list's (design 8.17); kept
+    /// here, as <c>BallotList</c> needs the Lithuanian collation that only the server has.
+    /// </summary>
+    public static IReadOnlyList<(string Choice, string Slug)> Choices { get; } =
+        [(BallotChoices.For, "uz"), (BallotChoices.Against, "pries"), (BallotChoices.Abstain, "susilaike"), (BallotChoices.DidNotVote, "nebalsavo")];
+
+    /// <summary>The word of a ballot in the address ("uz"), null for all.</summary>
+    public static string? SlugOf(string? choice) => Choices.Where(c => c.Choice == choice).Select(c => c.Slug).FirstOrDefault();
+
+    /// <summary>The page's path for the MP.</summary>
+    public static string Path(string slug) => "/p/" + Uri.EscapeDataString(slug) + "/balsavimai";
+
+    /// <summary>The state from the address; anything the page would not make is the default.</summary>
+    public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show)
+    {
+        var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
+        var choice = Choices.Where(c => c.Slug == ballot).Select(c => c.Choice).FirstOrDefault();
+        return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show));
+    }
+
     /// <summary>How many the page shows: <c>rodyti</c> when it is a whole number from <see cref="First"/> to <see cref="Cap"/>.</summary>
     public static int Shown(string? show) =>
         int.TryParse(show, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= First && n <= Cap ? n : First;
 
-    /// <summary>"Rodyti daugiau": the next value of <c>rodyti</c>; null when the API has no more or the page is full.</summary>
-    public static int? More(int shown, bool hasMore) => hasMore && shown < Cap ? Lt2.Vocabulary.ListPaging.Next(shown, Step, Cap) : null;
+    /// <summary>The page's address with this state, landing on <paramref name="fragment"/>; defaults are left out.</summary>
+    public static string Address(string slug, MpVoteState state, string? fragment = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var parts = new List<string>();
+        if (state.Query is { } q)
+        {
+            parts.Add("q=" + Uri.EscapeDataString(q));
+        }
 
-    /// <summary>"Ankstesni balsavimai": the next page's cursor once this one is full and the API has more.</summary>
-    public static string? Older(int shown, string? nextCursor) => shown >= Cap ? nextCursor : null;
+        if (state.Kind != DefaultKind)
+        {
+            parts.Add("kas=" + state.Kind);
+        }
+
+        if (SlugOf(state.Choice) is { } ballot)
+        {
+            parts.Add("balsas=" + ballot);
+        }
+
+        if (state.Until is { } until)
+        {
+            parts.Add("iki=" + Display.Day(until));
+        }
+
+        if (state.Shown != First)
+        {
+            parts.Add("rodyti=" + state.Shown.ToString(CultureInfo.InvariantCulture));
+        }
+
+        var path = Path(slug);
+        var address = parts.Count == 0 ? path : path + "?" + string.Join("&", parts);
+        return fragment is null ? address : address + "#" + fragment;
+    }
+
+    /// <summary>
+    /// "Rodyti daugiau": the same list with <see cref="Step"/> more (at most <see cref="Cap"/>). Null when every vote found is
+    /// shown or the page holds as many as it may.
+    /// </summary>
+    public static string? More(string slug, MpVoteState state, int shown, int total)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (shown >= total || shown < state.Shown || state.Shown >= Cap)
+        {
+            return null;
+        }
+
+        return Address(slug, state with { Shown = Lt2.Vocabulary.ListPaging.Next(state.Shown, Step, Cap) });
+    }
+
+    /// <summary>
+    /// "Ankstesni balsavimai": once the page holds <see cref="Cap"/> and more are found, the same filters from the day of the
+    /// last vote shown ("Iki" set to it), from the first <see cref="First"/> again. When all of them fall on one day, it starts
+    /// from the day before, or it would show the same votes again.
+    /// </summary>
+    public static string? Older(string slug, MpVoteState state, IReadOnlyList<MpVoteResponse> shown, int total)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(shown);
+        if (state.Shown < Cap || shown.Count < Cap || total <= shown.Count)
+        {
+            return null;
+        }
+
+        var first = Display.DayOf(shown[0].Vote.HeldAt);
+        var last = Display.DayOf(shown[^1].Vote.HeldAt);
+        return Address(slug, state with { Until = last == first ? last.AddDays(-1) : last, Shown = First }, ListId);
+    }
 
     /// <summary>The id of the <paramref name="number"/>-th row.</summary>
     public static string Row(int number) => "vote-" + number.ToString(CultureInfo.InvariantCulture);

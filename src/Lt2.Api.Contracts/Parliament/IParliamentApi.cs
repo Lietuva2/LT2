@@ -1,6 +1,9 @@
 namespace Lt2.Api.Contracts.Parliament;
 
-/// <summary><c>limit</c> of <c>GET /mps/{slug}/votes</c>: 50 by default, at most as many as the history of votes takes (design 8.18).</summary>
+/// <summary>
+/// <c>GET /mps/{slug}/votes</c> (design 7.3, 8.18): <c>limit</c> 50 by default, at most as many as the history of votes
+/// takes; <c>kind</c> as <see cref="VoteListQuery"/> names it, every vote by default; <c>choice</c> the MP's ballot.
+/// </summary>
 public static class MpVoteLimits
 {
     public const int Default = 50;
@@ -12,6 +15,16 @@ public static class MpVoteLimits
 
     /// <summary>As above, for a number already read (the server's client passes one): from 1 up, at most <see cref="Max"/>; <see cref="Default"/> otherwise.</summary>
     public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : Default;
+
+    /// <summary>The kind of votes: <see cref="VoteListQuery.All"/> unless another known kind is asked for.</summary>
+    public static string Kind(string? kind) => kind is VoteListQuery.StageResults or VoteListQuery.Adoptions ? kind : VoteListQuery.All;
+
+    /// <summary>The MP's ballot asked for (<see cref="Lt2.Vocabulary.BallotChoices"/>); null, every vote, for anything else.</summary>
+    public static string? Choice(string? choice) => Choices.Contains(choice) ? choice : null;
+
+    /// <summary>The ballots a list can be narrowed to, in the order of the page's links.</summary>
+    public static IReadOnlyList<string> Choices { get; } =
+        [Lt2.Vocabulary.BallotChoices.For, Lt2.Vocabulary.BallotChoices.Against, Lt2.Vocabulary.BallotChoices.Abstain, Lt2.Vocabulary.BallotChoices.DidNotVote];
 }
 
 /// <summary>Design 7.4: the public parliament API (all GET, no account needed, cached with ETags).</summary>
@@ -24,8 +37,14 @@ public interface IParliamentApi
 
     Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default);
 
-    /// <summary>The MP's votes, newest first: <paramref name="limit"/> of them (<see cref="MpVoteLimits"/>) from <paramref name="cursor"/> on.</summary>
-    Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(string slug, string? cursor = null, int? limit = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The MP's votes, newest first: <paramref name="limit"/> of them (<see cref="MpVoteLimits"/>) from <paramref name="cursor"/>
+    /// on, found by the bills' search <paramref name="q"/>, the <paramref name="kind"/> of vote, held on <paramref name="until"/>
+    /// or earlier, and the MP's ballot <paramref name="choice"/>.
+    /// </summary>
+    Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
+        string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
+        CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default);
 

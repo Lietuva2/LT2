@@ -35,7 +35,13 @@ public sealed record FactionSplitResponse(string Label, BodyLink? Faction, strin
 /// <param name="Choice">Null for a vote approved by consensus: no per-MP votes exist.</param>
 public sealed record MpVoteResponse(VoteLink Vote, string? Choice, FactionSplitResponse? Faction);
 
-public sealed record MpVotesResponse(IReadOnlyList<MpVoteResponse> Items, string? NextCursor);
+/// <param name="Total">How many votes the search, the kind, the day and the ballot find.</param>
+/// <param name="Counts">The votes found before the ballot is chosen: all of them, and each ballot's, so the page's links add up.</param>
+public sealed record MpVotesResponse(IReadOnlyList<MpVoteResponse> Items, int Total, MpVoteCounts Counts, string? NextCursor);
+
+/// <param name="All">Every vote found, decisions by consensus and votes without a result included.</param>
+/// <param name="DidNotVote">Votes with a result, not by consensus, where the MP did not vote for, against or abstain.</param>
+public sealed record MpVoteCounts(int All, int For, int Against, int Abstain, int DidNotVote);
 
 /// <param name="ManagedSince">
 /// Design 8.5.2: since when the profile is taken over ("Profilį tvarko Seimo narys arba jo biuras"), the one public trace of

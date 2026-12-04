@@ -209,6 +209,17 @@ The profile is `/p/{slug}`.
 - Up to ten of the latest recorded votes in which the MP voted for, against or abstained: bill, stage, date, the MP's
   choice, the faction's split and a link to the vote page. "Visi balsavimai" leads to the full mandate history
   (`/p/{slug}/balsavimai`, 8.18), including missed votes and decisions by consensus.
+- **The full history is filtered** (owner, 2026-12-04) as the history of votes is (8.18), by one GET form above the list:
+  the bills' search ("Projekto Nr. arba pavadinimas", a vote found by any of its bills), "Kurie balsavimai" ("Visi
+  balsavimai", the default, so the page stays the whole record; "Projektų etapų balsavimai"; "Tik balsavimai dėl
+  priėmimo") and "Iki". Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
+  Prieš · Susilaikė · Nebalsavo", each with its count within the search, the kind and the day; "Nebalsavo" is a vote with
+  a result, not by consensus, where the MP did not vote for, against or abstain, so decisions by consensus and votes
+  without a result are only under "Visi"; a ballot with none found is named without a link. The address carries the
+  state (`?q=`, `?kas=visi|etapai|priemimai`, `?balsas=uz|pries|susilaike|nebalsavo`, `?iki=`, `?rodyti=`), no island
+  and no script; a value the page would not make is the default. The first 50, "Rodyti daugiau" adding 50 with "Rodoma
+  {n} iš {m}", at most 300 on a page, then "Ankstesni balsavimai" from the day of the last vote shown ("Iki" set to it,
+  or the day before when all 300 fall on one day). Nothing found says "Nerasta nė vieno balsavimo." and offers to clear.
 - The source line, as on every page of Seimas data: "Šaltinis: Lietuvos Respublikos Seimo atvirieji duomenys, CC BY 4.0
   · atnaujinta {time of the last import} · Metodika".
 - The MP's responses (8.5.6), "Profilį tvarko Seimo narys arba jo biuras" when the profile is taken over (8.5.2), and
@@ -238,7 +249,8 @@ round. Elsewhere (a profile's heading, a response, a comment, an email) the name
 GET /api/v1/terms/current
 GET /api/v1/mps?faction=&committee=&q=&cursor=
 GET /api/v1/mps/{slug}
-GET /api/v1/mps/{slug}/votes?cursor=&limit=   newest first, 50 by default, at most 300
+GET /api/v1/mps/{slug}/votes?q=&kind=&choice=&until=&limit=&cursor=   newest first, 50 by default, at most 300;
+                                             kind all by default; with the total found and each ballot's count
 GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
