@@ -62,7 +62,7 @@
   <data name="Goal" xml:space="preserve"><value>Tikslas – {0} €</value></data>
   <data name="Goal.Name" xml:space="preserve"><value>: {0}</value></data>
   <data name="Goal.Missing" xml:space="preserve"><value>Iki tikslo trūksta {0} €.</value></data>
-  <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime vieną kartą: kai pažadai ir gauta parama kartu pasieks tikslą ({0} €), ne po kiekvieno etapo.</value></data>
+  <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime, kai pažadai ir gauta parama kartu pasieks tikslą ({0} €).</value></data>
   <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, pervedate tik pasiekus tikslą.</value></data>
 </root>
