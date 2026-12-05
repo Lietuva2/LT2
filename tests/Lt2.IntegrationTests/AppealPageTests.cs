@@ -428,11 +428,13 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain("<a href=\"/projektai?rikiuoti=data\" id=\"sort-data\">pagal planuojamą datą</a>");
         html.ShouldNotContain("rikiuoti=argumentai");
         html.ShouldNotContain("rikiuoti=dalyviai");
-        // Owner, 2026-11-21: the filter is a box in the search form, right above "Rodyti", applied with it; no link of its own.
+        // Owner, 2026-11-21: the filter is a box in the search form, applied with it; no link of its own. Under "Filtrai",
+        // above its "Rodyti" (owner, 2026-12-05).
         var form = html[html.IndexOf("id=\"bill-search\"", StringComparison.Ordinal)..];
         form = form[..form.IndexOf("</form>", StringComparison.Ordinal)];
         form.ShouldContain("<label class=\"check small\"><input type=\"checkbox\" id=\"planned-only\" name=\"planuojami\" value=\"taip\" /><span>Planuojami per 14 dienų</span></label>");
-        form.IndexOf("id=\"planned-only\"", StringComparison.Ordinal).ShouldBeLessThan(form.IndexOf("type=\"submit\"", StringComparison.Ordinal), "above the button");
+        form.IndexOf("id=\"planned-only\"", StringComparison.Ordinal).ShouldBeLessThan(form.IndexOf("id=\"bill-filters-apply\"", StringComparison.Ordinal), "above the panel's button");
+        form.ShouldContain("id=\"q-search\">Ieškoti</button>", customMessage: "\"Ieškoti\" beside the search");
         html.ShouldNotContain("id=\"planned\"");
         var (_, oldSort) = await PageAsync(stranger, "/projektai?rikiuoti=argumentai");
         oldSort.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">", customMessage: "an old order falls back to the default");
@@ -511,12 +513,12 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldContain("<a href=\"/darbotvarke\" id=\"tab-bills\" aria-current=\"page\">Projektai</a>", customMessage: "the tab Projektai stays current");
         closed.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
         closed.ShouldContain("id=\"nav-tab-bills\" aria-current=\"page\"", customMessage: "the dropdown marks the tab too");
-        closed.ShouldContain("<form class=\"filters\" method=\"get\" action=\"/projektai/uzdaryti\"");
+        closed.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai/uzdaryti\"");
         closed.ShouldNotContain("name=\"skirtukas\"");
         closed.ShouldNotContain("id=\"sort\"", customMessage: "the closed view has no order");
 
         var (_, active) = await PageAsync(stranger, "/projektai");
-        active.ShouldContain("<form class=\"filters\" method=\"get\" action=\"/projektai\"");
+        active.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai\"");
         active.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Aktyvūs</b>");
         active.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Uždaryti</a>");
 
@@ -530,10 +532,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         // A search stays on the view it is made on, and its clear link too.
         var (_, searchedClosed) = await PageAsync(stranger, "/projektai/uzdaryti?q=XVP");
         searchedClosed.ShouldContain("action=\"/projektai/uzdaryti\"");
-        searchedClosed.ShouldContain("<a href=\"/projektai/uzdaryti\">Išvalyti</a>");
+        searchedClosed.ShouldContain("<a class=\"small\" href=\"/projektai/uzdaryti\" id=\"bill-clear\">Išvalyti</a>");
         var (_, searchedActive) = await PageAsync(stranger, "/projektai?q=XVP");
         searchedActive.ShouldContain("action=\"/projektai\"");
-        searchedActive.ShouldContain("<a href=\"/projektai\">Išvalyti</a>");
+        searchedActive.ShouldContain("<a class=\"small\" href=\"/projektai\" id=\"bill-clear\">Išvalyti</a>");
 
         // Nothing else lives under the list's address.
         foreach (var address in new[] { "/projektai/xyz", "/projektai/aktyvus", "/projektai/uzdaryti/xyz" })

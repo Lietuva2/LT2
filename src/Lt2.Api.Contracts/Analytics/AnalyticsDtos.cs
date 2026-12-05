@@ -63,7 +63,8 @@ public sealed record AnalyticsBillQuery(
     string? Result = null,
     string? Majority = null,
     string Sort = AnalyticsBillQuery.Latest,
-    int Limit = AnalyticsBillQuery.DefaultLimit)
+    int Limit = AnalyticsBillQuery.DefaultLimit,
+    string? Committee = null)
 {
     public const string Agreed = "agreed";
     public const string Differed = "differed";
@@ -81,7 +82,7 @@ public sealed record AnalyticsBillQuery(
     private static readonly string[] Majorities = ["for", "against", "none"];
 
     /// <summary>The query from the API's parameters; anything the API would not make is the default.</summary>
-    public static AnalyticsBillQuery Read(string? from, string? to, string? q, string? result, string? majority, string? sort, string? limit) =>
+    public static AnalyticsBillQuery Read(string? from, string? to, string? q, string? result, string? majority, string? sort, string? limit, string? committee = null) =>
         new AnalyticsBillQuery(
             Day(from),
             Day(to),
@@ -89,7 +90,8 @@ public sealed record AnalyticsBillQuery(
             result,
             majority,
             sort ?? Latest,
-            int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0).Normalised();
+            int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0,
+            committee).Normalised();
 
     /// <summary>
     /// This query as the API reads it, however it was made (the endpoint from its parameters, the server's client from the
@@ -105,7 +107,8 @@ public sealed record AnalyticsBillQuery(
             Result is Agreed or Differed ? Result : null,
             Majorities.Contains(Majority) ? Majority : null,
             Sort is Difference or Positions ? Sort : Latest,
-            Limit >= 1 ? Math.Min(Limit, MaxLimit) : DefaultLimit);
+            Limit >= 1 ? Math.Min(Limit, MaxLimit) : DefaultLimit,
+            string.IsNullOrWhiteSpace(Committee) ? null : Committee.Trim());
     }
 
     /// <summary>A <c>yyyy-MM-dd</c> day; null for anything else.</summary>
@@ -150,6 +153,11 @@ public sealed record AnalyticsBillQuery(
         if (Sort != Latest)
         {
             yield return "sort=" + Sort;
+        }
+
+        if (Committee is { } committee)
+        {
+            yield return "committee=" + Uri.EscapeDataString(committee);
         }
 
         if (Limit != DefaultLimit)

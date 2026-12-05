@@ -7,53 +7,27 @@
    it works without JavaScript and a filtered list can be linked to. The filtering is BallotList's; this only draws it. *@
 <section class="sheet stack" id="ballots" aria-labelledby="h-ballots">
     <div class="row list-head"><h2 id="h-ballots">@F.T["Vote.Ballots"]</h2></div>
-    <form class="filters" method="get" action="@BallotList.Address(VoteId, null, null, null, null)" data-enhance role="search" id="ballot-search">
+    <form class="list-filters" method="get" action="@BallotList.Address(VoteId, null, null, null, null)" data-enhance role="search" id="ballot-search">
         @if (BallotList.SlugOf(_view.Choice) is { } slug)
         {
             <input type="hidden" name="balsas" value="@slug" />
         }
-        <div class="field">
-            <label for="ballot-q">@F.T["Mps.Search"]</label>
-            <input class="input" id="ballot-q" name="q" type="search" value="@_view.Query" maxlength="@BallotList.MaxQueryLength" autocomplete="off" />
-        </div>
-        <div class="field">
-            <label for="ballot-faction">@F.T["Mps.Faction"]</label>
-            <select class="input" id="ballot-faction" name="frakcija">
-                <option value="">@F.T["Mps.AllFactions"]</option>
-                @foreach (var f in _view.Factions)
-                {
-                    <option value="@f.Slug" selected="@(f.Slug == _view.Faction)">@(f.Name ?? F.T["Ballots.NoFaction"])</option>
-                }
-            </select>
-        </div>
-        <div class="row">
-            <button class="btn" type="submit">@F.T["Mps.Show"]</button>
-            @if (_view.Query is not null || _view.Faction is not null)
-            {
-                <a href="@Clear" id="ballot-clear">@F.T["Ballots.Clear"]</a>
-            }
-        </div>
+        <Lt2.Web.Components.Appeals.SearchBar Id="ballot-q" Label="@F.T["Mps.Search"]" Value="@_view.Query" MaxLength="BallotList.MaxQueryLength"
+            ClearHref="@(_view.Query is not null || _view.Faction is not null ? Clear : null)" ClearId="ballot-clear" ClearText="@F.T["Ballots.Clear"]" />
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+        <FilterBox Id="ballot-filters" Active="@(_view.Faction is null ? 0 : 1)" Tools="Choices">
+            <div class="field">
+                <label for="ballot-faction">@F.T["Mps.Faction"]</label>
+                <select class="input" id="ballot-faction" name="frakcija">
+                    <option value="">@F.T["Mps.AllFactions"]</option>
+                    @foreach (var f in _view.Factions)
+                    {
+                        <option value="@f.Slug" selected="@(f.Slug == _view.Faction)">@(f.Name ?? F.T["Ballots.NoFaction"])</option>
+                    }
+                </select>
+            </div>
+        </FilterBox>
     </form>
-    <p class="small" id="ballot-choices">
-        @F.T["Ballots.ByChoice"]@(" ")
-        @for (var i = 0; i < _view.Counts.Count; i++)
-        {
-            var c = _view.Counts[i];
-            var id = "ballots-" + (c.Choice ?? "all");
-            @if (i > 0)
-            {
-                @(" · ")
-            }
-            @if (c.Choice == _view.Choice)
-            {
-                <b aria-current="true" id="@id">@Name(c) <span class="num">@Display.Number(c.Count)</span></b>
-            }
-            else
-            {
-                <a href="@BallotList.Address(VoteId, _view.Query, _view.Faction, c.Choice, null)" id="@id">@Name(c) <span class="num">@Display.Number(c.Count)</span></a>
-            }
-        }
-    </p>
     @if (_view.Matched == 0)
     {
         <p id="ballots-none">@F.T["Ballots.None"] <a href="@Clear">@F.T["Ballots.Clear"]</a></p>
@@ -80,6 +54,31 @@
 </section>
 
 @code {
+    /// <summary>"Pagal balsą" beside "Filtrai" (owner, 2026-12-05): links that act on press.</summary>
+    private RenderFragment Choices => __builder =>
+    {
+    <span id="ballot-choices">
+        @F.T["Ballots.ByChoice"]@(" ")
+        @for (var i = 0; i < _view.Counts.Count; i++)
+        {
+            var c = _view.Counts[i];
+            var id = "ballots-" + (c.Choice ?? "all");
+            @if (i > 0)
+            {
+                @(" · ")
+            }
+            @if (c.Choice == _view.Choice)
+            {
+                <b aria-current="true" id="@id">@Name(c) <span class="num">@Display.Number(c.Count)</span></b>
+            }
+            else
+            {
+                <a href="@BallotList.Address(VoteId, _view.Query, _view.Faction, c.Choice, null)" id="@id">@Name(c) <span class="num">@Display.Number(c.Count)</span></a>
+            }
+        }
+    </span>
+    };
+
     private BallotListView _view = default!;
 
     [Parameter, EditorRequired] public long VoteId { get; set; }

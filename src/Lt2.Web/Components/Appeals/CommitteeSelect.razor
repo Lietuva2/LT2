@@ -1,0 +1,26 @@
+@inject IStringLocalizer<AppealText> T
+
+@* Design 8.32.4: the bills a committee leads as the main committee, in a list's search form (bills, votes, an MP's votes);
+   "Visi komitetai" the default. Shown only when the term has committees. *@
+@if (Committees.Count > 0)
+{
+    <div class="field">
+        <label for="@Id">@T["List.Committee"]</label>
+        <select class="input" id="@Id" name="komitetas">
+            <option value="" selected="@(Selected is null)">@T["List.AllCommittees"]</option>
+            @foreach (var c in Committees)
+            {
+                <option value="@c.Slug" selected="@(c.Slug == Selected)">@c.Name</option>
+            }
+        </select>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<Lt2.Api.Contracts.Parliament.BodyListItem> Committees { get; set; } = [];
+
+    /// <summary>The committee chosen, one of <see cref="Committees"/>, or null for every committee.</summary>
+    [Parameter] public string? Selected { get; set; }
+}

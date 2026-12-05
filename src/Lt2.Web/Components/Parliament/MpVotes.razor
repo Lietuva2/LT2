@@ -7,6 +7,7 @@
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 @inject NavigationManager Navigation
 
 @if (_mp is { } p && _votes is { } votes)
@@ -26,67 +27,37 @@
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="stack page-head__rest">
-        <form class="filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
+        <form class="list-filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
             @if (MpVotePaging.SlugOf(_state.Choice) is { } ballot)
             {
                 <input type="hidden" name="balsas" value="@ballot" />
             }
-            <div class="field">
-                <label for="mp-votes-q">@A["List.Search"]</label>
-                <input class="input" id="mp-votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />
-            </div>
-            <div class="field">
-                <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
-                <select class="input" id="mp-votes-kind" name="kas">
-                    @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
-                    {
-                        <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
-                    }
-                </select>
-            </div>
-            <div class="field">
-                <label for="mp-votes-to">@F.T["Votes.Until"]</label>
-                <div class="date-row">
-                    <input class="input num" id="mp-votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
-                           placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
-                    <DatePick InputId="mp-votes-to" />
+            <Lt2.Web.Components.Appeals.SearchBar Id="mp-votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
+                ClearHref="@(_state.Filtered ? MpVotePaging.Path(Slug) : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
+            @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
+            <FilterBox Id="mp-votes-filters" Active="_state.Active" Tools="Choices">
+                <div class="field">
+                    <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
+                    <select class="input" id="mp-votes-kind" name="kas">
+                        @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
+                        {
+                            <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
+                        }
+                    </select>
                 </div>
-            </div>
-            <div class="row">
-                <button class="btn" type="submit">@F.T["Mps.Show"]</button>
-                @if (_state.Filtered)
-                {
-                    <a href="@MpVotePaging.Path(Slug)" id="mp-votes-clear">@F.T["Ballots.Clear"]</a>
-                }
-            </div>
+                <div class="field">
+                    <label for="mp-votes-to">@F.T["Votes.Until"]</label>
+                    <div class="date-row">
+                        <input class="input num" id="mp-votes-to" name="iki" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern"
+                               placeholder="@Display.DateExample" value="@(_state.Until is { } until ? Display.Day(until) : null)" />
+                        <DatePick InputId="mp-votes-to" />
+                    </div>
+                </div>
+                @* Design 8.18 (owner, 2026-12-04): a member's "Tik mano", only votes on the bills they follow. *@
+                <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
+                <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
+            </FilterBox>
         </form>
-        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
-           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
-        <p class="small" id="mp-votes-choices">
-            @F.T["Ballots.ByChoice"]@(" ")
-            @for (var i = 0; i < _choices.Count; i++)
-            {
-                var (choice, count) = _choices[i];
-                var id = "mp-votes-" + (choice ?? "all");
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (choice == _state.Choice)
-                {
-                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
-                }
-                else if (count == 0)
-                {
-                    @* Nothing to open: the ballot is named, its count is no link. *@
-                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
-                }
-                else
-                {
-                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
-                }
-            }
-        </p>
     </div>
 
     <div class="sheet stack" id="@MpVotePaging.ListId">
@@ -130,6 +101,38 @@
 }
 
 @code {
+    /// <summary>"Pagal balsą" beside "Filtrai" (owner, 2026-12-05): links that act on press.</summary>
+    private RenderFragment Choices => __builder =>
+    {
+        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
+           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
+        <span id="mp-votes-choices">
+            @F.T["Ballots.ByChoice"]@(" ")
+            @for (var i = 0; i < _choices.Count; i++)
+            {
+                var (choice, count) = _choices[i];
+                var id = "mp-votes-" + (choice ?? "all");
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (choice == _state.Choice)
+                {
+                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
+                }
+                else if (count == 0)
+                {
+                    @* Nothing to open: the ballot is named, its count is no link. *@
+                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
+                }
+                else
+                {
+                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
+                }
+            }
+        </span>
+    };
+
     private MpProfileResponse? _mp;
     private MpVotesResponse? _votes;
     private MpVoteState _state = MpVotePaging.Read(null, null, null, null, null);
@@ -148,11 +151,40 @@
 
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
+    [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<BodyListItem> _committees = [];
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
-        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show);
+        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show, Mine, CommitteeParameter);
+        _committees = (await Api.GetCommitteesAsync()).Value ?? [];
+        if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
+        {
+            // Design 8.32.4: anything but one of the term's committees is none.
+            _state = _state with { Committee = null };
+        }
+
+        if (_state.Mine && (Auth is null || (await Auth).User.Identity?.IsAuthenticated != true))
+        {
+            // A visitor's mano=taip is ignored.
+            _state = _state with { Mine = false };
+        }
+
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown)).Value;
+        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine)).Value;
+        if (_votes is null && _state.Mine)
+        {
+            // Refused (no member's session): the list without the filter.
+            _state = _state with { Mine = false };
+            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee)).Value;
+        }
+
         if (_mp is null || _votes is null)
         {
             Navigation.NotFound();

@@ -17,8 +17,9 @@ namespace Lt2.Web.Client.Analytics;
 /// <param name="Majority">The word of the Seimas's majority (<c>uz</c>, <c>pries</c>, <c>nera</c>); empty for every bill.</param>
 /// <param name="Sort">The word of the order (<c>skirtumas</c>, <c>pozicijos</c>); empty for the newest first.</param>
 /// <param name="Shown">How many bills the list shows.</param>
+/// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
 public sealed record AnalyticsListState(
-    int? Year, bool Older, string? From, string? To, string? Query, string Result, string Majority, string Sort, int Shown)
+    int? Year, bool Older, string? From, string? To, string? Query, string Result, string Majority, string Sort, int Shown, string? Committee = null)
 {
     /// <summary>The first day as a date; null when blank or not a <c>yyyy-MM-dd</c> date.</summary>
     public DateOnly? FromDay => AnalyticsBillQuery.Day(From);
@@ -35,15 +36,16 @@ public sealed record AnalyticsListState(
     /// <summary>Both days are dates, but the range ends before it starts: neither is used, and the page says so.</summary>
     public bool Reversed => FromDay is { } from && ToDay is { } to && to < from;
 
-    /// <summary>Anything chosen in the list's form.</summary>
-    public bool Filtered => Active > 0;
+    /// <summary>Anything chosen in the list's form or its order: what "Išvalyti" clears.</summary>
+    public bool Filtered => Active > 0 || Query is not null || Sort != "";
 
     /// <summary>
-    /// How many of the list's fields are set (a day typed, even one that is not a date; the search; the result; the majority;
-    /// an order other than the newest first): the count in "Filtrai (2)", whose form is open when it is not 0.
+    /// How many of the fields under "Filtrai" are set (a day typed, even one that is not a date; the result; the majority; the
+    /// committee): the count in "Filtrai (2)", whose panel is open when it is not 0. The search and the order stand outside it
+    /// (owner, 2026-12-05: one layout for every list).
     /// </summary>
     public int Active =>
-        new[] { !string.IsNullOrWhiteSpace(From), !string.IsNullOrWhiteSpace(To), Query is not null, Result != "", Majority != "", Sort != "" }.Count(set => set);
+        new[] { !string.IsNullOrWhiteSpace(From), !string.IsNullOrWhiteSpace(To), Result != "", Majority != "", Committee is not null }.Count(set => set);
 }
 
 /// <summary>
@@ -82,7 +84,8 @@ public static class AnalyticsList
 
     /// <summary>The state from the address; anything the page would not make is the default.</summary>
     public static AnalyticsListState Read(
-        string? yearText, string? accounts, string? from, string? to, string? q, string? result, string? majority, string? sort, string? show)
+        string? yearText, string? accounts, string? from, string? to, string? q, string? result, string? majority, string? sort, string? show,
+        string? committee = null)
     {
         int? year = int.TryParse(yearText, NumberStyles.None, CultureInfo.InvariantCulture, out var y) ? y : null;
         var query = string.IsNullOrWhiteSpace(q) || q.Trim().Length > AnalyticsBillQuery.MaxSearchLength ? null : q.Trim();
@@ -96,7 +99,8 @@ public static class AnalyticsList
             Word(Results, result),
             Word(Majorities, majority),
             Word(Sorts, sort),
-            shown);
+            shown,
+            string.IsNullOrWhiteSpace(committee) ? null : committee.Trim());
     }
 
     /// <summary>
@@ -113,7 +117,8 @@ public static class AnalyticsList
             Api(Results, state.Result),
             Api(Majorities, state.Majority),
             Api(Sorts, state.Sort) ?? AnalyticsBillQuery.Latest,
-            state.Shown);
+            state.Shown,
+            state.Committee);
     }
 
     /// <summary>
@@ -156,6 +161,11 @@ public static class AnalyticsList
             {
                 parts.Add(name + "=" + value);
             }
+        }
+
+        if (state.Committee is { } committee)
+        {
+            parts.Add("komitetas=" + Uri.EscapeDataString(committee));
         }
 
         if (state.Shown != First)

@@ -19,18 +19,17 @@
 </div>
 <div class="stack page-head__rest">
     <p class="lead">@L["Org.List.Lead"]</p>
-    <form class="filters" method="get" action="/organizacijos" data-enhance role="search" id="organisation-search">
-        <div class="field">
-            <label for="q">@L["Org.List.Search"]</label>
-            <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
-        </div>
-        <div class="row">
-            <button class="btn" type="submit">@L["Org.List.SearchButton"]</button>
-            @if (!string.IsNullOrWhiteSpace(Q))
-            {
-                <a href="/organizacijos">@L["Org.List.Clear"]</a>
-            }
-        </div>
+    <form class="list-filters" method="get" action="/organizacijos" data-enhance role="search" id="organisation-search">
+        <Lt2.Web.Components.Appeals.SearchBar Id="q" Label="@L["Org.List.Search"]" Value="@Q"
+            ClearHref="@(!string.IsNullOrWhiteSpace(Q) || _mine ? "/organizacijos" : null)" ClearId="organisations-clear" ClearText="@L["Org.List.Clear"]" />
+        @* "Tik mano" (owner, 2026-12-04): only the organisations the member follows; for a visitor nothing at all, not even "Filtrai". *@
+        <AuthorizeView>
+            <Authorized>
+                <FilterBox Id="organisation-filters" Active="@(_mine ? 1 : 0)">
+                    <MineOnlyBox Id="organisations-mine" Checked="_mine" Answer="@L["Mine.OrganisationsHintAnswer"]" />
+                </FilterBox>
+            </Authorized>
+        </AuthorizeView>
     </form>
 </div>
 
@@ -44,7 +43,7 @@
             }</p>
         @if (page.Items.Count == 0)
         {
-            <p id="no-organisations">@L[string.IsNullOrWhiteSpace(Q) ? "Org.List.None" : "Org.List.NoneFound"]</p>
+            <p id="no-organisations">@L[string.IsNullOrWhiteSpace(Q) && !_mine ? "Org.List.None" : "Org.List.NoneFound"]</p>
         }
         else
         {
@@ -68,5 +67,22 @@
 
     [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
 
-    protected override async Task OnInitializedAsync() => _page = (await Organisations.GetOrganisationsAsync(Q)).Value;
+    [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.MineOnly.Parameter)] public string? Mine { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    /// <summary>"Tik mano": only the organisations the signed-in member follows; a visitor's mano=taip is ignored.</summary>
+    private bool _mine;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _mine = Mine == Lt2.Web.Client.Parliament.MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        _page = _mine ? (await Organisations.GetOrganisationsAsync(Q, mine: true)).Value : null;
+        if (_page is null)
+        {
+            // No filter, or refused (no member's session): every organisation.
+            _mine = false;
+            _page = (await Organisations.GetOrganisationsAsync(Q)).Value;
+        }
+    }
 }

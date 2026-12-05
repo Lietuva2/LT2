@@ -1,0 +1,23 @@
+@using Lt2.Web.Client.Appeals
+@inject IStringLocalizer<AppealUi> U
+
+@* "Tik mano" in a list's search form (design 8.12.5, 8.18; owner, 2026-12-04): a signed-in member's filter like the others,
+   sent with the form as mano=taip; a visitor has no box. An "i" after the label says what it keeps (design 8.15), a sibling of
+   the label, never inside it, so a press on it does not tick the box. *@
+<AuthorizeView>
+    <Authorized>
+        <div class="row check-line">
+            <label class="check small"><input type="checkbox" id="@Id" name="@Lt2.Web.Client.Parliament.MineOnly.Parameter" value="@Lt2.Web.Client.Parliament.MineOnly.Value" checked="@Checked" /><span>@U["Mine.Only"]</span></label>
+            <Lt2.Web.Client.Components.Hint Id="@(Id + "-what")" Icon="true" Text="@U["Mine.Hint"]" Answer="@(Answer ?? U["Mine.HintAnswer"])" />
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter] public bool Checked { get; set; }
+
+    /// <summary>The hint's answer, what the list keeps; the bills list's when none is given.</summary>
+    [Parameter] public string? Answer { get; set; }
+}

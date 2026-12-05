@@ -50,8 +50,22 @@ public static class OrganisationRoutes
     public const string StatementWriter = ApiRoutes.Prefix + "/moderation/statements/{id:guid}/writer";
     public const string RestrictStatementWriter = ApiRoutes.Prefix + "/moderation/statements/{id:guid}/restrict-writer";
 
-    public static string List(string? search) =>
-        string.IsNullOrWhiteSpace(search) ? Organisations : Organisations + "?q=" + Uri.EscapeDataString(search.Trim());
+    /// <summary><c>GET /organisations</c>: <c>q</c> searches, <c>mine=true</c> keeps those the signed-in member follows ("Tik mano").</summary>
+    public static string List(string? search, bool mine = false)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query.Add("q=" + Uri.EscapeDataString(search.Trim()));
+        }
+
+        if (mine)
+        {
+            query.Add("mine=true");
+        }
+
+        return query.Count == 0 ? Organisations : Organisations + "?" + string.Join("&", query);
+    }
 
     public static string Of(string slug) => $"{Organisations}/{Uri.EscapeDataString(slug)}";
 
@@ -88,7 +102,11 @@ public static class OrganisationRoutes
 /// <summary>Organisations and their statements for visitors and members (design 8.14.14).</summary>
 public interface IOrganisationsApi
 {
-    Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The organisations (design 8.14.14), found by <paramref name="search"/>; with <paramref name="mine"/> ("Tik mano"), only
+    /// those the signed-in member follows (never cached; 401 for a visitor).
+    /// </summary>
+    Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, bool mine = false, CancellationToken cancellationToken = default);
 
     Task<ApiResult<OrganisationProfileResponse>> GetProfileAsync(string slug, CancellationToken cancellationToken = default);
 

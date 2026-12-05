@@ -1014,10 +1014,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
   indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Tik mano"
-  (`input#mine-only`, `mano=taip`, API `mine=true`: `AppealsReads.AppealsAsync` reads `IFollows.FollowedBillsAsync` and
+  (`input#mine-only`, `mano=taip`, API `mine=true`: `AppealsReads.AppealsAsync` reads the follows through the scoped
+  `FollowsOfRequest` (bills, MPs, organisations; refused with 401 for a visitor, 403 for a non-member) and
   `BillListReads` narrows by them as by the committee filters; the page is server-rendered for the member, the one exception
   to the same served page, and the API answer skips `PublicJson`, so no ETag and no-store; `BillListMineTests`; owner
-  2026-12-04). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
+  2026-12-04). The same "Tik mano" is on the votes' lists (`VoteListFilterTests`, with "Komitetas" via
+  `ICommitteeReads.LedByAsync`), `/seimo-nariai` (`MpFilter.Slugs`), `/organizacijos` (`OrganisationReads.ListAsync`) and
+  `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`; `ListMineTests`); the statistics' closed
+  bills take `committee=` (`AnalyticsBillQuery.Committee`, `komitetas`). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
   (owner 2026-12-04); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
   so the tab row of `SeimasHead` is its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in

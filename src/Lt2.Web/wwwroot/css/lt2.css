@@ -699,6 +699,45 @@ body > .page { width: 100%; }
 
 /* MP list filters: a plain GET form that works without JavaScript. */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-4); align-items: end; }
+/* A list's filter form (owner, 2026-12-05; SearchBar.razor, FilterBox.razor): the search with "Ieškoti" beside it, then one
+   line with "Filtrai" on the left and the list's links on the right, the panel under that line once opened. Tight, so
+   the form reads as one block with the list's orders. */
+.list-filters { display: flex; flex-direction: column; gap: var(--sp-3); }
+.search-bar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.search-bar__row > .input { flex: 1 1 12rem; max-width: 30rem; min-width: 0; }
+.search-bar__row > .btn { flex: none; }
+.list-tools { display: flow-root; }
+.list-tools__links { margin: 0 0 var(--sp-2); color: var(--ink-2); line-height: 1.9; }
+@media (min-width: 48rem) {
+  .list-tools__links { float: right; margin: 0 0 0 var(--sp-5); max-width: 70%; text-align: right; }
+}
+.filters__toggle {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  min-height: 2rem; padding: 0 var(--sp-3);
+  font: 700 var(--fs-1)/1 var(--font-text); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+.filters__toggle::after {
+  content: ""; width: 0.45rem; height: 0.45rem; margin-top: -0.2rem;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.filters__toggle:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.filters__more[open] > .filters__toggle { background: var(--sheet); box-shadow: none; }
+.filters__more[open] > .filters__toggle::after { margin-top: 0.2rem; transform: rotate(-135deg); }
+/* Opened, "Filtrai" turns into the panel's tab: the same white, touching it. In the panel the fields share a row and the
+   boxes ("Tik mano") stand beside them on the fields' line, not each in a column of its own. */
+.filters__panel {
+  clear: both; padding: var(--sp-4); background: var(--sheet);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-5);
+}
+.filters__panel > .filters { flex: 0 1 auto; }
+/* On a white sheet (a vote's MPs) the panel and its tab take the sheet's quiet grey instead. */
+.sheet .filters__panel, .sheet .filters__more[open] > .filters__toggle { background: var(--sheet-2); }
+@media (max-width: 30rem) { .filters__panel .filters__pair { grid-template-columns: minmax(0, 1fr); } }
+.filters__panel > .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-5); }
+.filters__panel > .filters > .field { flex: 1 1 13rem; max-width: 22rem; }
+.filters__panel > .filters > .filters__pair { flex: 2 1 27rem; max-width: 45rem; }
+.filters__panel > .filters > .check, .filters__panel > .filters > .check-line { min-height: 2.875rem; align-items: center; }
 /* A select keeps the field's look: the browser's own arrow sits hard against the frame, so it is drawn here (two
    triangles in the text colour, so both themes and a disabled select follow) with room to its right. */
 select.input {

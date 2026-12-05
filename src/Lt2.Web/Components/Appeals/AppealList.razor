@@ -8,7 +8,6 @@
 @inject IAppealsApi Appeals
 @inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
-@inject IStringLocalizer<AppealUi> U
 @inject Formats F
 @inject NavigationManager Navigation
 
@@ -37,78 +36,28 @@
             <Lt2.Web.Client.Components.NeedsScript />
         </Authorized>
     </AuthorizeView>
-    <form class="filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
+    <form class="list-filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
         @if (!Closed && Sort != "aktyvumas")
         {
             <input type="hidden" name="rikiuoti" value="@Sort" />
         }
-        <div class="field">
-            <label for="q">@T["List.Search"]</label>
-            <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
-        </div>
-        @if (_committees.Count > 0)
-        {
-            @* Design 8.32.4: the bills a committee leads as the main committee; "Visi komitetai" the default. *@
-            <div class="field">
-                <label for="committee">@T["List.Committee"]</label>
-                <select class="input" id="committee" name="komitetas">
-                    <option value="" selected="@(Committee is null)">@T["List.AllCommittees"]</option>
-                    @foreach (var c in _committees)
-                    {
-                        <option value="@c.Slug" selected="@(c.Slug == Committee)">@c.Name</option>
-                    }
-                </select>
-            </div>
-        }
-        @if (!Closed)
-        {
-            @* Owner, 2026-11-21: the filter is a box in the search form, right above "Rodyti", applied with it. *@
-            <label class="check small"><input type="checkbox" id="planned-only" name="planuojami" value="taip" checked="@Planned" /><span>@T["List.Planned"]</span></label>
-            @* Design 8.32.4: a committee day within 14 days from today. *@
-            <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
-        }
-        @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in the
-           same list; a visitor has no box. An "i" after the label says what it is (design 8.15), a sibling of the label, never inside it. *@
-        <AuthorizeView>
-            <Authorized>
-                <div class="row check-line">
-                    <label class="check small"><input type="checkbox" id="mine-only" name="mano" value="taip" checked="@Mine" /><span>@U["Mine.Only"]</span></label>
-                    <Lt2.Web.Client.Components.Hint Id="mine-only-what" Icon="true" Text="@U["Mine.Hint"]" Answer="@U["Mine.HintAnswer"]" />
-                </div>
-            </Authorized>
-        </AuthorizeView>
-        <div class="row">
-            <button class="btn" type="submit">@T["List.SearchButton"]</button>
-            @if (Filtered)
+        <SearchBar Id="q" Label="@T["List.Search"]" Value="@Q" ClearHref="@(Filtered ? Base : null)" ClearId="bill-clear" ClearText="@T["List.Clear"]" />
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04), with the orders beside them (2026-12-05). *@
+        <FilterBox Id="bill-filters" Active="ActiveFilters" Tools="@(Closed ? null : Orders)">
+            <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
+            @if (!Closed)
             {
-                <a href="@Base">@T["List.Clear"]</a>
+                @* Owner, 2026-11-21: the filter is a box in the search form, applied with "Rodyti". *@
+                <label class="check small"><input type="checkbox" id="planned-only" name="planuojami" value="taip" checked="@Planned" /><span>@T["List.Planned"]</span></label>
+                @* Design 8.32.4: a committee day within 14 days from today. *@
+                <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
             }
-        </div>
+            @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
+               the same list; a visitor has no box. *@
+            <MineOnlyBox Id="mine-only" Checked="Mine" />
+        </FilterBox>
     </form>
 </div>
-
-@if (!Closed)
-{
-    <p class="small" id="sort">
-        @T["List.Sort"]@(" ")
-        @for (var i = 0; i < SortNames.Length; i++)
-        {
-            var name = SortNames[i];
-            @if (i > 0)
-            {
-                @(" · ")
-            }
-            @if (name == Sort)
-            {
-                <b aria-current="true" id="sort-@name">@T["List.Sort." + name]</b>
-            }
-            else
-            {
-                <a href="@Link(null, name, Planned)" id="sort-@name">@T["List.Sort." + name]</a>
-            }
-        }
-    </p>
-}
 
 @if (_page is { } page)
 {
@@ -151,6 +100,30 @@
 
 
 @code {
+    /// <summary>The orders as plain links (owner, 2026-11-17), beside "Filtrai".</summary>
+    private RenderFragment Orders => __builder =>
+    {
+        <span id="sort">
+            @T["List.Sort"]@(" ")
+            @for (var i = 0; i < SortNames.Length; i++)
+            {
+                var name = SortNames[i];
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (name == Sort)
+                {
+                    <b aria-current="true" id="sort-@name">@T["List.Sort." + name]</b>
+                }
+                else
+                {
+                    <a href="@Link(null, name, Planned)" id="sort-@name">@T["List.Sort." + name]</a>
+                }
+            }
+        </span>
+    };
+
     private BillListResponse? _page;
 
     private RenderFragment Rows(bool member) => __builder =>
@@ -224,7 +197,10 @@
 
     private bool Planned => !Closed && PlannedFlag == "taip";
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Planned || Committee is not null || InCommittee || Mine;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
+
+    /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
+    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (Mine ? 1 : 0);
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 

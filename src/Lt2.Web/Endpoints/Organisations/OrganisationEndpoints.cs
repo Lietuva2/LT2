@@ -45,8 +45,12 @@ internal static class OrganisationEndpoints
             .Produces<OrganisationManagementResponse>().ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> ListAsync(HttpContext http, string? q, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
-        PublicJson.From(http, errors, await reads.ListAsync(q, cancellationToken), maxAgeSeconds: 0);
+    /// <summary>Public and cached with an ETag, except with <c>mine=true</c> ("Tik mano"): the member's own answer, never cached.</summary>
+    private static async Task<IResult> ListAsync(HttpContext http, string? q, bool? mine, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken)
+    {
+        var result = await reads.ListAsync(q, mine == true, cancellationToken);
+        return mine == true ? errors.ToResult(result) : PublicJson.From(http, errors, result, maxAgeSeconds: 0);
+    }
 
     private static async Task<IResult> ProfileAsync(HttpContext http, string slug, OrganisationReads reads, ErrorMapper errors, CancellationToken cancellationToken) =>
         PublicJson.From(http, errors, await reads.ProfileAsync(slug, cancellationToken), maxAgeSeconds: 0);

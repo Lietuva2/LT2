@@ -1,0 +1,32 @@
+@inject IStringLocalizer<Lt2.Web.Components.PageText> P
+
+@* A list's search (owner, 2026-12-05): its label, the field and "Ieškoti" beside it, which applies the whole form (the
+   filters under "Filtrai" too), and "Išvalyti" once anything is set. Enter in the field presses "Ieškoti". *@
+<div class="field search-bar">
+    <label for="@Id">@Label</label>
+    <div class="search-bar__row">
+        <input class="input" id="@Id" name="q" type="search" value="@Value" maxlength="@MaxLength" autocomplete="off" />
+        <button class="btn" type="submit" id="@(Id + "-search")">@P["Search.Button"]</button>
+        @if (ClearHref is not null)
+        {
+            <a class="small" href="@ClearHref" id="@ClearId">@(ClearText ?? P["Search.Clear"])</a>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public int? MaxLength { get; set; }
+
+    /// <summary>The list without its search and filters; null while nothing is set.</summary>
+    [Parameter] public string? ClearHref { get; set; }
+
+    [Parameter] public string? ClearId { get; set; }
+
+    [Parameter] public string? ClearText { get; set; }
+}

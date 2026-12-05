@@ -71,13 +71,15 @@ public sealed class AnalyticsListTests
     }
 
     [Fact]
-    public void Filtrai_counts_every_field_set_and_the_newest_first_is_none()
+    public void Filtrai_counts_the_fields_under_it_and_not_the_search_or_the_order()
     {
         Read().Active.ShouldBe(0);
         Read(yearText: "2026", accounts: "senesnes", show: "30").Active.ShouldBe(0, "the period, the accounts and the length are not the list's filters");
-        Read(q: "pajamų", sort: "skirtumas").Active.ShouldBe(2);
+        Read(q: "pajamų", sort: "skirtumas").Active.ShouldBe(0, "the search and the order stand outside \"Filtrai\" (owner, 2026-12-05)");
+        Read(q: "pajamų").Filtered.ShouldBeTrue("\"Išvalyti\" clears the search too");
+        Read(sort: "skirtumas").Filtered.ShouldBeTrue();
         Read(from: "vakar").Active.ShouldBe(1, "a day that is not a date is set too, so its field and error show");
-        Read(from: "2026-03-01", to: "2026-10-31", q: "x", result: "sutapo", majority: "uz", sort: "pozicijos").Active.ShouldBe(6);
+        Read(from: "2026-03-01", to: "2026-10-31", q: "x", result: "sutapo", majority: "uz", sort: "pozicijos").Active.ShouldBe(4);
     }
 
     [Fact]

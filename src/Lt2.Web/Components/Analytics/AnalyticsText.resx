@@ -52,9 +52,9 @@
   <data name="Filter.Majority.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Filter.Majority.none" xml:space="preserve"><value>Nėra daugumos</value></data>
   <data name="Filter.Sort" xml:space="preserve"><value>Rikiuoti</value></data>
-  <data name="Filter.Sort.Latest" xml:space="preserve"><value>Nuo naujausių</value></data>
-  <data name="Filter.Sort.difference" xml:space="preserve"><value>Pagal skirtumą, nuo didžiausio</value></data>
-  <data name="Filter.Sort.positions" xml:space="preserve"><value>Pagal pozicijų skaičių, nuo didžiausio</value></data>
+  <data name="Filter.SortLink.Latest" xml:space="preserve"><value>nuo naujausių</value></data>
+  <data name="Filter.SortLink.difference" xml:space="preserve"><value>pagal skirtumą</value></data>
+  <data name="Filter.SortLink.positions" xml:space="preserve"><value>pagal pozicijų skaičių</value></data>
   <data name="Compare.Aria" xml:space="preserve"><value>Taškinis grafikas: „už“ dalis Seimo balsavime ir tarp Lietuva 2.0 naudotojų pozicijų pagal projektus. Tikslūs skaičiai – lentelėje.</value></data>
   <data name="Compare.DotSeimas" xml:space="preserve"><value>{0}: Seime už – {1}</value></data>
   <data name="Compare.DotMembers" xml:space="preserve"><value>{0}: Lietuva 2.0 naudotojų pozicijų „už“ – {1} (pozicijų: {2})</value></data>

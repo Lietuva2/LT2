@@ -32,19 +32,24 @@ public interface IParliamentApi
 {
     Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>MPs of the current term, alphabetical by last name. Filters are slugs; <paramref name="q"/> searches names.</summary>
-    Task<ApiResult<MpListResponse>> GetMpsAsync(string? faction = null, string? committee = null, string? q = null, string? cursor = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// MPs of the current term, alphabetical by last name. Filters are slugs; <paramref name="q"/> searches names; with
+    /// <paramref name="mine"/> ("Tik mano"), only the MPs the signed-in member follows (never cached; 401 for a visitor).
+    /// </summary>
+    Task<ApiResult<MpListResponse>> GetMpsAsync(
+        string? faction = null, string? committee = null, string? q = null, string? cursor = null, bool mine = false, CancellationToken cancellationToken = default);
 
     Task<ApiResult<MpProfileResponse>> GetMpAsync(string slug, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The MP's votes, newest first: <paramref name="limit"/> of them (<see cref="MpVoteLimits"/>) from <paramref name="cursor"/>
     /// on, found by the bills' search <paramref name="q"/>, the <paramref name="kind"/> of vote, held on <paramref name="until"/>
-    /// or earlier, and the MP's ballot <paramref name="choice"/>.
+    /// or earlier, the MP's ballot <paramref name="choice"/> and the bills' main <paramref name="committee"/> (a slug); with <paramref name="mine"/> ("Tik mano"), only votes on the bills
+    /// the signed-in member follows (their own answer, never cached; 401 for a visitor).
     /// </summary>
     Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
         string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
-        CancellationToken cancellationToken = default);
+        string? committee = null, bool mine = false, CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default);
 
@@ -60,10 +65,13 @@ public interface IParliamentApi
 
     /// <summary>
     /// Design 8.18: the history of votes, newest first: <paramref name="kind"/> one of <see cref="VoteListQuery"/>'s kinds,
-    /// <paramref name="q"/> a bill's number or title, <paramref name="until"/> the last Vilnius day included.
+    /// <paramref name="q"/> a bill's number or title, <paramref name="until"/> the last Vilnius day included, <paramref name="committee"/>
+    /// the bills' main committee (a slug, design 8.32.4); with
+    /// <paramref name="mine"/> ("Tik mano"), only votes on the bills the signed-in member follows (never cached; 401 for a visitor).
     /// </summary>
     Task<ApiResult<VoteListResponse>> GetVotesAsync(
-        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default);
+        string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default);
 
     Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default);
 }

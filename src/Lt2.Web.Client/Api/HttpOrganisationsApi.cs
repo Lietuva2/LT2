@@ -7,8 +7,8 @@ namespace Lt2.Web.Client.Api;
 /// <summary>The browser's <see cref="IOrganisationsApi"/>: plain HTTP calls to <c>/api/v1</c> (design 8.14.14).</summary>
 internal sealed class HttpOrganisationsApi(ApiHttp http) : IOrganisationsApi
 {
-    public Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, CancellationToken cancellationToken = default) =>
-        http.SendAsync<OrganisationListResponse>(HttpMethod.Get, OrganisationRoutes.List(search), null, cancellationToken);
+    public Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, bool mine = false, CancellationToken cancellationToken = default) =>
+        http.SendAsync<OrganisationListResponse>(HttpMethod.Get, OrganisationRoutes.List(search, mine), null, cancellationToken);
 
     public Task<ApiResult<OrganisationProfileResponse>> GetProfileAsync(string slug, CancellationToken cancellationToken = default) =>
         http.SendAsync<OrganisationProfileResponse>(HttpMethod.Get, OrganisationRoutes.Of(slug), null, cancellationToken);
