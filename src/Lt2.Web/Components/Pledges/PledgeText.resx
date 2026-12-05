@@ -14,7 +14,7 @@
   <data name="Awaiting" xml:space="preserve"><value>Pažadų rinkimas baigėsi. Apie rezultatą visiems pažadėjusiems pranešime el. paštu.</value></data>
   <data name="Closed.Reached" xml:space="preserve"><value>Kampanija baigėsi {0}. Tikslą pasiekėme. Ačiū visiems, pažadėjusiems prisidėti!</value></data>
   <data name="Closed.NotReached" xml:space="preserve"><value>Kampanija baigėsi {0}. Tikslo pasiekti nepavyko. Ačiū visiems, pažadėjusiems prisidėti.</value></data>
-  <data name="ReceivedOn" xml:space="preserve"><value>Be mokėjimo kodo gautos paramos suvestinės data: {0}.</value></data>
+  <data name="ReceivedOn" xml:space="preserve"><value>Be pažado gautos paramos suvestinės data: {0}.</value></data>
   <data name="Form.Title" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Form.Email" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Form.EmailHint" xml:space="preserve"><value>Atsiųsime kodą, kuriuo patvirtinsite pažadą.</value></data>
@@ -49,13 +49,14 @@
   <data name="Visitor.Change" xml:space="preserve"><value>Norite pakeisti ar atšaukti pažadą?</value></data>
   <data name="Visitor.ChangeText" xml:space="preserve"><value>Norėdami pakeisti pažadą, iš naujo užpildykite paramos formą tuo pačiu el. pašto adresu. Norėdami jį atšaukti, įrašykite tą adresą žemiau. Atsiųsime atšaukimo kodą.</value></data>
   <data name="Form.Open" xml:space="preserve"><value>Pažadėti paramą</value></data>
+  <data name="Form.WithdrawOpen" xml:space="preserve"><value>Norite atšaukti pažadą?</value></data>
+  <data name="Form.WithdrawText" xml:space="preserve"><value>Atšauktas pažadas nebus skaičiuojamas į tikslą. Jau sumokėta parama lieka VšĮ LT2.0.</value></data>
+  <data name="Form.WithdrawConfirm" xml:space="preserve"><value>Taip, atšaukti pažadą</value></data>
   <data name="Form.OpenChange" xml:space="preserve"><value>Keisti pažadą</value></data>
   <data name="Gift.Note" xml:space="preserve"><value>Gauta parama lieka VšĮ LT2.0 ir naudojama svetainei išlaikyti ir plėtoti, nesvarbu, ar tikslas bus pasiektas.</value></data>
   <data name="Strip.Title" xml:space="preserve"><value>Renkame paramą: {0}</value></data>
   <data name="Strip.Link" xml:space="preserve"><value>Prisidėti</value></data>
-  <data name="Pay.Reference" xml:space="preserve"><value>Jūsų mokėjimo kodas:</value></data>
-  <data name="Pay.Paid" xml:space="preserve"><value>Pagal šį kodą jau gavome {0} € – ačiū!</value></data>
-  <data name="Pay.Later" xml:space="preserve"><value>Šį kodą rasite ir laiške. Pagal jį įskaitysime jūsų sumokėtą paramą.</value></data>
+  <data name="Pay.Paid" xml:space="preserve"><value>Pagal šį pažadą jau gavome {0} € – ačiū!</value></data>
   <data name="Goal" xml:space="preserve"><value>Tikslas – {0} €</value></data>
   <data name="Goal.Name" xml:space="preserve"><value>: {0}</value></data>
   <data name="Goal.Missing" xml:space="preserve"><value>Iki tikslo trūksta {0} €.</value></data>
@@ -67,8 +68,8 @@
   <data name="Online.Note" xml:space="preserve"><value>Mokėsite „Paysera“ puslapyje per savo banką. Gautą sumą šiam pažadui įskaitysime automatiškai.</value></data>
   <data name="Online.Returned" xml:space="preserve"><value>Ačiū! Mokėjimą įskaitysime, kai jį patvirtins „Paysera“ – dažniausiai per minutę.</value></data>
   <data name="Online.Failed" xml:space="preserve"><value>Mokėjimas neatliktas. Galite bandyti dar kartą.</value></data>
-  <data name="Code.PayTitle" xml:space="preserve"><value>Mokėti pagal mokėjimo kodą</value></data>
-  <data name="Code.PayText" xml:space="preserve"><value>Įrašykite mokėjimo kodą iš laiško apie pažadą (pvz., LT2-7KQ4). Mokėsite „Paysera“ puslapyje per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>
+  <data name="Code.PayTitle" xml:space="preserve"><value>Sumokėti pažadą</value></data>
+  <data name="Code.PayText" xml:space="preserve"><value>Jūsų naršyklė nevykdo scenarijų, todėl įrašykite kodą iš laiško nuorodos – tai, kas po ženklo # (pvz., LT2-7KQ4). Mokėsite „Paysera“ puslapyje per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>
   <data name="Code.PayField" xml:space="preserve"><value>Mokėjimo kodas</value></data>
   <data name="Code.PayMissing" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
   <data name="Gift.Title" xml:space="preserve"><value>Paremti be pažado</value></data>

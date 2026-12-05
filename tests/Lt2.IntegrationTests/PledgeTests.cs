@@ -299,7 +299,8 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
                 var page = await confirmed.Content.ReadAsStringAsync();
                 confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, page);
                 page.ShouldNotContain("id=\"pledge-code-form\"", customMessage: "the confirmed page shows the thanks, not the code's form again");
-                Regex.IsMatch(page, "id=\"pledge-reference\"[^>]*>[^<]*<b[^>]*>LT2-[A-Z0-9]{4}</b>").ShouldBeTrue("the page shows the payment code");
+                page.ShouldContain("id=\"pledge-pay\"");
+                Regex.IsMatch(page, ">[^<]*LT2-[A-Z0-9]{4}").ShouldBeFalse("the pledge's code is not shown (owner, 2026-12-06: Paysera only)");
             }
 
             var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);

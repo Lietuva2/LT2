@@ -15,7 +15,7 @@ namespace Lt2.Identity.Application.Pledges;
 /// </summary>
 internal sealed partial class PledgeHandlers
 {
-    /// <summary>The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
+    /// <summary>The page's "Sumokėti pažadą" card with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
     private string? PayPath(string reference) => PayPathFor(payments.IsConfigured, reference);
 
     /// <summary>The same, where whether Paysera is offered is known otherwise (the worker's monthly emails).</summary>

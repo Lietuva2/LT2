@@ -114,7 +114,7 @@
 <data name="party.consent-outdated" xml:space="preserve"><value>Galioja kitas sutikimo tekstas. Perskaitykite jį ir pažymėkite dar kartą.</value></data>
 <data name="party.none" xml:space="preserve"><value>Pirmiausia pasirinkite, kurią partiją palaikote.</value></data>
 <data name="party.profile-off" xml:space="preserve"><value>Partiją rodyti galima tik įjungus viešą profilį.</value></data>
-<data name="supporter.none" xml:space="preserve"><value>Ženklą „Rėmėjas“ galėsite rodyti, kai gausime ir pagal jūsų mokėjimo kodą įskaitysime paramą.</value></data>
+<data name="supporter.none" xml:space="preserve"><value>Ženklą „Rėmėjas“ galėsite rodyti, kai gausime jūsų paramą.</value></data>
 <data name="display-name.too-long" xml:space="preserve"><value>Vardas per ilgas. Galite įvesti iki 60 ženklų.</value></data>
 <data name="statement.required" xml:space="preserve"><value>Parašykite paaiškinimą.</value></data>
 <data name="staff-statement.too-long" xml:space="preserve"><value>Paaiškinimas per ilgas: ne daugiau kaip 1 000 ženklų.</value></data>

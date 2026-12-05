@@ -394,7 +394,6 @@
   <data name="Pledge.Monthly.Body" xml:space="preserve"><value>primename apie mėnesio paramą, kurią pažadėjote kampanijai „{0}“:</value></data>
   <data name="Pledge.Monthly.Now" xml:space="preserve"><value>Šį mėnesį prašome sumokėti {0} € (iš viso liko {1} €).</value></data>
   <data name="Pledge.PayOnline" xml:space="preserve"><value>Sumokėti galite per „Paysera“, per savo banką:</value></data>
-  <data name="Pledge.Reference" xml:space="preserve"><value>Jūsų mokėjimo kodas:</value></data>
   <data name="Pledge.Confirmed.ChangeMember" xml:space="preserve"><value>Pažadą galite pakeisti ar atšaukti prisijungę prie savo paskyros ir atvėrę paramos puslapį:</value></data>
   <data name="Pledge.Paid" xml:space="preserve"><value>Jau gavome {0} € – ačiū!</value></data>
   <data name="Pledge.NotReached.Paid" xml:space="preserve"><value>Ačiū už jau gautą paramą ({0} €). Šias lėšas VšĮ LT2.0 naudos svetainei išlaikyti ir plėtoti. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>

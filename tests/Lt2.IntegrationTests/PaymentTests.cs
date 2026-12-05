@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using Lt2.Api.Contracts.Pledges;
 using Lt2.Identity;
 using Lt2.Identity.Application.Pledges;
@@ -265,6 +266,12 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             campaign.PaysOnline.ShouldBeTrue();
             campaign.Mine!.PayNow.ShouldBe(50);
             var reference = campaign.Mine.Reference;
+            var mine = await member.Client.GetStringAsync(PledgeRoutes.Page);
+            mine.ShouldContain("id=\"pledge-pay-change\"", customMessage: "\"Keisti pažadą\" sits by the pay button (owner, 2026-12-06)");
+            mine.ShouldContain("pledge-forms--by-pay");
+            mine.ShouldContain("id=\"pledge-member-withdraw-more\"", customMessage: "withdrawing is a disclosure of its own, then a confirming button");
+            Regex.Count(mine, Regex.Escape(reference)).ShouldBe(1, "the pledge's code is not shown, only carried in the pay form");
+            mine.ShouldContain($"name=\"PayMine.Reference\" value=\"{reference}\"");
             (await Database.ScalarAsync<string>("SELECT payload->>'payPath' FROM notify.outbox WHERE kind = 'email.pledge-confirmed' AND payload->>'reference' = @r", ("r", reference)))
                 .ShouldBe("/parama#" + reference, "the confirmation email links to paying with the code after the #");
 
@@ -390,6 +397,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             using var visitor = host.NewBrowser();
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Page));
             page.ShouldContain("id=\"pledge-pay-code-form\"");
+            Regex.IsMatch(page, "<section[^>]*id=\"pledge-pay-code\"[^>]*hidden").ShouldBeTrue("the email link's card shows only once its script fills the code in");
+            page.ShouldContain("id=\"pledge-pay-plain-form\"", customMessage: "without script, a card in <noscript> asks for the code");
             page.ShouldContain("id=\"pledge-gift-form\"");
             page.ShouldNotContain("pledge-transfer", Case.Sensitive, "no bank transfer (owner, 2026-12-05)");
             page.ShouldNotContain("id=\"pledge-returned\"");
