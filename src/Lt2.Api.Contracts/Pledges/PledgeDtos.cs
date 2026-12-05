@@ -18,7 +18,8 @@ namespace Lt2.Api.Contracts.Pledges;
 public sealed record PledgeCampaignResponse(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
-    MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding);
+    MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding,
+    bool PaysOnline = false);
 
 /// <summary>
 /// A campaign's milestone (design 8.30.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
@@ -35,7 +36,21 @@ public sealed record PledgeMilestoneRequest
 }
 
 /// <summary>A member's own pledge: whole euros, once or each month for <c>Months</c> months.</summary>
-public sealed record MyPledgeResponse(int Amount, string Kind, int Months, string Reference, int Paid);
+public sealed record MyPledgeResponse(int Amount, string Kind, int Months, string Reference, int Paid, int PayNow = 0);
+
+/// <summary>
+/// A payment through Paysera (design 8.30.5): with <c>Reference</c>, what that pledge asks for now; without, <c>Euros</c> as support
+/// without a pledge. Anyone may start one; nothing is counted until Paysera confirms it.
+/// </summary>
+public sealed record PledgePayRequest
+{
+    public string? Reference { get; init; }
+
+    public int? Euros { get; init; }
+}
+
+/// <summary>Paysera's page to send the payer to.</summary>
+public sealed record PledgePayResponse(string PaymentUrl);
 
 /// <summary>A visitor's pledge counted: its payment code, for the transfer's purpose; null when the code withdrew a pledge.</summary>
 public sealed record PledgeConfirmedResponse(string? Reference);
@@ -173,6 +188,20 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
+    /// <summary>Starts a payment through Paysera (design 8.30.5).</summary>
+    public const string Pay = ApiRoutes.Prefix + "/pledges/pay";
+
+    /// <summary>Paysera's webhook: mapped outside the API group's antiforgery and Origin filter, signed instead.</summary>
+    public const string PayseraWebhook = ApiRoutes.Prefix + "/pledges/paysera";
+
+    /// <summary>Where Paysera sends the payer back after paying, and after a payment that did not go through.</summary>
+    public const string Paid = Page + "?apmoketa";
+
+    public const string PayFailed = Page + "?nepavyko";
+
+    /// <summary>A pledge's code for the page's "Mokėti pagal kodą" form, after the <c>#</c> (codes never go in an address's path or query).</summary>
+    public static string PayWithCode(string reference) => Page + "#" + reference;
+
     /// <summary>The page with its forms open ("Prisidėti" elsewhere on the site).</summary>
     public const string Join = Page + "?prisideti#pledge-form-sheet";
 
@@ -237,6 +266,18 @@ public interface IPledgeApi
 
     /// <summary>Reminds every pledge of a campaign closed reached that is not paid in full (administrators); at most once in 14 days each.</summary>
     Task<ApiResult<PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Starts a payment through Paysera (anyone); answers the address of Paysera's page.</summary>
+    Task<ApiResult<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken cancellationToken = default);
+}
+
+public sealed class PledgePayRequestValidator : AbstractValidator<PledgePayRequest>
+{
+    public PledgePayRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Reference).MaximumLength(32).WithMessage(l["Pledge.Reference"]);
+        RuleFor(x => x.Euros).Must(e => e is >= 1 and <= PledgeLimits.AmountMax).When(x => string.IsNullOrWhiteSpace(x.Reference)).WithMessage(l["Pledge.Amount"]);
+    }
 }
 
 public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>

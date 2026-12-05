@@ -592,6 +592,17 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
   asker's card (2026-12-01).
 
+## 8.30 Pledges
+
+- Payment details may be sent more than once: at each milestone, and again to pledgers who have not paid; they are
+  sent when the goal is reached while the campaign stays open (2026-12-05).
+- Payments go through Paysera's Checkout (OAuth and signed webhooks), not the Classic WebToPay of the old platform;
+  bank links only, cards later; the pay button shows from the start; monthly pledgers get a monthly email
+  (2026-12-05).
+- Three exceptions to the security rules, for Paysera: its webhook has no antiforgery or Origin check (the signature
+  and the order read back instead), `api.paysera.com` is allowlisted, and the privacy notice names Paysera
+  (2026-12-05).
+
 ## 8.32 Committees
 
 - Committee sittings come from the open data's events; the bills a committee considers and its conclusions are entered

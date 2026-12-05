@@ -49,7 +49,10 @@ floor; 8.4).
   page, and each is audited as `jobs.dashboard-action` without details (its poll of the counters is a read and is not).
   Its pages are `no-store` and `noindex`. Jobs take only a cancellation token as an argument, so Hangfire stores no
   person's data with them; a failed run shows the exception's type, message and stack.
-- Every state-changing API call needs the antiforgery token header and passes an `Origin` check; CORS is off.
+- Every state-changing API call needs the antiforgery token header and passes an `Origin` check; CORS is off. The
+  exceptions are the one-click stops (8.19.4, 8.24.1) and Paysera's webhook (8.30.5): Paysera's server cannot send
+  either, so the webhook counts nothing until its HMAC-SHA256 signature matches and the order, read back from Paysera,
+  carries our reference and its paid sum.
 - Rate limits: ASP.NET Core policies per IP for code requests, registration, sign-in, one-time codes and the token
   links of MP mail and members' stop links (those also per token, 8.19.7), and per account for writing reasons, writing
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
@@ -79,7 +82,8 @@ floor; 8.4).
   (8.2, "A text's layout"), each piece encoded; nothing a person types is parsed as markup.
 - Outbound requests go only to a fixed allowlist of hosts (Seimas, email, AI, storage). The AI host (`api.anthropic.com`,
   8.11.4) is on the web host's list only while the provider is configured, and on the worker's (the summary job, 8.13)
-  on the same condition.
+  on the same condition. Paysera's API (`api.paysera.com`, 8.30.5) is on the web host's list only while Paysera is
+  configured.
 
 ## 6.5 Data protection
 

@@ -111,6 +111,19 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        // Design 8.30.5: anyone may start a payment through Paysera; nothing counts until Paysera's webhook says so.
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Pay), async (PledgePayRequest request, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.PayAsync(request, ct)))
+            .WithName("PayPledge")
+            .WithTags("Pledges")
+            .AllowAnonymous()
+            .WithValidation<PledgePayRequest>()
+            .RequireRateLimiting(RateLimitPolicies.PledgeForm)
+            .Produces<PledgePayResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         MapPayments(api);
     }
 
@@ -170,4 +183,58 @@ internal static class PledgeEndpoints
 
     private static StaffActor Actor(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher) =>
         new(user.UserId()!.Value, Roles.Administrator, ipHasher.Hash(context));
+}
+
+/// <summary>
+/// <c>POST /api/v1/pledges/paysera</c> (design 8.30.5): Paysera's webhook. Paysera's server sends neither an Origin header nor an
+/// antiforgery token, so like the one-click stops it is mapped on the application, outside the API group's filter; it is
+/// signed instead (HMAC-SHA256 of the raw body with the client secret), and counts only what Paysera answers when the order is
+/// read back. Answers 401 for a bad signature, 503 when Paysera cannot be read (Paysera tries again), 200 otherwise. The body
+/// is never logged.
+/// </summary>
+internal static class PayseraWebhookEndpoint
+{
+    /// <summary>The largest body read; Paysera's events are a few kilobytes.</summary>
+    public const int MaxBodyBytes = 64 * 1024;
+
+    public static void Map(IEndpointRouteBuilder app) =>
+        app.MapPost(PledgeRoutes.PayseraWebhook, HandleAsync)
+            .WithName("PayseraWebhook").WithTags("Pledges").AllowAnonymous()
+            .DisableAntiforgery()
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
+
+    private static async Task<IResult> HandleAsync(HttpContext context, IPledges pledges, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (context.Request.ContentLength is > MaxBodyBytes)
+        {
+            return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
+
+        using var buffer = new MemoryStream();
+        var chunk = new byte[8192];
+        int read;
+        while ((read = await context.Request.Body.ReadAsync(chunk, ct)) > 0)
+        {
+            if (buffer.Length + read > MaxBodyBytes)
+            {
+                return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        var done = await pledges.PaymentCallbackAsync(
+            context.Request.Headers["X-Paysera-Callback-Id"].ToString(), buffer.ToArray(), context.Request.Headers["X-Paysera-Signature"].ToString(), ct);
+        if (done.IsSuccess)
+        {
+            return TypedResults.Ok();
+        }
+
+        return done.Error!.Kind == ErrorKind.Unauthorized
+            ? TypedResults.StatusCode(StatusCodes.Status401Unauthorized)
+            : TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
 }

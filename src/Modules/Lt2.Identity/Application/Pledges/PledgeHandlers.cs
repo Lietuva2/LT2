@@ -16,7 +16,7 @@ namespace Lt2.Identity.Application.Pledges;
 /// closing a campaign emails every pledger and deletes the pledges in one transaction. Nothing here logs an address or a code.
 /// A context of its own per operation.
 /// </summary>
-internal sealed class PledgeHandlers(
+internal sealed partial class PledgeHandlers(
     IDbContextFactory<IdentityDb> contexts,
     BotCheck botCheck,
     IOutbox outbox,
@@ -24,6 +24,7 @@ internal sealed class PledgeHandlers(
     ISettings settings,
     TimeProvider clock,
     PledgeCampaignMemo memo,
+    IPaymentProvider payments,
     ILogger<PledgeHandlers> logger) : IPledges
 {
     /// <summary>The campaign's page (design 8.30.3).</summary>
@@ -93,7 +94,7 @@ internal sealed class PledgeHandlers(
         await outbox.EnqueueAsync(
             OutboxMessage.Create(
                 MessageKinds.PledgeConfirmedEmail,
-                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, campaign.TransferDetails, Member: true)),
+                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, campaign.TransferDetails, Member: true, PayPath: PayPath(reference))),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -264,7 +265,7 @@ internal sealed class PledgeHandlers(
             await outbox.EnqueueAsync(
                 OutboxMessage.Create(
                     MessageKinds.PledgeConfirmedEmail,
-                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath, reference, campaign.TransferDetails)),
+                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath, reference, campaign.TransferDetails, PayPath: PayPath(reference))),
                 transaction.GetDbTransaction(),
                 cancellationToken);
         }
@@ -410,7 +411,8 @@ internal sealed class PledgeHandlers(
             .Select(p => OutboxMessage.Create(
                 MessageKinds.PledgeOutcomeEmail,
                 new PledgeOutcomeEmail((p.Account ?? p.Email)!, campaign.Title, reached, p.Amount, p.Kind, p.Months, reached ? details : null, p.Reference, p.Paid,
-                    reached ? PledgeRules.KeepUntil(VilniusTime.Today(clock), p.Kind, p.Months) : null)))
+                    reached ? PledgeRules.KeepUntil(VilniusTime.Today(clock), p.Kind, p.Months) : null,
+                    reached && PaymentRules.PayNow(p.Amount, p.Kind, p.Months, p.Paid) > 0 ? PayPath(p.Reference) : null)))
             .ToList();
         if (messages.Count > 0)
         {
@@ -633,7 +635,7 @@ internal sealed class PledgeHandlers(
             p.RemindedAt = now;
             messages.Add(OutboxMessage.Create(
                 MessageKinds.PledgeReminderEmail,
-                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, campaign.PaymentDetails, p.Reference, p.Paid, p.KeepUntil!.Value)));
+                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, campaign.PaymentDetails, p.Reference, p.Paid, p.KeepUntil!.Value, PayPath(p.Reference))));
         }
 
         if (messages.Count > 0)
@@ -771,7 +773,10 @@ internal sealed class PledgeHandlers(
             PledgeRules.State(campaign.ClosedAt, campaign.LastDay, VilniusTime.Today(clock)), campaign.Outcome, sum, count,
             campaign.ClosedAt is { } closed ? VilniusTime.DateOf(closed) : null, campaign.Received, campaign.ReceivedOn,
             receivedTotal, outstanding, receivedPercent, pledgedPercent, PledgeRules.Mark(campaign.Goal, scale),
-            milestones.Select(m => new PledgeMilestoneInfo(m.Amount, m.Text, PledgeRules.Mark(m.Amount, scale))).ToList());
+            milestones.Select(m => new PledgeMilestoneInfo(m.Amount, m.Text, PledgeRules.Mark(m.Amount, scale))).ToList())
+        {
+            PaysOnline = payments.IsConfigured,
+        };
     }
 
     private static List<(int Amount, string? Text)> Steps(PledgeCampaignDraft draft) =>

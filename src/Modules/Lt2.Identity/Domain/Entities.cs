@@ -584,6 +584,44 @@ internal sealed class PledgeMilestone
 /// importing the same statement again adds nothing twice. Only the line's key as a hash, the code and the euros; nothing about
 /// the payer. Goes with its campaign.
 /// </summary>
+/// <summary>
+/// A payment started through Paysera (design 8.30.5): the order Paysera made for it and what came in against it. No name, address
+/// or network address; the pledge only by its code, none for support given without one.
+/// </summary>
+internal sealed class PledgePayment
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    /// <summary>Our reference on Paysera's order (<c>purchase.reference</c>), <see cref="PaymentRules.NewReference"/>.</summary>
+    public string PaymentReference { get; set; } = "";
+
+    /// <summary>Paysera's order identifier.</summary>
+    public string OrderId { get; set; } = "";
+
+    /// <summary>The pledge's payment code, or null for support without a pledge.</summary>
+    public string? Reference { get; set; }
+
+    /// <summary>The cents asked.</summary>
+    public long Cents { get; set; }
+
+    /// <summary>The cents Paysera reported paid so far and already counted.</summary>
+    public long PaidCents { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? PaidAt { get; set; }
+}
+
+/// <summary>A Paysera webhook already handled, by its <c>X-Paysera-Callback-Id</c>; kept 30 days.</summary>
+internal sealed class PaymentCallback
+{
+    public string Id { get; set; } = "";
+
+    public DateTimeOffset ReceivedAt { get; set; }
+}
+
 internal sealed class PledgeBankLine
 {
     public Guid Id { get; set; }

@@ -418,6 +418,9 @@ internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IP
 
     public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeRemindedResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminRemindOf(id), null, cancellationToken);
+
+    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgePayResponse>> PayAsync(Lt2.Api.Contracts.Pledges.PledgePayRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgePayResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Pay, request, cancellationToken);
 }
 
 internal sealed class HttpAnalyticsApi(ApiHttp http) : Lt2.Api.Contracts.Analytics.IAnalyticsApi

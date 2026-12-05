@@ -94,12 +94,19 @@ services:
       # The AI draft of an appeal's description (design 8.11.4): "claude" with a key in deploy/secrets/ai_api_key turns it
       # on; empty (the default) keeps it off and nothing offers a draft. Its host is then the only one the web may call.
       Ai__Provider: ${LT2_AI_PROVIDER:-}
+      # Paying pledges through Paysera Checkout (design 8.30.5): the project and its OAuth client, with the client secret in
+      # deploy/secrets/paysera_client_secret. All three set turn it on and api.paysera.com joins the web's allowlist; empty
+      # (the default) keeps it off and nothing offers it. Test mode is a switch on the Paysera project itself.
+      Paysera__ProjectId: ${LT2_PAYSERA_PROJECT_ID:-}
+      Paysera__ClientId: ${LT2_PAYSERA_CLIENT_ID:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets:
       - source: db_app_password
         target: Database__Password
       - source: ai_api_key
         target: Ai__ApiKey
+      - source: paysera_client_secret
+        target: Paysera__ClientSecret
       - source: data_protection_key
         target: DataProtection__KeyEncryptionKey
       - source: ip_hash_key
@@ -313,3 +320,5 @@ secrets:
     file: ${LT2_SECRETS_DIR:-./secrets}/bot_check_key
   ai_api_key:
     file: ${LT2_SECRETS_DIR:-./secrets}/ai_api_key
+  paysera_client_secret:
+    file: ${LT2_SECRETS_DIR:-./secrets}/paysera_client_secret

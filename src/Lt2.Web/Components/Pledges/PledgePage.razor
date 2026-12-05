@@ -4,6 +4,7 @@
 @using Lt2.Api.Contracts.Pledges
 @inject IPledgeApi Pledges
 @inject IStringLocalizer<PledgeText> T
+@inject NavigationManager Navigation
 
 @* Design 8.30.3: the pledge campaign's page, public and server-rendered, with no WebAssembly: the campaign, the bar in two
    parts (received, pledged), what a pledge is, and the forms, each posting back to the page. A member pledges, changes and
@@ -25,6 +26,10 @@
     @* Owner, 2026-12-02: one card, the bar first with the goal, when the payment details are sent and the two ways to give,
        so they are on the first screen; the campaign's text under a rule. *@
     <section class="sheet stack" aria-labelledby="pledge-title" id="pledge-state">
+        @if (Returned is { } returned)
+        {
+            <p class="note" role="status" id="pledge-returned">@T[returned]</p>
+        }
         <PledgeBar Campaign="campaign" />
         <p id="pledge-goal">
             <b class="num">@T.Format("Goal", PledgeBar.Euros(campaign.Goal))</b>@(GoalName(campaign) is { } goalName ? T.Format("Goal.Name", goalName) : "").
@@ -76,7 +81,7 @@
             @if (_member && campaign.Mine is { } mine)
             {
                 <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
-                @PayNow(campaign, mine.Reference, mine.Paid)
+                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow)
             }
             @* The forms open on "Prisidėti" (a disclosure: no script needed), and stay open after any of them was sent. *@
             @if (_member || _reference is null)
@@ -157,10 +162,30 @@
         </section>
     }
 
-    @if (campaign.TransferDetails is { } details)
+    @if (campaign.PaysOnline && campaign.Outcome != CampaignOutcomes.NotReached)
     {
-        @* Design 8.30.3: giving by transfer, a card of its own under the pledges, always shown (owner, 2026-12-02). *@
-        @Transfer(details, "sheet")
+        @* Design 8.30.5: a pledge's code from an email (the link puts it after the #, and js/lt2-pledge.js fills it in). *@
+        <section class="sheet stack stack--tight" aria-labelledby="pledge-pay-code-title" id="pledge-pay-code">
+            <h2 id="pledge-pay-code-title">@T["Code.PayTitle"]</h2>
+            <p class="small">@T["Code.PayText"]</p>
+            <EditForm Model="PayCode" FormName="pledge-pay-code" OnSubmit="PayCodeAsync" class="stack stack--tight" id="pledge-pay-code-form">
+                <div class="field @(_errorAt == "pay-code" ? "field--error" : "")">
+                    <label for="pledge-pay-code-input">@T["Code.PayField"]</label>
+                    <InputText id="pledge-pay-code-input" class="input input--code" autocomplete="off" maxlength="12" spellcheck="false" @bind-Value="PayCode!.Reference" />
+                </div>
+                @Error("pay-code")
+                <div class="row">
+                    <button type="submit" class="btn" id="pledge-pay-code-submit">@T["Online.Pay"]</button>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (campaign.TransferDetails is not null || campaign.PaysOnline)
+    {
+        @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, always shown (owner, 2026-12-02): through
+           Paysera (8.30.5) and by bank transfer. *@
+        @Transfer(campaign.TransferDetails, campaign.PaysOnline)
     }
 }
 
@@ -201,6 +226,18 @@
 
     [SupplyParameterFromForm(FormName = "pledge-code")] public CodeForm? Code { get; set; }
 
+    [SupplyParameterFromForm(FormName = "pledge-pay-mine")] public PayForm? PayMine { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-pay-code")] public PayForm? PayCode { get; set; }
+
+    [SupplyParameterFromForm(FormName = "pledge-gift")] public PayForm? Gift { get; set; }
+
+    /// <summary>The line for a payer Paysera sent back (design 8.30.5): paid, or not gone through.</summary>
+    private string? Returned =>
+        HttpContext?.Request.Query.ContainsKey("apmoketa") == true ? "Online.Returned"
+        : HttpContext?.Request.Query.ContainsKey("nepavyko") == true ? "Online.Failed"
+        : null;
+
     protected override async Task OnInitializedAsync()
     {
         Member ??= new PledgeForm();
@@ -208,6 +245,9 @@
         Visitor ??= new PledgeForm();
         VisitorWithdraw ??= new PledgeForm();
         Code ??= new CodeForm();
+        PayMine ??= new PayForm();
+        PayCode ??= new PayForm();
+        Gift ??= new PayForm();
 
         // A posted code: the code's form must be on the page again for its submit to reach ConfirmAsync.
         if (!string.IsNullOrWhiteSpace(Code.Email) && HttpMethods.IsPost(HttpContext?.Request.Method ?? "GET"))
@@ -301,6 +341,33 @@
         Code.Code = null;
     }
 
+    private Task PayMineAsync() => PayAsync(new PledgePayRequest { Reference = PayMine!.Reference }, "pay-mine");
+
+    private Task PayCodeAsync() =>
+        string.IsNullOrWhiteSpace(PayCode!.Reference) ? Missing("pay-code", "Code.PayMissing") : PayAsync(new PledgePayRequest { Reference = PayCode.Reference.Trim() }, "pay-code");
+
+    private Task GiftAsync() =>
+        Gift!.Euros is null ? Missing("gift", "Gift.Missing") : PayAsync(new PledgePayRequest { Euros = Gift.Euros }, "gift");
+
+    private Task Missing(string at, string key)
+    {
+        Fail(at, T[key]);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Design 8.30.5: an order at Paysera for what is due, then Paysera's own page; an error stays on this page.</summary>
+    private async Task PayAsync(PledgePayRequest request, string at)
+    {
+        var result = await Pledges.PayAsync(request);
+        if (result.IsSuccess && result.Value is { } started)
+        {
+            Navigation.NavigateTo(started.PaymentUrl);
+            return;
+        }
+
+        Done(result, at);
+    }
+
     private void ShowCode(string address, bool withdraw)
     {
         _codeFor = address;
@@ -344,7 +411,7 @@
     /// The pledge's payment code and, when the campaign offers it, how to pay now with it (design 8.30.3): the pledge stays the
     /// promise, paying now is the pledger's choice, and what came in against the code moves the bar to "Gauta".
     /// </summary>
-    private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid) => __builder =>
+    private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid, int payNow = -1) => __builder =>
     {
         <div class="stack stack--tight pledge-pay" id="pledge-pay">
             <p id="pledge-reference">@T["Pay.Reference"] <b class="num">@reference</b></p>
@@ -358,19 +425,54 @@
                 <TypedText Text="@details" Class="stack stack--tight" />
                 <p class="small">@T.Format("Pay.Purpose", reference)</p>
             }
-            else
+            else if (!campaign.PaysOnline)
             {
                 <p class="small">@T["Pay.Later"]</p>
+            }
+            @if (campaign.PaysOnline && payNow != 0)
+            {
+                @* Design 8.30.5: the same code through Paysera's page; what is due is worked out on the server. *@
+                <EditForm Model="PayMine" FormName="pledge-pay-mine" OnSubmit="PayMineAsync" class="stack stack--tight" id="pledge-pay-online-form">
+                    <input type="hidden" name="PayMine.Reference" value="@reference" />
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-pay-online">@(payNow > 0 ? T.Format("Online.PaySum", PledgeBar.Euros(payNow)) : T["Online.Pay"])</button>
+                    </div>
+                    <p class="small">@T["Online.Note"]</p>
+                    @Error("pay-mine")
+                </EditForm>
             }
         </div>
     };
 
-    /// <summary>"Paremti banko pavedimu": the bank details and that the money stays with the VšĮ whatever the outcome.</summary>
-    private RenderFragment Transfer(string details, string kind) => __builder =>
+    /// <summary>
+    /// Giving without a pledge: a sum through Paysera when it is offered, the bank details when they are set, and that the money
+    /// stays with the VšĮ whatever the outcome.
+    /// </summary>
+    private RenderFragment Transfer(string? details, bool online) => __builder =>
     {
-        <section class="@($"{kind} stack stack--tight")" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
-            <h2 id="pledge-transfer-title">@T["Transfer.Title"]</h2>
-            <TypedText Text="@details" Class="stack stack--tight" />
+        <section class="sheet stack stack--tight" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
+            <h2 id="pledge-transfer-title">@T[online ? "Gift.Title" : "Transfer.Title"]</h2>
+            @if (online)
+            {
+                <EditForm Model="Gift" FormName="pledge-gift" OnSubmit="GiftAsync" class="stack stack--tight" id="pledge-gift-form">
+                    <div class="field @(_errorAt == "gift" ? "field--error" : "")">
+                        <label for="pledge-gift-euros">@T["Gift.Sum"]</label>
+                        <InputNumber id="pledge-gift-euros" class="input input--sum" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="Gift!.Euros" />
+                    </div>
+                    @Error("gift")
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-gift-submit">@T["Gift.Pay"]</button>
+                    </div>
+                </EditForm>
+            }
+            @if (details is not null)
+            {
+                @if (online)
+                {
+                    <h3 class="label" id="pledge-transfer-bank">@T["Transfer.Title"]</h3>
+                }
+                <TypedText Text="@details" Class="stack stack--tight" />
+            }
             <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
         </section>
     };
@@ -471,4 +573,12 @@
     }
 
     public sealed class EmptyForm;
+
+    /// <summary>A payment through Paysera: a pledge's code, or a sum given without one.</summary>
+    public sealed class PayForm
+    {
+        public string? Reference { get; set; }
+
+        public int? Euros { get; set; }
+    }
 }

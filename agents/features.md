@@ -1457,6 +1457,17 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.
 - Tests: `PledgeRuleTests`, `BankStatementTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code,
   a statement's import, closing with emails, milestones, the page's forms without JavaScript).
+- Paysera (design 8.30.5; owner, 2026-12-05: Checkout, not Classic; bank links only): `PaymentRules` (Domain, pure: `PayNow`,
+  `IsGift`, `Cents`/`Euros`, `SignatureMatches`/`Sign`, `NewReference`; `PaymentRuleTests`); `IPaymentProvider` with
+  `PayseraProvider` (OAuth client credentials, orders, payment links; `api.paysera.com` allowlisted only when
+  `Paysera:ProjectId`, `ClientId` and `ClientSecret` are set, else `NoPaymentProvider`), `PledgePayments.cs`
+  (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` in the daily purge). Tables `pledge_payment`
+  (our reference, Paysera's order, sum paid so far) and `payment_callback` (callback ids, 30 days). `POST /api/v1/pledges/pay`
+  (a server form on `/parama`: pay my pledge, pay by code `#pledge-pay-code`, a gift `#pledge-gift`) answers Paysera's
+  link; Paysera returns to `/parama?apmoketa` or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
+  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, reads the order back and adds only
+  the newly paid sum, audited `pledge.paid-online`. Emails carry `/parama#LT2-…` (`PayPath`); `lt2-pledge.js` fills the
+  code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP).
 
 ## Committees (design 8.32, built 2026-12-04)
 

@@ -389,6 +389,7 @@
   <data name="Pledge.Reminder.Body" xml:space="preserve"><value>kampanijos „{0}“ tikslą pasiekėme. Primename, kiek pažadėjote skirti:</value></data>
   <data name="Pledge.Reminder.Left" xml:space="preserve"><value>Liko pervesti {0} €.</value></data>
   <data name="Pledge.Reminder.Until" xml:space="preserve"><value>Jei jau pervedėte paramą, ačiū! Mokėjimą įskaitysime. Su pažadu susietą adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime ir priminimų nebesiųsime.</value></data>
+  <data name="Pledge.PayOnline" xml:space="preserve"><value>Paremti galite ir per „Paysera“, per savo banką:</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Pervesdami paramą mokėjimo paskirtyje įrašykite šį kodą:</value></data>
   <data name="Pledge.Confirmed.ChangeMember" xml:space="preserve"><value>Pažadą galite pakeisti ar atšaukti prisijungę prie savo paskyros ir atvėrę paramos puslapį:</value></data>
   <data name="Pledge.Confirmed.PayNow" xml:space="preserve"><value>Jei norite paremti iš karto, mokėjimo paskirtyje įrašykite savo kodą. Pervesta parama liks VšĮ LT2.0 net jei kampanijos tikslo nepasieksime.</value></data>

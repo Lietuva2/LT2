@@ -19,6 +19,7 @@ Local secret files for `deploy/compose.yaml`, one value per file. Created by
 | `notices_smtp_password` | worker | Password of the notices stream's own SMTP account (`LT2_NOTICES_SMTP_*`); empty while notices use the common account. |
 | `mp_smtp_password` | worker | Password of MP mail's own SMTP account (`LT2_MP_SMTP_*`); empty while MP mail uses the common account. |
 | `ai_api_key` | web, worker | Claude API key; empty keeps the AI features off. |
+| `paysera_client_secret` | web | Paysera Checkout client secret (design 8.30.5); with `LT2_PAYSERA_PROJECT_ID` and `LT2_PAYSERA_CLIENT_ID` it turns paying through Paysera on; empty keeps it off. |
 | `mailpit_ui_auth` | mailpit | Server only, with `compose.shared-proxy.yaml`: the viewer's name and bcrypt hash (README.md, "The caught emails"). Not made by `init-secrets.py`; not used locally. |
 
 Production values live in the operations repository, encrypted with SOPS and age, and are mounted at deploy time

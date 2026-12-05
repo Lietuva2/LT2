@@ -140,6 +140,9 @@ internal static class ApiEndpoints
         // Design 8.24.1: a member's stop link, for the same reason the second such write.
         Me.NoticeStopEndpoint.Map(app);
 
+        // Design 8.30.5: Paysera's webhook, signed instead, for the same reason the third such write.
+        Pledges.PayseraWebhookEndpoint.Map(app);
+
         Agenda.GetAgendaEndpoint.Map(api);
         FollowEndpoints.Map(api);
         Members.MemberEndpoints.Map(api);

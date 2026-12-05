@@ -150,7 +150,8 @@ A person's side on a bill is a political opinion: special-category data under GD
 - Codes and tokens travel after the `#` of a link and in request bodies, never in addresses, except the one-click stop
   links mail programs send (MP mail, design 8.19.4; members' notices, 8.24.1): logged with the token replaced.
 - Outbound requests go only to allowlisted hosts. Forwarding headers count only from `ReverseProxy:Address`. Pages for a
-  signed-in session are `no-store`. CORS stays off; every write needs antiforgery and the Origin check, except those one-click stops.
+  signed-in session are `no-store`. CORS stays off; every write needs antiforgery and the Origin check, except those one-click stops
+  and the Paysera webhook (design 8.30.5: its HMAC signature, and the order read back from Paysera).
 
 ## Wording and tone
 

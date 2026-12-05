@@ -625,7 +625,11 @@ public static class FeedbackSuggestions
 public sealed record PledgeCampaignInfo(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
     long Sum, int Count, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn, long ReceivedTotal, long Outstanding, int ReceivedPercent, int PledgedPercent,
-    int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones);
+    int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones)
+{
+    /// <summary>Whether paying through Paysera is offered (design 8.30.5): the provider is configured.</summary>
+    public bool PaysOnline { get; init; }
+}
 
 /// <summary>A campaign's milestone: the sum, what it makes possible, and where it sits on the bar (whole percent).</summary>
 public sealed record PledgeMilestoneInfo(int Amount, string Text, int Percent);
@@ -637,7 +641,14 @@ public sealed record PledgeStep(int Amount, string Text);
 public sealed record NewPledge(int Amount, string Kind, int? Months);
 
 /// <summary>A member's own pledge on the current campaign.</summary>
-public sealed record PledgeInfo(int Amount, string Kind, int Months, string Reference, int Paid);
+public sealed record PledgeInfo(int Amount, string Kind, int Months, string Reference, int Paid)
+{
+    /// <summary>What paying through Paysera asks for now, in whole euros (<c>PaymentRules.PayNow</c>); 0 when nothing is due.</summary>
+    public int PayNow => Domain.PaymentRules.PayNow(Amount, Kind, Months, Paid);
+}
+
+/// <summary>Where Paysera sends the payer back, and the webhook's address; all absolute.</summary>
+public sealed record PaymentAddresses(string Success, string Failure, string Callback);
 
 /// <summary>A pledge as an administrator finds it by its payment code: never an address.</summary>
 public sealed record PledgePaymentInfo(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
@@ -718,4 +729,17 @@ public interface IPledges
     Task<Result<int>> RemindAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
 
     Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts a payment through Paysera (design 8.30.5), for anyone: with a payment code, what its pledge on the current campaign
+    /// asks for now; without one, <paramref name="euros"/> as support without a pledge. Answers the address of Paysera's page.
+    /// </summary>
+    Task<Result<string>> StartPaymentAsync(string? reference, int? euros, PaymentAddresses addresses, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
+    /// names that this site made is read back from Paysera and what was paid on it, beyond what was counted, is added to its
+    /// pledge (or to "Gauta be kodo"), audited. A callback handled before, or naming no order of ours, changes nothing.
+    /// </summary>
+    Task<Result<Unit>> PaymentCallbackAsync(string? callbackId, byte[] body, string? signature, CancellationToken cancellationToken);
 }

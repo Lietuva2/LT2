@@ -65,4 +65,17 @@
   <data name="When" xml:space="preserve"><value>Mokėjimo rekvizitus pažadėjusiems atsiųsime, kai pažadai ir gauta parama kartu pasieks tikslą ({0} €).</value></data>
   <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, pervedate tik pasiekus tikslą.</value></data>
+  <data name="Online.Pay" xml:space="preserve"><value>Mokėti per „Paysera“</value></data>
+  <data name="Online.PaySum" xml:space="preserve"><value>Mokėti {0} € per „Paysera“</value></data>
+  <data name="Online.Note" xml:space="preserve"><value>Mokėsite „Paysera“ puslapyje per savo banką. Gautą sumą šiam pažadui įskaitysime automatiškai.</value></data>
+  <data name="Online.Returned" xml:space="preserve"><value>Ačiū! Mokėjimą įskaitysime, kai jį patvirtins „Paysera“ – dažniausiai per minutę.</value></data>
+  <data name="Online.Failed" xml:space="preserve"><value>Mokėjimas neatliktas. Galite bandyti dar kartą arba paremti banko pavedimu.</value></data>
+  <data name="Code.PayTitle" xml:space="preserve"><value>Mokėti pagal mokėjimo kodą</value></data>
+  <data name="Code.PayText" xml:space="preserve"><value>Įrašykite mokėjimo kodą iš laiško apie pažadą (pvz., LT2-7KQ4). Mokėsite „Paysera“ puslapyje per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>
+  <data name="Code.PayField" xml:space="preserve"><value>Mokėjimo kodas</value></data>
+  <data name="Code.PayMissing" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
+  <data name="Gift.Title" xml:space="preserve"><value>Paremti be pažado</value></data>
+  <data name="Gift.Sum" xml:space="preserve"><value>Suma eurais</value></data>
+  <data name="Gift.Pay" xml:space="preserve"><value>Paremti per „Paysera“</value></data>
+  <data name="Gift.Missing" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų be centų.</value></data>
 </root>

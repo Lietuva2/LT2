@@ -34,6 +34,7 @@ public sealed class ServerWriteTests
         ["IPledgeApi.PledgeAsync"] = "Pledges/PledgePage.razor",
         ["IPledgeApi.ConfirmAsync"] = "Pledges/PledgePage.razor",
         ["IPledgeApi.WithdrawAsync"] = "Pledges/PledgePage.razor",
+        ["IPledgeApi.PayAsync"] = "Pledges/PledgePage.razor",
     };
 
     [Fact]

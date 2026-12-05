@@ -98,7 +98,9 @@ code review.
   or skips a code; it only chooses which code allowance and which codes apply, and it is stored only as a keyed hash
   (`Security:DeviceHashKey`, the secret `device_hash_key`). Every state-changing
   call needs the antiforgery header and passes the Origin check, except the one-click stops that mail programs send: an MP's
-  emails (design 8.19.4) and a member's notice emails (design 8.24.1). CORS stays off.
+  emails (design 8.19.4) and a member's notice emails (design 8.24.1); and the Paysera webhook (design 8.30.5), which
+  is checked instead by its HMAC-SHA256 signature over the raw body and by reading the order back from Paysera before
+  anything is counted. CORS stays off.
 - **Nothing non-essential in the browser (design 8.22.1), so no cookie banner.** No third-party analytics, no third-party script, font or
   embed, no advertising or measurement cookie. What the site keeps is one list, `Security/BrowserStorage.Inventory` (the
   session, the passkey step, the request-forgery and the known-browser cookies; `lt2-theme` in local storage once a theme is

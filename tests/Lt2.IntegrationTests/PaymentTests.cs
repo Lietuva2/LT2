@@ -1,0 +1,288 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Lt2.Api.Contracts.Pledges;
+using Lt2.Identity;
+using Lt2.Identity.Application.Pledges;
+using PaymentRules = Lt2.Identity.Domain.PaymentRules;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.SharedKernel;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// A stand-in for Paysera's API that never leaves the process: it makes orders, answers what a test says was paid on each, and
+/// can be made to fail. No test calls the real Paysera.
+/// </summary>
+internal sealed class FakePaysera : IPaymentProvider
+{
+    public const string Secret = "testo-slaptas-raktas";
+
+    public ConcurrentDictionary<string, (string Reference, long Cents)> Orders { get; } = new();
+
+    public ConcurrentDictionary<string, long> Paid { get; } = new();
+
+    public bool Down { get; set; }
+
+    public bool IsConfigured => true;
+
+    public string? WebhookSecret => Secret;
+
+    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken)
+    {
+        if (Down)
+        {
+            return Task.FromResult<Result<ProviderPayment>>(Error.Conflict("pledge.payment-unavailable"));
+        }
+
+        var id = Guid.NewGuid().ToString();
+        Orders[id] = (reference, cents);
+        return Task.FromResult<Result<ProviderPayment>>(new ProviderPayment(id, "https://pay.paysera.test/" + id));
+    }
+
+    public Task<Result<ProviderOrder>> OrderAsync(string orderId, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<ProviderOrder>>(Down || !Orders.TryGetValue(orderId, out var order)
+            ? Error.Conflict("pledge.payment-unavailable")
+            : new ProviderOrder(orderId, order.Reference, Paid.GetValueOrDefault(orderId)));
+
+    /// <summary>The order made for a payment reference, as the test finds it.</summary>
+    public string OrderOf(long cents) => Orders.Single(o => o.Value.Cents == cents && !Paid.ContainsKey(o.Key)).Key;
+}
+
+/// <summary>The web application with <see cref="FakePaysera"/> in place of "not configured".</summary>
+public sealed class PayseraFactory(DatabaseFixture database) : Lt2Factory(database)
+{
+    internal FakePaysera Paysera { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IPaymentProvider>();
+            services.AddSingleton<IPaymentProvider>(Paysera);
+        });
+    }
+}
+
+/// <summary>
+/// Design 8.30.5 over HTTP: paying a pledge, or support without one, through Paysera. Without a configured project nothing offers
+/// it and the webhook refuses everything; with one (a stand-in here) the button makes an order for what is due, and only a
+/// webhook signed with the client secret counts money, and only what Paysera answers when the order is read back, once.
+/// </summary>
+public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
+{
+    private static readonly Lock FactoryGate = new();
+    private static PayseraFactory? _paysera;
+
+    /// <summary>One for the whole run, like <see cref="ApiTest.Factory"/>; each test starts from no open campaign.</summary>
+    private PayseraFactory Paysera
+    {
+        get
+        {
+            lock (FactoryGate)
+            {
+                return _paysera ??= new PayseraFactory(Database);
+            }
+        }
+    }
+
+    private static PledgeCampaignRequest Campaign(string? transfer = null) => new()
+    {
+        Title = "Serveris metams", Text = "Lėšos serveriui ir pašto siuntimui.", Goal = 1000, TransferDetails = transfer,
+    };
+
+    private Task NoOpenCampaignAsync() =>
+        Database.ExecuteAsync("DELETE FROM identity.payment_callback; DELETE FROM identity.pledge_request; DELETE FROM identity.pledge; DELETE FROM identity.pledge_campaign WHERE closed_at IS NULL;");
+
+    private static async Task<Guid> OpenAsync(TestBrowser admin, PledgeCampaignRequest request)
+    {
+        using var opened = await admin.PostAsync(PledgeRoutes.AdminCampaigns, request);
+        opened.StatusCode.ShouldBe(HttpStatusCode.Created, await opened.Content.ReadAsStringAsync());
+        return (await opened.Content.ReadFromJsonAsync<PledgeCampaignCreatedResponse>())!.Id;
+    }
+
+    /// <summary>Paysera's webhook as Paysera sends it: no Origin, no antiforgery token, the body signed with <paramref name="secret"/>.</summary>
+    private static async Task<HttpStatusCode> WebhookAsync(HttpClient client, string orderId, string? secret = FakePaysera.Secret, string? callbackId = null)
+    {
+        var body = Encoding.UTF8.GetBytes($$$"""{"event":{"type":"order","name":"amount_paid_updated"},"order":{"id":"{{{orderId}}}","status":"paid"}}""");
+        using var request = new HttpRequestMessage(HttpMethod.Post, PledgeRoutes.PayseraWebhook) { Content = new ByteArrayContent(body) };
+        request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        if (secret is not null)
+        {
+            request.Headers.Add("X-Paysera-Signature", PaymentRules.Sign(body, secret));
+        }
+
+        request.Headers.Add("X-Paysera-Callback-Id", callbackId ?? Guid.NewGuid().ToString());
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    private Task<int> PaidAsync(Guid campaign) => Database.ScalarAsync<int>("SELECT coalesce(sum(paid), 0)::int FROM identity.pledge WHERE campaign_id = @c", ("c", campaign));
+
+    [Fact]
+    public async Task Without_a_Paysera_project_nothing_offers_paying_through_it_and_the_webhook_refuses_everything()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            await OpenAsync(admin.Browser, Campaign(transfer: "LT00 0000 0000 0000 0000"));
+            using var visitor = NewBrowser();
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).PaysOnline.ShouldBeFalse();
+            using (var refused = await visitor.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 10 }))
+            {
+                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.payment-unavailable");
+            }
+
+            (await WebhookAsync(Factory.CreateClient(), "bet-kas")).ShouldBe(HttpStatusCode.Unauthorized);
+            var page = await visitor.Client.GetStringAsync(PledgeRoutes.Page);
+            page.ShouldContain("id=\"pledge-transfer\"");
+            page.ShouldNotContain("pledge-pay-code");
+            page.ShouldNotContain("pledge-gift-form");
+            page.ShouldNotContain("Paysera");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_member_pays_a_pledge_through_Paysera_and_only_the_signed_webhook_counts_what_Paysera_says_was_paid_once()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, _) = await host.MemberAsync("Remianti Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+            var campaign = await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            campaign.PaysOnline.ShouldBeTrue();
+            campaign.Mine!.PayNow.ShouldBe(50);
+            var reference = campaign.Mine.Reference;
+            (await Database.ScalarAsync<string>("SELECT payload->>'payPath' FROM notify.outbox WHERE kind = 'email.pledge-confirmed' AND payload->>'reference' = @r", ("r", reference)))
+                .ShouldBe("/parama#" + reference, "the confirmation email links to paying with the code after the #");
+
+            string url;
+            using (var started = await member.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Reference = reference.ToLowerInvariant() }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+                url = (await started.Content.ReadFromJsonAsync<PledgePayResponse>())!.PaymentUrl;
+            }
+
+            var order = host.Paysera.OrderOf(5000);
+            url.ShouldBe("https://pay.paysera.test/" + order);
+            (await Database.ScalarAsync<string>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBe(reference);
+            (await PaidAsync(id)).ShouldBe(0, "starting a payment counts nothing");
+
+            var paysera = host.CreateClient();
+            (await WebhookAsync(paysera, order, secret: null)).ShouldBe(HttpStatusCode.Unauthorized);
+            (await WebhookAsync(paysera, order, secret: "kitas")).ShouldBe(HttpStatusCode.Unauthorized);
+            (await WebhookAsync(paysera, order)).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(id)).ShouldBe(0, "a signed webhook counts only what Paysera says was paid");
+
+            host.Paysera.Paid[order] = 5000;
+            (await WebhookAsync(paysera, "kita-uzsakymo-id")).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(id)).ShouldBe(0, "a webhook naming no order of ours counts nothing");
+
+            // Paysera cannot be read: 503, and the same callback counts once Paysera answers again.
+            host.Paysera.Down = true;
+            (await WebhookAsync(paysera, order, callbackId: "cb-1")).ShouldBe(HttpStatusCode.ServiceUnavailable);
+            host.Paysera.Down = false;
+            (await WebhookAsync(paysera, order, callbackId: "cb-1")).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(id)).ShouldBe(50);
+            (await WebhookAsync(paysera, order, callbackId: "cb-1")).ShouldBe(HttpStatusCode.OK);
+            (await WebhookAsync(paysera, order, callbackId: "cb-2")).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(id)).ShouldBe(50, "a repeated or later webhook for the same payment counts it once");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.paid-online' AND target = @t", ("t", "pledge-campaign:" + id))).ShouldBe(1);
+            (await Database.ScalarAsync<string?>("SELECT supporter_since::text FROM identity.profile p JOIN identity.pledge g ON g.user_id = p.user_id WHERE g.reference = @r", ("r", reference)))
+                .ShouldNotBeNull("money against a member's pledge makes the member a supporter");
+
+            campaign = await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            (campaign.Mine!.Paid, campaign.Mine.PayNow, campaign.ReceivedTotal).ShouldBe((50, 0, 50L));
+            using (var again = await member.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Reference = reference }))
+            {
+                await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.paid-in-full");
+            }
+
+            using (var unknown = await member.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Reference = "LT2-2222" }))
+            {
+                await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "pledge.reference");
+            }
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Support_without_a_pledge_through_Paysera_counts_as_received_without_a_code()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            using var visitor = host.NewBrowser();
+            using (var refused = await visitor.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 0 }))
+            {
+                refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            }
+
+            using (var started = await visitor.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 25 }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            var order = host.Paysera.OrderOf(2500);
+            host.Paysera.Paid[order] = 2500;
+            (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
+            var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            (campaign.Received, campaign.ReceivedTotal).ShouldBe(((int?)25, 25L));
+            (await Database.ScalarAsync<string?>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBeNull();
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    [Fact]
+    public async Task The_page_offers_paying_by_code_and_without_a_pledge_and_says_what_happens_after_Paysera()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            await OpenAsync(admin.Browser, Campaign(transfer: "LT00 0000 0000 0000 0000"));
+            using var visitor = host.NewBrowser();
+            var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Page));
+            page.ShouldContain("id=\"pledge-pay-code-form\"");
+            page.ShouldContain("id=\"pledge-gift-form\"");
+            page.ShouldContain("LT00 0000 0000 0000 0000", Case.Sensitive, "the bank details stay beside Paysera");
+            page.ShouldNotContain("id=\"pledge-returned\"");
+
+            var back = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Paid));
+            back.ShouldContain("id=\"pledge-returned\"");
+            back.ShouldContain("kai jį patvirtins „Paysera“");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.PayFailed)).ShouldContain("Mokėjimas neatliktas");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+}
