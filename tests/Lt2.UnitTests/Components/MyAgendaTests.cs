@@ -320,6 +320,57 @@ public sealed class MyAgendaTests : BunitContext
     }
 
     /// <summary>
+    /// Owner, 2026-12-05: a row unfollowed in the panel stays in its place until the page is read again, so a mistake is undone
+    /// with one press; a row followed again, or one never unfollowed, comes only from the answer.
+    /// </summary>
+    [Fact]
+    public void An_unfollowed_row_stays_in_its_place_until_the_page_is_read_again()
+    {
+        var first = new MyAgendaRow(Bill("XVP-0001", plannedIn: 1), null);
+        var second = new MyAgendaRow(Bill("XVP-0002", plannedIn: 2), "for");
+        var third = new MyAgendaRow(Bill("XVP-0003", plannedIn: 3), null);
+        IReadOnlyList<MyAgendaRow> shown = [first, second, third];
+
+        MyAgendaState.KeepUnfollowed([first, third], shown, new HashSet<string> { "XVP-0002" })
+            .Select(r => r.Bill.Number).ShouldBe(["XVP-0001", "XVP-0002", "XVP-0003"]);
+        MyAgendaState.KeepUnfollowed([first, third], shown, new HashSet<string>())
+            .Select(r => r.Bill.Number).ShouldBe(["XVP-0001", "XVP-0003"], "a row nobody unfollowed here goes");
+        MyAgendaState.KeepUnfollowed([first, second, third], shown, new HashSet<string> { "XVP-0002" })
+            .Select(r => r.Bill.Number).ShouldBe(["XVP-0001", "XVP-0002", "XVP-0003"], "followed again: once, from the answer");
+        MyAgendaState.KeepUnfollowed([first], null, new HashSet<string> { "XVP-0002" })
+            .Select(r => r.Bill.Number).ShouldBe(["XVP-0001"], "the first read has nothing to keep");
+    }
+
+    /// <summary>Owner, 2026-12-05: "Nebesekti" in the panel keeps the row with "Sekti", which follows the bill again.</summary>
+    [Fact]
+    public void The_panels_unfollow_keeps_the_row_and_its_follow_undoes_it()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        _follows.On("UnfollowBillAsync", ApiResult.Ok());
+        _follows.On("FollowBillAsync", ApiResult.Ok());
+        var panel = Panel();
+
+        _follows.On("GetMineAsync", Follows(Bill(Sided, plannedIn: 3)));
+        panel.Find("#my-agenda-unfollow-XVP-0533").Click();
+
+        panel.WaitForAssertion(() =>
+        {
+            var button = panel.Find("#my-agenda-unfollow-XVP-0533");
+            button.TextContent.ShouldBe(Text("Follow.Follow"));
+            button.GetAttribute("aria-pressed").ShouldBe("false");
+        });
+        panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0533", "my-agenda-XVP-0412"], "the row keeps its place");
+
+        _follows.On("GetMineAsync", Follows(Bill(Followed, plannedIn: 1, voted: TwoDaysAgo), Bill(Sided, plannedIn: 3)));
+        panel.Find("#my-agenda-unfollow-XVP-0533").Click();
+
+        panel.WaitForAssertion(() => panel.Find("#my-agenda-unfollow-XVP-0533").TextContent.ShouldBe(Text("Follow.Unfollow")));
+        _follows.Calls.ShouldContain("UnfollowBillAsync");
+        _follows.Calls.ShouldContain("FollowBillAsync");
+        panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0533", "my-agenda-XVP-0412"]);
+    }
+
+    /// <summary>
     /// Owner, 2026-11-17 ("followed only"): a side alone puts no bill in "Jūsų projektai"; the row's own island still shows the
     /// side, from the same answer.
     /// </summary>

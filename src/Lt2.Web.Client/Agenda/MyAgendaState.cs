@@ -164,6 +164,32 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             .ToList();
     }
 
+    /// <summary>
+    /// The panel's rows after a new read (design 8.11.2, owner 2026-12-05): a bill the member unfollowed from the panel stays in
+    /// its place until the page is read again, so "Sekti" can undo a mistake; the others are the new read's. A pure rule.
+    /// </summary>
+    public static IReadOnlyList<MyAgendaRow> KeepUnfollowed(IReadOnlyList<MyAgendaRow> read, IReadOnlyList<MyAgendaRow>? shown, IReadOnlySet<string> unfollowed)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(unfollowed);
+        if (shown is null || unfollowed.Count == 0)
+        {
+            return read;
+        }
+
+        var rows = read.ToList();
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var row = shown[i];
+            if (unfollowed.Contains(row.Bill.Number) && !rows.Any(r => r.Bill.Number == row.Bill.Number))
+            {
+                rows.Insert(Math.Min(i, rows.Count), row);
+            }
+        }
+
+        return rows;
+    }
+
     /// <summary>Bill numbers in requests of at most <see cref="MyBillsQuery.MaxNumbers"/>, none empty.</summary>
     public static IEnumerable<IReadOnlyList<string>> Requests(IReadOnlyList<string> numbers)
     {
@@ -175,8 +201,8 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     }
 
     /// <summary>
-    /// The member stopped following a bill from the panel (design 8.11.2): the panel and the rows' marks are read again, and every
-    /// island told.
+    /// The member stopped or started again following a bill from the panel (design 8.11.2): the panel and the rows' marks are read
+    /// again, and every island told.
     /// </summary>
     public async Task UnfollowedAsync()
     {
