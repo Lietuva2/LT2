@@ -623,7 +623,7 @@ public static class FeedbackSuggestions
 /// <paramref name="ReceivedPercent"/> and <paramref name="PledgedPercent"/> are the bar's two parts (<c>PledgeRules.Bar</c>).
 /// </summary>
 public sealed record PledgeCampaignInfo(
-    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
+    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string State, string? Outcome,
     long Sum, int Count, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn, long ReceivedTotal, long Outstanding, int ReceivedPercent, int PledgedPercent,
     int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones)
 {
@@ -660,7 +660,7 @@ public sealed record PledgeImportItem(string Key, string Reference, int Euros);
 public sealed record PledgeImportInfo(IReadOnlyList<string> Statuses, int Added, long Euros);
 
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.30.1).</summary>
-public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, IReadOnlyList<PledgeStep> Milestones);
+public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, IReadOnlyList<PledgeStep> Milestones);
 
 /// <summary>
 /// Pledges towards a goal (design 8.30). A member pledges in one step with the account's address; a visitor asks for a code
@@ -707,7 +707,7 @@ public interface IPledges
     /// payment code when reached), the totals are kept, and the pledges are deleted (unreached) or kept without their addresses
     /// and accounts for the payments still to come (reached), in one transaction. Audited without the texts.
     /// </summary>
-    Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken);
+    Task<Result<Unit>> CloseAsync(Guid id, string outcome, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>What came in without a payment code, or null to clear it; at any time. Audited.</summary>
     Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken);

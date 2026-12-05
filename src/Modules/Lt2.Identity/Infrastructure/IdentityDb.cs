@@ -179,8 +179,6 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Title).HasMaxLength(PledgeRules.TitleMaxLength);
             b.Property(x => x.Text).HasMaxLength(PledgeRules.TextMaxLength);
             b.Property(x => x.Outcome).HasMaxLength(16);
-            b.Property(x => x.TransferDetails).HasMaxLength(PledgeRules.TransferDetailsMaxLength);
-            b.Property(x => x.PaymentDetails).HasMaxLength(PledgeRules.PaymentDetailsMaxLength);
             b.HasIndex(x => x.CreatedAt);
         });
 

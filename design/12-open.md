@@ -433,7 +433,7 @@ them all once, before going live.
   pledge: its months plus 30 days); a day after an unconfirmed request; and, for a member whose pledge received money,
   the day of first support kept with the account for "Rėmėjas" (8.25.10). It also names Paysera, which receives
   the payments made through it (8.30.5), as a recipient (owner, 2026-12-05). Are pledges
-  and the outcome email with bank details within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's
+  and the outcome email with the Paysera link within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's
   wording need anything for that? The page's Lithuanian copy still needs a native speaker's reading.
 - **8.4 Summaries.** Before the first real send: are the summaries citizens' appeals, not marketing, and what does the
   notice say? The party support consent states the party group minimum as it holds when given; a later lower value

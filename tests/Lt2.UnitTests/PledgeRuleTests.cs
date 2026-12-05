@@ -41,15 +41,14 @@ public sealed class PledgeRuleTests
     [Fact]
     public void A_campaign_needs_a_title_a_text_and_a_goal_and_its_last_day_is_optional_and_not_past()
     {
-        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, null, null, Today).ShouldBeNull();
-        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, Today, "LT00 0000", Today).ShouldBeNull();
-        PledgeRules.CheckCampaign(" ", "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
-        PledgeRules.CheckCampaign(new string('a', 121), "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
-        PledgeRules.CheckCampaign("Pavadinimas", "", 3000, null, null, Today).ShouldBe(("pledge.campaign-text", "text"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 0, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 1_000_001, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, Today.AddDays(-1), null, Today).ShouldBe(("pledge.campaign-last-day", "lastDay"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, null, new string('a', 2001), Today).ShouldBe(("pledge.transfer-details", "transferDetails"));
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, null, Today).ShouldBeNull();
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, Today, Today).ShouldBeNull();
+        PledgeRules.CheckCampaign(" ", "Tekstas", 3000, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign(new string('a', 121), "Tekstas", 3000, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign("Pavadinimas", "", 3000, null, Today).ShouldBe(("pledge.campaign-text", "text"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 0, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 1_000_001, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, Today.AddDays(-1), Today).ShouldBe(("pledge.campaign-last-day", "lastDay"));
     }
 
     [Fact]

@@ -93,7 +93,7 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminClose), async (Guid id, PledgeCloseRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
-                AccountAnswers.NoContent(errors, await pledges.CloseAsync(id, request.Outcome, request.PaymentDetails, Actor(user, context, ipHasher), ct)))
+                AccountAnswers.NoContent(errors, await pledges.CloseAsync(id, request.Outcome, Actor(user, context, ipHasher), ct)))
             .WithName("ClosePledgeCampaign")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)
@@ -178,7 +178,7 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static PledgeCampaignDraft Draft(PledgeCampaignRequest request) => new(request.Title, request.Text, request.Goal, request.LastDay, request.TransferDetails,
+    private static PledgeCampaignDraft Draft(PledgeCampaignRequest request) => new(request.Title, request.Text, request.Goal, request.LastDay,
         (request.Milestones ?? []).Select(m => new PledgeStep(m.Amount, m.Text ?? "")).ToList());
 
     private static StaffActor Actor(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher) =>

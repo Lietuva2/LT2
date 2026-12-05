@@ -181,11 +181,11 @@
         </section>
     }
 
-    @if (campaign.TransferDetails is not null || campaign.PaysOnline)
+    @if (campaign.PaysOnline)
     {
-        @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, always shown (owner, 2026-12-02): through
-           Paysera (8.30.5) and by bank transfer. *@
-        @Transfer(campaign.TransferDetails, campaign.PaysOnline)
+        @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, always shown (owner, 2026-12-02), through
+           Paysera only (8.30.5; owner, 2026-12-05: no bank transfer). *@
+        @GiftCard()
     }
 }
 
@@ -419,13 +419,7 @@
             {
                 <p class="small num" id="pledge-paid">@T.Format("Pay.Paid", PledgeBar.Euros(paid))</p>
             }
-            @if (campaign.TransferDetails is { } details)
-            {
-                <p class="small">@T["Pay.Now"]</p>
-                <TypedText Text="@details" Class="stack stack--tight" />
-                <p class="small">@T.Format("Pay.Purpose", reference)</p>
-            }
-            else if (!campaign.PaysOnline)
+            @if (!campaign.PaysOnline)
             {
                 <p class="small">@T["Pay.Later"]</p>
             }
@@ -444,36 +438,22 @@
         </div>
     };
 
-    /// <summary>
-    /// Giving without a pledge: a sum through Paysera when it is offered, the bank details when they are set, and that the money
-    /// stays with the VšĮ whatever the outcome.
-    /// </summary>
-    private RenderFragment Transfer(string? details, bool online) => __builder =>
+    /// <summary>Giving without a pledge through Paysera (design 8.30.3, 8.30.5), and that the money stays with the VšĮ whatever the outcome.</summary>
+    private RenderFragment GiftCard() => __builder =>
     {
-        <section class="sheet stack stack--tight" aria-labelledby="pledge-transfer-title" id="pledge-transfer">
-            <h2 id="pledge-transfer-title">@T[online ? "Gift.Title" : "Transfer.Title"]</h2>
-            @if (online)
-            {
-                <EditForm Model="Gift" FormName="pledge-gift" OnSubmit="GiftAsync" class="stack stack--tight" id="pledge-gift-form">
-                    <div class="field @(_errorAt == "gift" ? "field--error" : "")">
-                        <label for="pledge-gift-euros">@T["Gift.Sum"]</label>
-                        <InputNumber id="pledge-gift-euros" class="input input--sum" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="Gift!.Euros" />
-                    </div>
-                    @Error("gift")
-                    <div class="row">
-                        <button type="submit" class="btn" id="pledge-gift-submit">@T["Gift.Pay"]</button>
-                    </div>
-                </EditForm>
-            }
-            @if (details is not null)
-            {
-                @if (online)
-                {
-                    <h3 class="label" id="pledge-transfer-bank">@T["Transfer.Title"]</h3>
-                }
-                <TypedText Text="@details" Class="stack stack--tight" />
-            }
-            <p class="small" id="pledge-transfer-note">@T["Transfer.Note"]</p>
+        <section class="sheet stack stack--tight" aria-labelledby="pledge-gift-title" id="pledge-gift">
+            <h2 id="pledge-gift-title">@T["Gift.Title"]</h2>
+            <EditForm Model="Gift" FormName="pledge-gift" OnSubmit="GiftAsync" class="stack stack--tight" id="pledge-gift-form">
+                <div class="field @(_errorAt == "gift" ? "field--error" : "")">
+                    <label for="pledge-gift-euros">@T["Gift.Sum"]</label>
+                    <InputNumber id="pledge-gift-euros" class="input input--sum" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="Gift!.Euros" />
+                </div>
+                @Error("gift")
+                <div class="row">
+                    <button type="submit" class="btn" id="pledge-gift-submit">@T["Gift.Pay"]</button>
+                </div>
+            </EditForm>
+            <p class="small" id="pledge-gift-note">@T["Gift.Note"]</p>
         </section>
     };
 

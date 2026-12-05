@@ -94,7 +94,7 @@ internal sealed partial class PledgeHandlers(
         await outbox.EnqueueAsync(
             OutboxMessage.Create(
                 MessageKinds.PledgeConfirmedEmail,
-                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, campaign.TransferDetails, Member: true, PayPath: PayPath(reference))),
+                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, Member: true, PayPath: PayPath(reference))),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -265,7 +265,7 @@ internal sealed partial class PledgeHandlers(
             await outbox.EnqueueAsync(
                 OutboxMessage.Create(
                     MessageKinds.PledgeConfirmedEmail,
-                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath, reference, campaign.TransferDetails, PayPath: PayPath(reference))),
+                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath, reference, PayPath: PayPath(reference))),
                 transaction.GetDbTransaction(),
                 cancellationToken);
         }
@@ -292,7 +292,7 @@ internal sealed partial class PledgeHandlers(
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(staff);
-        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, VilniusTime.Today(clock)) is { } refused)
         {
             return Error.Validation(refused.Code, refused.Field);
         }
@@ -317,7 +317,6 @@ internal sealed partial class PledgeHandlers(
             Text = draft.Text.Trim(),
             Goal = draft.Goal,
             LastDay = draft.LastDay,
-            TransferDetails = Optional(draft.TransferDetails),
             CreatedAt = clock.GetUtcNow(),
         };
         db.PledgeCampaigns.Add(campaign);
@@ -333,7 +332,7 @@ internal sealed partial class PledgeHandlers(
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(staff);
-        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, VilniusTime.Today(clock)) is { } refused)
         {
             return Error.Validation(refused.Code, refused.Field);
         }
@@ -361,7 +360,6 @@ internal sealed partial class PledgeHandlers(
         campaign.Text = draft.Text.Trim();
         campaign.Goal = draft.Goal;
         campaign.LastDay = draft.LastDay;
-        campaign.TransferDetails = Optional(draft.TransferDetails);
         await db.PledgeMilestones.Where(m => m.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
         AddMilestones(db, id, draft);
         await db.SaveChangesAsync(cancellationToken);
@@ -371,18 +369,12 @@ internal sealed partial class PledgeHandlers(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> CloseAsync(Guid id, string outcome, StaffActor staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(staff);
         if (!CampaignOutcomes.All.Contains(outcome))
         {
             return Error.Validation("pledge.outcome", "outcome");
-        }
-
-        var details = string.IsNullOrWhiteSpace(paymentDetails) ? null : paymentDetails.Trim();
-        if (outcome == CampaignOutcomes.Reached && details is null or { Length: > PledgeRules.PaymentDetailsMaxLength })
-        {
-            return Error.Validation("pledge.payment-details", "paymentDetails");
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -410,7 +402,7 @@ internal sealed partial class PledgeHandlers(
             .Where(p => (p.Account ?? p.Email) is not null)
             .Select(p => OutboxMessage.Create(
                 MessageKinds.PledgeOutcomeEmail,
-                new PledgeOutcomeEmail((p.Account ?? p.Email)!, campaign.Title, reached, p.Amount, p.Kind, p.Months, reached ? details : null, p.Reference, p.Paid,
+                new PledgeOutcomeEmail((p.Account ?? p.Email)!, campaign.Title, reached, p.Amount, p.Kind, p.Months, p.Reference, p.Paid,
                     reached ? PledgeRules.KeepUntil(VilniusTime.Today(clock), p.Kind, p.Months) : null,
                     reached && PaymentRules.PayNow(p.Amount, p.Kind, p.Months, p.Paid) > 0 ? PayPath(p.Reference) : null)))
             .ToList();
@@ -423,7 +415,6 @@ internal sealed partial class PledgeHandlers(
         campaign.ClosedCount = pledges.Count;
         campaign.ClosedAt = clock.GetUtcNow();
         campaign.Outcome = outcome;
-        campaign.PaymentDetails = reached ? details : null;
         var paid = pledges.Sum(p => (long)p.Paid);
         if (!reached && paid > 0)
         {
@@ -635,7 +626,7 @@ internal sealed partial class PledgeHandlers(
             p.RemindedAt = now;
             messages.Add(OutboxMessage.Create(
                 MessageKinds.PledgeReminderEmail,
-                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, campaign.PaymentDetails, p.Reference, p.Paid, p.KeepUntil!.Value, PayPath(p.Reference))));
+                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, p.Reference, p.Paid, p.KeepUntil!.Value, PayPath(p.Reference))));
         }
 
         if (messages.Count > 0)
@@ -769,7 +760,7 @@ internal sealed partial class PledgeHandlers(
         // What came in, then what the pledges still promise beyond it.
         var (receivedPercent, pledgedPercent) = PledgeRules.Bar(receivedTotal, outstanding, scale);
         return new PledgeCampaignInfo(
-            campaign.Id, campaign.Title, campaign.Text, campaign.Goal, campaign.LastDay, campaign.TransferDetails,
+            campaign.Id, campaign.Title, campaign.Text, campaign.Goal, campaign.LastDay,
             PledgeRules.State(campaign.ClosedAt, campaign.LastDay, VilniusTime.Today(clock)), campaign.Outcome, sum, count,
             campaign.ClosedAt is { } closed ? VilniusTime.DateOf(closed) : null, campaign.Received, campaign.ReceivedOn,
             receivedTotal, outstanding, receivedPercent, pledgedPercent, PledgeRules.Mark(campaign.Goal, scale),

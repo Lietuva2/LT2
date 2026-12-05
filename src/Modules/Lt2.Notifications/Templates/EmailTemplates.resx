@@ -376,24 +376,21 @@
   <data name="Pledge.Confirmed.Body" xml:space="preserve"><value>ačiū, kad pažadėjote prisidėti prie kampanijos „{0}“. Jūsų pažadėta suma:</value></data>
   <data name="Pledge.What.Once" xml:space="preserve"><value>{0} € vieną kartą.</value></data>
   <data name="Pledge.What.Monthly" xml:space="preserve"><value>Po {0} € per mėnesį, iš viso {1} mėn.</value></data>
-  <data name="Pledge.Confirmed.Next" xml:space="preserve"><value>Dabar mokėti neprivalote. Pasibaigus kampanijai pranešime rezultatą. Jei tikslą pasieksime, atsiųsime mokėjimo duomenis ir paprašysime pervesti dar nesumokėtą pažadėtos sumos dalį. Jei tikslo nepasieksime, padėkosime ir ištrinsime su pažadu susietą adresą.</value></data>
+  <data name="Pledge.Confirmed.Next" xml:space="preserve"><value>Dabar mokėti neprivalote. Kai pažadai ir gauta parama kartu pasieks tikslą, atsiųsime nuorodą ir paprašysime sumokėti dar nesumokėtą pažadėtos sumos dalį. Jei tikslo nepasieksime, padėkosime ir ištrinsime su pažadu susietą adresą.</value></data>
   <data name="Pledge.Confirmed.Change" xml:space="preserve"><value>Norėdami pakeisti ar atšaukti pažadą, paramos puslapyje įveskite tą patį el. pašto adresą:</value></data>
   <data name="Pledge.Reached.Subject" xml:space="preserve"><value>Lietuva 2.0: paramos tikslą pasiekėme</value></data>
   <data name="Pledge.Reached.Body" xml:space="preserve"><value>kampanija „{0}“ baigėsi. Tikslą pasiekėme! Pažadėjote skirti:</value></data>
-  <data name="Pledge.Reached.How" xml:space="preserve"><value>Pervedimo duomenys:</value></data>
-  <data name="Pledge.Reached.Trust" xml:space="preserve"><value>Pažadėtą paramą pervedate patys. Jei visos sumos dar negavome, galime priminti apie likutį. Su pažadu susietą el. pašto adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime. Mokėjimams įskaityti pasiliksime kodą ir sumas.</value></data>
+  <data name="Pledge.Reached.Trust" xml:space="preserve"><value>Nieko nenuskaičiuojame automatiškai: pažadėtą paramą sumokate patys. Jei visos sumos dar negavome, galime priminti apie likutį. Su pažadu susietą el. pašto adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime. Mokėjimams įskaityti pasiliksime kodą ir sumas.</value></data>
   <data name="Pledge.NotReached.Subject" xml:space="preserve"><value>Lietuva 2.0: ačiū už pažadą</value></data>
   <data name="Pledge.NotReached.Body" xml:space="preserve"><value>kampanija „{0}“ baigėsi. Šįkart tikslo nepasiekėme. Ačiū, kad pažadėjote prisidėti.</value></data>
-  <data name="Pledge.NotReached.Nothing" xml:space="preserve"><value>Pervesti paramos nereikia. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
+  <data name="Pledge.NotReached.Nothing" xml:space="preserve"><value>Mokėti nereikia. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
   <data name="Pledge.Reminder.Subject" xml:space="preserve"><value>Lietuva 2.0: primename apie pažadą</value></data>
   <data name="Pledge.Reminder.Body" xml:space="preserve"><value>kampanijos „{0}“ tikslą pasiekėme. Primename, kiek pažadėjote skirti:</value></data>
-  <data name="Pledge.Reminder.Left" xml:space="preserve"><value>Liko pervesti {0} €.</value></data>
-  <data name="Pledge.Reminder.Until" xml:space="preserve"><value>Jei jau pervedėte paramą, ačiū! Mokėjimą įskaitysime. Su pažadu susietą adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime ir priminimų nebesiųsime.</value></data>
-  <data name="Pledge.PayOnline" xml:space="preserve"><value>Paremti galite ir per „Paysera“, per savo banką:</value></data>
-  <data name="Pledge.Reference" xml:space="preserve"><value>Pervesdami paramą mokėjimo paskirtyje įrašykite šį kodą:</value></data>
+  <data name="Pledge.Reminder.Left" xml:space="preserve"><value>Liko sumokėti {0} €.</value></data>
+  <data name="Pledge.Reminder.Until" xml:space="preserve"><value>Jei jau sumokėjote, ačiū! Mokėjimą įskaitysime. Su pažadu susietą adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime ir priminimų nebesiųsime.</value></data>
+  <data name="Pledge.PayOnline" xml:space="preserve"><value>Sumokėti galite per „Paysera“, per savo banką:</value></data>
+  <data name="Pledge.Reference" xml:space="preserve"><value>Jūsų mokėjimo kodas:</value></data>
   <data name="Pledge.Confirmed.ChangeMember" xml:space="preserve"><value>Pažadą galite pakeisti ar atšaukti prisijungę prie savo paskyros ir atvėrę paramos puslapį:</value></data>
-  <data name="Pledge.Confirmed.PayNow" xml:space="preserve"><value>Jei norite paremti iš karto, mokėjimo paskirtyje įrašykite savo kodą. Pervesta parama liks VšĮ LT2.0 net jei kampanijos tikslo nepasieksime.</value></data>
-  <data name="Pledge.Reached.Reference" xml:space="preserve"><value>Mokėjimo paskirtyje įrašykite savo kodą: {0}</value></data>
   <data name="Pledge.Paid" xml:space="preserve"><value>Jau gavome {0} € – ačiū!</value></data>
-  <data name="Pledge.NotReached.Paid" xml:space="preserve"><value>Ačiū už jau pervestą paramą ({0} €). Šias lėšas VšĮ LT2.0 naudos svetainei išlaikyti ir plėtoti. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
+  <data name="Pledge.NotReached.Paid" xml:space="preserve"><value>Ačiū už jau gautą paramą ({0} €). Šias lėšas VšĮ LT2.0 naudos svetainei išlaikyti ir plėtoti. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
 </root>

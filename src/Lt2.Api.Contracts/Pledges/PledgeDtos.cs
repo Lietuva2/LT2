@@ -12,11 +12,10 @@ namespace Lt2.Api.Contracts.Pledges;
 /// payment code (entered by the administrators, on <c>ReceivedOn</c>); <c>ReceivedTotal</c> adds what was paid against the
 /// codes; <c>Outstanding</c> is what the pledges still promise beyond what they paid. <c>ReceivedPercent</c> and
 /// <c>PledgedPercent</c> are the bar's two parts, together at most 100.
-/// <c>LastDay</c> null: pledges are taken until the campaign is closed. <c>TransferDetails</c>: the bank details for giving now,
-/// if offered. <c>Mine</c> is the signed-in member's own pledge on a campaign still taking pledges; null for a visitor.
+/// <c>LastDay</c> null: pledges are taken until the campaign is closed. <c>Mine</c> is the signed-in member's own pledge on a campaign still taking pledges; null for a visitor.
 /// </summary>
 public sealed record PledgeCampaignResponse(
-    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
+    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string State, string? Outcome,
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
     MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding,
     bool PaysOnline = false);
@@ -133,19 +132,14 @@ public sealed record PledgeCampaignRequest
     /// <summary>The last day pledges are taken, <c>yyyy-MM-dd</c> (Vilnius); none: until the campaign is closed.</summary>
     public DateOnly? LastDay { get; init; }
 
-    /// <summary>The bank details shown on the page for giving now; none: the page offers only pledges.</summary>
-    public string? TransferDetails { get; init; }
-
     /// <summary>Up to five steps, each a sum and what it makes possible; the goal stays the sum the outcome is decided by.</summary>
     public IReadOnlyList<PledgeMilestoneRequest> Milestones { get; init; } = [];
 }
 
-/// <summary>Closing a campaign: the outcome and, when reached, the payment details every pledger is emailed.</summary>
+/// <summary>Closing a campaign: the outcome every pledger is emailed (reached: with the Paysera link, design 8.30.4).</summary>
 public sealed record PledgeCloseRequest
 {
     public string Outcome { get; init; } = "";
-
-    public string? PaymentDetails { get; init; }
 }
 
 /// <summary>The sum actually received so far (transfers and paid pledges), or null to clear it.</summary>
@@ -160,8 +154,6 @@ public static class PledgeLimits
 {
     public const int TitleMaxLength = 120;
     public const int TextMaxLength = 4000;
-    public const int PaymentDetailsMaxLength = 2000;
-    public const int TransferDetailsMaxLength = 2000;
     public const int GoalMax = 1_000_000;
     public const int AmountMax = 10_000;
     public const int MonthsMax = 24;
@@ -311,7 +303,6 @@ public sealed class PledgeCampaignRequestValidator : AbstractValidator<PledgeCam
         RuleFor(x => x.Title).Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().Length <= PledgeLimits.TitleMaxLength).WithMessage(l["Pledge.Campaign.Title"]);
         RuleFor(x => x.Text).Must(t => !string.IsNullOrWhiteSpace(t) && t.Trim().Length <= PledgeLimits.TextMaxLength).WithMessage(l["Pledge.Campaign.Text"]);
         RuleFor(x => x.Goal).InclusiveBetween(1, PledgeLimits.GoalMax).WithMessage(l["Pledge.Campaign.Goal"]);
-        RuleFor(x => x.TransferDetails).MaximumLength(PledgeLimits.TransferDetailsMaxLength).WithMessage(l["Pledge.TransferDetails"]);
         RuleFor(x => x.Milestones)
             .Must(m => m is null || (m.Count <= PledgeLimits.MilestonesMax
                 && m.All(s => s is not null && s.Amount is >= 1 and <= PledgeLimits.GoalMax && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Trim().Length <= PledgeLimits.MilestoneTextMaxLength)
@@ -346,9 +337,5 @@ public sealed class PledgeCloseRequestValidator : AbstractValidator<PledgeCloseR
     public PledgeCloseRequestValidator(IStringLocalizer<ValidationMessages> l)
     {
         RuleFor(x => x.Outcome).Must(o => CampaignOutcomes.All.Contains(o)).WithMessage(l["Pledge.Outcome"]);
-        RuleFor(x => x.PaymentDetails)
-            .Must(d => !string.IsNullOrWhiteSpace(d) && d.Trim().Length <= PledgeLimits.PaymentDetailsMaxLength)
-            .When(x => x.Outcome == CampaignOutcomes.Reached)
-            .WithMessage(l["Pledge.PaymentDetails"]);
     }
 }

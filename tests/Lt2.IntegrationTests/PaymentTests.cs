@@ -92,9 +92,9 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
-    private static PledgeCampaignRequest Campaign(string? transfer = null) => new()
+    private static PledgeCampaignRequest Campaign() => new()
     {
-        Title = "Serveris metams", Text = "Lėšos serveriui ir pašto siuntimui.", Goal = 1000, TransferDetails = transfer,
+        Title = "Serveris metams", Text = "Lėšos serveriui ir pašto siuntimui.", Goal = 1000,
     };
 
     private Task NoOpenCampaignAsync() =>
@@ -132,7 +132,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         await NoOpenCampaignAsync();
         try
         {
-            await OpenAsync(admin.Browser, Campaign(transfer: "LT00 0000 0000 0000 0000"));
+            await OpenAsync(admin.Browser, Campaign());
             using var visitor = NewBrowser();
             (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).PaysOnline.ShouldBeFalse();
             using (var refused = await visitor.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 10 }))
@@ -142,10 +142,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
 
             (await WebhookAsync(Factory.CreateClient(), "bet-kas")).ShouldBe(HttpStatusCode.Unauthorized);
             var page = await visitor.Client.GetStringAsync(PledgeRoutes.Page);
-            page.ShouldContain("id=\"pledge-transfer\"");
             page.ShouldNotContain("pledge-pay-code");
             page.ShouldNotContain("pledge-gift-form");
-            page.ShouldNotContain("Paysera");
         }
         finally
         {
@@ -267,12 +265,12 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         await NoOpenCampaignAsync();
         try
         {
-            await OpenAsync(admin.Browser, Campaign(transfer: "LT00 0000 0000 0000 0000"));
+            await OpenAsync(admin.Browser, Campaign());
             using var visitor = host.NewBrowser();
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Page));
             page.ShouldContain("id=\"pledge-pay-code-form\"");
             page.ShouldContain("id=\"pledge-gift-form\"");
-            page.ShouldContain("LT00 0000 0000 0000 0000", Case.Sensitive, "the bank details stay beside Paysera");
+            page.ShouldNotContain("pledge-transfer", Case.Sensitive, "no bank transfer (owner, 2026-12-05)");
             page.ShouldNotContain("id=\"pledge-returned\"");
 
             var back = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Paid));

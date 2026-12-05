@@ -16,9 +16,9 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(database)
 {
-    private static PledgeCampaignRequest Campaign(int goal = 1000, DateOnly? lastDay = null, string? transfer = null) => new()
+    private static PledgeCampaignRequest Campaign(int goal = 1000, DateOnly? lastDay = null) => new()
     {
-        Title = "Serveris metams", Text = "Lėšos serveriui ir pašto siuntimui.", Goal = goal, LastDay = lastDay, TransferDetails = transfer,
+        Title = "Serveris metams", Text = "Lėšos serveriui ir pašto siuntimui.", Goal = goal, LastDay = lastDay,
     };
 
     private Task NoOpenCampaignAsync() =>
@@ -192,13 +192,13 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
     }
 
     [Fact]
-    public async Task Closing_emails_every_pledger_the_outcome_with_the_payment_details_and_deletes_the_pledges()
+    public async Task Closing_emails_every_pledger_the_outcome_with_the_payment_link_and_deletes_the_pledges()
     {
         var admin = await AdministratorAsync();
         await NoOpenCampaignAsync();
         try
         {
-            var id = await OpenAsync(admin.Browser, Campaign(goal: 100, transfer: "VšĮ LT2.0, LT00 0000 0000 0000 0000"));
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 100));
 
             // One campaign at a time.
             using (var second = await admin.Browser.PostAsync(PledgeRoutes.AdminCampaigns, Campaign()))
@@ -218,21 +218,14 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
             // An edit, and the sum received, show on the bar.
-            (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), Campaign(goal: 200, transfer: "VšĮ LT2.0, LT00 0000 0000 0000 0000")))
+            (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), Campaign(goal: 200)))
                 .StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Received = 50 }))
                 .StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var open = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (open.Goal, open.Received, open.ReceivedPercent, open.PledgedPercent).ShouldBe((200, (int?)50, 25, 40));
-            open.TransferDetails.ShouldBe("VšĮ LT2.0, LT00 0000 0000 0000 0000");
 
-            // Reached needs the payment details.
-            using (var missing = await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" }))
-            {
-                missing.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-            }
-
-            using (var closed = await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached", PaymentDetails = "Pervedimo paskirtis: parama" }))
+            using (var closed = await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" }))
             {
                 closed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await closed.Content.ReadAsStringAsync());
             }
@@ -240,7 +233,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             var payload = await Database.ScalarAsync<string>(
                 "SELECT payload::text FROM notify.outbox WHERE kind = 'email.pledge-outcome' AND payload->>'to' = @to", ("to", email));
             payload.ShouldNotBeNull();
-            payload.ShouldContain("Pervedimo paskirtis: parama");
+            payload.ShouldContain("\"reached\": true");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND (email IS NOT NULL OR user_id IS NOT NULL) AND keep_until IS NULL", ("c", id))).ShouldBe(0, "an address is kept only with its last day for reminders");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.campaign-closed' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
 
@@ -489,7 +482,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
             (await admin.Browser.PostAsync(PledgeRoutes.AdminRemindOf(id))).StatusCode.ShouldBe(HttpStatusCode.Conflict, "not while open");
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached", PaymentDetails = "LT00 0000" })).StatusCode
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
                 .ShouldBe(HttpStatusCode.NoContent);
 
             (await Database.ScalarAsync<string>("SELECT payload->>'reference' FROM notify.outbox WHERE kind = 'email.pledge-outcome' AND payload->>'to' = @to", ("to", email)))
@@ -534,7 +527,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             var (member, _) = await Factory.MemberAsync("Pamiršta Narė");
             using var _m = member;
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 60, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached", PaymentDetails = "LT00 0000" })).StatusCode
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
                 .ShouldBe(HttpStatusCode.NoContent);
             await Database.ExecuteAsync("UPDATE identity.pledge SET keep_until = current_date - 1 WHERE campaign_id = @c", ("c", id));
 

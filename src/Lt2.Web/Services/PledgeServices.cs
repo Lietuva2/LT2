@@ -85,7 +85,7 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
     {
         ArgumentNullException.ThrowIfNull(c);
         return new(
-            c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.TransferDetails, c.State, c.Outcome, c.Sum, c.Count,
+            c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.State, c.Outcome, c.Sum, c.Count,
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
             mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid, mine.PayNow),
             c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,

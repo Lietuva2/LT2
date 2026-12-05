@@ -628,16 +628,15 @@ public sealed record PledgeCodeEmail(string To, string Code, int Minutes, string
 /// <param name="Months">The months of a monthly pledge; 1 for a one-time one.</param>
 /// <param name="Path">The campaign's page, where the pledge is changed or withdrawn.</param>
 /// <param name="PayPath">The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</param>
-public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path, string Reference, string? TransferDetails, bool Member = false, string? PayPath = null);
+public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path, string Reference, bool Member = false, string? PayPath = null);
 
 /// <summary>Payload of <see cref="MessageKinds.PledgeOutcomeEmail"/>: how a campaign ended, for one pledge (design 8.30.4).</summary>
-/// <param name="Reached">The goal was reached: <paramref name="PaymentDetails"/> say how to give.</param>
-/// <param name="PaymentDetails">The administrator's text with the bank details; null when not reached.</param>
-public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid, DateOnly? KeepUntil = null, string? PayPath = null);
+/// <param name="Reached">The goal was reached: the email asks for the payment, through <paramref name="PayPath"/>.</param>
+public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached, int Amount, string Kind, int Months, string Reference, int Paid, DateOnly? KeepUntil = null, string? PayPath = null);
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.PledgeReminderEmail"/>: an administrator's reminder of a pledge to a campaign closed
-/// reached and not yet paid in full (design 8.30.4): the pledge, its code, what was paid, the payment details, and the last day
+/// reached and not yet paid in full (design 8.30.4): the pledge, its code, what was paid, the Paysera link, and the last day
 /// the address is kept.
 /// </summary>
-public sealed record PledgeReminderEmail(string To, string Campaign, int Amount, string Kind, int Months, string? PaymentDetails, string Reference, int Paid, DateOnly KeepUntil, string? PayPath = null);
+public sealed record PledgeReminderEmail(string To, string Campaign, int Amount, string Kind, int Months, string Reference, int Paid, DateOnly KeepUntil, string? PayPath = null);

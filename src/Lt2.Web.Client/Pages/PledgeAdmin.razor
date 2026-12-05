@@ -94,13 +94,6 @@ else
             <p class="field__hint" id="pledge-admin-last-day-hint">@L["PledgeAdmin.LastDayHint"]</p>
             <FieldError Errors="Errors" Field="lastDay" For="pledge-admin-last-day" />
         </div>
-        <div class="field @ErrorClass("transferDetails")">
-            <label for="pledge-admin-transfer">@L["PledgeAdmin.Transfer"]</label>
-            <textarea class="textarea" id="pledge-admin-transfer" rows="4" maxlength="@PledgeLimits.TransferDetailsMaxLength" @bind="_transfer" @bind:event="oninput"
-                      disabled="@Locked" aria-invalid="@Invalid("transferDetails")" aria-describedby="@DescribedBy("transferDetails", "pledge-admin-transfer", "pledge-admin-transfer-hint")"></textarea>
-            <p class="field__hint" id="pledge-admin-transfer-hint">@L["PledgeAdmin.TransferHint"]</p>
-            <FieldError Errors="Errors" Field="transferDetails" For="pledge-admin-transfer" />
-        </div>
         <div class="row">
             <button type="button" class="btn" id="pledge-admin-save" disabled="@Locked" @onclick="() => SaveAsync(current)">@(current is null ? L["PledgeAdmin.Open"] : L["PledgeAdmin.Save"])</button>
         </div>
@@ -129,15 +122,6 @@ else
                     <label class="check"><input type="radio" name="pledge-outcome" id="pledge-admin-outcome-@outcome" checked="@(_outcome == outcome)" disabled="@Locked" @onchange="() => _outcome = outcome" /><span>@L["PledgeAdmin.Outcome." + outcome]</span></label>
                 }
             </fieldset>
-            @if (_outcome == CampaignOutcomes.Reached)
-            {
-                <div class="field @ErrorClass("paymentDetails")">
-                    <label for="pledge-admin-payment">@L["PledgeAdmin.Payment"]</label>
-                    <textarea class="textarea" id="pledge-admin-payment" rows="5" maxlength="@PledgeLimits.PaymentDetailsMaxLength" @bind="_payment" @bind:event="oninput"
-                              disabled="@Locked" aria-invalid="@Invalid("paymentDetails")" aria-describedby="@DescribedBy("paymentDetails", "pledge-admin-payment")"></textarea>
-                    <FieldError Errors="Errors" Field="paymentDetails" For="pledge-admin-payment" />
-                </div>
-            }
             <label class="check"><input type="checkbox" id="pledge-admin-close-sure" checked="@_sure" disabled="@Locked" @onchange="e => _sure = e.Value is true" /><span>@L.Format("PledgeAdmin.Sure", Display.Number(current.Count))</span></label>
             <div class="row">
                 <button type="button" class="btn" id="pledge-admin-close-button" disabled="@(Locked || !_sure || _outcome is null)" @onclick="() => CloseAsync(current.Id)">@L["PledgeAdmin.CloseButton"]</button>
@@ -388,10 +372,8 @@ else
     private string? _text;
     private int? _goal;
     private string? _lastDay;
-    private string? _transfer;
     private int? _received;
     private string? _outcome;
-    private string? _payment;
     private bool _sure;
 
     [PersistentState] public IReadOnlyList<PledgeCampaignResponse>? Campaigns { get; set; }
@@ -419,10 +401,8 @@ else
         _text = current?.Text;
         _goal = current?.Goal;
         _lastDay = current?.LastDay is { } day ? Display.Day(day) : null;
-        _transfer = current?.TransferDetails;
         _steps = current?.Milestones.Select(m => new Step { Amount = m.Amount, Text = m.Text }).ToList() ?? [];
         _received = current?.Received;
-        _payment ??= current?.TransferDetails;
     }
 
     private async Task LoadAsync()
@@ -449,11 +429,11 @@ else
             lastDay = day;
         }
 
-        var request = new PledgeCampaignRequest { Title = _title ?? "", Text = _text ?? "", Goal = _goal ?? 0, LastDay = lastDay, TransferDetails = _transfer,
+        var request = new PledgeCampaignRequest { Title = _title ?? "", Text = _text ?? "", Goal = _goal ?? 0, LastDay = lastDay,
             Milestones = _steps.Where(s => s.Amount is not null || !string.IsNullOrWhiteSpace(s.Text))
                 .Select(s => new PledgeMilestoneRequest { Amount = s.Amount ?? 0, Text = s.Text ?? "" }).OrderBy(s => s.Amount).ToList(),
         };
-        var fields = new[] { "title", "text", "goal", "lastDay", "transferDetails", "milestones" };
+        var fields = new[] { "title", "text", "goal", "lastDay", "milestones" };
         if (current is null)
         {
             if (!Succeeded(await Pledges.OpenAsync(request), fields))
@@ -501,14 +481,13 @@ else
 
     private Task CloseAsync(Guid id) => RunAsync(async () =>
     {
-        if (!Succeeded(await Pledges.CloseAsync(id, new PledgeCloseRequest { Outcome = _outcome ?? "", PaymentDetails = _outcome == CampaignOutcomes.Reached ? _payment : null }), "paymentDetails"))
+        if (!Succeeded(await Pledges.CloseAsync(id, new PledgeCloseRequest { Outcome = _outcome ?? "" })))
         {
             return;
         }
 
         _sure = false;
         _outcome = null;
-        _payment = null;
         await LoadAsync();
         Info ??= L["PledgeAdmin.ClosedDone"];
     });

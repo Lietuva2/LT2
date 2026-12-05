@@ -594,8 +594,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.30 Pledges
 
-- Payment details may be sent more than once: at each milestone, and again to pledgers who have not paid; they are
+- The request to pay (now the Paysera link) may be sent more than once: at each milestone, and again to pledgers who have not paid; they are
   sent when the goal is reached while the campaign stays open (2026-12-05).
+- Payments go through Paysera only: no bank details on the page or in the emails, no "Paremti banko pavedimu"; the
+  emails carry the code and the Paysera link (2026-12-05).
 - Payments go through Paysera's Checkout (OAuth and signed webhooks), not the Classic WebToPay of the old platform;
   bank links only, cards later; the pay button shows from the start; monthly pledgers get a monthly email
   (2026-12-05).

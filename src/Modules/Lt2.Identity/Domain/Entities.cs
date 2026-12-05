@@ -536,9 +536,6 @@ internal sealed class PledgeCampaign
     /// <summary>The last Vilnius day pledges are taken; none: until the campaign is closed.</summary>
     public DateOnly? LastDay { get; set; }
 
-    /// <summary>The bank details shown on the page for giving now, without a pledge; none: the page offers only pledges.</summary>
-    public string? TransferDetails { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ClosedAt { get; set; }
@@ -558,9 +555,6 @@ internal sealed class PledgeCampaign
     public int? Received { get; set; }
 
     public DateOnly? ReceivedOn { get; set; }
-
-    /// <summary>The payment details a reached campaign's emails carry: written at closing, sent again with each reminder.</summary>
-    public string? PaymentDetails { get; set; }
 }
 
 /// <summary>
