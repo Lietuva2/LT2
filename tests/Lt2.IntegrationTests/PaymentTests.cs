@@ -27,13 +27,15 @@ internal sealed class FakePaysera : IPaymentProvider
 
     public ConcurrentDictionary<string, long> Paid { get; } = new();
 
+    public ConcurrentDictionary<string, PaymentPayer> Payers { get; } = new();
+
     public bool Down { get; set; }
 
     public bool IsConfigured => true;
 
     public string? WebhookSecret => Secret;
 
-    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken)
+    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, PaymentPayer payer, CancellationToken cancellationToken)
     {
         if (Down)
         {
@@ -42,6 +44,7 @@ internal sealed class FakePaysera : IPaymentProvider
 
         var id = Guid.NewGuid().ToString();
         Orders[id] = (reference, cents);
+        Payers[id] = payer;
         return Task.FromResult<Result<ProviderPayment>>(new ProviderPayment(id, "https://pay.paysera.test/" + id));
     }
 
@@ -113,7 +116,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
     /// <summary>Paysera's webhook as Paysera sends it: no Origin, no antiforgery token, the body signed with <paramref name="secret"/>.</summary>
     private static async Task<HttpStatusCode> WebhookAsync(HttpClient client, string orderId, string? secret = FakePaysera.Secret, string? callbackId = null)
     {
-        var body = Encoding.UTF8.GetBytes($$$"""{"event":{"type":"order","name":"amount_paid_updated"},"order":{"id":"{{{orderId}}}","status":"paid"}}""");
+        var body = Encoding.UTF8.GetBytes($$$"""{"event":{"type":"order","name":"amount_paid_updated"},"order":{"paysera_order_id":"{{{orderId}}}","merchant_order_id":"LT2P-0","status":"paid"}}""");
         using var request = new HttpRequestMessage(HttpMethod.Post, PledgeRoutes.PayseraWebhook) { Content = new ByteArrayContent(body) };
         request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
         if (secret is not null)
@@ -274,6 +277,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
 
             var order = host.Paysera.OrderOf(5000);
             url.ShouldBe("https://pay.paysera.test/" + order);
+            host.Paysera.Payers[order].Name.ShouldBe("Remianti Narė", "a member's name and address are filled in on Paysera's page");
+            host.Paysera.Payers[order].Email.ShouldNotBeNullOrEmpty();
             (await Database.ScalarAsync<string>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBe(reference);
             (await PaidAsync(id)).ShouldBe(0, "starting a payment counts nothing");
 
@@ -284,8 +289,10 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await PaidAsync(id)).ShouldBe(0, "a signed webhook counts only what Paysera says was paid");
 
             host.Paysera.Paid[order] = 5000;
-            (await WebhookAsync(paysera, "kita-uzsakymo-id")).ShouldBe(HttpStatusCode.OK);
+            (await WebhookAsync(paysera, "kita-uzsakymo-id", callbackId: "cb-0")).ShouldBe(HttpStatusCode.OK);
             (await PaidAsync(id)).ShouldBe(0, "a webhook naming no order of ours counts nothing");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.payment_callback WHERE id = 'cb-0'"))
+                .ShouldBe(0, "a callback that named none of our orders is not kept, so its resend can still count");
 
             // Paysera cannot be read: 503, and the same callback counts once Paysera answers again.
             host.Paysera.Down = true;
@@ -339,6 +346,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             }
 
             var order = host.Paysera.OrderOf(2500);
+            host.Paysera.Payers[order].ShouldBe(PaymentPayer.None, "nothing about a visitor is sent");
             host.Paysera.Paid[order] = 2500;
             (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
             var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);

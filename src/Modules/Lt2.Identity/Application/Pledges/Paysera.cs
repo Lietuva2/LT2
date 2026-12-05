@@ -45,6 +45,15 @@ internal static class PayseraConfiguration
 /// <summary>An order Paysera made and the address its page pays it at.</summary>
 internal sealed record ProviderPayment(string OrderId, string PaymentUrl);
 
+/// <summary>
+/// Who pays, filled in on Paysera's page so the payer need not type it (owner, 2026-12-05): a signed-in member's account address
+/// and display name; nothing for a visitor, since anyone holding a pledge's code could otherwise see its address there.
+/// </summary>
+internal sealed record PaymentPayer(string? Name, string? Email)
+{
+    public static readonly PaymentPayer None = new(null, null);
+}
+
 /// <summary>What Paysera says was paid on an order, in cents.</summary>
 internal sealed record ProviderOrder(string OrderId, string Reference, long AmountPaid);
 
@@ -56,7 +65,7 @@ internal interface IPaymentProvider
     /// <summary>The key the webhook's signature is made with (the client secret); null when not configured.</summary>
     string? WebhookSecret { get; }
 
-    Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken);
+    Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, PaymentPayer payer, CancellationToken cancellationToken);
 
     Task<Result<ProviderOrder>> OrderAsync(string orderId, CancellationToken cancellationToken);
 }
@@ -67,7 +76,7 @@ internal sealed class NoPaymentProvider : IPaymentProvider
 
     public string? WebhookSecret => null;
 
-    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken) =>
+    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, PaymentPayer payer, CancellationToken cancellationToken) =>
         Task.FromResult<Result<ProviderPayment>>(PayseraProvider.Unavailable);
 
     public Task<Result<ProviderOrder>> OrderAsync(string orderId, CancellationToken cancellationToken) =>
@@ -77,8 +86,8 @@ internal sealed class NoPaymentProvider : IPaymentProvider
 /// <summary>
 /// Paysera Checkout's REST API (<c>https://api.paysera.com</c>): an access token by client credentials, kept for its lifetime
 /// less a minute; an order (<c>POST /merchant-order/integration/v1/orders</c>) and its payment link
-/// (<c>POST /checkout-payment-link/integration/v1/payment-links</c>); an order read back (<c>GET …/orders/{id}</c>). Sends no
-/// name or address of the payer. Never logs a token, the secret or an answer's body.
+/// (<c>POST /checkout-payment-link/integration/v1/payment-links</c>); an order read back (<c>GET …/orders/{id}</c>). Sends a
+/// signed-in member's name and address as the payer (<see cref="PaymentPayer"/>), nothing else about a payer. Never logs a token, the secret or an answer's body.
 /// </summary>
 internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration configuration, TimeProvider clock, ILogger<PayseraProvider> logger) : IPaymentProvider, IDisposable
 {
@@ -96,7 +105,7 @@ internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration
 
     public string? WebhookSecret => IsConfigured ? configuration[PayseraConfiguration.ClientSecret] : null;
 
-    public async Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken)
+    public async Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, PaymentPayer payer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(urls);
         try
@@ -120,6 +129,7 @@ internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration
                 ["lifetime"] = PaymentRules.LinkLifetimeSeconds,
                 ["experience"] = new JsonObject { ["language"] = "lt" },
                 ["purchase"] = new JsonObject { ["amount"] = cents },
+                ["payer_information"] = Payer(payer),
             }, cancellationToken);
             var url = link?["payment_URL"]?.GetValue<string>();
             if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps)
@@ -137,6 +147,30 @@ internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration
         }
     }
 
+    /// <summary>Paysera's <c>payer_information</c>: the name (at most 150 characters) and the address, each only when known.</summary>
+    private static JsonObject? Payer(PaymentPayer payer)
+    {
+        var name = string.IsNullOrWhiteSpace(payer.Name) ? null : payer.Name.Trim();
+        var email = string.IsNullOrWhiteSpace(payer.Email) ? null : payer.Email.Trim();
+        if (name is null && email is null)
+        {
+            return null;
+        }
+
+        var information = new JsonObject();
+        if (name is not null)
+        {
+            information["name"] = name.Length > 150 ? name[..150] : name;
+        }
+
+        if (email is not null)
+        {
+            information["email"] = email;
+        }
+
+        return information;
+    }
+
     public async Task<Result<ProviderOrder>> OrderAsync(string orderId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
@@ -144,7 +178,8 @@ internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration
         {
             var order = await SendAsync(HttpMethod.Get, "merchant-order/integration/v1/orders/" + Uri.EscapeDataString(orderId), null, cancellationToken);
             var paid = order?["amount_paid"]?.GetValue<long>();
-            var reference = order?["reference"]?.GetValue<string>() ?? order?["purchase"]?["reference"]?.GetValue<string>();
+            var reference = order?["reference"]?.GetValue<string>() ?? order?["merchant_order_id"]?.GetValue<string>()
+                ?? order?["purchase"]?["reference"]?.GetValue<string>();
             if (paid is null || reference is null)
             {
                 logger.LogError("Paysera answered an order without its paid amount or reference");
