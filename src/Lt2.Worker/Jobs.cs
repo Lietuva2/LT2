@@ -72,6 +72,11 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             job => job.RunAsync(CancellationToken.None),
             "25 3 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
+        jobs.AddOrUpdate<PledgeMonthlyJob>(
+            "pledge-monthly",
+            job => job.RunAsync(CancellationToken.None),
+            "0 10 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
         jobs.AddOrUpdate<ParliamentImportJob>(
             ParliamentImport,
             job => job.RunAsync(null, CancellationToken.None),

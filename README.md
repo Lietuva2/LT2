@@ -356,7 +356,11 @@ LT2_SECURITY_CONTACT=
 LT2_FEEDBACK_ISSUES_URL=https://github.com/Lietuva2/LT2/issues
 LT2_FEEDBACK_TEAM_ADDRESS=komanda@lt2.example.org
 LT2_AI_PROVIDER=
+LT2_PAYSERA_CLIENT_ID=
 ```
+
+Paying pledges through Paysera (design 8.30.5) is on when both Paysera values are set and `paysera_client_secret` holds the
+Checkout project's client secret; the trial uses a project switched to Test Mode in Paysera's Merchant Portal.
 
 With `LT2_HTTPS_PORT=443` the links in emails are `https://lt2.example.org/...` (`SiteLinks` drops the default port).
 Every compose command on the server is, from `$LT2_HOME/app`:

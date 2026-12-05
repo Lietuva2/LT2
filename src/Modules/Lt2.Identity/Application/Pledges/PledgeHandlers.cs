@@ -16,7 +16,7 @@ namespace Lt2.Identity.Application.Pledges;
 /// closing a campaign emails every pledger and deletes the pledges in one transaction. Nothing here logs an address or a code.
 /// A context of its own per operation.
 /// </summary>
-internal sealed class PledgeHandlers(
+internal sealed partial class PledgeHandlers(
     IDbContextFactory<IdentityDb> contexts,
     BotCheck botCheck,
     IOutbox outbox,
@@ -24,6 +24,7 @@ internal sealed class PledgeHandlers(
     ISettings settings,
     TimeProvider clock,
     PledgeCampaignMemo memo,
+    IPaymentProvider payments,
     ILogger<PledgeHandlers> logger) : IPledges
 {
     /// <summary>The campaign's page (design 8.30.3).</summary>
@@ -89,11 +90,11 @@ internal sealed class PledgeHandlers(
             return NotOpen;
         }
 
-        var reference = await ReplaceAsync(db, campaign.Id, userId, address.Email, address.Normalized, pledge, cancellationToken);
+        var reference = await ReplaceAsync(db, campaign, userId, address.Email, address.Normalized, pledge, cancellationToken);
         await outbox.EnqueueAsync(
             OutboxMessage.Create(
                 MessageKinds.PledgeConfirmedEmail,
-                new PledgeConfirmedEmail(address.Email, campaign.Title, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), PagePath, reference, campaign.TransferDetails, Member: true)),
+                Confirmed(campaign, address.Email, pledge.Amount, pledge.Kind, PledgeRules.MonthsOf(pledge.Kind, pledge.Months), reference, member: true)),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -260,11 +261,11 @@ internal sealed class PledgeHandlers(
         else
         {
             var pledge = new NewPledge(request.Amount, request.Kind, request.Months);
-            reference = await ReplaceAsync(db, campaign.Id, null, request.Email, normalized, pledge, cancellationToken);
+            reference = await ReplaceAsync(db, campaign, null, request.Email, normalized, pledge, cancellationToken);
             await outbox.EnqueueAsync(
                 OutboxMessage.Create(
                     MessageKinds.PledgeConfirmedEmail,
-                    new PledgeConfirmedEmail(request.Email, campaign.Title, request.Amount, request.Kind, request.Months, PagePath, reference, campaign.TransferDetails)),
+                    Confirmed(campaign, request.Email, request.Amount, request.Kind, request.Months, reference, member: false)),
                 transaction.GetDbTransaction(),
                 cancellationToken);
         }
@@ -291,7 +292,7 @@ internal sealed class PledgeHandlers(
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(staff);
-        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, VilniusTime.Today(clock)) is { } refused)
         {
             return Error.Validation(refused.Code, refused.Field);
         }
@@ -316,7 +317,6 @@ internal sealed class PledgeHandlers(
             Text = draft.Text.Trim(),
             Goal = draft.Goal,
             LastDay = draft.LastDay,
-            TransferDetails = Optional(draft.TransferDetails),
             CreatedAt = clock.GetUtcNow(),
         };
         db.PledgeCampaigns.Add(campaign);
@@ -332,7 +332,7 @@ internal sealed class PledgeHandlers(
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(staff);
-        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, draft.TransferDetails, VilniusTime.Today(clock)) is { } refused)
+        if (PledgeRules.CheckCampaign(draft.Title, draft.Text, draft.Goal, draft.LastDay, VilniusTime.Today(clock)) is { } refused)
         {
             return Error.Validation(refused.Code, refused.Field);
         }
@@ -360,7 +360,6 @@ internal sealed class PledgeHandlers(
         campaign.Text = draft.Text.Trim();
         campaign.Goal = draft.Goal;
         campaign.LastDay = draft.LastDay;
-        campaign.TransferDetails = Optional(draft.TransferDetails);
         await db.PledgeMilestones.Where(m => m.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
         AddMilestones(db, id, draft);
         await db.SaveChangesAsync(cancellationToken);
@@ -370,18 +369,12 @@ internal sealed class PledgeHandlers(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> CloseAsync(Guid id, string outcome, StaffActor staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(staff);
         if (!CampaignOutcomes.All.Contains(outcome))
         {
             return Error.Validation("pledge.outcome", "outcome");
-        }
-
-        var details = string.IsNullOrWhiteSpace(paymentDetails) ? null : paymentDetails.Trim();
-        if (outcome == CampaignOutcomes.Reached && details is null or { Length: > PledgeRules.PaymentDetailsMaxLength })
-        {
-            return Error.Validation("pledge.payment-details", "paymentDetails");
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -398,6 +391,12 @@ internal sealed class PledgeHandlers(
             return Error.Conflict("pledge.campaign-closed");
         }
 
+        // Design 8.30.1: once the pay link went out, the campaign can close only reached.
+        if (campaign.PayLinkSentAt is not null && outcome != CampaignOutcomes.Reached)
+        {
+            return Error.Conflict("pledge.link-sent");
+        }
+
         // A member's outcome goes to the account's address at sending; a visitor's to the address confirmed.
         var pledges = await db.Pledges.AsNoTracking()
             .Where(p => p.CampaignId == id)
@@ -409,8 +408,9 @@ internal sealed class PledgeHandlers(
             .Where(p => (p.Account ?? p.Email) is not null)
             .Select(p => OutboxMessage.Create(
                 MessageKinds.PledgeOutcomeEmail,
-                new PledgeOutcomeEmail((p.Account ?? p.Email)!, campaign.Title, reached, p.Amount, p.Kind, p.Months, reached ? details : null, p.Reference, p.Paid,
-                    reached ? PledgeRules.KeepUntil(VilniusTime.Today(clock), p.Kind, p.Months) : null)))
+                new PledgeOutcomeEmail((p.Account ?? p.Email)!, campaign.Title, reached, p.Amount, p.Kind, p.Months, p.Reference, p.Paid,
+                    reached ? PledgeRules.KeepUntil(VilniusTime.Today(clock), p.Kind, p.Months) : null,
+                    reached && PaymentRules.PayNow(p.Amount, p.Kind, p.Months, p.Paid) > 0 ? PayPath(p.Reference) : null)))
             .ToList();
         if (messages.Count > 0)
         {
@@ -421,7 +421,6 @@ internal sealed class PledgeHandlers(
         campaign.ClosedCount = pledges.Count;
         campaign.ClosedAt = clock.GetUtcNow();
         campaign.Outcome = outcome;
-        campaign.PaymentDetails = reached ? details : null;
         var paid = pledges.Sum(p => (long)p.Paid);
         if (!reached && paid > 0)
         {
@@ -441,6 +440,9 @@ internal sealed class PledgeHandlers(
             foreach (var pledge in await db.Pledges.Where(p => p.CampaignId == id).ToListAsync(cancellationToken))
             {
                 pledge.KeepUntil = PledgeRules.KeepUntil(closedOn, pledge.Kind, pledge.Months);
+
+                // The outcome email carried the pay link: the monthly emails count from it.
+                pledge.RemindedAt = campaign.ClosedAt;
                 ForgetWhenPaid(pledge);
             }
 
@@ -593,34 +595,79 @@ internal sealed class PledgeHandlers(
     }
 
     /// <summary>
-    /// Design 8.30.1: an administrator's reminder, by email, to every pledge of a campaign closed reached that still has its
-    /// address, is not paid in full, and was not reminded in the last <see cref="PledgeRules.RemindEvery"/>. Answers how many
-    /// went. A member's goes to the account's address. Audited with the number, never an address or a code.
+    /// Design 8.30.1 (owner, 2026-12-05): an administrator emails the ask to pay, with the code and the Paysera link, to every
+    /// pledge that still has its address, is not paid in full, and got no such email in the last <see cref="PledgeRules.RemindEvery"/>.
+    /// Allowed while the campaign is open or awaiting its outcome once what came in and what the pledges promise make the goal,
+    /// and after a reached closing; again at each milestone and for those who have not paid. The first send while open is
+    /// remembered: then new pledges' confirmations ask for the payment, the monthly emails go, and the campaign can close only
+    /// reached. Answers how many went. A member's goes to the account's address. Audited with the number, never an address or a code.
     /// </summary>
-    public async Task<Result<int>> RemindAsync(Guid id, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<int>> SendPayLinkAsync(Guid id, StaffActor staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(staff);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
-        var campaign = await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var campaign = await db.PledgeCampaigns.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (campaign is null)
         {
             return Error.NotFound("pledge.campaign-not-found");
         }
 
-        if (campaign.Outcome != CampaignOutcomes.Reached)
+        var open = campaign.ClosedAt is null;
+        if (!open && campaign.Outcome != CampaignOutcomes.Reached)
         {
             return Error.Conflict("pledge.not-reached");
         }
 
+        if (!payments.IsConfigured)
+        {
+            return Error.Conflict("pledge.payment-unavailable");
+        }
+
+        if (open)
+        {
+            var info = await InfoAsync(db, campaign, cancellationToken);
+            if (!PledgeRules.GoalReached(info.ReceivedTotal, info.Outstanding, campaign.Goal))
+            {
+                return Error.Conflict("pledge.goal-not-reached");
+            }
+        }
+
         var now = clock.GetUtcNow();
+
+        // Open, every pledge has its address or account; closed reached, only those still kept (KeepUntil).
         var pledges = await db.Pledges
-            .Where(p => p.CampaignId == id && p.KeepUntil != null && (p.Email != null || p.UserId != null))
+            .Where(p => p.CampaignId == id && (open || p.KeepUntil != null) && (p.Email != null || p.UserId != null))
             .ToListAsync(cancellationToken);
         var due = pledges.Where(p => PledgeRules.MayRemind(PledgeRules.Outstanding(p.Amount, p.Kind, p.Months, p.Paid), p.RemindedAt, now)).ToList();
+        var messages = await PayLinkEmailsAsync(db, campaign, due, monthly: false, now, online: true, cancellationToken);
+        if (open)
+        {
+            campaign.PayLinkSentAt ??= now;
+        }
+
+        if (messages.Count > 0)
+        {
+            await outbox.EnqueueManyAsync(messages, transaction.GetDbTransaction(), cancellationToken);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await AuditAsync("pledge.link-sent", id, new { sent = messages.Count }, staff, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
+        return messages.Count;
+    }
+
+    /// <summary>
+    /// The ask to pay for each of <paramref name="due"/> that has an address (a member's: the account's), marking
+    /// each as sent <paramref name="now"/>. Shared by an administrator's send and the monthly emails (design 8.30.4).
+    /// </summary>
+    internal static async Task<List<OutboxMessage>> PayLinkEmailsAsync(
+        IdentityDb db, PledgeCampaign campaign, IReadOnlyList<Pledge> due, bool monthly, DateTimeOffset now, bool online, CancellationToken ct)
+    {
         var userIds = due.Where(p => p.UserId is not null).Select(p => p.UserId!.Value).ToList();
-        var accounts = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email, cancellationToken);
+        var accounts = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email, ct);
         var messages = new List<OutboxMessage>();
         foreach (var p in due)
         {
@@ -633,19 +680,10 @@ internal sealed class PledgeHandlers(
             p.RemindedAt = now;
             messages.Add(OutboxMessage.Create(
                 MessageKinds.PledgeReminderEmail,
-                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, campaign.PaymentDetails, p.Reference, p.Paid, p.KeepUntil!.Value)));
+                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, p.Reference, p.Paid, p.KeepUntil, PayPathFor(online, p.Reference), Monthly: monthly)));
         }
 
-        if (messages.Count > 0)
-        {
-            await outbox.EnqueueManyAsync(messages, transaction.GetDbTransaction(), cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            await AuditAsync("pledge.reminded", id, new { sent = messages.Count }, staff, transaction, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            memo.Clear();
-        }
-
-        return messages.Count;
+        return messages;
     }
 
     /// <summary>After a reached close, a pledge paid in full no longer needs its address or account (design 8.30.1).</summary>
@@ -689,6 +727,8 @@ internal sealed class PledgeHandlers(
     /// </summary>
     internal static async Task LeaveWithAccountAsync(IdentityDb db, Guid userId, DateOnly today, CancellationToken ct)
     {
+        // A gift stays counted; only its link to the account goes.
+        await db.PledgePayments.Where(p => p.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(p => p.UserId, (Guid?)null), ct);
         foreach (var pledge in await db.Pledges.Where(p => p.UserId == userId).ToListAsync(ct))
         {
             if (pledge.KeepUntil is not null)
@@ -767,11 +807,16 @@ internal sealed class PledgeHandlers(
         // What came in, then what the pledges still promise beyond it.
         var (receivedPercent, pledgedPercent) = PledgeRules.Bar(receivedTotal, outstanding, scale);
         return new PledgeCampaignInfo(
-            campaign.Id, campaign.Title, campaign.Text, campaign.Goal, campaign.LastDay, campaign.TransferDetails,
+            campaign.Id, campaign.Title, campaign.Text, campaign.Goal, campaign.LastDay,
             PledgeRules.State(campaign.ClosedAt, campaign.LastDay, VilniusTime.Today(clock)), campaign.Outcome, sum, count,
             campaign.ClosedAt is { } closed ? VilniusTime.DateOf(closed) : null, campaign.Received, campaign.ReceivedOn,
             receivedTotal, outstanding, receivedPercent, pledgedPercent, PledgeRules.Mark(campaign.Goal, scale),
-            milestones.Select(m => new PledgeMilestoneInfo(m.Amount, m.Text, PledgeRules.Mark(m.Amount, scale))).ToList());
+            milestones.Select(m => new PledgeMilestoneInfo(m.Amount, m.Text, PledgeRules.Mark(m.Amount, scale))).ToList())
+        {
+            PaysOnline = payments.IsConfigured,
+            PayLinkSentOn = campaign.PayLinkSentAt is { } sent ? VilniusTime.DateOf(sent) : null,
+            GoalReached = PledgeRules.GoalReached(receivedTotal, outstanding, campaign.Goal),
+        };
     }
 
     private static List<(int Amount, string? Text)> Steps(PledgeCampaignDraft draft) =>
@@ -795,8 +840,17 @@ internal sealed class PledgeHandlers(
     }
 
     /// <summary>The address's pledge, new or changed; a change keeps its payment code and what was paid. Its payment code.</summary>
-    private async Task<string> ReplaceAsync(IdentityDb db, Guid campaignId, Guid? userId, string email, string normalized, NewPledge pledge, CancellationToken ct)
+    /// <summary>
+    /// A pledge's confirmation (design 8.30.4). Once the pay link went out while the campaign is open (8.30.1), it asks for
+    /// the payment.
+    /// </summary>
+    private PledgeConfirmedEmail Confirmed(PledgeCampaign campaign, string to, int amount, string kind, int months, string reference, bool member) =>
+        new(to, campaign.Title, amount, kind, months, PagePath, reference, Member: member, PayPath: PayPath(reference),
+            GoalReached: campaign.PayLinkSentAt is not null);
+
+    private async Task<string> ReplaceAsync(IdentityDb db, PledgeCampaign campaign, Guid? userId, string email, string normalized, NewPledge pledge, CancellationToken ct)
     {
+        var campaignId = campaign.Id;
         var row = await db.Pledges.FirstOrDefaultAsync(p => p.CampaignId == campaignId && p.NormalizedEmail == normalized, ct);
         if (row is null)
         {
@@ -817,6 +871,10 @@ internal sealed class PledgeHandlers(
         row.Kind = pledge.Kind;
         row.Months = PledgeRules.MonthsOf(pledge.Kind, pledge.Months);
         row.CreatedAt = clock.GetUtcNow();
+
+        // The confirmation asks for the payment once the pay link went out (design 8.30.1): it counts as that email, so the
+        // next send skips it for 14 days and the monthly emails count from it.
+        row.RemindedAt = campaign.PayLinkSentAt is null ? null : row.CreatedAt;
         await db.SaveChangesAsync(ct);
         return row.Reference;
     }

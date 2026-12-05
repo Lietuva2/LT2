@@ -415,6 +415,16 @@ public interface IIdentityModule
 }
 
 /// <summary>Housekeeping run by the worker.</summary>
+/// <summary>The worker's daily monthly emails of the pledges (design 8.30.4).</summary>
+public interface IPledgeMonthly
+{
+    /// <summary>
+    /// Emails the ask to pay, with the Paysera link, to each monthly pledge with something still to come whose last such email
+    /// went a month ago or more, on a campaign whose pay link went out (open) or that closed reached; answers how many went.
+    /// </summary>
+    Task<int> SendAsync(CancellationToken cancellationToken);
+}
+
 public interface IIdentityMaintenance
 {
     /// <summary>
@@ -623,9 +633,19 @@ public static class FeedbackSuggestions
 /// <paramref name="ReceivedPercent"/> and <paramref name="PledgedPercent"/> are the bar's two parts (<c>PledgeRules.Bar</c>).
 /// </summary>
 public sealed record PledgeCampaignInfo(
-    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, string State, string? Outcome,
+    Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string State, string? Outcome,
     long Sum, int Count, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn, long ReceivedTotal, long Outstanding, int ReceivedPercent, int PledgedPercent,
-    int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones);
+    int GoalPercent, IReadOnlyList<PledgeMilestoneInfo> Milestones)
+{
+    /// <summary>Whether paying through Paysera is offered (design 8.30.5): the provider is configured.</summary>
+    public bool PaysOnline { get; init; }
+
+    /// <summary>The day the pay link first went out while the campaign was open (design 8.30.1); null before.</summary>
+    public DateOnly? PayLinkSentOn { get; init; }
+
+    /// <summary>What came in and what the pledges still promise together make the goal (<c>PledgeRules.GoalReached</c>).</summary>
+    public bool GoalReached { get; init; }
+}
 
 /// <summary>A campaign's milestone: the sum, what it makes possible, and where it sits on the bar (whole percent).</summary>
 public sealed record PledgeMilestoneInfo(int Amount, string Text, int Percent);
@@ -637,7 +657,14 @@ public sealed record PledgeStep(int Amount, string Text);
 public sealed record NewPledge(int Amount, string Kind, int? Months);
 
 /// <summary>A member's own pledge on the current campaign.</summary>
-public sealed record PledgeInfo(int Amount, string Kind, int Months, string Reference, int Paid);
+public sealed record PledgeInfo(int Amount, string Kind, int Months, string Reference, int Paid)
+{
+    /// <summary>What paying through Paysera asks for now, in whole euros (<c>PaymentRules.PayNow</c>); 0 when nothing is due.</summary>
+    public int PayNow => Domain.PaymentRules.PayNow(Amount, Kind, Months, Paid);
+}
+
+/// <summary>Where Paysera sends the payer back, and the webhook's address; all absolute.</summary>
+public sealed record PaymentAddresses(string Success, string Failure, string Callback);
 
 /// <summary>A pledge as an administrator finds it by its payment code: never an address.</summary>
 public sealed record PledgePaymentInfo(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
@@ -649,7 +676,7 @@ public sealed record PledgeImportItem(string Key, string Reference, int Euros);
 public sealed record PledgeImportInfo(IReadOnlyList<string> Statuses, int Added, long Euros);
 
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.30.1).</summary>
-public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, string? TransferDetails, IReadOnlyList<PledgeStep> Milestones);
+public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, IReadOnlyList<PledgeStep> Milestones);
 
 /// <summary>
 /// Pledges towards a goal (design 8.30). A member pledges in one step with the account's address; a visitor asks for a code
@@ -692,11 +719,11 @@ public interface IPledges
     Task<Result<Unit>> EditAsync(Guid id, PledgeCampaignDraft draft, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Closes a campaign with its outcome (<c>CampaignOutcomes</c>): every pledger is emailed (the payment details and the
-    /// payment code when reached), the totals are kept, and the pledges are deleted (unreached) or kept without their addresses
+    /// Closes a campaign with its outcome (<c>CampaignOutcomes</c>): every pledger is emailed (the code and the Paysera
+    /// link when reached), the totals are kept, and the pledges are deleted (unreached) or kept without their addresses
     /// and accounts for the payments still to come (reached), in one transaction. Audited without the texts.
     /// </summary>
-    Task<Result<Unit>> CloseAsync(Guid id, string outcome, string? paymentDetails, StaffActor staff, CancellationToken cancellationToken);
+    Task<Result<Unit>> CloseAsync(Guid id, string outcome, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>What came in without a payment code, or null to clear it; at any time. Audited.</summary>
     Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken);
@@ -714,8 +741,27 @@ public interface IPledges
     /// A bank statement's lines matched by payment code (design 8.30.1): <paramref name="apply"/> false only says what would be
     /// added; true adds each line whose code is a pledge's and that was not imported before, in one transaction, audited.
     /// </summary>
-    /// <summary>Reminds by email every pledge of a campaign closed reached that is not paid in full (at most once in 14 days); answers how many went.</summary>
-    Task<Result<int>> RemindAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
+    /// <summary>
+    /// Emails the ask to pay, with the code and the Paysera link, to every pledge not paid in full (at most once in 14 days
+    /// each), once the goal is reached while open, or after a reached closing (design 8.30.1). Answers how many went.
+    /// </summary>
+    Task<Result<int>> SendPayLinkAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
 
     Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts a payment through Paysera (design 8.30.5), for anyone: with a payment code, what its pledge on the current campaign
+    /// asks for now; without one, <paramref name="euros"/> as support without a pledge. Answers the address of Paysera's page.
+    /// </summary>
+    Task<Result<string>> StartPaymentAsync(string? reference, int? euros, Guid? memberId, PaymentAddresses addresses, CancellationToken cancellationToken);
+
+    /// <summary>Whether the signed-in member's support without a pledge was paid on the current open campaign.</summary>
+    Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
+    /// names that this site made is read back from Paysera and what was paid on it, beyond what was counted, is added to its
+    /// pledge (or to "Gauta be kodo"), audited. A callback handled before, or naming no order of ours, changes nothing.
+    /// </summary>
+    Task<Result<Unit>> PaymentCallbackAsync(string? callbackId, byte[] body, string? signature, CancellationToken cancellationToken);
 }

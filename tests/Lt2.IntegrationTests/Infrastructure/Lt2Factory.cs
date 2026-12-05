@@ -31,6 +31,9 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         // No test calls a real AI provider, whatever the environment of the machine says (AGENTS.md); tests that need one put a fake in.
         builder.UseSetting("Ai:Provider", "");
         builder.UseSetting("Ai:ApiKey", "");
+        // Nor a real Paysera project (design 8.30.5): PaymentTests puts in a stand-in.
+        builder.UseSetting("Paysera:ClientId", "");
+        builder.UseSetting("Paysera:ClientSecret", "");
         // The per-address limits are out of reach for the factory a whole run shares from one address: a limit the run could
         // reach would make a test pass or fail by how many requests the tests before it made. RateLimitTests checks them low on
         // factories of its own.

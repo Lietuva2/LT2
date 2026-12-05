@@ -36,6 +36,10 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
     public DbSet<PledgeBankLine> PledgeBankLines => Set<PledgeBankLine>();
 
+    public DbSet<PledgePayment> PledgePayments => Set<PledgePayment>();
+
+    public DbSet<PaymentCallback> PaymentCallbacks => Set<PaymentCallback>();
+
     public DbSet<Consent> Consents => Set<Consent>();
 
     public DbSet<SignInCode> SignInCodes => Set<SignInCode>();
@@ -175,8 +179,6 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Title).HasMaxLength(PledgeRules.TitleMaxLength);
             b.Property(x => x.Text).HasMaxLength(PledgeRules.TextMaxLength);
             b.Property(x => x.Outcome).HasMaxLength(16);
-            b.Property(x => x.TransferDetails).HasMaxLength(PledgeRules.TransferDetailsMaxLength);
-            b.Property(x => x.PaymentDetails).HasMaxLength(PledgeRules.PaymentDetailsMaxLength);
             b.HasIndex(x => x.CreatedAt);
         });
 
@@ -219,6 +221,34 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
             b.HasIndex(x => new { x.CampaignId, x.KeyHash }).IsUnique();
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Design 8.30.5: payments through Paysera, by Paysera's order; kept with the campaign.
+        builder.Entity<PledgePayment>(b =>
+        {
+            b.ToTable("pledge_payment");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.PaymentReference).HasMaxLength(64);
+            b.Property(x => x.OrderId).HasMaxLength(64);
+            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
+            b.HasIndex(x => x.OrderId).IsUnique();
+            b.HasIndex(x => x.PaymentReference).IsUnique();
+            b.HasIndex(x => x.CampaignId);
+            b.HasIndex(x => x.UserId);
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_pledge_payment_cents", "cents >= 1");
+                t.HasCheckConstraint("ck_pledge_payment_paid_cents", "paid_cents >= 0");
+            });
+        });
+
+        builder.Entity<PaymentCallback>(b =>
+        {
+            b.ToTable("payment_callback");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasMaxLength(128);
+            b.HasIndex(x => x.ReceivedAt);
         });
 
         builder.Entity<PledgeRequest>(b =>

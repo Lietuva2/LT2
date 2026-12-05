@@ -29,9 +29,7 @@
 <data name="Pledge.Campaign.Title" xml:space="preserve"><value>Įrašykite kampanijos pavadinimą (iki 120 ženklų).</value></data>
 <data name="Pledge.Campaign.Text" xml:space="preserve"><value>Aprašykite, ką galėsite padaryti už surinktas lėšas (iki 4 000 ženklų).</value></data>
 <data name="Pledge.Campaign.Goal" xml:space="preserve"><value>Nurodykite, kiek siekiate surinkti – nuo 1 iki 1 000 000 eurų be centų.</value></data>
-<data name="Pledge.TransferDetails" xml:space="preserve"><value>Banko duomenims skirta iki 2 000 ženklų.</value></data>
 <data name="Pledge.Outcome" xml:space="preserve"><value>Pasirinkite, ar tikslas pasiektas.</value></data>
-<data name="Pledge.PaymentDetails" xml:space="preserve"><value>Įrašykite mokėjimo duomenis, kuriuos išsiųsite pažadėjusiems paremti (iki 2 000 ženklų).</value></data>
 <data name="Feedback.Empty" xml:space="preserve"><value>Parašykite, ką norite pasakyti.</value></data>
 <data name="Feedback.TooLong" xml:space="preserve"><value>Per ilga žinutė: ne daugiau kaip 2 000 ženklų.</value></data>
 <data name="Feedback.Kind" xml:space="preserve"><value>Pasirinkite vieną iš pateiktų rūšių.</value></data>

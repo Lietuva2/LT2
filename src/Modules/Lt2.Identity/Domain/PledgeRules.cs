@@ -7,8 +7,6 @@ internal static class PledgeRules
 {
     public const int TitleMaxLength = 120;
     public const int TextMaxLength = 4000;
-    public const int PaymentDetailsMaxLength = 2000;
-    public const int TransferDetailsMaxLength = 2000;
     public const int GoalMax = 1_000_000;
     public const int AmountMax = 10_000;
     public const int MonthsMax = 24;
@@ -52,6 +50,19 @@ internal static class PledgeRules
     public static bool MayRemind(long outstanding, DateTimeOffset? remindedAt, DateTimeOffset now) =>
         outstanding > 0 && (remindedAt is null || now - remindedAt.Value >= RemindEvery);
 
+    /// <summary>
+    /// Whether a monthly email is due for a pledge (design 8.30.4): a monthly pledge with something still to come, whose last
+    /// email (the pay link, a send or the previous monthly one) went a calendar month ago or more.
+    /// </summary>
+    public static bool MonthlyDue(string kind, long outstanding, DateTimeOffset? lastSent, DateTimeOffset now) =>
+        kind == PledgeKinds.Monthly && outstanding > 0 && lastSent is { } last && last.AddMonths(1) <= now;
+
+    /// <summary>
+    /// Whether a campaign's goal is reached for sending the pay link (design 8.30.1): what came in and what the
+    /// pledges still promise together make the goal.
+    /// </summary>
+    public static bool GoalReached(long receivedTotal, long outstanding, int goal) => receivedTotal + outstanding >= goal;
+
     /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
     public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));
 
@@ -85,10 +96,9 @@ internal static class PledgeRules
     }
 
     /// <summary>
-    /// The refusal of a campaign's title, text, goal, last day (none, or today or later) and bank details for giving now, or null
-    /// when they hold (design 8.30.1).
+    /// The refusal of a campaign's title, text, goal, last day (none, or today or later), or null when they hold (design 8.30.1).
     /// </summary>
-    public static (string Code, string Field)? CheckCampaign(string? title, string? text, int goal, DateOnly? lastDay, string? transferDetails, DateOnly today)
+    public static (string Code, string Field)? CheckCampaign(string? title, string? text, int goal, DateOnly? lastDay, DateOnly today)
     {
         var t = (title ?? "").Trim();
         if (t.Length == 0 || t.Length > TitleMaxLength)
@@ -107,12 +117,7 @@ internal static class PledgeRules
             return ("pledge.campaign-goal", "goal");
         }
 
-        if (lastDay < today)
-        {
-            return ("pledge.campaign-last-day", "lastDay");
-        }
-
-        return transferDetails is { Length: > TransferDetailsMaxLength } ? ("pledge.transfer-details", "transferDetails") : null;
+        return lastDay < today ? ("pledge.campaign-last-day", "lastDay") : null;
     }
 
     /// <summary>

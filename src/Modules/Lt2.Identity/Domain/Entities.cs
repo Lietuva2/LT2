@@ -536,9 +536,6 @@ internal sealed class PledgeCampaign
     /// <summary>The last Vilnius day pledges are taken; none: until the campaign is closed.</summary>
     public DateOnly? LastDay { get; set; }
 
-    /// <summary>The bank details shown on the page for giving now, without a pledge; none: the page offers only pledges.</summary>
-    public string? TransferDetails { get; set; }
-
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? ClosedAt { get; set; }
@@ -559,8 +556,11 @@ internal sealed class PledgeCampaign
 
     public DateOnly? ReceivedOn { get; set; }
 
-    /// <summary>The payment details a reached campaign's emails carry: written at closing, sent again with each reminder.</summary>
-    public string? PaymentDetails { get; set; }
+    /// <summary>
+    /// When the Paysera link first went to the pledgers while the campaign was open, the goal reached (design 8.30.1): from
+    /// then on a new pledge's confirmation asks for the payment, the monthly emails go, and the campaign can close only reached.
+    /// </summary>
+    public DateTimeOffset? PayLinkSentAt { get; set; }
 }
 
 /// <summary>
@@ -584,6 +584,50 @@ internal sealed class PledgeMilestone
 /// importing the same statement again adds nothing twice. Only the line's key as a hash, the code and the euros; nothing about
 /// the payer. Goes with its campaign.
 /// </summary>
+/// <summary>
+/// A payment started through Paysera (design 8.30.5): the order Paysera made for it and what came in against it. No name, address
+/// or network address; the pledge only by its code, none for support given without one.
+/// </summary>
+internal sealed class PledgePayment
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    /// <summary>Our reference on Paysera's order (<c>purchase.reference</c>), <see cref="PaymentRules.NewReference"/>.</summary>
+    public string PaymentReference { get; set; } = "";
+
+    /// <summary>Paysera's order identifier.</summary>
+    public string OrderId { get; set; } = "";
+
+    /// <summary>The pledge's payment code, or null for support without a pledge.</summary>
+    public string? Reference { get; set; }
+
+    /// <summary>
+    /// Support without a pledge given by a signed-in member (owner, 2026-12-05): once paid, it hides the campaign's strip for
+    /// that member and makes them a supporter (8.25.10). Cleared when the account goes.
+    /// </summary>
+    public Guid? UserId { get; set; }
+
+    /// <summary>The cents asked.</summary>
+    public long Cents { get; set; }
+
+    /// <summary>The cents Paysera reported paid so far and already counted.</summary>
+    public long PaidCents { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? PaidAt { get; set; }
+}
+
+/// <summary>A Paysera webhook already handled, by its <c>X-Paysera-Callback-Id</c>; kept 30 days.</summary>
+internal sealed class PaymentCallback
+{
+    public string Id { get; set; } = "";
+
+    public DateTimeOffset ReceivedAt { get; set; }
+}
+
 internal sealed class PledgeBankLine
 {
     public Guid Id { get; set; }

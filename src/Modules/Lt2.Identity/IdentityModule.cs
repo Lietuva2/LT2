@@ -9,6 +9,7 @@ using Lt2.Identity.Application.Staff;
 using Lt2.Identity.Domain;
 using Lt2.Identity.Infrastructure;
 using Lt2.SharedKernel;
+using Lt2.SharedKernel.Http;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -146,6 +147,7 @@ public static class IdentityModule
         // Design 8.30: pledges towards a goal.
         services.AddSingleton<Application.Pledges.PledgeCampaignMemo>();
         services.AddScoped<IPledges, Application.Pledges.PledgeHandlers>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<Application.Pledges.IPaymentProvider, Application.Pledges.NoPaymentProvider>(services);
         services.AddSingleton<IParticipants, ParticipantDirectory>();
         services.AddSingleton<IPartySupporters, PartySupporterDirectory>();
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IStaffAddresses, StaffAddressDirectory>(services);
@@ -158,6 +160,7 @@ public static class IdentityModule
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPublicProfiles, Application.Profiles.PublicProfileDirectory>(services);
         services.AddScoped<IIdentityModule, IdentityModuleFacade>();
         services.AddScoped<IIdentityMaintenance, MaintenanceHandler>();
+        services.AddScoped<IPledgeMonthly, Application.Pledges.PledgeMonthlyHandler>();
         services.AddSingleton<IModuleDatabase, IdentityModuleDatabase>();
         return services;
     }
@@ -166,6 +169,25 @@ public static class IdentityModule
     /// Registers only role administration and its database, for the migrator (the first administrator, design 6.2).
     /// The host provides <see cref="IOutbox"/> and <see cref="IAuditLog"/>.
     /// </summary>
+    /// <summary>
+    /// Paying pledges through Paysera (design 8.30.5), only when <c>Paysera:ClientId</c> and <c>:ClientSecret</c>
+    /// are set; its API's host then joins the outbound allowlist (design 6.4). Otherwise nothing offers it. The web host only.
+    /// </summary>
+    public static IServiceCollection AddPaysera(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (!Application.Pledges.PayseraConfiguration.IsConfigured(configuration))
+        {
+            return services;
+        }
+
+        services.AddOutboundHost(Application.Pledges.PayseraConfiguration.Host);
+        services.AddHttpClient(Application.Pledges.PayseraConfiguration.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<Application.Pledges.IPaymentProvider>(services);
+        services.AddSingleton<Application.Pledges.IPaymentProvider, Application.Pledges.PayseraProvider>();
+        return services;
+    }
+
     public static IServiceCollection AddIdentityAdministration(this IServiceCollection services)
     {
         services.AddIdentityDb();
@@ -199,6 +221,9 @@ public static class IdentityModule
     {
         services.AddIdentityDb();
         services.AddScoped<IIdentityMaintenance, MaintenanceHandler>();
+
+        // The worker's monthly emails of the pledges (design 8.30.4).
+        services.AddScoped<IPledgeMonthly, Application.Pledges.PledgeMonthlyHandler>();
 
         // The worker's daily notice of new feedback (design 8.10).
         services.AddScoped<IFeedback, Application.Feedback.FeedbackHandlers>();

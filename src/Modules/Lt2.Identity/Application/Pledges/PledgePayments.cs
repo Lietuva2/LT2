@@ -1,0 +1,252 @@
+using System.Text.Json;
+using Lt2.Identity.Domain;
+using Lt2.Identity.Infrastructure;
+using Lt2.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+
+namespace Lt2.Identity.Application.Pledges;
+
+/// <summary>
+/// Paying through Paysera (design 8.30.5). The button makes an order at Paysera for what is due and sends the payer to Paysera's
+/// page; only the webhook counts money, and only what Paysera answers when the order is read back. Nothing here keeps or logs a
+/// payer's name, address or network address.
+/// </summary>
+internal sealed partial class PledgeHandlers
+{
+    /// <summary>The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
+    private string? PayPath(string reference) => PayPathFor(payments.IsConfigured, reference);
+
+    /// <summary>The same, where whether Paysera is offered is known otherwise (the worker's monthly emails).</summary>
+    internal static string? PayPathFor(bool online, string reference) => online ? PagePath + "#" + reference : null;
+
+    private static readonly Error PaidInFull = Error.Conflict("pledge.paid-in-full");
+    private static readonly Error BadSignature = Error.Unauthorized("pledge.signature");
+
+    public async Task<Result<string>> StartPaymentAsync(string? reference, int? euros, Guid? memberId, PaymentAddresses addresses, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(addresses);
+        if (!payments.IsConfigured)
+        {
+            return PayseraProvider.Unavailable;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaign = await CurrentCampaignAsync(db, cancellationToken);
+        if (campaign is null || campaign.Outcome == CampaignOutcomes.NotReached)
+        {
+            return NotOpen;
+        }
+
+        string? code = null;
+        int due;
+        if (!string.IsNullOrWhiteSpace(reference))
+        {
+            code = PledgeRules.ReadReference(reference);
+            var pledge = code is null ? null : await db.Pledges.AsNoTracking().FirstOrDefaultAsync(p => p.CampaignId == campaign.Id && p.Reference == code, cancellationToken);
+            if (pledge is null)
+            {
+                return ReferenceUnknown;
+            }
+
+            due = PaymentRules.PayNow(pledge.Amount, pledge.Kind, pledge.Months, pledge.Paid);
+            if (due == 0)
+            {
+                return PaidInFull;
+            }
+        }
+        else if (euros is { } gift && PaymentRules.IsGift(gift))
+        {
+            due = gift;
+        }
+        else
+        {
+            return Error.Validation("pledge.gift", "euros");
+        }
+
+        var paymentReference = PaymentRules.NewReference();
+        var cents = PaymentRules.Cents(due);
+        var made = await payments.CreateAsync(paymentReference, cents, addresses, cancellationToken);
+        if (!made.IsSuccess)
+        {
+            return made.Error!;
+        }
+
+        db.PledgePayments.Add(new PledgePayment
+        {
+            Id = Ids.New(clock),
+            CampaignId = campaign.Id,
+            PaymentReference = paymentReference,
+            OrderId = made.Value!.OrderId,
+            Reference = code,
+            UserId = code is null ? memberId : null,
+            Cents = cents,
+            CreatedAt = clock.GetUtcNow(),
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return made.Value.PaymentUrl;
+    }
+
+    public async Task<Result<Unit>> PaymentCallbackAsync(string? callbackId, byte[] body, string? signature, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        if (!payments.IsConfigured || !PaymentRules.SignatureMatches(body, payments.WebhookSecret, signature))
+        {
+            logger.LogWarning("A payment callback without a valid signature was refused");
+            return BadSignature;
+        }
+
+        var callback = string.IsNullOrWhiteSpace(callbackId) ? null : callbackId.Trim();
+        if (callback is { Length: > 128 })
+        {
+            callback = null;
+        }
+
+        var (ids, references) = Named(body);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (callback is not null && await db.PaymentCallbacks.AnyAsync(c => c.Id == callback, cancellationToken))
+        {
+            return Result.Ok();
+        }
+
+        var orders = await db.PledgePayments.AsNoTracking()
+            .Where(p => ids.Contains(p.OrderId) || references.Contains(p.PaymentReference))
+            .Select(p => new { p.Id, p.OrderId, p.PaymentReference })
+            .ToListAsync(cancellationToken);
+
+        // Paysera's own answer, not the webhook's body, says what was paid: a forged or stale body can count nothing.
+        var paid = new List<(Guid Id, long Cents)>();
+        foreach (var order in orders)
+        {
+            var read = await payments.OrderAsync(order.OrderId, cancellationToken);
+            if (!read.IsSuccess)
+            {
+                return read.Error!;
+            }
+
+            if (read.Value!.Reference != order.PaymentReference)
+            {
+                logger.LogError("Paysera's order does not carry the reference this site gave it; nothing counted");
+                continue;
+            }
+
+            paid.Add((order.Id, read.Value.AmountPaid));
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        foreach (var (id, cents) in paid)
+        {
+            await CountAsync(db, id, cents, transaction, cancellationToken);
+        }
+
+        if (callback is not null)
+        {
+            db.PaymentCallbacks.Add(new PaymentCallback { Id = callback, ReceivedAt = clock.GetUtcNow() });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Counts what Paysera reports paid on one payment beyond what was counted before: whole euros (half up, on the running total,
+    /// so the cents never drift) to its pledge, or to "Gauta be kodo" when it has no code or its pledge is gone. Audited.
+    /// </summary>
+    private async Task CountAsync(IdentityDb db, Guid paymentId, long cents, IDbContextTransaction transaction, CancellationToken ct)
+    {
+        var campaignId = await db.PledgePayments.Where(p => p.Id == paymentId).Select(p => p.CampaignId).FirstAsync(ct);
+        await IdentityLocks.PledgeCampaignAsync(db, campaignId, ct);
+        var payment = await db.PledgePayments.FirstAsync(p => p.Id == paymentId, ct);
+        if (cents <= payment.PaidCents)
+        {
+            return;
+        }
+
+        var euros = PaymentRules.Euros(cents) - PaymentRules.Euros(payment.PaidCents);
+        payment.PaidCents = cents;
+        payment.PaidAt = clock.GetUtcNow();
+        var pledge = payment.Reference is null ? null
+            : await db.Pledges.FirstOrDefaultAsync(p => p.CampaignId == campaignId && p.Reference == payment.Reference, ct);
+        if (euros > 0 && pledge is not null)
+        {
+            pledge.Paid = (int)Math.Min(PledgeRules.GoalMax, (long)pledge.Paid + euros);
+            await MarkSupportersAsync(db, [pledge.UserId], ct);
+            ForgetWhenPaid(pledge);
+        }
+        else if (euros > 0)
+        {
+            await MarkSupportersAsync(db, [payment.UserId], ct);
+            var campaign = await db.PledgeCampaigns.FirstAsync(c => c.Id == campaignId, ct);
+            campaign.Received = (int)Math.Min(PledgeRules.GoalMax, (long)(campaign.Received ?? 0) + euros);
+            campaign.ReceivedOn ??= VilniusTime.Today(clock);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(
+            new AuditEntry("pledge.paid-online", null, "paysera", "pledge-campaign:" + campaignId,
+                JsonSerializer.SerializeToElement(new { payment = payment.PaymentReference, reference = pledge?.Reference, add = euros }, JsonSerializerOptions.Web)),
+            transaction.GetDbTransaction(),
+            ct);
+    }
+
+    /// <summary>Whether the member's support without a pledge was paid on the current open campaign (the strip, design 8.30.3).</summary>
+    public async Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaign = await CurrentCampaignAsync(db, cancellationToken);
+        return campaign is { ClosedAt: null }
+            && await db.PledgePayments.AnyAsync(p => p.CampaignId == campaign.Id && p.UserId == userId && p.PaidCents > 0, cancellationToken);
+    }
+
+    /// <summary>The order identifiers and references a webhook's body names (<c>id</c>, <c>order_id</c>, <c>reference</c>), at any depth up to 4.</summary>
+    internal static (List<string> Ids, List<string> References) Named(byte[] body)
+    {
+        var ids = new List<string>();
+        var references = new List<string>();
+        try
+        {
+            using var document = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 16 });
+            Walk(document.RootElement, 0);
+        }
+        catch (JsonException)
+        {
+            // A body that is not JSON names nothing.
+        }
+
+        return (ids.Distinct().Take(20).ToList(), references.Distinct().Take(20).ToList());
+
+        void Walk(JsonElement element, int depth)
+        {
+            if (depth > 4 || element.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+
+            foreach (var property in element.EnumerateObject())
+            {
+                if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() is { Length: > 0 and <= 64 } value)
+                {
+                    if (property.NameEquals("id") || property.NameEquals("order_id"))
+                    {
+                        ids.Add(value);
+                    }
+                    else if (property.NameEquals("reference"))
+                    {
+                        references.Add(value);
+                    }
+                }
+                else
+                {
+                    Walk(property.Value, depth + 1);
+                }
+            }
+        }
+    }
+
+    /// <summary>The daily clean-up: a handled callback's identifier is kept <see cref="PaymentRules.CallbacksKept"/>.</summary>
+    internal static Task<int> DeleteOldCallbacksAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
+        db.PaymentCallbacks.Where(c => c.ReceivedAt < now - PaymentRules.CallbacksKept).ExecuteDeleteAsync(ct);
+}

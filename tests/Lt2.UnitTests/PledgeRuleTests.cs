@@ -41,15 +41,14 @@ public sealed class PledgeRuleTests
     [Fact]
     public void A_campaign_needs_a_title_a_text_and_a_goal_and_its_last_day_is_optional_and_not_past()
     {
-        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, null, null, Today).ShouldBeNull();
-        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, Today, "LT00 0000", Today).ShouldBeNull();
-        PledgeRules.CheckCampaign(" ", "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
-        PledgeRules.CheckCampaign(new string('a', 121), "Tekstas", 3000, null, null, Today).ShouldBe(("pledge.campaign-title", "title"));
-        PledgeRules.CheckCampaign("Pavadinimas", "", 3000, null, null, Today).ShouldBe(("pledge.campaign-text", "text"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 0, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 1_000_001, null, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, Today.AddDays(-1), null, Today).ShouldBe(("pledge.campaign-last-day", "lastDay"));
-        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, null, new string('a', 2001), Today).ShouldBe(("pledge.transfer-details", "transferDetails"));
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, null, Today).ShouldBeNull();
+        PledgeRules.CheckCampaign("Serveris metams", "Kam reikia lėšų.", 3000, Today, Today).ShouldBeNull();
+        PledgeRules.CheckCampaign(" ", "Tekstas", 3000, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign(new string('a', 121), "Tekstas", 3000, null, Today).ShouldBe(("pledge.campaign-title", "title"));
+        PledgeRules.CheckCampaign("Pavadinimas", "", 3000, null, Today).ShouldBe(("pledge.campaign-text", "text"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 0, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 1_000_001, null, Today).ShouldBe(("pledge.campaign-goal", "goal"));
+        PledgeRules.CheckCampaign("Pavadinimas", "Tekstas", 3000, Today.AddDays(-1), Today).ShouldBe(("pledge.campaign-last-day", "lastDay"));
     }
 
     [Fact]
@@ -134,5 +133,24 @@ public sealed class PledgeRuleTests
         PledgeRules.MayRemind(0, null, now).ShouldBeFalse("paid in full");
         PledgeRules.MayRemind(50, now.AddDays(-13), now).ShouldBeFalse();
         PledgeRules.MayRemind(50, now.AddDays(-14), now).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_monthly_pledge_is_asked_a_calendar_month_after_its_last_ask_while_something_is_still_to_come()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        PledgeRules.MonthlyDue("monthly", 40, now.AddMonths(-1), now).ShouldBeTrue();
+        PledgeRules.MonthlyDue("monthly", 40, now.AddMonths(-1).AddMinutes(1), now).ShouldBeFalse();
+        PledgeRules.MonthlyDue("monthly", 0, now.AddMonths(-2), now).ShouldBeFalse("paid in full");
+        PledgeRules.MonthlyDue("monthly", 40, null, now).ShouldBeFalse("never asked: the first ask is the administrator's");
+        PledgeRules.MonthlyDue("once", 40, now.AddMonths(-2), now).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void The_goal_is_reached_when_what_came_in_and_what_the_pledges_still_promise_make_it()
+    {
+        PledgeRules.GoalReached(30, 70, 100).ShouldBeTrue();
+        PledgeRules.GoalReached(30, 69, 100).ShouldBeFalse();
+        PledgeRules.GoalReached(120, 0, 100).ShouldBeTrue();
     }
 }

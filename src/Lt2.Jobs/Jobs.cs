@@ -26,6 +26,16 @@ public sealed class IdentityPurgeJob(IIdentityMaintenance maintenance, ILogger<I
     }
 }
 
+/// <summary>Daily: a monthly pledge's ask to pay its month, a calendar month after the last (design 8.30.4).</summary>
+public sealed class PledgeMonthlyJob(IPledgeMonthly monthly, ILogger<PledgeMonthlyJob> logger)
+{
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var sent = await monthly.SendAsync(cancellationToken);
+        logger.LogInformation("Monthly pledge emails queued: {Count}", sent);
+    }
+}
+
 /// <summary>
 /// Daily housekeeping of the outbox (design 6.8): messages that gave up more than 30 days ago are deleted; and of the follow
 /// job's records (design 8.24): those no pass can still need.

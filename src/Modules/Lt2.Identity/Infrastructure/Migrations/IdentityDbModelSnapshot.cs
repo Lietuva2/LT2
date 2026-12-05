@@ -461,6 +461,26 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     b.ToTable("party_support", "identity");
                 });
 
+            modelBuilder.Entity("Lt2.Identity.Domain.PaymentCallback", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_callback");
+
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("ix_payment_callback_received_at");
+
+                    b.ToTable("payment_callback", "identity");
+                });
+
             modelBuilder.Entity("Lt2.Identity.Domain.Pledge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -626,10 +646,9 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("outcome");
 
-                    b.Property<string>("PaymentDetails")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("payment_details");
+                    b.Property<DateTimeOffset?>("PayLinkSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pay_link_sent_at");
 
                     b.Property<int?>("Received")
                         .HasColumnType("integer")
@@ -650,11 +669,6 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("title");
-
-                    b.Property<string>("TransferDetails")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("transfer_details");
 
                     b.HasKey("Id")
                         .HasName("pk_pledge_campaign");
@@ -694,6 +708,79 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasDatabaseName("ix_pledge_milestone_campaign_id_amount");
 
                     b.ToTable("pledge_milestone", "identity");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cents");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("OrderId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<long>("PaidCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("paid_cents");
+
+                    b.Property<string>("PaymentReference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("payment_reference");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pledge_payment");
+
+                    b.HasIndex("CampaignId")
+                        .HasDatabaseName("ix_pledge_payment_campaign_id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pledge_payment_order_id");
+
+                    b.HasIndex("PaymentReference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pledge_payment_payment_reference");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_pledge_payment_user_id");
+
+                    b.ToTable("pledge_payment", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_pledge_payment_cents", "cents >= 1");
+
+                            t.HasCheckConstraint("ck_pledge_payment_paid_cents", "paid_cents >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeRequest", b =>
@@ -1654,6 +1741,16 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pledge_milestone_pledge_campaign_campaign_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgePayment", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pledge_payment_pledge_campaign_campaign_id");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeRequest", b =>

@@ -13,8 +13,27 @@ namespace Lt2.Web.Services;
 /// anyone else is a visitor, whose pledge or withdrawal waits for the emailed code. The administrators' list applies the
 /// administrators' policy to the current request itself (<c>forbidden</c>); over HTTP the endpoint answers first.
 /// </summary>
-internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accessor)
+internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accessor, IConfiguration configuration)
 {
+    /// <summary>
+    /// Starts a payment through Paysera (design 8.30.5), for anyone: Paysera's page to send the payer to. The addresses Paysera
+    /// returns to and calls are this site's own (<c>Site:Address</c>, else the request's host).
+    /// </summary>
+    public async Task<Result<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var http = accessor.HttpContext;
+        var site = SiteLinks.IsValid(configuration["Site:Address"]) && !string.IsNullOrWhiteSpace(configuration["Site:Address"])
+            ? configuration["Site:Address"]
+            : http is null ? null : "https://" + http.Request.Host.Value;
+        var addresses = new PaymentAddresses(
+            SiteLinks.Absolute(site, PledgeRoutes.Paid), SiteLinks.Absolute(site, PledgeRoutes.PayFailed), SiteLinks.Absolute(site, PledgeRoutes.PayseraWebhook));
+        var user = http?.User;
+        var member = IsMember(user) ? user!.UserId() : null;
+        var started = await pledges.StartPaymentAsync(request.Reference, request.Euros, member, addresses, ct);
+        return started.IsSuccess ? new PledgePayResponse(started.Value!) : started.Error!;
+    }
+
     public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct)
     {
         var campaign = await pledges.CurrentAsync(ct);
@@ -23,10 +42,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             return Error.NotFound("pledge.no-campaign");
         }
 
-        var mine = campaign.State == CampaignStates.Open && IsMember(user) && user!.UserId() is { } userId
-            ? await pledges.MineAsync(userId, ct)
-            : null;
-        return Map(campaign, mine);
+        var member = campaign.State == CampaignStates.Open && IsMember(user) ? user!.UserId() : null;
+        var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
+        var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
+        return Map(campaign, mine) with { Gave = gave };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -68,10 +87,11 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
     {
         ArgumentNullException.ThrowIfNull(c);
         return new(
-            c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.TransferDetails, c.State, c.Outcome, c.Sum, c.Count,
+            c.Id, c.Title, c.Text, c.Goal, c.LastDay, c.State, c.Outcome, c.Sum, c.Count,
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
-            mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid),
-            c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding);
+            mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid, mine.PayNow),
+            c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,
+            c.PaysOnline, c.PayLinkSentOn, c.GoalReached);
     }
 
     public static PledgePaymentResponse Map(PledgePaymentInfo p)
@@ -151,8 +171,19 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
-    public Task<ApiResult<PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
+
+    /// <summary>The page's "Mokėti per Paysera" forms (design 8.30.5): a server-rendered form's write, with the endpoint's checks.</summary>
+    public async Task<ApiResult<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync(request, cancellationToken) is { } refused)
+        {
+            return ApiResult<PledgePayResponse>.Fail(refused);
+        }
+
+        return errors.ToApiResult(await reads.PayAsync(request, cancellationToken));
+    }
 
     /// <summary>
     /// The endpoint's checks for a form's write: the terms of use when signed in (design 8.22.2: the forms do not pass through

@@ -57,6 +57,10 @@ internal static class WebHost
         // adds its host, and only it, to the outbound allowlist of the web host's HTTP clients (design 6.4).
         services.AddOutboundAllowlist(configuration);
         services.AddAiAssistant(configuration);
+
+        // Design 8.30.5: paying pledges through Paysera, only when its project and client are configured; its API's host then
+        // joins the allowlist the same way.
+        services.AddPaysera(configuration);
         services.AddAppealsModule();
         services.AddUsageModule();
         services.AddUsageCounting();
