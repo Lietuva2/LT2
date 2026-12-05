@@ -33,6 +33,9 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
         // Design 8.11.8: what is new on each followed bill since the person last opened it, in one read for the whole list.
         var since = mine.Bills.ToDictionary(b => b.Bill.Number, b => b.LastSeenAt, StringComparer.Ordinal);
         var counts = since.Count == 0 ? new Dictionary<string, BillNewsCounts>() : await news.CountsAsync(userId, since, ct);
+
+        // Design 8.11.2, "Seimas baigė svarstyti": how the Seimas finished each followed bill, by the rule taking part closes on.
+        var ends = since.Count == 0 ? new Dictionary<string, Lt2.Appeals.BillEnd>() : await appeals.BillEndsAsync(since.Keys, ct);
         return new MyFollowsResponse(
             mine.Bills.Select(b => new FollowedBillResponse(
                 b.Bill.Number,
@@ -40,7 +43,8 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
                 AppealMapping.Map(b.Planned),
                 b.LastStageResult is { } v ? new FollowedVoteResponse(v.VoteId, v.Stage, v.HeldAt, v.IsConsensus, v.For, v.Against, v.Abstain) : null,
                 MyBillsReads.Map(counts.GetValueOrDefault(b.Bill.Number)),
-                plain.TryGetValue(b.Bill.Number, out var title) ? title.Title : null)).ToList(),
+                plain.TryGetValue(b.Bill.Number, out var title) ? title.Title : null,
+                ends.TryGetValue(b.Bill.Number, out var end) ? new FollowedBillEndResponse(end.Reason, end.Day) : null)).ToList(),
             mine.Mps.Select(m => new FollowedMpResponse(m.Slug, m.FirstName, m.LastName)).ToList(),
             mine.Organisations.Select(o => new FollowedOrganisationResponse(
                 o.Slug, o.Name, new Lt2.Api.Contracts.Organisations.OrganisationLabelResponse(o.ConfirmedBy, o.ConfirmedDomain), o.Status)).ToList(),
@@ -105,6 +109,9 @@ internal sealed class ServerFollowsApi(FollowReads reads, ErrorMapper errors) : 
         throw ServerWrites.BrowserOnly<IFollowsApi>();
 
     public Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IFollowsApi>();
+
+    public Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IFollowsApi>();
 
     public Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default) =>

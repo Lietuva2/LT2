@@ -484,7 +484,20 @@ public interface IAppealsModule
     /// restored), so a kept copy of the analytics is made again. No person in it.
     /// </summary>
     Task<string> ClosedRecordsVersionAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How the Seimas finished each of the given bills that it has (design 8.11.2, a member's followed bills): the same rule as
+    /// taking part closing (a closed record, a final vote, a rejection the closing job has still to apply), read for all of
+    /// them at once; a bill not finished, or not in the catalogue, is missing. Nothing about any person.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, BillEnd>> BillEndsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// How the Seimas finished a bill (design 8.11.2): <paramref name="Reason"/> a <see cref="ClosingReasons"/> value (<c>vote</c>,
+/// the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius <paramref name="Day"/>.
+/// </summary>
+public sealed record BillEnd(string Reason, DateOnly Day);
 
 /// <summary>
 /// A moderator's close of a record (design 8.1 step 6): <paramref name="Reason"/> <c>rejected</c> or <c>withdrawn</c>, the day of

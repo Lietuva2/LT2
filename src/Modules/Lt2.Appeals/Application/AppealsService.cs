@@ -1231,6 +1231,21 @@ internal sealed class AppealsService(
         return (items, cards);
     }
 
+    public async Task<IReadOnlyDictionary<string, BillEnd>> BillEndsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
+    {
+        var numbers = billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList();
+        if (numbers.Count == 0)
+        {
+            return new Dictionary<string, BillEnd>(StringComparer.Ordinal);
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var recordsOnBills = await db.BillRecords.AsNoTracking()
+            .Where(a => numbers.Contains(a.BillNumber))
+            .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
+        return await records.EndsAsync(numbers.ToDictionary(n => n, n => recordsOnBills.GetValueOrDefault(n), StringComparer.Ordinal), cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<string, BillRecordState>> BillStatesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {
         var numbers = billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList();

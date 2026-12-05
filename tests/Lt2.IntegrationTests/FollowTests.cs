@@ -60,6 +60,65 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.11.2, "Seimas baigė svarstyti": a followed bill with a final vote says how and when the Seimas finished it, and
+    /// <c>DELETE /me/follows/finished-bills</c> stops following it and leaves the others; the account page shows the group with
+    /// its button; a visitor is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_member_sees_which_followed_bills_are_finished_and_unfollows_them_all_at_once()
+    {
+        const long finalVote = 99100906;
+        using var visitor = NewBrowser();
+        using (var refused = await visitor.SendAsync(HttpMethod.Delete, FollowRoutes.FinishedBills))
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var (member, _) = await Factory.MemberAsync(consent: false);
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.TaxBill);
+        await member.FollowBillAsync(AppealSteps.SecondBill);
+        await member.FollowMpAsync(ReasonsToComeSteps.Petraitis);
+        var (other, _) = await Factory.MemberAsync(consent: false);
+        using var _o = other;
+        await other.FollowBillAsync(AppealSteps.TaxBill);
+
+        await Database.AddAdoptionVoteAsync(finalVote, ReasonsToComeSteps.TaxConsiderationVote);
+        try
+        {
+            var mine = await member.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine);
+            var held = new DateTimeOffset(DateTime.SpecifyKind(
+                await Database.ScalarAsync<DateTime>("SELECT held_at FROM parliament.vote WHERE id = @id", ("id", finalVote)), DateTimeKind.Utc));
+            mine.Bills.Single(b => b.Number == AppealSteps.TaxBill).Finished.ShouldBe(new FollowedBillEndResponse("vote", Lt2.SharedKernel.VilniusTime.DateOf(held)));
+            mine.Bills.Single(b => b.Number == AppealSteps.SecondBill).Finished.ShouldBeNull();
+
+            var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/sekimas"));
+            account.ShouldContain("id=\"follows-finished\"");
+            account.ShouldContain("Nebesekti visų baigtų (1)");
+            account.ShouldContain("Galutinis balsavimas " + Lt2.SharedKernel.VilniusTime.DateOf(held).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+            using (var done = await member.SendAsync(HttpMethod.Delete, FollowRoutes.FinishedBills))
+            {
+                done.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            mine = await member.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine);
+            mine.Bills.Select(b => b.Number).ShouldBe([AppealSteps.SecondBill]);
+            mine.Mps.Count.ShouldBe(1, "only finished bills stop being followed");
+            (await other.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine)).Bills.Single().Number.ShouldBe(AppealSteps.TaxBill, "another member's follows stay");
+
+            using (var again = await member.SendAsync(HttpMethod.Delete, FollowRoutes.FinishedBills))
+            {
+                again.StatusCode.ShouldBe(HttpStatusCode.NoContent, "nothing finished left: nothing changes");
+            }
+        }
+        finally
+        {
+            await Database.RemoveVoteAsync(finalVote);
+        }
+    }
+
+    /// <summary>
     /// The follow button's own read (design 8.8 <c>GET /me/follows/{kind}/{key}</c>): whether the caller follows one bill, MP,
     /// organisation or member, by the keys the follow operations take; another member's follow is not the caller's; an unknown
     /// thing is not followed; an unknown kind is not found; a visitor is refused.

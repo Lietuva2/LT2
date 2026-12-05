@@ -409,6 +409,12 @@ public interface IFollows
 
     Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> UnfollowBillAsync(Guid userId, string number, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Stops following the given bills at once (design 8.11.2, "Nebesekti visų baigtų": the host passes the followed bills the
+    /// Seimas has finished); a bill not followed is skipped. Answers how many follows ended. Their own only.
+    /// </summary>
+    Task<int> UnfollowBillsAsync(Guid userId, IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
+
     /// <summary>Follows an MP by profile slug: <c>mp.not-found</c>, <c>member.required</c>.</summary>
     Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> FollowMpAsync(Guid userId, string slug, CancellationToken cancellationToken);
 

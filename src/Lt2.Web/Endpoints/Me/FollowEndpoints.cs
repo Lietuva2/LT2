@@ -11,7 +11,7 @@ namespace Lt2.Web.Endpoints.Me;
 /// <summary>
 /// Following (design 8.11.2), a member's own: <c>GET /me/follows</c> (followed bills, MPs and organisations; never cached, as every <c>/api</c> answer that does not say otherwise),
 /// <c>GET /me/follows/{kind}/{key}</c> (whether they follow one thing: the follow button),
-/// <c>PUT/DELETE /bills/{number}/follow</c>, <c>PUT/DELETE /mps/{slug}/follow</c>, <c>PUT/DELETE /organisations/{slug}/follow</c>,
+/// <c>PUT/DELETE /bills/{number}/follow</c>, <c>DELETE /me/follows/finished-bills</c> (every followed bill the Seimas has finished), <c>PUT/DELETE /mps/{slug}/follow</c>, <c>PUT/DELETE /organisations/{slug}/follow</c>,
 /// <c>GET/PUT /me/notices</c>. No endpoint answers who follows anything. There is no limit on how much a person follows; following and
 /// unfollowing share the per-account request limit <see cref="RateLimitPolicies.Participation"/> with taking sides and "Man svarbu".
 /// </summary>
@@ -30,6 +30,8 @@ internal static class FollowEndpoints
         api.MapDelete(ApiEndpoints.Relative(FollowRoutes.Bill), (string number, ClaimsPrincipal user, IFollows f, ErrorMapper e, CancellationToken ct) =>
                 RunAsync(user, e, id => f.UnfollowBillAsync(id, number, ct)))
             .WithName("UnfollowBill").WithTags("Me").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation).Produces(StatusCodes.Status204NoContent);
+        api.MapDelete(ApiEndpoints.Relative(FollowRoutes.FinishedBills), UnfollowFinishedBillsAsync)
+            .WithName("UnfollowFinishedBills").WithTags("Me").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation).Produces(StatusCodes.Status204NoContent);
         api.MapPut(ApiEndpoints.Relative(FollowRoutes.Mp), (string slug, ClaimsPrincipal user, IFollows f, ErrorMapper e, CancellationToken ct) =>
                 RunAsync(user, e, id => f.FollowMpAsync(id, slug, ct)))
             .WithName("FollowMp").WithTags("Me").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
@@ -56,6 +58,24 @@ internal static class FollowEndpoints
 
     private static async Task<IResult> GetFollowingAsync(string kind, string key, FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
         errors.ToResult(await reads.FollowingAsync(kind, key, ct));
+
+    /// <summary>
+    /// "Nebesekti visų baigtų" (design 8.11.2): the caller's followed bills that the Seimas has finished, by the Appeals module's
+    /// rule (<see cref="Lt2.Appeals.IAppealsModule.BillEndsAsync"/>), read when the request comes, stop being followed; the
+    /// others stay. Their own follows only.
+    /// </summary>
+    private static async Task<IResult> UnfollowFinishedBillsAsync(ClaimsPrincipal user, IFollows follows, Lt2.Appeals.IAppealsModule appeals, CancellationToken ct)
+    {
+        var userId = user.UserId()!.Value;
+        var followed = await follows.FollowedBillsAsync(userId, ct);
+        if (followed.Count > 0)
+        {
+            var finished = await appeals.BillEndsAsync(followed.Keys.ToList(), ct);
+            await follows.UnfollowBillsAsync(userId, finished.Keys.ToList(), ct);
+        }
+
+        return TypedResults.NoContent();
+    }
 
     private static async Task<IResult> NoticesAsync(FollowReads reads, ErrorMapper errors, CancellationToken ct) =>
         errors.ToResult(await reads.NoticesAsync(ct));

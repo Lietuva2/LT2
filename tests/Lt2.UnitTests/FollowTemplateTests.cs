@@ -97,6 +97,34 @@ public sealed class FollowTemplateTests
         part.ShouldStartWith("Seimas nebesvarsto:");
         part.ShouldContain($"– 2026-11-17 XVP-0618 · Pataisa. {line}\n  Projektas: https://lt2.pavyzdys.test/seimas/XVP-0618\n  Šaltinis: " + Source);
         part.ShouldContain("Šaltinis: " + Source);
+
+        // Design 8.11.2: a finished bill's email shows where to stop following finished bills, a plain link (no token).
+        email.TextBody.ShouldContain("Jį ir kitus baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished");
+        part.ShouldEndWith("Baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished");
+    }
+
+    /// <summary>
+    /// Design 8.11.2: the final vote (the adoption stage) finishes the bill, so its email, and a gathered part holding one, link
+    /// to "Seimas baigė svarstyti" on the account screen; an earlier stage's vote does not.
+    /// </summary>
+    [Fact]
+    public void Only_the_final_votes_email_links_to_unfollowing_finished_bills()
+    {
+        var templates = new FollowTemplates(
+            new StringLocalizer<EmailTemplates>(new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)),
+            Options.Create(new SiteOptions { Address = "https://lt2.pavyzdys.test" }));
+        var final = new FollowVotedEmail(
+            "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 5, 26), false, 74, 44, 10,
+            null, "/seimas/balsavimai/99100906", [], "/paskyra/sekimas#email-frequency");
+        const string Link = "https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished";
+        var email = templates.Voted(final);
+        email.TextBody.ShouldContain("Seimas šio projekto nebesvarsto. Jį ir kitus baigtus projektus galite nebesekti iš karto: " + Link);
+        email.HtmlBody!.ShouldContain(Link);
+        templates.VotedPart([final with { Stage = "consideration" }, final]).ShouldEndWith("Baigtus projektus galite nebesekti iš karto: " + Link);
+
+        var earlier = final with { Stage = "consideration" };
+        templates.Voted(earlier).TextBody.ShouldNotContain("#follows-finished");
+        templates.VotedPart([earlier]).ShouldNotContain("#follows-finished");
     }
 
     [Theory]

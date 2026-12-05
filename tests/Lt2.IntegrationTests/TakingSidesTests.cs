@@ -170,6 +170,8 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
 
         public Task<Result<Unit>> UnfollowBillAsync(Guid userId, string number, CancellationToken cancellationToken) => throw Broken();
 
+        public Task<int> UnfollowBillsAsync(Guid userId, IReadOnlyCollection<string> numbers, CancellationToken cancellationToken) => throw Broken();
+
         public Task<Result<Unit>> FollowMpAsync(Guid userId, string slug, CancellationToken cancellationToken) => throw Broken();
 
         public Task<Result<Unit>> UnfollowMpAsync(Guid userId, string slug, CancellationToken cancellationToken) => throw Broken();

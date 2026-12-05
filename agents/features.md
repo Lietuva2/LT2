@@ -1042,6 +1042,19 @@ The line of what the approval changed, on the agenda page and the front page (de
   followed before it, and a planned date only to those who followed before the site first had it (`PlannedDate.Since`, the
   bill's earliest row with that date; `FollowRules.IsPlannedRecipient`), so a first follower is not told of a date already on
   the page; nothing older than three days, nothing about the person's side, the bill's counts or other people.
+- **Finished followed bills (design 8.11.2, owner 2026-12-05).** `FollowedBillResponse.Finished`
+  (`FollowedBillEndResponse(Reason, Day)`, reasons `ClosingReasons`) is composed in `FollowReads.MineAsync` from
+  `IAppealsModule.BillEndsAsync` (`BillRecords.EndsAsync`: final votes, then rejections still to apply, in two queries; the
+  pure rule `RecordRules.EndOf`, `RecordRuleTests.A_bill_ends_by_*`). `FollowList` splits the bills into "Projektai" and
+  "Seimas baigė svarstyti" (`h4#follows-finished`, `AccountScreens.FinishedFollows`, `#follows-unfollow-finished` "Nebesekti
+  visų baigtų (n)", `#follows-finished-bills`); the button is `DELETE /me/follows/finished-bills` (`FollowRoutes.FinishedBills`,
+  `IFollowsApi.UnfollowFinishedBillsAsync`, the endpoint's own `UnfollowFinishedBillsAsync` reads the caller's follows and the
+  ends when the request comes, then `IFollows.UnfollowBillsAsync`). "Jūsų projektai": `MyBillRow` tags a finished bill
+  (`#my-agenda-end-{n}`, `Mine.End.*`), `MyAgendaPanel` adds `#my-agenda-unfollow-{n}` (then `MyAgendaState.UnfollowedAsync`)
+  and `#my-agenda-finished` (`Mine.Finished.One|Few|Many`, count `MyAgendaState.FinishedFollowed`). Emails: `FollowTemplates`
+  adds `Follow.Finished` to `Voted` at the adoption stage and to `Closed`, `Gathered.Finished` at the end of `VotedPart` (with
+  an adoption vote) and `ClosedPart`. Tests: `FollowTests.A_member_sees_which_followed_bills_are_finished_and_unfollows_them_all_at_once`,
+  `FollowTemplateTests.Only_the_final_votes_email_links_to_unfollowing_finished_bills`.
 - **Follower numbers (design 8.11.2, owner 2026-11-16, built with the profiles).** "Sekėjai: n", exact from 1, is shown only
   on the thing's own page: the bill's page beside "Sekti" (`GET /bills/{number}/followers`), the MP's profile and the
   organisation's profile (`followers` in their answers) and a member's page; never in list rows, a member's card or beside

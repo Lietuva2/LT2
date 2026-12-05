@@ -267,4 +267,29 @@ public sealed class BillListRuleTests
         Order(BillSorts.Planned, new("A", 9, 9, null), new("B", 0, 0, Later), new("C", 0, 0, Soon), new("D", 1, 0, Later))
             .ShouldBe(["C", "D", "B", "A"]);
     }
+
+    /// <summary>
+    /// Design 8.11.2, "Seimas baigė svarstyti": how the Seimas finished a bill for its followers, by the rule taking part closes
+    /// on: a closed record's reason and day, else the final vote, else a rejection still to apply; nothing while it is not finished.
+    /// </summary>
+    [Fact]
+    public void A_bill_ends_by_its_closed_record_its_final_vote_or_a_pending_rejection_on_a_vilnius_day()
+    {
+        var lateEvening = new DateTimeOffset(2026, 12, 3, 22, 30, 0, TimeSpan.Zero); // 2026-12-04 00:30 in Vilnius
+        var day = new DateOnly(2026, 12, 2);
+
+        RecordRules.EndOf(BillRecordStatuses.Closed, ClosingReasons.Rejected, day, lateEvening, null, null).ShouldBe(new BillEnd("rejected", day));
+        RecordRules.EndOf(BillRecordStatuses.Closed, ClosingReasons.Withdrawn, day, lateEvening, null, null).ShouldBe(new BillEnd("withdrawn", day));
+        RecordRules.EndOf(BillRecordStatuses.Closed, ClosingReasons.Vote, null, lateEvening.AddHours(1), lateEvening, null)
+            .ShouldBe(new BillEnd("vote", new DateOnly(2026, 12, 4)), "the vote's own day, not the close's");
+        RecordRules.EndOf(BillRecordStatuses.Closed, ClosingReasons.Vote, null, lateEvening, null, null).ShouldBe(new BillEnd("vote", new DateOnly(2026, 12, 4)));
+        RecordRules.EndOf(BillRecordStatuses.Open, null, null, null, lateEvening, null).ShouldBe(new BillEnd("vote", new DateOnly(2026, 12, 4)), "before the closing job");
+        RecordRules.EndOf(null, null, null, null, lateEvening, null).ShouldBe(new BillEnd("vote", new DateOnly(2026, 12, 4)), "a bill nobody took part in");
+        RecordRules.EndOf(BillRecordStatuses.Rejected, null, null, null, lateEvening, null).ShouldBe(new BillEnd("vote", new DateOnly(2026, 12, 4)), "a hidden record's bill");
+        RecordRules.EndOf(BillRecordStatuses.Open, null, null, null, null, lateEvening).ShouldBe(new BillEnd("rejected", new DateOnly(2026, 12, 4)));
+
+        RecordRules.EndOf(BillRecordStatuses.Open, null, null, null, null, null).ShouldBeNull();
+        RecordRules.EndOf(null, null, null, null, null, null).ShouldBeNull();
+        RecordRules.EndOf(BillRecordStatuses.Rejected, null, null, null, null, null).ShouldBeNull("hidden by a moderator is not finished by the Seimas");
+    }
 }

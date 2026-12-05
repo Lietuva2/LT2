@@ -107,6 +107,8 @@
 <data name="Choice.did-not-vote" xml:space="preserve"><value>nebalsavo</value></data>
 <data name="Choice.none" xml:space="preserve"><value>atskirų Seimo narių balsų nėra</value></data>
 <data name="Follow.VoteLink" xml:space="preserve"><value>Balsavimo rezultatai: {0}</value></data>
+<data name="Gathered.Finished" xml:space="preserve"><value>Baigtus projektus galite nebesekti iš karto: {0}</value></data>
+<data name="Follow.Finished" xml:space="preserve"><value>Seimas šio projekto nebesvarsto. Jį ir kitus baigtus projektus galite nebesekti iš karto: {0}</value></data>
 <data name="Follow.Closed.Subject.rejected" xml:space="preserve"><value>Lietuva 2.0: Seimas atmetė {0}</value></data>
 <data name="Follow.Closed.Subject.withdrawn" xml:space="preserve"><value>Lietuva 2.0: {0} atsiimtas</value></data>
 <data name="Follow.Closed.Body.rejected" xml:space="preserve"><value>{1} Seimas atmetė jūsų sekamą projektą {0}.</value></data>
