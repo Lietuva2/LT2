@@ -1,8 +1,6 @@
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject MyAgendaState State
-@using Lt2.Api.Contracts.Follows
-@inject IFollowsApi Follows
 
 @* "Jūsų projektai" at the top of the front page for a member (design 8.7, from variant C): the bills on the agenda or voted
    in the last week that the member follows (owner, 2026-11-17: "followed only"; a side alone puts no bill here, it shows in
@@ -30,12 +28,6 @@
                     <li id="my-agenda-@bill.Number" @key="bill.Number">
                         @* Only the last week's vote is shown (design 8.11.1). *@
                         <MyBillRow Bill="bill" Side="@ownSide" Since="Since" NewIdPrefix="my-agenda-new-" />
-                        @if (bill.Finished is not null)
-                        {
-                            @* Design 8.11.2: a finished bill is unfollowed here, without opening it. *@
-                            <span><button type="button" class="btn btn--plain btn--compact" id="my-agenda-unfollow-@bill.Number" disabled="@Locked"
-                                          @onclick="() => UnfollowAsync(bill.Number)">@L["Follow.Unfollow"]</button></span>
-                        }
                     </li>
                 }
             </ul>
@@ -48,7 +40,6 @@
                 <a href="@AccountScreens.FinishedFollows" id="my-agenda-finished">@L.Format("Mine.Finished." + NumberForms.Of(_finished), Display.Number(_finished))</a>
             }
         </p>
-        <Messages Inline="true" Message="@Message" />
     </section>
 }
 else if (Message is not null)
@@ -105,18 +96,6 @@ else if (Message is not null)
         _finished = State.FinishedFollowed;
         _rows = rows;
     }
-
-    private Task UnfollowAsync(string number) => RunAsync(async () =>
-    {
-        var result = await Follows.UnfollowBillAsync(number);
-        if (!result.IsSuccess)
-        {
-            Show(result.Problem);
-            return;
-        }
-
-        await State.UnfollowedAsync();
-    });
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
