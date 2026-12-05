@@ -32,7 +32,6 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         builder.UseSetting("Ai:Provider", "");
         builder.UseSetting("Ai:ApiKey", "");
         // Nor a real Paysera project (design 8.30.5): PaymentTests puts in a stand-in.
-        builder.UseSetting("Paysera:ProjectId", "");
         builder.UseSetting("Paysera:ClientId", "");
         builder.UseSetting("Paysera:ClientSecret", "");
         // The per-address limits are out of reach for the factory a whole run shares from one address: a limit the run could

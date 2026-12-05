@@ -10,12 +10,11 @@ using Microsoft.Extensions.Logging;
 namespace Lt2.Identity.Application.Pledges;
 
 /// <summary>
-/// Paysera Checkout's settings (design 8.30.5): the project and its OAuth client. Configured only on a host that takes payments
+/// Paysera Checkout's settings (design 8.30.5): the project's OAuth client (an order goes to the client's own project). Configured only on a host that takes payments
 /// (the web); empty, nothing offers paying through Paysera and the webhook refuses everything.
 /// </summary>
 internal static class PayseraConfiguration
 {
-    public const string ProjectId = "Paysera:ProjectId";
     public const string ClientId = "Paysera:ClientId";
     public const string ClientSecret = "Paysera:ClientSecret";
 
@@ -24,12 +23,11 @@ internal static class PayseraConfiguration
 
     public const string HttpClientName = "paysera";
 
-    /// <summary>Whether all three values are set.</summary>
+    /// <summary>Whether the client and its secret are set; the project is the one the client belongs to (Paysera's default).</summary>
     public static bool IsConfigured(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        return !string.IsNullOrWhiteSpace(configuration[ProjectId])
-            && !string.IsNullOrWhiteSpace(configuration[ClientId])
+        return !string.IsNullOrWhiteSpace(configuration[ClientId])
             && !string.IsNullOrWhiteSpace(configuration[ClientSecret]);
     }
 }
@@ -95,7 +93,6 @@ internal sealed class PayseraProvider(IHttpClientFactory clients, IConfiguration
         {
             var order = await SendAsync(HttpMethod.Post, "merchant-order/integration/v1/orders", new JsonObject
             {
-                ["project_id"] = configuration[PayseraConfiguration.ProjectId],
                 ["redirect_urls"] = new JsonObject { ["success_url"] = urls.Success, ["failure_url"] = urls.Failure, ["cancel_url"] = urls.Failure, ["callback_url"] = urls.Callback },
                 ["purchase"] = new JsonObject { ["reference"] = reference, ["amount"] = cents, ["currency"] = "EUR" },
             }, cancellationToken);

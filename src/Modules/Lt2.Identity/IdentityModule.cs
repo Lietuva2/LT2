@@ -169,7 +169,7 @@ public static class IdentityModule
     /// The host provides <see cref="IOutbox"/> and <see cref="IAuditLog"/>.
     /// </summary>
     /// <summary>
-    /// Paying pledges through Paysera (design 8.30.5), only when <c>Paysera:ProjectId</c>, <c>:ClientId</c> and <c>:ClientSecret</c>
+    /// Paying pledges through Paysera (design 8.30.5), only when <c>Paysera:ClientId</c> and <c>:ClientSecret</c>
     /// are set; its API's host then joins the outbound allowlist (design 6.4). Otherwise nothing offers it. The web host only.
     /// </summary>
     public static IServiceCollection AddPaysera(this IServiceCollection services, IConfiguration configuration)
