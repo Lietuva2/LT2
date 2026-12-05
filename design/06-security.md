@@ -37,7 +37,8 @@ floor; 8.4).
 
 - TLS only, HSTS with preload, HTTP/3.
 - Content Security Policy: `default-src 'self'`; `script-src 'self' 'wasm-unsafe-eval'` (required by WebAssembly), no
-  inline scripts or styles; `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`, `Permissions-Policy`,
+  inline scripts or styles; `form-action 'self' https://*.paysera.com` (a pay button's post is redirected to
+  Paysera's payment page, 8.30.5); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`, `Permissions-Policy`,
   `X-Content-Type-Options`, `X-Frame-Options: DENY`, same-origin `Cross-Origin-Opener-Policy` and
   `Cross-Origin-Resource-Policy` (cross-origin for `/img` only, 8.22.5). One exception, under `/administravimas/darbai`
   only (the Hangfire dashboard, 6.3): `style-src-attr 'unsafe-inline'`, because its own markup colours a job's state

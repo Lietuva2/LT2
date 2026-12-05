@@ -15,7 +15,9 @@ internal static class SecurityHeaders
         "connect-src 'self'; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
-        "form-action 'self'; " +
+        // A pay button posts here and is redirected to Paysera's payment page (design 8.30.5); a browser checks every
+        // address of a form's redirects against form-action, so without Paysera the button would stay on the form.
+        "form-action 'self' https://*.paysera.com; " +
         "frame-ancestors 'none'";
 
     /// <summary>
