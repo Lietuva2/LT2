@@ -46,7 +46,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             paragraphs.Add(pay);
         }
 
-        paragraphs.Add(l["Pledge.Confirmed.Next"]);
+        paragraphs.Add(l[model.GoalReached ? "Pledge.Confirmed.Due" : "Pledge.Confirmed.Next"]);
         paragraphs.Add(EmailLayout.LinkLine(l[model.Member ? "Pledge.Confirmed.ChangeMember" : "Pledge.Confirmed.Change"], SiteLinks.Absolute(site.Value.Address, model.Path)));
         paragraphs.Add(l[EmailText.Signature]);
         return EmailLayout.Build(model.To, l["Pledge.Confirmed.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: 4);
@@ -84,7 +84,10 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             highlighted: model.Reached ? 4 : null);
     }
 
-    /// <summary>An administrator's reminder of a pledge not yet paid in full, after the goal was reached.</summary>
+    /// <summary>
+    /// The ask to pay a pledge not yet paid in full once the goal is reached (design 8.30.4): an administrator's send, or a
+    /// monthly pledge's monthly email (its month's sum, or what is left when less).
+    /// </summary>
     public EmailMessage Reminder(PledgeReminderEmail model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -92,7 +95,7 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         List<string> paragraphs =
         [
             l[EmailText.Greeting],
-            l.Format("Pledge.Reminder.Body", model.Campaign),
+            l.Format(model.Monthly ? "Pledge.Monthly.Body" : "Pledge.Reminder.Body", model.Campaign),
             What(model.Amount, model.Kind, model.Months),
         ];
         if (model.Paid > 0)
@@ -100,7 +103,9 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             paragraphs.Add(l.Format("Pledge.Paid", model.Paid.ToString(CultureInfo.InvariantCulture)));
         }
 
-        paragraphs.Add(l.Format("Pledge.Reminder.Left", left.ToString(CultureInfo.InvariantCulture)));
+        paragraphs.Add(model.Monthly
+            ? l.Format("Pledge.Monthly.Now", Math.Min(model.Amount, left).ToString(CultureInfo.InvariantCulture), left.ToString(CultureInfo.InvariantCulture))
+            : l.Format("Pledge.Reminder.Left", left.ToString(CultureInfo.InvariantCulture)));
         paragraphs.Add(l["Pledge.Reference"]);
         var codeAt = paragraphs.Count;
         paragraphs.Add(model.Reference);
@@ -109,9 +114,9 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             paragraphs.Add(pay);
         }
 
-        paragraphs.Add(l.Format("Pledge.Reminder.Until", Day(model.KeepUntil)));
+        paragraphs.Add(model.KeepUntil is { } until ? l.Format("Pledge.Reminder.Until", Day(until)) : l["Pledge.Reminder.Thanks"]);
         paragraphs.Add(l[EmailText.Signature]);
-        return EmailLayout.Build(model.To, l["Pledge.Reminder.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: codeAt);
+        return EmailLayout.Build(model.To, l[model.Monthly ? "Pledge.Monthly.Subject" : "Pledge.Reminder.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: codeAt);
     }
 
     /// <summary>Design 8.30.5: the link to pay the pledge through Paysera, when it is offered.</summary>

@@ -50,6 +50,19 @@ internal static class PledgeRules
     public static bool MayRemind(long outstanding, DateTimeOffset? remindedAt, DateTimeOffset now) =>
         outstanding > 0 && (remindedAt is null || now - remindedAt.Value >= RemindEvery);
 
+    /// <summary>
+    /// Whether a monthly email is due for a pledge (design 8.30.4): a monthly pledge with something still to come, whose last
+    /// email (the pay link, a send or the previous monthly one) went a calendar month ago or more.
+    /// </summary>
+    public static bool MonthlyDue(string kind, long outstanding, DateTimeOffset? lastSent, DateTimeOffset now) =>
+        kind == PledgeKinds.Monthly && outstanding > 0 && lastSent is { } last && last.AddMonths(1) <= now;
+
+    /// <summary>
+    /// Whether a campaign's goal is reached for sending the pay link (design 8.30.1): what came in and what the
+    /// pledges still promise together make the goal.
+    /// </summary>
+    public static bool GoalReached(long receivedTotal, long outstanding, int goal) => receivedTotal + outstanding >= goal;
+
     /// <summary>What of a pledge is still to come: what it counts towards the goal less what was paid against it, never below 0.</summary>
     public static long Outstanding(int amount, string kind, int months, int paid) => Math.Max(0, Counted(amount, kind, months) - Math.Max(0, paid));
 

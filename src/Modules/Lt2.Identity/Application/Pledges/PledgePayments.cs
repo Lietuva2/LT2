@@ -16,12 +16,15 @@ namespace Lt2.Identity.Application.Pledges;
 internal sealed partial class PledgeHandlers
 {
     /// <summary>The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
-    private string? PayPath(string reference) => payments.IsConfigured ? PagePath + "#" + reference : null;
+    private string? PayPath(string reference) => PayPathFor(payments.IsConfigured, reference);
+
+    /// <summary>The same, where whether Paysera is offered is known otherwise (the worker's monthly emails).</summary>
+    internal static string? PayPathFor(bool online, string reference) => online ? PagePath + "#" + reference : null;
 
     private static readonly Error PaidInFull = Error.Conflict("pledge.paid-in-full");
     private static readonly Error BadSignature = Error.Unauthorized("pledge.signature");
 
-    public async Task<Result<string>> StartPaymentAsync(string? reference, int? euros, PaymentAddresses addresses, CancellationToken cancellationToken)
+    public async Task<Result<string>> StartPaymentAsync(string? reference, int? euros, Guid? memberId, PaymentAddresses addresses, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(addresses);
         if (!payments.IsConfigured)
@@ -77,6 +80,7 @@ internal sealed partial class PledgeHandlers
             PaymentReference = paymentReference,
             OrderId = made.Value!.OrderId,
             Reference = code,
+            UserId = code is null ? memberId : null,
             Cents = cents,
             CreatedAt = clock.GetUtcNow(),
         });
@@ -174,6 +178,7 @@ internal sealed partial class PledgeHandlers
         }
         else if (euros > 0)
         {
+            await MarkSupportersAsync(db, [payment.UserId], ct);
             var campaign = await db.PledgeCampaigns.FirstAsync(c => c.Id == campaignId, ct);
             campaign.Received = (int)Math.Min(PledgeRules.GoalMax, (long)(campaign.Received ?? 0) + euros);
             campaign.ReceivedOn ??= VilniusTime.Today(clock);
@@ -185,6 +190,15 @@ internal sealed partial class PledgeHandlers
                 JsonSerializer.SerializeToElement(new { payment = payment.PaymentReference, reference = pledge?.Reference, add = euros }, JsonSerializerOptions.Web)),
             transaction.GetDbTransaction(),
             ct);
+    }
+
+    /// <summary>Whether the member's support without a pledge was paid on the current open campaign (the strip, design 8.30.3).</summary>
+    public async Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var campaign = await CurrentCampaignAsync(db, cancellationToken);
+        return campaign is { ClosedAt: null }
+            && await db.PledgePayments.AnyAsync(p => p.CampaignId == campaign.Id && p.UserId == userId && p.PaidCents > 0, cancellationToken);
     }
 
     /// <summary>The order identifiers and references a webhook's body names (<c>id</c>, <c>order_id</c>, <c>reference</c>), at any depth up to 4.</summary>

@@ -431,7 +431,8 @@ them all once, before going live.
   amount, a kind, months; a member's account), the legal basis (consent given on the form), and how long: deleted at an
   unreached closing; after a reached one, when the pledge is paid in full and at most 90 days after closing (a monthly
   pledge: its months plus 30 days); a day after an unconfirmed request; and, for a member whose pledge received money,
-  the day of first support kept with the account for "Rėmėjas" (8.25.10). It also names Paysera, which receives
+  the day of first support kept with the account for "Rėmėjas" (8.25.10). It also says a signed-in member's support without a pledge is linked to the account for that campaign (until the
+  account goes), and names Paysera, which receives
   the payments made through it (8.30.5), as a recipient (owner, 2026-12-05). Are pledges
   and the outcome email with the Paysera link within the VšĮ's support-recipient rules (1.2%, receipts), and does the page's
   wording need anything for that? The page's Lithuanian copy still needs a native speaker's reading.

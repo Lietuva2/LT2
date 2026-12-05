@@ -134,4 +134,23 @@ public sealed class PledgeRuleTests
         PledgeRules.MayRemind(50, now.AddDays(-13), now).ShouldBeFalse();
         PledgeRules.MayRemind(50, now.AddDays(-14), now).ShouldBeTrue();
     }
+
+    [Fact]
+    public void A_monthly_pledge_is_asked_a_calendar_month_after_its_last_ask_while_something_is_still_to_come()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        PledgeRules.MonthlyDue("monthly", 40, now.AddMonths(-1), now).ShouldBeTrue();
+        PledgeRules.MonthlyDue("monthly", 40, now.AddMonths(-1).AddMinutes(1), now).ShouldBeFalse();
+        PledgeRules.MonthlyDue("monthly", 0, now.AddMonths(-2), now).ShouldBeFalse("paid in full");
+        PledgeRules.MonthlyDue("monthly", 40, null, now).ShouldBeFalse("never asked: the first ask is the administrator's");
+        PledgeRules.MonthlyDue("once", 40, now.AddMonths(-2), now).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void The_goal_is_reached_when_what_came_in_and_what_the_pledges_still_promise_make_it()
+    {
+        PledgeRules.GoalReached(30, 70, 100).ShouldBeTrue();
+        PledgeRules.GoalReached(30, 69, 100).ShouldBeFalse();
+        PledgeRules.GoalReached(120, 0, 100).ShouldBeTrue();
+    }
 }

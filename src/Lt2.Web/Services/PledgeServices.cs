@@ -28,7 +28,9 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             : http is null ? null : "https://" + http.Request.Host.Value;
         var addresses = new PaymentAddresses(
             SiteLinks.Absolute(site, PledgeRoutes.Paid), SiteLinks.Absolute(site, PledgeRoutes.PayFailed), SiteLinks.Absolute(site, PledgeRoutes.PayseraWebhook));
-        var started = await pledges.StartPaymentAsync(request.Reference, request.Euros, addresses, ct);
+        var user = http?.User;
+        var member = IsMember(user) ? user!.UserId() : null;
+        var started = await pledges.StartPaymentAsync(request.Reference, request.Euros, member, addresses, ct);
         return started.IsSuccess ? new PledgePayResponse(started.Value!) : started.Error!;
     }
 
@@ -40,10 +42,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             return Error.NotFound("pledge.no-campaign");
         }
 
-        var mine = campaign.State == CampaignStates.Open && IsMember(user) && user!.UserId() is { } userId
-            ? await pledges.MineAsync(userId, ct)
-            : null;
-        return Map(campaign, mine);
+        var member = campaign.State == CampaignStates.Open && IsMember(user) ? user!.UserId() : null;
+        var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
+        var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
+        return Map(campaign, mine) with { Gave = gave };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -89,7 +91,7 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
             mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid, mine.PayNow),
             c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,
-            c.PaysOnline);
+            c.PaysOnline, c.PayLinkSentOn, c.GoalReached);
     }
 
     public static PledgePaymentResponse Map(PledgePaymentInfo p)
@@ -169,7 +171,7 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
-    public Task<ApiResult<PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
     /// <summary>The page's "Mokėti per Paysera" forms (design 8.30.5): a server-rendered form's write, with the endpoint's checks.</summary>

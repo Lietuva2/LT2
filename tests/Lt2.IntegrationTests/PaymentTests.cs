@@ -62,6 +62,9 @@ public sealed class PayseraFactory(DatabaseFixture database) : Lt2Factory(databa
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+
+        // What the worker knows of Paysera for the monthly emails: the client, never its secret.
+        builder.UseSetting("Paysera:ClientId", "testo-klientas");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IPaymentProvider>();
@@ -121,6 +124,97 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         request.Headers.Add("X-Paysera-Callback-Id", callbackId ?? Guid.NewGuid().ToString());
         using var response = await client.SendAsync(request);
         return response.StatusCode;
+    }
+
+    private static async Task<HttpResponseMessage> PayLinkAsync(TestBrowser admin, Guid id) => await admin.PostAsync(PledgeRoutes.AdminPayLinkOf(id));
+
+    private static async Task<int> SentAsync(TestBrowser admin, Guid id)
+    {
+        using var response = await PayLinkAsync(admin, id);
+        var json = await response.Content.ReadAsStringAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
+        return (await response.Content.ReadFromJsonAsync<PledgePayLinkResponse>())!.Sent;
+    }
+
+    private Task<long> AsksAsync(string reference) => Database.ScalarAsync<long>(
+        "SELECT count(*) FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r", ("r", reference));
+
+    /// <summary>
+    /// Design 8.30.1 (owner, 2026-12-05): once pledges and what came in make the goal, an administrator asks the unpaid to pay
+    /// while the campaign stays open, at most once in 14 days each; from then the campaign closes only reached, a new pledge's
+    /// confirmation asks for the payment, and a monthly pledge gets its month's ask a calendar month after the last.
+    /// </summary>
+    [Fact]
+    public async Task Once_the_goal_is_reached_the_unpaid_are_asked_to_pay_while_open_and_monthly_pledges_each_month()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign() with { Goal = 100 });
+            var (once, _) = await host.MemberAsync("Vienkartinė Narė");
+            using var _o = once;
+            (await once.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            using (var early = await PayLinkAsync(admin.Browser, id))
+            {
+                await early.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.goal-not-reached");
+            }
+
+            var (monthly, _) = await host.MemberAsync("Mėnesinė Narė");
+            using var _mo = monthly;
+            (await monthly.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "monthly", Months = 3 })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var onceCode = (await once.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            var monthlyCode = (await monthly.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id).GoalReached.ShouldBeTrue();
+
+            (await SentAsync(admin.Browser, id)).ShouldBe(2);
+            (await AsksAsync(onceCode)).ShouldBe(1);
+            (await Database.ScalarAsync<string>("SELECT payload->>'payPath' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r", ("r", onceCode)))
+                .ShouldBe("/parama#" + onceCode);
+            (await SentAsync(admin.Browser, id)).ShouldBe(0, "at most once in 14 days");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.link-sent' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(2);
+            var after = (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id);
+            (after.State, after.PayLinkSentOn).ShouldBe(("open", (DateOnly?)VilniusTime.Today(TimeProvider.System)));
+
+            // Paid in full: asked no more.
+            await Database.ExecuteAsync("UPDATE identity.pledge SET paid = 40, reminded_at = now() - interval '15 days' WHERE reference = @r", ("r", onceCode));
+            await Database.ExecuteAsync("UPDATE identity.pledge SET reminded_at = now() - interval '15 days' WHERE reference = @r", ("r", monthlyCode));
+            (await SentAsync(admin.Browser, id)).ShouldBe(1, "only the unpaid");
+            (await AsksAsync(onceCode)).ShouldBe(1);
+
+            // A pledge made now is asked at once in its confirmation.
+            var (late, lateEmail) = await host.MemberAsync("Vėlyva Narė");
+            using var _l = late;
+            (await late.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 10, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await Database.ScalarAsync<string>("SELECT payload->>'goalReached' FROM notify.outbox WHERE kind = 'email.pledge-confirmed' AND payload->>'to' = @to", ("to", lateEmail)))
+                .ShouldBe("true");
+
+            // The monthly ask: a calendar month after the last one, only for the monthly pledge.
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                (await scope.ServiceProvider.GetRequiredService<IPledgeMonthly>().SendAsync(CancellationToken.None)).ShouldBe(0, "not a month yet");
+                await Database.ExecuteAsync("UPDATE identity.pledge SET reminded_at = now() - interval '32 days' WHERE campaign_id = @c", ("c", id));
+                (await scope.ServiceProvider.GetRequiredService<IPledgeMonthly>().SendAsync(CancellationToken.None)).ShouldBe(1);
+            }
+
+            (await Database.ScalarAsync<string>(
+                "SELECT payload->>'monthly' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r ORDER BY created_at DESC LIMIT 1", ("r", monthlyCode)))
+                .ShouldBe("true");
+
+            // Once asked, the campaign closes only reached.
+            using (var refused = await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "not-reached" }))
+            {
+                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.link-sent");
+            }
+
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await SentAsync(admin.Browser, id)).ShouldBe(0, "the outcome email just asked");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
     }
 
     private Task<int> PaidAsync(Guid campaign) => Database.ScalarAsync<int>("SELECT coalesce(sum(paid), 0)::int FROM identity.pledge WHERE campaign_id = @c", ("c", campaign));
@@ -250,6 +344,25 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (campaign.Received, campaign.ReceivedTotal).ShouldBe(((int?)25, 25L));
             (await Database.ScalarAsync<string?>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBeNull();
+            campaign.Gave.ShouldBeFalse("a visitor is not known");
+
+            // A signed-in member's gift, once paid, hides the strip on this campaign and makes them a supporter (owner, 2026-12-05).
+            var (member, _) = await host.MemberAsync("Dosni Narė");
+            using var _m = member;
+            using (var started = await member.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 15 }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Gave.ShouldBeFalse("not paid yet");
+            (await member.Client.GetStringAsync("/")).ShouldContain("id=\"pledge-strip\"");
+            var gift = host.Paysera.OrderOf(1500);
+            host.Paysera.Paid[gift] = 1500;
+            (await WebhookAsync(host.CreateClient(), gift)).ShouldBe(HttpStatusCode.OK);
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Gave.ShouldBeTrue();
+            (await member.Client.GetStringAsync("/")).ShouldNotContain("id=\"pledge-strip\"");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.profile p JOIN identity.pledge_payment g ON g.user_id = p.user_id WHERE g.order_id = @o AND p.supporter_since IS NOT NULL", ("o", gift)))
+                .ShouldBe(1);
         }
         finally
         {

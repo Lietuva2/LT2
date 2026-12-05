@@ -13,12 +13,15 @@ namespace Lt2.Api.Contracts.Pledges;
 /// codes; <c>Outstanding</c> is what the pledges still promise beyond what they paid. <c>ReceivedPercent</c> and
 /// <c>PledgedPercent</c> are the bar's two parts, together at most 100.
 /// <c>LastDay</c> null: pledges are taken until the campaign is closed. <c>Mine</c> is the signed-in member's own pledge on a campaign still taking pledges; null for a visitor.
+/// <c>PayLinkSentOn</c>: the day the ask to pay first went out while open (design 8.30.1); <c>GoalReached</c>: what came in and
+/// what the pledges promise make the goal. <c>Gave</c>: the signed-in member's support without a pledge was paid on this
+/// campaign (hides the strip, as a pledge does).
 /// </summary>
 public sealed record PledgeCampaignResponse(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string State, string? Outcome,
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
     MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding,
-    bool PaysOnline = false);
+    bool PaysOnline = false, DateOnly? PayLinkSentOn = null, bool GoalReached = false, bool Gave = false);
 
 /// <summary>
 /// A campaign's milestone (design 8.30.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
@@ -89,7 +92,8 @@ public sealed record PledgeImportRequest
 public sealed record PledgeImportResponse(IReadOnlyList<string> Statuses, int Added, long Euros);
 
 /// <summary>How many reminders went (design 8.30.1).</summary>
-public sealed record PledgeRemindedResponse(int Sent);
+/// <summary>How many asks to pay went (design 8.30.1).</summary>
+public sealed record PledgePayLinkResponse(int Sent);
 
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
@@ -214,9 +218,9 @@ public static class PledgeRoutes
 
     public const string AdminImport = AdminCampaigns + "/{id:guid}/payments/import";
 
-    public const string AdminRemind = AdminCampaigns + "/{id:guid}/remind";
+    public const string AdminPayLink = AdminCampaigns + "/{id:guid}/pay-link";
 
-    public static string AdminRemindOf(Guid id) => $"{AdminCampaigns}/{id}/remind";
+    public static string AdminPayLinkOf(Guid id) => $"{AdminCampaigns}/{id}/pay-link";
 
     public static string AdminImportOf(Guid id) => $"{AdminCampaigns}/{id}/payments/import";
 
@@ -256,8 +260,11 @@ public interface IPledgeApi
     /// <summary>A bank statement's lines matched by payment code: previewed, or added (administrators).</summary>
     Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Reminds every pledge of a campaign closed reached that is not paid in full (administrators); at most once in 14 days each.</summary>
-    Task<ApiResult<PledgeRemindedResponse>> RemindAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Emails the ask to pay, with the code and the Paysera link, to every pledge not paid in full (administrators; at most once
+    /// in 14 days each), once the goal is reached while open, or after a reached closing (design 8.30.1).
+    /// </summary>
+    Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Starts a payment through Paysera (anyone); answers the address of Paysera's page.</summary>
     Task<ApiResult<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken cancellationToken = default);

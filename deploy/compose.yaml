@@ -173,6 +173,9 @@ services:
       # deploy/secrets/ai_api_key turns the provider on; empty (the default) keeps it off. Its host then joins the worker's
       # allowlist. The job also needs a reader of the bills' official texts, which does not exist yet.
       Ai__Provider: ${LT2_AI_PROVIDER:-}
+      # The monthly pledge emails link to paying through Paysera (design 8.30.4) only when its client is set; the worker gets
+      # no secret and calls nothing at Paysera.
+      Paysera__ClientId: ${LT2_PAYSERA_CLIENT_ID:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets:
       - source: db_worker_password

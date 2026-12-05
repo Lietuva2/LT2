@@ -165,15 +165,15 @@ internal static class PledgeEndpoints
             .Produces<PledgeImportResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminRemind), async (Guid id, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminPayLink), async (Guid id, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
             {
-                var done = await pledges.RemindAsync(id, Actor(user, context, ipHasher), ct);
-                return done.IsSuccess ? Results.Ok(new PledgeRemindedResponse(done.Value)) : errors.ToResult(done.Error!);
+                var done = await pledges.SendPayLinkAsync(id, Actor(user, context, ipHasher), ct);
+                return done.IsSuccess ? Results.Ok(new PledgePayLinkResponse(done.Value)) : errors.ToResult(done.Error!);
             })
-            .WithName("RemindPledgers")
+            .WithName("SendPledgePayLink")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)
-            .Produces<PledgeRemindedResponse>()
+            .Produces<PledgePayLinkResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }

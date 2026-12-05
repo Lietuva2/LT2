@@ -160,6 +160,7 @@ public static class IdentityModule
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPublicProfiles, Application.Profiles.PublicProfileDirectory>(services);
         services.AddScoped<IIdentityModule, IdentityModuleFacade>();
         services.AddScoped<IIdentityMaintenance, MaintenanceHandler>();
+        services.AddScoped<IPledgeMonthly, Application.Pledges.PledgeMonthlyHandler>();
         services.AddSingleton<IModuleDatabase, IdentityModuleDatabase>();
         return services;
     }
@@ -220,6 +221,9 @@ public static class IdentityModule
     {
         services.AddIdentityDb();
         services.AddScoped<IIdentityMaintenance, MaintenanceHandler>();
+
+        // The worker's monthly emails of the pledges (design 8.30.4).
+        services.AddScoped<IPledgeMonthly, Application.Pledges.PledgeMonthlyHandler>();
 
         // The worker's daily notice of new feedback (design 8.10).
         services.AddScoped<IFeedback, Application.Feedback.FeedbackHandlers>();

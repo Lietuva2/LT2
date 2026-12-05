@@ -467,10 +467,10 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
 
     /// <summary>
     /// Design 8.30.1: a reached campaign keeps its pledges for the payments, each with its address or account until it is paid in
-    /// full (or its last day passed); an administrator reminds the unpaid ones, at most once in 14 days each.
+    /// full (or its last day passed).
     /// </summary>
     [Fact]
-    public async Task Closing_reached_keeps_the_address_until_paid_and_reminds_the_unpaid_once_in_14_days()
+    public async Task Closing_reached_keeps_the_address_until_paid_in_full()
     {
         var admin = await AdministratorAsync();
         await NoOpenCampaignAsync();
@@ -481,7 +481,6 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             using var _m = member;
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminRemindOf(id))).StatusCode.ShouldBe(HttpStatusCode.Conflict, "not while open");
             (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
                 .ShouldBe(HttpStatusCode.NoContent);
 
@@ -490,15 +489,13 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL AND keep_until IS NOT NULL", ("c", id)))
                 .ShouldBe(1, "kept with its account for reminders");
 
-            (await RemindAsync(admin.Browser, id)).ShouldBe(1);
-            (await Database.ScalarAsync<string>("SELECT payload->>'reference' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'to' = @to", ("to", email)))
-                .ShouldBe(reference);
-            (await RemindAsync(admin.Browser, id)).ShouldBe(0, "at most once in 14 days");
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.reminded' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
-            using (var refused = await member.PostAsync(PledgeRoutes.AdminRemindOf(id)))
+            using (var refused = await member.PostAsync(PledgeRoutes.AdminPayLinkOf(id)))
             {
                 refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             }
+
+            // Without Paysera there is nothing to ask the payment through (the asks themselves: PaymentTests).
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminPayLinkOf(id))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
             (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 30 })).StatusCode.ShouldBe(HttpStatusCode.OK);
             (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL", ("c", id))).ShouldBe(1, "paid in part");
@@ -538,20 +535,11 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
 
             (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NULL AND keep_until IS NULL", ("c", id)))
                 .ShouldBe(1, "the pledge stays for its payments, without the account");
-            (await RemindAsync(admin.Browser, id)).ShouldBe(0);
         }
         finally
         {
             await NoOpenCampaignAsync();
         }
-    }
-
-    private static async Task<int> RemindAsync(TestBrowser browser, Guid id)
-    {
-        using var response = await browser.PostAsync(PledgeRoutes.AdminRemindOf(id));
-        var json = await response.Content.ReadAsStringAsync();
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
-        return JsonSerializer.Deserialize<PledgeRemindedResponse>(json, JsonSerializerOptions.Web)!.Sent;
     }
 
     /// <summary>

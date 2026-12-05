@@ -646,6 +646,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("outcome");
 
+                    b.Property<DateTimeOffset?>("PayLinkSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pay_link_sent_at");
+
                     b.Property<int?>("Received")
                         .HasColumnType("integer")
                         .HasColumnName("received");
@@ -750,6 +754,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(8)")
                         .HasColumnName("reference");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_pledge_payment");
 
@@ -763,6 +771,9 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     b.HasIndex("PaymentReference")
                         .IsUnique()
                         .HasDatabaseName("ix_pledge_payment_payment_reference");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_pledge_payment_user_id");
 
                     b.ToTable("pledge_payment", "identity", t =>
                         {

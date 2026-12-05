@@ -1443,7 +1443,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `RemindAsync` (`POST …/remind`, `email.pledge-reminder`, at most once in 14 days); an account's deletion goes through `LeaveWithAccountAsync`.
+- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`.
   The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
 - Owner, 2026-12-02: a member's pledge emails `email.pledge-confirmed` too (`Member: true`, "change it signed in"); the
   page's forms close after a pledge, change or withdrawal (`_done`), the payment code sits in `.pledge-pay`; "Kiek
@@ -1467,7 +1467,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   link; Paysera returns to `/parama?apmoketa` or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
   no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, reads the order back and adds only
   the newly paid sum, audited `pledge.paid-online`. Emails carry `/parama#LT2-…` (`PayPath`); `lt2-pledge.js` fills the
-  code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP).
+  code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP; also the ask to pay, the monthly emails and a member's gift).
 
 ## Committees (design 8.32, built 2026-12-04)
 

@@ -234,6 +234,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.HasIndex(x => x.OrderId).IsUnique();
             b.HasIndex(x => x.PaymentReference).IsUnique();
             b.HasIndex(x => x.CampaignId);
+            b.HasIndex(x => x.UserId);
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
             b.ToTable(t =>
             {

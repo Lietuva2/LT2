@@ -281,7 +281,9 @@
   <data name="pledge.milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
   <data name="pledge.reference" xml:space="preserve"><value>Tokio mokėjimo kodo šioje kampanijoje nėra.</value></data>
   <data name="pledge.payment" xml:space="preserve"><value>Bendra pagal šį kodą įskaityta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
-  <data name="pledge.not-reached" xml:space="preserve"><value>Priminimus galima siųsti tik uždarius kampaniją ir pažymėjus, kad jos tikslas pasiektas.</value></data>
+  <data name="pledge.not-reached" xml:space="preserve"><value>Kampanija uždaryta nepasiekus tikslo, todėl prašyti sumokėti negalima.</value></data>
+  <data name="pledge.goal-not-reached" xml:space="preserve"><value>Prašyti sumokėti galima, kai pažadai ir gauta parama kartu pasiekia tikslą.</value></data>
+  <data name="pledge.link-sent" xml:space="preserve"><value>Prašymas sumokėti jau išsiųstas, todėl kampaniją galima uždaryti tik kaip pasiekusią tikslą.</value></data>
   <data name="pledge.payment-unavailable" xml:space="preserve"><value>Mokėjimo per „Paysera“ dabar pradėti nepavyko. Bandykite po kelių minučių.</value></data>
   <data name="pledge.paid-in-full" xml:space="preserve"><value>Pagal šį kodą visa pažadėta suma jau gauta – ačiū!</value></data>
   <data name="pledge.gift" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų be centų.</value></data>

@@ -596,6 +596,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - The request to pay (now the Paysera link) may be sent more than once: at each milestone, and again to pledgers who have not paid; they are
   sent when the goal is reached while the campaign stays open (2026-12-05).
+- After the ask to pay went out, the campaign closes only reached; asks and monthly emails go only to pledges not paid in
+  full, while open and after a reached closing until the address goes (2026-12-05).
+- A signed-in member's support without a pledge is linked to the account for that campaign: once paid it hides the strip
+  and counts for "Rėmėjas"; a new campaign shows the strip again (2026-12-05).
 - Payments go through Paysera only: no bank details on the page or in the emails, no "Paremti banko pavedimu"; the
   emails carry the code and the Paysera link (2026-12-05).
 - Payments go through Paysera's Checkout (OAuth and signed webhooks), not the Classic WebToPay of the old platform;

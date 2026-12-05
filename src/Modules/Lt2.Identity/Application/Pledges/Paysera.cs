@@ -30,6 +30,16 @@ internal static class PayseraConfiguration
         return !string.IsNullOrWhiteSpace(configuration[ClientId])
             && !string.IsNullOrWhiteSpace(configuration[ClientSecret]);
     }
+
+    /// <summary>
+    /// Whether paying through Paysera is offered, for a host that only links to it (the worker's monthly emails): the client
+    /// is set; the secret stays with the web host.
+    /// </summary>
+    public static bool IsOffered(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return !string.IsNullOrWhiteSpace(configuration[ClientId]);
+    }
 }
 
 /// <summary>An order Paysera made and the address its page pays it at.</summary>

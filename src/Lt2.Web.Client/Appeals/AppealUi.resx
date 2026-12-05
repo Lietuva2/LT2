@@ -1362,10 +1362,14 @@
   <data name="PledgeAdmin.PaymentPaid" xml:space="preserve"><value>gauta {0} €</value></data>
   <data name="PledgeAdmin.PaymentAdd" xml:space="preserve"><value>Pridėti gautą sumą</value></data>
   <data name="PledgeAdmin.PaymentSaved" xml:space="preserve"><value>Mokėjimas įrašytas. Su kodu {0} iš viso gauta {1} €.</value></data>
-  <data name="PledgeAdmin.Remind" xml:space="preserve"><value>Priminti dar nesumokėjusiems visos sumos</value></data>
-  <data name="PledgeAdmin.RemindHint" xml:space="preserve"><value>Priminime nurodoma likusi pažadėtos paramos suma, kodas ir nuoroda sumokėti per „Paysera“. Dėl to paties pažado primenama ne dažniau kaip kartą per 14 dienų. Adresą priminimams saugome tol, kol gauname visą pažadėtą sumą, bet ne ilgiau kaip 90 dienų po kampanijos uždarymo, o mėnesinės paramos atveju – 30 dienų po pažadėto laikotarpio pabaigos.</value></data>
-  <data name="PledgeAdmin.Reminded" xml:space="preserve"><value>Priminimų išsiųsta: {0}.</value></data>
-  <data name="PledgeAdmin.RemindedNone" xml:space="preserve"><value>Šiuo metu nėra kam siųsti priminimo. Visa pažadėta suma jau gauta, priminimas išsiųstas per pastarąsias 14 dienų arba gavėjo adresas jau ištrintas.</value></data>
+  <data name="PledgeAdmin.PayLinkAgain" xml:space="preserve"><value>Vėl prašyti dar nesumokėjusių visos sumos</value></data>
+  <data name="PledgeAdmin.PayLinkClosedHint" xml:space="preserve"><value>Laiške nurodoma likusi pažadėtos paramos suma, kodas ir nuoroda sumokėti per „Paysera“. Tam pačiam pažadui – ne dažniau kaip kartą per 14 dienų. Adresą saugome tol, kol gauname visą pažadėtą sumą, bet ne ilgiau kaip 90 dienų po kampanijos uždarymo, o mėnesinės paramos atveju – 30 dienų po pažadėto laikotarpio pabaigos.</value></data>
+  <data name="PledgeAdmin.PayLinkTitle" xml:space="preserve"><value>Prašyti sumokėti</value></data>
+  <data name="PledgeAdmin.PayLink" xml:space="preserve"><value>Prašyti sumokėti per „Paysera“</value></data>
+  <data name="PledgeAdmin.PayLinkHint" xml:space="preserve"><value>Pažadai ir gauta parama kartu pasiekė tikslą. Kiekvienam dar ne visą sumą sumokėjusiam pažadėjusiajam išsiųsime laišką su likusia suma, kodu ir nuoroda sumokėti per „Paysera“; tam pačiam pažadui – ne dažniau kaip kartą per 14 dienų. Galite siųsti pasiekus kiekvieną etapą ir vėl tiems, kurie dar nesumokėjo. Po pirmojo siuntimo nauji pažadėjusieji prašymą sumokėti gaus iš karto, mėnesinę paramą pažadėjusieji – kas mėnesį, o kampaniją bus galima uždaryti tik kaip pasiekusią tikslą.</value></data>
+  <data name="PledgeAdmin.PayLinkSent" xml:space="preserve"><value>Pirmą kartą išsiųsta {0}.</value></data>
+  <data name="PledgeAdmin.PayLinkDone" xml:space="preserve"><value>Laiškų išsiųsta: {0}.</value></data>
+  <data name="PledgeAdmin.PayLinkNone" xml:space="preserve"><value>Šiuo metu nėra kam siųsti. Visa pažadėta suma jau gauta, laiškas išsiųstas per pastarąsias 14 dienų arba gavėjo adresas jau ištrintas.</value></data>
   <data name="PledgeAdmin.Import" xml:space="preserve"><value>Banko išrašas</value></data>
   <data name="PledgeAdmin.ImportHint" xml:space="preserve"><value>Įkelkite SEB sąskaitos išrašą CSV formatu. Naršyklė perskaitys failą. Į svetainę bus perduoti tik mokėjimų su kodu duomenys: mokėjimo kodas, iki sveikų eurų suapvalinta suma ir eilutės atspaudas, pagal kurį atpažįstami jau įtraukti mokėjimai. Prieš pridėdami mokėjimus galėsite juos peržiūrėti. Anksčiau įtrauktos eilutės nebus įskaitytos dar kartą.</value></data>
   <data name="PledgeAdmin.ImportDate" xml:space="preserve"><value>Data</value></data>

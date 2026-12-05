@@ -555,6 +555,12 @@ internal sealed class PledgeCampaign
     public int? Received { get; set; }
 
     public DateOnly? ReceivedOn { get; set; }
+
+    /// <summary>
+    /// When the Paysera link first went to the pledgers while the campaign was open, the goal reached (design 8.30.1): from
+    /// then on a new pledge's confirmation asks for the payment, the monthly emails go, and the campaign can close only reached.
+    /// </summary>
+    public DateTimeOffset? PayLinkSentAt { get; set; }
 }
 
 /// <summary>
@@ -596,6 +602,12 @@ internal sealed class PledgePayment
 
     /// <summary>The pledge's payment code, or null for support without a pledge.</summary>
     public string? Reference { get; set; }
+
+    /// <summary>
+    /// Support without a pledge given by a signed-in member (owner, 2026-12-05): once paid, it hides the campaign's strip for
+    /// that member and makes them a supporter (8.25.10). Cleared when the account goes.
+    /// </summary>
+    public Guid? UserId { get; set; }
 
     /// <summary>The cents asked.</summary>
     public long Cents { get; set; }

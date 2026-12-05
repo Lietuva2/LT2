@@ -112,12 +112,30 @@ else
             </div>
         </section>
 
+        @if (current.GoalReached || current.PayLinkSentOn is not null)
+        {
+            @* Design 8.30.1 (owner, 2026-12-05): the ask to pay once the goal is reached, while the campaign stays open; again at
+               each milestone and for those who have not paid, at most once in 14 days each. *@
+            <section class="sheet stack" aria-labelledby="pledge-admin-h-pay-link" id="pledge-admin-pay-link">
+                <h2 id="pledge-admin-h-pay-link">@L["PledgeAdmin.PayLinkTitle"]</h2>
+                <p class="small">@L["PledgeAdmin.PayLinkHint"]</p>
+                @if (current.PayLinkSentOn is { } sentOn)
+                {
+                    <p class="small num" id="pledge-admin-pay-link-sent">@L.Format("PledgeAdmin.PayLinkSent", Display.Day(sentOn))</p>
+                }
+                <div class="row">
+                    <button type="button" class="btn" id="pledge-admin-pay-link-button" disabled="@Locked" @onclick="() => PayLinkAsync(current.Id)">@L["PledgeAdmin.PayLink"]</button>
+                </div>
+            </section>
+        }
+
         <section class="sheet stack" aria-labelledby="pledge-admin-h-close" id="pledge-admin-close">
             <h2 id="pledge-admin-h-close">@L["PledgeAdmin.Close"]</h2>
             <p class="small">@L["PledgeAdmin.CloseHint"]</p>
             <fieldset class="stack stack--tight">
                 <legend>@L["PledgeAdmin.Outcome"]</legend>
-                @foreach (var outcome in CampaignOutcomes.All)
+                @* Design 8.30.1: once the ask to pay went out, the campaign closes only reached. *@
+                @foreach (var outcome in CampaignOutcomes.All.Where(o => current.PayLinkSentOn is null || o == CampaignOutcomes.Reached))
                 {
                     <label class="check"><input type="radio" name="pledge-outcome" id="pledge-admin-outcome-@outcome" checked="@(_outcome == outcome)" disabled="@Locked" @onchange="() => _outcome = outcome" /><span>@L["PledgeAdmin.Outcome." + outcome]</span></label>
                 }
@@ -143,11 +161,11 @@ else
                         @if (c.Outcome == CampaignOutcomes.Reached)
                         {
                             @Payments(c.Id, c.Id.ToString())
-                            @* Design 8.30.1: a reminder to every pledge not yet paid in full, at most once in 14 days each. *@
-                            <div class="stack stack--tight" id="pledge-admin-remind-@c.Id">
-                                <p class="small">@L["PledgeAdmin.RemindHint"]</p>
+                            @* Design 8.30.1: the ask to pay again, to every pledge not yet paid in full, at most once in 14 days each. *@
+                            <div class="stack stack--tight" id="pledge-admin-pay-link-@c.Id">
+                                <p class="small">@L["PledgeAdmin.PayLinkClosedHint"]</p>
                                 <div class="row">
-                                    <button type="button" class="btn btn--plain" id="pledge-admin-remind-button-@c.Id" disabled="@Locked" @onclick="() => RemindAsync(c.Id)">@L["PledgeAdmin.Remind"]</button>
+                                    <button type="button" class="btn btn--plain" id="pledge-admin-pay-link-button-@c.Id" disabled="@Locked" @onclick="() => PayLinkAsync(c.Id)">@L["PledgeAdmin.PayLinkAgain"]</button>
                                 </div>
                             </div>
                         }
@@ -339,12 +357,13 @@ else
         }
     });
 
-    private Task RemindAsync(Guid id) => RunAsync(async () =>
+    private Task PayLinkAsync(Guid id) => RunAsync(async () =>
     {
-        var done = await Pledges.RemindAsync(id);
+        var done = await Pledges.SendPayLinkAsync(id);
         if (Succeeded(done))
         {
-            Info = done.Value!.Sent == 0 ? L["PledgeAdmin.RemindedNone"] : L.Format("PledgeAdmin.Reminded", Display.Number(done.Value.Sent));
+            await LoadAsync();
+            Info = done.Value!.Sent == 0 ? L["PledgeAdmin.PayLinkNone"] : L.Format("PledgeAdmin.PayLinkDone", Display.Number(done.Value.Sent));
         }
     });
 
