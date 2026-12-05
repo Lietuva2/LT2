@@ -81,12 +81,13 @@
             @if (_member && campaign.Mine is { } mine)
             {
                 <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
-                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow)
+                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow, change: true)
             }
             @* The forms open on "Prisidėti" (a disclosure: no script needed), and stay open after any of them was sent. *@
             @if (_member || _reference is null)
             {
-                <details class="pledge-forms stack" id="pledge-forms" open="@FormsOpen">
+                @* A member's change link sits by the pay button (owner, 2026-12-06), so the disclosure's own button is then hidden. *@
+                <details class="pledge-forms stack @(ChangeByPay(campaign) ? "pledge-forms--by-pay" : "")" id="pledge-forms" open="@FormsOpen">
                     <summary class="btn" id="pledge-open">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Form.Open"])</summary>
                     <div class="stack">
                     @if (_member)
@@ -101,9 +102,16 @@
                         </EditForm>
                         @if (campaign.Mine is not null)
                         {
-                            <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" id="pledge-member-withdraw-form">
-                                <button type="submit" class="btn btn--plain" id="pledge-member-withdraw">@T["Form.Withdraw"]</button>
-                            </EditForm>
+                            @* Withdrawing is a step of its own, behind a disclosure, so it is never taken for closing the change form (owner, 2026-12-06). *@
+                            <details class="more stack stack--tight" id="pledge-member-withdraw-more">
+                                <summary class="linkish">@T["Form.WithdrawOpen"]</summary>
+                                <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" class="stack stack--tight" id="pledge-member-withdraw-form">
+                                    <p class="small">@T["Form.WithdrawText"]</p>
+                                    <div class="row">
+                                        <button type="submit" class="btn btn--plain" id="pledge-member-withdraw">@T["Form.WithdrawConfirm"]</button>
+                                    </div>
+                                </EditForm>
+                            </details>
                         }
                     }
                     else if (_codeFor is { } address)
@@ -164,21 +172,35 @@
 
     @if (campaign.PaysOnline && campaign.Outcome != CampaignOutcomes.NotReached)
     {
-        @* Design 8.30.5: a pledge's code from an email (the link puts it after the #, and js/lt2-pledge.js fills it in). *@
-        <section class="sheet stack stack--tight" aria-labelledby="pledge-pay-code-title" id="pledge-pay-code">
+        @* Design 8.30.5: paying a pledge from an email's link, which carries the pledge's code after the #. The code is not shown
+           (owner, 2026-12-06: Paysera only, so nobody needs it): js/lt2-pledge.js puts it in the hidden field and shows this card;
+           an error after a post shows it too. Without script, the card in <noscript> asks for the code from the link. *@
+        <section class="sheet stack stack--tight" aria-labelledby="pledge-pay-code-title" id="pledge-pay-code" hidden="@(_errorAt != "pay-code")">
             <h2 id="pledge-pay-code-title">@T["Code.PayTitle"]</h2>
-            <p class="small">@T["Code.PayText"]</p>
             <EditForm Model="PayCode" FormName="pledge-pay-code" OnSubmit="PayCodeAsync" class="stack stack--tight" id="pledge-pay-code-form">
-                <div class="field @(_errorAt == "pay-code" ? "field--error" : "")">
-                    <label for="pledge-pay-code-input">@T["Code.PayField"]</label>
-                    <InputText id="pledge-pay-code-input" class="input input--code" autocomplete="off" maxlength="12" spellcheck="false" @bind-Value="PayCode!.Reference" />
-                </div>
+                <input type="hidden" name="PayCode.Reference" id="pledge-pay-code-input" value="@PayCode!.Reference" />
                 @Error("pay-code")
                 <div class="row">
                     <button type="submit" class="btn" id="pledge-pay-code-submit">@T["Online.Pay"]</button>
                 </div>
+                <p class="small">@T["Online.Note"]</p>
             </EditForm>
         </section>
+        <noscript>
+            <section class="sheet stack stack--tight" aria-labelledby="pledge-pay-plain-title" id="pledge-pay-plain">
+                <h2 id="pledge-pay-plain-title">@T["Code.PayTitle"]</h2>
+                <p class="small">@T["Code.PayText"]</p>
+                <EditForm Model="PayPlain" FormName="pledge-pay-plain" OnSubmit="PayPlainAsync" class="stack stack--tight" id="pledge-pay-plain-form">
+                    <div class="field">
+                        <label for="pledge-pay-plain-input">@T["Code.PayField"]</label>
+                        <InputText id="pledge-pay-plain-input" class="input input--code" autocomplete="off" maxlength="12" spellcheck="false" @bind-Value="PayPlain!.Reference" />
+                    </div>
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-pay-plain-submit">@T["Online.Pay"]</button>
+                    </div>
+                </EditForm>
+            </section>
+        </noscript>
     }
 
     @if (campaign.PaysOnline)
@@ -230,6 +252,8 @@
 
     [SupplyParameterFromForm(FormName = "pledge-pay-code")] public PayForm? PayCode { get; set; }
 
+    [SupplyParameterFromForm(FormName = "pledge-pay-plain")] public PayForm? PayPlain { get; set; }
+
     [SupplyParameterFromForm(FormName = "pledge-gift")] public PayForm? Gift { get; set; }
 
     /// <summary>The line for a payer Paysera sent back (design 8.30.5): paid, or not gone through.</summary>
@@ -247,6 +271,7 @@
         Code ??= new CodeForm();
         PayMine ??= new PayForm();
         PayCode ??= new PayForm();
+        PayPlain ??= new PayForm();
         Gift ??= new PayForm();
 
         // A posted code: the code's form must be on the page again for its submit to reach ConfirmAsync.
@@ -343,6 +368,13 @@
 
     private Task PayMineAsync() => PayAsync(new PledgePayRequest { Reference = PayMine!.Reference }, "pay-mine");
 
+    /// <summary>The same without script: the code typed from the link; an error shows on the scripted card, which an error opens.</summary>
+    private Task PayPlainAsync()
+    {
+        PayCode!.Reference = PayPlain!.Reference;
+        return PayCodeAsync();
+    }
+
     private Task PayCodeAsync() =>
         string.IsNullOrWhiteSpace(PayCode!.Reference) ? Missing("pay-code", "Code.PayMissing") : PayAsync(new PledgePayRequest { Reference = PayCode.Reference.Trim() }, "pay-code");
 
@@ -411,17 +443,16 @@
     /// The pledge's payment code and, when the campaign offers it, how to pay now with it (design 8.30.3): the pledge stays the
     /// promise, paying now is the pledger's choice, and what came in against the code moves the bar to "Gauta".
     /// </summary>
-    private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid, int payNow = -1) => __builder =>
+    /// <summary>Whether the member's "Keisti pažadą" is shown next to their pay button rather than as the forms' own button.</summary>
+    private bool ChangeByPay(PledgeCampaignResponse campaign) =>
+        _member && campaign.Mine is { } mine && campaign.PaysOnline && mine.PayNow != 0;
+
+    private RenderFragment PayNow(PledgeCampaignResponse campaign, string reference, int paid, int payNow = -1, bool change = false) => __builder =>
     {
         <div class="stack stack--tight pledge-pay" id="pledge-pay">
-            <p id="pledge-reference">@T["Pay.Reference"] <b class="num">@reference</b></p>
             @if (paid > 0)
             {
                 <p class="small num" id="pledge-paid">@T.Format("Pay.Paid", PledgeBar.Euros(paid))</p>
-            }
-            @if (!campaign.PaysOnline)
-            {
-                <p class="small">@T["Pay.Later"]</p>
             }
             @if (campaign.PaysOnline && payNow != 0)
             {
@@ -430,6 +461,10 @@
                     <input type="hidden" name="PayMine.Reference" value="@reference" />
                     <div class="row">
                         <button type="submit" class="btn" id="pledge-pay-online">@(payNow > 0 ? T.Format("Online.PaySum", PledgeBar.Euros(payNow)) : T["Online.Pay"])</button>
+                        @if (change && !FormsOpen)
+                        {
+                            <a class="btn btn--plain" href="@PledgeRoutes.Join" id="pledge-pay-change">@T["Form.OpenChange"]</a>
+                        }
                     </div>
                     <p class="small">@T["Online.Note"]</p>
                     @Error("pay-mine")

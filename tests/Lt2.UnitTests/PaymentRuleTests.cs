@@ -70,6 +70,11 @@ public sealed class PaymentRuleTests
             """{"event":{"id":"e-1"},"order":{"id":"o-1","reference":"LT2P-ab","purchase":{"reference":"LT2P-cd"}},"payment":{"order_id":"o-2","amount":5}}"""));
         ids.ShouldBe(["e-1", "o-1", "o-2"], ignoreOrder: true);
         references.ShouldBe(["LT2P-ab", "LT2P-cd"], ignoreOrder: true);
+        // Paysera's own envelope (payment status_updated): the order under paysera_order_id, our reference under merchant_order_id.
+        var paysera = PledgeHandlers.Named(Encoding.UTF8.GetBytes(
+            """{"version":"1","event":{"type":"payment","name":"status_updated"},"order":{"paysera_order_id":"01a24850-0000","merchant_order_id":"LT2P-ef"},"payment":{"id":"01a24851-0000","status":"completed","amount":2000,"currency":"EUR","method":"bank"},"timestamp":1}"""));
+        paysera.Ids.ShouldContain("01a24850-0000");
+        paysera.References.ShouldBe(["LT2P-ef"]);
         var none = PledgeHandlers.Named(Encoding.UTF8.GetBytes("ne json"));
         none.Ids.ShouldBeEmpty();
         none.References.ShouldBeEmpty();

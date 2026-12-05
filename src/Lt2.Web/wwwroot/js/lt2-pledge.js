@@ -30,15 +30,17 @@ document.addEventListener(
   true,
 );
 
-// Design 8.30.5: an email's link to pay a pledge carries its payment code after the # (never in the address sent to the
-// server); the code goes into the page's "Mokėti pagal mokėjimo kodą" field, which is then brought into view. Without this
-// script the payer types the code. Nothing is stored.
+// Design 8.30.5: an email's link to pay a pledge carries its code after the # (never in the address sent to the server); the
+// code goes into the hidden field of the "Sumokėti pažadą" card, which is then shown and brought into view. The code itself
+// is never shown. Without this script the card in <noscript> asks for it. Nothing is stored.
 const fillCode = () => {
   const code = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
   const field = document.getElementById("pledge-pay-code-input");
-  if (!field || !/^LT2-[A-Z0-9]{4}$/.test(code)) return;
+  const card = document.getElementById("pledge-pay-code");
+  if (!field || !card || !/^LT2-[A-Z0-9]{4}$/.test(code)) return;
   field.value = code;
-  document.getElementById("pledge-pay-code")?.scrollIntoView({ block: "center" });
+  card.hidden = false;
+  card.scrollIntoView({ block: "center" });
 };
 
 addEventListener("hashchange", fillCode);

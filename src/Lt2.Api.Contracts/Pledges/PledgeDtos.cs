@@ -195,7 +195,7 @@ public static class PledgeRoutes
 
     public const string PayFailed = Page + "?nepavyko";
 
-    /// <summary>A pledge's code for the page's "Mokėti pagal kodą" form, after the <c>#</c> (codes never go in an address's path or query).</summary>
+    /// <summary>A pledge's code for the page's "Sumokėti pažadą" card, after the <c>#</c> (codes never go in an address's path or query).</summary>
     public static string PayWithCode(string reference) => Page + "#" + reference;
 
     /// <summary>The page with its forms open ("Prisidėti" elsewhere on the site).</summary>

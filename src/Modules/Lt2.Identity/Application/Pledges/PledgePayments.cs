@@ -15,7 +15,7 @@ namespace Lt2.Identity.Application.Pledges;
 /// </summary>
 internal sealed partial class PledgeHandlers
 {
-    /// <summary>The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
+    /// <summary>The page's "Sumokėti pažadą" card with the code after the <c>#</c>, when paying through Paysera is offered.</summary>
     private string? PayPath(string reference) => PayPathFor(payments.IsConfigured, reference);
 
     /// <summary>The same, where whether Paysera is offered is known otherwise (the worker's monthly emails).</summary>
@@ -67,7 +67,15 @@ internal sealed partial class PledgeHandlers
 
         var paymentReference = PaymentRules.NewReference();
         var cents = PaymentRules.Cents(due);
-        var made = await payments.CreateAsync(paymentReference, cents, addresses, cancellationToken);
+        var payer = PaymentPayer.None;
+        if (memberId is { } member)
+        {
+            var account = await db.Users.AsNoTracking().Where(u => u.Id == member).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken);
+            var name = await db.Profiles.AsNoTracking().Where(p => p.UserId == member).Select(p => p.DisplayName).FirstOrDefaultAsync(cancellationToken);
+            payer = new PaymentPayer(name, account);
+        }
+
+        var made = await payments.CreateAsync(paymentReference, cents, addresses, payer, cancellationToken);
         if (!made.IsSuccess)
         {
             return made.Error!;
@@ -140,7 +148,8 @@ internal sealed partial class PledgeHandlers
             await CountAsync(db, id, cents, transaction, cancellationToken);
         }
 
-        if (callback is not null)
+        // A callback that named none of our orders is not kept: were its body read wrongly, Paysera's resend can still count it.
+        if (callback is not null && orders.Count > 0)
         {
             db.PaymentCallbacks.Add(new PaymentCallback { Id = callback, ReceivedAt = clock.GetUtcNow() });
             await db.SaveChangesAsync(cancellationToken);
@@ -201,7 +210,10 @@ internal sealed partial class PledgeHandlers
             && await db.PledgePayments.AnyAsync(p => p.CampaignId == campaign.Id && p.UserId == userId && p.PaidCents > 0, cancellationToken);
     }
 
-    /// <summary>The order identifiers and references a webhook's body names (<c>id</c>, <c>order_id</c>, <c>reference</c>), at any depth up to 4.</summary>
+    /// <summary>
+    /// The order identifiers and references a webhook's body names, at any depth up to 4: Paysera's own <c>order.paysera_order_id</c>
+    /// and <c>order.merchant_order_id</c> (our reference), and also <c>id</c>, <c>order_id</c> and <c>reference</c>.
+    /// </summary>
     internal static (List<string> Ids, List<string> References) Named(byte[] body)
     {
         var ids = new List<string>();
@@ -229,11 +241,11 @@ internal sealed partial class PledgeHandlers
             {
                 if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() is { Length: > 0 and <= 64 } value)
                 {
-                    if (property.NameEquals("id") || property.NameEquals("order_id"))
+                    if (property.NameEquals("id") || property.NameEquals("order_id") || property.NameEquals("paysera_order_id"))
                     {
                         ids.Add(value);
                     }
-                    else if (property.NameEquals("reference"))
+                    else if (property.NameEquals("reference") || property.NameEquals("merchant_order_id"))
                     {
                         references.Add(value);
                     }

@@ -627,7 +627,7 @@ public sealed record PledgeCodeEmail(string To, string Code, int Minutes, string
 /// <param name="Member">A member's pledge: changed or withdrawn on the page signed in, not by the address.</param>
 /// <param name="Months">The months of a monthly pledge; 1 for a one-time one.</param>
 /// <param name="Path">The campaign's page, where the pledge is changed or withdrawn.</param>
-/// <param name="PayPath">The page's "Mokėti pagal mokėjimo kodą" with the code after the <c>#</c>, when paying through Paysera is offered.</param>
+/// <param name="PayPath">The page's "Sumokėti pažadą" card with the code after the <c>#</c>, when paying through Paysera is offered.</param>
 /// <param name="GoalReached">The pay link already went out while the campaign is open (design 8.30.1): the email asks for the payment.</param>
 public sealed record PledgeConfirmedEmail(string To, string Campaign, int Amount, string Kind, int Months, string Path, string Reference, bool Member = false, string? PayPath = null, bool GoalReached = false);
 

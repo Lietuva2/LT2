@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using Lt2.Api.Contracts.Pledges;
 using Lt2.Identity;
 using Lt2.Identity.Application.Pledges;
@@ -27,13 +28,15 @@ internal sealed class FakePaysera : IPaymentProvider
 
     public ConcurrentDictionary<string, long> Paid { get; } = new();
 
+    public ConcurrentDictionary<string, PaymentPayer> Payers { get; } = new();
+
     public bool Down { get; set; }
 
     public bool IsConfigured => true;
 
     public string? WebhookSecret => Secret;
 
-    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, CancellationToken cancellationToken)
+    public Task<Result<ProviderPayment>> CreateAsync(string reference, long cents, PaymentAddresses urls, PaymentPayer payer, CancellationToken cancellationToken)
     {
         if (Down)
         {
@@ -42,6 +45,7 @@ internal sealed class FakePaysera : IPaymentProvider
 
         var id = Guid.NewGuid().ToString();
         Orders[id] = (reference, cents);
+        Payers[id] = payer;
         return Task.FromResult<Result<ProviderPayment>>(new ProviderPayment(id, "https://pay.paysera.test/" + id));
     }
 
@@ -113,7 +117,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
     /// <summary>Paysera's webhook as Paysera sends it: no Origin, no antiforgery token, the body signed with <paramref name="secret"/>.</summary>
     private static async Task<HttpStatusCode> WebhookAsync(HttpClient client, string orderId, string? secret = FakePaysera.Secret, string? callbackId = null)
     {
-        var body = Encoding.UTF8.GetBytes($$$"""{"event":{"type":"order","name":"amount_paid_updated"},"order":{"id":"{{{orderId}}}","status":"paid"}}""");
+        var body = Encoding.UTF8.GetBytes($$$"""{"event":{"type":"order","name":"amount_paid_updated"},"order":{"paysera_order_id":"{{{orderId}}}","merchant_order_id":"LT2P-0","status":"paid"}}""");
         using var request = new HttpRequestMessage(HttpMethod.Post, PledgeRoutes.PayseraWebhook) { Content = new ByteArrayContent(body) };
         request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
         if (secret is not null)
@@ -262,6 +266,12 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             campaign.PaysOnline.ShouldBeTrue();
             campaign.Mine!.PayNow.ShouldBe(50);
             var reference = campaign.Mine.Reference;
+            var mine = await member.Client.GetStringAsync(PledgeRoutes.Page);
+            mine.ShouldContain("id=\"pledge-pay-change\"", customMessage: "\"Keisti pažadą\" sits by the pay button (owner, 2026-12-06)");
+            mine.ShouldContain("pledge-forms--by-pay");
+            mine.ShouldContain("id=\"pledge-member-withdraw-more\"", customMessage: "withdrawing is a disclosure of its own, then a confirming button");
+            Regex.Count(mine, Regex.Escape(reference)).ShouldBe(1, "the pledge's code is not shown, only carried in the pay form");
+            mine.ShouldContain($"name=\"PayMine.Reference\" value=\"{reference}\"");
             (await Database.ScalarAsync<string>("SELECT payload->>'payPath' FROM notify.outbox WHERE kind = 'email.pledge-confirmed' AND payload->>'reference' = @r", ("r", reference)))
                 .ShouldBe("/parama#" + reference, "the confirmation email links to paying with the code after the #");
 
@@ -274,6 +284,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
 
             var order = host.Paysera.OrderOf(5000);
             url.ShouldBe("https://pay.paysera.test/" + order);
+            host.Paysera.Payers[order].Name.ShouldBe("Remianti Narė", "a member's name and address are filled in on Paysera's page");
+            host.Paysera.Payers[order].Email.ShouldNotBeNullOrEmpty();
             (await Database.ScalarAsync<string>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBe(reference);
             (await PaidAsync(id)).ShouldBe(0, "starting a payment counts nothing");
 
@@ -284,8 +296,10 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await PaidAsync(id)).ShouldBe(0, "a signed webhook counts only what Paysera says was paid");
 
             host.Paysera.Paid[order] = 5000;
-            (await WebhookAsync(paysera, "kita-uzsakymo-id")).ShouldBe(HttpStatusCode.OK);
+            (await WebhookAsync(paysera, "kita-uzsakymo-id", callbackId: "cb-0")).ShouldBe(HttpStatusCode.OK);
             (await PaidAsync(id)).ShouldBe(0, "a webhook naming no order of ours counts nothing");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.payment_callback WHERE id = 'cb-0'"))
+                .ShouldBe(0, "a callback that named none of our orders is not kept, so its resend can still count");
 
             // Paysera cannot be read: 503, and the same callback counts once Paysera answers again.
             host.Paysera.Down = true;
@@ -339,6 +353,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             }
 
             var order = host.Paysera.OrderOf(2500);
+            host.Paysera.Payers[order].ShouldBe(PaymentPayer.None, "nothing about a visitor is sent");
             host.Paysera.Paid[order] = 2500;
             (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
             var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
@@ -382,6 +397,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             using var visitor = host.NewBrowser();
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Page));
             page.ShouldContain("id=\"pledge-pay-code-form\"");
+            Regex.IsMatch(page, "<section[^>]*id=\"pledge-pay-code\"[^>]*hidden").ShouldBeTrue("the email link's card shows only once its script fills the code in");
+            page.ShouldContain("id=\"pledge-pay-plain-form\"", customMessage: "without script, a card in <noscript> asks for the code");
             page.ShouldContain("id=\"pledge-gift-form\"");
             page.ShouldNotContain("pledge-transfer", Case.Sensitive, "no bank transfer (owner, 2026-12-05)");
             page.ShouldNotContain("id=\"pledge-returned\"");
