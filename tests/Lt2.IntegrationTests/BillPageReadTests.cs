@@ -42,7 +42,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
             response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         }
 
-        return commands.Where(s => !SettingRead(s)).ToList();
+        return commands.Where(s => !SettingRead(s) && !PledgeRead(s)).ToList();
     }
 
     /// <summary>
@@ -50,6 +50,13 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     /// the cache is emptied when any test sets one, so whether the second request reads one depends on what ran beside it.
     /// </summary>
     private static bool SettingRead(string sql) => sql.Contains("FROM config.setting AS s", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The pledge line's read (design 8.30.3) is left out too: the campaign is kept a few seconds for the process
+    /// (<c>PledgeCampaignMemo</c>) and every pledge write clears it, so whether the second request reads it depends on the time
+    /// and on the pledge tests that ran beside it (CI, 2026-12-05: 40 commands, the extra one the campaign's read).
+    /// </summary>
+    private static bool PledgeRead(string sql) => sql.Contains("FROM identity.pledge", StringComparison.Ordinal);
 
     private static void ShouldReadOnceEach(IReadOnlyList<string> commands, int bound)
     {
