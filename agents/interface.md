@@ -172,7 +172,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   filters and sheet, in one container with them** (the statistics' comparison), gives that h2 `class="ground-head"`:
   sticky within that container on the ground's colour, `--ground-head` its height for the landings after it.
 - **A list's filter form (owner, 2026-12-04, 2026-12-05; design 8.18 "A list's filter form"):** one GET
-  `form.list-filters` with `data-enhance` (applying keeps the reader's place): `<SearchBar>` (field, "Ieškoti", "Išvalyti"
+  `form.list-filters` with `data-enhance` (applying keeps the reader's place; links to another page keep it only inside
+  `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti", "Išvalyti"
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line with the
   list's links (`Tools`: "Rikiuoti", "Pagal balsą", floated right from 48rem) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with

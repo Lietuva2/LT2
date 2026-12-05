@@ -3,8 +3,9 @@
 
 @* Design 8.21: the three views of the tab "Projektai" ("Darbotvarkė", "Aktyvūs", "Uždaryti") as a small segmented control
    under the tab row (a ruled box, the current view filled), so it reads as one level below the tabs, not as a second row of
-   them; a view of the tab, not a tab of its own. On the ground (design 8.16), no script. *@
-<nav class="views" aria-label="@T["List.Tabs"]">
+   them; a view of the tab, not a tab of its own. On the ground (design 8.16), no script. Switching keeps the reader's place
+   (owner, 2026-12-05: data-keep-place, lt2-navigation.js), as the filters do; without script it is an ordinary load. *@
+<nav class="views" aria-label="@T["List.Tabs"]" data-keep-place>
     @View(ProjectView.Agenda, "/darbotvarke", "view-agenda", U["Menu.Agenda"].Value)
     @View(ProjectView.Active, MenuSections.ProjectsPath, "tab-active", T["List.Tab.Active"].Value)
     @View(ProjectView.Closed, MenuSections.ClosedProjectsPath, "tab-closed", T["List.Tab.Closed"].Value)

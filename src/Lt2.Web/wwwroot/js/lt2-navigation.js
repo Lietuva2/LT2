@@ -10,7 +10,9 @@
  *   - on a link to another page, puts the reader back where they stood at once, in the same event, before anything is
  *     painted, and goes to the top when Blazor says the page has been patched in (the link's fragment, if it has one, is
  *     Blazor's to scroll to). A link within the same page, a form and Back or Forward keep Blazor's own scrolling
- *     (lt2-return.js holds the place on Back and Forward).
+ *     (lt2-return.js holds the place on Back and Forward);
+ *   - a link inside data-keep-place (the views of "Projektai", ProjectViews.razor; owner, 2026-12-05) leads to another
+ *     page as if it were the same one: the reader stays where they stood, as with the filters' form.
  * Nothing is stored. Without Blazor (no script, a full page load) nothing here runs.
  */
 (function () {
@@ -82,7 +84,7 @@
     if (from.pathname === to.pathname && from.search === to.search) return; // a fragment on the same page
     start();
     if (from.pathname !== to.pathname) {
-      toTop = to.hash.length <= 1;
+      toTop = to.hash.length <= 1 && !link.closest('[data-keep-place]');
       if (Math.abs(window.scrollY - before.y) > 1) window.scrollTo(0, before.y);
     }
   });
