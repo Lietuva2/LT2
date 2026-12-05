@@ -526,6 +526,12 @@
 <data name="Follows.Voted" xml:space="preserve"><value>Paskutinis balsavimas {0}:</value></data>
 <data name="Follows.Result" xml:space="preserve"><value>už {0}, prieš {1}, susilaikė {2}</value></data>
 <data name="Follows.Consensus" xml:space="preserve"><value>pritarta bendru sutarimu</value></data>
+<data name="Follows.Finished" xml:space="preserve"><value>Seimas baigė svarstyti</value></data>
+<data name="Follows.FinishedLead" xml:space="preserve"><value>Apie šiuos projektus laiškų beveik nebebus. Juos galite nebesekti visus iš karto.</value></data>
+<data name="Follows.UnfollowFinished" xml:space="preserve"><value>Nebesekti visų baigtų ({0})</value></data>
+<data name="Follows.End.vote" xml:space="preserve"><value>Galutinis balsavimas {0}:</value></data>
+<data name="Follows.End.rejected" xml:space="preserve"><value>Seimas atmetė {0}</value></data>
+<data name="Follows.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė {0}</value></data>
 <data name="Follows.NothingYet" xml:space="preserve"><value>Darbotvarkėje kol kas nėra</value></data>
 <data name="Follows.Emails" xml:space="preserve"><value>Kokius laiškus gauti</value></data>
 <data name="Follows.Email.planned" xml:space="preserve"><value>Kai sekamas projektas įtraukiamas į darbotvarkę</value></data>
@@ -836,6 +842,9 @@
   <data name="Mod.Shown" xml:space="preserve"><value>Rodoma {0} iš {1}. Peržiūrėjus šiuos įrašus bus parodyti kiti.</value></data>
   <data name="Mine.None" xml:space="preserve"><value>Šiuo metu darbotvarkėje nėra projektų, kuriuos sekate.</value></data>
   <data name="Mine.All" xml:space="preserve"><value>Visi sekami projektai ir Seimo nariai →</value></data>
+  <data name="Mine.End.vote" xml:space="preserve"><value>Galutinis balsavimas</value></data>
+  <data name="Mine.End.rejected" xml:space="preserve"><value>Seimas atmetė</value></data>
+  <data name="Mine.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė</value></data>
   <data name="Mine.Only" xml:space="preserve"><value>Tik mano</value></data>
   <data name="Mine.Hint" xml:space="preserve"><value>Kas yra „Tik mano“?</value></data>
   <data name="Mine.MpsHintAnswer" xml:space="preserve"><value>Rodo tik Seimo narius, kuriuos sekate.</value></data>

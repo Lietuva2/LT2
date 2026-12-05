@@ -251,7 +251,9 @@ public sealed class MyAgendaTests : BunitContext
         followed.TextContent.ShouldContain($"{Display.Day(TwoDaysAgo)}: už 69, prieš 31, susilaikė 18");
         var sided = panel.Find("#my-agenda-XVP-0412");
         sided.QuerySelector(".choice--for")!.TextContent.ShouldBe(Text("Mine.Side.for"));
-        panel.FindAll("#my-agenda button").ShouldBeEmpty("no share link, a side or not (owner, 2026-11-19: the bill's page keeps it)");
+        panel.FindAll("#my-agenda button").Select(b => b.Id).ShouldBe(
+            ["my-agenda-unfollow-XVP-0412", "my-agenda-unfollow-XVP-0533"], ignoreOrder: true,
+            "only \"Nebesekti\" on each row (owner, 2026-12-05); no share link, a side or not (owner, 2026-11-19: the bill's page keeps it)");
         // Design 8.16.5 (owner, 2026-11-21): the heading row is the sheet's first child and stays at the top of the screen.
         panel.Find("#my-agenda > .row.list-head:first-child > #h-my-agenda").TextContent.ShouldBe(Text("Mine.Title"));
         _me.Calls.ShouldNotContain("GetInvitationAsync", "the panel reads no invitation");

@@ -11,10 +11,20 @@ namespace Lt2.Api.Contracts.Follows;
 public sealed record FollowedVoteResponse(long VoteId, string? Stage, DateTimeOffset HeldAt, bool IsConsensus, int? For, int? Against, int? Abstain);
 
 /// <summary>
-/// A bill the caller follows, with its planned date or its last stage result (design 8.11.2, the account page), and what was
-/// written there since they last opened its page (design 8.11.8), null when nothing.
+/// How the Seimas finished a followed bill (design 8.11.2, "Seimas baigė svarstyti"): <paramref name="Reason"/> a
+/// <c>ClosingReasons</c> value (<c>vote</c>, the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius
+/// <paramref name="Day"/>.
 /// </summary>
-public sealed record FollowedBillResponse(string Number, string Title, PlannedDateResponse? Planned, FollowedVoteResponse? LastStageResult, Me.BillNewsCountsResponse? New = null, string? PlainTitle = null);
+public sealed record FollowedBillEndResponse(string Reason, DateOnly Day);
+
+/// <summary>
+/// A bill the caller follows, with its planned date or its last stage result (design 8.11.2, the account page), and what was
+/// written there since they last opened its page (design 8.11.8), null when nothing; <paramref name="Finished"/> says how the
+/// Seimas finished it, null while it has not.
+/// </summary>
+public sealed record FollowedBillResponse(
+    string Number, string Title, PlannedDateResponse? Planned, FollowedVoteResponse? LastStageResult, Me.BillNewsCountsResponse? New = null, string? PlainTitle = null,
+    FollowedBillEndResponse? Finished = null);
 
 /// <summary>An MP the caller follows.</summary>
 public sealed record FollowedMpResponse(string Slug, string FirstName, string LastName);
@@ -88,6 +98,9 @@ public static class FollowRoutes
     public const string Mp = ApiRoutes.Prefix + "/mps/{slug}/follow";
     public const string Organisation = ApiRoutes.Prefix + "/organisations/{slug}/follow";
 
+    /// <summary>Stops following every followed bill the Seimas has finished (design 8.11.2, "Nebesekti visų baigtų").</summary>
+    public const string FinishedBills = ApiRoutes.Prefix + "/me/follows/finished-bills";
+
     /// <summary>How many follow a bill (design 8.11.2): a public number, apart from the bill's record and its sides.</summary>
     public const string BillFollowers = ApiRoutes.Prefix + "/bills/{number}/followers";
 
@@ -114,6 +127,9 @@ public interface IFollowsApi
     Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default);
 
     Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default);
+
+    /// <summary>Stops following every bill the caller follows that the Seimas has finished (design 8.11.2); the others stay.</summary>
+    Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default);
 

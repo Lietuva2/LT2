@@ -130,6 +130,18 @@ internal sealed class FollowService(
     public async Task<Result<Unit>> UnfollowBillAsync(Guid userId, string number, CancellationToken cancellationToken) =>
         await RemoveAsync(userId, FollowKinds.Bill, number.Trim().ToUpperInvariant(), cancellationToken);
 
+    public async Task<int> UnfollowBillsAsync(Guid userId, IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
+    {
+        var keys = numbers.Select(n => n.Trim().ToUpperInvariant()).Distinct(StringComparer.Ordinal).ToList();
+        if (keys.Count == 0)
+        {
+            return 0;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Follows.Where(f => f.UserId == userId && f.Kind == FollowKinds.Bill && keys.Contains(f.Key)).ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<Result<Unit>> FollowMpAsync(Guid userId, string slug, CancellationToken cancellationToken)
     {
         var mp = await mps.FindMpAsync(slug, cancellationToken);

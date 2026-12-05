@@ -174,12 +174,29 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         }
     }
 
+    /// <summary>
+    /// The member stopped following a bill from the panel (design 8.11.2): the panel and the rows' marks are read again, and every
+    /// island told.
+    /// </summary>
+    public async Task UnfollowedAsync()
+    {
+        _panel = null;
+        if (_asked.Count == 0)
+        {
+            Changed?.Invoke();
+            return;
+        }
+
+        await RefreshAsync();
+    }
+
     private async Task<IReadOnlyList<MyAgendaRow>?> PanelFetchAsync()
     {
         if ((await follows.GetMineAsync()).Value is not { } mine)
         {
             return null;
         }
+
 
         var listed = OnTheAgenda(mine.Bills, clock.GetUtcNow());
         if (listed.Count == 0)

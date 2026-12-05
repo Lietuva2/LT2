@@ -1235,6 +1235,8 @@ public sealed class SignInComponentTests : BunitContext
 
         public Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
 
+        public Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
+
         public Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
 
         public Task<ApiResult> UnfollowMpAsync(string slug, CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());

@@ -406,6 +406,38 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
         return finished;
     }
 
+    /// <summary>
+    /// How the Seimas finished each of the given bills (normalised numbers, each with its record or null), by
+    /// <see cref="RecordRules.EndOf"/>: two queries at most however many bills, the final votes (for their day, also on a
+    /// record the job closed), then the rejections of the bills neither closed nor voted. Unfinished bills are missing.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, BillEnd>> EndsAsync(IReadOnlyDictionary<string, BillRecord?> recordsOf, CancellationToken ct)
+    {
+        var ends = new Dictionary<string, BillEnd>(StringComparer.Ordinal);
+        if (recordsOf.Count == 0)
+        {
+            return ends;
+        }
+
+        var finals = await bills.FinalVotesAsync(recordsOf.Keys.ToList(), ct);
+        var rest = recordsOf.Where(r => r.Value?.Status != BillRecordStatuses.Closed && !finals.ContainsKey(r.Key)).Select(r => r.Key).ToList();
+        var rejections = rest.Count == 0 ? new Dictionary<string, BillRejection>() : await bills.RejectionsAsync(rest, ct);
+        var now = clock.GetUtcNow();
+        foreach (var (number, record) in recordsOf)
+        {
+            var rejection = rejections.GetValueOrDefault(number);
+            var end = RecordRules.EndOf(
+                record?.Status, record?.ClosedReason, record?.ClosedDecidedOn, record?.ClosedAt, finals.GetValueOrDefault(number)?.HeldAt,
+                IsPendingRejection(record, rejection, now) ? rejection!.HeldAt : null);
+            if (end is not null)
+            {
+                ends[number] = end;
+            }
+        }
+
+        return ends;
+    }
+
     public async Task<BillRejection?> PendingRejectionAsync(BillRecord? record, string billNumber, CancellationToken ct)
     {
         var number = AppealReads.NormaliseBillNumber(billNumber);

@@ -15,40 +15,29 @@
         {
             <p class="small" id="follows-none">@L["Follows.None"] <a href="/darbotvarke">@L["Follows.ToAgenda"]</a></p>
         }
-        @if (mine.Bills.Count > 0)
+        @if (Current(mine) is { Count: > 0 } current)
         {
             <h4>@L["Follows.Bills"]</h4>
             <ul class="rows" id="follows-bills">
-                @foreach (var b in mine.Bills)
+                @foreach (var b in current)
                 {
-                    <li>
-                        <div class="rows__main">
-                            <a href="/seimas/@Uri.EscapeDataString(b.Number)"><span class="num">@b.Number</span> · @b.Title</a>
-                            <span class="small num">
-                                @if (b.Planned is { } plan)
-                                {
-                                    @L.Format("Follows.Planned", Display.Day(plan.Date))
-                                }
-                                else if (b.LastStageResult is { } vote)
-                                {
-                                    @L.Format("Follows.Voted", Display.Day(vote.HeldAt))
-                                    @(vote.IsConsensus ? " " + L["Follows.Consensus"] : " " + L.Format("Follows.Result", Display.Number(vote.For), Display.Number(vote.Against), Display.Number(vote.Abstain)))
-                                }
-                                else
-                                {
-                                    @L["Follows.NothingYet"]
-                                }
-                            </span>
-                            @if (b.New is { } news)
-                            {
-                                @* Design 8.11.8: what was written since the member last opened the bill's page. *@
-                                <span class="small num" id="follows-new-@b.Number">@NewsLine.Of(L, news)</span>
-                            }
-                        </div>
-                        <div class="rows__side">
-                            <button type="button" class="btn btn--plain btn--compact" disabled="@Locked" @onclick="() => UnfollowBillAsync(b.Number)">@L["Follow.Unfollow"]</button>
-                        </div>
-                    </li>
+                    @BillRow(b)
+                }
+            </ul>
+        }
+        @if (Finished(mine) is { Count: > 0 } finished)
+        {
+            @* Design 8.11.2, "Seimas baigė svarstyti": the followed bills the Seimas has finished, apart, with one button for all
+               of them; the start page and the emails about a final vote or a closed bill link here. *@
+            <div class="row follows-finished__head">
+                <h4 id="follows-finished">@L["Follows.Finished"]</h4>
+                <button type="button" class="btn btn--plain btn--compact" id="follows-unfollow-finished" disabled="@Locked" @onclick="UnfollowFinishedAsync">@L.Format("Follows.UnfollowFinished", Display.Number(finished.Count))</button>
+            </div>
+            <p class="small">@L["Follows.FinishedLead"]</p>
+            <ul class="rows" id="follows-finished-bills">
+                @foreach (var b in finished)
+                {
+                    @BillRow(b)
                 }
             </ul>
         }
@@ -132,6 +121,63 @@
     }
 
     
+
+    /// <summary>The followed bills the Seimas has not finished, in the answer's order.</summary>
+    private static IReadOnlyList<FollowedBillResponse> Current(MyFollowsResponse mine) => mine.Bills.Where(b => b.Finished is null).ToList();
+
+    /// <summary>The followed bills the Seimas has finished (design 8.11.2), the latest finished first.</summary>
+    private static IReadOnlyList<FollowedBillResponse> Finished(MyFollowsResponse mine) =>
+        mine.Bills.Where(b => b.Finished is not null).OrderByDescending(b => b.Finished!.Day).ThenBy(b => b.Number, StringComparer.Ordinal).ToList();
+
+    private RenderFragment BillRow(FollowedBillResponse b) => __builder =>
+    {
+        <li @key="b.Number">
+            <div class="rows__main">
+                <a href="/seimas/@Uri.EscapeDataString(b.Number)"><span class="num">@b.Number</span> · @b.Title</a>
+                <span class="small num" id="follows-state-@b.Number">
+                    @if (b.Finished is { } end)
+                    {
+                        @L.Format("Follows.End." + end.Reason, Display.Day(end.Day))
+                        @if (end.Reason == ClosingReasons.Vote && b.LastStageResult is { } final)
+                        {
+                            @(" " + Result(final))
+                        }
+                    }
+                    else if (b.Planned is { } plan)
+                    {
+                        @L.Format("Follows.Planned", Display.Day(plan.Date))
+                    }
+                    else if (b.LastStageResult is { } vote)
+                    {
+                        @L.Format("Follows.Voted", Display.Day(vote.HeldAt))
+                        @(" " + Result(vote))
+                    }
+                    else
+                    {
+                        @L["Follows.NothingYet"]
+                    }
+                </span>
+                @if (b.New is { } news)
+                {
+                    @* Design 8.11.8: what was written since the member last opened the bill's page. *@
+                    <span class="small num" id="follows-new-@b.Number">@NewsLine.Of(L, news)</span>
+                }
+            </div>
+            <div class="rows__side">
+                <button type="button" class="btn btn--plain btn--compact" disabled="@Locked" @onclick="() => UnfollowBillAsync(b.Number)">@L["Follow.Unfollow"]</button>
+            </div>
+        </li>
+    };
+
+    private string Result(FollowedVoteResponse vote) => vote.IsConsensus
+        ? L["Follows.Consensus"]
+        : L.Format("Follows.Result", Display.Number(vote.For), Display.Number(vote.Against), Display.Number(vote.Abstain));
+
+    private Task UnfollowFinishedAsync() => RunAsync(async () =>
+    {
+        var result = await Follows.UnfollowFinishedBillsAsync();
+        await AfterAsync(result);
+    });
 
     private Task UnfollowBillAsync(string number) => RunAsync(async () =>
     {

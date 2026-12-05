@@ -35,6 +35,35 @@ internal static class RecordRules
     /// </summary>
     public static bool IsFinished(string? recordStatus, bool finalVoteRecorded) => recordStatus == BillRecordStatuses.Closed || finalVoteRecorded;
 
+    /// <summary>
+    /// How the Seimas finished a bill, for its followers (design 8.11.2, "Seimas baigė svarstyti"), by the rule of
+    /// <see cref="IsFinished"/> and the closing job's: a closed record says why and when (a rejection or withdrawal on its
+    /// decided day; a final vote on the vote's day, or the close's when the vote is unknown); a bill whose record is not closed
+    /// is finished by its final vote, then by a rejection the job has still to apply. Null while the bill is not finished. The
+    /// days are Vilnius days.
+    /// </summary>
+    public static BillEnd? EndOf(
+        string? recordStatus, string? closedReason, DateOnly? closedDecidedOn, DateTimeOffset? closedAt, DateTimeOffset? finalVoteAt, DateTimeOffset? pendingRejectionAt)
+    {
+        if (recordStatus == BillRecordStatuses.Closed)
+        {
+            var reason = closedReason ?? ClosingReasons.Vote;
+            if (closedDecidedOn is { } decided)
+            {
+                return new BillEnd(reason, decided);
+            }
+
+            return (finalVoteAt ?? closedAt) is { } at ? new BillEnd(reason, VilniusTime.DateOf(at)) : null;
+        }
+
+        if (finalVoteAt is { } vote)
+        {
+            return new BillEnd(ClosingReasons.Vote, VilniusTime.DateOf(vote));
+        }
+
+        return pendingRejectionAt is { } rejected ? new BillEnd(ClosingReasons.Rejected, VilniusTime.DateOf(rejected)) : null;
+    }
+
     /// <summary>A hidden record comes back as it was (design 8.12.3): closed if it had closed, otherwise open.</summary>
     public static string RestoredStatus(DateTimeOffset? closedAt) => closedAt is not null ? BillRecordStatuses.Closed : BillRecordStatuses.Open;
 

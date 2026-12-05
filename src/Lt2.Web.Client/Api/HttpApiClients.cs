@@ -310,6 +310,9 @@ internal sealed class HttpFollowsApi(ApiHttp http) : Lt2.Api.Contracts.Follows.I
     public Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.FollowRoutes.BillOf(number), null, cancellationToken);
 
+    public Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.FollowRoutes.FinishedBills, null, cancellationToken);
+
     public Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Follows.FollowRoutes.MpOf(slug), null, cancellationToken);
 

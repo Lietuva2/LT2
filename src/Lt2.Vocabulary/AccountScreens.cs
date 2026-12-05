@@ -22,6 +22,12 @@ public static class AccountScreens
     public const string FollowsList = Follows + "#followed-items";
 
     /// <summary>
+    /// The followed bills the Seimas has finished, with "Nebesekti visų baigtų" (design 8.11.2): the start page's "Jūsų projektai"
+    /// and the emails about a final vote or a closed bill link here.
+    /// </summary>
+    public const string FinishedFollows = Follows + "#follows-finished";
+
+    /// <summary>
     /// How often the emails come (design 8.24): "Keisti periodiškumą" in the footer of every email of the member's rhythm links
     /// here (design 8.24.1, owner 2026-11-17).
     /// </summary>

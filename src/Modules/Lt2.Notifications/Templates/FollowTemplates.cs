@@ -98,6 +98,12 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         paragraphs.Add(Format("Follow.VoteLink", Link(model.VotePath)));
+        if (model.Stage == BillStages.Adoption)
+        {
+            // Design 8.11.2: the final vote finishes the bill; its followers are shown where to stop following finished bills.
+            paragraphs.Add(FinishedLine());
+        }
+
         paragraphs.Add(l[EmailText.Signature]);
         return Message(model.To, Format("Follow.Voted.Subject", model.BillNumber), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
     }
@@ -118,6 +124,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             l["Follow.Closed.Ended"],
             Format("Follow.Closed.Source", model.SourceUrl),
             Format("Follow.BillLink", Link(model.BillPath)),
+            FinishedLine(),
             l[EmailText.Signature],
         };
         return Message(model.To, Format("Follow.Closed.Subject." + reason, model.BillNumber), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
@@ -245,7 +252,8 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 ? line
                 : line + "\n  " + l["Follow.Voted.Mps"] + "\n" + string.Join("\n", m.Mps.Select(c => "  " + Format("Follow.Voted.Mp", c.Name, l["Choice." + (c.Choice ?? "none")])));
         });
-        return l["Gathered.Voted.Title"] + "\n" + string.Join("\n", lines);
+        var part = l["Gathered.Voted.Title"] + "\n" + string.Join("\n", lines);
+        return items.Any(m => m.Stage == BillStages.Adoption) ? part + "\n" + FinishedLine("Gathered.Finished") : part;
     }
 
     /// <summary>
@@ -257,7 +265,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         ArgumentNullException.ThrowIfNull(items);
         var lines = items.Select(m => Format("Gathered.Closed.Line." + ClosedReason(m.Reason), Day(m.Day), $"{m.BillNumber} · {m.BillTitle}")
             + BillLinkLine(m.BillPath) + "\n  " + Format("Follow.Closed.Source", m.SourceUrl));
-        return l["Gathered.Closed.Title"] + "\n" + string.Join("\n", lines);
+        return l["Gathered.Closed.Title"] + "\n" + string.Join("\n", lines) + "\n" + FinishedLine("Gathered.Finished");
     }
 
     /// <summary>The statements' part: a line per statement with the day it became public, the organisation and its label, and the stance.</summary>
@@ -356,6 +364,12 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     /// the label as the link, as every other email does, and no long address is printed after a sentence.
     /// </summary>
     private string BillLinkLine(string path) => "\n  " + Format("Follow.BillLink", Link(path));
+
+    /// <summary>
+    /// Design 8.11.2: where the person stops following the bills the Seimas has finished, at once ("Nebesekti visų baigtų" on the
+    /// account screen); a plain link, which needs the person signed in, never a token.
+    /// </summary>
+    private string FinishedLine(string key = "Follow.Finished") => Format(key, Link(AccountScreens.FinishedFollows));
 
     private string Link(string path) => SiteLinks.Absolute(site.Value.Address, path);
 
