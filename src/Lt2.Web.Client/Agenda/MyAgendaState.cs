@@ -175,10 +175,20 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     }
 
     /// <summary>
-    /// How many of the bills the member follows the Seimas has finished, on the agenda or not (design 8.11.2): "Jūsų projektai"
-    /// links to them under its rows. Read with the panel's follows; 0 before.
+    /// The member stopped following a bill from the panel (design 8.11.2): the panel and the rows' marks are read again, and every
+    /// island told.
     /// </summary>
-    public int FinishedFollowed { get; private set; }
+    public async Task UnfollowedAsync()
+    {
+        _panel = null;
+        if (_asked.Count == 0)
+        {
+            Changed?.Invoke();
+            return;
+        }
+
+        await RefreshAsync();
+    }
 
     private async Task<IReadOnlyList<MyAgendaRow>?> PanelFetchAsync()
     {
@@ -187,7 +197,6 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             return null;
         }
 
-        FinishedFollowed = mine.Bills.Count(b => b.Finished is not null);
 
         var listed = OnTheAgenda(mine.Bills, clock.GetUtcNow());
         if (listed.Count == 0)

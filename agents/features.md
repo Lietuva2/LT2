@@ -1049,8 +1049,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   "Seimas baigė svarstyti" (`h4#follows-finished`, `AccountScreens.FinishedFollows`, `#follows-unfollow-finished` "Nebesekti
   visų baigtų (n)", `#follows-finished-bills`); the button is `DELETE /me/follows/finished-bills` (`FollowRoutes.FinishedBills`,
   `IFollowsApi.UnfollowFinishedBillsAsync`, the endpoint's own `UnfollowFinishedBillsAsync` reads the caller's follows and the
-  ends when the request comes, then `IFollows.UnfollowBillsAsync`). "Jūsų projektai" (owner: one link is enough): `MyBillRow` asks
-  no side on a finished bill, `MyAgendaPanel` adds `#my-agenda-finished` (`Mine.Finished.One|Few|Many`, count `MyAgendaState.FinishedFollowed`). Emails: `FollowTemplates`
+  ends when the request comes, then `IFollows.UnfollowBillsAsync`). "Jūsų projektai": `MyBillRow` tags a finished bill
+  (`#my-agenda-end-{n}`, `Mine.End.*`), `MyAgendaPanel` adds `#my-agenda-unfollow-{n}` on every row (then
+  `MyAgendaState.UnfollowedAsync`; owner, 2026-12-05). Emails: `FollowTemplates`
   adds `Follow.Finished` to `Voted` at the adoption stage and to `Closed`, `Gathered.Finished` at the end of `VotedPart` (with
   an adoption vote) and `ClosedPart`. Tests: `FollowTests.A_member_sees_which_followed_bills_are_finished_and_unfollows_them_all_at_once`,
   `FollowTemplateTests.Only_the_final_votes_email_links_to_unfollowing_finished_bills`.

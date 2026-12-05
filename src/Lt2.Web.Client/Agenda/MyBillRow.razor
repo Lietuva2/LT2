@@ -3,12 +3,17 @@
 
 @* The inside of one row of the member's own bills (design 8.7, "Jūsų projektai"; design 8.12.5, "Mano projektai" on the bills
    list): the bill's number and planned date, its title, the member's own side or "Dar nenurodėte, ko prašote", the last
-   vote's result and what is new (design 8.11.8); a bill the Seimas has finished does not ask for a side (design 8.11.2). The caller's <li> holds the row's id and key. *@
+   vote's result and what is new (design 8.11.8), and, on a bill the Seimas has finished, how (design 8.11.2). The caller's <li> holds the row's id and key. *@
 <span class="row">
     <a class="tag tag--ink num" href="@BillPath(Bill.Number)">@Bill.Number</a>
     @if (Bill.Planned is { } planned)
     {
         <span class="tag num">@L.Format("Mine.Planned", Display.Day(planned.Date))</span>
+    }
+    @if (Bill.Finished is { } end)
+    {
+        @* Design 8.11.2: how the Seimas finished the bill; the panel offers "Nebesekti" under the row. *@
+        <span class="tag" id="@("my-agenda-end-" + Bill.Number)">@L["Mine.End." + end.Reason]</span>
     }
 </span>
 <BillTitleLink Class="my-agenda__title" Href="@BillPath(Bill.Number)" Title="@Bill.Title" PlainTitle="@Bill.PlainTitle" />

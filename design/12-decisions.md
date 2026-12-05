@@ -261,7 +261,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   combination with sides and invitations. Following is the predecessor of delegation (1.1): "let's have the following
   to be like a predecessor of delegating" (8.11.2, 2026-11-16).
 - Finished followed bills are easy to unfollow without opening each: a group "Seimas baigė svarstyti" on the account's
-  follows with "Nebesekti visų baigtų", one link to it under "Jūsų projektai" (no buttons or tags in its rows), and a
+  follows with "Nebesekti visų baigtų", a tag on a finished row of "Jūsų projektai" and "Nebesekti" on each of its rows (its only link stays the follows list), and a
   plain link in the final-vote and closed emails; no automatic unfollow and no unfollow token in emails (8.11.2,
   2026-12-05).
 - The page header's follow line: the stage tags, then one compact line with "Sekti", "Sekėjai: n" and the hint "Kas yra

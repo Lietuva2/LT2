@@ -843,9 +843,9 @@
   <data name="Mod.Shown" xml:space="preserve"><value>Rodoma {0} iš {1}. Peržiūrėjus šiuos įrašus bus parodyti kiti.</value></data>
   <data name="Mine.None" xml:space="preserve"><value>Šiuo metu darbotvarkėje nėra projektų, kuriuos sekate.</value></data>
   <data name="Mine.All" xml:space="preserve"><value>Visi sekami projektai ir Seimo nariai →</value></data>
-  <data name="Mine.Finished.One" xml:space="preserve"><value>Seimas baigė svarstyti: {0} sekamas projektas →</value></data>
-  <data name="Mine.Finished.Few" xml:space="preserve"><value>Seimas baigė svarstyti: {0} sekami projektai →</value></data>
-  <data name="Mine.Finished.Many" xml:space="preserve"><value>Seimas baigė svarstyti: {0} sekamų projektų →</value></data>
+  <data name="Mine.End.vote" xml:space="preserve"><value>Galutinis balsavimas</value></data>
+  <data name="Mine.End.rejected" xml:space="preserve"><value>Seimas atmetė</value></data>
+  <data name="Mine.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė</value></data>
   <data name="Mine.Only" xml:space="preserve"><value>Tik mano</value></data>
   <data name="Mine.Hint" xml:space="preserve"><value>Kas yra „Tik mano“?</value></data>
   <data name="Mine.HintAnswer" xml:space="preserve"><value>Rodo tik jūsų sekamus projektus. Projektas tampa sekamas, kai nurodote, ko prašote, arba paspaudžiate „Sekti“.</value></data>

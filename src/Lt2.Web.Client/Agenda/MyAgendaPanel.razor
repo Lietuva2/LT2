@@ -1,6 +1,8 @@
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject MyAgendaState State
+@using Lt2.Api.Contracts.Follows
+@inject IFollowsApi Follows
 
 @* "Jūsų projektai" at the top of the front page for a member (design 8.7, from variant C): the bills on the agenda or voted
    in the last week that the member follows (owner, 2026-11-17: "followed only"; a side alone puts no bill here, it shows in
@@ -28,18 +30,15 @@
                     <li id="my-agenda-@bill.Number" @key="bill.Number">
                         @* Only the last week's vote is shown (design 8.11.1). *@
                         <MyBillRow Bill="bill" Side="@ownSide" Since="Since" NewIdPrefix="my-agenda-new-" />
+                        @* Design 8.11.2 (owner, 2026-12-05): every row is unfollowed here, without opening the bill. *@
+                        <span><button type="button" class="btn btn--plain btn--compact" id="my-agenda-unfollow-@bill.Number" disabled="@Locked"
+                                      @onclick="() => UnfollowAsync(bill.Number)">@L["Follow.Unfollow"]</button></span>
                     </li>
                 }
             </ul>
         }
-        <p class="small row my-agenda__links">
-            <a href="@AccountScreens.FollowsList">@L["Mine.All"]</a>
-            @if (_finished > 0)
-            {
-                @* Design 8.11.2: every followed bill the Seimas has finished, with "Nebesekti visų baigtų" on the account screen. *@
-                <a href="@AccountScreens.FinishedFollows" id="my-agenda-finished">@L.Format("Mine.Finished." + NumberForms.Of(_finished), Display.Number(_finished))</a>
-            }
-        </p>
+        <p class="small"><a href="@AccountScreens.FollowsList">@L["Mine.All"]</a></p>
+        <Messages Inline="true" Message="@Message" />
     </section>
 }
 else if (Message is not null)
@@ -59,9 +58,6 @@ else if (Message is not null)
     /// agenda, the panel (whose one line would say nothing to a person who has just come) is left out.
     /// </summary>
     private bool _startShown;
-
-    /// <summary>How many followed bills the Seimas has finished (design 8.11.2).</summary>
-    private int _finished;
 
     /// <summary>When the panel was read: a vote since then less the agenda's week is "the last week's".</summary>
     private DateTimeOffset Since { get; set; }
@@ -93,9 +89,20 @@ else if (Message is not null)
         Message = null;
         Since = Clock.GetUtcNow().AddDays(-MyAgendaState.RecentDays);
         _startShown = rows.Count == 0 && await State.MineAsync([]) is { } mine && MyAgendaState.ShowsStart(mine);
-        _finished = State.FinishedFollowed;
         _rows = rows;
     }
+
+    private Task UnfollowAsync(string number) => RunAsync(async () =>
+    {
+        var result = await Follows.UnfollowBillAsync(number);
+        if (!result.IsSuccess)
+        {
+            Show(result.Problem);
+            return;
+        }
+
+        await State.UnfollowedAsync();
+    });
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
