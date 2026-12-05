@@ -404,7 +404,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         head.ShouldNotContain("Lietuva 2.0");
         head.ShouldNotContain("id=\"tab-active\"");
         html.ShouldNotContain("<p class=\"label\">Lietuva 2.0</p>");
-        html.ShouldMatch("<div class=\"stack page-head__rest\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\">");
+        html.ShouldMatch("<div class=\"stack page-head__rest\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>");
         html.ShouldContain("<p class=\"small num\" role=\"status\" id=\"found\">Rasta projektų: ");
 
         // Owner, 2026-11-23: the row is the agenda's: the sides' numbers stand in the side column with the bar (one number a
