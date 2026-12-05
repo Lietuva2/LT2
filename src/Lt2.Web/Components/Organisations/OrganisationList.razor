@@ -19,11 +19,9 @@
 </div>
 <div class="stack page-head__rest">
     <p class="lead">@L["Org.List.Lead"]</p>
-    <form class="filters" method="get" action="/organizacijos" data-enhance role="search" id="organisation-search">
-        <div class="field">
-            <label for="q">@L["Org.List.Search"]</label>
-            <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
-        </div>
+    <form class="list-filters" method="get" action="/organizacijos" data-enhance role="search" id="organisation-search">
+        <Lt2.Web.Components.Appeals.SearchBar Id="q" Label="@L["Org.List.Search"]" Value="@Q"
+            ClearHref="@(!string.IsNullOrWhiteSpace(Q) || _mine ? "/organizacijos" : null)" ClearId="organisations-clear" ClearText="@L["Org.List.Clear"]" />
         @* "Tik mano" (owner, 2026-12-04): only the organisations the member follows; for a visitor nothing at all, not even "Filtrai". *@
         <AuthorizeView>
             <Authorized>
@@ -32,13 +30,6 @@
                 </FilterBox>
             </Authorized>
         </AuthorizeView>
-        <div class="row">
-            <button class="btn" type="submit">@L["Org.List.SearchButton"]</button>
-            @if (!string.IsNullOrWhiteSpace(Q) || _mine)
-            {
-                <a href="/organizacijos">@L["Org.List.Clear"]</a>
-            }
-        </div>
     </form>
 </div>
 

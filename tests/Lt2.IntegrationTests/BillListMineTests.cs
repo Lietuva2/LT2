@@ -63,7 +63,7 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(ct));
         Rows(html).ShouldBe([AppealSteps.SecondBill]);
         html.ShouldContain("id=\"mine-only\" name=\"mano\" value=\"taip\" checked");
-        html.ShouldContain("href=\"/projektai\">Išvalyti</a>", customMessage: "\"Tik mano\" is a filter that \"Išvalyti\" clears");
+        html.ShouldContain("href=\"/projektai\" id=\"bill-clear\">Išvalyti</a>", customMessage: "\"Tik mano\" is a filter that \"Išvalyti\" clears");
         html.ShouldContain("href=\"/projektai?rikiuoti=data&mano=taip\" id=\"sort-data\"", customMessage: "an order keeps the filter");
 
         var searched = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai?q=" + AppealSteps.TaxBill + "&mano=taip", ct));

@@ -1,15 +1,30 @@
 @inject IStringLocalizer<Lt2.Web.Components.PageText> P
 
-@* A list's filters beyond its search (owner, 2026-12-04: "the filters section could be expandable everywhere, closed by
-   default"): the browser's own disclosure inside the list's GET form, closed until one of them is set, so the reader always
-   sees what applies; its summary counts them, "Filtrai (2)", as the statistics page's (8.26). Its fields are sent with the
-   form whether it is open or not. No script. *@
-<details class="more filters__more" id="@Id" open="@(Active > 0)">
-    <summary class="linkish small" id="@(Id + "-toggle")">@(Active == 0 ? P["Filter.Toggle"] : P.Format("Filter.ToggleCount", Display.Number(Active)))</summary>
-    <div class="filters">
-        @ChildContent
-    </div>
-</details>
+@* A list's filters beyond its search (owner, 2026-12-04 and 2026-12-05): one line under the search, "Filtrai" on the left as a
+   small button with the number set ("Filtrai (2)"), the list's own links on the right (Tools: "Rikiuoti", "Pagal balsą"),
+   which act on press. "Filtrai" is the browser's own disclosure, closed until one of them is set; its panel holds every
+   other filter and its own "Rodyti", which applies the whole form (the search "Ieškoti" does too). Its fields are sent
+   with the form whether it is open or not. No script. *@
+<div class="list-tools" id="@(Id + "-tools")">
+    @if (Tools is not null)
+    {
+        <div class="list-tools__links small">@Tools</div>
+    }
+    @if (ChildContent is not null)
+    {
+        <details class="more filters__more" id="@Id" open="@(Active > 0)">
+            <summary class="filters__toggle" id="@(Id + "-toggle")">@(Active == 0 ? P["Filter.Toggle"] : P.Format("Filter.ToggleCount", Display.Number(Active)))</summary>
+            <div class="filters__panel">
+                <div class="filters">
+                    @ChildContent
+                </div>
+                <div class="row filters__actions">
+                    <button class="btn" type="submit" id="@(Id + "-apply")">@P["Filter.Apply"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
@@ -17,5 +32,9 @@
     /// <summary>How many of the filters inside are set.</summary>
     [Parameter] public int Active { get; set; }
 
+    /// <summary>The filters in the panel; none, the line holds only the links.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The list's links beside "Filtrai" ("Rikiuoti: …", "Pagal balsą: …"), which act on press.</summary>
+    [Parameter] public RenderFragment? Tools { get; set; }
 }

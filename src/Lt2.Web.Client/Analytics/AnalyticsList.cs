@@ -36,15 +36,16 @@ public sealed record AnalyticsListState(
     /// <summary>Both days are dates, but the range ends before it starts: neither is used, and the page says so.</summary>
     public bool Reversed => FromDay is { } from && ToDay is { } to && to < from;
 
-    /// <summary>Anything chosen in the list's form.</summary>
-    public bool Filtered => Active > 0;
+    /// <summary>Anything chosen in the list's form or its order: what "Išvalyti" clears.</summary>
+    public bool Filtered => Active > 0 || Query is not null || Sort != "";
 
     /// <summary>
-    /// How many of the list's fields are set (a day typed, even one that is not a date; the search; the result; the majority;
-    /// an order other than the newest first; the committee): the count in "Filtrai (2)", whose form is open when it is not 0.
+    /// How many of the fields under "Filtrai" are set (a day typed, even one that is not a date; the result; the majority; the
+    /// committee): the count in "Filtrai (2)", whose panel is open when it is not 0. The search and the order stand outside it
+    /// (owner, 2026-12-05: one layout for every list).
     /// </summary>
     public int Active =>
-        new[] { !string.IsNullOrWhiteSpace(From), !string.IsNullOrWhiteSpace(To), Query is not null, Result != "", Majority != "", Sort != "", Committee is not null }.Count(set => set);
+        new[] { !string.IsNullOrWhiteSpace(From), !string.IsNullOrWhiteSpace(To), Result != "", Majority != "", Committee is not null }.Count(set => set);
 }
 
 /// <summary>

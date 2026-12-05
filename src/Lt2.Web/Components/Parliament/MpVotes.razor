@@ -27,17 +27,15 @@
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="stack page-head__rest">
-        <form class="filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
+        <form class="list-filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
             @if (MpVotePaging.SlugOf(_state.Choice) is { } ballot)
             {
                 <input type="hidden" name="balsas" value="@ballot" />
             }
-            <div class="field">
-                <label for="mp-votes-q">@A["List.Search"]</label>
-                <input class="input" id="mp-votes-q" name="q" type="search" value="@_state.Query" maxlength="@VoteListQuery.MaxQueryLength" autocomplete="off" />
-            </div>
+            <Lt2.Web.Components.Appeals.SearchBar Id="mp-votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
+                ClearHref="@(_state.Filtered ? MpVotePaging.Path(Slug) : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
             @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
-            <FilterBox Id="mp-votes-filters" Active="_state.Active">
+            <FilterBox Id="mp-votes-filters" Active="_state.Active" Tools="Choices">
                 <div class="field">
                     <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
                     <select class="input" id="mp-votes-kind" name="kas">
@@ -59,41 +57,7 @@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
                 <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
             </FilterBox>
-            <div class="row">
-                <button class="btn" type="submit">@F.T["Mps.Show"]</button>
-                @if (_state.Filtered)
-                {
-                    <a href="@MpVotePaging.Path(Slug)" id="mp-votes-clear">@F.T["Ballots.Clear"]</a>
-                }
-            </div>
         </form>
-        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
-           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
-        <p class="small" id="mp-votes-choices">
-            @F.T["Ballots.ByChoice"]@(" ")
-            @for (var i = 0; i < _choices.Count; i++)
-            {
-                var (choice, count) = _choices[i];
-                var id = "mp-votes-" + (choice ?? "all");
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (choice == _state.Choice)
-                {
-                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
-                }
-                else if (count == 0)
-                {
-                    @* Nothing to open: the ballot is named, its count is no link. *@
-                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
-                }
-                else
-                {
-                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
-                }
-            }
-        </p>
     </div>
 
     <div class="sheet stack" id="@MpVotePaging.ListId">
@@ -137,6 +101,38 @@
 }
 
 @code {
+    /// <summary>"Pagal balsą" beside "Filtrai" (owner, 2026-12-05): links that act on press.</summary>
+    private RenderFragment Choices => __builder =>
+    {
+        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
+           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
+        <span id="mp-votes-choices">
+            @F.T["Ballots.ByChoice"]@(" ")
+            @for (var i = 0; i < _choices.Count; i++)
+            {
+                var (choice, count) = _choices[i];
+                var id = "mp-votes-" + (choice ?? "all");
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (choice == _state.Choice)
+                {
+                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
+                }
+                else if (count == 0)
+                {
+                    @* Nothing to open: the ballot is named, its count is no link. *@
+                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
+                }
+                else
+                {
+                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
+                }
+            }
+        </span>
+    };
+
     private MpProfileResponse? _mp;
     private MpVotesResponse? _votes;
     private MpVoteState _state = MpVotePaging.Read(null, null, null, null, null);

@@ -92,7 +92,7 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
 
             // The filters are closed until one is set; with no bill in the plot, the table is open at once.
             Regex.Match(html, "<details[^>]*id=\"compare-filters-box\"[^>]*>").Value.ShouldNotContain("open");
-            html.ShouldContain("id=\"compare-filters-toggle\">Filtrai</summary>");
+            html.ShouldContain("id=\"compare-filters-box-toggle\">Filtrai</summary>");
 
             // Each typed day is a text field with the calendar button right after it, in one row; the field is never type=date.
             foreach (var field in new[] { "compare-from", "compare-to" })
@@ -103,8 +103,10 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
 
             html.ShouldNotContain("type=\"date\"");
             var alone = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/statistika?q={Bill}"));
-            Regex.Match(alone, "<details[^>]*id=\"compare-filters-box\"[^>]*>").Value.ShouldContain("open");
-            alone.ShouldContain("id=\"compare-filters-toggle\">Filtrai (1)</summary>");
+            // The search stands outside "Filtrai" (owner, 2026-12-05), so it neither counts there nor opens it.
+            Regex.Match(alone, "<details[^>]*id=\"compare-filters-box\"[^>]*>").Value.ShouldNotContain("open");
+            alone.ShouldContain("id=\"compare-filters-box-toggle\">Filtrai</summary>");
+            alone.ShouldContain($"id=\"compare-q\" name=\"q\" type=\"search\" value=\"{Bill}\"");
             alone.ShouldContain("id=\"compare-plot-none\"");
             alone.ShouldNotContain("id=\"compare-plot\"");
             Regex.Match(alone, "<details[^>]*id=\"compare-table\"[^>]*>").Value.ShouldContain("open");
@@ -123,10 +125,10 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
                 (await visitor.GetJsonAsync<AnalyticsResponse>(AnalyticsRoutes.Analytics + "?committee=nera-tokio")).Bills.ShouldBeEmpty();
                 var byCommittee = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/statistika?komitetas={Budget}"));
                 byCommittee.ShouldContain($"<option value=\"{Budget}\" selected");
-                byCommittee.ShouldContain("id=\"compare-filters-toggle\">Filtrai (1)</summary>");
+                byCommittee.ShouldContain("id=\"compare-filters-box-toggle\">Filtrai (1)</summary>");
                 TableRow(byCommittee, Bill).ShouldNotBeEmpty();
                 var unknown = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika?komitetas=nera-tokio"));
-                unknown.ShouldContain("id=\"compare-filters-toggle\">Filtrai</summary>", customMessage: "a committee the term does not have is none");
+                unknown.ShouldContain("id=\"compare-filters-box-toggle\">Filtrai</summary>", customMessage: "a committee the term does not have is none");
             }
             finally
             {
@@ -632,7 +634,9 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             // The plot follows the chosen order too: by the most positions, XVP-T012 (36) comes first.
             var byPositions = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika?q=XVP-T&rikiuoti=pozicijos"));
             Regex.Match(byPositions, "<li class=\"dotplot__row\" id=\"bill-([^\"]+)\"").Groups[1].Value.ShouldBe("XVP-T012");
-            byPositions.ShouldContain("id=\"compare-filters-toggle\">Filtrai (2)</summary>");
+            byPositions.ShouldContain("<b aria-current=\"true\" id=\"compare-sort-pozicijos\">pagal pozicijų skaičių</b>", customMessage: "the orders are links beside \"Filtrai\" (owner, 2026-12-05)");
+            byPositions.ShouldContain("href=\"/statistika?q=XVP-T\" id=\"compare-sort-naujausi\"");
+            byPositions.ShouldContain("id=\"compare-filters-box-toggle\">Filtrai</summary>", customMessage: "neither the search nor the order counts under it");
 
             // The period's form keeps the list's filters; the list's form keeps the period; the figures are the same as without filters.
             var filtered = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/statistika?metai={votedOn.Year}&q=XVP-T&rikiuoti=skirtumas"));

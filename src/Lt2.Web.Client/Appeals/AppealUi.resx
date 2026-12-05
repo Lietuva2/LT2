@@ -679,7 +679,6 @@
 <data name="Org.List.Title" xml:space="preserve"><value>Organizacijos</value></data>
   <data name="Org.List.Lead" xml:space="preserve"><value>Čia skelbiamos organizacijų pozicijos dėl Seimo projektų. Jos neįtraukiamos į dalyvių skaičių.</value></data>
 <data name="Org.List.Search" xml:space="preserve"><value>Ieškoti pagal pavadinimą</value></data>
-<data name="Org.List.SearchButton" xml:space="preserve"><value>Ieškoti</value></data>
 <data name="Org.List.Clear" xml:space="preserve"><value>Rodyti visas</value></data>
 <data name="Org.List.Count" xml:space="preserve"><value>Organizacijų: {0}</value></data>
 <data name="Org.List.None" xml:space="preserve"><value>Kol kas nė viena organizacija neužsiregistravo.</value></data>

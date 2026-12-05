@@ -18,11 +18,8 @@
         <p class="lead">@F.T.Format("Mps.Lead", _term.Name)</p>
     }
 
-    <form class="filters" method="get" action="/seimo-nariai" data-enhance role="search">
-        <div class="field">
-            <label for="q">@F.T["Mps.Search"]</label>
-            <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
-        </div>
+    <form class="list-filters" method="get" action="/seimo-nariai" data-enhance role="search" id="mp-search">
+        <Lt2.Web.Components.Appeals.SearchBar Id="q" Label="@F.T["Mps.Search"]" Value="@Q" ClearHref="@(Filtered ? "/seimo-nariai" : null)" ClearId="mps-clear" ClearText="@F.T["Mps.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
         <FilterBox Id="mp-filters" Active="@ActiveFilters">
             <div class="field">
@@ -48,13 +45,6 @@
             @* "Tik mano" (owner, 2026-12-04): only the MPs the member follows. *@
             <MineOnlyBox Id="mps-mine" Checked="_mine" Answer="@U["Mine.MpsHintAnswer"]" />
         </FilterBox>
-        <div class="row">
-            <button class="btn" type="submit">@F.T["Mps.Show"]</button>
-            @if (Filtered)
-            {
-                <a href="/seimo-nariai">@F.T["Mps.Clear"]</a>
-            }
-        </div>
     </form>
     <p class="small num" role="status">@F.T.Format("Mps.Found", Display.Number(_mps.Count))</p>
 </section>

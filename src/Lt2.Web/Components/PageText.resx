@@ -126,4 +126,7 @@
   <data name="Preview.Methodology" xml:space="preserve"><value>Kaip veikia „Lietuva 2.0“: dalyvių pozicijos ir argumentai, duomenų skaičiavimo metodai ir projektų atranka į suvestines Seimo nariams.</value></data>
   <data name="Filter.Toggle" xml:space="preserve"><value>Filtrai</value></data>
   <data name="Filter.ToggleCount" xml:space="preserve"><value>Filtrai ({0})</value></data>
+  <data name="Filter.Apply" xml:space="preserve"><value>Rodyti</value></data>
+  <data name="Search.Button" xml:space="preserve"><value>Ieškoti</value></data>
+  <data name="Search.Clear" xml:space="preserve"><value>Išvalyti</value></data>
 </root>

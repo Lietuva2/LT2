@@ -159,7 +159,7 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
     {
         var list = List(await OkAsync(Page));
 
-        list.ShouldContain("<form class=\"filters\" method=\"get\" action=\"/seimas/balsavimai/99199701\" data-enhance role=\"search\"");
+        list.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/seimas/balsavimai/99199701\" data-enhance role=\"search\"");
         list.ShouldContain("name=\"q\"");
         list.ShouldContain("<select class=\"input\" id=\"ballot-faction\" name=\"frakcija\">");
         list.ShouldNotContain("name=\"balsas\"", customMessage: "no ballot chosen, nothing hidden");

@@ -36,17 +36,14 @@
             <Lt2.Web.Client.Components.NeedsScript />
         </Authorized>
     </AuthorizeView>
-    <form class="filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
+    <form class="list-filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
         @if (!Closed && Sort != "aktyvumas")
         {
             <input type="hidden" name="rikiuoti" value="@Sort" />
         }
-        <div class="field">
-            <label for="q">@T["List.Search"]</label>
-            <input class="input" id="q" name="q" type="search" value="@Q" autocomplete="off" />
-        </div>
-        @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
-        <FilterBox Id="bill-filters" Active="ActiveFilters">
+        <SearchBar Id="q" Label="@T["List.Search"]" Value="@Q" ClearHref="@(Filtered ? Base : null)" ClearId="bill-clear" ClearText="@T["List.Clear"]" />
+        @* The filters beyond the search, closed until one is set (owner, 2026-12-04), with the orders beside them (2026-12-05). *@
+        <FilterBox Id="bill-filters" Active="ActiveFilters" Tools="@(Closed ? null : Orders)">
             <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
             @if (!Closed)
             {
@@ -59,38 +56,8 @@
                the same list; a visitor has no box. *@
             <MineOnlyBox Id="mine-only" Checked="Mine" />
         </FilterBox>
-        <div class="row">
-            <button class="btn" type="submit">@T["List.SearchButton"]</button>
-            @if (Filtered)
-            {
-                <a href="@Base">@T["List.Clear"]</a>
-            }
-        </div>
     </form>
 </div>
-
-@if (!Closed)
-{
-    <p class="small" id="sort">
-        @T["List.Sort"]@(" ")
-        @for (var i = 0; i < SortNames.Length; i++)
-        {
-            var name = SortNames[i];
-            @if (i > 0)
-            {
-                @(" · ")
-            }
-            @if (name == Sort)
-            {
-                <b aria-current="true" id="sort-@name">@T["List.Sort." + name]</b>
-            }
-            else
-            {
-                <a href="@Link(null, name, Planned)" id="sort-@name">@T["List.Sort." + name]</a>
-            }
-        }
-    </p>
-}
 
 @if (_page is { } page)
 {
@@ -133,6 +100,30 @@
 
 
 @code {
+    /// <summary>The orders as plain links (owner, 2026-11-17), beside "Filtrai".</summary>
+    private RenderFragment Orders => __builder =>
+    {
+        <span id="sort">
+            @T["List.Sort"]@(" ")
+            @for (var i = 0; i < SortNames.Length; i++)
+            {
+                var name = SortNames[i];
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (name == Sort)
+                {
+                    <b aria-current="true" id="sort-@name">@T["List.Sort." + name]</b>
+                }
+                else
+                {
+                    <a href="@Link(null, name, Planned)" id="sort-@name">@T["List.Sort." + name]</a>
+                }
+            }
+        </span>
+    };
+
     private BillListResponse? _page;
 
     private RenderFragment Rows(bool member) => __builder =>

@@ -130,18 +130,24 @@
         <p class="small" id="compare-lead">@T["Compare.Lead"]</p>
         @if (d.BillsClosed > 0)
         {
-            @* Closed at first (owner, 2026-11-19); open while any of its fields is set, so the reader sees what applies. *@
-            <details class="more stack stack--tight" id="compare-filters-box" open="@_state.Filtered">
-                <summary class="linkish small" id="compare-filters-toggle">@(_state.Active == 0 ? T["Filter.Toggle"] : T.Format("Filter.ToggleCount", Display.Number(_state.Active)))</summary>
-                <form class="filters" method="get" action="@AnalyticsList.Path" data-enhance role="search" id="compare-filters">
-                    @if (_state.Year is { } chosenYear)
-                    {
-                        <input type="hidden" name="metai" value="@chosenYear.ToString(CultureInfo.InvariantCulture)" />
-                    }
-                    @if (_state.Older)
-                    {
-                        <input type="hidden" name="paskyros" value="@AnalyticsList.OlderValue" />
-                    }
+            @* One layout with every list (owner, 2026-12-05): the search with "Ieškoti", then "Filtrai" (closed at first, owner
+               2026-11-19; open while any of its fields is set) with the orders beside it as links. *@
+            <form class="list-filters" method="get" action="@AnalyticsList.Path" data-enhance role="search" id="compare-filters">
+                @if (_state.Year is { } chosenYear)
+                {
+                    <input type="hidden" name="metai" value="@chosenYear.ToString(CultureInfo.InvariantCulture)" />
+                }
+                @if (_state.Older)
+                {
+                    <input type="hidden" name="paskyros" value="@AnalyticsList.OlderValue" />
+                }
+                @if (_state.Sort != "")
+                {
+                    <input type="hidden" name="rikiuoti" value="@_state.Sort" />
+                }
+                <SearchBar Id="compare-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="AnalyticsBillQuery.MaxSearchLength"
+                    ClearHref="@(_state.Filtered ? AnalyticsList.Cleared(_state) : null)" ClearId="compare-clear" ClearText="@F.T["Ballots.Clear"]" />
+                <FilterBox Id="compare-filters-box" Active="_state.Active" Tools="Orders">
                     <div class="filters__pair">
                         @foreach (var (id, name, label, value, invalid) in DayFields)
                         {
@@ -159,10 +165,6 @@
                                 }
                             </div>
                         }
-                    </div>
-                    <div class="field">
-                        <label for="compare-q">@A["List.Search"]</label>
-                        <input class="input" id="compare-q" name="q" type="search" value="@_state.Query" maxlength="@AnalyticsBillQuery.MaxSearchLength" autocomplete="off" />
                     </div>
                     <div class="field">
                         <label for="compare-outcome">@T["Filter.Result"]</label>
@@ -185,25 +187,8 @@
                         </select>
                     </div>
                     <CommitteeSelect Id="compare-committee" Committees="_committees" Selected="@_state.Committee" />
-                    <div class="field">
-                        <label for="compare-sort">@T["Filter.Sort"]</label>
-                        <select class="input" id="compare-sort" name="rikiuoti">
-                            <option value="" selected="@(_state.Sort == "")">@T["Filter.Sort.Latest"]</option>
-                            @foreach (var (slug, apiValue) in AnalyticsList.Sorts)
-                            {
-                                <option value="@slug" selected="@(slug == _state.Sort)">@T["Filter.Sort." + apiValue]</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="row">
-                        <button class="btn" type="submit">@T["Filter.Show"]</button>
-                        @if (_state.Filtered)
-                        {
-                            <a href="@AnalyticsList.Cleared(_state)" id="compare-clear">@F.T["Ballots.Clear"]</a>
-                        }
-                    </div>
-                </form>
-            </details>
+                </FilterBox>
+            </form>
             @if (_state.Reversed)
             {
                 <p class="note" id="compare-reversed">@T["Filter.Reversed"]</p>
@@ -423,6 +408,33 @@
 <SourceLine UpdatedAt="@_updatedAt" />
 
 @code {
+    /// <summary>"Rikiuoti" as plain links beside "Filtrai", as every list's orders (owner, 2026-12-05).</summary>
+    private RenderFragment Orders => __builder =>
+    {
+        <span id="compare-sort">
+            @T["Filter.Sort"]:@(" ")
+            @{
+                var orders = new[] { ("", "naujausi", T["Filter.SortLink.Latest"].Value), (AnalyticsList.Sorts[0].Slug, AnalyticsList.Sorts[0].Slug, T["Filter.SortLink.difference"].Value), (AnalyticsList.Sorts[1].Slug, AnalyticsList.Sorts[1].Slug, T["Filter.SortLink.positions"].Value) };
+            }
+            @for (var i = 0; i < orders.Length; i++)
+            {
+                var (slug, idPart, label) = orders[i];
+                @if (i > 0)
+                {
+                    @(" · ")
+                }
+                @if (slug == _state.Sort)
+                {
+                    <b aria-current="true" id="@("compare-sort-" + idPart)">@label</b>
+                }
+                else
+                {
+                    <a href="@AnalyticsList.Address(_state with { Sort = slug, Shown = AnalyticsList.First })" id="@("compare-sort-" + idPart)">@label</a>
+                }
+            }
+        </span>
+    };
+
     /// <summary>The page's address.</summary>
     public const string Path = MenuSections.Statistics;
 

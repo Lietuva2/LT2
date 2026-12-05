@@ -293,6 +293,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.12.5, 8.16.1, 2026-12-04); the lists of votes have it and "Komitetas" too (8.18), the MPs' list, the organisations'
   list and the agenda have "Tik mano" (7, 8.14.14, 8.11.1), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
+  One layout for every list's form (2026-12-05): the search with "Ieškoti" beside it; "Filtrai" with the list's links
+  ("Rikiuoti", "Pagal balsą") on the same line, the links acting on press; the panel with its own "Rodyti"; "Tik mano"
+  inside "Filtrai"; the statistics' order as links like the others (8.18 "A list's filter form", 8.26).
 - `/projektai` orders by activity (the default; a plain sum of participants, published arguments and, since
   2026-11-25, followers, which also picks the front page's cards), by planned date, or by the latest activity: the last side, argument, comment, organisation's
   statement or MP's response, each row then showing "Paskutinė veikla …"; nothing per person is kept; the same side
@@ -417,7 +420,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   the title and the tab row under it; the lead and the filters scroll away, and the count line is an ordinary line
   (8.16.5; owner, 2026-11-21). The statistics' comparison keeps its heading, shortened to "„Už“ dalis: Seimas ir Lietuva
   2.0 naudotojai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).
-- `/projektai`'s "Planuojami per 14 dienų" is a box in the search form above "Rodyti", applied with it, not a link on a
+- `/projektai`'s "Planuojami per 14 dienų" is a box under the search form's "Filtrai", applied with the form, not a link on a
   line of its own; no date range filter, since planned dates reach about two weeks ahead (8.12.5; owner, 2026-11-21).
 
 ## 8.19 Sending the summaries

@@ -119,7 +119,9 @@ public sealed class ListMineTests(DatabaseFixture database) : ApiTest(database)
 
             using var visitor = NewBrowser();
             var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?mano=taip", ct));
-            theirs.ShouldNotContain("id=\"agenda-filter\"", customMessage: "a visitor has no form");
+            theirs.ShouldNotContain("id=\"agenda-mine\"", customMessage: "a visitor has no box");
+            theirs.ShouldNotContain("id=\"agenda-filters\"", customMessage: "nor \"Filtrai\", only the orders");
+            theirs.ShouldContain("id=\"sort-seimo\"");
             theirs.ShouldContain(Row(AppealSteps.SecondBill), customMessage: "a visitor's mano=taip is ignored");
         }
         finally

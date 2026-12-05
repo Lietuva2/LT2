@@ -166,7 +166,7 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
         using var browser = NewBrowser();
 
         var page = await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai", TestContext.Current.CancellationToken);
-        page.ShouldContain($"<form class=\"filters\" method=\"get\" action=\"/p/{Slug}/balsavimai\" data-enhance role=\"search\" id=\"mp-votes-search\">");
+        page.ShouldContain($"<form class=\"list-filters\" method=\"get\" action=\"/p/{Slug}/balsavimai\" data-enhance role=\"search\" id=\"mp-votes-search\">");
         page.ShouldContain($"<b aria-current=\"true\" id=\"mp-votes-all\">Visi <span class=\"num\">{all.Counts.All}</span></b>");
         page.ShouldContain($"href=\"/p/{Slug}/balsavimai?balsas=pries\" id=\"mp-votes-against\"");
         page.ShouldNotContain("id=\"mp-votes-clear\"");
