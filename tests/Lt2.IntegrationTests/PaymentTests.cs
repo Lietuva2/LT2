@@ -272,6 +272,9 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             var mine = await member.Client.GetStringAsync(PledgeRoutes.Page);
             mine.ShouldContain("id=\"pledge-pay-change\"", customMessage: "\"Keisti pažadą\" sits by the pay button (owner, 2026-12-06)");
             mine.ShouldContain("pledge-forms--by-pay");
+            mine.IndexOf("id=\"pledge-pay-online\"", StringComparison.Ordinal).ShouldBeLessThan(mine.IndexOf("id=\"pledge-progress\"", StringComparison.Ordinal),
+                "the pay button stands at the top, above the bar, where a post lands (owner, 2026-12-06)");
+            mine.ShouldNotContain("id=\"pledge-action-pledge\"", customMessage: "no second \"Keisti pažadą\" under it");
             mine.ShouldContain("id=\"pledge-member-withdraw-more\"", customMessage: "withdrawing is a disclosure of its own, then a confirming button");
             Regex.Count(mine, Regex.Escape(reference)).ShouldBe(1, "the pledge's code is not shown, only carried in the pay form");
             mine.ShouldContain($"name=\"PayMine.Reference\" value=\"{reference}\"");

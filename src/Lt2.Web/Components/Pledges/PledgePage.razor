@@ -53,6 +53,24 @@
                 </EditForm>
             }
         }
+        @* Owner, 2026-12-06: what a post did (the thanks), and the pledge with its pay button, stand at the top of the page,
+           where a post lands, not by the forms further down. *@
+        @if (_info is { } info)
+        {
+            <p class="note" role="status" id="pledge-info">@info</p>
+        }
+        @if (campaign.State == CampaignStates.Open)
+        {
+            @if (_reference is { } confirmedReference)
+            {
+                @PayNow(campaign, confirmedReference, 0)
+            }
+            @if (_member && campaign.Mine is { } mine)
+            {
+                <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
+                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow, change: true)
+            }
+        }
         <PledgeBar Campaign="campaign" />
         <p id="pledge-goal">
             <b class="num">@T.Format("Goal", PledgeBar.Euros(campaign.Goal))</b>@(GoalName(campaign) is { } goalName ? T.Format("Goal.Name", goalName) : "").
@@ -65,12 +83,16 @@
         {
             case CampaignStates.Open:
                 <p class="small" id="pledge-when">@T.Format("When", PledgeBar.Euros(campaign.Goal))@(campaign.LastDay is { } last ? " " + T.Format("LastDay", Display.Day(last)) : "")</p>
-                <div class="pledge-actions" id="pledge-actions">
-                    <div class="pledge-action">
-                        <a class="btn" href="@PledgeRoutes.Join" id="pledge-action-pledge">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Action.Pledge"])</a>
-                        <p class="small">@T["Action.PledgeText"]</p>
+                @* Not again under a pledge's pay button above, which has its own "Keisti pažadą". *@
+                @if (!ChangeByPay(campaign) && _reference is null)
+                {
+                    <div class="pledge-actions" id="pledge-actions">
+                        <div class="pledge-action">
+                            <a class="btn" href="@PledgeRoutes.Join" id="pledge-action-pledge">@(_member && campaign.Mine is not null ? T["Form.OpenChange"] : T["Action.Pledge"])</a>
+                            <p class="small">@T["Action.PledgeText"]</p>
+                        </div>
                     </div>
-                </div>
+                }
                 break;
             case CampaignStates.Awaiting:
                 <p class="note" id="pledge-awaiting">@T["Awaiting"]</p>
@@ -93,19 +115,6 @@
         <section class="sheet stack" aria-labelledby="pledge-form-title" id="pledge-form-sheet">
             <h2 id="pledge-form-title">@T["Form.Title"]</h2>
             <p id="pledge-about">@T.Format(GoalIsFirstStep(campaign) ? "About.Pledge.FirstStep" : "About.Pledge", PledgeBar.Euros(campaign.Goal))</p>
-            @if (_info is { } info)
-            {
-                <p class="note" role="status" id="pledge-info">@info</p>
-            }
-            @if (_reference is { } confirmedReference)
-            {
-                @PayNow(campaign, confirmedReference, 0)
-            }
-            @if (_member && campaign.Mine is { } mine)
-            {
-                <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
-                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow, change: true)
-            }
             @* The forms open on "Prisidėti" (a disclosure: no script needed), and stay open after any of them was sent. *@
             @if (_member || _reference is null)
             {
@@ -139,7 +148,7 @@
                     }
                     else if (_codeFor is { } address)
                     {
-                        <EditForm Model="Code" FormName="pledge-code" OnSubmit="ConfirmAsync" class="stack" id="pledge-code-form">
+                        <EditForm Model="Code" FormName="pledge-code" OnSubmit="ConfirmAsync" class="stack" id="pledge-code-form" data-bring-into-view>
                             <p id="pledge-code-sent">@T.Format(_codeWithdraws ? "Code.SentWithdraw" : "Code.Sent", address)</p>
                             <InputText type="hidden" @bind-Value="Code!.Email" />
                             <InputCheckbox hidden @bind-Value="Code!.Withdraw" />
@@ -536,7 +545,7 @@
     {
         if (_errorAt == at && _error is { } error)
         {
-            <p class="field__error" role="alert" id="pledge-error-@at">@error</p>
+            <p class="field__error" role="alert" id="pledge-error-@at" data-bring-into-view>@error</p>
         }
     };
 

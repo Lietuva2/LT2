@@ -84,3 +84,11 @@ const watchPayment = () => {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchPayment);
 else watchPayment();
 window.Blazor?.addEventListener?.("enhancedload", watchPayment);
+
+// Owner, 2026-12-06: a post lands at the top of the page, where its thanks and the pay button stand; a step still in the forms
+// further down (the code's form, an error) is marked data-bring-into-view and brought into view instead. Without this script
+// the page stays at the top.
+const bringIntoView = () => document.querySelector("[data-bring-into-view]")?.scrollIntoView({ block: "center" });
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bringIntoView);
+else bringIntoView();
+window.Blazor?.addEventListener?.("enhancedload", bringIntoView);
