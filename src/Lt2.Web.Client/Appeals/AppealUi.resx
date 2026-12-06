@@ -562,7 +562,7 @@
 <data name="Mod.DescriptionUrlHint" xml:space="preserve"><value>Neprivaloma. Oficialaus teksto, iš kurio parengtas aprašymas, adresas lrs.lt svetainėje. Naujam aprašymui įrašytas projekto adresas e. seime; jei rėmėtės kitu tekstu, pvz., aiškinamuoju raštu, įrašykite jo adresą. Adresas rodomas po aprašymu; ištrynus jį, adreso nebus.</value></data>
 <data name="ModPanel.Reasons" xml:space="preserve"><value>Argumentai, laukiantys peržiūros arba pažymėti</value></data>
 <data name="ModReason.Open" xml:space="preserve"><value>Moderuoti</value></data>
-  <data name="Share.Lead" xml:space="preserve"><value>Pakvieskite kitus savo kvietimo nuoroda: ji atveria šį projektą ir neatskleidžia, ko prašote jūs.</value></data>
+  <data name="Share.Lead" xml:space="preserve"><value>Pakvieskite kitus prisidėti prie šio projekto.</value></data>
 <data name="Org.Label.none" xml:space="preserve"><value>Nepatvirtinta</value></data>
 <data name="Org.Label.domain" xml:space="preserve"><value>Patvirtinta per el. pašto adresą @{0}</value></data>
 <data name="Org.Label.moderator" xml:space="preserve"><value>Patvirtino moderatorius</value></data>
