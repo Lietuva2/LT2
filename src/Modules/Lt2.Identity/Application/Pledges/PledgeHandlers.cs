@@ -282,7 +282,7 @@ internal sealed partial class PledgeHandlers(
         var list = new List<PledgeCampaignInfo>(campaigns.Count);
         foreach (var campaign in campaigns)
         {
-            list.Add(await InfoAsync(db, campaign, cancellationToken));
+            list.Add(await InfoAsync(db, campaign, cancellationToken) with { ReceivedEntries = await ReceivedEntriesAsync(db, campaign.Id, cancellationToken) });
         }
 
         return list;
@@ -425,8 +425,7 @@ internal sealed partial class PledgeHandlers(
         if (!reached && paid > 0)
         {
             // Unreached: the pledges go, and what was paid against them stays counted as received.
-            campaign.Received = (int)Math.Min(int.MaxValue, (campaign.Received ?? 0) + paid);
-            campaign.ReceivedOn ??= VilniusTime.Today(clock);
+            AddReceived(db, campaign, paid, PledgeReceivedSources.NotReached);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -460,12 +459,18 @@ internal sealed partial class PledgeHandlers(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> AddReceivedAsync(Guid id, int euros, string note, StaffActor staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(staff);
-        if (received is < 0 or > PledgeRules.GoalMax)
+        var text = (note ?? "").Trim();
+        if (euros == 0 || euros is < -PledgeRules.GoalMax or > PledgeRules.GoalMax)
         {
-            return Error.Validation("pledge.received", "received");
+            return Error.Validation("pledge.payment", "euros");
+        }
+
+        if (text.Length is 0 or > PledgeRules.ReceivedNoteMax)
+        {
+            return Error.Validation("pledge.received-note", "note");
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -477,121 +482,42 @@ internal sealed partial class PledgeHandlers(
             return Error.NotFound("pledge.campaign-not-found");
         }
 
-        campaign.Received = received;
-        campaign.ReceivedOn = received is null ? null : VilniusTime.Today(clock);
+        // A correction takes off at most what was received.
+        var added = (int)Math.Max(euros, -(long)(campaign.Received ?? 0));
+        if (added == 0)
+        {
+            return Error.Validation("pledge.payment", "euros");
+        }
+
+        AddReceived(db, campaign, added, PledgeReceivedSources.Admin, text);
         await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync("pledge.received", id, new { received }, staff, transaction, cancellationToken);
+        await AuditAsync("pledge.received", id, new { add = added }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         memo.Clear();
         return Result.Ok();
     }
 
-    public async Task<Result<PledgePaymentInfo>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken)
+    /// <summary>
+    /// Design 8.30.1: an entry of "Gauta be pažado", added to the campaign's total (never below 0) with its day; the caller saves.
+    /// Every sum that reaches the total goes through here, so the entries always explain it.
+    /// </summary>
+    private void AddReceived(IdentityDb db, PledgeCampaign campaign, long euros, string source, string? note = null) =>
+        AddReceived(db, campaign, euros, source, clock.GetUtcNow(), note);
+
+    private static void AddReceived(IdentityDb db, PledgeCampaign campaign, long euros, string source, DateTimeOffset now, string? note = null)
     {
-        if (PledgeRules.ReadReference(reference) is not { } code)
+        var add = (int)Math.Clamp(euros, int.MinValue, int.MaxValue);
+        if (add == 0)
         {
-            return ReferenceUnknown;
+            return;
         }
 
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var pledge = await db.Pledges.AsNoTracking().FirstOrDefaultAsync(p => p.CampaignId == id && p.Reference == code, cancellationToken);
-        return pledge is null ? ReferenceUnknown : Payment(pledge);
-    }
-
-    public async Task<Result<PledgePaymentInfo>> AddPaymentAsync(Guid id, string reference, int add, StaffActor staff, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(staff);
-        if (PledgeRules.ReadReference(reference) is not { } code)
+        campaign.Received = (int)Math.Clamp((campaign.Received ?? 0) + (long)add, 0, PledgeRules.GoalMax);
+        campaign.ReceivedOn = VilniusTime.DateOf(now);
+        db.PledgeReceived.Add(new PledgeReceived
         {
-            return ReferenceUnknown;
-        }
-
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
-        var pledge = await db.Pledges.FirstOrDefaultAsync(p => p.CampaignId == id && p.Reference == code, cancellationToken);
-        if (pledge is null)
-        {
-            return ReferenceUnknown;
-        }
-
-        var paid = (long)pledge.Paid + add;
-        if (add == 0 || paid < 0 || paid > PledgeRules.GoalMax)
-        {
-            return Error.Validation("pledge.payment", "add");
-        }
-
-        pledge.Paid = (int)paid;
-        if (add > 0)
-        {
-            await MarkSupportersAsync(db, [pledge.UserId], cancellationToken);
-        }
-
-        ForgetWhenPaid(pledge);
-        await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync("pledge.paid", id, new { reference = code, add, paid }, staff, transaction, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        memo.Clear();
-        return Payment(pledge);
-    }
-
-    public async Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(lines);
-        ArgumentNullException.ThrowIfNull(staff);
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await IdentityLocks.PledgeCampaignAsync(db, id, cancellationToken);
-        if (!await db.PledgeCampaigns.AnyAsync(c => c.Id == id, cancellationToken))
-        {
-            return Error.NotFound("pledge.campaign-not-found");
-        }
-
-        var codes = lines.Select(l => PledgeRules.ReadReference(l.Reference)).OfType<string>().Distinct().ToList();
-        var keys = lines.Select(l => l.Key).Distinct().ToList();
-        var pledges = await db.Pledges.Where(p => p.CampaignId == id && codes.Contains(p.Reference)).ToDictionaryAsync(p => p.Reference, cancellationToken);
-        var done = (await db.PledgeBankLines.Where(b => b.CampaignId == id && keys.Contains(b.KeyHash)).Select(b => b.KeyHash).ToListAsync(cancellationToken)).ToHashSet();
-        var now = clock.GetUtcNow();
-        var statuses = new List<string>(lines.Count);
-        var added = new List<object>();
-        var members = new List<Guid?>();
-        long euros = 0;
-        foreach (var line in lines)
-        {
-            if (!done.Add(line.Key))
-            {
-                statuses.Add(PledgeImportStatuses.Already);
-            }
-            else if (PledgeRules.ReadReference(line.Reference) is not { } code || !pledges.TryGetValue(code, out var pledge))
-            {
-                statuses.Add(PledgeImportStatuses.Unknown);
-            }
-            else if (line.Euros < 1 || (long)pledge.Paid + line.Euros > PledgeRules.GoalMax)
-            {
-                return Error.Validation("pledge.payment", "lines");
-            }
-            else
-            {
-                pledge.Paid += line.Euros;
-                members.Add(pledge.UserId);
-                ForgetWhenPaid(pledge);
-                euros += line.Euros;
-                added.Add(new { reference = code, add = line.Euros, paid = pledge.Paid });
-                statuses.Add(apply ? PledgeImportStatuses.Added : PledgeImportStatuses.New);
-                db.PledgeBankLines.Add(new PledgeBankLine { Id = Ids.New(clock), CampaignId = id, KeyHash = line.Key, Reference = code, Euros = line.Euros, CreatedAt = now });
-            }
-        }
-
-        if (apply && added.Count > 0)
-        {
-            await MarkSupportersAsync(db, members, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            await AuditAsync("pledge.imported", id, new { lines = added }, staff, transaction, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            memo.Clear();
-        }
-
-        return new PledgeImportInfo(statuses, added.Count, euros);
+            Id = Guid.CreateVersion7(now), CampaignId = campaign.Id, Euros = add, Source = source, Note = note, CreatedAt = now,
+        });
     }
 
     /// <summary>
@@ -723,9 +649,9 @@ internal sealed partial class PledgeHandlers(
 
     /// <summary>
     /// An account is deleted (design 8.30.2): a pledge kept after a reached close stays without the account, for its payments;
-    /// any other goes, and what was paid against it is added to its campaign's "Gauta be kodo", as when it is withdrawn.
+    /// any other goes, and what was paid against it is added to its campaign's "Gauta be pažado", as when it is withdrawn.
     /// </summary>
-    internal static async Task LeaveWithAccountAsync(IdentityDb db, Guid userId, DateOnly today, CancellationToken ct)
+    internal static async Task LeaveWithAccountAsync(IdentityDb db, Guid userId, DateTimeOffset now, CancellationToken ct)
     {
         // A gift stays counted; only its link to the account goes.
         await db.PledgePayments.Where(p => p.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(p => p.UserId, (Guid?)null), ct);
@@ -739,8 +665,7 @@ internal sealed partial class PledgeHandlers(
 
             if (pledge.Paid > 0 && await db.PledgeCampaigns.FirstOrDefaultAsync(c => c.Id == pledge.CampaignId, ct) is { } campaign)
             {
-                campaign.Received = (int)Math.Min(int.MaxValue, (campaign.Received ?? 0) + (long)pledge.Paid);
-                campaign.ReceivedOn ??= today;
+                AddReceived(db, campaign, pledge.Paid, PledgeReceivedSources.Erased, now);
             }
 
             db.Pledges.Remove(pledge);
@@ -759,9 +684,6 @@ internal sealed partial class PledgeHandlers(
                 .SetProperty(p => p.KeepUntil, (DateOnly?)null), ct);
 
     private static readonly Error ReferenceUnknown = Error.NotFound("pledge.reference");
-
-    private static PledgePaymentInfo Payment(Pledge p) =>
-        new(p.Reference, p.Amount, p.Kind, p.Months, PledgeRules.Counted(p.Amount, p.Kind, p.Months), p.Paid);
 
     /// <summary>The daily clean-up (design 8.30.2): a visitor's request is kept a day.</summary>
     internal static Task<int> DeleteOldRequestsAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
@@ -818,6 +740,12 @@ internal sealed partial class PledgeHandlers(
             GoalReached = PledgeRules.GoalReached(receivedTotal, outstanding, campaign.Goal),
         };
     }
+
+    /// <summary>"Gauta be pažado" entry by entry, newest first (the administrators' list).</summary>
+    private static async Task<List<PledgeReceivedInfo>> ReceivedEntriesAsync(IdentityDb db, Guid campaignId, CancellationToken ct) =>
+        (await db.PledgeReceived.AsNoTracking().Where(r => r.CampaignId == campaignId).OrderByDescending(r => r.CreatedAt)
+            .Select(r => new { r.CreatedAt, r.Euros, r.Source, r.Note }).ToListAsync(ct))
+        .Select(r => new PledgeReceivedInfo(VilniusTime.DateOf(r.CreatedAt), r.Euros, r.Source, r.Note)).ToList();
 
     private static List<(int Amount, string? Text)> Steps(PledgeCampaignDraft draft) =>
         (draft.Milestones ?? []).Select(m => (m.Amount, (string?)m.Text)).ToList();
@@ -891,8 +819,7 @@ internal sealed partial class PledgeHandlers(
         if (row.Paid > 0)
         {
             var campaign = await db.PledgeCampaigns.FirstAsync(c => c.Id == campaignId, ct);
-            campaign.Received = (int)Math.Min(int.MaxValue, (campaign.Received ?? 0) + (long)row.Paid);
-            campaign.ReceivedOn ??= VilniusTime.Today(clock);
+            AddReceived(db, campaign, row.Paid, PledgeReceivedSources.Withdrawn);
         }
 
         db.Pledges.Remove(row);

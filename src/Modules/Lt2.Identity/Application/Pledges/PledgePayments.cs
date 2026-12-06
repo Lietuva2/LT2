@@ -164,7 +164,7 @@ internal sealed partial class PledgeHandlers
 
     /// <summary>
     /// Counts what Paysera reports paid on one payment beyond what was counted before: whole euros (half up, on the running total,
-    /// so the cents never drift) to its pledge, or to "Gauta be kodo" when it has no code or its pledge is gone. Audited.
+    /// so the cents never drift) to its pledge, or to "Gauta be pažado" when it has no code or its pledge is gone. Audited.
     /// </summary>
     private async Task CountAsync(IdentityDb db, Guid paymentId, long cents, IDbContextTransaction transaction, CancellationToken ct)
     {
@@ -191,8 +191,7 @@ internal sealed partial class PledgeHandlers
         {
             await MarkSupportersAsync(db, [payment.UserId], ct);
             var campaign = await db.PledgeCampaigns.FirstAsync(c => c.Id == campaignId, ct);
-            campaign.Received = (int)Math.Min(PledgeRules.GoalMax, (long)(campaign.Received ?? 0) + euros);
-            campaign.ReceivedOn ??= VilniusTime.Today(clock);
+            AddReceived(db, campaign, euros, PledgeReceivedSources.Paysera);
         }
 
         await db.SaveChangesAsync(ct);
@@ -214,6 +213,12 @@ internal sealed partial class PledgeHandlers
         var paid = await db.PledgePayments.AsNoTracking().Where(p => p.PaymentReference == paymentReference)
             .Select(p => (long?)p.PaidCents).FirstOrDefaultAsync(cancellationToken);
         return paid is null ? null : paid > 0;
+    }
+
+    public async Task<bool> OfferSupporterAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.SupporterSince != null && !p.SupporterShown, cancellationToken);
     }
 
     /// <summary>Whether the member's support without a pledge was paid on the current open campaign (the strip, design 8.30.3).</summary>

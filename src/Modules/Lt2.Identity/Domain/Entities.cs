@@ -580,11 +580,6 @@ internal sealed class PledgeMilestone
 }
 
 /// <summary>
-/// <c>identity.pledge_bank_line</c> (design 8.30.1): a bank statement's line already added against a payment code, so that
-/// importing the same statement again adds nothing twice. Only the line's key as a hash, the code and the euros; nothing about
-/// the payer. Goes with its campaign.
-/// </summary>
-/// <summary>
 /// A payment started through Paysera (design 8.30.5): the order Paysera made for it and what came in against it. No name, address
 /// or network address; the pledge only by its code, none for support given without one.
 /// </summary>
@@ -628,19 +623,25 @@ internal sealed class PaymentCallback
     public DateTimeOffset ReceivedAt { get; set; }
 }
 
-internal sealed class PledgeBankLine
+/// <summary>
+/// <c>identity.pledge_received</c> (design 8.30.1): one entry of "Gauta be pažado", what came in without a pledge, each adding to
+/// <see cref="PledgeCampaign.Received"/>: an administrator's sum with its description (negative to correct a mistake), or one
+/// the site added itself (<c>PledgeReceivedSources</c>). Nothing about the payer. Goes with its campaign.
+/// </summary>
+internal sealed class PledgeReceived
 {
     public Guid Id { get; set; }
 
     public Guid CampaignId { get; set; }
 
-    /// <summary>SHA-256 of the bank's key for the line, lower-case hex.</summary>
-    public string KeyHash { get; set; } = "";
-
-    public string Reference { get; set; } = "";
-
-    /// <summary>Whole euros added.</summary>
+    /// <summary>Whole euros added; negative only for an administrator's correction.</summary>
     public int Euros { get; set; }
+
+    /// <summary><c>PledgeReceivedSources</c>.</summary>
+    public string Source { get; set; } = "";
+
+    /// <summary>An administrator's description; null for the site's own entries.</summary>
+    public string? Note { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 }

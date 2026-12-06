@@ -411,17 +411,8 @@ internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IP
     public Task<ApiResult> CloseAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCloseOf(id), request, cancellationToken);
 
-    public Task<ApiResult> SetReceivedAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminReceivedOf(id), request, cancellationToken);
-
-    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default) =>
-        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgePaymentResponse>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminPaymentOf(id, reference), null, cancellationToken);
-
-    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgePaymentResponse>> AddPaymentAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgePaymentResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminPaymentsOf(id), request, cancellationToken);
-
-    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeImportResponse>> ImportPaymentsAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeImportRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeImportResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminImportOf(id), request, cancellationToken);
+    public Task<ApiResult> AddReceivedAsync(Guid id, Lt2.Api.Contracts.Pledges.PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminReceivedOf(id), request, cancellationToken);
 
     public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Pledges.PledgePayLinkResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminPayLinkOf(id), null, cancellationToken);

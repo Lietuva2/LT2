@@ -49,7 +49,9 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
         var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
         var received = string.IsNullOrWhiteSpace(paymentReference) ? null : await pledges.PaymentReceivedAsync(paymentReference.Trim(), ct);
-        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received };
+        // Back from a counted payment, a member who may show "Rėmėjas" and does not yet is offered it (owner, 2026-12-06).
+        var offer = received == true && IsMember(user) && user!.UserId() is { } supporter && await pledges.OfferSupporterAsync(supporter, ct);
+        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received, OfferSupporter = offer };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -95,13 +97,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
             mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid, mine.PayNow),
             c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,
-            c.PaysOnline, c.PayLinkSentOn, c.GoalReached);
-    }
-
-    public static PledgePaymentResponse Map(PledgePaymentInfo p)
-    {
-        ArgumentNullException.ThrowIfNull(p);
-        return new(p.Reference, p.Amount, p.Kind, p.Months, p.Counted, p.Paid);
+            c.PaysOnline, c.PayLinkSentOn, c.GoalReached)
+        {
+            ReceivedEntries = c.ReceivedEntries.Select(r => new PledgeReceivedEntryResponse(r.Day, r.Euros, r.Source, r.Note)).ToList(),
+        };
     }
 
     private static bool IsMember(ClaimsPrincipal? user) => user?.Identity?.IsAuthenticated == true && user.IsInRole(Roles.Member);
@@ -164,18 +163,7 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
-    public Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    /// <summary>Only the administrators' island asks, in the browser; nothing on the server needs it.</summary>
-    public Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    /// <summary>The statement is read in the administrator's browser; nothing on the server sends one.</summary>
-    public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
+    public Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
     public Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>

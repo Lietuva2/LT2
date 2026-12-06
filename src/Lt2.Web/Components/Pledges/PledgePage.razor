@@ -29,6 +29,11 @@
         @if (Returned is { } returned)
         {
             <p class="note" role="status" id="pledge-returned">@T[returned]</p>
+            @if (campaign.OfferSupporter)
+            {
+                @* Owner, 2026-12-06: the mark is offered right after a counted payment; it is switched on in the account (8.25.10). *@
+                <p id="pledge-offer-supporter">@T["Online.OfferSupporter"] <a href="/paskyra#profile-supporter" id="pledge-offer-supporter-link">@T["Online.OfferSupporterLink"]</a></p>
+            }
         }
         <PledgeBar Campaign="campaign" />
         <p id="pledge-goal">

@@ -1429,7 +1429,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 
 - Module: Identity. `PledgeRules` (Domain, pure: `Counted`, `Outstanding`, `MonthsOf`, `NewReference`, `ReadReference`, `CheckPledge`, `CheckCampaign`, `CheckMilestones`,
   `State`, `Scale`, `Mark`, `Bar`; `PledgeRuleTests`); the bar's stretches: `PledgeBarLayout` (Contracts, `PledgeBarLayoutTests`), `Application/Pledges/PledgeHandlers` (`IPledges`), tables
-  `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_bank_line` (all withheld from the read-only role). A
+  `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_received` ("Gauta be pažado" entries, `PledgeReceivedSources`; every addition to `pledge_campaign.received` goes through `PledgeHandlers.AddReceived`) (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
   and the address lock for one pledge per address.
@@ -1443,31 +1443,31 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01): `pledge.reference`, `pledge.paid`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`.
-  The code's form and finding it in free text: `PledgeReferences` (Vocabulary).
+- Payment codes (owner, 2026-12-01; never shown to users since 2026-12-06, only carried after the # of the emails' links and in hidden fields): `pledge.reference`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`.
+  The code's form: `PledgeReferences` (Vocabulary).
 - Owner, 2026-12-02: a member's pledge emails `email.pledge-confirmed` too (`Member: true`, "change it signed in"); the
-  page's forms close after a pledge, change or withdrawal (`_done`), the payment code sits in `.pledge-pay`; "Kiek
+  page's forms close after a pledge, change or withdrawal (`_done`), the pay button sits in `.pledge-pay`, with a member's "Keisti pažadą" (`#pledge-pay-change`) beside it; withdrawing is the disclosure `#pledge-member-withdraw-more`; "Kiek
   mėnesių" is hidden by `.pledge-fields:has(input[value="once"]:checked)`.
-- "Rėmėjas" (design 8.25.10): `profile.supporter_since` set by `PledgeHandlers.MarkSupportersAsync` on a payment or an
-  imported line against a member's pledge; `profile.supporter_shown` from "Profilis" (`ProfileFormRules`, `supporter.none`);
+- "Rėmėjas" (design 8.25.10): `profile.supporter_since` set by `PledgeHandlers.MarkSupportersAsync` on a Paysera payment against a member's
+  pledge or a member's gift; offered back from a counted payment (`offerSupporter`, `#pledge-offer-supporter`); `profile.supporter_shown` from "Profilis" (`ProfileFormRules`, `supporter.none`);
   the public page's tag `#member-supporter` (`PublicProfileFacts.Supporter`). Tests: `ProfileFormRuleTests`,
-  `PledgeTests.A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile`.
-- Bank statement import (owner, 2026-12-01; SEB's CSV "Išrašas"): `BankStatement` (Contracts, pure, run in the admin page's
-  browser; the file never leaves it) sends only coded incoming lines (key hash, code, whole euros) to
-  `POST …/payments/import`; `apply` false previews. `pledge_bank_line` stops a line being added twice; audited `pledge.imported`.
-- Tests: `PledgeRuleTests`, `BankStatementTests` (unit), `PledgeTests` (integration: the code, a member's pledge, payments by code,
-  a statement's import, closing with emails, milestones, the page's forms without JavaScript).
+  `PaymentTests.A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile`.
+- No payments by code and no bank statement import (owner, 2026-12-06: Paysera only). "Gauta be pažado": `POST
+  …/{id}/received` (`AddReceivedAsync`, audited `pledge.received`), listed in the admin answer's `ReceivedEntries`.
+- Tests: `PledgeRuleTests` (unit), `PledgeTests` (integration: the code, a member's pledge, "Gauta be pažado" entries,
+  closing with emails, milestones, the page's forms without JavaScript).
 - Paysera (design 8.30.5; owner, 2026-12-05: Checkout, not Classic; bank links only): `PaymentRules` (Domain, pure: `PayNow`,
   `IsGift`, `Cents`/`Euros`, `SignatureMatches`/`Sign`, `NewReference`; `PaymentRuleTests`); `IPaymentProvider` with
   `PayseraProvider` (OAuth client credentials, orders, payment links; `api.paysera.com` allowlisted only when
   `Paysera:ClientId` and `ClientSecret` are set, else `NoPaymentProvider`), `PledgePayments.cs`
   (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` in the daily purge). Tables `pledge_payment`
   (our reference, Paysera's order, sum paid so far) and `payment_callback` (callback ids, 30 days). `POST /api/v1/pledges/pay`
-  (a server form on `/parama`: pay my pledge, pay by code `#pledge-pay-code`, a gift `#pledge-gift`) answers Paysera's
-  link; Paysera returns to `/parama?apmoketa` or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
-  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, reads the order back and adds only
+  (a server form on `/parama`: pay my pledge, an email's link `#pledge-pay-code` (hidden until `lt2-pledge.js` fills it;
+  `<noscript>` `#pledge-pay-plain`), a gift `#pledge-gift`) answers Paysera's link; a signed-in member's name and address
+  go as `payer_information`; Paysera returns to `/parama?apmoketa=LT2P-…` (`PaymentReceivedAsync`) or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
+  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, finds our orders by `order.paysera_order_id`/`merchant_order_id` (a callback naming none is not kept), reads the order back and adds only
   the newly paid sum, audited `pledge.paid-online`. Emails carry `/parama#LT2-…` (`PayPath`); `lt2-pledge.js` fills the
-  code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP; also the ask to pay, the monthly emails and a member's gift).
+  code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP; also paid pledges, the supporter mark, a reached close kept until paid, the ask to pay, the monthly emails and a member's gift).
 
 ## Committees (design 8.32, built 2026-12-04)
 

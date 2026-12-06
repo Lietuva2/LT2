@@ -22,7 +22,11 @@ public sealed record PledgeCampaignResponse(
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
     MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding,
     bool PaysOnline = false, DateOnly? PayLinkSentOn = null, bool GoalReached = false, bool Gave = false,
-    bool? PaymentReceived = null);
+    bool? PaymentReceived = null, bool OfferSupporter = false)
+{
+    /// <summary>"Gauta be pažado" entry by entry, newest first; only on the administrators' list.</summary>
+    public IReadOnlyList<PledgeReceivedEntryResponse> ReceivedEntries { get; init; } = [];
+}
 
 /// <summary>
 /// A campaign's milestone (design 8.30.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
@@ -57,40 +61,6 @@ public sealed record PledgePayResponse(string PaymentUrl);
 
 /// <summary>A visitor's pledge counted: its payment code, for the transfer's purpose; null when the code withdrew a pledge.</summary>
 public sealed record PledgeConfirmedResponse(string? Reference);
-
-/// <summary>A pledge as an administrator finds it by its payment code (design 8.30.1): never its address.</summary>
-public sealed record PledgePaymentResponse(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
-
-/// <summary>Euros received against a payment code; negative to correct a mistake.</summary>
-public sealed record PledgePaymentRequest
-{
-    public string Reference { get; init; } = "";
-
-    public int Add { get; init; }
-}
-
-/// <summary>A bank statement's line matched by its payment code, as the administrators' page read it (<see cref="BankStatement"/>).</summary>
-public sealed record PledgeImportLine
-{
-    /// <summary>The line's key, a SHA-256 hash in lower-case hex: the same line imported again is recognised.</summary>
-    public string Key { get; init; } = "";
-
-    public string Reference { get; init; } = "";
-
-    /// <summary>Whole euros (<see cref="BankStatement.Euros"/>).</summary>
-    public int Euros { get; init; }
-}
-
-/// <summary>A statement's matched lines: <c>Apply</c> false asks what would be added, true adds it.</summary>
-public sealed record PledgeImportRequest
-{
-    public IReadOnlyList<PledgeImportLine> Lines { get; init; } = [];
-
-    public bool Apply { get; init; }
-}
-
-/// <summary>What became of each line in the order sent (<c>PledgeImportStatuses</c>), and how many lines and euros were or would be added.</summary>
-public sealed record PledgeImportResponse(IReadOnlyList<string> Statuses, int Added, long Euros);
 
 /// <summary>How many reminders went (design 8.30.1).</summary>
 /// <summary>How many asks to pay went (design 8.30.1).</summary>
@@ -147,11 +117,19 @@ public sealed record PledgeCloseRequest
     public string Outcome { get; init; } = "";
 }
 
-/// <summary>The sum actually received so far (transfers and paid pledges), or null to clear it.</summary>
+/// <summary>
+/// An entry of "Gauta be pažado" (design 8.30.1): whole euros that came in without a pledge (a transfer, cash), negative to correct
+/// a mistake, and what it was. It adds to what was received before.
+/// </summary>
 public sealed record PledgeReceivedRequest
 {
-    public int? Received { get; init; }
+    public int Euros { get; init; }
+
+    public string Note { get; init; } = "";
 }
+
+/// <summary>An entry of "Gauta be pažado": the day, the euros, where it came from (<c>PledgeReceivedSources</c>) and an administrator's description.</summary>
+public sealed record PledgeReceivedEntryResponse(DateOnly Day, int Euros, string Source, string? Note);
 
 public sealed record PledgeCampaignCreatedResponse(Guid Id);
 
@@ -164,6 +142,7 @@ public static class PledgeLimits
     public const int MonthsMax = 24;
     public const int MilestonesMax = 5;
     public const int MilestoneTextMaxLength = 120;
+    public const int ReceivedNoteMax = 200;
 
     /// <summary>The amounts the form offers first; any whole sum up to <see cref="AmountMax"/> may be typed.</summary>
     public static readonly IReadOnlyList<int> Suggested = [5, 10, 20, 50, 100];
@@ -219,20 +198,9 @@ public static class PledgeRoutes
 
     public static string AdminReceivedOf(Guid id) => $"{AdminCampaigns}/{id}/received";
 
-    public const string AdminPayments = AdminCampaigns + "/{id:guid}/payments";
-
-    public static string AdminPaymentsOf(Guid id) => $"{AdminCampaigns}/{id}/payments";
-
-    public const string AdminImport = AdminCampaigns + "/{id:guid}/payments/import";
-
     public const string AdminPayLink = AdminCampaigns + "/{id:guid}/pay-link";
 
     public static string AdminPayLinkOf(Guid id) => $"{AdminCampaigns}/{id}/pay-link";
-
-    public static string AdminImportOf(Guid id) => $"{AdminCampaigns}/{id}/payments/import";
-
-    /// <summary>A payment code's pledge: the code goes in the query (it names no one and is no secret, like the code on a bank statement).</summary>
-    public static string AdminPaymentOf(Guid id, string reference) => $"{AdminCampaigns}/{id}/payments?code={Uri.EscapeDataString(reference)}";
 }
 
 /// <summary>Design 8.30: the campaign (anyone), pledging (a member or a visitor), and the administrators' campaigns.</summary>
@@ -259,16 +227,8 @@ public interface IPledgeApi
 
     Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default);
-
-    /// <summary>The pledge with a payment code (administrators).</summary>
-    Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default);
-
-    /// <summary>Adds euros received against a payment code (administrators).</summary>
-    Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default);
-
-    /// <summary>A bank statement's lines matched by payment code: previewed, or added (administrators).</summary>
-    Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Adds an entry to "Gauta be pažado" (administrators).</summary>
+    Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Emails the ask to pay, with the code and the Paysera link, to every pledge not paid in full (administrators; at most once
@@ -328,24 +288,12 @@ public sealed class PledgeCampaignRequestValidator : AbstractValidator<PledgeCam
     }
 }
 
-public sealed class PledgePaymentRequestValidator : AbstractValidator<PledgePaymentRequest>
+public sealed class PledgeReceivedRequestValidator : AbstractValidator<PledgeReceivedRequest>
 {
-    public PledgePaymentRequestValidator(IStringLocalizer<ValidationMessages> l)
+    public PledgeReceivedRequestValidator(IStringLocalizer<ValidationMessages> l)
     {
-        RuleFor(x => x.Reference).NotEmpty().MaximumLength(32).WithMessage(l["Pledge.Reference"]);
-        RuleFor(x => x.Add).NotEqual(0).InclusiveBetween(-PledgeLimits.GoalMax, PledgeLimits.GoalMax).WithMessage(l["Pledge.Payment"]);
-    }
-}
-
-public sealed class PledgeImportRequestValidator : AbstractValidator<PledgeImportRequest>
-{
-    public PledgeImportRequestValidator(IStringLocalizer<ValidationMessages> l)
-    {
-        RuleFor(x => x.Lines)
-            .Must(lines => lines is { Count: > 0 and <= BankStatement.MaxLines }
-                && lines.All(x => x is not null && x.Key is { Length: 64 } && x.Key.All(char.IsAsciiHexDigitLower)
-                    && PledgeReferences.Read(x.Reference) is not null && x.Euros is >= 1 and <= PledgeLimits.GoalMax))
-            .WithMessage(l["Pledge.Statement"]);
+        RuleFor(x => x.Euros).NotEqual(0).InclusiveBetween(-PledgeLimits.GoalMax, PledgeLimits.GoalMax).WithMessage(l["Pledge.Payment"]);
+        RuleFor(x => x.Note).Must(n => !string.IsNullOrWhiteSpace(n)).MaximumLength(PledgeLimits.ReceivedNoteMax).WithMessage(l["Pledge.ReceivedNote"]);
     }
 }
 

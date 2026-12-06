@@ -34,7 +34,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
     public DbSet<PledgeRequest> PledgeRequests => Set<PledgeRequest>();
 
-    public DbSet<PledgeBankLine> PledgeBankLines => Set<PledgeBankLine>();
+    public DbSet<PledgeReceived> PledgeReceived => Set<PledgeReceived>();
 
     public DbSet<PledgePayment> PledgePayments => Set<PledgePayment>();
 
@@ -213,14 +213,15 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             });
         });
 
-        builder.Entity<PledgeBankLine>(b =>
+        builder.Entity<PledgeReceived>(b =>
         {
-            b.ToTable("pledge_bank_line");
+            b.ToTable("pledge_received");
             b.HasKey(x => x.Id);
-            b.Property(x => x.KeyHash).HasMaxLength(64);
-            b.Property(x => x.Reference).HasMaxLength(PledgeRules.ReferenceLength);
-            b.HasIndex(x => new { x.CampaignId, x.KeyHash }).IsUnique();
+            b.Property(x => x.Source).HasMaxLength(16);
+            b.Property(x => x.Note).HasMaxLength(PledgeRules.ReceivedNoteMax);
+            b.HasIndex(x => new { x.CampaignId, x.CreatedAt });
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            b.ToTable(t => t.HasCheckConstraint("ck_pledge_received_euros", "euros <> 0"));
         });
 
         // Design 8.30.5: payments through Paysera, by Paysera's order; kept with the campaign.

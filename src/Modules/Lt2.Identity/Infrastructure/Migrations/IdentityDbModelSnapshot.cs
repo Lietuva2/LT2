@@ -569,47 +569,6 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Lt2.Identity.Domain.PledgeBankLine", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("CampaignId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("campaign_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<int>("Euros")
-                        .HasColumnType("integer")
-                        .HasColumnName("euros");
-
-                    b.Property<string>("KeyHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("key_hash");
-
-                    b.Property<string>("Reference")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)")
-                        .HasColumnName("reference");
-
-                    b.HasKey("Id")
-                        .HasName("pk_pledge_bank_line");
-
-                    b.HasIndex("CampaignId", "KeyHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_pledge_bank_line_campaign_id_key_hash");
-
-                    b.ToTable("pledge_bank_line", "identity");
-                });
-
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeCampaign", b =>
                 {
                     b.Property<Guid>("Id")
@@ -780,6 +739,48 @@ namespace Lt2.Identity.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_pledge_payment_cents", "cents >= 1");
 
                             t.HasCheckConstraint("ck_pledge_payment_paid_cents", "paid_cents >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeReceived", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Euros")
+                        .HasColumnType("integer")
+                        .HasColumnName("euros");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pledge_received");
+
+                    b.HasIndex("CampaignId", "CreatedAt")
+                        .HasDatabaseName("ix_pledge_received_campaign_id_created_at");
+
+                    b.ToTable("pledge_received", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_pledge_received_euros", "euros <> 0");
                         });
                 });
 
@@ -1723,16 +1724,6 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasConstraintName("fk_pledge_user_user_id");
                 });
 
-            modelBuilder.Entity("Lt2.Identity.Domain.PledgeBankLine", b =>
-                {
-                    b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
-                        .WithMany()
-                        .HasForeignKey("CampaignId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_pledge_bank_line_pledge_campaign_campaign_id");
-                });
-
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeMilestone", b =>
                 {
                     b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
@@ -1751,6 +1742,16 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pledge_payment_pledge_campaign_campaign_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeReceived", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pledge_received_pledge_campaign_campaign_id");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeRequest", b =>

@@ -220,8 +220,15 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             // An edit, and the sum received, show on the bar.
             (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), Campaign(goal: 200)))
                 .StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Received = 50 }))
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Euros = 30, Note = "Pavedimas į sąskaitą" }))
                 .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Euros = 20, Note = "Grynieji renginyje" }))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent, "an entry adds to what was received before");
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Euros = 5, Note = " " }))
+                .StatusCode.ShouldBe(HttpStatusCode.BadRequest, "an entry says what it was");
+            var entries = (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id).ReceivedEntries;
+            entries.Select(e => (e.Euros, e.Source, e.Note)).ShouldBe([(20, "admin", "Grynieji renginyje"), (30, "admin", "Pavedimas į sąskaitą")]);
+            (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).ReceivedEntries.ShouldBeEmpty("the entries are the administrators' only");
             var open = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (open.Goal, open.Received, open.ReceivedPercent, open.PledgedPercent).ShouldBe((200, (int?)50, 25, 40));
 
@@ -324,7 +331,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
                 Milestones = [new() { Amount = 8000, Text = "Antrasis dizaino etapas" }, new() { Amount = 3000, Text = "Paleidžiame svetainę" }],
             };
             var id = await OpenAsync(admin.Browser, request);
-            (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Received = 2000 }))
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminReceivedOf(id), new PledgeReceivedRequest { Euros = 2000, Note = "Pavedimai" }))
                 .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
             var campaign = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
@@ -344,168 +351,6 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (plain.Milestones.Count, plain.GoalPercent, plain.ReceivedPercent).ShouldBe((0, 100, 66));
 
             (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("Tikslas");
-        }
-        finally
-        {
-            await NoOpenCampaignAsync();
-        }
-    }
-
-    /// <summary>Design 8.30.1: an administrator enters what came in against a payment code; the bar moves from pledged to received.</summary>
-    [Fact]
-    public async Task A_payment_against_a_code_moves_the_pledge_to_received_and_stays_received_when_it_is_withdrawn()
-    {
-        var admin = await AdministratorAsync();
-        await NoOpenCampaignAsync();
-        try
-        {
-            var id = await OpenAsync(admin.Browser, Campaign(goal: 1000));
-            var (member, _) = await Factory.MemberAsync("Mokanti Narė");
-            using var _m = member;
-            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "monthly", Months = 10 })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
-
-            // Found by the code as a bank statement may show it: never an address.
-            using (var found = await admin.Browser.Client.GetAsync(PledgeRoutes.AdminPaymentOf(id, reference.Replace("-", " ", StringComparison.Ordinal).ToLowerInvariant())))
-            {
-                var json = await found.Content.ReadAsStringAsync();
-                found.StatusCode.ShouldBe(HttpStatusCode.OK, json);
-                JsonSerializer.Deserialize<PledgePaymentResponse>(json, JsonSerializerOptions.Web).ShouldBe(new PledgePaymentResponse(reference, 20, "monthly", 10, 200, 0));
-                json.ShouldNotContain("@pavyzdys.test");
-            }
-
-            using (var unknown = await admin.Browser.Client.GetAsync(PledgeRoutes.AdminPaymentOf(id, "LT2-2222")))
-            {
-                unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-            }
-
-            using (var paid = await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 60 }))
-            {
-                paid.StatusCode.ShouldBe(HttpStatusCode.OK, await paid.Content.ReadAsStringAsync());
-            }
-
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = -100 })).StatusCode
-                .ShouldBe(HttpStatusCode.BadRequest, "never below 0");
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.paid' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
-
-            var campaign = await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
-            (campaign.ReceivedTotal, campaign.Outstanding, campaign.Received, campaign.Mine!.Paid).ShouldBe((60L, 140L, (int?)null, 60));
-            (campaign.ReceivedPercent, campaign.PledgedPercent).ShouldBe((6, 14));
-
-            // Only administrators.
-            using (var refused = await member.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 1 }))
-            {
-                refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-            }
-
-            // Withdrawn: the pledge goes, what was paid stays counted as received.
-            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            var after = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
-            (after.ReceivedTotal, after.Outstanding, after.Received, after.Count).ShouldBe((60L, 0L, (int?)60, 0));
-        }
-        finally
-        {
-            await NoOpenCampaignAsync();
-        }
-    }
-
-    /// <summary>
-    /// Design 8.25.10: a member whose pledge received money may show "Rėmėjas" on the public profile, by ticking it; one who has
-    /// not supported is refused the box. The mark stays after the pledge is withdrawn, and never carries a sum.
-    /// </summary>
-    [Fact]
-    public async Task A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile()
-    {
-        var admin = await AdministratorAsync();
-        await NoOpenCampaignAsync();
-        try
-        {
-            var id = await OpenAsync(admin.Browser, Campaign(goal: 1000));
-            const string name = "Remiantis Narys";
-            var (member, email, profileId) = await Factory.PublicMemberAsync(name);
-            using var _m = member;
-
-            // Not yet a supporter: the box is not offered, and ticking it is refused.
-            (await member.MyProfileAsync()).Supporter.ShouldBeFalse();
-            using (var refused = await member.SaveFormAsync(f => f with { SupporterShown = true }))
-            {
-                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "supporter.none");
-            }
-
-            // A pledge alone does not make a supporter; money against it does.
-            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            (await member.MyProfileAsync()).Supporter.ShouldBeFalse();
-            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 20 })).StatusCode.ShouldBe(HttpStatusCode.OK);
-            var mine = await member.MyProfileAsync();
-            (mine.Supporter, mine.SupporterShown).ShouldBe((true, false));
-            (await NewBrowser().GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter
-                .ShouldBeFalse("only by the member's own choice");
-
-            // Ticked: the public profile says so, without a sum; audited.
-            (await member.SavedFormAsync(f => f with { SupporterShown = true })).SupporterShown.ShouldBeTrue();
-            var visitor = NewBrowser();
-            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeTrue();
-            var html = await visitor.Client.GetStringAsync(Lt2.Api.Contracts.Me.ProfileRoutes.Page(profileId, name), TestContext.Current.CancellationToken);
-            html.ShouldContain("id=\"member-supporter\"");
-            html.ShouldNotContain("20 €");
-            var userId = (await Database.UserIdAsync(email)).ToString();
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'profile.supporter-on' AND target = @t", ("t", userId))).ShouldBe(1);
-
-            // Withdrawing the pledge leaves the mark: the support was given.
-            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeTrue();
-
-            // Unticked: gone at once.
-            (await member.SavedFormAsync(f => f with { SupporterShown = false })).SupporterShown.ShouldBeFalse();
-            (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeFalse();
-        }
-        finally
-        {
-            await NoOpenCampaignAsync();
-        }
-    }
-
-    /// <summary>
-    /// Design 8.30.1: a reached campaign keeps its pledges for the payments, each with its address or account until it is paid in
-    /// full (or its last day passed).
-    /// </summary>
-    [Fact]
-    public async Task Closing_reached_keeps_the_address_until_paid_in_full()
-    {
-        var admin = await AdministratorAsync();
-        await NoOpenCampaignAsync();
-        try
-        {
-            var id = await OpenAsync(admin.Browser, Campaign(goal: 50));
-            var (member, email) = await Factory.MemberAsync("Pasiekusi Narė");
-            using var _m = member;
-            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
-                .ShouldBe(HttpStatusCode.NoContent);
-
-            (await Database.ScalarAsync<string>("SELECT payload->>'reference' FROM notify.outbox WHERE kind = 'email.pledge-outcome' AND payload->>'to' = @to", ("to", email)))
-                .ShouldBe(reference);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL AND keep_until IS NOT NULL", ("c", id)))
-                .ShouldBe(1, "kept with its account for reminders");
-
-            using (var refused = await member.PostAsync(PledgeRoutes.AdminPayLinkOf(id)))
-            {
-                refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-            }
-
-            // Without Paysera there is nothing to ask the payment through (the asks themselves: PaymentTests).
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPayLinkOf(id))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
-
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 30 })).StatusCode.ShouldBe(HttpStatusCode.OK);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND user_id IS NOT NULL", ("c", id))).ShouldBe(1, "paid in part");
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminPaymentsOf(id), new PledgePaymentRequest { Reference = reference, Add = 50 })).StatusCode.ShouldBe(HttpStatusCode.OK);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c AND email IS NULL AND normalized_email IS NULL AND user_id IS NULL AND keep_until IS NULL", ("c", id)))
-                .ShouldBe(1, "paid in full: kept without its address and account");
-
-            var closed = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
-            (closed.State, closed.Sum, closed.ReceivedTotal, closed.Outstanding).ShouldBe(("closed", 80L, 80L, 0L));
         }
         finally
         {
@@ -541,77 +386,6 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         {
             await NoOpenCampaignAsync();
         }
-    }
-
-    /// <summary>
-    /// Design 8.30.1: a bank statement's lines matched by code are previewed, then added once; a line imported again adds nothing,
-    /// a code no pledge has is listed and skipped.
-    /// </summary>
-    [Fact]
-    public async Task A_bank_statements_lines_are_previewed_then_added_once_by_their_codes()
-    {
-        var admin = await AdministratorAsync();
-        await NoOpenCampaignAsync();
-        try
-        {
-            var id = await OpenAsync(admin.Browser, Campaign(goal: 1000));
-            var (member, _) = await Factory.MemberAsync("Išrašo Narė");
-            using var _m = member;
-            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 100, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
-            var unknown = reference == "LT2-2222" ? "LT2-3333" : "LT2-2222";
-            var request = new PledgeImportRequest
-            {
-                Lines =
-                [
-                    new PledgeImportLine { Key = new string('a', 64), Reference = reference, Euros = 25 },
-                    new PledgeImportLine { Key = new string('b', 64), Reference = reference.ToLowerInvariant(), Euros = 15 },
-                    new PledgeImportLine { Key = new string('c', 64), Reference = unknown, Euros = 9 },
-                ],
-            };
-
-            var preview = await ImportAsync(admin.Browser, id, request);
-            preview.ShouldBe(new PledgeImportResponse(["new", "new", "unknown"], 2, 40), new ImportComparer());
-            (await PaidAsync()).ShouldBe(0, "a preview adds nothing");
-
-            var applied = await ImportAsync(admin.Browser, id, request with { Apply = true });
-            applied.ShouldBe(new PledgeImportResponse(["added", "added", "unknown"], 2, 40), new ImportComparer());
-            (await PaidAsync()).ShouldBe(40);
-            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.imported' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(1);
-
-            var again = await ImportAsync(admin.Browser, id, request with { Apply = true });
-            again.ShouldBe(new PledgeImportResponse(["already", "already", "unknown"], 0, 0), new ImportComparer());
-            (await PaidAsync()).ShouldBe(40, "the same lines are not added twice");
-
-            (await admin.Browser.PostAsync(PledgeRoutes.AdminImportOf(id), new PledgeImportRequest { Lines = [new PledgeImportLine { Key = "not-a-hash", Reference = reference, Euros = 5 }] }))
-                .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-            using (var refused = await member.PostAsync(PledgeRoutes.AdminImportOf(id), request))
-            {
-                refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-            }
-
-            Task<int> PaidAsync() => Database.ScalarAsync<int>("SELECT paid FROM identity.pledge WHERE campaign_id = @c", ("c", id));
-        }
-        finally
-        {
-            await NoOpenCampaignAsync();
-        }
-    }
-
-    private static async Task<PledgeImportResponse> ImportAsync(TestBrowser browser, Guid id, PledgeImportRequest request)
-    {
-        using var response = await browser.PostAsync(PledgeRoutes.AdminImportOf(id), request);
-        var json = await response.Content.ReadAsStringAsync();
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
-        return JsonSerializer.Deserialize<PledgeImportResponse>(json, JsonSerializerOptions.Web)!;
-    }
-
-    private sealed class ImportComparer : IEqualityComparer<PledgeImportResponse>
-    {
-        public bool Equals(PledgeImportResponse? x, PledgeImportResponse? y) =>
-            x is not null && y is not null && x.Statuses.SequenceEqual(y.Statuses) && x.Added == y.Added && x.Euros == y.Euros;
-
-        public int GetHashCode(PledgeImportResponse obj) => obj.Added;
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
