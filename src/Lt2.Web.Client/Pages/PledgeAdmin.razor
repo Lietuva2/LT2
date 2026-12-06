@@ -101,15 +101,9 @@ else
 
     @if (current is not null)
     {
-        @Payments(current.Id, "current")
-
-        <section class="sheet stack" aria-labelledby="pledge-admin-h-received" id="pledge-admin-received">
-            <h2 id="pledge-admin-h-received">@L["PledgeAdmin.Received"]</h2>
-            <p class="small">@L["PledgeAdmin.ReceivedHint"]</p>
-            <div class="row">
-                <input class="input num" id="pledge-admin-received-sum" type="number" min="0" step="1" @bind="_received" disabled="@Locked" aria-label="@L["PledgeAdmin.Received"]" />
-                <button type="button" class="btn btn--plain" id="pledge-admin-received-save" disabled="@Locked" @onclick="() => ReceivedAsync(current.Id)">@L["PledgeAdmin.Save"]</button>
-            </div>
+        <section class="sheet stack" aria-labelledby="pledge-admin-h-received-current" id="pledge-admin-received">
+            <h2 id="pledge-admin-h-received-current">@L["PledgeAdmin.Received"]</h2>
+            @Received(current, "current")
         </section>
 
         @if (current.GoalReached || current.PayLinkSentOn is not null)
@@ -160,7 +154,6 @@ else
                         <PledgeBar Campaign="c" IdPrefix="@($"closed-{c.Id}-")" />
                         @if (c.Outcome == CampaignOutcomes.Reached)
                         {
-                            @Payments(c.Id, c.Id.ToString())
                             @* Design 8.30.1: the ask to pay again, to every pledge not yet paid in full, at most once in 14 days each. *@
                             <div class="stack stack--tight" id="pledge-admin-pay-link-@c.Id">
                                 <p class="small">@L["PledgeAdmin.PayLinkClosedHint"]</p>
@@ -169,11 +162,8 @@ else
                                 </div>
                             </div>
                         }
-                        <div class="row">
-                            <input class="input num" id="pledge-admin-received-@c.Id" type="number" min="0" step="1" value="@c.Received" disabled="@Locked"
-                                   aria-label="@L["PledgeAdmin.Received"]" @onchange="e => _closedReceived[c.Id] = e.Value?.ToString()" />
-                            <button type="button" class="btn btn--plain" id="pledge-admin-received-save-@c.Id" disabled="@Locked" @onclick="() => ClosedReceivedAsync(c.Id)">@L["PledgeAdmin.Save"]</button>
-                        </div>
+                        <h3 id="@($"pledge-admin-h-received-{c.Id}")">@L["PledgeAdmin.Received"]</h3>
+                        @Received(c, c.Id.ToString())
                     </li>
                 }
             </ul>
@@ -183,179 +173,58 @@ else
 
 @code {
     /// <summary>
-    /// Design 8.30.1: what came in against a payment code. The administrator types the code from the bank statement, sees the
-    /// pledge (amount, kind, months, paid so far; never an address) and adds the sum received; a negative sum corrects a mistake.
+    /// Design 8.30.1: "Gauta be pažado", entry by entry (the day, the sum, what it was), and an entry to add: a sum that came in
+    /// without a pledge and its description, negative to correct a mistake. Paysera's gifts and the site's own entries are listed
+    /// with where they came from.
     /// </summary>
-    private RenderFragment Payments(Guid id, string key) => __builder =>
+    private RenderFragment Received(PledgeCampaignResponse c, string key) => __builder =>
     {
-        var state = _payments.TryGetValue(id, out var p) ? p : _payments[id] = new PaymentState();
-        <section class="sheet stack" aria-labelledby="@($"pledge-admin-h-pay-{key}")" id="@($"pledge-admin-pay-{key}")">
-            <h2 id="@($"pledge-admin-h-pay-{key}")">@L["PledgeAdmin.Payments"]</h2>
-            <p class="small">@L["PledgeAdmin.PaymentsHint"]</p>
-            <div class="row">
-                <input class="input num" id="@($"pledge-admin-pay-{key}-code")" maxlength="32" placeholder="LT2-7KQ4" autocomplete="off" aria-label="@L["PledgeAdmin.PaymentCode"]"
-                       @bind="state.Code" @bind:event="oninput" disabled="@Locked" />
-                <button type="button" class="btn btn--plain" id="@($"pledge-admin-pay-{key}-find")" disabled="@Locked" @onclick="() => FindAsync(id, state)">@L["PledgeAdmin.PaymentFind"]</button>
-            </div>
-            @if (state.Found is { } found)
-            {
-                <p class="num" id="@($"pledge-admin-pay-{key}-found")">
-                    <b>@found.Reference</b> · @L.Format("PledgeAdmin.PaymentWhat." + found.Kind, PledgeBar.Euros(found.Amount), Display.Number(found.Months), PledgeBar.Euros(found.Counted)) · @L.Format("PledgeAdmin.PaymentPaid", PledgeBar.Euros(found.Paid))
-                </p>
-                <div class="row">
-                    <input class="input num" type="number" step="1" id="@($"pledge-admin-pay-{key}-add")" aria-label="@L["PledgeAdmin.PaymentAdd"]" @bind="state.Add" disabled="@Locked" />
-                    <button type="button" class="btn" id="@($"pledge-admin-pay-{key}-save")" disabled="@(Locked || state.Add is null or 0)" @onclick="() => AddAsync(id, state)">@L["PledgeAdmin.PaymentAdd"]</button>
-                </div>
-            }
-            <h3 id="@($"pledge-admin-h-import-{key}")">@L["PledgeAdmin.Import"]</h3>
-            <p class="small">@L["PledgeAdmin.ImportHint"]</p>
-            <InputFile id="@($"pledge-admin-import-{key}-file")" accept=".csv,text/csv" disabled="@Locked" aria-labelledby="@($"pledge-admin-h-import-{key}")"
-                       OnChange="e => ReadStatementAsync(id, state, e)" />
-            @if (state.Statement is { } statement)
-            {
-                var matched = statement.Where(l => l.Reference is not null).ToList();
-                var without = statement.Where(l => l.Reference is null).ToList();
-                @if (matched.Count > 0 && state.Statuses is { } statuses)
+        var state = _receivedForms.TryGetValue(c.Id, out var f) ? f : _receivedForms[c.Id] = new ReceivedState();
+        <p class="small">@L["PledgeAdmin.ReceivedHint"]</p>
+        <p class="num" id="@($"pledge-admin-received-total-{key}")">@L.Format("PledgeAdmin.ReceivedTotal", PledgeBar.Euros(c.Received ?? 0))</p>
+        @if (c.ReceivedEntries.Count > 0)
+        {
+            <ul class="rows small" id="@($"pledge-admin-received-list-{key}")">
+                @foreach (var entry in c.ReceivedEntries)
                 {
-                    <table class="table num" id="@($"pledge-admin-import-{key}-lines")">
-                        <thead>
-                            <tr><th scope="col">@L["PledgeAdmin.ImportDate"]</th><th scope="col">@L["PledgeAdmin.ImportSum"]</th><th scope="col">@L["PledgeAdmin.ImportCode"]</th><th scope="col">@L["PledgeAdmin.ImportStatus"]</th></tr>
-                        </thead>
-                        <tbody>
-                            @for (var i = 0; i < matched.Count; i++)
-                            {
-                                var line = matched[i];
-                                <tr>
-                                    <td>@line.Date</td>
-                                    <td>@Cents(line.Cents)</td>
-                                    <td>@line.Reference</td>
-                                    <td>@L["PledgeAdmin.ImportStatus." + (i < statuses.Count ? statuses[i] : PledgeImportStatuses.Unknown)]</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                    <li class="num">
+                        @Display.Day(entry.Day) · @((entry.Euros > 0 ? "+" : "") + PledgeBar.Euros(entry.Euros)) € ·
+                        @(entry.Source == PledgeReceivedSources.Admin ? entry.Note : L["PledgeAdmin.ReceivedSource." + entry.Source])
+                    </li>
                 }
-
-                <p id="@($"pledge-admin-import-{key}-summary")">
-                    @if (matched.Count == 0)
-                    {
-                        @L["PledgeAdmin.ImportNoCodes"]
-                    }
-                    @if (without.Count > 0)
-                    {
-                        @(" ")@L.Format("PledgeAdmin.ImportWithout", Display.Number(without.Count), Cents(without.Sum(l => l.Cents)))
-                    }
-                </p>
-                @if (state.Preview is { Added: > 0 } preview)
-                {
-                    <button type="button" class="btn" id="@($"pledge-admin-import-{key}-apply")" disabled="@Locked" @onclick="() => ApplyStatementAsync(id, state)">
-                        @L.Format("PledgeAdmin.ImportApply", Display.Number(preview.Added), PledgeBar.Euros(preview.Euros))
-                    </button>
-                }
-            }
-        </section>
+            </ul>
+        }
+        <div class="row">
+            <input class="input num" id="@($"pledge-admin-received-sum-{key}")" type="number" step="1" @bind="state.Euros" disabled="@Locked" aria-label="@L["PledgeAdmin.ReceivedSum"]" />
+            <input class="input" id="@($"pledge-admin-received-note-{key}")" maxlength="@PledgeLimits.ReceivedNoteMax" @bind="state.Note" disabled="@Locked"
+                   placeholder="@L["PledgeAdmin.ReceivedNoteExample"]" aria-label="@L["PledgeAdmin.ReceivedNote"]" />
+            <button type="button" class="btn btn--plain" id="@($"pledge-admin-received-add-{key}")" disabled="@(Locked || state.Euros is null or 0 || string.IsNullOrWhiteSpace(state.Note))"
+                    @onclick="() => AddReceivedAsync(c.Id, state)">@L["PledgeAdmin.ReceivedAdd"]</button>
+        </div>
     };
 
-    /// <summary>
-    /// Design 8.30.1: a bank statement read here, in the browser (the file is never sent or kept). Only incoming payments with a
-    /// payment code in their purpose are sent, as a key, the code and whole euros; the server says which it would add, and adds
-    /// them on the administrator's click. A line imported before is never added again.
-    /// </summary>
-    private Task ReadStatementAsync(Guid id, PaymentState state, InputFileChangeEventArgs e) => RunAsync(async () =>
+    private readonly Dictionary<Guid, ReceivedState> _receivedForms = [];
+
+    private Task AddReceivedAsync(Guid id, ReceivedState state) => RunAsync(async () =>
     {
-        state.Statement = null;
-        state.Statuses = null;
-        state.Preview = null;
-        if (e.File.Size > BankStatement.MaxBytes)
+        if (!Succeeded(await Pledges.AddReceivedAsync(id, new PledgeReceivedRequest { Euros = state.Euros ?? 0, Note = state.Note?.Trim() ?? "" })))
         {
-            Message = L["PledgeAdmin.ImportTooBig"];
             return;
         }
 
-        string text;
-        await using (var stream = e.File.OpenReadStream(BankStatement.MaxBytes))
-        using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
-        {
-            text = await reader.ReadToEndAsync();
-        }
-
-        var reading = BankStatement.Read(text);
-        if (reading.Refusal is not null)
-        {
-            Message = L["PledgeAdmin.ImportRefused"];
-            return;
-        }
-
-        state.Statement = reading.Lines;
-        await PreviewAsync(id, state, apply: false);
+        state.Euros = null;
+        state.Note = null;
+        await LoadAsync();
+        Info ??= L["PledgeAdmin.Saved"];
     });
 
-    private Task ApplyStatementAsync(Guid id, PaymentState state) => RunAsync(async () =>
+    /// <summary>One "Gauta be pažado" form's typing.</summary>
+    private sealed class ReceivedState
     {
-        if (await PreviewAsync(id, state, apply: true) is { } done)
-        {
-            await LoadAsync();
-            Info ??= L.Format("PledgeAdmin.ImportDone", Display.Number(done.Added), PledgeBar.Euros(done.Euros));
-            state.Preview = null;
-        }
-    });
+        public int? Euros { get; set; }
 
-    private async Task<PledgeImportResponse?> PreviewAsync(Guid id, PaymentState state, bool apply)
-    {
-        var lines = (state.Statement ?? []).Where(l => l.Reference is not null)
-            .Select(l => new PledgeImportLine { Key = l.Key, Reference = l.Reference!, Euros = BankStatement.Euros(l.Cents) })
-            .ToList();
-        if (lines.Count == 0)
-        {
-            state.Statuses = [];
-            return null;
-        }
-
-        var answer = await Pledges.ImportPaymentsAsync(id, new PledgeImportRequest { Lines = lines, Apply = apply });
-        if (!Succeeded(answer))
-        {
-            return null;
-        }
-
-        state.Statuses = answer.Value!.Statuses;
-        state.Preview = answer.Value;
-        return answer.Value;
+        public string? Note { get; set; }
     }
-
-    /// <summary>A sum in cents as euros with the cents ("25,50 €"), in whole numbers only (the browser has no culture data).</summary>
-    private static string Cents(long cents) =>
-        PledgeBar.Euros(cents / 100) + "," + (Math.Abs(cents % 100) < 10 ? "0" : "") + Math.Abs(cents % 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + " €";
-
-    private readonly Dictionary<Guid, PaymentState> _payments = [];
-
-    private Task FindAsync(Guid id, PaymentState state) => RunAsync(async () =>
-    {
-        state.Found = null;
-        var found = await Pledges.PaymentAsync(id, state.Code ?? "");
-        if (Succeeded(found))
-        {
-            state.Found = found.Value;
-            state.Add = found.Value!.Kind == PledgeKinds.Monthly ? found.Value.Amount : Math.Max(0, (int)Math.Min(int.MaxValue, found.Value.Counted - found.Value.Paid));
-        }
-    });
-
-    private Task AddAsync(Guid id, PaymentState state) => RunAsync(async () =>
-    {
-        if (state.Found is not { } found || state.Add is not { } add)
-        {
-            return;
-        }
-
-        var done = await Pledges.AddPaymentAsync(id, new PledgePaymentRequest { Reference = found.Reference, Add = add });
-        if (Succeeded(done))
-        {
-            state.Found = null;
-            state.Code = null;
-            state.Add = null;
-            await LoadAsync();
-            Info ??= L.Format("PledgeAdmin.PaymentSaved", done.Value!.Reference, PledgeBar.Euros(done.Value.Paid));
-        }
-    });
 
     private Task PayLinkAsync(Guid id) => RunAsync(async () =>
     {
@@ -367,31 +236,12 @@ else
         }
     });
 
-    /// <summary>One payment form's typing.</summary>
-    private sealed class PaymentState
-    {
-        public string? Code { get; set; }
-
-        public PledgePaymentResponse? Found { get; set; }
-
-        public int? Add { get; set; }
-
-        /// <summary>The incoming payments of the statement read last, kept only in this page.</summary>
-        public IReadOnlyList<BankStatementLine>? Statement { get; set; }
-
-        public IReadOnlyList<string>? Statuses { get; set; }
-
-        public PledgeImportResponse? Preview { get; set; }
-    }
-
-    private readonly Dictionary<Guid, string?> _closedReceived = [];
     private List<Step> _steps = [];
     private bool _refused;
     private string? _title;
     private string? _text;
     private int? _goal;
     private string? _lastDay;
-    private int? _received;
     private string? _outcome;
     private bool _sure;
 
@@ -421,7 +271,6 @@ else
         _goal = current?.Goal;
         _lastDay = current?.LastDay is { } day ? Display.Day(day) : null;
         _steps = current?.Milestones.Select(m => new Step { Amount = m.Amount, Text = m.Text }).ToList() ?? [];
-        _received = current?.Received;
     }
 
     private async Task LoadAsync()
@@ -466,30 +315,6 @@ else
         }
 
         if (!Succeeded(await Pledges.EditAsync(current.Id, request), fields))
-        {
-            return;
-        }
-
-        await LoadAsync();
-        Info ??= L["PledgeAdmin.Saved"];
-    });
-
-    private Task ReceivedAsync(Guid id) => RunAsync(async () =>
-    {
-        if (!Succeeded(await Pledges.SetReceivedAsync(id, new PledgeReceivedRequest { Received = _received })))
-        {
-            return;
-        }
-
-        await LoadAsync();
-        Info ??= L["PledgeAdmin.Saved"];
-    });
-
-    private Task ClosedReceivedAsync(Guid id) => RunAsync(async () =>
-    {
-        var typed = _closedReceived.GetValueOrDefault(id);
-        int? received = int.TryParse(typed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : null;
-        if (!Succeeded(await Pledges.SetReceivedAsync(id, new PledgeReceivedRequest { Received = received })))
         {
             return;
         }

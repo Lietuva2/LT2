@@ -17,8 +17,8 @@ internal static class PledgeEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.Campaign), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
-                errors.ToResult(await reads.CampaignAsync(user, ct)))
+        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.Campaign), async (ClaimsPrincipal user, string? payment, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.CampaignAsync(user, payment, ct)))
             .WithName("GetPledgeCampaign")
             .WithTags("Pledges")
             .AllowAnonymous()
@@ -55,6 +55,15 @@ internal static class PledgeEndpoints
         api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Withdraw), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
                 AccountAnswers.NoContent(errors, await reads.WithdrawAsync(user, ct)))
             .WithName("WithdrawPledge")
+            .WithTags("Pledges")
+            .RequireAuthorization(Policies.Member)
+            .RequireRateLimiting(RateLimitPolicies.Participation)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Supporter), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                AccountAnswers.NoContent(errors, await reads.ShowSupporterAsync(user, ct)))
+            .WithName("ShowSupporterMark")
             .WithTags("Pledges")
             .RequireAuthorization(Policies.Member)
             .RequireRateLimiting(RateLimitPolicies.Participation)
@@ -102,11 +111,13 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapPut(ApiEndpoints.Relative(PledgeRoutes.AdminReceived), async (Guid id, PledgeReceivedRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
-                AccountAnswers.NoContent(errors, await pledges.SetReceivedAsync(id, request.Received, Actor(user, context, ipHasher), ct)))
-            .WithName("SetPledgeCampaignReceived")
+        // Design 8.30.1: an entry of "Gauta be pažado", with what it was; it adds to what was received before.
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminReceived), async (Guid id, PledgeReceivedRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
+                AccountAnswers.NoContent(errors, await pledges.AddReceivedAsync(id, request.Euros, request.Note, Actor(user, context, ipHasher), ct)))
+            .WithName("AddPledgeCampaignReceived")
             .WithTags("Admin")
             .RequireAuthorization(Policies.Administrator)
+            .WithValidation<PledgeReceivedRequest>()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -129,42 +140,6 @@ internal static class PledgeEndpoints
 
     private static void MapPayments(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.AdminPayments), async (Guid id, string? code, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var found = await pledges.PaymentAsync(id, code ?? "", ct);
-                return found.IsSuccess ? Results.Ok(PledgeReads.Map(found.Value)) : errors.ToResult(found.Error!);
-            })
-            .WithName("GetPledgePayment")
-            .WithTags("Admin")
-            .RequireAuthorization(Policies.Administrator)
-            .Produces<PledgePaymentResponse>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminPayments), async (Guid id, PledgePaymentRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var done = await pledges.AddPaymentAsync(id, request.Reference, request.Add, Actor(user, context, ipHasher), ct);
-                return done.IsSuccess ? Results.Ok(PledgeReads.Map(done.Value)) : errors.ToResult(done.Error!);
-            })
-            .WithName("AddPledgePayment")
-            .WithTags("Admin")
-            .RequireAuthorization(Policies.Administrator)
-            .WithValidation<PledgePaymentRequest>()
-            .Produces<PledgePaymentResponse>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminImport), async (Guid id, PledgeImportRequest request, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
-            {
-                var lines = request.Lines.Select(l => new PledgeImportItem(l.Key, l.Reference, l.Euros)).ToList();
-                var done = await pledges.ImportPaymentsAsync(id, lines, request.Apply, Actor(user, context, ipHasher), ct);
-                return done.IsSuccess ? Results.Ok(new PledgeImportResponse(done.Value!.Statuses, done.Value.Added, done.Value.Euros)) : errors.ToResult(done.Error!);
-            })
-            .WithName("ImportPledgePayments")
-            .WithTags("Admin")
-            .RequireAuthorization(Policies.Administrator)
-            .WithValidation<PledgeImportRequest>()
-            .Produces<PledgeImportResponse>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
         api.MapPost(ApiEndpoints.Relative(PledgeRoutes.AdminPayLink), async (Guid id, ClaimsPrincipal user, HttpContext context, IpHasher ipHasher, IPledges pledges, ErrorMapper errors, CancellationToken ct) =>
             {
                 var done = await pledges.SendPayLinkAsync(id, Actor(user, context, ipHasher), ct);

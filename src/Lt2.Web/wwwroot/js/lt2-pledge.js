@@ -47,3 +47,11 @@ addEventListener("hashchange", fillCode);
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fillCode);
 else fillCode();
 window.Blazor?.addEventListener?.("enhancedload", fillCode);
+
+// Design 8.25.10 (owner, 2026-12-06): back from a counted payment, ticking "Rodyti ženklą „Rėmėjas“" sends its form at once.
+// Without this script the form's button in <noscript> sends it. Nothing is stored.
+document.addEventListener("change", (event) => {
+  const box = event.target;
+  const form = box instanceof HTMLInputElement && box.type === "checkbox" && box.checked ? box.closest("form[data-submit-on-tick]") : null;
+  form?.requestSubmit();
+});

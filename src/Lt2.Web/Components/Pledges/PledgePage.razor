@@ -29,6 +29,26 @@
         @if (Returned is { } returned)
         {
             <p class="note" role="status" id="pledge-returned">@T[returned]</p>
+            @if (_supporterOn)
+            {
+                <p class="note" role="status" id="pledge-supporter-on">@T["Online.SupporterOn"]</p>
+            }
+            else if (campaign.OfferSupporter)
+            {
+                @* Owner, 2026-12-06: the mark is offered right after a counted payment, as a box ticked here (8.25.10); ticking it sends
+                   the form (js/lt2-pledge.js), and without script the button in <noscript> does. Switching it off is in the account. *@
+                <EditForm Model="Supporter" FormName="pledge-supporter" OnSubmit="ShowSupporterAsync" class="stack stack--tight" id="pledge-offer-supporter" data-submit-on-tick>
+                    <div class="field @(_errorAt == "supporter" ? "field--error" : "")">
+                        <label class="check">
+                            <input type="checkbox" name="Supporter.Shown" value="true" id="pledge-supporter-box" aria-describedby="pledge-supporter-hint" />
+                            <span>@T["Online.SupporterBox"]</span>
+                        </label>
+                        <p class="field__hint" id="pledge-supporter-hint">@T["Online.SupporterHint"]</p>
+                    </div>
+                    @Error("supporter")
+                    <noscript><div class="row"><button type="submit" class="btn btn--plain" id="pledge-supporter-submit">@T["Online.SupporterSave"]</button></div></noscript>
+                </EditForm>
+            }
         }
         <PledgeBar Campaign="campaign" />
         <p id="pledge-goal">
@@ -256,11 +276,20 @@
 
     [SupplyParameterFromForm(FormName = "pledge-gift")] public PayForm? Gift { get; set; }
 
+    [SupplyParameterFromForm(FormName = "pledge-supporter")] public SupporterForm? Supporter { get; set; }
+
+    /// <summary>"Rėmėjas" was switched on by this post.</summary>
+    private bool _supporterOn;
+
     /// <summary>The line for a payer Paysera sent back (design 8.30.5): paid, or not gone through.</summary>
     private string? Returned =>
-        HttpContext?.Request.Query.ContainsKey("apmoketa") == true ? "Online.Returned"
+        HttpContext?.Request.Query.ContainsKey("apmoketa") == true ? (_campaign?.PaymentReceived == true ? "Online.Received" : "Online.Returned")
         : HttpContext?.Request.Query.ContainsKey("nepavyko") == true ? "Online.Failed"
         : null;
+
+    /// <summary>The payment's reference Paysera sent the payer back with (<c>?apmoketa=LT2P-…</c>).</summary>
+    private string? ReturnedPayment =>
+        HttpContext?.Request.Query.TryGetValue("apmoketa", out var value) == true && value.ToString() is { Length: > 0 and <= 64 } reference ? reference : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -273,6 +302,7 @@
         PayCode ??= new PayForm();
         PayPlain ??= new PayForm();
         Gift ??= new PayForm();
+        Supporter ??= new SupporterForm();
 
         // A posted code: the code's form must be on the page again for its submit to reach ConfirmAsync.
         if (!string.IsNullOrWhiteSpace(Code.Email) && HttpMethods.IsPost(HttpContext?.Request.Method ?? "GET"))
@@ -288,7 +318,7 @@
         }
     }
 
-    private async Task LoadAsync() => _campaign = (await Pledges.CampaignAsync()).Value;
+    private async Task LoadAsync() => _campaign = (await Pledges.CampaignAsync(ReturnedPayment)).Value;
 
     private async Task PledgeAsMemberAsync()
     {
@@ -377,6 +407,17 @@
 
     private Task PayCodeAsync() =>
         string.IsNullOrWhiteSpace(PayCode!.Reference) ? Missing("pay-code", "Code.PayMissing") : PayAsync(new PledgePayRequest { Reference = PayCode.Reference.Trim() }, "pay-code");
+
+    private async Task ShowSupporterAsync()
+    {
+        if (Supporter?.Shown != true)
+        {
+            return;
+        }
+
+        _supporterOn = Done(await Pledges.ShowSupporterAsync(), "supporter");
+        await LoadAsync();
+    }
 
     private Task GiftAsync() =>
         Gift!.Euros is null ? Missing("gift", "Gift.Missing") : PayAsync(new PledgePayRequest { Euros = Gift.Euros }, "gift");
@@ -588,6 +629,12 @@
     }
 
     public sealed class EmptyForm;
+
+    /// <summary>The box "Rodyti ženklą „Rėmėjas“" after a counted payment.</summary>
+    public sealed class SupporterForm
+    {
+        public bool Shown { get; set; }
+    }
 
     /// <summary>A payment through Paysera: a pledge's code, or a sum given without one.</summary>
     public sealed class PayForm

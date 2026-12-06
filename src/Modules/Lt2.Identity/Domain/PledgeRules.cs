@@ -13,6 +13,9 @@ internal static class PledgeRules
     public const int MilestonesMax = 5;
     public const int MilestoneTextMaxLength = 120;
 
+    /// <summary>An administrator's description of an entry of "Gauta be pažado".</summary>
+    public const int ReceivedNoteMax = 200;
+
     /// <summary>A payment code: <see cref="ReferencePrefix"/> and four characters that cannot be mistaken for one another.</summary>
     public const string ReferencePrefix = PledgeReferences.Prefix;
     public const int ReferenceLength = PledgeReferences.Length;

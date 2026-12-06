@@ -103,6 +103,6 @@
   <data name="CommitteeConclusion.Result" xml:space="preserve"><value>Pažymėkite „bendru sutarimu“ arba įrašykite tris skaičius nuo 0 iki 30: už, prieš ir susilaikė.</value></data>
   <data name="Pledge.Milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
-  <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą eurais be centų. Jei taisote per didelę įrašytą sumą, įveskite skirtumą su minuso ženklu.</value></data>
-  <data name="Pledge.Statement" xml:space="preserve"><value>Nepavyko perskaityti išrašo eilučių. Įkelkite SEB sąskaitos išrašą CSV formatu.</value></data>
+  <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą eurais be centų. Jei taisote klaidą, įveskite skirtumą su minuso ženklu.</value></data>
+  <data name="Pledge.ReceivedNote" xml:space="preserve"><value>Įrašykite, iš kur ši suma, iki 200 ženklų.</value></data>
 </root>

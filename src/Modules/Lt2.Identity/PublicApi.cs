@@ -645,6 +645,9 @@ public sealed record PledgeCampaignInfo(
 
     /// <summary>What came in and what the pledges still promise together make the goal (<c>PledgeRules.GoalReached</c>).</summary>
     public bool GoalReached { get; init; }
+
+    /// <summary>"Gauta be pažado" entry by entry, newest first; filled only for the administrators' list.</summary>
+    public IReadOnlyList<PledgeReceivedInfo> ReceivedEntries { get; init; } = [];
 }
 
 /// <summary>A campaign's milestone: the sum, what it makes possible, and where it sits on the bar (whole percent).</summary>
@@ -666,14 +669,8 @@ public sealed record PledgeInfo(int Amount, string Kind, int Months, string Refe
 /// <summary>Where Paysera sends the payer back, and the webhook's address; all absolute.</summary>
 public sealed record PaymentAddresses(string Success, string Failure, string Callback);
 
-/// <summary>A pledge as an administrator finds it by its payment code: never an address.</summary>
-public sealed record PledgePaymentInfo(string Reference, int Amount, string Kind, int Months, long Counted, int Paid);
-
-/// <summary>A bank statement's line to add against a payment code: its key (hashed by the browser), the code and whole euros.</summary>
-public sealed record PledgeImportItem(string Key, string Reference, int Euros);
-
-/// <summary>What became of each line (<c>PledgeImportStatuses</c>), in the order sent, and how many lines and euros were or would be added.</summary>
-public sealed record PledgeImportInfo(IReadOnlyList<string> Statuses, int Added, long Euros);
+/// <summary>An entry of "Gauta be pažado" (design 8.30.1): the day (Vilnius), the euros, its source and an administrator's description.</summary>
+public sealed record PledgeReceivedInfo(DateOnly Day, int Euros, string Source, string? Note);
 
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.30.1).</summary>
 public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, IReadOnlyList<PledgeStep> Milestones);
@@ -725,29 +722,17 @@ public interface IPledges
     /// </summary>
     Task<Result<Unit>> CloseAsync(Guid id, string outcome, StaffActor staff, CancellationToken cancellationToken);
 
-    /// <summary>What came in without a payment code, or null to clear it; at any time. Audited.</summary>
-    Task<Result<Unit>> SetReceivedAsync(Guid id, int? received, StaffActor staff, CancellationToken cancellationToken);
-
-    /// <summary>The pledge of a campaign with this payment code (administrators): amount, kind, months and what was paid.</summary>
-    Task<Result<PledgePaymentInfo>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken);
-
     /// <summary>
-    /// Adds <paramref name="add"/> euros received against a payment code (negative to correct a mistake, never below 0), at any
-    /// time while the pledge exists. Audited with the code and the sum.
+    /// Adds an entry to "Gauta be pažado" at any time: <paramref name="euros"/> that came in without a pledge, with what it was
+    /// (negative to correct a mistake; the total never goes below 0). Audited with the sum, not the description.
     /// </summary>
-    Task<Result<PledgePaymentInfo>> AddPaymentAsync(Guid id, string reference, int add, StaffActor staff, CancellationToken cancellationToken);
+    Task<Result<Unit>> AddReceivedAsync(Guid id, int euros, string note, StaffActor staff, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// A bank statement's lines matched by payment code (design 8.30.1): <paramref name="apply"/> false only says what would be
-    /// added; true adds each line whose code is a pledge's and that was not imported before, in one transaction, audited.
-    /// </summary>
     /// <summary>
     /// Emails the ask to pay, with the code and the Paysera link, to every pledge not paid in full (at most once in 14 days
     /// each), once the goal is reached while open, or after a reached closing (design 8.30.1). Answers how many went.
     /// </summary>
     Task<Result<int>> SendPayLinkAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
-
-    Task<Result<PledgeImportInfo>> ImportPaymentsAsync(Guid id, IReadOnlyList<PledgeImportItem> lines, bool apply, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>
     /// Starts a payment through Paysera (design 8.30.5), for anyone: with a payment code, what its pledge on the current campaign
@@ -758,10 +743,22 @@ public interface IPledges
     /// <summary>Whether the signed-in member's support without a pledge was paid on the current open campaign.</summary>
     Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Whether Paysera's payment with this reference of ours was counted; null when there is no such payment.</summary>
+    Task<bool?> PaymentReceivedAsync(string paymentReference, CancellationToken cancellationToken);
+
+    /// <summary>Whether the member has supported (8.25.10) and does not show "Rėmėjas" yet: the page then offers it (owner, 2026-12-06).</summary>
+    Task<bool> OfferSupporterAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Switches on "Rėmėjas" for a member who has supported (8.25.10), from the box <c>/parama</c> offers after a counted payment
+    /// (owner, 2026-12-06); audited <c>profile.supporter-on</c> as from "Profilis". Refused <c>supporter.none</c> otherwise.
+    /// </summary>
+    Task<Result<Unit>> ShowSupporterAsync(Guid userId, string? ipHash, CancellationToken cancellationToken);
+
     /// <summary>
     /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
     /// names that this site made is read back from Paysera and what was paid on it, beyond what was counted, is added to its
-    /// pledge (or to "Gauta be kodo"), audited. A callback handled before, or naming no order of ours, changes nothing.
+    /// pledge (or to "Gauta be pažado"), audited. A callback handled before, or naming no order of ours, changes nothing.
     /// </summary>
     Task<Result<Unit>> PaymentCallbackAsync(string? callbackId, byte[] body, string? signature, CancellationToken cancellationToken);
 }

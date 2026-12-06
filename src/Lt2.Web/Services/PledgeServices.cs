@@ -34,7 +34,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         return started.IsSuccess ? new PledgePayResponse(started.Value!) : started.Error!;
     }
 
-    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct)
+    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct) => await CampaignAsync(user, null, ct);
+
+    /// <summary>The campaign; with a payment's reference, also whether that payment came in (design 8.30.5, back from Paysera).</summary>
+    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, string? paymentReference, CancellationToken ct)
     {
         var campaign = await pledges.CurrentAsync(ct);
         if (campaign is null)
@@ -45,7 +48,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         var member = campaign.State == CampaignStates.Open && IsMember(user) ? user!.UserId() : null;
         var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
         var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
-        return Map(campaign, mine) with { Gave = gave };
+        var received = string.IsNullOrWhiteSpace(paymentReference) ? null : await pledges.PaymentReceivedAsync(paymentReference.Trim(), ct);
+        // Back from a counted payment, a member who may show "Rėmėjas" and does not yet is offered it (owner, 2026-12-06).
+        var offer = received == true && IsMember(user) && user!.UserId() is { } supporter && await pledges.OfferSupporterAsync(supporter, ct);
+        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received, OfferSupporter = offer };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -78,6 +84,12 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
     public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, CancellationToken ct) =>
         IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, ct) : Error.Forbidden("member.required");
 
+    /// <summary>"Rėmėjas" switched on from the page (design 8.25.10, owner 2026-12-06): a member only.</summary>
+    public async Task<Result<Unit>> ShowSupporterAsync(ClaimsPrincipal? user, CancellationToken ct) =>
+        IsMember(user) && user!.UserId() is { } userId
+            ? await pledges.ShowSupporterAsync(userId, accessor.HttpContext is { } http ? http.RequestServices.GetRequiredService<IpHasher>().Hash(http) : null, ct)
+            : Error.Forbidden("member.required");
+
     public async Task<Result<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken ct) =>
         await ServerStaff.IsAllowedAsync(accessor, Policies.Administrator)
             ? Result<IReadOnlyList<PledgeCampaignResponse>>.Success((await pledges.CampaignsAsync(ct)).Select(c => Map(c, null)).ToList())
@@ -91,13 +103,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             c.ReceivedPercent, c.PledgedPercent, c.ClosedOn, c.Received, c.ReceivedOn,
             mine is null ? null : new MyPledgeResponse(mine.Amount, mine.Kind, mine.Months, mine.Reference, mine.Paid, mine.PayNow),
             c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,
-            c.PaysOnline, c.PayLinkSentOn, c.GoalReached);
-    }
-
-    public static PledgePaymentResponse Map(PledgePaymentInfo p)
-    {
-        ArgumentNullException.ThrowIfNull(p);
-        return new(p.Reference, p.Amount, p.Kind, p.Months, p.Counted, p.Paid);
+            c.PaysOnline, c.PayLinkSentOn, c.GoalReached)
+        {
+            ReceivedEntries = c.ReceivedEntries.Select(r => new PledgeReceivedEntryResponse(r.Day, r.Euros, r.Source, r.Note)).ToList(),
+        };
     }
 
     private static bool IsMember(ClaimsPrincipal? user) => user?.Identity?.IsAuthenticated == true && user.IsInRole(Roles.Member);
@@ -113,6 +122,9 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
 {
     public async Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CampaignAsync(accessor.HttpContext?.User, cancellationToken));
+
+    public async Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(string? paymentReference, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.CampaignAsync(accessor.HttpContext?.User, paymentReference, cancellationToken));
 
     public async Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default)
     {
@@ -145,6 +157,17 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
         return errors.ToApiResult(await reads.WithdrawAsync(accessor.HttpContext!.User, cancellationToken));
     }
 
+    /// <summary>The page's "Rodyti ženklą „Rėmėjas“" box after a counted payment: a server-rendered form's write, with the endpoint's checks.</summary>
+    public async Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync<object?>(null, cancellationToken, validate: false) is { } refused)
+        {
+            return ApiResult.Fail(refused);
+        }
+
+        return errors.ToApiResult(await reads.ShowSupporterAsync(accessor.HttpContext!.User, cancellationToken));
+    }
+
     public async Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CampaignsAsync(cancellationToken));
 
@@ -157,18 +180,7 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
-    public Task<ApiResult> SetReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    /// <summary>Only the administrators' island asks, in the browser; nothing on the server needs it.</summary>
-    public Task<ApiResult<PledgePaymentResponse>> PaymentAsync(Guid id, string reference, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult<PledgePaymentResponse>> AddPaymentAsync(Guid id, PledgePaymentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    /// <summary>The statement is read in the administrator's browser; nothing on the server sends one.</summary>
-    public Task<ApiResult<PledgeImportResponse>> ImportPaymentsAsync(Guid id, PledgeImportRequest request, CancellationToken cancellationToken = default) =>
+    public Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IPledgeApi>();
 
     public Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
