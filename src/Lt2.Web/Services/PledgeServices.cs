@@ -84,6 +84,12 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
     public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, CancellationToken ct) =>
         IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, ct) : Error.Forbidden("member.required");
 
+    /// <summary>"Rėmėjas" switched on from the page (design 8.25.10, owner 2026-12-06): a member only.</summary>
+    public async Task<Result<Unit>> ShowSupporterAsync(ClaimsPrincipal? user, CancellationToken ct) =>
+        IsMember(user) && user!.UserId() is { } userId
+            ? await pledges.ShowSupporterAsync(userId, accessor.HttpContext is { } http ? http.RequestServices.GetRequiredService<IpHasher>().Hash(http) : null, ct)
+            : Error.Forbidden("member.required");
+
     public async Task<Result<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken ct) =>
         await ServerStaff.IsAllowedAsync(accessor, Policies.Administrator)
             ? Result<IReadOnlyList<PledgeCampaignResponse>>.Success((await pledges.CampaignsAsync(ct)).Select(c => Map(c, null)).ToList())
@@ -149,6 +155,17 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
         }
 
         return errors.ToApiResult(await reads.WithdrawAsync(accessor.HttpContext!.User, cancellationToken));
+    }
+
+    /// <summary>The page's "Rodyti ženklą „Rėmėjas“" box after a counted payment: a server-rendered form's write, with the endpoint's checks.</summary>
+    public async Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default)
+    {
+        if (await RefusalAsync<object?>(null, cancellationToken, validate: false) is { } refused)
+        {
+            return ApiResult.Fail(refused);
+        }
+
+        return errors.ToApiResult(await reads.ShowSupporterAsync(accessor.HttpContext!.User, cancellationToken));
     }
 
     public async Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>

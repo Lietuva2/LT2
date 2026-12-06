@@ -221,6 +221,30 @@ internal sealed partial class PledgeHandlers
         return await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.SupporterSince != null && !p.SupporterShown, cancellationToken);
     }
 
+    public async Task<Result<Unit>> ShowSupporterAsync(Guid userId, string? ipHash, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var profile = await db.Profiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (profile?.SupporterSince is null)
+        {
+            return Error.Conflict("supporter.none") with { Field = "supporterShown" };
+        }
+
+        if (!profile.SupporterShown)
+        {
+            profile.SupporterShown = true;
+            await db.SaveChangesAsync(cancellationToken);
+            await audit.WriteAsync(
+                new AuditEntry("profile.supporter-on", userId, Roles.Member, userId.ToString(), null, ipHash),
+                transaction.GetDbTransaction(),
+                cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
     /// <summary>Whether the member's support without a pledge was paid on the current open campaign (the strip, design 8.30.3).</summary>
     public async Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken)
     {

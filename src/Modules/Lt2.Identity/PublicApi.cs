@@ -750,6 +750,12 @@ public interface IPledges
     Task<bool> OfferSupporterAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Switches on "Rėmėjas" for a member who has supported (8.25.10), from the box <c>/parama</c> offers after a counted payment
+    /// (owner, 2026-12-06); audited <c>profile.supporter-on</c> as from "Profilis". Refused <c>supporter.none</c> otherwise.
+    /// </summary>
+    Task<Result<Unit>> ShowSupporterAsync(Guid userId, string? ipHash, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
     /// names that this site made is read back from Paysera and what was paid on it, beyond what was counted, is added to its
     /// pledge (or to "Gauta be pažado"), audited. A callback handled before, or naming no order of ours, changes nothing.

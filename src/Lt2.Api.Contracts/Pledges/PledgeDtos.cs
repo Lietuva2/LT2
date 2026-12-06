@@ -164,6 +164,9 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
+    /// <summary>A member who has supported shows "Rėmėjas" on their public profile, from the page (design 8.25.10).</summary>
+    public const string Supporter = ApiRoutes.Prefix + "/pledges/supporter";
+
     /// <summary>Starts a payment through Paysera (design 8.30.5).</summary>
     public const string Pay = ApiRoutes.Prefix + "/pledges/pay";
 
@@ -218,6 +221,9 @@ public interface IPledgeApi
 
     /// <summary>A member withdraws their pledge.</summary>
     Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>A member who has supported switches on "Rėmėjas" on their public profile (design 8.25.10); 409 <c>supporter.none</c> otherwise.</summary>
+    Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default);
 
