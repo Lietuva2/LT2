@@ -758,6 +758,9 @@ public interface IPledges
     /// <summary>Whether the signed-in member's support without a pledge was paid on the current open campaign.</summary>
     Task<bool> GaveAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Whether Paysera's payment with this reference of ours was counted; null when there is no such payment.</summary>
+    Task<bool?> PaymentReceivedAsync(string paymentReference, CancellationToken cancellationToken);
+
     /// <summary>
     /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
     /// names that this site made is read back from Paysera and what was paid on it, beyond what was counted, is added to its

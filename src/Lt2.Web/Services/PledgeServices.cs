@@ -34,7 +34,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         return started.IsSuccess ? new PledgePayResponse(started.Value!) : started.Error!;
     }
 
-    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct)
+    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, CancellationToken ct) => await CampaignAsync(user, null, ct);
+
+    /// <summary>The campaign; with a payment's reference, also whether that payment came in (design 8.30.5, back from Paysera).</summary>
+    public async Task<Result<PledgeCampaignResponse>> CampaignAsync(ClaimsPrincipal? user, string? paymentReference, CancellationToken ct)
     {
         var campaign = await pledges.CurrentAsync(ct);
         if (campaign is null)
@@ -45,7 +48,8 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         var member = campaign.State == CampaignStates.Open && IsMember(user) ? user!.UserId() : null;
         var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
         var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
-        return Map(campaign, mine) with { Gave = gave };
+        var received = string.IsNullOrWhiteSpace(paymentReference) ? null : await pledges.PaymentReceivedAsync(paymentReference.Trim(), ct);
+        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -113,6 +117,9 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
 {
     public async Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CampaignAsync(accessor.HttpContext?.User, cancellationToken));
+
+    public async Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(string? paymentReference, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.CampaignAsync(accessor.HttpContext?.User, paymentReference, cancellationToken));
 
     public async Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default)
     {

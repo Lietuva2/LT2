@@ -383,6 +383,13 @@ internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IP
     public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.Campaign, null, cancellationToken);
 
+    public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>> CampaignAsync(string? paymentReference, CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>(
+            HttpMethod.Get,
+            string.IsNullOrWhiteSpace(paymentReference) ? Lt2.Api.Contracts.Pledges.PledgeRoutes.Campaign : Lt2.Api.Contracts.Pledges.PledgeRoutes.CampaignWithPayment(paymentReference),
+            null,
+            cancellationToken);
+
     public Task<ApiResult> PledgeAsync(Lt2.Api.Contracts.Pledges.PledgeRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Pledge, request, cancellationToken);
 

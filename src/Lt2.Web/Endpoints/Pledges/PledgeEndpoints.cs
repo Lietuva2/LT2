@@ -17,8 +17,8 @@ internal static class PledgeEndpoints
 {
     public static void Map(IEndpointRouteBuilder api)
     {
-        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.Campaign), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
-                errors.ToResult(await reads.CampaignAsync(user, ct)))
+        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.Campaign), async (ClaimsPrincipal user, string? payment, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.CampaignAsync(user, payment, ct)))
             .WithName("GetPledgeCampaign")
             .WithTags("Pledges")
             .AllowAnonymous()

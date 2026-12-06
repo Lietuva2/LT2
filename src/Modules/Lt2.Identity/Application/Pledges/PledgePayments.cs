@@ -75,7 +75,9 @@ internal sealed partial class PledgeHandlers
             payer = new PaymentPayer(name, account);
         }
 
-        var made = await payments.CreateAsync(paymentReference, cents, addresses, payer, cancellationToken);
+        // Back from Paysera, the page says whether this payment was counted (design 8.30.5).
+        var back = addresses with { Success = addresses.Success + "=" + Uri.EscapeDataString(paymentReference) };
+        var made = await payments.CreateAsync(paymentReference, cents, back, payer, cancellationToken);
         if (!made.IsSuccess)
         {
             return made.Error!;
@@ -199,6 +201,19 @@ internal sealed partial class PledgeHandlers
                 JsonSerializer.SerializeToElement(new { payment = payment.PaymentReference, reference = pledge?.Reference, add = euros }, JsonSerializerOptions.Web)),
             transaction.GetDbTransaction(),
             ct);
+    }
+
+    public async Task<bool?> PaymentReceivedAsync(string paymentReference, CancellationToken cancellationToken)
+    {
+        if (paymentReference.Length > 64)
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var paid = await db.PledgePayments.AsNoTracking().Where(p => p.PaymentReference == paymentReference)
+            .Select(p => (long?)p.PaidCents).FirstOrDefaultAsync(cancellationToken);
+        return paid is null ? null : paid > 0;
     }
 
     /// <summary>Whether the member's support without a pledge was paid on the current open campaign (the strip, design 8.30.3).</summary>

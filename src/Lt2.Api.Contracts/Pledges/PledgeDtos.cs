@@ -21,7 +21,8 @@ public sealed record PledgeCampaignResponse(
     Guid Id, string Title, string Text, int Goal, DateOnly? LastDay, string State, string? Outcome,
     long Sum, int Count, int ReceivedPercent, int PledgedPercent, DateOnly? ClosedOn, int? Received, DateOnly? ReceivedOn,
     MyPledgeResponse? Mine, int GoalPercent, IReadOnlyList<PledgeMilestoneResponse> Milestones, long ReceivedTotal, long Outstanding,
-    bool PaysOnline = false, DateOnly? PayLinkSentOn = null, bool GoalReached = false, bool Gave = false);
+    bool PaysOnline = false, DateOnly? PayLinkSentOn = null, bool GoalReached = false, bool Gave = false,
+    bool? PaymentReceived = null);
 
 /// <summary>
 /// A campaign's milestone (design 8.30.1): the sum, what it makes possible, and where it sits on the bar in whole percent. The
@@ -190,8 +191,14 @@ public static class PledgeRoutes
     /// <summary>Paysera's webhook: mapped outside the API group's antiforgery and Origin filter, signed instead.</summary>
     public const string PayseraWebhook = ApiRoutes.Prefix + "/pledges/paysera";
 
-    /// <summary>Where Paysera sends the payer back after paying, and after a payment that did not go through.</summary>
+    /// <summary>
+    /// Where Paysera sends the payer back after paying (with the payment's own reference, <c>?apmoketa=LT2P-…</c>, so the page can
+    /// say whether it was counted: the reference names no one and grants nothing), and after a payment that did not go through.
+    /// </summary>
     public const string Paid = Page + "?apmoketa";
+
+    /// <summary>The campaign, with whether the payment <paramref name="paymentReference"/> came in (the page Paysera sends back to).</summary>
+    public static string CampaignWithPayment(string paymentReference) => Campaign + "?payment=" + Uri.EscapeDataString(paymentReference);
 
     public const string PayFailed = Page + "?nepavyko";
 
@@ -233,6 +240,9 @@ public interface IPledgeApi
 {
     /// <summary>The campaign not yet closed, or else the one closed last; 404 when there has never been one.</summary>
     Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The same, with <see cref="PledgeCampaignResponse.PaymentReceived"/> for one payment's reference (null: no such payment).</summary>
+    Task<ApiResult<PledgeCampaignResponse>> CampaignAsync(string? paymentReference, CancellationToken cancellationToken = default);
 
     Task<ApiResult> PledgeAsync(PledgeRequest request, CancellationToken cancellationToken = default);
 

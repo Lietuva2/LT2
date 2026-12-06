@@ -67,6 +67,7 @@
   <data name="Online.PaySum" xml:space="preserve"><value>Mokėti {0} € per „Paysera“</value></data>
   <data name="Online.Note" xml:space="preserve"><value>Mokėsite „Paysera“ puslapyje per savo banką. Gautą sumą šiam pažadui įskaitysime automatiškai.</value></data>
   <data name="Online.Returned" xml:space="preserve"><value>Ačiū! Mokėjimą įskaitysime, kai jį patvirtins „Paysera“ – dažniausiai per minutę.</value></data>
+  <data name="Online.Received" xml:space="preserve"><value>Ačiū! Mokėjimą gavome ir įskaitėme.</value></data>
   <data name="Online.Failed" xml:space="preserve"><value>Mokėjimas neatliktas. Galite bandyti dar kartą.</value></data>
   <data name="Code.PayTitle" xml:space="preserve"><value>Sumokėti pažadą</value></data>
   <data name="Code.PayText" xml:space="preserve"><value>Jūsų naršyklė nevykdo scenarijų, todėl įrašykite kodą iš laiško nuorodos – tai, kas po ženklo # (pvz., LT2-7KQ4). Mokėsite „Paysera“ puslapyje per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>

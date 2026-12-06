@@ -258,9 +258,13 @@
 
     /// <summary>The line for a payer Paysera sent back (design 8.30.5): paid, or not gone through.</summary>
     private string? Returned =>
-        HttpContext?.Request.Query.ContainsKey("apmoketa") == true ? "Online.Returned"
+        HttpContext?.Request.Query.ContainsKey("apmoketa") == true ? (_campaign?.PaymentReceived == true ? "Online.Received" : "Online.Returned")
         : HttpContext?.Request.Query.ContainsKey("nepavyko") == true ? "Online.Failed"
         : null;
+
+    /// <summary>The payment's reference Paysera sent the payer back with (<c>?apmoketa=LT2P-…</c>).</summary>
+    private string? ReturnedPayment =>
+        HttpContext?.Request.Query.TryGetValue("apmoketa", out var value) == true && value.ToString() is { Length: > 0 and <= 64 } reference ? reference : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -288,7 +292,7 @@
         }
     }
 
-    private async Task LoadAsync() => _campaign = (await Pledges.CampaignAsync()).Value;
+    private async Task LoadAsync() => _campaign = (await Pledges.CampaignAsync(ReturnedPayment)).Value;
 
     private async Task PledgeAsMemberAsync()
     {

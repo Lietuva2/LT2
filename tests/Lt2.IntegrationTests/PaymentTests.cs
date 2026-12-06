@@ -30,6 +30,8 @@ internal sealed class FakePaysera : IPaymentProvider
 
     public ConcurrentDictionary<string, PaymentPayer> Payers { get; } = new();
 
+    public ConcurrentDictionary<string, string> Returns { get; } = new();
+
     public bool Down { get; set; }
 
     public bool IsConfigured => true;
@@ -46,6 +48,7 @@ internal sealed class FakePaysera : IPaymentProvider
         var id = Guid.NewGuid().ToString();
         Orders[id] = (reference, cents);
         Payers[id] = payer;
+        Returns[id] = urls.Success;
         return Task.FromResult<Result<ProviderPayment>>(new ProviderPayment(id, "https://pay.paysera.test/" + id));
     }
 
@@ -354,8 +357,15 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
 
             var order = host.Paysera.OrderOf(2500);
             host.Paysera.Payers[order].ShouldBe(PaymentPayer.None, "nothing about a visitor is sent");
+            var paymentReference = (await Database.ScalarAsync<string>("SELECT payment_reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order)))!;
+            host.Paysera.Returns[order].ShouldEndWith("/parama?apmoketa=" + paymentReference, Case.Sensitive, "back from Paysera with the payment's own reference");
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(paymentReference))).PaymentReceived.ShouldBe(false);
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/parama?apmoketa=" + paymentReference)).ShouldContain("kai jį patvirtins „Paysera“");
             host.Paysera.Paid[order] = 2500;
             (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(paymentReference))).PaymentReceived.ShouldBe(true);
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/parama?apmoketa=" + paymentReference)).ShouldContain("Mokėjimą gavome ir įskaitėme");
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment("LT2P-nera"))).PaymentReceived.ShouldBeNull();
             var campaign = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (campaign.Received, campaign.ReceivedTotal).ShouldBe(((int?)25, 25L));
             (await Database.ScalarAsync<string?>("SELECT reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order))).ShouldBeNull();
