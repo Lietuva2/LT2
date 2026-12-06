@@ -215,28 +215,29 @@ internal sealed partial class PledgeHandlers
         return paid is null ? null : paid > 0;
     }
 
-    public async Task<bool> OfferSupporterAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<bool?> SupporterShownAsync(Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId && p.SupporterSince != null && !p.SupporterShown, cancellationToken);
+        return await db.Profiles.AsNoTracking().Where(p => p.UserId == userId && p.SupporterSince != null)
+            .Select(p => (bool?)p.SupporterShown).FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Result<Unit>> ShowSupporterAsync(Guid userId, string? ipHash, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> SetSupporterAsync(Guid userId, bool shown, string? ipHash, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var profile = await db.Profiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
-        if (profile?.SupporterSince is null)
+        if (profile is null || (shown && profile.SupporterSince is null))
         {
             return Error.Conflict("supporter.none") with { Field = "supporterShown" };
         }
 
-        if (!profile.SupporterShown)
+        if (profile.SupporterShown != shown)
         {
-            profile.SupporterShown = true;
+            profile.SupporterShown = shown;
             await db.SaveChangesAsync(cancellationToken);
             await audit.WriteAsync(
-                new AuditEntry("profile.supporter-on", userId, Roles.Member, userId.ToString(), null, ipHash),
+                new AuditEntry(shown ? "profile.supporter-on" : "profile.supporter-off", userId, Roles.Member, userId.ToString(), null, ipHash),
                 transaction.GetDbTransaction(),
                 cancellationToken);
         }

@@ -360,7 +360,9 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             var paymentReference = (await Database.ScalarAsync<string>("SELECT payment_reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order)))!;
             host.Paysera.Returns[order].ShouldEndWith("/parama?apmoketa=" + paymentReference, Case.Sensitive, "back from Paysera with the payment's own reference");
             (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(paymentReference))).PaymentReceived.ShouldBe(false);
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/parama?apmoketa=" + paymentReference)).ShouldContain("kai jį patvirtins „Paysera“");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/parama?apmoketa=" + paymentReference)).ShouldContain("Laukiame mokėjimo patvirtinimo");
+            (await visitor.Client.GetStringAsync("/parama?apmoketa=" + paymentReference)).ShouldContain("data-payment-check=\"/api/v1/pledges/campaign?payment=" + paymentReference + "\"",
+                customMessage: "the page asks again by itself until the payment is counted (owner, 2026-12-06)");
             host.Paysera.Paid[order] = 2500;
             (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
             (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(paymentReference))).PaymentReceived.ShouldBe(true);
@@ -390,24 +392,35 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
                 customMessage: "back from a counted payment, \"Rėmėjas\" is offered (owner, 2026-12-06)");
             (await visitor.Client.GetStringAsync("/parama?apmoketa=" + giftReference)).ShouldNotContain("pledge-offer-supporter");
 
-            // Ticking the box there switches the mark on at once (owner, 2026-12-06); the page then says so instead of the box.
+            // Ticking the box there switches the mark on at once, and unticking it off (owner, 2026-12-06); the box stays.
             var offered = await member.Client.GetStringAsync("/parama?apmoketa=" + giftReference);
-            offered.ShouldContain("id=\"pledge-supporter-box\"");
-            using (var ticked = await member.Client.PostAsync("/parama?apmoketa=" + giftReference, new FormUrlEncodedContent(new Dictionary<string, string>
+            Regex.Match(offered, "<input[^>]*id=\"pledge-supporter-box\"[^>]*>").Value.ShouldNotContain("checked");
+            offered.ShouldNotContain("data-payment-check", customMessage: "counted already: nothing to wait for");
+            async Task<string> TickAsync(string page, bool tick)
             {
-                ["_handler"] = "pledge-supporter",
-                ["__RequestVerificationToken"] = Regex.Match(offered, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value,
-                ["Supporter.Shown"] = "true",
-            })))
-            {
-                var page = await ticked.Content.ReadAsStringAsync();
-                ticked.StatusCode.ShouldBe(HttpStatusCode.OK, page);
-                page.ShouldContain("id=\"pledge-supporter-on\"", customMessage: Regex.Match(page, "<p class=\"field__error\"[^<]*").Value);
-                page.ShouldNotContain("id=\"pledge-supporter-box\"");
+                var fields = new Dictionary<string, string>
+                {
+                    ["_handler"] = "pledge-supporter",
+                    ["__RequestVerificationToken"] = Regex.Match(page, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value,
+                };
+                if (tick)
+                {
+                    fields["Supporter.Shown"] = "true";
+                }
+
+                using var posted = await member.Client.PostAsync("/parama?apmoketa=" + giftReference, new FormUrlEncodedContent(fields));
+                var answer = await posted.Content.ReadAsStringAsync();
+                posted.StatusCode.ShouldBe(HttpStatusCode.OK, answer);
+                answer.ShouldContain("id=\"pledge-supporter-saved\"", customMessage: Regex.Match(answer, "<p class=\"field__error\"[^<]*").Value);
+                return answer;
             }
 
+            var on = await TickAsync(offered, tick: true);
+            Regex.Match(on, "<input[^>]*id=\"pledge-supporter-box\"[^>]*>").Value.ShouldContain("checked");
             (await member.MyProfileAsync()).SupporterShown.ShouldBeTrue();
-            (await member.Client.GetStringAsync("/parama?apmoketa=" + giftReference)).ShouldNotContain("pledge-offer-supporter", customMessage: "shown already: nothing to offer");
+            var off = await TickAsync(on, tick: false);
+            Regex.Match(off, "<input[^>]*id=\"pledge-supporter-box\"[^>]*>").Value.ShouldNotContain("checked");
+            (await member.MyProfileAsync()).SupporterShown.ShouldBeFalse();
             (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id).ReceivedEntries
                 .Select(e => (e.Euros, e.Source)).ShouldBe([(15, "paysera"), (25, "paysera")], "each gift through Paysera is an entry of its own");
             (await member.Client.GetStringAsync("/")).ShouldNotContain("id=\"pledge-strip\"");
@@ -440,7 +453,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
 
             var back = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Paid));
             back.ShouldContain("id=\"pledge-returned\"");
-            back.ShouldContain("kai jį patvirtins „Paysera“");
+            back.ShouldContain("Laukiame mokėjimo patvirtinimo");
             WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.PayFailed)).ShouldContain("Mokėjimas neatliktas");
         }
         finally
@@ -533,7 +546,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
                 await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "supporter.none");
             }
 
-            using (var refused = await member.PostAsync(PledgeRoutes.Supporter))
+            using (var refused = await member.PostAsync(PledgeRoutes.Supporter, new PledgeSupporterRequest { Shown = true }))
             {
                 await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "supporter.none");
             }
@@ -567,12 +580,12 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeFalse();
 
             // The page's box after a counted payment (owner, 2026-12-06) switches it on again, audited the same way; a visitor may not.
-            (await member.PostAsync(PledgeRoutes.Supporter)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.PostAsync(PledgeRoutes.Supporter, new PledgeSupporterRequest { Shown = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await member.MyProfileAsync()).SupporterShown.ShouldBeTrue();
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'profile.supporter-on' AND target = @t", ("t", userId))).ShouldBe(2);
-            (await member.PostAsync(PledgeRoutes.Supporter)).StatusCode.ShouldBe(HttpStatusCode.NoContent, "already on: nothing changes");
+            (await member.PostAsync(PledgeRoutes.Supporter, new PledgeSupporterRequest { Shown = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent, "already on: nothing changes");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'profile.supporter-on' AND target = @t", ("t", userId))).ShouldBe(2);
-            (await visitor.PostAsync(PledgeRoutes.Supporter)).StatusCode.ShouldBeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
+            (await visitor.PostAsync(PledgeRoutes.Supporter, new PledgeSupporterRequest { Shown = true })).StatusCode.ShouldBeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
         }
         finally
         {

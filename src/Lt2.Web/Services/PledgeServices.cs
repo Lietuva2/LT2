@@ -50,8 +50,8 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
         var received = string.IsNullOrWhiteSpace(paymentReference) ? null : await pledges.PaymentReceivedAsync(paymentReference.Trim(), ct);
         // Back from a counted payment, a member who may show "Rėmėjas" and does not yet is offered it (owner, 2026-12-06).
-        var offer = received == true && IsMember(user) && user!.UserId() is { } supporter && await pledges.OfferSupporterAsync(supporter, ct);
-        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received, OfferSupporter = offer };
+        var shown = received == true && IsMember(user) && user!.UserId() is { } supporter ? await pledges.SupporterShownAsync(supporter, ct) : null;
+        return Map(campaign, mine) with { Gave = gave, PaymentReceived = received, OfferSupporter = shown is not null, SupporterShown = shown == true };
     }
 
     /// <summary>A member's pledge or withdrawal (applied), or a visitor's request for the code (the same answer whatever the address).</summary>
@@ -84,10 +84,10 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
     public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, CancellationToken ct) =>
         IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, ct) : Error.Forbidden("member.required");
 
-    /// <summary>"Rėmėjas" switched on from the page (design 8.25.10, owner 2026-12-06): a member only.</summary>
-    public async Task<Result<Unit>> ShowSupporterAsync(ClaimsPrincipal? user, CancellationToken ct) =>
+    /// <summary>"Rėmėjas" switched on or off from the page (design 8.25.10, owner 2026-12-06): a member only.</summary>
+    public async Task<Result<Unit>> SetSupporterAsync(ClaimsPrincipal? user, PledgeSupporterRequest request, CancellationToken ct) =>
         IsMember(user) && user!.UserId() is { } userId
-            ? await pledges.ShowSupporterAsync(userId, accessor.HttpContext is { } http ? http.RequestServices.GetRequiredService<IpHasher>().Hash(http) : null, ct)
+            ? await pledges.SetSupporterAsync(userId, request.Shown, accessor.HttpContext is { } http ? http.RequestServices.GetRequiredService<IpHasher>().Hash(http) : null, ct)
             : Error.Forbidden("member.required");
 
     public async Task<Result<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken ct) =>
@@ -157,15 +157,15 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
         return errors.ToApiResult(await reads.WithdrawAsync(accessor.HttpContext!.User, cancellationToken));
     }
 
-    /// <summary>The page's "Rodyti ženklą „Rėmėjas“" box after a counted payment: a server-rendered form's write, with the endpoint's checks.</summary>
-    public async Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default)
+    /// <summary>The page's "Rodyti ženklą „Rėmėjas“" box after a counted payment, ticked or unticked: a server-rendered form's write, with the endpoint's checks.</summary>
+    public async Task<ApiResult> SetSupporterAsync(PledgeSupporterRequest request, CancellationToken cancellationToken = default)
     {
         if (await RefusalAsync<object?>(null, cancellationToken, validate: false) is { } refused)
         {
             return ApiResult.Fail(refused);
         }
 
-        return errors.ToApiResult(await reads.ShowSupporterAsync(accessor.HttpContext!.User, cancellationToken));
+        return errors.ToApiResult(await reads.SetSupporterAsync(accessor.HttpContext!.User, request, cancellationToken));
     }
 
     public async Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>

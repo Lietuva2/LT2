@@ -28,23 +28,26 @@
     <section class="sheet stack" aria-labelledby="pledge-title" id="pledge-state">
         @if (Returned is { } returned)
         {
-            <p class="note" role="status" id="pledge-returned">@T[returned]</p>
-            @if (_supporterOn)
+            @* Back from paying and not counted yet: js/lt2-pledge.js asks the campaign with this payment's reference every few seconds
+               and reloads the page once it is counted (owner, 2026-12-06); without script the payer reloads it. *@
+            <p class="note" role="status" id="pledge-returned"
+               data-payment-check="@(campaign.PaymentReceived == false && ReturnedPayment is { } waiting ? PledgeRoutes.CampaignWithPayment(waiting) : null)">@T[returned]</p>
+            @if (campaign.OfferSupporter)
             {
-                <p class="note" role="status" id="pledge-supporter-on">@T["Online.SupporterOn"]</p>
-            }
-            else if (campaign.OfferSupporter)
-            {
-                @* Owner, 2026-12-06: the mark is offered right after a counted payment, as a box ticked here (8.25.10); ticking it sends
-                   the form (js/lt2-pledge.js), and without script the button in <noscript> does. Switching it off is in the account. *@
-                <EditForm Model="Supporter" FormName="pledge-supporter" OnSubmit="ShowSupporterAsync" class="stack stack--tight" id="pledge-offer-supporter" data-submit-on-tick>
+                @* Owner, 2026-12-06: back from a counted payment, a member who has supported gets the box of 8.25.10 here, ticked as it
+                   stands; ticking or unticking sends the form (js/lt2-pledge.js), and without script the button in <noscript> does. *@
+                <EditForm Model="Supporter" FormName="pledge-supporter" OnSubmit="SetSupporterAsync" class="stack stack--tight" id="pledge-offer-supporter" data-submit-on-change>
                     <div class="field @(_errorAt == "supporter" ? "field--error" : "")">
                         <label class="check">
-                            <input type="checkbox" name="Supporter.Shown" value="true" id="pledge-supporter-box" aria-describedby="pledge-supporter-hint" />
+                            <input type="checkbox" name="Supporter.Shown" value="true" id="pledge-supporter-box" checked="@campaign.SupporterShown" aria-describedby="pledge-supporter-hint" />
                             <span>@T["Online.SupporterBox"]</span>
                         </label>
                         <p class="field__hint" id="pledge-supporter-hint">@T["Online.SupporterHint"]</p>
                     </div>
+                    @if (_supporterSaved)
+                    {
+                        <p class="small" role="status" id="pledge-supporter-saved">@T[campaign.SupporterShown ? "Online.SupporterOn" : "Online.SupporterOff"]</p>
+                    }
                     @Error("supporter")
                     <noscript><div class="row"><button type="submit" class="btn btn--plain" id="pledge-supporter-submit">@T["Online.SupporterSave"]</button></div></noscript>
                 </EditForm>
@@ -278,8 +281,8 @@
 
     [SupplyParameterFromForm(FormName = "pledge-supporter")] public SupporterForm? Supporter { get; set; }
 
-    /// <summary>"Rėmėjas" was switched on by this post.</summary>
-    private bool _supporterOn;
+    /// <summary>"Rėmėjas" was switched on or off by this post.</summary>
+    private bool _supporterSaved;
 
     /// <summary>The line for a payer Paysera sent back (design 8.30.5): paid, or not gone through.</summary>
     private string? Returned =>
@@ -408,14 +411,10 @@
     private Task PayCodeAsync() =>
         string.IsNullOrWhiteSpace(PayCode!.Reference) ? Missing("pay-code", "Code.PayMissing") : PayAsync(new PledgePayRequest { Reference = PayCode.Reference.Trim() }, "pay-code");
 
-    private async Task ShowSupporterAsync()
+    // An unticked box sends nothing of its own, so the model then has Shown false.
+    private async Task SetSupporterAsync()
     {
-        if (Supporter?.Shown != true)
-        {
-            return;
-        }
-
-        _supporterOn = Done(await Pledges.ShowSupporterAsync(), "supporter");
+        _supporterSaved = Done(await Pledges.SetSupporterAsync(new PledgeSupporterRequest { Shown = Supporter?.Shown == true }), "supporter");
         await LoadAsync();
     }
 

@@ -24,6 +24,9 @@ public sealed record PledgeCampaignResponse(
     bool PaysOnline = false, DateOnly? PayLinkSentOn = null, bool GoalReached = false, bool Gave = false,
     bool? PaymentReceived = null, bool OfferSupporter = false)
 {
+    /// <summary>With <see cref="OfferSupporter"/>: whether the member shows "Rėmėjas" now (the page's box is ticked).</summary>
+    public bool SupporterShown { get; init; }
+
     /// <summary>"Gauta be pažado" entry by entry, newest first; only on the administrators' list.</summary>
     public IReadOnlyList<PledgeReceivedEntryResponse> ReceivedEntries { get; init; } = [];
 }
@@ -49,6 +52,12 @@ public sealed record MyPledgeResponse(int Amount, string Kind, int Months, strin
 /// A payment through Paysera (design 8.30.5): with <c>Reference</c>, what that pledge asks for now; without, <c>Euros</c> as support
 /// without a pledge. Anyone may start one; nothing is counted until Paysera confirms it.
 /// </summary>
+/// <summary>"Rodyti ženklą „Rėmėjas“" ticked (<c>true</c>) or unticked on the page (design 8.25.10).</summary>
+public sealed record PledgeSupporterRequest
+{
+    public bool Shown { get; init; }
+}
+
 public sealed record PledgePayRequest
 {
     public string? Reference { get; init; }
@@ -164,7 +173,7 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
-    /// <summary>A member who has supported shows "Rėmėjas" on their public profile, from the page (design 8.25.10).</summary>
+    /// <summary>A member who has supported switches "Rėmėjas" on their public profile on or off, from the page (design 8.25.10).</summary>
     public const string Supporter = ApiRoutes.Prefix + "/pledges/supporter";
 
     /// <summary>Starts a payment through Paysera (design 8.30.5).</summary>
@@ -222,8 +231,8 @@ public interface IPledgeApi
     /// <summary>A member withdraws their pledge.</summary>
     Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>A member who has supported switches on "Rėmėjas" on their public profile (design 8.25.10); 409 <c>supporter.none</c> otherwise.</summary>
-    Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default);
+    /// <summary>A member who has supported switches "Rėmėjas" on or off (design 8.25.10); switching on is 409 <c>supporter.none</c> for anyone else.</summary>
+    Task<ApiResult> SetSupporterAsync(PledgeSupporterRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default);
 

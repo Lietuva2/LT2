@@ -399,8 +399,8 @@ internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IP
     public Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Withdraw, new { }, cancellationToken);
 
-    public Task<ApiResult> ShowSupporterAsync(CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Supporter, new { }, cancellationToken);
+    public Task<ApiResult> SetSupporterAsync(Lt2.Api.Contracts.Pledges.PledgeSupporterRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Supporter, request, cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<IReadOnlyList<Lt2.Api.Contracts.Pledges.PledgeCampaignResponse>>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminCampaigns, null, cancellationToken);
