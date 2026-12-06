@@ -61,9 +61,9 @@ internal static class PledgeEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Supporter), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
-                AccountAnswers.NoContent(errors, await reads.ShowSupporterAsync(user, ct)))
-            .WithName("ShowSupporterMark")
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Supporter), async (PledgeSupporterRequest request, ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                AccountAnswers.NoContent(errors, await reads.SetSupporterAsync(user, request, ct)))
+            .WithName("SetSupporterMark")
             .WithTags("Pledges")
             .RequireAuthorization(Policies.Member)
             .RequireRateLimiting(RateLimitPolicies.Participation)

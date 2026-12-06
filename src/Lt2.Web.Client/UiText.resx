@@ -254,7 +254,7 @@
   <data name="Pledge.Bar.Pledged" xml:space="preserve"><value>Iš viso pažadėta {0} €</value></data>
   <data name="Pledge.Bar.Count" xml:space="preserve"><value>Pažadėjo: {0}</value></data>
   <data name="Pledge.Bar.Aria" xml:space="preserve"><value>Gauta {0} €, iš viso pažadėta {1} €, tikslas – {2} €</value></data>
-  <data name="Menu.Support.Line" xml:space="preserve"><value>Galite pažadėti paramą VšĮ LT2.0 arba paremti iš karto per „Paysera“.</value></data>
+  <data name="Menu.Support.Line" xml:space="preserve"><value>Galite pažadėti paramą VšĮ LT2.0 arba paremti iš karto.</value></data>
   <data name="Menu.Projects.Line" xml:space="preserve"><value>Keturi puslapiai apie Seimą:</value></data>
   <data name="Where.Title" xml:space="preserve"><value>Kur ką rasti</value></data>
   <data name="Where.Menu" xml:space="preserve"><value>Meniu</value></data>

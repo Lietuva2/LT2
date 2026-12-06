@@ -5,10 +5,10 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PageTitle" xml:space="preserve"><value>Paremkite „Lietuva 2.0“</value></data>
-  <data name="Preview" xml:space="preserve"><value>Galite pažadėti paramą „Lietuva 2.0“ arba paremti iš karto per „Paysera“. Jei pasieksime tikslą, pažadėjusiems atsiųsime nuorodą sumokėti.</value></data>
+  <data name="Preview" xml:space="preserve"><value>Galite pažadėti paramą „Lietuva 2.0“ arba paremti iš karto. Jei pasieksime tikslą, pažadėjusiems atsiųsime nuorodą sumokėti.</value></data>
   <data name="None" xml:space="preserve"><value>Šiuo metu paramos nerenkame.</value></data>
-  <data name="About.Pledge.FirstStep" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, kai surinksime pirmajam etapui reikalingą sumą: visų etapų sumos surinkti nereikia. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – nieko nemokate. Kai pažadai ir gauta parama kartu pasieks {0} €, atsiųsime laišką su nuoroda, kuria sumokėsite per „Paysera“ savo banke. Nieko nenuskaičiuojame automatiškai; jei šios sumos nesurinksime, tik padėkosime.</value></data>
-  <data name="About.Pledge" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, jei tikslą pasieksime. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – nieko nemokate. Kai pažadai ir gauta parama kartu pasieks {0} €, atsiųsime laišką su nuoroda, kuria sumokėsite per „Paysera“ savo banke. Nieko nenuskaičiuojame automatiškai; jei tikslo nepasieksime, tik padėkosime.</value></data>
+  <data name="About.Pledge.FirstStep" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, kai surinksime pirmajam etapui reikalingą sumą: visų etapų sumos surinkti nereikia. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – nieko nemokate. Kai pažadai ir gauta parama kartu pasieks {0} €, atsiųsime laišką su nuoroda, kuria sumokėsite savo banke. Nieko nenuskaičiuojame automatiškai; jei šios sumos nesurinksime, tik padėkosime.</value></data>
+  <data name="About.Pledge" xml:space="preserve"><value>Pažadas – jūsų žodis, kad paremsite, jei tikslą pasieksime. Dabar pasirenkate sumą ir pažadą patvirtinate el. paštu – nieko nemokate. Kai pažadai ir gauta parama kartu pasieks {0} €, atsiųsime laišką su nuoroda, kuria sumokėsite savo banke. Nieko nenuskaičiuojame automatiškai; jei tikslo nepasieksime, tik padėkosime.</value></data>
   <data name="About.Gpm" xml:space="preserve"><value>VšĮ LT2.0 turi paramos gavėjo statusą, todėl jai galite skirti ir 1,2 % gyventojų pajamų mokesčio.</value></data>
   <data name="LastDay" xml:space="preserve"><value>Pažadus renkame iki {0}.</value></data>
   <data name="Awaiting" xml:space="preserve"><value>Pažadų rinkimas baigėsi. Apie rezultatą visiems pažadėjusiems pranešime el. paštu.</value></data>
@@ -60,25 +60,26 @@
   <data name="Goal" xml:space="preserve"><value>Tikslas – {0} €</value></data>
   <data name="Goal.Name" xml:space="preserve"><value>: {0}</value></data>
   <data name="Goal.Missing" xml:space="preserve"><value>Iki tikslo trūksta {0} €.</value></data>
-  <data name="When" xml:space="preserve"><value>Kai pažadai ir gauta parama kartu pasieks tikslą ({0} €), pažadėjusiems atsiųsime nuorodą sumokėti per „Paysera“.</value></data>
+  <data name="When" xml:space="preserve"><value>Kai pažadai ir gauta parama kartu pasieks tikslą ({0} €), pažadėjusiems atsiųsime nuorodą sumokėti.</value></data>
   <data name="Action.Pledge" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Action.PledgeText" xml:space="preserve"><value>Pažadate dabar, mokate tik pasiekus tikslą.</value></data>
-  <data name="Online.Pay" xml:space="preserve"><value>Mokėti per „Paysera“</value></data>
-  <data name="Online.PaySum" xml:space="preserve"><value>Mokėti {0} € per „Paysera“</value></data>
-  <data name="Online.Note" xml:space="preserve"><value>Mokėsite „Paysera“ puslapyje per savo banką. Gautą sumą šiam pažadui įskaitysime automatiškai.</value></data>
-  <data name="Online.Returned" xml:space="preserve"><value>Ačiū! Mokėjimą įskaitysime, kai jį patvirtins „Paysera“ – dažniausiai per minutę.</value></data>
+  <data name="Online.Pay" xml:space="preserve"><value>Mokėti</value></data>
+  <data name="Online.PaySum" xml:space="preserve"><value>Mokėti {0} €</value></data>
+  <data name="Online.Note" xml:space="preserve"><value>Mokėsite per savo banką. Gautą sumą šiam pažadui įskaitysime automatiškai.</value></data>
+  <data name="Online.Returned" xml:space="preserve"><value>Ačiū! Laukiame mokėjimo patvirtinimo – dažniausiai tai trunka iki minutės. Kai jį gausime, puslapis atsinaujins pats.</value></data>
   <data name="Online.Received" xml:space="preserve"><value>Ačiū! Mokėjimą gavome ir įskaitėme.</value></data>
   <data name="Online.SupporterBox" xml:space="preserve"><value>Rodyti ženklą „Rėmėjas“ viešame profilyje</value></data>
   <data name="Online.SupporterHint" xml:space="preserve"><value>Ženklas matomas tik įjungus viešą profilį. Paramos suma neskelbiama.</value></data>
   <data name="Online.SupporterSave" xml:space="preserve"><value>Išsaugoti</value></data>
-  <data name="Online.SupporterOn" xml:space="preserve"><value>Ženklas „Rėmėjas“ įjungtas. Išjungti jį galite paskyroje, skiltyje „Profilis“.</value></data>
+  <data name="Online.SupporterOn" xml:space="preserve"><value>Išsaugota: ženklas įjungtas.</value></data>
+  <data name="Online.SupporterOff" xml:space="preserve"><value>Išsaugota: ženklas išjungtas.</value></data>
   <data name="Online.Failed" xml:space="preserve"><value>Mokėjimas neatliktas. Galite bandyti dar kartą.</value></data>
   <data name="Code.PayTitle" xml:space="preserve"><value>Sumokėti pažadą</value></data>
-  <data name="Code.PayText" xml:space="preserve"><value>Jūsų naršyklė nevykdo scenarijų, todėl įrašykite kodą iš laiško nuorodos – tai, kas po ženklo # (pvz., LT2-7KQ4). Mokėsite „Paysera“ puslapyje per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>
+  <data name="Code.PayText" xml:space="preserve"><value>Jūsų naršyklė nevykdo scenarijų, todėl įrašykite kodą iš laiško nuorodos – tai, kas po ženklo # (pvz., LT2-7KQ4). Mokėsite per savo banką, o gautą sumą įskaitysime tam pažadui.</value></data>
   <data name="Code.PayField" xml:space="preserve"><value>Mokėjimo kodas</value></data>
   <data name="Code.PayMissing" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
-  <data name="Gift.Title" xml:space="preserve"><value>Paremti be pažado</value></data>
+  <data name="Gift.Title" xml:space="preserve"><value>Paremti</value></data>
   <data name="Gift.Sum" xml:space="preserve"><value>Suma eurais</value></data>
-  <data name="Gift.Pay" xml:space="preserve"><value>Paremti per „Paysera“</value></data>
+  <data name="Gift.Pay" xml:space="preserve"><value>Paremti</value></data>
   <data name="Gift.Missing" xml:space="preserve"><value>Įrašykite sumą nuo 1 iki 10 000 eurų be centų.</value></data>
 </root>

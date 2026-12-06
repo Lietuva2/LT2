@@ -48,10 +48,39 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 else fillCode();
 window.Blazor?.addEventListener?.("enhancedload", fillCode);
 
-// Design 8.25.10 (owner, 2026-12-06): back from a counted payment, ticking "Rodyti ženklą „Rėmėjas“" sends its form at once.
-// Without this script the form's button in <noscript> sends it. Nothing is stored.
+// Design 8.25.10 (owner, 2026-12-06): back from a counted payment, ticking or unticking "Rodyti ženklą „Rėmėjas“" sends its
+// form at once. Without this script the form's button in <noscript> sends it. Nothing is stored.
 document.addEventListener("change", (event) => {
   const box = event.target;
-  const form = box instanceof HTMLInputElement && box.type === "checkbox" && box.checked ? box.closest("form[data-submit-on-tick]") : null;
+  const form = box instanceof HTMLInputElement && box.type === "checkbox" ? box.closest("form[data-submit-on-change]") : null;
   form?.requestSubmit();
 });
+
+// Design 8.30.5 (owner, 2026-12-06): back from paying before the payment is counted, the page asks the campaign with the
+// payment's reference (data-payment-check) every 3 seconds for 2 minutes, then every 15 seconds up to 10 minutes, and reloads
+// once it is counted. Nothing is stored.
+const watchPayment = () => {
+  const status = document.querySelector("[data-payment-check]");
+  if (!status || status.dataset.watching === "true") return;
+  status.dataset.watching = "true";
+  const started = Date.now();
+  const check = async () => {
+    if (!status.isConnected) return;
+    try {
+      const answer = await fetch(status.dataset.paymentCheck, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (answer.ok && (await answer.json()).paymentReceived === true) {
+        location.reload();
+        return;
+      }
+    } catch {
+      // Offline for a moment: the next check tries again.
+    }
+    const waited = Date.now() - started;
+    if (waited < 10 * 60 * 1000) setTimeout(check, waited < 2 * 60 * 1000 ? 3000 : 15000);
+  };
+  setTimeout(check, 3000);
+};
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchPayment);
+else watchPayment();
+window.Blazor?.addEventListener?.("enhancedload", watchPayment);

@@ -1449,7 +1449,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   page's forms close after a pledge, change or withdrawal (`_done`), the pay button sits in `.pledge-pay`, with a member's "Keisti pažadą" (`#pledge-pay-change`) beside it; withdrawing is the disclosure `#pledge-member-withdraw-more`; "Kiek
   mėnesių" is hidden by `.pledge-fields:has(input[value="once"]:checked)`.
 - "Rėmėjas" (design 8.25.10): `profile.supporter_since` set by `PledgeHandlers.MarkSupportersAsync` on a Paysera payment against a member's
-  pledge or a member's gift; offered back from a counted payment as a box ticked on the page (`offerSupporter`, form `pledge-supporter`, `#pledge-supporter-box`, sent on tick by `lt2-pledge.js`; `PledgeHandlers.ShowSupporterAsync`, `POST /api/v1/pledges/supporter`); `profile.supporter_shown` from "Profilis" (`ProfileFormRules`, `supporter.none`);
+  pledge or a member's gift; offered back from a counted payment as a box on the page, ticked as it stands (`offerSupporter`, `supporterShown`, form `pledge-supporter`, `#pledge-supporter-box`, sent on change by `lt2-pledge.js`; `PledgeHandlers.SetSupporterAsync`, `POST /api/v1/pledges/supporter`); `profile.supporter_shown` from "Profilis" (`ProfileFormRules`, `supporter.none`);
   the public page's tag `#member-supporter` (`PublicProfileFacts.Supporter`). Tests: `ProfileFormRuleTests`,
   `PaymentTests.A_member_whose_pledge_received_money_may_show_the_supporter_mark_on_the_public_profile`.
 - No payments by code and no bank statement import (owner, 2026-12-06: Paysera only). "Gauta be pažado": `POST

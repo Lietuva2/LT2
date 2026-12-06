@@ -746,14 +746,15 @@ public interface IPledges
     /// <summary>Whether Paysera's payment with this reference of ours was counted; null when there is no such payment.</summary>
     Task<bool?> PaymentReceivedAsync(string paymentReference, CancellationToken cancellationToken);
 
-    /// <summary>Whether the member has supported (8.25.10) and does not show "Rėmėjas" yet: the page then offers it (owner, 2026-12-06).</summary>
-    Task<bool> OfferSupporterAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>Whether the member shows "Rėmėjas"; null when they have not supported (8.25.10). The page offers its box (owner, 2026-12-06).</summary>
+    Task<bool?> SupporterShownAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Switches on "Rėmėjas" for a member who has supported (8.25.10), from the box <c>/parama</c> offers after a counted payment
-    /// (owner, 2026-12-06); audited <c>profile.supporter-on</c> as from "Profilis". Refused <c>supporter.none</c> otherwise.
+    /// Switches "Rėmėjas" on or off (8.25.10), from the box <c>/parama</c> offers after a counted payment (owner, 2026-12-06);
+    /// audited <c>profile.supporter-on</c> / <c>-off</c> as from "Profilis". Switching on is refused <c>supporter.none</c> to a
+    /// member who has not supported; switching off never is.
     /// </summary>
-    Task<Result<Unit>> ShowSupporterAsync(Guid userId, string? ipHash, CancellationToken cancellationToken);
+    Task<Result<Unit>> SetSupporterAsync(Guid userId, bool shown, string? ipHash, CancellationToken cancellationToken);
 
     /// <summary>
     /// Paysera's webhook (design 8.30.5): refused unless the raw body carries the client secret's signature; then each order it
