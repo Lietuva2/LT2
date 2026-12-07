@@ -89,7 +89,11 @@ public sealed record VoteTotalsInfo(int? For, int? Against, int? Abstain, int? V
 /// <param name="OfficialNote">The Seimas's own comment, for example that per-MP votes do not match the protocol totals.</param>
 public sealed record VoteSummary(VoteRef Vote, VoteTotalsInfo Totals, string? OfficialNote);
 
-public sealed record BillDetail(string Number, string Title, string? ESeimasUrl, IReadOnlyList<VoteSummary> Votes);
+public sealed record BillDetail(string Number, string Title, string? ESeimasUrl, IReadOnlyList<VoteSummary> Votes)
+{
+    /// <summary>The bills the Seimas considers together with it (design 7.2, 8.12.1), by number.</summary>
+    public IReadOnlyList<BillRef> Together { get; init; } = [];
+}
 
 public sealed record BallotInfo(MpRef Mp, string? FactionLabel, string Choice);
 

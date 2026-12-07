@@ -292,6 +292,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   earlier summary sent, its participants now under the threshold: "Projektas jau buvo suvestinėje Seimo nariams –
   balsuoti prašo {n} dalyvių." (8.12.2, 2026-11-21).
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
+- A bill's page lists the bills the Seimas considers together with it, found only in the Seimas's own grouping (the
+  agenda's sub-items of one item and votes on a group of items); alternatives are not linked by hand (7.2, 8.12.1,
+  2026-12-07).
 - "Tik mano" on `/projektai` is a filter like the others (`mano=taip`), combined with the search, filters and order in the
   same rows, and rendered by the server for the member: the one exception to the same served page for every member
   (8.12.5, 8.16.1, 2026-12-04); the lists of votes have it and "Komitetas" too (8.18), the MPs' list, the organisations'
