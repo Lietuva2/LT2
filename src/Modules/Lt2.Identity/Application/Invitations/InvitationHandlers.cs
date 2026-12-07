@@ -83,6 +83,15 @@ internal sealed class InvitationHandlers(IDbContextFactory<IdentityDb> contexts,
             .OrderBy(l => l.Level)
             .ToListAsync(cancellationToken);
 
+        // Every team code, used or not (design 6.2): usable ones first, then the newest. Team codes are few, made by the team.
+        var now = clock.GetUtcNow();
+        var teamCodes = (await db.Invitations.AsNoTracking()
+                .Where(i => i.Kind == InvitationKinds.Team)
+                .ToListAsync(cancellationToken))
+            .Select(i => new TeamCode(i.Id, i.Code, i.UsedCount, i.UsesLeft, i.ExpiresAt, i.CreatedAt, i.SwitchedOffAt is null, InvitationRules.Usable(i, 0, now)))
+            .OrderByDescending(t => t.Usable).ThenByDescending(t => t.CreatedAt)
+            .ToList();
+
         // An organisation's code leaves only its level on the profile (design 8.14.14), so "without a code" is "without a level".
         var withoutCode = await db.Profiles.AsNoTracking().Registered().CountAsync(p => p.InvitationId == null && p.InvitationLevel == null, cancellationToken);
 
@@ -103,7 +112,8 @@ internal sealed class InvitationHandlers(IDbContextFactory<IdentityDb> contexts,
                     i.OrganisationOff))
                 .ToList(),
             levels.Where(l => l.Completed > 0).Select(l => new InvitationLevel(l.Level, l.Completed)).ToList(),
-            withoutCode);
+            withoutCode,
+            teamCodes);
     }
 
     public async Task<Result<Unit>> SwitchAsync(Guid invitationId, bool on, string statement, Guid adminUserId, string role, string? ipHash, CancellationToken cancellationToken)

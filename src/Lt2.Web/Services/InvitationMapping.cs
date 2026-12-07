@@ -27,7 +27,8 @@ internal static class InvitationMapping
             s.Codes.Select(c => new InvitationCodeResponse(
                 c.Id, c.Kind, c.OrganisationId is { } org ? names.GetValueOrDefault(org) : c.Label, c.Completed, c.On, c.Replaced, c.Days.Select(Map).ToList(), c.OrganisationOff)).ToList(),
             s.Levels.Select(l => new InvitationLevelResponse(l.Level, l.Completed)).ToList(),
-            s.WithoutCode);
+            s.WithoutCode,
+            s.TeamCodes.Select(t => new TeamCodeResponse(t.Id, t.Code, t.Completed, t.UsesLeft, t.ExpiresAt, t.CreatedAt, t.On, t.Usable)).ToList());
     }
 
     private static InvitationDayResponse Map(InvitationDay d) => new(d.Day, d.Completed);

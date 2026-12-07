@@ -138,7 +138,8 @@ without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new 
 and `AccountHeader` asks for a passkey, `#passkey-needed`); the EU Digital Identity Wallet
 as a further level is designed, not built (owner, 2026-11-19). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
-code and level, never who invited whom, and can switch codes off. Invitations are never combined with sides.
+code and level, and every team code (`InvitationStats.TeamCodes`, usable first; `#inv-team-table`, one statement field for
+its switches), never who invited whom, and can switch codes off. Invitations are never combined with sides.
 A member changes the display name with the "Profilis" form (`PUT /me/profile`, `ProfileHandlers.SaveAsync`, design
 8.28.5; the designer's proposal awaiting the owner): the registration's rule (60 characters, empty allowed), refused under a
 writing restriction (asked of Appeals through `IWritingRestrictions`), as often as the member likes (owner, 2026-11-16; the

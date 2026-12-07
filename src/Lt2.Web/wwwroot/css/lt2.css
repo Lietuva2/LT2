@@ -759,6 +759,7 @@ select.input:disabled { cursor: not-allowed; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .table th, .table td { text-align: left; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-top: 1px solid var(--rule); vertical-align: top; }
 .table th { font-weight: 700; color: var(--ink-2); }
+.table__row--spent td { color: var(--ink-2); }
 
 /* Long official names and addresses wrap instead of pushing the page sideways (between words first). */
 .rows__main a, .facts dd, .tag { overflow-wrap: break-word; }

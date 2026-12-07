@@ -184,6 +184,39 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
     }
 
     [Fact]
+    public async Task An_administrator_sees_every_team_code_usable_ones_first_and_no_personal_codes()
+    {
+        var admin = (await AdministratorAsync()).Browser;
+        var fresh = "KOM-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var spent = "KOM-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var expired = "KOM-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        await Database.ExecuteAsync(
+            "INSERT INTO identity.invitation (id, code, uses_left, created_at) VALUES (gen_random_uuid(), @c, 100, now())", ("c", fresh));
+        await Database.ExecuteAsync(
+            "INSERT INTO identity.invitation (id, code, uses_left, used_count, created_at) VALUES (gen_random_uuid(), @c, 0, 3, now())", ("c", spent));
+        await Database.ExecuteAsync(
+            "INSERT INTO identity.invitation (id, code, uses_left, expires_at, created_at) VALUES (gen_random_uuid(), @c, 5, now() - interval '1 day', now())", ("c", expired));
+        var (member, _) = await Factory.MemberAsync("Asmeninio Kodo Narė");
+        using var _m = member;
+        var personal = (await MineAsync(member)).Code;
+
+        var stats = await admin.GetJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.Invitations);
+        var never = stats.TeamCodes.Single(t => t.Code == fresh);
+        (never.Completed, never.UsesLeft, never.On, never.Usable).ShouldBe((0, 100, true, true), "listed before anyone uses it");
+        var usedUp = stats.TeamCodes.Single(t => t.Code == spent);
+        (usedUp.Completed, usedUp.UsesLeft, usedUp.Usable).ShouldBe((3, 0, false));
+        var old = stats.TeamCodes.Single(t => t.Code == expired);
+        (old.ExpiresAt.HasValue, old.Usable).ShouldBe((true, false));
+        stats.TeamCodes.ShouldNotContain(t => t.Code == personal, "personal codes are not listed in full");
+        stats.TeamCodes.SkipWhile(t => t.Usable).ShouldAllBe(t => !t.Usable, "usable codes come first");
+
+        // Switched off from the list, it stays listed and stops being usable.
+        (await admin.PostAsync(ApiRoutes.Admin.SwitchInvitation(never.Id, on: false), new StatementRequest { Statement = "Bandymas baigtas." })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var off = (await admin.GetJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.Invitations)).TeamCodes.Single(t => t.Code == fresh);
+        (off.On, off.Usable).ShouldBe((false, false));
+    }
+
+    [Fact]
     public async Task When_the_inviter_deletes_the_account_the_code_stops_and_keeps_nothing_of_them_and_export_shows_own_codes()
     {
         var admin = (await AdministratorAsync()).Browser;
