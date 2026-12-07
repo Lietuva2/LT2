@@ -5,7 +5,7 @@ namespace Lt2.DemoData;
 /// <summary>
 /// What <c>--demo-activity</c> writes on the trial's real Seimas bills (design 8.26.5): invented members' sides, arguments
 /// and comments, and invented organisations' statements. The bills are real (chosen from the trial's agenda of 2026-12-01
-/// and 2026-12-03, and XVP-2111, XVP-1362, XVP-1683 and XVP-1684 from that of 2026-12-08); everything said about them here is invented and is not anyone's opinion. A bill that is not in the data
+/// and 2026-12-03, and the rest from those of 2026-12-08 and 2026-12-10); everything said about them here is invented and is not anyone's opinion. A bill that is not in the data
 /// or is already finished is skipped, so the list may outlive the bills.
 /// </summary>
 public static class DemoActivityBills
@@ -192,6 +192,75 @@ public static class DemoActivityBills
         ],
         [
             new(1, "Gintaras U.", "Išmoka mokama tik iki vaikui sukaks 2 metai, tad poveikis darbo paieškai turėtų būti nedidelis.", 11),
+        ]),
+        new("XVP-2135", 2150, 0.52,
+        [
+            For("Saldūs gėrimai – vienas didžiausių pridėtinio cukraus šaltinių vaikų mityboje; brangesni gėrimai paskatintų rinktis vandenį.", 0.41, "Milda C."),
+            For("Didesnis tarifas gėrimams, kuriuose cukraus daugiau, paskatintų gamintojus jo dėti mažiau.", 0.26, "Tadas O."),
+            Against("Akcizas labiausiai paliestų mažesnes pajamas gaunančias šeimas, o 15,7 mln. eurų per metus biudžetui – nedidelė suma.", 0.38, "Edvinas L."),
+            Against("Dalis žmonių gėrimus pirks Lenkijoje ar Latvijoje, o nukentės pasienio prekybininkai.", 0.19, "Kęstutis J."),
+        ],
+        [
+            new(2, "Gintaras U.", "Pagal projektą sausiems gėrimų koncentratams akcizas mažinamas, tad brangsta ne viskas.", 9),
+        ]),
+        new("XVP-2136", 1840, 0.74,
+        [
+            For("Lošimų bendrovės uždirba ir iš priklausomybės; didesnis mokestis didžiausiems organizatoriams yra teisingas.", 0.44, "Jolanta I."),
+            For("Didesnis tarifas taikomas tik metinės bazės daliai virš 3 mln. eurų, tad smulkesni organizatoriai mokėtų kaip iki šiol.", 0.21, "Vaidas H."),
+            Against("Didesnis mokestis gali nustumti lošėjus į nelegalias užsienio svetaines, kur nėra nei apsaugos, nei mokesčių.", 0.39, "Agnė W."),
+            Against("Padidinus loterijų mokestį, mažiau liktų labdaros loterijoms ir prizams.", 0.15, "Žilvinas Y."),
+        ]),
+        new("XVP-2110", 1260, 0.86,
+        [
+            For("Kelerius metus vaikus auginusios mamos gauna mažesnes pensijas; įmokos nuo vidutinio darbo užmokesčio šį skirtumą sumažintų.", 0.49, "Birutė A."),
+            For("Slaugantys artimąjį namuose atlieka darbą, už kurį kitaip mokėtų valstybė; jų pensija neturėtų dėl to nukentėti.", 0.33, "Dalia Š."),
+            Against("Apie 50 mln. eurų per metus iš valstybės biudžeto – gal tuos pinigus geriau skirti darželiams ir slaugos paslaugoms?", 0.4, "Arūnas P."),
+        ]),
+        new("XVP-2112", 980, 0.79,
+        [
+            For("Atostogos dalimis leidžia tėvams derinti darbą ir vaiko priežiūrą, ypač kai vaikas pradeda lankyti darželį.", 0.42, "Gabija M."),
+            For("Neperleidžiamos 62 dienos aiškiai parodo, kad atostogos vaikui prižiūrėti skirtos abiem tėvams.", 0.25, "Tomas V."),
+            Against("Mažoms įmonėms bus sunku planuoti darbą, kai darbuotojas atostogų dalimis gali išeiti įspėjęs vos prieš 14 dienų.", 0.37, "Vytautas S."),
+        ]),
+        new("XVP-1986", 410, 0.55,
+        [
+            For("„Sodros“ pajamos viršytų sąnaudas apie 1,44 mlrd. eurų, todėl būtų kaupiamas rezervas sunkesniems metams.", 0.31, "Mindaugas R."),
+            Against("Kai pajamos taip viršija sąnaudas, dalį lėšų būtų galima skirti didesnėms pensijoms jau 2027 metais.", 0.36, "Ona K."),
+        ]),
+        new("XVP-1901", 1620, 0.72,
+        [
+            For("Nekilnojamasis turtas šalia karinių teritorijų gali būti panaudotas žvalgybai, todėl toks ribojimas suprantamas.", 0.47, "Laimonas Z."),
+            For("Viešoji veikla neturėtų tapti būdu skleisti agresiją palaikančią propagandą.", 0.24, "Mindaugas R."),
+            Against("Ribojimas pagal tai, ar žmogus pasirašė deklaraciją, gali paliesti ir tuos, kurie Lietuvoje gyvena seniai ir agresijos nepalaiko.", 0.38, "Neringa F."),
+        ],
+        [
+            new(2, "Karolis E.", "Projekte numatyta, kad kiti galėtų dalyvauti kaip neutralūs dalyviai, tad draudimas taikomas ne visiems.", 14),
+        ]),
+        new("XVP-1724", 260, 0.81,
+        [
+            For("Pažymėti, už ką balsuoji, yra įprasta ir aišku – taip balsuojama ir rinkimuose.", 0.38, "Žilvinas Y."),
+            Against("Seimo nariai prie esamos tvarkos pripratę; keisti procedūrą be aiškios bėdos nebūtina.", 0.2, "Darius B."),
+        ]),
+        new("XVP-2125", 1950, 0.24,
+        [
+            For("Nuo 2023 m. merai renkami tiesiogiai ir atsako už daugiau; atlyginimas turėtų atitikti atsakomybę.", 0.33, "Rimas T."),
+            Against("Kol gyventojų atlyginimai savivaldybėse auga lėčiau, merų algų kėlimas neturėtų būti pirmiausia.", 0.45, "Inga V."),
+            Against("Mažiausių savivaldybių merų koeficientas augtų nuo 2,8 iki 3,7 – didžiausias šuolis ten, kur gyventojų mažiausiai.", 0.22, "Lina A."),
+        ]),
+        new("XVP-2117", 720, 0.48,
+        [
+            For("Valstybės tarnyboje sunku išlaikyti specialistus; didesni koeficientai ir stažo priedas padėtų.", 0.37, "Justas N."),
+            Against("Atsisakius centralizuotų konkursų, priėmimas į tarnybą gali tapti mažiau skaidrus.", 0.41, "Karolis E."),
+        ]),
+        new("XVP-2114", 880, 0.83,
+        [
+            For("Viešas sąrašas su vardais ir gimimo datomis – patogus šaltinis sukčiams ir priešiškoms tarnyboms.", 0.52, "Jurgita M."),
+            Against("Jei asmuo laikomas informuotu vien nuo paskelbimo, kad sąrašas sudarytas, kai kas apie šaukimą gali nesužinoti laiku.", 0.33, "Paulius D."),
+        ]),
+        new("XVP-2113", 640, 0.89,
+        [
+            For("Kompensacijos dažnai nepadengia net gydymo išlaidų; didesnės ribos padėtų aukoms atsigauti.", 0.46, "Simona R."),
+            Against("Jei fondo lėšos bus naudojamos ir administravimui, pačioms aukoms gali likti mažiau.", 0.3, "Andrius K."),
         ]),
     ];
 
