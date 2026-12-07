@@ -590,6 +590,20 @@
                     }
                 </div>
             }
+            @if (b.Together.Count > 0)
+            {
+                @* Design 7.2, 8.12.1 (owner, 2026-12-07): the bills the Seimas considers together with this one, from its own
+                   grouping only (sub-items of one agenda item, a vote on a group of items). *@
+                <div class="stack stack--tight small" id="together">
+                    <p id="together-label">@F.T["Bill.Together"]</p>
+                    <ul class="stack stack--tight" aria-labelledby="together-label">
+                        @foreach (var t in b.Together)
+                        {
+                            <li><a href="/seimas/@Uri.EscapeDataString(t.Number)">@t.Number</a> · @(t.PlainTitle ?? t.Title)</li>
+                        }
+                    </ul>
+                </div>
+            }
             @if (inAside && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
             {
                 @* Design 8.4, 8.12.1 (owner, 2026-11-17): "Data neteisinga?" beside the planned stage's date it reports, for

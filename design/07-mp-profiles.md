@@ -110,6 +110,12 @@ stands only on the profile, orders no list and is never added up per faction or 
   about a bill (an MP's votes, a faction's, the statistics page's split votes) names that one, followed by how many
   other bills the vote is on ("XVP-0412 · +3 projektai", owner 2026-12-01). The vote's page names
   every bill of the group under "Balsuota dėl kelių projektų kartu"; the API's vote answer carries them in `bills`.
+- **Bills the Seimas considers together** (owner, 2026-12-07). The open data has no field for a package of bills or for
+  alternative bills; it marks a package only by the agenda's numbering: a sitting's agenda lists the package's bills as
+  sub-items of one item ("1 - 4. 1.", "1 - 4. 2.", …), and a vote on several of them is a vote on a group of items
+  (above). A bill is listed together with every other bill that shares such an item with it in any sitting's agenda
+  (`TogetherRules.Key`: the number less its last ". n", white space and a trailing dot aside; an item with no sub-number
+  shares nothing) and every other bill of a vote it is on. Alternatives that the Seimas does not group are not linked.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
   session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force
   ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę." or
