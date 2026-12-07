@@ -196,10 +196,11 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             _ => (await queries.AgendaReadAsync(ct)).WatcherUrl,
         };
         var votes = b.Votes.Select(v => v.ToResponse()).ToList();
-        var titles = await PlainTitlesAsync(votes.Select(v => v.Vote), ct);
+        var titles = await PlainTitlesAsync(votes.Select(v => v.Vote.Bill?.Number).Concat(b.Together.Select(t => t.Number)).OfType<string>(), ct);
         return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage)
         {
             Committee = CommitteeMapping.Map(await committees.BillAsync(b.Number, VilniusTime.Today(clock), ct)),
+            Together = b.Together.Select(t => new BillLink(t.Number, t.Title, titles.GetValueOrDefault(t.Number))).ToList(),
         };
     }
 

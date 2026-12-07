@@ -368,6 +368,16 @@ compared bill takes its title from it, and `VoteResponse.Bills` (with readable t
 version 9. Tests: `ParserTests.A_vote_listed_only_under_a_group_*`, `ParserTests.An_agenda_number_matches_*`,
 `ImportTests.A_vote_on_a_group_of_items_is_on_every_bill_of_the_group`, integration `GroupVoteTests`.
 
+**Bills considered together (design 7.2, 8.12.1; owner 2026-12-07).** No open-data field marks a package or an
+alternative; the agenda numbers a package's bills as sub-items of one item ("1 -  4. 1." …). `TogetherRules.Key` (the
+number less its last ". n", after `SeimasParsers.AgendaNumber`) and `TogetherRules.Together` (other bills with the same key
+in the same sitting) are pure; `ParliamentQueries.BillAsync` reads the numbered items of the bill's sittings in one query
+(`TogetherAsync`) and adds the other bills of its votes (`vote_bill`), so `BillDetail.Together` and
+`BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Stadijos Seime" after the
+committee as `#together` under `ParliamentText` `Bill.Together` ("Seimo darbotvarkėje kartu su:"). The e-seimas draft
+agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
+`TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.

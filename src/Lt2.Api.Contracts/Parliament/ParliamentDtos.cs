@@ -96,6 +96,12 @@ public sealed record BillResponse(
 {
     /// <summary>Its main committee, next committee day and latest conclusion (design 8.32.4); null when the site holds none of them.</summary>
     public BillCommitteeResponse? Committee { get; init; }
+
+    /// <summary>
+    /// The bills the Seimas considers together with it (design 7.2, 8.12.1): sub-items of one agenda item, or bills of one vote
+    /// on a group of items; by number, each with its readable title when it has one. Empty when there are none.
+    /// </summary>
+    public IReadOnlyList<BillLink> Together { get; init; } = [];
 }
 
 /// <summary>One vote of the history (design 8.18); <paramref name="AgendaItemTitle"/> names a vote without a bill.</summary>

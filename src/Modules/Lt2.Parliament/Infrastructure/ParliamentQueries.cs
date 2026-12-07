@@ -351,7 +351,29 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             g => (IReadOnlyList<BillRef>)g.OrderBy(r => r.Id == r.v.BillId ? 0 : 1).ThenBy(r => r.Number, StringComparer.Ordinal)
                 .Select(r => new BillRef(r.Number, r.Title)).ToList());
         var own = new BillRef(bill.Number, bill.Title);
-        return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList());
+        return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList())
+        {
+            Together = await TogetherAsync(db, bill, rows.Select(r => new BillRef(r.Number, r.Title)), cancellationToken),
+        };
+    }
+
+    /// <summary>
+    /// Design 7.2, 8.12.1 (owner, 2026-12-07): the bills the Seimas considers together with <paramref name="bill"/>: those
+    /// that share a sub-numbered agenda item with it in a sitting (<see cref="TogetherRules"/>) and the other bills of its
+    /// votes (<paramref name="ofVotes"/>, a vote on a group of items), by number.
+    /// </summary>
+    private static async Task<IReadOnlyList<BillRef>> TogetherAsync(ParliamentDb db, Bill bill, IEnumerable<BillRef> ofVotes, CancellationToken cancellationToken)
+    {
+        var sittings = db.AgendaItems.Where(i => i.BillId == bill.Id && i.Number != null).Select(i => i.SittingId);
+        var items = await (from i in db.AgendaItems.AsNoTracking()
+                           join b in db.Bills.AsNoTracking() on i.BillId equals b.Id
+                           where sittings.Contains(i.SittingId) && i.Number != null
+                           select new { i.SittingId, ItemNumber = i.Number, BillNumber = b.Number, b.Title }).ToListAsync(cancellationToken);
+        var titles = items.DistinctBy(i => i.BillNumber).ToDictionary(i => i.BillNumber, i => i.Title, StringComparer.Ordinal);
+        var onAgenda = TogetherRules.Together(bill.Number, items.Select(i => (i.SittingId, (string?)i.ItemNumber, i.BillNumber)))
+            .Select(n => new BillRef(n, titles[n]));
+        return onAgenda.Concat(ofVotes.Where(b => b.Number != bill.Number))
+            .DistinctBy(b => b.Number).OrderBy(b => b.Number, StringComparer.Ordinal).ToList();
     }
 
     public async Task<VoteDetail?> VoteAsync(long id, CancellationToken cancellationToken)
