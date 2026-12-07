@@ -441,7 +441,17 @@ public sealed record InvitationCodeStats(
 /// <summary>Registrations completed at one level: 1 by team codes, 2 by codes of level-1 people, and so on.</summary>
 public sealed record InvitationLevel(int Level, int Completed);
 
-/// <summary>The administrators' numbers (design 6.2): per day, per code, per level. Never who invited whom.</summary>
+/// <summary>
+/// One team code in the administrators' full list (design 6.2): its code, registrations completed with it, uses left,
+/// expiry, when it was made, the administrator's switch, and whether it lets a registration through now.
+/// </summary>
+public sealed record TeamCode(
+    Guid Id, string Code, int Completed, int UsesLeft, DateTimeOffset? ExpiresAt, DateTimeOffset CreatedAt, bool On, bool Usable);
+
+/// <summary>
+/// The administrators' numbers (design 6.2): per day, per code, per level, and every team code (usable ones first).
+/// Never who invited whom.
+/// </summary>
 public sealed record InvitationStats(
     DateOnly From,
     DateOnly To,
@@ -449,7 +459,8 @@ public sealed record InvitationStats(
     IReadOnlyList<InvitationDay> Days,
     IReadOnlyList<InvitationCodeStats> Codes,
     IReadOnlyList<InvitationLevel> Levels,
-    int WithoutCode);
+    int WithoutCode,
+    IReadOnlyList<TeamCode> TeamCodes);
 
 /// <summary>Personal invitation codes and the administrators' numbers (design 6.2).</summary>
 public interface IInvitations

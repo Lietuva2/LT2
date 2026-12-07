@@ -802,6 +802,17 @@
 <data name="Follows.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
 <data name="Follows.Email.statements" xml:space="preserve"><value>Kai sekama organizacija paskelbia poziciją dėl projekto</value></data>
 <data name="Follows.Email.responses" xml:space="preserve"><value>Kai Seimo nariai atsako dėl sekamo projekto</value></data>
+<data name="Inv.Team" xml:space="preserve"><value>Komandos kodai</value></data>
+<data name="Inv.TeamNone" xml:space="preserve"><value>Komandos kodų nėra.</value></data>
+<data name="Inv.TeamCode" xml:space="preserve"><value>Kodas</value></data>
+<data name="Inv.TeamLeft" xml:space="preserve"><value>Liko panaudojimų</value></data>
+<data name="Inv.TeamExpires" xml:space="preserve"><value>Galioja iki</value></data>
+<data name="Inv.TeamMade" xml:space="preserve"><value>Sukurtas</value></data>
+<data name="Inv.TeamState" xml:space="preserve"><value>Būsena</value></data>
+<data name="Inv.TeamSwitch" xml:space="preserve"><value>Įjungti arba išjungti</value></data>
+<data name="Inv.TeamUsable" xml:space="preserve"><value>veikia</value></data>
+<data name="Inv.TeamUsedUp" xml:space="preserve"><value>išnaudotas</value></data>
+<data name="Inv.TeamExpired" xml:space="preserve"><value>nebegalioja</value></data>
 <data name="Inv.Kind.organisation" xml:space="preserve"><value>organizacijos kodas</value></data>
 <data name="Inv.OrganisationOff.blocked" xml:space="preserve"><value>neveikia, kol organizacija užblokuota</value></data>
 <data name="Inv.OrganisationOff.closed" xml:space="preserve"><value>neveikia: organizacija uždaryta</value></data>

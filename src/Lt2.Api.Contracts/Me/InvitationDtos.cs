@@ -22,8 +22,15 @@ public sealed record InvitationCodeResponse(
 public sealed record InvitationLevelResponse(int Level, int Completed);
 
 /// <summary>
+/// One team code in the administrators' full list (design 6.2). <c>On</c> is the administrator's switch; <c>Usable</c>
+/// says whether it lets a registration through now (on, a use left, not expired).
+/// </summary>
+public sealed record TeamCodeResponse(
+    Guid Id, string Code, int Completed, int UsesLeft, DateTimeOffset? ExpiresAt, DateTimeOffset CreatedAt, bool On, bool Usable);
+
+/// <summary>
 /// The administrators' numbers (design 6.2): completed registrations per day, the codes that brought the most people,
-/// and per level. Numbers only: never who invited whom, never who used a code.
+/// per level, and every team code, usable ones first. Numbers only: never who invited whom, never who used a code.
 /// </summary>
 public sealed record InvitationStatsResponse(
     DateOnly From,
@@ -32,4 +39,5 @@ public sealed record InvitationStatsResponse(
     IReadOnlyList<InvitationDayResponse> Days,
     IReadOnlyList<InvitationCodeResponse> Codes,
     IReadOnlyList<InvitationLevelResponse> Levels,
-    int WithoutCode);
+    int WithoutCode,
+    IReadOnlyList<TeamCodeResponse> TeamCodes);
