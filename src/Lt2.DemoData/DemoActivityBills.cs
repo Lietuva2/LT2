@@ -29,6 +29,11 @@ public static class DemoActivityBills
 
     private static Argument Against(string text, double marks, string author) => new(Sides.Against, text, marks, author);
 
+    /// <summary>
+    /// The open bills. A new bill goes at the end and names only authors already named above: the invented members' display
+    /// names are given in the order names first appear here, once, so a name that moves would give its text to another
+    /// account and the next run would fail on that account's existing sides.
+    /// </summary>
     public static readonly IReadOnlyList<Bill> Open =
     [
         new("XVP-1980", 2480, 0.46,
@@ -82,30 +87,6 @@ public static class DemoActivityBills
             new(0, "Jurgita M.", "Ar dienas bus galima naudoti su pertraukomis – kelis mėnesius dirbti ir vėl grįžti? Projekte rašoma, kad kiekviena išmokos dalis turi būti ne trumpesnė kaip 7 dienos.", 34),
             new(0, "Giedrė L.", "Taip, bent jau taip suprantu: dienas galima išnaudoti dalimis, kol vaikui sukaks 3 metai.", 19),
             new(3, "Inga V.", "Aiškinamajame rašte tikslas įvardytas kaip šeimų finansinis saugumas, ne vien gimstamumas, tad gal vertinti reikėtų ir pagal tai.", 21),
-        ]),
-        new("XVP-1362", 1380, 0.58,
-        [
-            For("Vaiko gimimas neturėtų reikšti, kad šeimos pajamos krenta: 100 proc. motinystės ir tėvystės išmokos tą riziką panaikintų.", 0.37, "Gabija M."),
-            For("Lėšos imamos iš „Sodros“ motinystės išmokoms skirto rezervo, todėl nereikia didinti mokesčių.", 0.2, "Justas N."),
-            Against("Rezervas skirtas sunkesniems metams; išleidus jį nuolat didesnėms išmokoms, vėliau lėšų gali pritrūkti.", 0.35, "Neringa F."),
-            Against("Vyriausybės projektas XVP-2111 tą patį klausimą sprendžia lanksčiau; du skirtingi projektai tuo pačiu klausimu tik painioja.", 0.24, "Karolis E."),
-        ],
-        [
-            new(2, "Milda C.", "Ar žinoma, kiek dabar yra tame rezerve ir kelerius metus jo užtektų?", 17),
-        ]),
-        new("XVP-1683", 640, 0.66,
-        [
-            For("78 proc. visus 18 mėnesių – paprasta ir aišku, nereikia skaičiuoti skirtingų laikotarpių.", 0.34, "Rasa G."),
-            For("Didesnė mažiausia išmoka padėtų tėvams, kurių atlyginimai maži.", 0.29, "Birutė A."),
-            Against("Išmoka lieka susieta su vaiko amžiumi, tad tėvai negali dalies laiko pasilikti vėlesniam laikui, kaip siūloma projekte XVP-2111.", 0.38, "Lina A."),
-        ]),
-        new("XVP-1684", 720, 0.81,
-        [
-            For("Neapdraustiems tėvams – studentams, ūkininkams, ilgai nedirbusiems – 6 bazinių socialinių išmokų per mėnesį vaikui auginti neužtenka.", 0.46, "Dalia Š."),
-            Against("Didinant išmokas neapdraustiems mažėja skirtumas tarp dirbančių ir nedirbančių, o tai gali mažinti norą įsidarbinti.", 0.31, "Edvinas L."),
-        ],
-        [
-            new(1, "Simona R.", "Išmoka mokama tik iki vaikui sukaks 2 metai, tad poveikis darbo paieškai turėtų būti nedidelis.", 11),
         ]),
         new("XVP-1866", 540, 0.66, []),
         new("XVP-1447", 870, 0.41,
@@ -188,6 +169,30 @@ public static class DemoActivityBills
         new("XVP-1982", 38, 0.6, []),
         new("XVP-1858", 22, 0.68, []),
         new("XVP-1887", 14, 0.71, []),
+        new("XVP-1362", 1380, 0.58,
+        [
+            For("Vaiko gimimas neturėtų reikšti, kad šeimos pajamos krenta: 100 proc. motinystės ir tėvystės išmokos tą riziką panaikintų.", 0.37, "Marius Ž."),
+            For("Lėšos imamos iš „Sodros“ motinystės išmokoms skirto rezervo, todėl nereikia didinti mokesčių.", 0.2, "Lina A."),
+            Against("Rezervas skirtas sunkesniems metams; išleidus jį nuolat didesnėms išmokoms, vėliau lėšų gali pritrūkti.", 0.35, "Simona R."),
+            Against("Vyriausybės projektas XVP-2111 tą patį klausimą sprendžia lanksčiau; du skirtingi projektai tuo pačiu klausimu tik painioja.", 0.24, "Justas N."),
+        ],
+        [
+            new(2, "Ona K.", "Ar žinoma, kiek dabar yra tame rezerve ir kelerius metus jo užtektų?", 17),
+        ]),
+        new("XVP-1683", 640, 0.66,
+        [
+            For("78 proc. visus 18 mėnesių – paprasta ir aišku, nereikia skaičiuoti skirtingų laikotarpių.", 0.34, "Rasa G."),
+            For("Didesnė mažiausia išmoka padėtų tėvams, kurių atlyginimai maži.", 0.29, "Arūnas P."),
+            Against("Išmoka lieka susieta su vaiko amžiumi, tad tėvai negali dalies laiko pasilikti vėlesniam laikui, kaip siūloma projekte XVP-2111.", 0.38, "Gabija M."),
+        ]),
+        new("XVP-1684", 720, 0.81,
+        [
+            For("Neapdraustiems tėvams – studentams, ūkininkams, ilgai nedirbusiems – 6 bazinių socialinių išmokų per mėnesį vaikui auginti neužtenka.", 0.46, "Edvinas L."),
+            Against("Didinant išmokas neapdraustiems mažėja skirtumas tarp dirbančių ir nedirbančių, o tai gali mažinti norą įsidarbinti.", 0.31, "Dalia Š."),
+        ],
+        [
+            new(1, "Gintaras U.", "Išmoka mokama tik iki vaikui sukaks 2 metai, tad poveikis darbo paieškai turėtų būti nedidelis.", 11),
+        ]),
     ];
 
     /// <summary>
