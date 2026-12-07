@@ -5,7 +5,7 @@ namespace Lt2.DemoData;
 /// <summary>
 /// What <c>--demo-activity</c> writes on the trial's real Seimas bills (design 8.26.5): invented members' sides, arguments
 /// and comments, and invented organisations' statements. The bills are real (chosen from the trial's agenda of 2026-12-01
-/// and 2026-12-03); everything said about them here is invented and is not anyone's opinion. A bill that is not in the data
+/// and 2026-12-03, and XVP-2111 from that of 2026-12-08); everything said about them here is invented and is not anyone's opinion. A bill that is not in the data
 /// or is already finished is skipped, so the list may outlive the bills.
 /// </summary>
 public static class DemoActivityBills
@@ -68,6 +68,20 @@ public static class DemoActivityBills
         ],
         [
             new(1, "Rimas T.", "Atstumų nuo sklypo ribos reikalavimai lieka galioti ir be leidimo – keičiasi tik dokumentų tvarka.", 22),
+        ]),
+        new("XVP-2111", 1740, 0.71,
+        [
+            For("Kai išmoka skaičiuojama dienomis, o ne iki tam tikro vaiko amžiaus, šeima pati susiplanuoja, kada kuris iš tėvų lieka namie, pavyzdžiui, dalį dienų pasilieka vaiko pirmiesiems mėnesiams darželyje.", 0.38, "Giedrė L."),
+            For("Pasirinkus 495 dienas visą laiką mokami 78 proc., o ne 60 proc. – šeimai, kurioje vienas iš tėvų pusantrų metų nedirba, tai juntamas skirtumas.", 0.31, "Laura P."),
+            For("Neperleidžiamos 62 dienos paskatintų tėčius pabūti su vaiku, o mamoms būtų lengviau grįžti į darbą.", 0.22, "Tomas V."),
+            Against("Papildomai reikėtų apie 135 mln. eurų per metus „Sodros“ lėšų, o aiškinamajame rašte nėra skaičiavimo, kiek tai iš tikrųjų padidintų gimstamumą.", 0.36, "Paulius D."),
+            Against("Didžiausios ribos pakėlimas iki 4 vidutinių darbo užmokesčių labiausiai naudingas daugiausia uždirbantiems; tuos pinigus būtų galima skirti mažesnes pajamas gaunančioms šeimoms.", 0.34, "Aistė Kazlaitė"),
+            Against("Projektas svarstomas skubos tvarka, todėl darbdaviai ir tėvai nespės gerai susipažinti su nauja tvarka, o „Sodrai“ reikės skubiai keisti sistemas.", 0.14, "Vytautas S."),
+        ],
+        [
+            new(0, "Jurgita M.", "Ar dienas bus galima naudoti su pertraukomis – kelis mėnesius dirbti ir vėl grįžti? Projekte rašoma, kad kiekviena išmokos dalis turi būti ne trumpesnė kaip 7 dienos.", 34),
+            new(0, "Giedrė L.", "Taip, bent jau taip suprantu: dienas galima išnaudoti dalimis, kol vaikui sukaks 3 metai.", 19),
+            new(3, "Inga V.", "Aiškinamajame rašte tikslas įvardytas kaip šeimų finansinis saugumas, ne vien gimstamumas, tad gal vertinti reikėtų ir pagal tai.", 21),
         ]),
         new("XVP-1866", 540, 0.66, []),
         new("XVP-1447", 870, 0.41,
