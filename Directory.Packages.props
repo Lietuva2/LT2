@@ -2,8 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
   </PropertyGroup>
   <ItemGroup Label="ASP.NET Core and EF Core">
@@ -37,23 +37,23 @@
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <!-- The Claude API (design 8.11.4: the AI draft of a description; provider decided by the owner on 2026-11-13). -->
-    <PackageVersion Include="Anthropic" Version="13.16.0" />
+    <PackageVersion Include="Anthropic" Version="13.18.0" />
     <!-- Pinned above the vulnerable version Hangfire references transitively. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
     <!-- Design 8.22.5: a vote's link-preview image (MIT). -->
-    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
   <ItemGroup Label="Tests">
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="System.Formats.Cbor" Version="10.0.15" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="System.Formats.Cbor" Version="10.0.16" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
