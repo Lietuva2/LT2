@@ -58,6 +58,21 @@ internal static class SignInCodeUse
 {
     public static async Task<bool> ConsumeAsync(IdentityDb db, KnownBrowsers browsers, Guid userId, string code, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // The codes are read, compared and counted under the account's lock, in one transaction, so parallel requests are
+        // compared one after another and each sees the attempts counted before it (design 6.2, five attempts; 6.8).
+        await using var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        await IdentityLocks.SignInCodesAsync(db, userId, cancellationToken);
+        var used = await CompareAsync(db, browsers, userId, code, now, cancellationToken);
+        if (own is not null)
+        {
+            await own.CommitAsync(cancellationToken);
+        }
+
+        return used;
+    }
+
+    private static async Task<bool> CompareAsync(IdentityDb db, KnownBrowsers browsers, Guid userId, string code, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         var browser = await browsers.RecognisedAsync(userId, cancellationToken);
         var open = await db.SignInCodes.AsNoTracking()
             .Where(c => c.UserId == userId && c.ConsumedAt == null)

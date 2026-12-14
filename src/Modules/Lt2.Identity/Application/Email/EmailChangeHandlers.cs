@@ -188,32 +188,38 @@ internal sealed class EmailChangeHandlers(
         var now = clock.GetUtcNow();
         var current = Guid.TryParse(principal.FindFirstValue(SessionTicketStore.SessionIdClaim), out var sessionId) ? sessionId : Guid.Empty;
         var session = await db.Sessions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == current && s.UserId == member.Id && s.ExpiresAt > now, cancellationToken);
-        var change = await db.EmailChanges.AsNoTracking()
-            .Where(c => c.UserId == member.Id && c.ConsumedAt == null && c.CodeHash != null)
-            .OrderByDescending(c => c.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (session is null || change is null || change.SessionId != session.Id)
-        {
-            return InvalidCode;
-        }
-
-        var check = SignInCodeRules.Check(change.Id, change.CodeHash, change.ExpiresAt, change.FailedAttempts, change.ConsumedAt, code, now);
-        if (check != CodeCheck.Valid)
-        {
-            if (check == CodeCheck.Mismatch)
-            {
-                await db.EmailChanges
-                    .Where(c => c.Id == change.Id && c.FailedAttempts < SignInCodeRules.MaxAttempts)
-                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1), cancellationToken);
-            }
-
-            return InvalidCode;
-        }
 
         string oldEmail;
         User user;
+        EmailChange? change;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
+            // The code is read, compared and counted under the account's lock, so parallel guesses are compared one after another
+            // and each sees the attempts counted before it (design 6.8).
+            await IdentityLocks.EmailChangeCodesAsync(db, member.Id, cancellationToken);
+            change = await db.EmailChanges.AsNoTracking()
+                .Where(c => c.UserId == member.Id && c.ConsumedAt == null && c.CodeHash != null)
+                .OrderByDescending(c => c.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (session is null || change is null || change.SessionId != session.Id)
+            {
+                return InvalidCode;
+            }
+
+            var check = SignInCodeRules.Check(change.Id, change.CodeHash, change.ExpiresAt, change.FailedAttempts, change.ConsumedAt, code, now);
+            if (check != CodeCheck.Valid)
+            {
+                if (check == CodeCheck.Mismatch)
+                {
+                    await db.EmailChanges
+                        .Where(c => c.Id == change.Id && c.FailedAttempts < SignInCodeRules.MaxAttempts)
+                        .ExecuteUpdateAsync(s => s.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1), cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+
+                return InvalidCode;
+            }
+
             await IdentityLocks.EmailAddressAsync(db, change.NormalizedEmail, cancellationToken);
             var consumed = await db.EmailChanges
                 .Where(c => c.Id == change.Id && c.ConsumedAt == null && c.FailedAttempts < SignInCodeRules.MaxAttempts)

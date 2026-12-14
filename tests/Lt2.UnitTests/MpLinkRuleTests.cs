@@ -146,6 +146,14 @@ public sealed class MpLinkRuleTests
     public void A_code_session_never_changes_the_passkeys_of_a_linked_account(bool linked, bool passkeySession, bool may) =>
         PoliticianRules.MayChangePasskeys(linked, passkeySession).ShouldBe(may);
 
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void A_code_session_never_deletes_a_linked_account(bool linked, bool passkeySession, bool may) =>
+        PoliticianRules.MayDeleteAccount(linked, passkeySession).ShouldBe(may);
+
     [Fact]
     public void The_mps_own_account_takes_no_part_and_an_office_member_does()
     {

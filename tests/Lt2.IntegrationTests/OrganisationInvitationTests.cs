@@ -170,10 +170,11 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         }
 
         // The administrators' page names the organisation's code by the organisation and shows numbers only.
-        var stats = await admin.GetJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.Invitations + "?code=" + code);
+        var stats = await admin.PostJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code });
         var row = stats.Codes.Single();
         (row.Kind, row.Label, row.Completed, row.On).ShouldBe(("organisation", (await rep.ProfileAsync(created.Slug)).Name, 1, true));
-        var statsJson = await admin.Client.GetStringAsync(ApiRoutes.Admin.Invitations + "?code=" + code);
+        using var found = await admin.PostAsync(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code });
+        var statsJson = await found.Content.ReadAsStringAsync();
         statsJson.ShouldNotContain(email, Case.Insensitive);
         statsJson.ShouldNotContain(userId.ToString(), Case.Insensitive);
         statsJson.ShouldNotContain("Naujas Narys");
@@ -212,7 +213,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         }
 
         // The administrators' page says it is off with its organisation.
-        (await admin.GetJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.Invitations + "?code=" + code)).Codes.Single().OrganisationOff.ShouldBe("blocked");
+        (await admin.PostJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code })).Codes.Single().OrganisationOff.ShouldBe("blocked");
 
         // An administrator switches it off too; lifting the block does not undo that.
         (await admin.PostAsync(ApiRoutes.Admin.SwitchInvitation(invitationId, on: false), new StatementRequest { Statement = "Platinama viešai." })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
