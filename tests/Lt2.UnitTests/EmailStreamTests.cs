@@ -137,16 +137,33 @@ public sealed class EmailStreamTests
     [InlineData(SmtpErrorCode.MessageNotAccepted, 552, "552 5.3.4 Message size exceeds fixed limit", "Other")]
     [InlineData(SmtpErrorCode.MessageNotAccepted, 554, "554 5.6.0 Message content rejected", "Other")]
     [InlineData(SmtpErrorCode.UnexpectedStatusCode, 451, "451 4.3.0 Local error in processing", "Other")]
+    // The server is not taking mail now, whatever it answered: not about this message.
+    [InlineData(SmtpErrorCode.UnexpectedStatusCode, 421, "421 Service not available, closing transmission channel", "Unreachable")]
+    [InlineData(SmtpErrorCode.RecipientNotAccepted, 421, "421 4.3.2 System not accepting network messages", "Unreachable")]
+    [InlineData(SmtpErrorCode.MessageNotAccepted, 421, "421 4.4.2 Connection timed out", "Unreachable")]
     public void A_refusal_is_about_the_mailbox_the_sender_or_neither(SmtpErrorCode where, int status, string line, string expected) =>
         SmtpRefusals.Classify(Reply(where, status, line)).ToString().ShouldBe(expected, line);
 
     [Fact]
-    public void A_failed_login_is_the_senders_and_a_lost_connection_is_neither()
+    public void A_failed_login_is_the_senders_a_server_that_cannot_be_reached_is_unreachable_and_a_message_that_cannot_be_made_is_neither()
     {
         SmtpRefusals.Classify(new MailKit.Security.AuthenticationException("535: Authentication credentials invalid")).ShouldBe(SendFailure.Sender);
-        SmtpRefusals.Classify(new IOException("connection reset")).ShouldBe(SendFailure.Other);
-        SmtpRefusals.Classify(new TimeoutException()).ShouldBe(SendFailure.Other);
+        SmtpRefusals.Classify(new IOException("connection reset")).ShouldBe(SendFailure.Unreachable);
+        SmtpRefusals.Classify(new TimeoutException()).ShouldBe(SendFailure.Unreachable);
+        SmtpRefusals.Classify(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.ConnectionRefused)).ShouldBe(SendFailure.Unreachable);
+        SmtpRefusals.Classify(new MailKit.Security.SslHandshakeException("handshake failed")).ShouldBe(SendFailure.Unreachable);
+        SmtpRefusals.Classify(new MailKit.ServiceNotConnectedException()).ShouldBe(SendFailure.Unreachable);
+        SmtpRefusals.Classify(new SmtpProtocolException("unexpected reply")).ShouldBe(SendFailure.Unreachable);
         SmtpRefusals.Classify(new InvalidOperationException("No template")).ShouldBe(SendFailure.Other);
+        SmtpRefusals.Classify(new System.Text.Json.JsonException("bad payload")).ShouldBe(SendFailure.Other);
+    }
+
+    [Fact]
+    public void A_stream_whose_server_cannot_be_reached_pauses_for_a_few_minutes_not_the_hour_of_a_refused_sender()
+    {
+        SmtpRefusals.UnreachablePause.ShouldBeGreaterThan(TimeSpan.Zero);
+        SmtpRefusals.UnreachablePause.ShouldBeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+        SmtpRefusals.UnreachablePause.ShouldBeLessThan(SmtpRefusals.StreamPause);
     }
 
     [Fact]

@@ -15,7 +15,8 @@ using Lt2.Worker;
 using Npgsql;
 
 // Lt2.Worker: Hangfire server for scheduled and retried jobs, plus the outbox dispatcher (design 3, 9.1).
-// "jobs list" and "jobs trigger {id}" instead list or trigger the recurring jobs and exit, with no server (design 6.3).
+// "jobs list" and "jobs trigger {id}" instead list or trigger the recurring jobs and exit, with no server, and "jobs outbox-retry"
+// makes the emails that gave up due again (design 6.3).
 if (JobsCommand.Matches(args))
 {
     return await RunJobsCommandAsync(args);
@@ -88,6 +89,7 @@ static async Task<int> RunJobsCommandAsync(string[] args)
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
     builder.Services.AddAuditModule();
+    builder.Services.AddOutboxRetry();
     builder.Services.AddHangfire(hangfire => UseHangfireStorage(hangfire, connectionString, configuration, prepareSchema: false));
 
     using var host = builder.Build();
@@ -95,6 +97,7 @@ static async Task<int> RunJobsCommandAsync(string[] args)
         args,
         host.Services.GetRequiredService<JobStorage>(),
         host.Services.GetRequiredService<IAuditLog>(),
+        host.Services.GetRequiredService<IOutboxRetry>(),
         Console.Out,
         CancellationToken.None);
 }

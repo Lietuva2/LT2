@@ -60,6 +60,42 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
         }
     }
 
+    /// <summary>
+    /// Design 6.3, 6.8: <c>jobs outbox-retry</c> makes every email that gave up due again at once with no attempts counted, and
+    /// is audited by the system with how many. Other failed rows in the shared database are put back as they were afterwards.
+    /// </summary>
+    [Fact]
+    public async Task An_outbox_retry_makes_the_emails_that_gave_up_due_again_and_is_audited_with_how_many()
+    {
+        var id = Guid.NewGuid();
+        var others = await Database.ScalarAsync<Guid[]>("SELECT coalesce(array_agg(id), ARRAY[]::uuid[]) FROM notify.outbox WHERE failed_at IS NOT NULL") ?? [];
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts, last_attempt_at, last_error, failed_at)
+            VALUES (@id, 'email.follow-planned', '{"to":"grazina@retry.pavyzdys.test"}', 'grazina@retry.pavyzdys.test',
+                    now() - interval '2 hours', now() - interval '1 hour', 8, now() - interval '1 hour', 'SmtpCommandException 554', now() - interval '1 hour')
+            """,
+            ("id", id));
+        try
+        {
+            var (code, output) = await RunAsync("jobs", "outbox-retry");
+
+            code.ShouldBe(JobsCommand.Done, output);
+            output.ShouldContain($"Due again: {others.Length + 1} emails");
+            (await Database.ScalarAsync<string>(
+                "SELECT concat_ws('|', (failed_at IS NULL)::text, attempts, (due_at <= now())::text, (claimed_until IS NULL)::text) FROM notify.outbox WHERE id = @id",
+                ("id", id))).ShouldBe("true|0|true|true");
+            (await Database.ScalarAsync<string>(
+                "SELECT concat_ws('|', coalesce(actor_user_id::text, '-'), actor_role, details->>'emails') FROM audit.event WHERE action = @a ORDER BY occurred_at DESC, id DESC LIMIT 1",
+                ("a", JobsCommand.OutboxRetryAuditAction))).ShouldBe($"-|system|{others.Length + 1}");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE id = @id", ("id", id));
+            await Database.ExecuteAsync("UPDATE notify.outbox SET failed_at = now() WHERE id = ANY(@ids)", ("ids", others));
+        }
+    }
+
     [Fact]
     public async Task An_unknown_job_or_unclear_arguments_change_nothing()
     {
@@ -70,7 +106,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
         code.ShouldBe(JobsCommand.UnknownJob);
         output.ShouldContain("No recurring job \"" + unknown + "\"");
 
-        foreach (var args in new[] { new[] { "jobs" }, ["jobs", "trigger"], ["jobs", "run", "x"], ["jobs", "trigger", "a", "b"] })
+        foreach (var args in new[] { new[] { "jobs" }, ["jobs", "trigger"], ["jobs", "run", "x"], ["jobs", "trigger", "a", "b"], ["jobs", "outbox-retry", "x"] })
         {
             (await RunAsync(args)).Code.ShouldBe(JobsCommand.Usage, string.Join(' ', args));
         }
@@ -103,6 +139,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
             args,
             Factory.Services.GetRequiredService<JobStorage>(),
             Factory.Services.GetRequiredService<IAuditLog>(),
+            Factory.Services.GetRequiredService<Lt2.Notifications.IOutboxRetry>(),
             output,
             TestContext.Current.CancellationToken);
         return (code, output.ToString());

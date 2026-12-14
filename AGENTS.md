@@ -76,6 +76,7 @@ python deploy/init-secrets.py                         # once, and again when a s
 docker compose -f deploy/compose.yaml up --build      # full stack: https://lt2.localhost:8443, Mailpit :8025
 docker exec lt2-worker-1 dotnet Lt2.Worker.dll jobs list               # the recurring jobs (design 6.3), no sign-in
 docker exec lt2-worker-1 dotnet Lt2.Worker.dll jobs trigger parliament-members   # "Trigger now", audited
+docker exec lt2-worker-1 dotnet Lt2.Worker.dll jobs outbox-retry       # emails that gave up are due again, audited
 ```
 
 In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the pinned SDK (from the SDK image on
