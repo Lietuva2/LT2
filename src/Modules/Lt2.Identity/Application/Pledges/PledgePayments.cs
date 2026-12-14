@@ -33,18 +33,24 @@ internal sealed partial class PledgeHandlers
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var campaign = await CurrentCampaignAsync(db, cancellationToken);
-        if (campaign is null || campaign.Outcome == CampaignOutcomes.NotReached)
-        {
-            return NotOpen;
-        }
-
         string? code = null;
+        Guid campaignId;
         int due;
         if (!string.IsNullOrWhiteSpace(reference))
         {
+            // A code is unique in its campaign only: it is paid in the newest campaign, open or closed reached, that has it, so
+            // a reached campaign's pledges can still be paid while the next one is open (design 8.30.1).
             code = PledgeRules.ReadReference(reference);
-            var pledge = code is null ? null : await db.Pledges.AsNoTracking().FirstOrDefaultAsync(p => p.CampaignId == campaign.Id && p.Reference == code, cancellationToken);
+            var pledge = code is null ? null : await db.Pledges.AsNoTracking()
+                .Where(p => p.Reference == code)
+                .Join(
+                    db.PledgeCampaigns.AsNoTracking().Where(c => c.ClosedAt == null || c.Outcome == CampaignOutcomes.Reached),
+                    p => p.CampaignId,
+                    c => c.Id,
+                    (p, c) => new { Pledge = p, c.CreatedAt })
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => x.Pledge)
+                .FirstOrDefaultAsync(cancellationToken);
             if (pledge is null)
             {
                 return ReferenceUnknown;
@@ -55,10 +61,19 @@ internal sealed partial class PledgeHandlers
             {
                 return PaidInFull;
             }
+
+            campaignId = pledge.CampaignId;
         }
         else if (euros is { } gift && PaymentRules.IsGift(gift))
         {
+            var campaign = await CurrentCampaignAsync(db, cancellationToken);
+            if (campaign is null || campaign.Outcome == CampaignOutcomes.NotReached)
+            {
+                return NotOpen;
+            }
+
             due = gift;
+            campaignId = campaign.Id;
         }
         else
         {
@@ -86,7 +101,7 @@ internal sealed partial class PledgeHandlers
         db.PledgePayments.Add(new PledgePayment
         {
             Id = Ids.New(clock),
-            CampaignId = campaign.Id,
+            CampaignId = campaignId,
             PaymentReference = paymentReference,
             OrderId = made.Value!.OrderId,
             Reference = code,

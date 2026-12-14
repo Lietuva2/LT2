@@ -597,6 +597,47 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.30.1, 8.30.5: a reached campaign's pledges are still paid by their codes once the next campaign is open; the payment
+    /// belongs to the campaign of the pledge, and counts there.
+    /// </summary>
+    [Fact]
+    public async Task A_reached_campaigns_pledge_is_paid_by_its_code_while_the_next_campaign_is_open()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var first = await OpenAsync(admin.Browser, Campaign() with { Goal = 50 });
+            var (member, _) = await host.MemberAsync("Ankstesnė Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 80, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(first), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
+                .ShouldBe(HttpStatusCode.NoContent);
+            var second = await OpenAsync(admin.Browser, Campaign() with { Title = "Antrieji metai" });
+
+            using (var started = await host.NewBrowser().PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Reference = reference }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            var order = (await Database.ScalarAsync<string>("SELECT order_id FROM identity.pledge_payment WHERE reference = @r AND campaign_id = @c", ("r", reference), ("c", first)))!;
+            order.ShouldNotBeNull("the payment belongs to the reached campaign");
+            host.Paysera.Orders[order].Cents.ShouldBe(8000);
+            host.Paysera.Paid[order] = 8000;
+            (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(first)).ShouldBe(80);
+            (await host.NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).ReceivedTotal.ShouldBe(0L, "nothing counts in the open campaign");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge_payment WHERE campaign_id = @c", ("c", second))).ShouldBe(0);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
     /// Design 8.30.1: a reached campaign keeps its pledges for the payments, each with its address or account until it is paid in
     /// full (or its last day passed).
     /// </summary>
