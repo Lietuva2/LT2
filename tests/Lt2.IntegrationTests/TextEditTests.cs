@@ -144,6 +144,13 @@ public sealed class TextEditTests(DatabaseFixture database) : ApiTest(database)
             var queued = (await moderator.GetJsonAsync<ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Reasons.Single(r => r.Id == reasonId);
             (queued.Status, queued.Seen).ShouldBe(("pending", false));
             queued.Flags.ShouldNotBeEmpty();
+
+            // Design 8.2: the bill's last activity moves when the edited text is published.
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET last_activity_at = now() - interval '2 days' WHERE bill_number = @b", ("b", Bill));
+            (await moderator.PostAsync(AppealRoutes.With(AppealRoutes.PublishReason, reasonId), new ModerationRequest())).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await visitor.RecordAsync(Bill)).Reasons.ShouldContain(r => r.Id == reasonId);
+            (await Database.ScalarAsync<bool>("SELECT last_activity_at > now() - interval '1 hour' FROM appeals.bill_record WHERE bill_number = @b", ("b", Bill)))
+                .ShouldBeTrue("the published edit is the bill's activity");
         }
         finally
         {

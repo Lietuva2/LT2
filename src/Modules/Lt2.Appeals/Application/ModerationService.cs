@@ -649,10 +649,11 @@ internal sealed class ModerationService(
             var wasPending = reason.Status == ReasonStatuses.Pending;
             reason.Status = ReasonStatuses.Published;
             reason.SeenAt = now;
-            if (reason.FirstPublicAt is null)
+            reason.FirstPublicAt ??= now;
+            if (wasPending)
             {
-                // Design 8.12.5: an argument published (here, one that waited for a moderator) is the bill's activity.
-                reason.FirstPublicAt = now;
+                // Design 8.2, 8.12.5: a text that waited for a moderator (a new argument or a flagged edit) is the bill's activity
+                // when it is published.
                 await RecordActivity.TouchAsync(db, reason.RecordId, now, cancellationToken);
             }
 
