@@ -255,7 +255,7 @@ services:
 
   # Local only: catches every email; web UI and API on http://localhost:8025.
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: axllent/mailpit:v1.34
     profiles: [local, mailpit]
     restart: unless-stopped
     ports:
