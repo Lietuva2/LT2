@@ -206,6 +206,14 @@ public sealed class ParserTests
     }
 
     [Fact]
+    public void An_events_answer_of_the_right_kind_may_be_empty_and_any_other_answer_is_a_format_error()
+    {
+        SeimasParsers.Events(Xml("<SeimoInformacija pavadinimas=\"Renginiai Seime\"/>")).ShouldBeEmpty();
+        Should.Throw<SeimasFormatException>(() => SeimasParsers.Events(Xml("<Klaida/>")));
+        Should.Throw<SeimasFormatException>(() => SeimasParsers.Events(Xml("<posedziai><RenginysSeime renginys=\"X komiteto posėdis\" pradžia=\"2026-12-09 10:00\"/></posedziai>")));
+    }
+
+    [Fact]
     public void Events_are_read_with_their_times_in_utc_and_an_event_without_a_title_or_start_is_left_out()
     {
         var events = SeimasParsers.Events(Xml("""

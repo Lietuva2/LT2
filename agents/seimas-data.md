@@ -65,7 +65,8 @@ Read before touching the Parliament module's client or import. The design is [07
 - Committee sittings (design 8.32.1) come from `p2b.ad_seimo_renginiai` (all Seimas events, about five days ahead, no
   id), read at most hourly: an event whose title names a committee in the genitive with "posėdis" is that committee's
   sitting (`CommitteeSittingRules`; closed, remote and extraordinary from the title), upserted into
-  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again. What a
+  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again
+  (an empty list only from an answer whose root is `SeimoInformacija`, register C9; `XmlRead.RequiredRoot`). What a
   sitting considers is only on lrs.lt's agenda pages (`portal.show?p_r=35763&p_k=1`, a bot check): staff enter it on
   `/moderavimas/komitetai` (`CommitteeWork`), in practice the browser agent `.claude/skills/seimas-committee-agenda`,
   which also enters the main committees' conclusions from e-seimas. No service gives a committee's per-member vote.
@@ -88,3 +89,12 @@ Read before touching the Parliament module's client or import. The design is [07
   (`ImportSchedule.IsForced`) and nothing else. The forced parts are written after the address in `import_run.source`
   (`ImportSchedule.RunSource`). The worker's Hangfire uses a sliding invisibility timeout, so a run over 30 minutes (the
   first import, a forced full re-read) is not fetched a second time by the other worker.
+- A `SeimasFormatException` from a per-sitting or per-vote request (agenda, proceedings, result) is caught by
+  `ParliamentImporter.ImportEachAsync`: the request stays unparsed, the run goes on and is marked failed at its end with
+  the requests in `import_run.error` (never shown publicly: the log's runs carry no error text). The terms, MPs, sessions
+  and sittings still stop the run, and `SeimasUnavailableException` always does. `ApplyMembers` throws on an answer with no
+  `SeimoNarys`, or with no membership or no contact at all while the term has some. A result row matching no MP sets
+  `_keepUnparsed` (`WaitForMembersAsync`): the result's `fetch_state.parsed_at` stays empty, and the next run reads the MP
+  list regardless of the daily rule (`ResultsWaitingForMembersAsync`: an unparsed result whose stored answer was first
+  fetched no earlier than the list); once the list was fetched after the answer's `first_fetched_at`, the row is skipped and
+  the result parsed.

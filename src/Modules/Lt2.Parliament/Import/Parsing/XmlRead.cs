@@ -24,6 +24,9 @@ internal static class XmlRead
     /// <summary>The "within" of an element looked for anywhere: neither the root's name nor the depth is relied on.</summary>
     public const string AnywhereInDocument = "(document)";
 
+    /// <summary>The "within" of the response's root element (<see cref="RequiredRoot"/>).</summary>
+    public const string RootOfDocument = "(root)";
+
     private static readonly AsyncLocal<HashSet<XmlUse>?> Recorder = new();
 
     /// <summary>Tests: records every name read on this async flow until disposed.</summary>
@@ -40,6 +43,21 @@ internal static class XmlRead
         using var stream = new MemoryStream(body, writable: false);
         using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
         return XDocument.Load(reader);
+    }
+
+    /// <summary>
+    /// Requires the response's root element to have this name, for a service whose empty list is taken as news (an answer of
+    /// another kind is a format error, not an empty list).
+    /// </summary>
+    public static void RequiredRoot(this XDocument document, string name)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        Use("element", name, RootOfDocument);
+        var root = document.Root?.Name.LocalName;
+        if (root != name)
+        {
+            throw new SeimasFormatException($"The response's root is <{root}>, not <{name}>.");
+        }
     }
 
     /// <summary>Every element of this name anywhere below <paramref name="container"/> (nesting depth is not relied on).</summary>
