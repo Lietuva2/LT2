@@ -785,6 +785,10 @@ internal sealed class AppealsService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
+
+        // Under the argument's lock, which "Man svarbu", a comment under it and a moderator's action take too: none of them
+        // lands after the withdrawal deleted what it would attach to (design 8.2).
+        await AdvisoryLocks.ReasonAsync(db, reasonId, cancellationToken);
         var counted = AppealRules.CountedReasonStatuses.ToList();
         var reason = await db.Reasons.FirstOrDefaultAsync(r => r.Id == reasonId && counted.Contains(r.Status), cancellationToken);
         if (reason is null)

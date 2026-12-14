@@ -699,7 +699,7 @@ internal sealed class ModerationService(
             reason.MergedIntoId = intoReasonId;
             reason.SeenAt = now;
             return ModerationNotices.ReasonMerged;
-        }, cancellationToken, details: new { into = intoReasonId });
+        }, cancellationToken, details: new { into = intoReasonId }, alsoLocked: intoReasonId);
 
     public Task<Result<Unit>> SetPlannedAsync(Guid recordId, DateOnly date, string? stage, string statement, StaffActor moderator, CancellationToken cancellationToken)
     {
@@ -869,12 +869,22 @@ internal sealed class ModerationService(
         return Result.Ok();
     }
 
-    /// <summary>An action on an argument: each of them answers the reports on it.</summary>
+    /// <summary>
+    /// An action on an argument: each of them answers the reports on it. Under the argument's lock (design 8.2), which its
+    /// author's edit and withdrawal, "Man svarbu" and a comment under it take too, so a moderator's action never crosses them;
+    /// a merge also takes the lock of the argument it merges into, the two in a fixed order so opposite merges wait for each other.
+    /// </summary>
     private async Task<Result<Unit>> OnReasonAsync(
-        Guid reasonId, StaffActor moderator, string action, string? statement, ReasonAction apply, CancellationToken ct, object? details = null)
+        Guid reasonId, StaffActor moderator, string action, string? statement, ReasonAction apply, CancellationToken ct, object? details = null,
+        Guid? alsoLocked = null)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        foreach (var locked in new[] { reasonId, alsoLocked ?? reasonId }.Distinct().Order())
+        {
+            await AdvisoryLocks.ReasonAsync(db, locked, ct);
+        }
+
         var reason = await db.Reasons.FirstOrDefaultAsync(r => r.Id == reasonId, ct);
         var record = reason is null ? null : await db.BillRecords.AsNoTracking().FirstOrDefaultAsync(a => a.Id == reason.RecordId, ct);
         if (reason is null || record is null)

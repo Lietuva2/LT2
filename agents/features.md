@@ -610,7 +610,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`PUT /reasons/{id}`, `AppealsService.EditReasonAsync`) or a comment's text (`PUT /comments/{id}`, `CommentsService.EditAsync`,
   in the voice it was written in) while the bill is open and nobody reacted: `AppealRules.CheckEdit` (no "Man svarbu", no
   comment under it, hidden ones included; `reason.reacted`), `CommentRules.CheckEdit` (no "Sutinku"; `comment.reacted`).
-  Checked under `AdvisoryLocks.ReasonAsync` (taken by "Man svarbu" and a comment under the reason too) or the comment's lock.
+  Checked under `AdvisoryLocks.ReasonAsync` (taken by "Man svarbu", a comment under the reason (which reads its target after
+  the lock), the withdrawal and `ModerationService.OnReasonAsync` too; a merge takes both reasons' locks in id order;
+  `ReasonLockTests`) or the comment's lock.
   The rules of writing hold (length, pre-screening: a flagged reason waits again, `AppealRules.StatusAfterEdit`; a writing
   restriction); every edit clears the reason's `seen_at`; `edited_at` makes it new again (8.11.8) and moves the last
   activity; no earlier text kept; audited `reason.edited` / `comment.edited` without text. "Redaguoti" in "⋯" only for ids in

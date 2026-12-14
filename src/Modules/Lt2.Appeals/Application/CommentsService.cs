@@ -296,6 +296,17 @@ internal sealed class CommentsService(
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Design 8.23.4: the ceiling per person per text, counted under the account's and the target's lock.
+        await AdvisoryLocks.CommentsAsync(db, userId, targetId, cancellationToken);
+
+        // Under an argument's lock, which its author's edit takes: a comment and an edit never cross (design 8.2), and the
+        // target is read after both, so a comment never lands on an argument its author withdrew or a moderator hid or merged a moment ago.
+        if (kind == CommentKinds.Reason)
+        {
+            await AdvisoryLocks.ReasonAsync(db, targetId, cancellationToken);
+        }
+
         if (await participants.FindAsync(userId, cancellationToken) is not { } participant)
         {
             return Error.Forbidden("member.required");
@@ -337,15 +348,6 @@ internal sealed class CommentsService(
         if (voice == CommentVoices.Mp && CommentRules.CheckMpVoice(speaker!.PasskeySession, speaker.Sitting) is { } mpRefusal)
         {
             return mpRefusal == "mp.passkey-required" ? Error.Forbidden(mpRefusal) : Error.Conflict(mpRefusal);
-        }
-
-        // Design 8.23.4: the ceiling per person per text, counted under the account's and the target's lock.
-        await AdvisoryLocks.CommentsAsync(db, userId, targetId, cancellationToken);
-
-        // Under an argument's lock, which its author's edit takes: a comment and an edit never cross (design 8.2).
-        if (kind == CommentKinds.Reason)
-        {
-            await AdvisoryLocks.ReasonAsync(db, targetId, cancellationToken);
         }
 
         var limit = await settings.GetAsync(SettingKeys.CommentsPerPersonPerTarget, cancellationToken);
