@@ -163,6 +163,15 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
             .Message.ShouldContain("Registration:WithoutEmail");
     }
 
+    [Fact]
+    public async Task A_site_whose_data_is_not_declared_invented_does_not_start_with_the_switch_on()
+    {
+        await using var site = new TrialFactory(Database, withoutEmail: true, caught: true, demo: false);
+
+        Should.Throw<InvalidOperationException>(() => site.CreateClient())
+            .Message.ShouldContain("Demo:Allowed");
+    }
+
     private static async Task<RegisterResponse> RegisterAsync(TestBrowser browser, string email)
     {
         using var response = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = TestData.Invitation });
@@ -170,14 +179,15 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         return (await response.Content.ReadFromJsonAsync<RegisterResponse>())!;
     }
 
-    /// <summary>The web application with the trial switch on or off, its mail caught or not.</summary>
-    private sealed class TrialFactory(DatabaseFixture database, bool withoutEmail, bool caught = true) : Lt2Factory(database)
+    /// <summary>The web application with the trial switch on or off, its mail caught or not, its data declared invented or not.</summary>
+    private sealed class TrialFactory(DatabaseFixture database, bool withoutEmail, bool caught = true, bool demo = true) : Lt2Factory(database)
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("Registration:WithoutEmail", withoutEmail ? "true" : "false");
             builder.UseSetting("Email:Caught", caught ? "true" : "false");
+            builder.UseSetting("Demo:Allowed", demo ? "true" : "false");
         }
     }
 }

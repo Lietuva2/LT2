@@ -86,7 +86,8 @@ services:
       Demo__Allowed: ${LT2_DEMO_DATA:-false}
       Email__Caught: ${LT2_MAIL_CAUGHT:-false}
       # Design 6.2: a trial site that sends no email signs a new address with a working invitation code in at registration,
-      # with no code to type. Off by default; the web refuses to start with it on unless LT2_MAIL_CAUGHT is true.
+      # with no code to type. Off by default; the web refuses to start with it on unless LT2_MAIL_CAUGHT and LT2_DEMO_DATA are
+      # both true.
       Registration__WithoutEmail: ${LT2_TRIAL_NO_EMAIL:-false}
       # Design 8.19.1: a trial site whose mail is all caught lets summaries go before any introduction letter. Off by default;
       # web and worker refuse to start with it on unless LT2_MAIL_CAUGHT is true.

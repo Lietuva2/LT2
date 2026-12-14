@@ -57,6 +57,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   4. An address held only by a pending account is not taken: the change proves it and the pending account goes. If no:
      it is taken until the pending account is deleted after seven days.
   5. The email to the old address shows the new one in part (`r***@pavyzdys.test`). If no: it shows none.
+- The trial switch `Registration:WithoutEmail` also needs `Demo:Allowed`: the web does not start with it on unless both
+  `Email:Caught` and `Demo:Allowed` are true (6.2, owner, 2026-12-14).
 - A passkey session proves an address change only if its passkey was added in a passkey session (one that proves it), or
   is at least seven days old; otherwise the change needs the code to the address in use. The link back to the old address
   also removes every passkey added since the change was asked for (6.2, owner, 2026-12-14).
