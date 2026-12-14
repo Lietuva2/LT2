@@ -81,6 +81,14 @@ internal static class ContractChecker
             return new(line, Verdict.Confirmed, $"{found.Count} found");
         }
 
+        if (line.Within == XmlRead.RootOfDocument)
+        {
+            var roots = docs.Count(d => d.Root?.Name.LocalName == line.Name);
+            return roots > 0
+                ? new(line, Verdict.Confirmed, $"the root of {roots} of {docs.Count} response(s)")
+                : new(line, Verdict.Contradicted, $"<{line.Name}> found, never the root; roots: {string.Join(", ", docs.Select(d => d.Root?.Name.LocalName).Distinct())}");
+        }
+
         var inside = found.Count(e => e.Ancestors().Any(a => a.Name.LocalName == line.Within));
         return inside > 0
             ? new(line, Verdict.Confirmed, $"{inside} of {found.Count} inside <{line.Within}>")

@@ -94,6 +94,7 @@ internal static class N
     public const string ProjectUrl = "url";
 
     // p2b.ad_seimo_renginiai (design 8.32.1)
+    public const string EventsRoot = "SeimoInformacija";
     public const string Event = "RenginysSeime";
     public const string EventTitle = "renginys";
     public const string EventPlace = "vieta";
@@ -177,14 +178,20 @@ internal static partial class SeimasParsers
     /// </summary>
     /// <summary>
     /// The events in the Seimas (design 8.32.1): title, start, end, place and description, each event with a title and a start.
-    /// No identifier: the import keys a committee's sitting by its committee and start.
+    /// No identifier: the import keys a committee's sitting by its committee and start. An answer without the events list's
+    /// root element is a format error: the import takes an empty list as every sitting ahead gone, so only a well-formed
+    /// answer of the right kind may be empty (a recess).
     /// </summary>
-    public static IReadOnlyList<ParsedEvent> Events(byte[] body) =>
-        XmlRead.Load(body).All(N.Event)
+    public static IReadOnlyList<ParsedEvent> Events(byte[] body)
+    {
+        var document = XmlRead.Load(body);
+        document.RequiredRoot(N.EventsRoot);
+        return document.All(N.Event)
             .Select(e => (Title: e.Optional(N.EventTitle), Starts: e.OptionalTime(N.Starts), Element: e))
             .Where(e => e.Title is not null && e.Starts is not null)
             .Select(e => new ParsedEvent(e.Title!, e.Starts!.Value, e.Element.OptionalTime(N.Ends), e.Element.Optional(N.EventPlace), e.Element.Optional(N.EventDescription)))
             .ToList();
+    }
 
     public static IReadOnlyList<ParsedSitting> Sittings(byte[] body) =>
         XmlRead.Load(body).All(N.Sitting)

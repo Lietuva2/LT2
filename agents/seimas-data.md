@@ -65,7 +65,8 @@ Read before touching the Parliament module's client or import. The design is [07
 - Committee sittings (design 8.32.1) come from `p2b.ad_seimo_renginiai` (all Seimas events, about five days ahead, no
   id), read at most hourly: an event whose title names a committee in the genitive with "posėdis" is that committee's
   sitting (`CommitteeSittingRules`; closed, remote and extraordinary from the title), upserted into
-  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again. What a
+  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again
+  (an empty list only from an answer whose root is `SeimoInformacija`, register C9; `XmlRead.RequiredRoot`). What a
   sitting considers is only on lrs.lt's agenda pages (`portal.show?p_r=35763&p_k=1`, a bot check): staff enter it on
   `/moderavimas/komitetai` (`CommitteeWork`), in practice the browser agent `.claude/skills/seimas-committee-agenda`,
   which also enters the main committees' conclusions from e-seimas. No service gives a committee's per-member vote.
