@@ -1443,7 +1443,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_received` ("Gauta be pažado" entries, `PledgeReceivedSources`; every addition to `pledge_campaign.received` goes through `PledgeHandlers.AddReceived`) (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
-  and the address lock for one pledge per address.
+  and the address lock for one pledge per address; a pledge, a withdrawal, a confirmation and an account's deletion take the
+  campaign's lock too (`LockOpenCampaignAsync`, after the address's: one order, address then campaign), as payments, entries
+  and the closing do, so `pledge_campaign.received` and the closing's counts change one at a time.
 - Host: `PledgeReads` and `ServerPledgeApi` (`Services/PledgeServices.cs`), `Endpoints/Pledges/PledgeEndpoints`.
   Contracts and validators: `Lt2.Api.Contracts/Pledges/PledgeDtos.cs` (`PledgeRoutes`, `PledgeLimits`); kinds, states and
   outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.
