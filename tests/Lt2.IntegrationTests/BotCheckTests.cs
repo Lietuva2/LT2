@@ -35,7 +35,7 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
         challenge.Challenge.Length.ShouldBe(64);
         challenge.Signature.Length.ShouldBe(64);
         challenge.MaxNumber.ShouldBe(20_000, "the setting's default");
-        challenge.Salt.ShouldMatch(@"^[0-9a-f]{24}\?expires=\d+$");
+        challenge.Salt.ShouldMatch(@"^[0-9a-f]{24}\?expires=\d+&$");
         var raw = await response.Content.ReadAsStringAsync();
         raw.ShouldContain("\"maxnumber\"");
         BotCheckSteps.Find(challenge).ShouldBeInRange(0, challenge.MaxNumber);

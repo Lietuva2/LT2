@@ -60,7 +60,7 @@ code review.
   "Žinomos naršyklės" beside the sessions with "Pamiršti" (`GET|DELETE /me/known-browsers`), at most 20 per account, deleted
   after a year unseen, exported and deleted with the account; `identity.known_device` is withheld from `lt2_readonly`.
 - **Bot check (design 6.2, 6.4).** A proof of work in the ALTCHA protocol, written here (`BotCheckRules`, pure: challenge,
-  `Check`, expiry from the salt's `?expires=`; `Application/BotCheck.cs`: the key, issuing, the single-use insert). Registration
+  `Check`, expiry from the salt's `?expires=`, the salt ending with `&` (`SaltEnd`) so the number cannot re-date it; `Application/BotCheck.cs`: the key, issuing, the single-use insert). Registration
   and a code request (the resend too) carry it in `botCheck` of the body, checked first in `RegisterHandler` and
   `RequestCodeHandler` (so for every caller), before anything about the address; one answer, 400 `bot-check.failed`. Not on
   sign-in by code or passkey, nor on the email change (a signed-in account, its own limits). `GET /api/v1/bot-check/challenge`

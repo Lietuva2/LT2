@@ -64,7 +64,8 @@ floor; 8.4).
   storage key, so nothing for 8.22.1's list) and nothing for the person to do. `GET /api/v1/bot-check/challenge` (no
   session, `no-store`, `RateLimits:BotChallenge`: 60 per 15 minutes per address, 429 beyond; 204 while the check is off)
   answers `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: the salt is random hex with its expiry
-  (`?expires=`, Unix seconds), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
+  (`?expires=`, Unix seconds) and ends with `&`, which a number cannot contain, so the digits of a found number cannot be
+  moved onto the expiry to give the same challenge a later date (a salt without it is refused), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
   of the challenge under the server's key, the secret `bot_check_key` (`Security:BotCheckKey`, web only; without it a web
   instance signs with a random key of its own, which holds on that instance until it restarts, and logs a warning at start).
   The server keeps nothing for a challenge it hands out. The browser finds the number and sends the five fields and the number
