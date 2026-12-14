@@ -84,12 +84,14 @@ code review.
   (`LockAccountByIdAsync`), so no address is typed or sent. `GET /admin/accounts/locked` and `POST /admin/accounts/{id}/unlock` serve
   the list (id, name, time, statement from `identity.profile.locked_statement`; never an address). All of it is `Policies.Administrator`
   with the fresh confirmation; a moderator gets 403 and the menus do not offer it (`MyAccountState.IsAdministratorAsync`, a convenience only).
-- **Changing the email address (design 6.2).** Only a passkey session or a code to the address in use starts it (a staff
+- **Changing the email address (design 6.2).** Only a passkey session whose passkey was added in such a session or is seven
+  days old (`EmailChangeRules.PasskeyProves`), or a code to the address in use, starts it (a staff
   account: its staff passkey, freshly confirmed; the MP's account: a passkey session; `EmailChangeRules.Proof`); the answer to an
   address is the same whether an account has it (that account is told instead, no code); the code to the new address follows
   the sign-in code's rules and limits, counted per new address under `IdentityLocks.EmailAddressAsync`; the change ends the
   other sessions and the open codes, changes the security stamp and re-keys this session; the old address's link back
-  (`POST /me/email/restore`, no session, on `TermsExemptions.Routes`, `RateLimitPolicies.OneTimeCode`) ends every session. The
+  (`POST /me/email/restore`, no session, on `TermsExemptions.Routes`, `RateLimitPolicies.OneTimeCode`) ends every session and
+  removes the passkeys added since the change was asked for. The
   link's row keeps the old address for its seven days only; audits and logs hold no address.
 - The read-only database role reads only the tables on `DatabaseRoles.ReadableTables`; a new table goes on that list
   or on `DatabaseRoles.WithheldTables` in the same change (an architecture test fails otherwise).

@@ -57,6 +57,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   4. An address held only by a pending account is not taken: the change proves it and the pending account goes. If no:
      it is taken until the pending account is deleted after seven days.
   5. The email to the old address shows the new one in part (`r***@pavyzdys.test`). If no: it shows none.
+- A passkey session proves an address change only if its passkey was added in a passkey session (one that proves it), or
+  is at least seven days old; otherwise the change needs the code to the address in use. The link back to the old address
+  also removes every passkey added since the change was asked for (6.2, owner, 2026-12-14).
 - A passkey session stays one: no renewal or security-stamp check turns it into a code session or changes what it was
   signed in as (2026-11-17).
 - "Patvirtinti prieigos raktu" in place wherever an action needs a passkey session (speaking for an MP, a linked

@@ -21,6 +21,12 @@ public sealed record MeResponse
     /// </summary>
     public bool PasskeySession { get; init; }
 
+    /// <summary>
+    /// Design 6.2 (owner, 2026-12-14): this passkey session's passkey proves an address change without a code: it was added in
+    /// such a session, or at least seven days ago. A member's other sessions change the address with the code to the address in use.
+    /// </summary>
+    public bool PasskeyProvesEmailChange { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>

@@ -156,7 +156,11 @@ bodies: `POST /me/email/proof-code` (202) sends the code to the address in use: 
 (`SignInCodeIssuer`, its limits and known-browser allowance) with `SignInCodeEmail.Purpose` = `email-change`, which only changes
 the email's words (`EmailProofCode.*`); `POST /me/email/change` (`EmailChangeRequest`: `email`, `proofCode`; 202, empty) checks
 the address (`email.invalid`, `email.disposable`, `email.same` by `EmailAddress.Same`, normalised), then the proof
-(`EmailChangeRules.Proof`, pure, `EmailChangeRuleTests`): a passkey session; a code session only with `proofCode`
+(`EmailChangeRules.Proof`, pure, `EmailChangeRuleTests`): a passkey session whose passkey proves it
+(`EmailChangeRules.PasskeyProves`, owner 2026-12-14: `identity.user_passkey.added_in_proving_session`, set by
+`PasskeyCeremony.StoreAsync` when `PasskeyHandlers.AddAsync` runs in such a session, or Identity's `Data.CreatedAt` at least
+`PasskeyProofAge` ago; read into `SessionFacts.SessionPasskeyProves`, `PoliticianState.PasskeyProves`, `GET /me`
+`passkeyProvesEmailChange`); otherwise, as a code session, only with `proofCode`
 (`email.proof-required` without it, `auth.code-invalid` on `proofCode` for a wrong one, used up by `SignInCodeUse`, shared with
 the code sign-in); a staff account only its staff-passkey session freshly confirmed (`passkey.staff-required`,
 `passkey.confirmation-required`), the MP's own account only a passkey session (`mp.passkey-required`). Then, under
@@ -173,18 +177,21 @@ change (`UserName` is the id, not the address); every open sign-in code and chan
 audit `account.email-changed` (`proof`, `sessionsEnded`, `pendingAccountRemoved`; no address); the old address is told
 (`email.email-changed`, `EmailChangedEmail`: when, `EmailAddress.Mask` of the new one, `/paskyra/el-pastas/grazinti#CODE`, the
 page and the code to type). After the commit the session is signed in again under a new key as what it was
-(`SessionSignIn` with the row's method and passkey). Passkeys, known browsers, invitation codes, an MP's link stay; the MP offer
+(`SessionSignIn` with the row's method and passkey). Passkeys, known browsers, invitation codes, an MP's link stay (the link back
+removes passkeys, below); the MP offer
 reads the current address (`PoliticianHandlers.MineAsync`). `POST /me/email/restore` (`EmailRestoreRequest`, 204;
 `AllowAnonymous`, the group's antiforgery and Origin filter, `RateLimitPolicies.OneTimeCode`, on `TermsExemptions.Routes`)
 puts the old address back under its lock, refuses with one answer (`email.restore-invalid`) an unknown, malformed, used or
 expired link and an old address a member's account holds by then (an account only pending on it goes), ends the account's
-other links back, its codes and every session (and signs the asking browser out if it was that account), audits
-`account.email-restored` (no actor, no address) and tells the address it replaced (`email.email-restored`). The four emails are
+other links back, its codes and every session (and signs the asking browser out if it was that account), removes the passkeys
+added since the change was asked for (`email_restore.change_started_at`, `EmailChangeRules.RestoreRemoves`; a staff passkey
+among them is cleared from the profile), audits `account.email-restored` (`sessionsEnded`, `passkeysRemoved`; no actor, no address) and tells the address it replaced (`email.email-restored`). The four emails are
 `EmailChangeTemplates` (Notifications). The maintenance job deletes change rows after a day and links back once used or
 expired; both tables go with the account and are withheld from `lt2_readonly`; the export holds only the address in use.
 The part is `MyEmail` (`Lt2.Web.Client/Pages`, `#email-address`, first on "Saugumas ir duomenys"): it reads `GET /me` in the
 browser only (nothing personal in the served page), "Keisti adresą" opens the steps in place (proof: `PasskeyStep` with its
-`Text`, or "Siųsti kodą"; a staff account's step is the staff `PasskeyStep`; then the address; then the code), a staff
+`Text`, or "Siųsti kodą"; in a passkey session whose passkey does not prove it, with the note `EmailPart.PasskeyRecent`
+(`#email-passkey-recent`); a staff account's step is the staff `PasskeyStep`; then the address; then the code), a staff
 account's `passkey.confirmation-required` is answered by a passkey confirmation and the same press again, and on success the
 part shows the new address and the page reads its sessions again (no reload). The link's page is `EmailRestore`
 (`/paskyra/el-pastas/grazinti`, no sign-in, `<CodeEntry>` without a `#`, one press "Grąžinti ankstesnį adresą", then a full load

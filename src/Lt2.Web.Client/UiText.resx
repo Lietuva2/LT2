@@ -318,6 +318,7 @@
   <data name="EmailPart.Cancel" xml:space="preserve"><value>Atšaukti</value></data>
   <data name="EmailPart.ProveLead" xml:space="preserve"><value>Pirmiausia patvirtinkite, kad tai jūs.</value></data>
   <data name="EmailPart.ProvePasskey" xml:space="preserve"><value>Prieigos raktu:</value></data>
+  <data name="EmailPart.PasskeyRecent" xml:space="preserve"><value>Šis prieigos raktas pridėtas mažiau nei prieš 7 dienas, todėl adresui pakeisti reikia kodo, kurį išsiųsime dabartiniu adresu.</value></data>
   <data name="EmailPart.ProveCode" xml:space="preserve"><value>Arba kodu, kurį išsiųsime dabartiniu adresu:</value></data>
   <data name="EmailPart.SendProofCode" xml:space="preserve"><value>Siųsti kodą</value></data>
   <data name="EmailPart.StaffPasskey" xml:space="preserve"><value>Darbuotojo paskyros adresą galima keisti tik prisijungus darbuotojo prieigos raktu.</value></data>

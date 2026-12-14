@@ -5,8 +5,8 @@
 
 @* Design 6.2, "Changing the email address", on "Saugumas ir duomenys" (#email-address). The address in use is read by the island in the
    browser: the page the server renders holds nothing of it. "Keisti adresą" opens the form in place: first proving it is the
-   person (a passkey session, made here by "Patvirtinti prieigos raktu", or a code sent to the address in use, typed in the
-   same form; a staff account needs its staff passkey, confirmed in the last ten minutes, and the MP's own account a passkey
+   person (a passkey session, made here by "Patvirtinti prieigos raktu", whose passkey was added in such a session or at least
+   seven days ago, or a code sent to the address in use, typed in the same form; a staff account needs its staff passkey, confirmed in the last ten minutes, and the MP's own account a passkey
    session), then the new address, then the code sent to it. The answer to the address is the same whether it is free or not.
    On success the address shown is the new one and the island tells the page (Changed): the account's other sessions ended. *@
 <section class="sheet stack" aria-labelledby="email-title" id="email-address">
@@ -41,6 +41,11 @@
                 else
                 {
                     <p id="email-prove-lead">@L["EmailPart.ProveLead"]</p>
+                    @if (_me.PasskeySession)
+                    {
+                        @* A passkey session whose passkey does not prove it yet (design 6.2, owner 2026-12-14). *@
+                        <p class="note note--quiet" id="email-passkey-recent"><span>@L["EmailPart.PasskeyRecent"]</span></p>
+                    }
                     @if (_me.PasskeyCount > 0)
                     {
                         <PasskeyStep IdPrefix="email-" Text="@L["EmailPart.ProvePasskey"]" Confirmed="ProvenAsync" />
@@ -148,9 +153,12 @@
 
     /// <summary>
     /// The session proves it is the person (design 6.2): a staff account's staff-passkey session (its fresh confirmation is asked
-    /// when the server wants it), or a passkey session.
+    /// when the server wants it), the MP's own account's passkey session, or a member's passkey session whose passkey proves it.
     /// </summary>
-    private static bool Proven(MeResponse me) => me.StaffAccount ? me.ActiveStaffRoles.Count > 0 : me.PasskeySession;
+    private static bool Proven(MeResponse me) =>
+        me.StaffAccount ? me.ActiveStaffRoles.Count > 0
+        : me.Mp?.Part == PoliticianParts.Mp ? me.PasskeySession
+        : me.PasskeyProvesEmailChange;
 
     private void Close()
     {
@@ -158,12 +166,15 @@
         _step = Step.Closed;
     }
 
-    /// <summary>The session became a passkey (or staff) session in place: the account is read again and the address asked.</summary>
+    /// <summary>
+    /// The session became a passkey (or staff) session in place: the account is read again and the address asked, or, when that
+    /// passkey does not prove it, the proof stays with its note.
+    /// </summary>
     private async Task ProvenAsync()
     {
         await ReadAsync();
         _byCode = false;
-        _step = Step.Address;
+        _step = Proven(_me!) ? Step.Address : Step.Prove;
     }
 
     private Task SendProofCodeAsync() => RunAsync(async () =>

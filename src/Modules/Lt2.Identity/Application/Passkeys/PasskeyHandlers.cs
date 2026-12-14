@@ -113,7 +113,9 @@ internal sealed class PasskeyHandlers(
 
         var passkey = attestation.Value;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var saved = await ceremony.StoreAsync(user, passkey, string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim());
+        // Design 6.2 (owner, 2026-12-14): a passkey added in a passkey session whose passkey proves an address change proves it too;
+        // one added in a code session, or in a session of a passkey that does not, proves it only once old enough.
+        var saved = await ceremony.StoreAsync(user, passkey, string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim(), linked?.PasskeyProves == true);
         if (!saved.IsSuccess)
         {
             return saved.Error!;

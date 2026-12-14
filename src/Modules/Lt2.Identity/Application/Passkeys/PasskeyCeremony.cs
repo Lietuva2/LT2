@@ -1,6 +1,8 @@
 using Lt2.Identity.Domain;
+using Lt2.Identity.Infrastructure;
 using Lt2.SharedKernel;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Lt2.Identity.Application.Passkeys;
@@ -27,7 +29,7 @@ internal sealed record VerifiedPasskey(User User, UserPasskeyInfo Passkey);
 /// <see cref="SignInManager{TUser}.CanSignInAsync"/>, which refuses a locked account: <see cref="Staff.LockAwareSignInManager"/>).
 /// An assertion counts only once its new signature counter is stored. Each flow keeps its own answers; logs name no address.
 /// </summary>
-internal sealed class PasskeyCeremony(SignInManager<User> signIn, UserManager<User> users, ILogger<PasskeyCeremony> logger)
+internal sealed class PasskeyCeremony(SignInManager<User> signIn, UserManager<User> users, IdentityDb db, ILogger<PasskeyCeremony> logger)
 {
     /// <summary>
     /// Verifies an assertion. <paramref name="expectedUserId"/>: the account the passkey must be of (null: any account, as at
@@ -118,11 +120,27 @@ internal sealed class PasskeyCeremony(SignInManager<User> signIn, UserManager<Us
         return attestation.Passkey;
     }
 
-    /// <summary>Stores a passkey verified by <see cref="VerifyAttestationAsync"/> under <paramref name="name"/>.</summary>
-    public async Task<Result<Unit>> StoreAsync(User user, UserPasskeyInfo passkey, string name)
+    /// <summary>
+    /// Stores a passkey verified by <see cref="VerifyAttestationAsync"/> under <paramref name="name"/>, in the caller's transaction.
+    /// <paramref name="addedInProvingSession"/>: the session adding it is a passkey session whose passkey proves an address change
+    /// (<see cref="EmailChangeRules.PasskeyProves"/>, owner 2026-12-14), so this passkey proves it at once.
+    /// </summary>
+    public async Task<Result<Unit>> StoreAsync(User user, UserPasskeyInfo passkey, string name, bool addedInProvingSession = false)
     {
         ArgumentNullException.ThrowIfNull(passkey);
         passkey.Name = name;
-        return (await users.AddOrUpdatePasskeyAsync(user, passkey)).Succeeded ? Result.Ok() : PasskeyHandlers.NotAdded;
+        if (!(await users.AddOrUpdatePasskeyAsync(user, passkey)).Succeeded)
+        {
+            return PasskeyHandlers.NotAdded;
+        }
+
+        if (addedInProvingSession)
+        {
+            await db.Set<IdentityUserPasskey<Guid>>()
+                .Where(k => k.UserId == user.Id && k.CredentialId == passkey.CredentialId)
+                .ExecuteUpdateAsync(s => s.SetProperty(k => EF.Property<bool>(k, IdentityDb.PasskeyAddedInProvingSession), true));
+        }
+
+        return Result.Ok();
     }
 }

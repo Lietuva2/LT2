@@ -18,7 +18,7 @@ namespace Lt2.UnitTests.Components;
 /// </summary>
 public sealed class MyEmailTests : BunitContext
 {
-    private static readonly MeResponse PasskeyMember = MeFakes.Member with { PasskeySession = true, PasskeyCount = 1 };
+    private static readonly MeResponse PasskeyMember = MeFakes.Member with { PasskeySession = true, PasskeyProvesEmailChange = true, PasskeyCount = 1 };
 
     private readonly ApiFake _me;
 
@@ -108,6 +108,28 @@ public sealed class MyEmailTests : BunitContext
         part.WaitForAssertion(() => part.FindAll("#email-code-sent").ShouldHaveSingleItem());
         var request = (EmailChangeRequest)_me.Arguments[_me.Calls.IndexOf("ChangeEmailAsync")][0]!;
         request.ProofCode.ShouldBe("654321");
+    }
+
+    [Fact]
+    public void A_passkey_session_whose_passkey_does_not_prove_it_says_why_and_asks_for_the_code()
+    {
+        var part = Render(PasskeyMember with { PasskeyProvesEmailChange = false });
+
+        part.Find("#email-change-open").Click();
+
+        part.FindAll("#email-new").ShouldBeEmpty("the address comes after the proof");
+        part.Find("#email-passkey-recent").TextContent.ShouldBe(L["EmailPart.PasskeyRecent"].Value);
+        part.FindAll("#email-proof-send").ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void A_code_session_says_nothing_of_a_recent_passkey()
+    {
+        var part = Render(MeFakes.Member with { PasskeyCount = 1 });
+
+        part.Find("#email-change-open").Click();
+
+        part.FindAll("#email-passkey-recent").ShouldBeEmpty();
     }
 
     [Fact]
