@@ -63,7 +63,10 @@ VPS, which also runs the owner's other sites:
   over SSH; nothing is pushed to a registry. They are built either on the developer's machine or by the `deploy-trial`
   GitHub Actions workflow, which only the owner approves (owner, 2026-11-28); its key can run nothing on the server but
   the deploy command (`deploy/trial-deploy.sh`), which also rolls back to the version before. The migrator runs once
-  per deploy.
+  per deploy, after a copy of the database (`pg_dump`, custom format) is written to a root-only directory on the server,
+  the last five kept; when the copy fails, nothing is deployed. After the restart the deploy fails unless `/health/ready`
+  answers and the worker, which has no health address, is running and has not restarted 20 seconds on; a failed deploy
+  leaves going back to the `rollback` command (the database stays as migrated).
 - **Not built there:** the host hardening, two `web` instances, backups, telemetry and alerts (9.4), real email.
 
 **Not built.** A separate staging and production pair: staging on its own small VPS or isolated project, synthetic
