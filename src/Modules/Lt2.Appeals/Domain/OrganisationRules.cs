@@ -228,11 +228,22 @@ internal static partial class OrganisationRules
     }
 
     /// <summary>
-    /// A changed website removes a confirmation by domain unless the new host is the confirmed domain (design 8.14.14);
-    /// a moderator's confirmation stays.
+    /// Whether a changed profile keeps its confirmation (design 8.14.14, owner 2026-12-14): a new name removes any
+    /// confirmation, by domain or by a moderator; a new website removes a moderator's confirmation, and a confirmation by
+    /// domain unless the new host is the confirmed domain. Any other change keeps it.
     /// </summary>
-    public static bool KeepsConfirmation(string? confirmedBy, string? confirmedDomain, string? newWebsite) =>
-        confirmedBy != ConfirmationKinds.Domain || (confirmedDomain is not null && WebsiteHost(newWebsite) == confirmedDomain);
+    public static bool KeepsConfirmation(string? confirmedBy, string? confirmedDomain, bool nameChanged, bool websiteChanged, string? newWebsite)
+    {
+        if (confirmedBy is null || (!nameChanged && !websiteChanged))
+        {
+            return true;
+        }
+
+        return !nameChanged
+            && confirmedBy == ConfirmationKinds.Domain
+            && confirmedDomain is not null
+            && WebsiteHost(newWebsite) == confirmedDomain;
+    }
 
     /// <summary>A representative acts for the organisation only while it is active: a blocked one cannot publish or change.</summary>
     public static string? CheckActive(string status) => status switch

@@ -1318,7 +1318,8 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   už: A, B." / "… prieš: …" / "Pastabų atsiuntė: …" (`Digest.Organisations.*` in `EmailTemplates` and `AppealUi`), names only,
   each linking to `BillTextLinks.ToStatement` (`/seimas/{n}#statement-{id}`). The rule is `DigestOrganisationRules` (SharedKernel,
   pure): published now, `first_public_at` no later than the run's preparation (`digest_run.created_at`), organisation active,
-  confirmed, not kept out; for, against, remarks, each by `published_at` then id (the bill page's order). The facts come from
+  confirmed, seen by a moderator (the organisation's `seen_at`, emptied by a new name or website; owner, 2026-12-14), not
+  kept out; for, against, remarks, each by `published_at` then id (the bill page's order). The facts come from
   Appeals through `IDigestSource.OrganisationStatementsAsync` (no table read across modules); applied live on the moderators'
   screen and once more when it goes (`FreezeAsync`), so a keep-out or block during review applies. Frozen as JSON in
   `digest_item.organisations` (null in an older snapshot: no line; `[]` when none qualified), carried by

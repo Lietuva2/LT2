@@ -280,16 +280,21 @@ internal sealed class OrganisationsService(
         if (websiteChanged)
         {
             db.Revisions.Add(AppealsService.Revise("organisation", o.Id, "website", o.Website, website, null, now));
-            if (!OrganisationRules.KeepsConfirmation(o.ConfirmedBy, o.ConfirmedDomain, website))
-            {
-                o.ConfirmedBy = null;
-                o.ConfirmedDomain = null;
-                o.ConfirmedAt = null;
-            }
 
             // A code sent for the old website confirms nothing any more.
             await db.OrganisationCodes.Where(c => c.OrganisationId == o.Id && c.ConsumedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedAt, now), cancellationToken);
+        }
+
+        // A new name removes any confirmation; a new website a moderator's, and one by domain unless its host is the
+        // confirmed domain (design 8.14.14, owner 2026-12-14).
+        if (!OrganisationRules.KeepsConfirmation(o.ConfirmedBy, o.ConfirmedDomain, nameChanged, websiteChanged, website))
+        {
+            o.ConfirmedBy = null;
+            o.ConfirmedDomain = null;
+            o.ConfirmedAt = null;
+            o.ConfirmedByUserId = null;
+            o.ConfirmationNote = null;
         }
 
         o.Name = name;

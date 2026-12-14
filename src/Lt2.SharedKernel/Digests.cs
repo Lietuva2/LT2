@@ -29,6 +29,10 @@ public sealed record DigestOrganisation(string Stance, Guid OrganisationId, stri
 /// <param name="OrganisationStatus">One of <see cref="OrganisationStatuses"/>.</param>
 /// <param name="Confirmed">"Patvirtinta": by its domain or by a moderator.</param>
 /// <param name="KeptOutOfSummaries">A moderator keeps the organisation out of summaries (design 8.14.9).</param>
+/// <param name="SeenByModerator">
+/// A moderator has looked at the organisation since it registered or was last back in the moderators' queue (its
+/// <c>seen_at</c>, emptied by a new name or website, design 8.14.14).
+/// </param>
 /// <param name="FirstPublicAt">When the statement first became public; null while it never was.</param>
 /// <param name="PublishedAt">When it was published: the order on the bill's page.</param>
 public sealed record DigestStatementFacts(
@@ -42,13 +46,15 @@ public sealed record DigestStatementFacts(
     string OrganisationStatus,
     bool Confirmed,
     bool KeptOutOfSummaries,
+    bool SeenByModerator,
     DateTimeOffset? FirstPublicAt,
     DateTimeOffset PublishedAt);
 
 /// <summary>
 /// The rule for the organisations' line under a bill in a summary (design 8.14.4, owner 2026-11-20). A statement is named
 /// when it is published now and was public when the summary was prepared (the moment its arguments were fixed), and its
-/// organisation is active (not blocked or closed), confirmed ("Patvirtinta") and not kept out of summaries by a moderator.
+/// organisation is active (not blocked or closed), confirmed ("Patvirtinta"), seen by a moderator since its last new name or
+/// website (owner, 2026-12-14) and not kept out of summaries by a moderator.
 /// The names are grouped by stance (asks to vote for, against, remarks) and, within a stance, in the order the bill's page
 /// shows them: the order published (design 8.14.3, 8.14.8: the same order rule for all).
 /// </summary>
@@ -61,6 +67,7 @@ public static class DigestOrganisationRules
             && statement.FirstPublicAt is { } first && first <= preparedAt
             && statement.OrganisationStatus == OrganisationStatuses.Active
             && statement.Confirmed
+            && statement.SeenByModerator
             && !statement.KeptOutOfSummaries
             && StatementStances.All.Contains(statement.Stance);
     }

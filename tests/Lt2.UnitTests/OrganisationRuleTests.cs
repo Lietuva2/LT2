@@ -103,10 +103,26 @@ public sealed class OrganisationRuleTests
     [InlineData("domain", "asociacija.test", "https://kitas.test", false)]
     [InlineData("domain", "asociacija.test", null, false)]
     [InlineData("domain", "asociacija.test", "https://sub.asociacija.test", false)]
-    [InlineData("moderator", null, "https://kitas.test", true)]
+    [InlineData("moderator", null, "https://kitas.test", false)]
+    [InlineData("moderator", null, null, false)]
     [InlineData(null, null, "https://kitas.test", true)]
-    public void A_new_website_removes_a_confirmation_by_domain_unless_its_host_is_the_confirmed_domain(string? by, string? domain, string? website, bool keeps) =>
-        OrganisationRules.KeepsConfirmation(by, domain, website).ShouldBe(keeps);
+    public void A_new_website_removes_a_moderators_confirmation_and_one_by_domain_unless_its_host_is_the_confirmed_domain(
+        string? by, string? domain, string? website, bool keeps) =>
+        OrganisationRules.KeepsConfirmation(by, domain, nameChanged: false, websiteChanged: true, website).ShouldBe(keeps);
+
+    [Theory]
+    [InlineData("domain", "asociacija.test", false)]
+    [InlineData("domain", "asociacija.test", true)]
+    [InlineData("moderator", null, false)]
+    [InlineData("moderator", null, true)]
+    public void A_new_name_removes_any_confirmation_whatever_happens_to_the_website(string by, string? domain, bool websiteChanged) =>
+        OrganisationRules.KeepsConfirmation(by, domain, nameChanged: true, websiteChanged, "https://asociacija.test").ShouldBeFalse();
+
+    [Theory]
+    [InlineData("domain", "asociacija.test")]
+    [InlineData("moderator", null)]
+    public void A_change_of_neither_name_nor_website_keeps_the_confirmation(string by, string? domain) =>
+        OrganisationRules.KeepsConfirmation(by, domain, nameChanged: false, websiteChanged: false, "https://kitas.test").ShouldBeTrue();
 
     [Theory]
     [InlineData("Lietuvos gyventojų sąjunga", "lietuvos-gyventoju-sajunga")]

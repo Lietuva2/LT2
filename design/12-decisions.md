@@ -387,6 +387,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   themselves, with no automatic check of the name (8.14.2, 8.14.9, 2026-11-14).
 - On a day with few registrations an administrator could match a new account to an organisation's code by its
   registration date; the owner judged the gap too small to change (8.14.6, 2026-11-14).
+- A new name removes an organisation's confirmation, by domain or by a moderator; a new website removes a moderator's
+  confirmation too, and one by domain unless the new host is the confirmed domain. A summary names an organisation only
+  once a moderator has looked at it since it last came into the queue (its `seen_at`, emptied by a new name or website)
+  (8.14.2, 8.14.4, 8.14.14, 8.4; owner, 2026-12-14).
 
 ## 8.15 Explanatory text and wording
 
