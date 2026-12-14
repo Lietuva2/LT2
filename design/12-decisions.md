@@ -193,6 +193,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 ## 8.5 MPs on the platform
 
 - The MP's own account takes no part, and the forms it would be refused are not shown to it (8.5.4, 2026-11-17).
+- The MP's own account represents no organisation: an action for one is refused to it (`mp.takes-no-part`), except leaving
+  and closing, and it never comments in an organisation's name; the take-over ends its representative roles and is
+  refused while it is an organisation's only representative (8.5.2, 8.5.4, 8.14.14; owner, 2026-12-14).
 - `Registration:OfficialAddressesWithoutInvitation` is on for the trial site, as on the local stack; off by default
   elsewhere (8.5.1, 2026-11-19).
 - Registering with an MP's official address is the take-over: the registration email carries the take-over link and its
@@ -392,6 +395,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   themselves, with no automatic check of the name (8.14.2, 8.14.9, 2026-11-14).
 - On a day with few registrations an administrator could match a new account to an organisation's code by its
   registration date; the owner judged the gap too small to change (8.14.6, 2026-11-14).
+- A new name removes an organisation's confirmation, by domain or by a moderator; a new website removes a moderator's
+  confirmation too, and one by domain unless the new host is the confirmed domain. A summary names an organisation only
+  once a moderator has looked at it since it last came into the queue (its `seen_at`, emptied by a new name or website)
+  (8.14.2, 8.14.4, 8.14.14, 8.4; owner, 2026-12-14).
 
 ## 8.15 Explanatory text and wording
 

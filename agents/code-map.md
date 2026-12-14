@@ -71,7 +71,8 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            taken over), IAccountData.EraseAsync (Appeals, Notifications; Identity: account deleted),
                            IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd
                            (Notifications; Identity: an office link ends), IOrganisationCodeSwitch (Identity; Appeals: an
-                           organisation blocked, unblocked or closed), IDigestSource.MarkSummarisedAsync (Appeals;
+                           organisation blocked, unblocked or closed), IOrganisationRoles.EndAllAsync (Appeals; Identity:
+                           an MP's profile taken over, its IsOnlyRepresentativeAsync the read before), IDigestSource.MarkSummarisedAsync (Appeals;
                            Notifications: a summary sent), IPlannedAgenda.CorrectAsync (Parliament; Appeals: a
                            moderator's planned date). The other ports do not join the caller's transaction.
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,

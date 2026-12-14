@@ -34,10 +34,10 @@ internal static class CommentRules
         RecordRules.CheckParticipation(recordStatus, billFinished) is null ? null : "comment.bill-not-open";
 
     /// <summary>
-    /// In whose name the caller writes under a target (design 8.23.2), decided by the server: a current representative of the
-    /// organisation whose statement it is speaks as the organisation; the MP's account or an office member under that MP's own
-    /// response speaks as the MP; everyone else as a person. The MP's own account comments nowhere else
-    /// (<c>mp.takes-no-part</c>, design 8.5.4).
+    /// In whose name the caller writes under a target (design 8.23.2), decided by the server: the MP's account or an office
+    /// member under that MP's own response speaks as the MP; a current representative of the organisation whose statement it
+    /// is speaks as the organisation; everyone else as a person. The MP's own account comments nowhere else and never takes an
+    /// organisation's voice (<c>mp.takes-no-part</c>, design 8.5.4, owner 2026-12-14).
     /// </summary>
     /// <param name="kind">The target's kind.</param>
     /// <param name="representsTargetOrganisation">The caller represents the organisation whose statement the target is.</param>
@@ -47,17 +47,17 @@ internal static class CommentRules
     /// <returns>The voice, or the refusal's code.</returns>
     public static (string? Voice, string? Refusal) Voice(string kind, bool representsTargetOrganisation, long? targetMp, long? speaksForMp, bool isMpAccount)
     {
-        if (kind == CommentKinds.Statement && representsTargetOrganisation)
-        {
-            return (CommentVoices.Organisation, null);
-        }
-
         if (kind == CommentKinds.Response && targetMp is { } mp && speaksForMp == mp)
         {
             return (CommentVoices.Mp, null);
         }
 
-        return isMpAccount ? (null, "mp.takes-no-part") : (CommentVoices.Person, null);
+        if (isMpAccount)
+        {
+            return (null, "mp.takes-no-part");
+        }
+
+        return kind == CommentKinds.Statement && representsTargetOrganisation ? (CommentVoices.Organisation, null) : (CommentVoices.Person, null);
     }
 
     /// <summary>

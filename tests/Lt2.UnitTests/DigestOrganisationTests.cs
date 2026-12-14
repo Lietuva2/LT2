@@ -21,12 +21,12 @@ public sealed class DigestOrganisationTests
 
     private static DigestStatementFacts Statement(
         string name, string stance = "for", string statementStatus = "published", string organisationStatus = "active", bool confirmed = true,
-        bool keptOut = false, DateTimeOffset? firstPublicAt = null, DateTimeOffset? publishedAt = null, string bill = "XVP-0412")
+        bool keptOut = false, bool seen = true, DateTimeOffset? firstPublicAt = null, DateTimeOffset? publishedAt = null, string bill = "XVP-0412")
     {
         var n = Interlocked.Increment(ref _n);
         var at = publishedAt ?? Prepared.AddDays(-n);
         return new DigestStatementFacts(
-            Guid.CreateVersion7(at), Guid.CreateVersion7(at), "org-" + n, name, bill, stance, statementStatus, organisationStatus, confirmed, keptOut,
+            Guid.CreateVersion7(at), Guid.CreateVersion7(at), "org-" + n, name, bill, stance, statementStatus, organisationStatus, confirmed, keptOut, seen,
             firstPublicAt ?? at, at);
     }
 
@@ -47,6 +47,10 @@ public sealed class DigestOrganisationTests
     [InlineData("closed")]
     public void A_blocked_or_closed_organisation_is_not_named(string status) =>
         DigestOrganisationRules.Named(Statement("Užblokuota", organisationStatus: status), Prepared).ShouldBeFalse();
+
+    [Fact]
+    public void An_organisation_no_moderator_has_seen_since_it_registered_or_changed_its_name_or_website_is_not_named() =>
+        DigestOrganisationRules.Named(Statement("Pervadinta", seen: false), Prepared).ShouldBeFalse();
 
     [Fact]
     public void An_organisation_a_moderator_keeps_out_of_summaries_is_not_named() =>

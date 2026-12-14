@@ -536,7 +536,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   the code to type there. `POST /me/mp/takeover` (token and passkey) does everything in one
   transaction: token and address checked, the passkey stored and the others removed with their sessions, the link made,
   the account's sides on records not closed withdrawn (`IPositionErasure.WithdrawOpenSidesAsync`; the front page's copy
-  marked stale), audited, the official address told; the session becomes a passkey session under a new key
+  marked stale), its representative roles ended with its unused links (`IOrganisationRoles.EndAllAsync`, Appeals; refused
+  with `mp.only-representative` while it is the only representative of an organisation not closed, asked first through
+  `IsOnlyRepresentativeAsync` before the passkey is stored; owner, 2026-12-14), audited, the official address told; the session becomes a passkey session under a new key
   (`SessionSignIn`). A lost passkey: the same again; the link stays.
 - One account per MP and one MP per account; an office member of at most one MP, five per MP, by a seven-day one-time
   link accepted in a passkey session. The MP's account may have the site email it (`MyMp`: an address typed, used only for the
@@ -554,7 +556,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   "Copies for the MP's office" under Summaries to MPs); any end of the office link ends them. Every change is audited and told to the MP's account's own address (`AccountNotices.Mp*`),
   never naming an office member.
 - The MP's own account takes no part (decided by the owner, 2026-11-17): no side, argument, "Man svarbu", party
-  support or organisation (`mp.takes-no-part`, `MpAccounts` in SharedKernel); it follows like anyone; office members are not
+  support or organisation (`mp.takes-no-part`, `MpAccounts` in SharedKernel: also in `OrganisationsService.ActingAsync` for
+  every representative's action but leaving and closing, in `CodeAccessAsync`, and in `CommentRules.Voice` before an
+  organisation's voice); it follows like anyone; office members are not
   restricted. Its forms are not shown to it (design 8.5.4): the islands ask `MyAccountState.IsMpAccountAsync` (the browser's
   `GET /me`, `mp.part` = `mp`, never while prerendering, so the served HTML is the same for every member) and the front
   page's rows `GET /me/bills`'s `mpAccount`; `SidePicker` shows one line to the responses instead, `RecordReasons` the
@@ -1328,7 +1332,8 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   už: A, B." / "… prieš: …" / "Pastabų atsiuntė: …" (`Digest.Organisations.*` in `EmailTemplates` and `AppealUi`), names only,
   each linking to `BillTextLinks.ToStatement` (`/seimas/{n}#statement-{id}`). The rule is `DigestOrganisationRules` (SharedKernel,
   pure): published now, `first_public_at` no later than the run's preparation (`digest_run.created_at`), organisation active,
-  confirmed, not kept out; for, against, remarks, each by `published_at` then id (the bill page's order). The facts come from
+  confirmed, seen by a moderator (the organisation's `seen_at`, emptied by a new name or website; owner, 2026-12-14), not
+  kept out; for, against, remarks, each by `published_at` then id (the bill page's order). The facts come from
   Appeals through `IDigestSource.OrganisationStatementsAsync` (no table read across modules); applied live on the moderators'
   screen and once more when it goes (`FreezeAsync`), so a keep-out or block during review applies. Frozen as JSON in
   `digest_item.organisations` (null in an older snapshot: no line; `[]` when none qualified), carried by

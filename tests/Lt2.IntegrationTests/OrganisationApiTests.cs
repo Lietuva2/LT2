@@ -125,7 +125,7 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
     }
 
     [Fact]
-    public async Task Changing_the_name_or_website_keeps_a_public_history_and_puts_the_organisation_back_in_the_queue()
+    public async Task Changing_the_name_or_website_keeps_a_public_history_puts_the_organisation_back_in_the_queue_and_removes_its_confirmation()
     {
         var moderator = (await ModeratorAsync()).Browser;
         var (member, _) = await Factory.MemberAsync();
@@ -137,36 +137,63 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         await moderator.ActAsync(OrganisationRoutes.Keep, created.Id, null);
         (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.ShouldNotContain(o => o.Id == created.Id);
 
-        // Same host with www: the confirmation by domain stays; a new name is in the history.
-        var newName = OrganisationSteps.NewName("Pervadinta asociacija");
-        using (var changed = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = newName, Website = "https://www." + host + "/naujas" }))
+        // Same host with www: the confirmation by domain stays; the organisation is back in the queue.
+        using (var changed = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = oldName, Website = "https://www." + host + "/naujas" }))
         {
             changed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await changed.Content.ReadAsStringAsync());
         }
 
         using var visitor = NewBrowser();
+        (await visitor.ProfileAsync(created.Slug)).Label.ShouldBe(new OrganisationLabelResponse("domain", host));
+        var queued = (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.Single(o => o.Id == created.Id);
+        queued.Changed.ShouldBeTrue();
+        await moderator.ActAsync(OrganisationRoutes.Keep, created.Id, null);
+
+        // Owner, 2026-12-14: a new name removes the confirmation, also by domain, and brings it back to the queue.
+        var newName = OrganisationSteps.NewName("Pervadinta asociacija");
+        using (var renamed = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = newName, Website = "https://www." + host + "/naujas" }))
+        {
+            renamed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await renamed.Content.ReadAsStringAsync());
+        }
+
         var profile = await visitor.ProfileAsync(created.Slug);
         profile.Name.ShouldBe(newName);
         profile.Slug.ShouldBe(created.Slug, "the address does not change with the name");
-        profile.Label.ShouldBe(new OrganisationLabelResponse("domain", host));
+        profile.Label.ShouldBe(new OrganisationLabelResponse(null, null));
         profile.History.ShouldContain(h => h.Field == "name" && h.OldValue == oldName && h.NewValue == newName);
         profile.History.ShouldContain(h => h.Field == "website" && h.OldValue == "https://" + host);
-        var queued = (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.Single(o => o.Id == created.Id);
-        queued.Changed.ShouldBeTrue();
+        (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.Single(o => o.Id == created.Id).Changed.ShouldBeTrue();
 
-        // Another host removes the confirmation by domain.
+        // A moderator confirms it by hand; a new name removes that too.
+        await moderator.ActAsync(OrganisationRoutes.Confirm, created.Id, "Patikrinau registrų centro išrašą.");
+        (await visitor.ProfileAsync(created.Slug)).Label.ShouldBe(new OrganisationLabelResponse("moderator", null));
+        var thirdName = OrganisationSteps.NewName("Dar kartą pervadinta asociacija");
+        using (var again = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = thirdName, Website = "https://www." + host + "/naujas" }))
+        {
+            again.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        (await visitor.ProfileAsync(created.Slug)).Label.ShouldBe(new OrganisationLabelResponse(null, null));
+        (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.ShouldContain(o => o.Id == created.Id);
+
+        // A moderator's confirmation goes with another website too.
+        await moderator.ActAsync(OrganisationRoutes.Confirm, created.Id, "Patikrinau dar kartą.");
+        (await visitor.ProfileAsync(created.Slug)).Label.ShouldBe(new OrganisationLabelResponse("moderator", null));
         var movedHost = OrganisationSteps.NewHost();
-        using (var moved = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = newName, Website = "https://" + movedHost }))
+        using (var moved = await member.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(created.Slug), new OrganisationRequest { Name = thirdName, Website = "https://" + movedHost }))
         {
             moved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         }
 
         (await visitor.ProfileAsync(created.Slug)).Label.ShouldBe(new OrganisationLabelResponse(null, null));
+        (await moderator.GetJsonAsync<OrganisationModerationResponse>(OrganisationRoutes.ModerationQueue)).Organisations.ShouldContain(o => o.Id == created.Id);
+
         // Owner, 2026-11-18: the profile's history lists the changes newest first, each as "A → B".
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug));
         var newest = page.IndexOf("→ https://" + movedHost, StringComparison.Ordinal);
         newest.ShouldBeGreaterThan(0);
-        newest.ShouldBeLessThan(page.IndexOf(oldName + " → " + newName, StringComparison.Ordinal));
+        newest.ShouldBeLessThan(page.IndexOf(newName + " → " + thirdName, StringComparison.Ordinal));
+        page.IndexOf(newName + " → " + thirdName, StringComparison.Ordinal).ShouldBeLessThan(page.IndexOf(oldName + " → " + newName, StringComparison.Ordinal));
         ListHeadSteps.StickyRow(page, "id=\"h-history\"").ShouldStartWith("<div class=\"row list-head\"><h2 id=\"h-history\">");
 
         // Somebody who is not a representative cannot change it.

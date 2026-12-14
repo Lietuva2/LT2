@@ -32,6 +32,7 @@ internal sealed class PoliticianHandlers(
     AccountEvents events,
     IMpDirectory mps,
     IPositionErasure positions,
+    IOrganisationRoles organisationRoles,
     Profiles.ProfileHandlers profiles,
     IOutbox outbox,
     IOfficeCopiesEnd officeCopies,
@@ -53,6 +54,9 @@ internal sealed class PoliticianHandlers(
     internal static readonly Error OfficeFull = Error.Conflict("mp.office-full");
     internal static readonly Error MemberNotFound = Error.NotFound("mp.office-member-not-found");
     internal static readonly Error OfficeInvitationLimit = new(ErrorKind.TooManyRequests, "mp.office-invitation-limit");
+
+    /// <summary>Design 8.5.4 (owner, 2026-12-14): the account is the only representative of an organisation; it hands that over first.</summary>
+    internal static readonly Error OnlyRepresentative = Error.Conflict("mp.only-representative");
     private static readonly Error MemberRequired = Error.Forbidden("member.required");
     private const string PasskeyName = "Seimo nario prieigos raktas";
 
@@ -186,6 +190,13 @@ internal sealed class PoliticianHandlers(
             return NotOfficial;
         }
 
+        // The MP's own account represents no organisation (design 8.5.4): an organisation with no other representative is
+        // handed over first. Asked before the passkey is stored; the roles' end below asks again under the organisations' locks.
+        if (await organisationRoles.IsOnlyRepresentativeAsync(user.Id, cancellationToken))
+        {
+            return OnlyRepresentative;
+        }
+
         // A locked account gets no passkey and no session (design 8.3): the ceremony asks CanSignInAsync.
         var attestation = await ceremony.VerifyAttestationAsync(credentialJson, user, "Take-over passkey attestation");
         if (!attestation.IsSuccess)
@@ -245,6 +256,13 @@ internal sealed class PoliticianHandlers(
 
             // The MP's own account takes no part (design 8.5.4): its sides go, and the counts with them.
             var sides = await positions.WithdrawOpenSidesAsync(user.Id, transaction.GetDbTransaction(), cancellationToken);
+
+            // Nor does it represent an organisation (design 8.5.4, owner 2026-12-14): its roles end, as leaving does. Not audited:
+            // no audit row ties a person to an organisation (design 8.14.14).
+            if (await organisationRoles.EndAllAsync(user.Id, transaction.GetDbTransaction(), cancellationToken) is null)
+            {
+                return OnlyRepresentative;
+            }
 
             // Nor a public profile (design 8.25.1, 8.5.4: the MP's own account cannot switch one on): one already on goes off as
             // switching it off does, the consent withdrawn, the id retired, every follow of it ended.

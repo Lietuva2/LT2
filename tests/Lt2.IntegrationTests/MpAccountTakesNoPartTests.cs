@@ -1,6 +1,7 @@
 using System.Net;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
+using Lt2.Api.Contracts.Organisations;
 using Lt2.IntegrationTests.Infrastructure;
 
 namespace Lt2.IntegrationTests;
@@ -9,7 +10,7 @@ namespace Lt2.IntegrationTests;
 /// Design 8.5.4 (decided by the owner, 2026-11-17): the MP's own account takes no part, so the forms are not shown to it. The
 /// islands learn it from the caller's own answers read in the browser: <c>GET /me</c> names the MP and the part (<c>mp</c> or
 /// <c>office</c>), and <c>GET /me/bills</c> says <c>mpAccount</c> for the front page's rows. An office member and every other
-/// member get false.
+/// member get false. The MP's own account represents no organisation: the take-over ends its roles (owner, 2026-12-14).
 /// </summary>
 public sealed class MpAccountTakesNoPartTests(DatabaseFixture database) : ApiTest(database)
 {
@@ -44,6 +45,124 @@ public sealed class MpAccountTakesNoPartTests(DatabaseFixture database) : ApiTes
             await member.DeleteAccountAsync();
             await mp.Browser.DeleteAccountAsync();
             await Database.FreeBillAsync(Bill);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.5.4 (owner, 2026-12-14): the MP's own account represents no organisation, so the take-over is refused while the
+    /// account is an organisation's only representative, with nothing linked, no passkey and the link still unused; once the
+    /// organisation is closed (or has another representative) the same link takes the profile over.
+    /// </summary>
+    [Fact]
+    public async Task The_takeover_is_refused_while_the_account_is_an_organisations_only_representative()
+    {
+        using var mp = await Factory.OfficialMemberAsync(MpSteps.Klevinskas);
+        var slug = (await Database.SlugAsync(MpSteps.Klevinskas))!;
+        using var authenticator = new SoftwareAuthenticator();
+        try
+        {
+            var organisation = await mp.RegisterOrganisationAsync(OrganisationSteps.NewName("Seimo nario organizacija"));
+            (await mp.ClaimAsync(slug)).Dispose();
+            var token = await Database.TakeoverTokenAsync(MpSteps.Klevinskas.Address);
+            using (var refused = await mp.TakeOverAsync(authenticator, token))
+            {
+                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "mp.only-representative");
+            }
+
+            (await Database.OpenLinksAsync(MpSteps.Klevinskas.SeimasPersonId, "mp")).ShouldBe(0);
+            (await mp.MeAsync()).PasskeyCount.ShouldBe(0);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.politician_token WHERE token_hash = sha256(convert_to(@t, 'UTF8')) AND used_at IS NULL", ("t", token)))
+                .ShouldBe(1, "the refused request used nothing up");
+            (await mp.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(organisation.Slug))).IsRepresentative.ShouldBeTrue();
+
+            // Closed, the organisation needs no representative: the same link takes the profile over.
+            using (var closed = await mp.PostAsync(OrganisationRoutes.CloseOf(organisation.Slug), new { }))
+            {
+                closed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await closed.Content.ReadAsStringAsync());
+            }
+
+            using (var taken = await mp.TakeOverAsync(authenticator, token))
+            {
+                taken.StatusCode.ShouldBe(HttpStatusCode.OK, await taken.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM appeals.organisation_representative WHERE organisation_id = @o AND ended_at IS NULL", ("o", organisation.Id))).ShouldBe(0);
+        }
+        finally
+        {
+            await mp.DeleteAccountAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.5.4 (owner, 2026-12-14): with another representative, the take-over ends the account's role and deletes its unused
+    /// links; the other representative stays. The server's refusal stays as the safety net: an MP's own account that still held a
+    /// role could neither act for the organisation nor comment in its name (<c>mp.takes-no-part</c>).
+    /// </summary>
+    [Fact]
+    public async Task The_takeover_ends_the_accounts_representative_roles_and_the_mps_account_never_acts_for_an_organisation()
+    {
+        const string StatementBill = AppealSteps.ThirdBill;
+        using var mp = await Factory.OfficialMemberAsync(MpSteps.Liepaitis);
+        var slug = (await Database.SlugAsync(MpSteps.Liepaitis))!;
+        var (colleague, _) = await Factory.MemberAsync("Tomas Atstovas");
+        using var _c = colleague;
+        using var authenticator = new SoftwareAuthenticator();
+        try
+        {
+            var name = OrganisationSteps.NewName("Bendra organizacija");
+            var organisation = await mp.RegisterOrganisationAsync(name);
+            var used = await mp.PostJsonAsync<InviteCreatedResponse>(OrganisationRoutes.InvitesOf(organisation.Slug), new { });
+            var unused = await mp.PostJsonAsync<InviteCreatedResponse>(OrganisationRoutes.InvitesOf(organisation.Slug), new { });
+            using (var accepted = await colleague.PostAsync(OrganisationRoutes.AcceptInvite, new InviteTokenRequest { Token = used.Token }))
+            {
+                accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
+            }
+
+            (await mp.ClaimAsync(slug)).Dispose();
+            using (var taken = await mp.TakeOverAsync(authenticator, await Database.TakeoverTokenAsync(MpSteps.Liepaitis.Address)))
+            {
+                taken.StatusCode.ShouldBe(HttpStatusCode.OK, await taken.Content.ReadAsStringAsync());
+            }
+
+            (await mp.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(organisation.Slug))).IsRepresentative.ShouldBeFalse();
+            (await colleague.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(organisation.Slug))).Representatives
+                .ShouldHaveSingleItem().DisplayName.ShouldBe("Tomas Atstovas");
+            var userId = await Database.UserIdAsync(MpSteps.Liepaitis.Address);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.organisation_invite WHERE created_by_user_id = @u AND used_at IS NULL", ("u", userId))).ShouldBe(0, "its unused link went");
+            var (stranger, _) = await Factory.MemberAsync();
+            using (stranger)
+            {
+                await (await stranger.PostAsync(OrganisationRoutes.AcceptInvite, new InviteTokenRequest { Token = unused.Token }))
+                    .ShouldBeProblemAsync(HttpStatusCode.NotFound, "invite.not-found");
+                await stranger.DeleteAccountAsync();
+            }
+
+            // The safety net: a role the MP's own account still held acts for nothing.
+            await Database.FreeBillAsync(StatementBill);
+            var statement = await colleague.PublishStatementAsync(StatementBill, organisation.Slug, "for", "Organizacija pritaria pataisai.");
+            await Database.ExecuteAsync(
+                "INSERT INTO appeals.organisation_representative (id, organisation_id, user_id, granted_at) VALUES (gen_random_uuid(), @o, @u, now())",
+                ("o", organisation.Id), ("u", userId));
+            using (var changed = await mp.SendAsync(HttpMethod.Put, OrganisationRoutes.Of(organisation.Slug), new OrganisationRequest { Name = name, Description = "Seimo nario aprašymas." }))
+            {
+                await changed.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.takes-no-part");
+            }
+
+            await (await mp.PostAsync(OrganisationRoutes.InvitesOf(organisation.Slug), new { })).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.takes-no-part");
+            await (await mp.CommentAsync("statement", statement.Id, "Seimo nario komentaras organizacijos vardu."))
+                .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.takes-no-part");
+            using (var left = await mp.PostAsync(OrganisationRoutes.LeaveOf(organisation.Slug), new { }))
+            {
+                left.StatusCode.ShouldBe(HttpStatusCode.NoContent, "leaving stays open to it");
+            }
+        }
+        finally
+        {
+            await colleague.DeleteAccountAsync();
+            await mp.DeleteAccountAsync();
+            await Database.FreeBillAsync(StatementBill);
         }
     }
 

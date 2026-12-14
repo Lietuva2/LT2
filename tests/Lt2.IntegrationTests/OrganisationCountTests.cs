@@ -74,8 +74,8 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
     /// <summary>
     /// Design 8.14.4, 8.14.9 (owner, 2026-11-20): a summary names, under the bill, the confirmed organisations whose statement
     /// was public when it was prepared, by name with a link to the statement, never its text; not an unconfirmed one, a blocked
-    /// one, one a moderator keeps out of summaries (also after the summary was prepared) or one whose statement became public
-    /// after it was prepared. The moderators' screen shows the line as it would go; the snapshot, its public answer and page
+    /// one, one a moderator keeps out of summaries (also after the summary was prepared), one no moderator has seen since its
+    /// last new name or website (owner, 2026-12-14) or one whose statement became public after it was prepared. The moderators' screen shows the line as it would go; the snapshot, its public answer and page
     /// and the screen afterwards show it as it went.
     /// </summary>
     [Fact]
@@ -95,6 +95,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
             ["blocked"] = OrganisationSteps.NewName("Užblokuota suvestinių asociacija"),
             ["kept-out"] = OrganisationSteps.NewName("Neįtraukiama suvestinių asociacija"),
             ["late"] = OrganisationSteps.NewName("Vėlesnė suvestinių asociacija"),
+            ["unseen"] = OrganisationSteps.NewName("Neperžiūrėta suvestinių asociacija"),
         };
         try
         {
@@ -108,14 +109,14 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
             using var _p = participant;
             (await participant.TakeSideAsync(AppealSteps.ThirdBill, "for")).Dispose();
 
-            // Five organisations (at most three per account), each with a statement on the bill whose text and link carry the marker.
+            // Six organisations (at most three per account), each with a statement on the bill whose text and link carry the marker.
             var (rep1, _) = await Factory.MemberAsync();
             using var _r1 = rep1;
             var (rep2, _) = await Factory.MemberAsync();
             using var _r2 = rep2;
             var ids = new Dictionary<string, Guid>();
             var statements = new Dictionary<string, Guid>();
-            foreach (var (key, rep, stance) in new[] { ("confirmed", rep1, "for"), ("unconfirmed", rep1, "for"), ("blocked", rep1, "against"), ("kept-out", rep2, "against"), ("late", rep2, "remarks") })
+            foreach (var (key, rep, stance) in new[] { ("confirmed", rep1, "for"), ("unconfirmed", rep1, "for"), ("blocked", rep1, "against"), ("kept-out", rep2, "against"), ("late", rep2, "remarks"), ("unseen", rep2, "for") })
             {
                 var created = await rep.RegisterOrganisationAsync(names[key]);
                 ids[key] = created.Id;
@@ -130,6 +131,9 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
             }
 
             await moderator.Browser.ActAsync(OrganisationRoutes.Block, ids["blocked"], "Apsimeta kita organizacija.");
+
+            // Confirmed, but back in the moderators' queue (as after a new website or a domain confirmation nobody looked at).
+            await Database.ExecuteAsync("UPDATE appeals.organisation SET seen_at = NULL WHERE id = @o", ("o", ids["unseen"]));
             await Database.ExecuteAsync(
                 "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
                 ("b", AppealSteps.ThirdBill), ("d", monday.AddDays(2)));
@@ -170,7 +174,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
                 "SELECT row_to_json(d)::text FROM notify.digest_item d WHERE d.run_id = @r AND d.bill_number = @b", ("r", prepared.Id), ("b", AppealSteps.ThirdBill));
             row.ShouldNotBeNull().ShouldContain(names["confirmed"]);
             row.ShouldNotContain(Marker, Case.Insensitive);
-            foreach (var left in new[] { "unconfirmed", "blocked", "kept-out", "late" })
+            foreach (var left in new[] { "unconfirmed", "blocked", "kept-out", "late", "unseen" })
             {
                 row.ShouldNotContain(names[left], Case.Insensitive);
             }
@@ -187,7 +191,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
             {
                 shown.ShouldContain(names["confirmed"]);
                 shown.ShouldNotContain(Marker, Case.Insensitive);
-                foreach (var left in new[] { "unconfirmed", "blocked", "kept-out", "late" })
+                foreach (var left in new[] { "unconfirmed", "blocked", "kept-out", "late", "unseen" })
                 {
                     shown.ShouldNotContain(names[left], Case.Insensitive);
                 }

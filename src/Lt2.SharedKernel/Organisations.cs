@@ -57,3 +57,24 @@ public interface IOrganisationCodeSwitch
     /// <param name="state">One of <see cref="OrganisationCodeStates"/>.</param>
     Task SetAsync(Guid organisationId, string state, DbTransaction transaction, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Design 8.5.4 (owner, 2026-12-14): the MP's own account represents no organisation, so taking the profile over ends the
+/// account's representative roles, and is refused while the account is the only representative of an organisation that is
+/// not closed. Implemented by the Appeals module, which owns the representatives; called by Identity at the take-over.
+/// </summary>
+public interface IOrganisationRoles
+{
+    /// <summary>
+    /// Whether the account is the only current representative of an organisation that is not closed (active or blocked): the
+    /// take-over's refusal, asked before anything is written. A read of its own; <see cref="EndAllAsync"/> checks it again.
+    /// </summary>
+    Task<bool> IsOnlyRepresentativeAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ends the account's current representative roles in every organisation and deletes its links not yet used, in the
+    /// caller's transaction, under each organisation's lock. Returns how many roles ended, or null, having changed nothing,
+    /// when the account is the only representative of an organisation that is not closed.
+    /// </summary>
+    Task<int?> EndAllAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken);
+}

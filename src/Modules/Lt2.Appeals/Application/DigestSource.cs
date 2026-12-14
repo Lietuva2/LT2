@@ -144,12 +144,12 @@ internal sealed class DigestSource(
                        select new
                        {
                            s.Id, OrganisationId = o.Id, o.Slug, o.Name, s.BillNumber, s.Stance, s.Status, OrganisationStatus = o.Status, o.ConfirmedBy,
-                           o.KeptOutOfSummariesAt, s.FirstPublicAt, s.PublishedAt,
+                           o.KeptOutOfSummariesAt, OrganisationSeenAt = o.SeenAt, s.FirstPublicAt, s.PublishedAt,
                        })
                 .ToListAsync(cancellationToken))
             .Select(r => new DigestStatementFacts(
                 r.Id, r.OrganisationId, r.Slug, r.Name, r.BillNumber, r.Stance, r.Status, r.OrganisationStatus, r.ConfirmedBy is not null,
-                r.KeptOutOfSummariesAt is not null, r.FirstPublicAt, r.PublishedAt))
+                r.KeptOutOfSummariesAt is not null, r.OrganisationSeenAt is not null, r.FirstPublicAt, r.PublishedAt))
             .ToList();
     }
 

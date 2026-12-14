@@ -191,6 +191,7 @@
 <data name="MpTakeover.Lead" xml:space="preserve"><value>Perėmus profilį:</value></data>
 <data name="MpTakeover.Public" xml:space="preserve"><value>Seimo nario profilyje bus rodoma „Profilį tvarko Seimo narys arba jo biuras“ ir data.</value></data>
 <data name="MpTakeover.NoSides" xml:space="preserve"><value>Šią paskyrą naudosite Seimo nario vardu. Perėmus profilį, iš šios paskyros pateiktos pozicijos bus atsiimtos ir naujų pasirinkti nebegalėsite.</value></data>
+<data name="MpTakeover.NoOrganisations" xml:space="preserve"><value>Jei atstovaujate organizacijai, perėmus profilį jos atstovu nebebūsite.</value></data>
 <data name="MpTakeover.OnlyPasskey" xml:space="preserve"><value>Dabar sukursite prieigos raktą: jis bus vienintelis šios paskyros raktas, kiti bus pašalinti.</value></data>
 <data name="MpTakeover.Submit" xml:space="preserve"><value>Sukurti prieigos raktą ir perimti</value></data>
 <data name="MpOffice.PageTitle" xml:space="preserve"><value>Kvietimas į Seimo nario biurą · Lietuva 2.0</value></data>
