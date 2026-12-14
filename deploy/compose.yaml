@@ -229,7 +229,7 @@ services:
     networks: [backend]
 
   postgres:
-    image: postgres:17
+    image: postgres:19
     restart: unless-stopped
     # The connection budget (design 9.5): 150 connections, 3 of them kept for superusers. The pools are set in each
     # host's appsettings.json: web 25 per instance (up to four at once during a deploy), worker 10, Hangfire 10,
