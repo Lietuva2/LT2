@@ -41,12 +41,12 @@
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
     /// <summary>The count, the member's own ask and whether asking is open, read once on the server and carried over.</summary>
-    [PersistentState] public DescriptionAskResponse? State { get; set; }
+    [PersistentState(AllowUpdates = true)] public DescriptionAskResponse? State { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         _signedIn = await IsSignedInAsync();
-        if (State is null && (await Appeals.GetDescriptionAskAsync(Number)).Value is { } state)
+        if (State is null && (await StartReadAsync(() => Appeals.GetDescriptionAskAsync(Number))).Value is { } state)
         {
             State = state;
         }

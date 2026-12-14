@@ -257,7 +257,7 @@ else
     /// <summary>The committee, day, address and text the preview on the page was made from.</summary>
     private (string? Committee, string? Day, string? Source, string? Lines) _shownFor;
 
-    [PersistentState] public CommitteeWorkResponse? Work { get; set; }
+    [PersistentState(AllowUpdates = true)] public CommitteeWorkResponse? Work { get; set; }
 
     /// <summary>"Įrašyti" only for a preview on the page without refused lines, made from exactly what the form holds.</summary>
     private bool CanSave => _shown is { Saved: false, Refused.Count: 0 } && _shownFor == (_committee, _day, _source, _lines);
@@ -266,7 +266,7 @@ else
     {
         if (Work is null)
         {
-            var work = await CommitteeEntryApi.GetAsync();
+            var work = await StartReadAsync(() => CommitteeEntryApi.GetAsync());
             _refused = work.Problem?.Status is 401 or 403;
             Work = work.Value;
             if (!work.IsSuccess && !_refused)

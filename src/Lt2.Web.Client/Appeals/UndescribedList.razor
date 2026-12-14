@@ -58,13 +58,13 @@ else
 }
 
 @code {
-    [PersistentState] public UndescribedBillsResponse? Undescribed { get; set; }
+    [PersistentState(AllowUpdates = true)] public UndescribedBillsResponse? Undescribed { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Undescribed is null)
         {
-            var list = await ModerationApi.GetUndescribedAsync();
+            var list = await StartReadAsync(() => ModerationApi.GetUndescribedAsync());
             Undescribed = list.Value;
             if (!list.IsSuccess)
             {

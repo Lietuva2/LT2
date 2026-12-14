@@ -59,7 +59,8 @@
         @if (_writing && Mine is not null)
         {
             <form class="sheet sheet--quiet stack" @onsubmit="SubmitAsync" novalidate aria-labelledby="write-title" id="write-reason">
-                <h3 id="write-title">@L["Reasons.WriteTitle"]</h3>
+                @* The form takes the focus when it opens, so the keyboard does not fall back to the page's start (the button that opened it is gone). *@
+                <ActionHeading Id="write-title" Level="3">@L["Reasons.WriteTitle"]</ActionHeading>
                 @* A two-part switch over real radio inputs (owner, 2026-11-13): the chosen half filled in its side's colour;
                    neither when the person has no side and has not chosen yet. Either side may be chosen (design 8.2;
                    the methodology's "Argumentai" says so, design 8.15). *@
@@ -433,16 +434,52 @@
     /// </summary>
     [Parameter] public bool Moderator { get; set; }
 
-    [PersistentState] public BillRecordResponse? Record { get; set; }
+    [PersistentState(AllowUpdates = true)] public BillRecordResponse? Record { get; set; }
 
     /// <summary>
     /// Each side's column as the page shows it (owner, 2026-11-19, <see cref="ReasonPaging"/>): read on the server as the
     /// address asks and carried to the browser, then grown there a page at a time.
     /// </summary>
-    [PersistentState] public Dictionary<string, ReasonPageResponse>? Columns { get; set; }
+    private Dictionary<string, ReasonPageResponse>? Columns { get; set; }
 
     /// <summary>The comments under the arguments the server renders (design 8.23.6), read with them and carried to the browser.</summary>
-    [PersistentState] public Dictionary<Guid, CommentThreadResponse>? Threads { get; set; }
+    private Dictionary<Guid, CommentThreadResponse>? Threads { get; set; }
+
+    /// <summary>
+    /// <see cref="Columns"/> and <see cref="Threads"/> as they travel from the server to the browser. Taken also when the page
+    /// came by enhanced navigation with WebAssembly already running (<c>AllowUpdates</c>: without it the framework hands such a
+    /// state only to an island that allows updates), but only until the island starts: once it runs it keeps the columns it
+    /// grew and pinned, and a page read again in place (<c>Navigation.Refresh()</c>) does not shrink them to the address.
+    /// </summary>
+    [PersistentState(AllowUpdates = true)]
+    public Dictionary<string, ReasonPageResponse>? CarriedColumns
+    {
+        get => Columns;
+        set
+        {
+            if (!_started)
+            {
+                Columns = value;
+            }
+        }
+    }
+
+    /// <summary>The comments' part of <see cref="CarriedColumns"/>, taken the same way.</summary>
+    [PersistentState(AllowUpdates = true)]
+    public Dictionary<Guid, CommentThreadResponse>? CarriedThreads
+    {
+        get => Threads;
+        set
+        {
+            if (!_started)
+            {
+                Threads = value;
+            }
+        }
+    }
+
+    /// <summary>The island's lifecycle has begun: what the server carried is in, and later carried states are not taken.</summary>
+    private bool _started;
 
     /// <summary>"Rodyti daugiau komentarų": which target's comments the address asks for, and how many (design 8.23.14).</summary>
     [SupplyParameterFromQuery(Name = CommentLimits.ShowParameter)] public string? CommentsShown { get; set; }
@@ -511,19 +548,24 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _started = true;
         _signedIn = await IsSignedInAsync();
-        Record ??= (await Appeals.GetRecordAsync(Number)).Value;
+        Record ??= (await StartReadAsync(() => Appeals.GetRecordAsync(Number))).Value;
 
         // Each side as the address asks (?argumentai-uz=, owner 2026-11-19), the linked argument first in its side (design
         // 8.12.1) and the argument a comment link or "Rodyti daugiau komentarų" names (design 8.23.6): read on the server, carried
         // to the browser. Should the address have grown before the island started (enhanced navigation), it is read up to it.
-        Columns ??= await ColumnsAsync();
+        Columns ??= await StartReadOrNullAsync(() => ColumnsAsync());
         if (RendererInfo.IsInteractive)
         {
-            await GrowToAddressAsync();
+            await StartReadOrNullAsync(async () =>
+            {
+                await GrowToAddressAsync();
+                return Columns;
+            });
         }
 
-        Threads ??= await ThreadsAsync();
+        Threads ??= await StartReadOrNullAsync(() => ThreadsAsync());
         if (_signedIn)
         {
             Mine = await State.MineAsync(Number);

@@ -345,6 +345,11 @@ public sealed class RecordReasonsTests : BunitContext
         form.ParentElement!.Id.ShouldBe("reasons");
         var order = form.ParentElement.Children.ToList();
         order.IndexOf(form).ShouldBeLessThan(order.FindIndex(e => e.ClassList.Contains("pair--reasons")), "above the columns");
+
+        // The button that had the focus is gone: the form's heading takes it, so the keyboard stays in the form.
+        var heading = reasons.Find("#write-reason > h3#write-title");
+        heading.GetAttribute("tabindex").ShouldBe("-1");
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeOfType<ElementReference>();
     }
 
     /// <summary>

@@ -40,13 +40,13 @@ else
 }
 
 @code {
-    [PersistentState] public DebateQueueResponse? Queue { get; set; }
+    [PersistentState(AllowUpdates = true)] public DebateQueueResponse? Queue { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Queue is null)
         {
-            var list = await Api.QueueAsync();
+            var list = await StartReadAsync(() => Api.QueueAsync());
             Queue = list.Value;
             if (!list.IsSuccess)
             {

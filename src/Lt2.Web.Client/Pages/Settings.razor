@@ -121,13 +121,13 @@ else
     private readonly Dictionary<string, string?> _drafts = [];
     private bool _refused;
 
-    [PersistentState] public List<SettingResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<SettingResponse>? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Items is null)
         {
-            var settings = await Admin.GetSettingsAsync();
+            var settings = await StartReadAsync(() => Admin.GetSettingsAsync());
             _refused = settings.Problem?.Status is 401 or 403;
             Items = settings.Value?.ToList();
             if (!settings.IsSuccess && !_refused)

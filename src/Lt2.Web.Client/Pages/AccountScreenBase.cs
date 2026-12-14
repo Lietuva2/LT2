@@ -17,7 +17,7 @@ public abstract class AccountScreenBase : InteractiveBase<UiText>
     [Inject]
     protected NavigationManager Navigation { get; set; } = default!;
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public MeResponse? Me { get; set; }
 
     /// <summary>
@@ -28,7 +28,13 @@ public abstract class AccountScreenBase : InteractiveBase<UiText>
     {
         if (Me is null)
         {
-            var me = await MeApi.GetAsync();
+            var me = await StartReadAsync(() => MeApi.GetAsync());
+            if (me.Problem?.Code == StartReadFailed)
+            {
+                // Lost on the network: the message says so, and nothing more is read.
+                return false;
+            }
+
             if (!me.IsSuccess)
             {
                 Navigation.NavigateTo("/prisijungti", forceLoad: true);
