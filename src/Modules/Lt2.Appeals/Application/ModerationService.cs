@@ -182,6 +182,10 @@ internal sealed class ModerationService(
         var endorsements = await AppealReads.EndorsementCountsAsync(db, allReasons.Select(r => r.Id).Distinct().ToList(), ct);
         var billFacts = await reads.BillsAsync(recordOf.Values.Select(a => a.BillNumber).Distinct().ToList(), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, reasons.Select(r => r.Id).ToList(), ct);
+
+        // Each text folded and split once for the call, not once for every pair it is compared in.
+        var prepared = candidates.Select(c => (Item: c, Text: ReasonSimilarity.Prepare(c.Text))).ToList();
+        var preparedOf = prepared.ToDictionary(c => c.Item.Id, c => c.Text);
         return reasons.Select(r => new QueueReason(
             r.Id,
             r.RecordId,
@@ -197,9 +201,8 @@ internal sealed class ModerationService(
             recordOf[r.RecordId].Status != BillRecordStatuses.Open
                 ? []
                 : ReasonSimilarity.MostSimilar(
-                        r.Text,
-                        candidates.Where(c => c.RecordId == r.RecordId && c.Side == r.Side && c.Id != r.Id),
-                        c => c.Text)
+                        preparedOf.GetValueOrDefault(r.Id) ?? ReasonSimilarity.Prepare(r.Text),
+                        prepared.Where(c => c.Item.RecordId == r.RecordId && c.Item.Side == r.Side && c.Item.Id != r.Id))
                     .Select(c => AppealReads.ToInfo(c, names, endorsements))
                     .ToList(),
             r.CreatedAt,
