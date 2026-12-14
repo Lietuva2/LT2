@@ -115,10 +115,10 @@
 
     [Parameter, EditorRequired] public long VoteId { get; set; }
 
-    [PersistentState] public DebateModerationResponse? State { get; set; }
+    [PersistentState(AllowUpdates = true)] public DebateModerationResponse? State { get; set; }
 
     /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
-    [PersistentState] public bool? Asked { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -130,7 +130,7 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = (await Api.GetDebateAsync(VoteId)).Value;
+            State = (await StartReadAsync(() => Api.GetDebateAsync(VoteId))).Value;
         }
     }
 

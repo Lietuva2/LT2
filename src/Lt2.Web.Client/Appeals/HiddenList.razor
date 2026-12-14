@@ -92,13 +92,13 @@ else
 }
 
 @code {
-    [PersistentState] public HiddenItemsResponse? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public HiddenItemsResponse? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Items is null)
         {
-            var items = await ModerationApi.GetHiddenAsync();
+            var items = await StartReadAsync(() => ModerationApi.GetHiddenAsync());
             Items = items.Value;
             if (!items.IsSuccess)
             {

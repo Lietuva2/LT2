@@ -83,7 +83,7 @@
 }
 
 @code {
-    [PersistentState] public HiddenOrganisationsResponse? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public HiddenOrganisationsResponse? Items { get; set; }
 
     /// <summary>
     /// Asked for only in the browser: while the page prerenders, its other lists ask the server too, and the staff check
@@ -93,7 +93,7 @@
     {
         if (RendererInfo.IsInteractive)
         {
-            Items ??= (await Moderation.GetHiddenAsync()).Value;
+            Items ??= (await StartReadAsync(() => Moderation.GetHiddenAsync())).Value;
         }
     }
 }

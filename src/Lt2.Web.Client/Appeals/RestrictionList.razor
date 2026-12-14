@@ -53,11 +53,11 @@
     private Guid? _lifting;
     private string _statement = "";
 
-    [PersistentState] public List<RestrictionResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<RestrictionResponse>? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        Items ??= (await ModerationApi.GetRestrictionsAsync()).Value?.ToList() ?? [];
+        Items ??= (await StartReadAsync(() => ModerationApi.GetRestrictionsAsync())).Value?.ToList() ?? [];
     }
 
     /// <summary>Reloads the list after a restriction is set elsewhere on the page.</summary>

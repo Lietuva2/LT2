@@ -164,10 +164,10 @@ else
     private bool _passkeySessionNeeded;
     private bool _readConsent;
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public List<SessionResponse>? Sessions { get; set; }
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public List<KnownBrowserResponse>? KnownBrowsers { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -177,8 +177,8 @@ else
             return;
         }
 
-        Sessions ??= await LoadSessionsAsync();
-        KnownBrowsers ??= await LoadKnownBrowsersAsync();
+        Sessions ??= await StartReadOrNullAsync(() => LoadSessionsAsync());
+        KnownBrowsers ??= await StartReadOrNullAsync(() => LoadKnownBrowsersAsync());
     }
 
     private async Task<List<SessionResponse>> LoadSessionsAsync()
