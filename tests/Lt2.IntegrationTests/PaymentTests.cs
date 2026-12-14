@@ -596,6 +596,47 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>Design 8.30.5: a payment started at Paysera and never paid goes with the daily clean-up after 7 days; a paid one stays.</summary>
+    [Fact]
+    public async Task A_payment_never_paid_goes_after_seven_days_and_a_paid_one_stays()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            await OpenAsync(admin.Browser, Campaign());
+            async Task<string> StartAsync(int euros)
+            {
+                using var started = await host.NewBrowser().PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = euros });
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+                return host.Paysera.OrderOf(PaymentRules.Cents(euros));
+            }
+
+            var unpaid = await StartAsync(17);
+            var paid = await StartAsync(18);
+            var recent = await StartAsync(19);
+            host.Paysera.Paid[paid] = 1800;
+            (await WebhookAsync(host.CreateClient(), paid)).ShouldBe(HttpStatusCode.OK);
+            await Database.ExecuteAsync("UPDATE identity.pledge_payment SET created_at = now() - interval '8 days' WHERE order_id IN (@a, @b)", ("a", unpaid), ("b", paid));
+            await Database.ExecuteAsync("UPDATE identity.pledge_payment SET created_at = now() - interval '6 days' WHERE order_id = @c", ("c", recent));
+
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<IIdentityMaintenance>().PurgeExpiredAsync(CancellationToken.None);
+            }
+
+            Task<long> KeptAsync(string order) => Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge_payment WHERE order_id = @o", ("o", order));
+            (await KeptAsync(unpaid)).ShouldBe(0, "never paid, 8 days old");
+            (await KeptAsync(paid)).ShouldBe(1, "paid: kept with the campaign");
+            (await KeptAsync(recent)).ShouldBe(1, "never paid, 6 days old");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     /// <summary>
     /// Design 8.30.5: a callback whose order Paysera did not yet report paid is not kept, so Paysera's resend of it still counts;
     /// one that counted is kept, and its repeat changes nothing.

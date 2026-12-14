@@ -358,6 +358,10 @@ internal sealed partial class PledgeHandlers
         }
     }
 
+    /// <summary>The daily clean-up: a payment nothing was paid on is kept <see cref="PaymentRules.UnpaidKept"/> after it was started.</summary>
+    internal static Task<int> DeleteUnpaidPaymentsAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
+        db.PledgePayments.Where(p => p.PaidCents == 0 && p.CreatedAt < now - PaymentRules.UnpaidKept).ExecuteDeleteAsync(ct);
+
     /// <summary>The daily clean-up: a handled callback's identifier is kept <see cref="PaymentRules.CallbacksKept"/>.</summary>
     internal static Task<int> DeleteOldCallbacksAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
         db.PaymentCallbacks.Where(c => c.ReceivedAt < now - PaymentRules.CallbacksKept).ExecuteDeleteAsync(ct);

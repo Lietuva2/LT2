@@ -1473,7 +1473,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `IsGift`, `Cents`/`Euros`, `SignatureMatches`/`Sign`, `NewReference`; `PaymentRuleTests`); `IPaymentProvider` with
   `PayseraProvider` (OAuth client credentials, orders, payment links; `api.paysera.com` allowlisted only when
   `Paysera:ClientId` and `ClientSecret` are set, else `NoPaymentProvider`), `PledgePayments.cs`
-  (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` in the daily purge). Tables `pledge_payment`
+  (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` and `DeleteUnpaidPaymentsAsync` (`PaymentRules.UnpaidKept`, 7 days) in the daily purge). Tables `pledge_payment`
   (our reference, Paysera's order, sum paid so far) and `payment_callback` (callback ids, 30 days). `POST /api/v1/pledges/pay`
   (a server form on `/parama`: pay my pledge, an email's link `#pledge-pay-code` (hidden until `lt2-pledge.js` fills it;
   `<noscript>` `#pledge-pay-plain`), a gift `#pledge-gift`) answers Paysera's link; a signed-in member's name and address
