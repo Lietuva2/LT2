@@ -853,7 +853,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
         var (initiator, _) = await Factory.MemberAsync();
         using var _i = initiator;
-        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
+        // Over its threshold, so the rows' summary days are read (other tests' bills on the agenda may be too): that read is
+        // the Notifications module's and reads the records it needs itself, once for every row.
+        var admin = (await AdministratorAsync()).Browser;
+        await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
+        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for", threshold: 1);
         await Database.FreeBillAsync(AppealSteps.SecondBill);
         var today = ReasonsToComeSteps.VilniusToday();
         await Database.PlanAsync(AppealSteps.SecondBill, today.AddDays(5), "adoption");
@@ -877,11 +881,12 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             response.Dispose();
             var commands = all.Where(s => !s.Contains("FROM config.setting AS s", StringComparison.Ordinal)).ToList();
             var sql = string.Join("\n----\n", commands);
-            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(1, sql);
+            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(2, sql + "\n\nthe rows' states once, the summary days' rules once");
             commands.Count.ShouldBeLessThanOrEqualTo(AgendaAnswerCommands, sql);
         }
         finally
         {
+            await admin.ResetSettingAsync("Digest:ThresholdMinimum");
             await Database.ExecuteAsync(
                 "DELETE FROM parliament.committee_item WHERE entry_id IN (SELECT id FROM parliament.committee_entry WHERE body = 'agenda-count'); DELETE FROM parliament.committee_entry WHERE body = 'agenda-count'");
             await Database.UnplanAsync(AppealSteps.SecondBill);
@@ -895,8 +900,10 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     /// for the planned bills' next committee days and the committees' entered days; one more, owner 2026-12-04, for each day's
     /// own agenda document). With a committee's day entered, as the test has, each of the two committee reads takes four
     /// commands (items, term, committees, sittings) where it takes one with none, so 24; its rows' states come with the agenda's.
+    /// With a row over its threshold, as the test has, the rows' summary days add 15 (the Notifications module's planning
+    /// rules, read once for every row), so 39.
     /// </summary>
-    private const int AgendaAnswerCommands = 24;
+    private const int AgendaAnswerCommands = 39;
 
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
