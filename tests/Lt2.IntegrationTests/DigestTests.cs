@@ -468,6 +468,8 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         }
         finally
         {
+            // The prepared summary would otherwise stand as the bill's next one for the other tests of this class.
+            await Database.ExecuteAsync("DELETE FROM notify.digest_run WHERE run_date BETWEEN @m AND @t", ("m", monday), ("t", thursday));
             await admin.ResetSettingAsync("Digest:ThresholdMinimum");
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
         }
