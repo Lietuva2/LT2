@@ -95,6 +95,18 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
     public IReadOnlyList<BillRef> Together { get; init; } = [];
 }
 
+/// <summary>One author of a proposal (design 7.2): the name as the source writes it, and the MP it matches, if any.</summary>
+public sealed record ProposalAuthorInfo(string Name, MpRef? Mp);
+
+/// <summary>
+/// A proposal made to a bill (design 7.2, 8.12.1): its date, the revision it is made to, its e-seimas document, whether it was
+/// withdrawn, and who made it: the MPs, or the sending institution.
+/// </summary>
+public sealed record ProposalInfo(DateOnly RegisteredOn, string Revision, string Url, bool Withdrawn, IReadOnlyList<ProposalAuthorInfo> Authors, string? Institution);
+
+/// <summary>A bill's proposals, newest first, <c>limit</c> of them, and how many it has in all.</summary>
+public sealed record BillProposals(IReadOnlyList<ProposalInfo> Items, int Total);
+
 public sealed record BallotInfo(MpRef Mp, string? FactionLabel, string Choice);
 
 /// <param name="ClassificationCorrected">A moderator corrected the vote's kind or stage (design 7.2); the page says so, never who.</param>
@@ -219,6 +231,9 @@ public interface IParliamentQueries
     Task<BillPage> BillsAsync(IReadOnlyCollection<string>? billNumbers, string? cursor, int limit, CancellationToken cancellationToken);
 
     Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken);
+
+    /// <summary>A bill's proposals (design 7.2, 8.12.1), newest first, at most <paramref name="limit"/>; null for a bill the site does not know.</summary>
+    Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken);
 
     Task<VoteDetail?> VoteAsync(long id, CancellationToken cancellationToken);
 

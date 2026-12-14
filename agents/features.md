@@ -382,6 +382,16 @@ committee as `#together` under `ParliamentText` `Bill.Together` ("Seimo darbotva
 agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 
+**Proposals to bills (design 7.2, 8.12.1; owner 2026-12-14).** From data.gov.lt dataset 2611 (agents/seimas-data.md):
+`bill_proposal` (id = the row's `_id`, revision, date, e-seimas link, withdrawn, institution unless the Seimas) and
+`bill_proposal_author` (position, name as given, MP when matched). `IParliamentQueries.ProposalsAsync` (one command for a
+bill with none), `GET /api/v1/bills/{number}/proposals?limit=` (`ProposalLimits`: 5, at most 2000; `GetBillProposalsEndpoint`,
+`ParliamentReads.BillProposalsAsync`), a separate read so the bill's cached answer is untouched. `BillPage` shows them in
+"Stadijos Seime" after `#together` as `#proposals` ("Pasiūlymai projektui (N):", date, the first three authors with MPs
+linked and "ir dar N", the institution, "atsiimtas", "e. Seime"), "Rodyti daugiau" by `?pasiulymai=`, hint and source
+(CC BY 4.0). Nothing on MP profiles yet. Tests: unit `ProposalRulesTests`, import `ProposalImportTests`, integration
+`ProposalsTests`; `BillPageReadTests` counts its one query.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.

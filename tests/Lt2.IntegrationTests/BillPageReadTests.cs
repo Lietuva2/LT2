@@ -15,13 +15,13 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
 {
     /// <summary>
     /// A visitor's page of a bill with an argument, a statement and a comment under each (55 before the reads were shared, 39
-    /// before the statements' counts used the record already read; one more for the bill's main committee, design 8.32.4, and one
-    /// for the bills considered together, 8.12.1).
+    /// before the statements' counts used the record already read; one more for the bill's main committee, design 8.32.4, one
+    /// for the bills considered together, 8.12.1, and one for its proposals, of which it has none, 7.2).
     /// </summary>
-    private const int VisitorPageCommands = 40;
+    private const int VisitorPageCommands = 41;
 
     /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
-    private const int MemberPageCommands = 66;
+    private const int MemberPageCommands = 67;
 
     /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the rejection, the planned date.</summary>
     private static readonly (string Name, Func<string, bool> Is)[] SharedReads =

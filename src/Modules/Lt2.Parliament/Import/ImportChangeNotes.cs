@@ -32,7 +32,7 @@ internal static class ImportChangeNotes
             var modified = entry.State == EntityState.Modified;
             switch (entry.Entity)
             {
-                case FetchState or RawDocument or ImportRun or ImportChange or Ballot or VoteBill or FactionPositionRow or MpStat:
+                case FetchState or RawDocument or ImportRun or ImportChange or Ballot or VoteBill or FactionPositionRow or MpStat or BillProposalAuthor:
                     break;
                 case Term or Session or Person or Mandate or Body or Membership or Contact:
                     Add(ImportChangeKinds.Members);
@@ -123,6 +123,7 @@ internal static class ImportChangeNotes
         Speech => ImportRecordKinds.Speech,
         Agenda.PlannedItem => ImportRecordKinds.PlannedItem,
         CommitteeSitting => ImportRecordKinds.CommitteeSitting,
+        BillProposal => ImportRecordKinds.Proposal,
         _ => ImportRecordKinds.Record,
     };
 

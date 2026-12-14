@@ -88,6 +88,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-11-17).
 - The bills registered or changed in TAIS are imported periodically from `p2b.tais_docs`, the latest data in a readable
   form (7.2, 2026-11-25).
+- The proposals made to bills are imported from data.gov.lt (dataset 2611) and shown on the bill's page with who made
+  them: "we have to use what exists" rather than ask the Seimas Chancellery for more (7.2, 8.12.1, 2026-12-14). The
+  designer's choices as built, for the owner to review: in "Stadijos Seime", five newest first with "Rodyti daugiau";
+  MPs matched by name and linked to their profiles; proposals from outside the Seimas named by the sending organisation;
+  read every six hours; nothing on the MP's profile yet.
 - A moderator corrects a vote's classification (7.2, 2026-11-20: "build it"). The designer's choices as built: a moderator
   or an administrator in a staff-passkey session, on the vote's page under "Moderavimas", with a required statement,
   audited (`vote.reclassified`, `vote.classification-reset`), undone by "Grąžinti taisyklių klasifikaciją"; only the kind

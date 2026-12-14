@@ -146,6 +146,9 @@ public static class ParliamentRoutes
     public const string Committee = Committees + "/{slug}";
     public const string Bills = ApiRoutes.Prefix + "/bills";
     public const string Bill = Bills + "/{number}";
+
+    /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first (<c>?limit=</c>, <see cref="ProposalLimits"/>).</summary>
+    public const string BillProposals = Bill + "/proposals";
     public const string Votes = ApiRoutes.Prefix + "/votes";
     public const string Vote = Votes + "/{id:long}";
     public const string Imports = ApiRoutes.Prefix + "/meta/imports";
@@ -165,6 +168,9 @@ public static class ParliamentRoutes
     public static string CommitteeBySlug(string slug) => $"{Committees}/{Uri.EscapeDataString(slug)}";
 
     public static string BillByNumber(string number) => $"{Bills}/{Uri.EscapeDataString(number)}";
+
+    public static string BillProposalsByNumber(string number, int? limit = null) =>
+        $"{BillByNumber(number)}/proposals" + (limit is { } n ? $"?limit={n.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : "");
 
     public static string VoteById(long id) => $"{ApiRoutes.Prefix}/votes/{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 

@@ -57,6 +57,10 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<CommitteeSitting> CommitteeSittings => Set<CommitteeSitting>();
 
+    public DbSet<BillProposal> BillProposals => Set<BillProposal>();
+
+    public DbSet<BillProposalAuthor> BillProposalAuthors => Set<BillProposalAuthor>();
+
     public DbSet<CommitteeItem> CommitteeItems => Set<CommitteeItem>();
 
     public DbSet<CommitteeEntry> CommitteeEntries => Set<CommitteeEntry>();
@@ -166,6 +170,27 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.BodyId, x.StartsAt }).IsUnique();
             e.HasIndex(x => x.StartsAt);
+        });
+
+        modelBuilder.Entity<BillProposal>(e =>
+        {
+            e.ToTable("bill_proposal");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Revision).HasMaxLength(ProposalRules.RevisionMaxLength);
+            e.Property(x => x.Url).HasMaxLength(ProposalRules.UrlMaxLength);
+            e.Property(x => x.Institution).HasMaxLength(ProposalRules.InstitutionMaxLength);
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BillId, x.RegisteredOn });
+        });
+
+        modelBuilder.Entity<BillProposalAuthor>(e =>
+        {
+            e.ToTable("bill_proposal_author");
+            e.HasKey(x => new { x.ProposalId, x.Position });
+            e.Property(x => x.Name).HasMaxLength(ProposalRules.NameMaxLength);
+            e.HasOne<BillProposal>().WithMany().HasForeignKey(x => x.ProposalId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.PersonId);
         });
 
         modelBuilder.Entity<CommitteeItem>(e =>

@@ -164,6 +164,8 @@ services:
       Outbound__AllowedHosts__1: ${LT2_OUTBOUND_EXTRA_HOST:-}
       # The upcoming plenary agenda (lrs.lt pages). Empty: the watcher is off. The host must be on the allowlist.
       Agenda__BaseAddress: ${LT2_AGENDA_BASE_ADDRESS:-}
+      # The proposals to bills (data.gov.lt dataset 2611, design 7.2). Empty: not read. Its host joins the allowlist.
+      Proposals__BaseAddress: ${LT2_PROPOSALS_BASE_ADDRESS:-}
       # Where at most one notice a day of new feedback goes (design 8.10); none when empty.
       Feedback__TeamAddress: ${LT2_FEEDBACK_TEAM_ADDRESS:-}
       # The follow emails' schedule (design 8.11.2). Empty: every 15 minutes. Only the local .env sets it (every minute), so

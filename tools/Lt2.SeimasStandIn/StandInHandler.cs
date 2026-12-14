@@ -38,7 +38,7 @@ internal sealed class StandInHandler(StandInResponses responses) : HttpMessageHa
 
         var answer = Answer(uri, responses);
         var message = new HttpResponseMessage((HttpStatusCode)answer.Status) { Content = new ByteArrayContent(answer.Body), RequestMessage = request };
-        message.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(uri.AbsolutePath == "/darbotvarke" ? "text/html" : "text/xml") { CharSet = "utf-8" };
+        message.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(uri.AbsolutePath == "/darbotvarke" ? "text/html" : uri.AbsolutePath.StartsWith(ProposalsPath, StringComparison.Ordinal) ? "application/json" : "text/xml") { CharSet = "utf-8" };
         message.Headers.Add(StandInResponses.SyntheticHeader, "1");
         return Task.FromResult(message);
     }
@@ -48,6 +48,9 @@ internal sealed class StandInHandler(StandInResponses responses) : HttpMessageHa
     /// time-zone data, and the sittings it writes are at least two days ahead anyway.
     /// </summary>
     public static Func<DateOnly> Today { get; set; } = () => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    /// <summary>data.gov.lt's proposals to draft acts (design 7.2): every query of the model gets the one invented answer.</summary>
+    public const string ProposalsPath = "/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas";
 
     /// <summary>Shared by the in-process handler and the HTTP host: paths under <c>/sip/</c> (open data) and <c>/darbotvarke</c> (the invented agenda page).</summary>
     public static StandInResponse Answer(Uri uri, StandInResponses responses)
@@ -59,6 +62,11 @@ internal sealed class StandInHandler(StandInResponses responses) : HttpMessageHa
             return responses.AgendaTemplate is { } template
                 ? new StandInResponse(200, System.Text.Encoding.UTF8.GetBytes(StandInResponses.RenderAgenda(template, Today())))
                 : new StandInResponse(404, "Not found."u8.ToArray());
+        }
+
+        if (uri.AbsolutePath.StartsWith(ProposalsPath, StringComparison.Ordinal))
+        {
+            return responses.Proposals is { } proposals ? new StandInResponse(200, proposals) : new StandInResponse(404, "Not found."u8.ToArray());
         }
 
         const string prefix = "/sip/";

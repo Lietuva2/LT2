@@ -357,6 +357,47 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         };
     }
 
+    public async Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        // One command for the many bills with none, a second for the page with its authors.
+        var bill = await db.Bills.AsNoTracking().Where(b => b.Number == number)
+            .Select(b => new { b.Id, Total = db.BillProposals.Count(p => p.BillId == b.Id) })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (bill is null)
+        {
+            return null;
+        }
+
+        if (bill.Total == 0)
+        {
+            return new BillProposals([], 0);
+        }
+
+        var page = await db.BillProposals.AsNoTracking().Where(p => p.BillId == bill.Id)
+            .OrderByDescending(p => p.RegisteredOn).ThenByDescending(p => p.Revision).ThenBy(p => p.Url)
+            .Take(Math.Max(0, limit))
+            .Select(p => new
+            {
+                p.RegisteredOn,
+                p.Revision,
+                p.Url,
+                p.Withdrawn,
+                p.Institution,
+                Authors = (from a in db.BillProposalAuthors
+                           join person in db.People on a.PersonId equals person.Id into matched
+                           from person in matched.DefaultIfEmpty()
+                           where a.ProposalId == p.Id
+                           orderby a.Position
+                           select new { a.Name, Mp = person == null ? null : new MpRef(person.Slug, person.FirstName, person.LastName) }).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        var items = page.Select(p => new ProposalInfo(
+            p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorInfo(a.Name, a.Mp)).ToList(), p.Institution)).ToList();
+        var total = bill.Total;
+        return new BillProposals(items, total);
+    }
+
     /// <summary>
     /// Design 7.2, 8.12.1 (owner, 2026-12-07): the bills the Seimas considers together with <paramref name="bill"/>: those
     /// that share a sub-numbered agenda item with it in a sitting (<see cref="TogetherRules"/>) and the other bills of its
