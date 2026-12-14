@@ -185,6 +185,35 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
     }
 
     [Fact]
+    public async Task Parallel_wrong_codes_are_compared_one_at_a_time_so_five_attempts_stay_five()
+    {
+        using var browser = NewBrowser();
+        var email = TestData.Email();
+        var code = await browser.RegisterAsync(email);
+        var wrong = code == "000000" ? "111111" : "000000";
+        var user = await Database.UserIdAsync(email);
+
+        // Twelve guesses at once (design 6.8): none may be compared while another's attempt is still to be counted.
+        var (compared, answers) = await CodeGuessRace.RunAsync(
+            Database,
+            "SELECT 1 FROM identity.sign_in_code WHERE user_id = @u AND consumed_at IS NULL FOR UPDATE",
+            ("u", user),
+            12,
+            () => browser.PostAsync(ApiRoutes.Auth.SignIn, new SignInRequest { Email = email, Code = wrong }));
+
+        compared.ShouldBeLessThanOrEqualTo(1, "a guess is compared only after the attempts before it are counted");
+        foreach (var answer in answers)
+        {
+            await answer.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
+            answer.Dispose();
+        }
+
+        (await Database.ScalarAsync<int>("SELECT failed_attempts FROM identity.sign_in_code WHERE user_id = @u AND consumed_at IS NULL", ("u", user))).ShouldBe(5);
+        using var right = await browser.PostAsync(ApiRoutes.Auth.SignIn, new SignInRequest { Email = email, Code = code });
+        await right.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
+    }
+
+    [Fact]
     public async Task An_expired_code_is_refused()
     {
         using var browser = NewBrowser();

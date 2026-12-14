@@ -21,6 +21,9 @@ internal static class IdentityLocks
     /// <summary>Sign-in codes for one account are counted and issued one request at a time.</summary>
     public static Task SignInCodesAsync(IdentityDb db, Guid userId, CancellationToken ct) => TakeAsync(db, "lt2.sign-in-code:" + userId.ToString("N"), ct);
 
+    /// <summary>The codes of one account's address change are tried one request at a time, so five attempts stay five (design 6.8).</summary>
+    public static Task EmailChangeCodesAsync(IdentityDb db, Guid userId, CancellationToken ct) => TakeAsync(db, "lt2.email-change-code:" + userId.ToString("N"), ct);
+
     /// <summary>
     /// One normalised address (design 6.2, changing the email address): the change codes sent to it are counted and issued, and
     /// an account takes it or gives it back, one request at a time.
