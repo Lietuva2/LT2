@@ -48,6 +48,14 @@ stands only on the profile, orders no list and is never added up per faction or 
   newest vote first, so a sitting day's results come early in the run. An answer identical to the one stored is only
   marked as fetched again. The first run on an empty database reads the whole term; a run that broke off is resumed by
   the next one. Statistics are recomputed after each run that changed anything.
+- **An answer that cannot be applied as it stands.** One the parsers cannot read stops the run when the rest depends on
+  it (the terms, the MPs, the sessions, a session's sittings); a sitting's agenda or proceedings, or a vote's result, is
+  left unparsed and passed over, the run goes on with the next and is marked failed at its end, and the next run asks for
+  it again. An outage stops the run at once. An MP list with no MP, or with not one membership or not one contact while
+  the term has some, is unreadable and changes nothing (each MP's memberships and contacts are otherwise taken as the
+  whole truth). A ballot row that matches no MP (an MP sworn in after the list was last read) leaves its result
+  unparsed, with the rows that match applied: the next run reads the MP list again, however fresh, and the result again;
+  a row that still matches no MP once the list was read after the result was first fetched is skipped with a warning.
 - **Recurring:** the scheduled job (`parliament-import`) is asked every 15 minutes and runs when due: every 15 minutes
   on a day with a sitting, hourly otherwise, and every 15 minutes until a first run succeeds. A day with a sitting is
   one with a sitting that started that day or that its agenda plans for that day (`ImportSchedule.SittingDay`), so on a
