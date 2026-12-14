@@ -1,6 +1,7 @@
 using System.Globalization;
 using Hangfire;
 using Hangfire.Storage;
+using Lt2.Notifications;
 using Lt2.SharedKernel;
 
 namespace Lt2.Jobs;
@@ -8,9 +9,11 @@ namespace Lt2.Jobs;
 /// <summary>
 /// Design 6.3: the recurring jobs from the command line of the worker's container, for whoever can already run commands
 /// there (and so reach the database and its secrets): <c>dotnet Lt2.Worker.dll jobs list</c> lists them as the dashboard
-/// does, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server).
+/// does, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server), and
+/// <c>jobs outbox-retry</c> makes the emails that gave up after their retries due again (<see cref="IOutboxRetry"/>).
 /// No web address serves it, so the dashboard keeps its rule (an administrator in a staff-passkey session); a trigger is
-/// audited as <see cref="AuditAction"/> by the system, with the job's id as the target and no details.
+/// audited as <see cref="AuditAction"/> by the system, with the job's id as the target and no details; a retry as
+/// <see cref="OutboxRetryAuditAction"/> by the system, with <c>outbox</c> as the target and how many emails as the details.
 /// </summary>
 public static class JobsCommand
 {
@@ -18,6 +21,9 @@ public static class JobsCommand
 
     /// <summary>The audit entry of a trigger from the command line.</summary>
     public const string AuditAction = "jobs.command-trigger";
+
+    /// <summary>The audit entry of <c>jobs outbox-retry</c>.</summary>
+    public const string OutboxRetryAuditAction = "jobs.command-outbox-retry";
 
     /// <summary>Exit code: done.</summary>
     public const int Done = 0;
@@ -35,11 +41,13 @@ public static class JobsCommand
         return args.Count > 0 && string.Equals(args[0], Name, StringComparison.Ordinal);
     }
 
-    public static async Task<int> RunAsync(IReadOnlyList<string> args, JobStorage storage, IAuditLog audit, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(
+        IReadOnlyList<string> args, JobStorage storage, IAuditLog audit, IOutboxRetry outbox, TextWriter output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(audit);
+        ArgumentNullException.ThrowIfNull(outbox);
         ArgumentNullException.ThrowIfNull(output);
 
         switch (args.Skip(1).ToArray())
@@ -63,8 +71,16 @@ public static class JobsCommand
                 await audit.WriteAsync(new AuditEntry(AuditAction, null, "system", id, null), transaction: null, cancellationToken);
                 await output.WriteLineAsync($"Triggered {id}: background job {jobId}, enqueued for the worker.");
                 return Done;
+            case ["outbox-retry"]:
+                var retried = await outbox.RetryFailedAsync(cancellationToken);
+                await audit.WriteAsync(
+                    new AuditEntry(OutboxRetryAuditAction, null, "system", "outbox", System.Text.Json.JsonSerializer.SerializeToElement(new { emails = retried })),
+                    transaction: null,
+                    cancellationToken);
+                await output.WriteLineAsync($"Due again: {retried} emails that had given up.");
+                return Done;
             default:
-                await output.WriteLineAsync("Usage: jobs list | jobs trigger <id>");
+                await output.WriteLineAsync("Usage: jobs list | jobs trigger <id> | jobs outbox-retry");
                 return Usage;
         }
     }

@@ -25,7 +25,9 @@ Policy-based, with resource handlers where ownership matters.
 The same jobs are reached from the worker's container, for whoever can already run commands there (and so reach the
 database and its secrets): `dotnet Lt2.Worker.dll jobs list` lists them with their schedule ("by hand" for one that never
 fires), next and last run, and `jobs trigger {id}` is "Trigger now", enqueued for the worker and audited
-(`jobs.command-trigger`, by the system, the job's id as the target, no details). No web address serves it, so the
+(`jobs.command-trigger`, by the system, the job's id as the target, no details); `jobs outbox-retry` makes the emails
+that gave up after their retries (6.8) due again at once, with no attempts counted, and is audited
+(`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details). No web address serves it, so the
 dashboard keeps its rule; it is how an operator or an agent without a staff passkey runs a job on a local stack
 (`docker exec {project}-worker-1 dotnet Lt2.Worker.dll jobs trigger parliament-members`).
 
@@ -182,7 +184,8 @@ summary is sent.
   callers inside the server: the explicit consent for party support, the display name's length and a moderation
   statement's presence and length are checked by the module that stores them.
 - **The outbox forgets.** Deleting an account, and purging an unfinished registration, delete the outbox rows
-  addressed to that person that were not sent. Rows that failed are deleted after 30 days. An error stored or logged
+  addressed to that person that were not sent. Rows that failed are deleted after 30 days; until then `jobs outbox-retry`
+  (6.3) can make them due again. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
 - **Codes go first.** The dispatcher sends the `codes` stream (sign-in and confirmation codes and the other account-security
   emails, 8.19.3) before any other waiting email: a batch claims codes first, and a code that comes due while a batch of

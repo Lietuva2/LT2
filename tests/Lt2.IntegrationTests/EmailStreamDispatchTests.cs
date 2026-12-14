@@ -180,6 +180,59 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>
+    /// Design 8.19.6: a mail server that cannot be reached (a refused connection, TLS, a timeout) says nothing about the message.
+    /// However long it lasts, no message counts an attempt or gives up; that stream pauses for a few minutes while the others go on.
+    /// </summary>
+    [Fact]
+    public async Task A_mail_server_that_cannot_be_reached_fails_no_message_and_pauses_that_stream_only()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var a = "pranesimas1@streams.pavyzdys.test";
+            var b = "pranesimas2@streams.pavyzdys.test";
+            var code = "kodas@streams.pavyzdys.test";
+            var transport = new RecordingTransport
+            {
+                Refuse = m => m.Stream == "notices" ? new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.ConnectionRefused) : null,
+            };
+            await using (var provider = WorkerServices(transport))
+            {
+                await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(a));
+                await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(b));
+                await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail(code, "135790", 10));
+                await DrainAsync(provider);
+
+                transport.Tried.ShouldBe(2, "the code, and one notice: the stream paused at the first failure");
+                transport.Sent.Select(m => m.To).ShouldBe([code]);
+                (await database.ScalarAsync<long>(
+                    "SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'pranesimas%@streams.pavyzdys.test' AND attempts = 0 AND failed_at IS NULL AND last_error IS NULL AND claimed_until IS NULL"))
+                    .ShouldBe(2, "not failed, not counted as tried, given back");
+
+                // Draining again while it is paused tries nothing.
+                await DrainAsync(provider);
+                transport.Tried.ShouldBe(2);
+            }
+
+            // When the server is back (a worker that starts again, or after the pause), both go.
+            transport.Refuse = null;
+            await using (var provider = WorkerServices(transport))
+            {
+                await DrainAsync(provider);
+            }
+
+            transport.Sent.Where(m => m.Stream == "notices").Select(m => m.To).ShouldBe([a, b], ignoreOrder: true);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
     [Fact]
     public async Task A_refusal_of_the_mailbox_still_suppresses_an_mp_address()
     {

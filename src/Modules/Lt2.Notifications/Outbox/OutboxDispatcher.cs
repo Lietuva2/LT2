@@ -14,11 +14,12 @@ namespace Lt2.Notifications.Outbox;
 /// transaction claims a batch (<c>FOR UPDATE SKIP LOCKED</c>, then <c>claimed_until</c> set to a lease), so several workers never
 /// send the same message; each claimed row is rendered with its kind's template and sent outside any transaction, over a
 /// connection kept from batch to batch while messages are due and closed when none are; each is then finished in its own short
-/// transaction: deleted on success, rescheduled with backoff on failure. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
+/// transaction: deleted on success, rescheduled with backoff on failure, given back untried when the mail server could not be reached. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
 /// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
 /// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the message
-/// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, or whose sender or account
-/// the mail server refused, is left out of the batch: its messages wait untouched while the other streams go on.
+/// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
+/// the mail server refused, or whose mail server could not be reached, is left out of the batch for a while: its messages wait
+/// untouched while the other streams go on.
 /// </summary>
 internal sealed class OutboxDispatcher(
     NpgsqlDataSource dataSource,
@@ -50,7 +51,10 @@ internal sealed class OutboxDispatcher(
 
     private readonly Dictionary<string, IEmailRenderer> _renderers = renderers.ToDictionary(h => h.Kind, StringComparer.Ordinal);
 
-    /// <summary>Until when each stream is paused because its sender or account was refused; this worker's memory, so a restart tries again.</summary>
+    /// <summary>
+    /// Until when each stream is paused because its sender or account was refused or its mail server could not be reached; this
+    /// worker's memory, so a restart tries again.
+    /// </summary>
     private readonly ConcurrentDictionary<string, DateTimeOffset> _pausedUntil = new(StringComparer.Ordinal);
 
     /// <summary>The mail connection kept from one batch to the next while the outbox has due messages; closed when it has none.</summary>
@@ -81,7 +85,7 @@ internal sealed class OutboxDispatcher(
                 var stream = StreamOf(row.Kind);
                 if (clock.GetUtcNow() >= claimed.StartBefore || (stream is not null && IsPaused(stream, clock.GetUtcNow())))
                 {
-                    // The batch ran long, or the server refused the stream's sender earlier in this batch: the row goes back as it was.
+                    // The batch ran long, or the server refused the stream's sender or could not be reached earlier in this batch: the row goes back as it was.
                     await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, cancellationToken), cancellationToken);
                     continue;
                 }
@@ -102,10 +106,10 @@ internal sealed class OutboxDispatcher(
                 sending = true;
                 var outcome = await SendAsync(mail, row, claimed.Lease, stream, cancellationToken);
                 sending = false;
-                if (outcome == Outcome.SenderRefused && stream is not null)
+                if (outcome is (Outcome.SenderRefused or Outcome.Unreachable) && stream is not null)
                 {
                     // Not the recipient's fault and not a failed attempt: the stream stops for a while and the row stays due.
-                    _pausedUntil[stream] = clock.GetUtcNow() + SmtpRefusals.StreamPause;
+                    _pausedUntil[stream] = clock.GetUtcNow() + (outcome == Outcome.Unreachable ? SmtpRefusals.UnreachablePause : SmtpRefusals.StreamPause);
                 }
             }
 
@@ -493,6 +497,7 @@ internal sealed class OutboxDispatcher(
         Failed,
         Suppressed,
         SenderRefused,
+        Unreachable,
     }
 
     /// <summary>Sends one claimed row outside any transaction, then finishes it in its own.</summary>
@@ -543,6 +548,17 @@ internal sealed class OutboxDispatcher(
                 stream, (int)SmtpRefusals.StreamPause.TotalMinutes, error, row.Id);
             await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, lease, cancellationToken), cancellationToken);
             return Outcome.SenderRefused;
+        }
+
+        if (kind == SendFailure.Unreachable && stream is not null)
+        {
+            // Design 8.19.6: the mail server could not be reached or talked to, which says nothing about this message. It goes
+            // back due and untried, its attempts unchanged, and the stream pauses for a few minutes, so an outage loses nothing.
+            logger.LogWarning(
+                "Email stream {Stream} paused for {Minutes} minutes: the mail server could not be reached ({Error}); message {MessageId} waits",
+                stream, (int)SmtpRefusals.UnreachablePause.TotalMinutes, error, row.Id);
+            await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, lease, cancellationToken), cancellationToken);
+            return Outcome.Unreachable;
         }
 
         if (MpMail.MpMailKinds.All.Contains(row.Kind) && kind == SendFailure.Mailbox)
