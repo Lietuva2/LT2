@@ -33,6 +33,7 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         await database.ExecuteAsync("DELETE FROM notify.suppression WHERE id <> ALL(@known)", ("known", _knownSuppressions));
         await database.ExecuteAsync("DELETE FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'");
         await database.ExecuteAsync("DELETE FROM notify.stream_send");
+        await database.ExecuteAsync("DELETE FROM notify.mailbox_refusal_run");
         await database.ExecuteAsync("DELETE FROM config.setting WHERE key LIKE 'Email:Ceiling%'");
     }
 
@@ -251,6 +252,80 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
 
             (await database.ScalarAsync<long>("SELECT count(*) FROM notify.suppression WHERE id <> ALL(@known)", ("known", _knownSuppressions))).ShouldBe(1);
             (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.6 (owner, 2026-12-14): five mailbox refusals in a row on the MP stream are more likely our fault than five dead
+    /// mailboxes. The first four suppress their addresses; the fifth suppresses nobody, is retried as a failed attempt and pauses
+    /// the stream; so does every later one until a send succeeds, which ends the run, across batches and workers.
+    /// </summary>
+    [Fact]
+    public async Task Five_mailbox_refusals_in_a_row_pause_the_mp_stream_and_suppress_nobody_until_a_send_succeeds()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        const string Mine = "payload->>'to' LIKE 'eile%@streams.pavyzdys.test'";
+        Task<long> SuppressedAsync() => database.ScalarAsync<long>("SELECT count(*) FROM notify.suppression WHERE id <> ALL(@known)", ("known", _knownSuppressions));
+        Task<int> RunAsync() => database.ScalarAsync<int>("SELECT coalesce(max(refusals), 0) FROM notify.mailbox_refusal_run WHERE stream = 'mp'");
+        try
+        {
+            var transport = new RecordingTransport
+            {
+                Refuse = m => new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, (SmtpStatusCode)550, new MimeKit.MailboxAddress("", m.To), "550 5.1.1 User unknown"),
+            };
+            Task EnqueueNoticeAsync(IServiceProvider provider, string to) =>
+                EnqueueAsync(provider, MpMailKinds.Notice, new MpMailNoticeEmail(to, MpMailNotices.NewLink, "Laima Uosytė", null, "/suvestines/nustatymai/x", null));
+
+            await using (var provider = WorkerServices(transport))
+            {
+                for (var i = 1; i <= 6; i++)
+                {
+                    await EnqueueNoticeAsync(provider, $"eile{i}@streams.pavyzdys.test");
+                }
+
+                await DrainAsync(provider);
+                transport.Tried.ShouldBe(5, "the stream paused at the fifth refusal; the sixth was not tried");
+                (await SuppressedAsync()).ShouldBe(4, "the first four are suppressed as dead mailboxes");
+                (await RunAsync()).ShouldBe(5);
+                (await database.ScalarAsync<long>($"SELECT count(*) FROM notify.outbox WHERE {Mine} AND attempts = 1 AND failed_at IS NULL AND due_at > now()"))
+                    .ShouldBe(1, "the fifth is retried later as a failed attempt");
+                (await database.ScalarAsync<long>($"SELECT count(*) FROM notify.outbox WHERE {Mine} AND attempts = 0")).ShouldBe(1);
+            }
+
+            // A worker that starts again (or an hour later) tries again: a sixth refusal in a row suppresses nobody and pauses again.
+            await using (var provider = WorkerServices(transport))
+            {
+                await DrainAsync(provider);
+            }
+
+            transport.Tried.ShouldBe(6);
+            (await SuppressedAsync()).ShouldBe(4);
+            (await RunAsync()).ShouldBe(6);
+
+            // A send that goes ends the run; both waiting messages go, and the next refusal suppresses its address again.
+            transport.Refuse = null;
+            await database.ExecuteAsync($"UPDATE notify.outbox SET due_at = now() WHERE {Mine}");
+            await using (var provider = WorkerServices(transport))
+            {
+                await DrainAsync(provider);
+                transport.Sent.Select(m => m.To).Count().ShouldBe(2);
+                (await RunAsync()).ShouldBe(0);
+                (await SuppressedAsync()).ShouldBe(4);
+
+                transport.Refuse = m => new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, (SmtpStatusCode)550, new MimeKit.MailboxAddress("", m.To), "550 5.1.1 User unknown");
+                await EnqueueNoticeAsync(provider, "eile7@streams.pavyzdys.test");
+                await DrainAsync(provider);
+            }
+
+            (await SuppressedAsync()).ShouldBe(5);
+            (await RunAsync()).ShouldBe(1);
+            (await database.ScalarAsync<long>($"SELECT count(*) FROM notify.outbox WHERE {Mine}")).ShouldBe(0);
         }
         finally
         {

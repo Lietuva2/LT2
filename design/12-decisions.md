@@ -448,6 +448,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   2026-12-14).
 - A refusal with 5.1.7 or 5.1.8 is about our sender's address: the stream pauses and nobody is suppressed (8.19.6; owner,
   2026-12-14).
+- Five mailbox refusals in a row on the MP stream pause it for an hour; the fifth and later suppress nobody until a send
+  succeeds, the first four stay suppressed (8.19.6; owner, 2026-12-14).
 
 ## 8.20 MPs' answers and known browsers
 

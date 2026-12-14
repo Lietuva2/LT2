@@ -14,6 +14,9 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     /// <summary>One row per email sent, by stream, for the streams' daily ceilings (design 8.19.3); purged after two days.</summary>
     public DbSet<StreamSend> StreamSends => Set<StreamSend>();
 
+    /// <summary>Per stream, the mailbox refusals in a row since its last successful send (design 8.19.6).</summary>
+    public DbSet<MailboxRefusalRun> MailboxRefusalRuns => Set<MailboxRefusalRun>();
+
     public DbSet<Digests.DigestRun> DigestRuns => Set<Digests.DigestRun>();
 
     public DbSet<Digests.DigestItem> DigestItems => Set<Digests.DigestItem>();
@@ -65,6 +68,12 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.HasKey(x => x.Id);
             b.Property(x => x.Stream).HasMaxLength(20);
             b.HasIndex(x => new { x.Stream, x.SentAt });
+        });
+        modelBuilder.Entity<MailboxRefusalRun>(b =>
+        {
+            b.ToTable("mailbox_refusal_run");
+            b.HasKey(x => x.Stream);
+            b.Property(x => x.Stream).HasMaxLength(20);
         });
         modelBuilder.Entity<Digests.DigestRun>(b =>
         {

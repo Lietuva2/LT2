@@ -60,7 +60,10 @@ Voting with delegation is not designed; do not build towards it.
   out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate), `Unreachable` (the mail server could not be reached or talked to: socket,
-  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender`
+  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses, and only
+  the first four in a row (`notify.mailbox_refusal_run`, counted in the finish's transaction, reset by `SentAsync`;
+  `SmtpRefusals.Suppresses`): the fifth and later are failed attempts with backoff and pause the stream for `StreamPause`
+  (`EmailStreamDispatchTests.Five_mailbox_refusals_in_a_row_…`); 5.1.7 and 5.1.8 are `Sender`; `Sender`
   leaves the row due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory)
   while the others go on, and `Unreachable` does the same for `SmtpRefusals.UnreachablePause` (two minutes), so an outage
   fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
