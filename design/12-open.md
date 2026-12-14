@@ -169,7 +169,8 @@ the line above the bubble on a phone.
 - A summary with no bill left at its time is `dropped`: nothing goes, nothing is public, it counts as made for its week.
 - An argument withdrawn or merged during review is replaced like a hidden one.
 - A declined summary's public copy shows the bills and arguments as they were when it was declined, with the statement.
-- A summary found after its time (the worker was down) is prepared and goes at once, on its sending day only.
+- A summary found after its time (the worker was down) is decided then and, if prepared, goes at once, on its sending
+  day only.
 - The review box is not shown on the summaries screen itself; its counts take their Lithuanian plural forms.
 - `Digest:ReviewHours` takes 1 to 72 hours; the statements line of a future organisations part (8.14.9) follows the
   rule of arguments (public when prepared).

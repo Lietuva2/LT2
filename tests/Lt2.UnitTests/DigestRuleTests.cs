@@ -53,6 +53,14 @@ public sealed class DigestRuleTests
     }
 
     [Fact]
+    public void A_summary_with_nothing_qualifying_at_its_preparation_time_is_dropped_not_prepared_later()
+    {
+        DigestRules.OnPreparation(0).ShouldBe(DigestPreparation.Drop);
+        DigestRules.OnPreparation(1).ShouldBe(DigestPreparation.Prepare);
+        DigestRules.OnPreparation(12).ShouldBe(DigestPreparation.Prepare);
+    }
+
+    [Fact]
     public void A_prepared_summary_goes_on_its_sending_day_only()
     {
         var sendAt = Vilnius(Monday, 7);

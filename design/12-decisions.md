@@ -443,6 +443,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Every office member of a linked MP gets a copy of each summary that goes for that MP, at their own address, with their
   own frequency (default on), delivery row and weekly ceiling; the suppression list applies; ending the office link ends
   the copies; never public. The MP's own account has no copies (8.19.3, 2026-11-17).
+- A summary is decided once, at its preparation time: with nothing qualifying then it is recorded dropped, and a bill
+  that qualifies later waits for the next summary, so no summary goes without its review time (8.19.2; owner,
+  2026-12-14).
 
 ## 8.20 MPs' answers and known browsers
 

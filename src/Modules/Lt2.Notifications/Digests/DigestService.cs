@@ -96,8 +96,11 @@ internal sealed class DigestService(
                         plans.TryGetValue(c.BillNumber, out var plan)
                             ? new DigestItemCommittee(plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, !DigestRules.ForEveryone(c, monday, last, notable))
                             : null;
-                    if (items.Count > 0
-                        && await PrepareAsync(db, DigestRules.Weekly, monday, null, sendAt, items, now, null, async () => !await WeeklyMadeAsync(), cancellationToken, CommitteeOf) is { } weekly)
+                    if (DigestRules.OnPreparation(items.Count) == DigestPreparation.Drop)
+                    {
+                        await DropUnpreparedAsync(db, DigestRules.Weekly, monday, null, sendAt, now, async () => !await WeeklyMadeAsync(), cancellationToken);
+                    }
+                    else if (await PrepareAsync(db, DigestRules.Weekly, monday, null, sendAt, items, now, null, async () => !await WeeklyMadeAsync(), cancellationToken, CommitteeOf) is { } weekly)
                     {
                         touched.Add(weekly.Id);
                     }
@@ -120,7 +123,11 @@ internal sealed class DigestService(
                     candidates ??= await source.CandidatesAsync(cancellationToken);
                     var covered = await CoveredByMondayAsync(db, DigestRules.WeekStart(sitting), sitting, sendingOn, cancellationToken);
                     var items = DigestRules.BeforeVoteItems(candidates, sitting, covered);
-                    if (items.Count > 0 && await PrepareAsync(db, DigestRules.BeforeVote, day, sitting, sendAt, items, now, null, async () => !await ExistsAsync(), cancellationToken) is { } beforeVote)
+                    if (DigestRules.OnPreparation(items.Count) == DigestPreparation.Drop)
+                    {
+                        await DropUnpreparedAsync(db, DigestRules.BeforeVote, day, sitting, sendAt, now, async () => !await ExistsAsync(), cancellationToken);
+                    }
+                    else if (await PrepareAsync(db, DigestRules.BeforeVote, day, sitting, sendAt, items, now, null, async () => !await ExistsAsync(), cancellationToken) is { } beforeVote)
                     {
                         touched.Add(beforeVote.Id);
                     }
@@ -470,9 +477,9 @@ internal sealed class DigestService(
             }
         }
 
-        // Then the latest that went or were declined, as they went.
+        // Then the latest that went or were declined, as they went; not one dropped at its preparation with no bill (8.19.2).
         var gone = await db.DigestRuns.AsNoTracking()
-            .Where(r => r.Kind != SendingRules.Introduction && r.Status != DigestRunStatuses.Prepared)
+            .Where(r => r.Kind != SendingRules.Introduction && r.Status != DigestRunStatuses.Prepared && db.DigestItems.Any(i => i.RunId == r.Id))
             .OrderByDescending(r => r.SentAt ?? r.CancelledAt ?? r.CreatedAt).Take(30).ToListAsync(cancellationToken);
         var goneItems = await db.DigestItems.AsNoTracking().Where(i => gone.Select(r => r.Id).Contains(i.RunId)).OrderBy(i => i.Position).ToListAsync(cancellationToken);
         foreach (var run in gone)
@@ -607,6 +614,40 @@ internal sealed class DigestService(
             ct);
         await transaction.CommitAsync(ct);
         return run;
+    }
+
+    /// <summary>
+    /// A summary whose preparation time came with nothing qualifying (design 8.19.2, owner 2026-12-14): recorded <c>dropped</c>
+    /// with no bill, under the summaries' lock and only if <paramref name="stillDue"/>, so it counts as made and a bill that
+    /// qualifies later that day waits for the next summary. Nobody is told; the audit says why.
+    /// </summary>
+    private async Task DropUnpreparedAsync(
+        NotificationsDb db, string kind, DateOnly runDate, DateOnly? sitting, DateTimeOffset dueAt, DateTimeOffset now, Func<Task<bool>> stillDue, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync(LockSql, ct);
+        if (!await stillDue())
+        {
+            return;
+        }
+
+        var run = new DigestRun
+        {
+            Id = Ids.New(clock),
+            Kind = kind,
+            RunDate = runDate,
+            SittingDate = sitting,
+            CreatedAt = now.ToUniversalTime(),
+            DueAt = dueAt.ToUniversalTime(),
+            Status = DigestRunStatuses.Dropped,
+        };
+        db.DigestRuns.Add(run);
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(
+            new AuditEntry("digest.dropped", null, null, "digest:" + run.Id, JsonSerializer.SerializeToElement(new { kind, reason = "nothing-qualified" }, JsonSerializerOptions.Web)),
+            transaction.GetDbTransaction(),
+            ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <summary>

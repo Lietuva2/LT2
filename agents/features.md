@@ -1297,7 +1297,11 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   `Digest:ReviewHours` (24) before its time on the Vilnius clock (Monday 07:00 on Sunday 07:00; `DigestRules.PreparedAt`,
   `PreparationDue`): its bills (eligible, not held) and per bill and side its two most endorsed published arguments, seen by a
   moderator or not, are fixed then (`ChoiceRules.Choose`, stored in `notify.digest_choice`); every moderator and administrator
-  is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). Hiding an argument
+  is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). The first pass at or
+  after the preparation time decides it once (owner, 2026-12-14): with no qualifying bill it is recorded `dropped` with no
+  items (`DigestRules.OnPreparation`, `DropUnpreparedAsync`, audit reason `nothing-qualified`; left off the moderators'
+  screen), so a bill qualifying later waits for the next summary
+  (`DigestTests.A_bill_that_qualifies_after_the_preparation_time_waits_for_the_next_summary`). Hiding an argument
   (the normal action) brings the next of its side in from the same pool (`ChoiceRules.Replace`, marked "Įtrauktas vietoj
   paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number and the planned day and stage
   are read then, a held or no longer open bill drops out, and so does a before-vote summary's bill no longer on its sitting
