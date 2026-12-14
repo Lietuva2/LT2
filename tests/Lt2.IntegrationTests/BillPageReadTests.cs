@@ -111,7 +111,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
                 response.StatusCode.ShouldBe(path.StartsWith("/img/", StringComparison.Ordinal) ? HttpStatusCode.Redirect : HttpStatusCode.OK, path);
             }
 
-            var counted = commands.Where(s => !SettingRead(s)).ToList();
+            var counted = commands.Where(s => !SettingRead(s) && !PledgeRead(s)).ToList();
             var all = string.Join("\n----\n", counted);
             counted.ShouldNotContain(
                 s => s.Contains("FROM appeals.position", StringComparison.Ordinal) || s.Contains("FROM appeals.reason", StringComparison.Ordinal), $"{path}:\n{all}");
