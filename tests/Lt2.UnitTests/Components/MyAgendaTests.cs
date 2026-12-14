@@ -1,6 +1,7 @@
 using System.Reflection;
 using Bunit;
 using Bunit.Rendering;
+using Bunit.TestDoubles;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Appeals;
@@ -54,6 +55,7 @@ public sealed class MyAgendaTests : BunitContext
     private readonly ApiFake _me;
     private readonly ApiFake _appeals;
     private readonly ApiFake _digests;
+    private readonly BunitAuthorizationContext _auth;
 
     public MyAgendaTests()
     {
@@ -76,7 +78,8 @@ public sealed class MyAgendaTests : BunitContext
         _digests = (ApiFake)(object)digests;
         Services.AddSingleton(digests);
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
-        AddAuthorization().SetAuthorized("member@pavyzdys.test");
+        _auth = AddAuthorization();
+        _auth.SetAuthorized("member@pavyzdys.test");
         JSInterop.Mode = JSRuntimeMode.Loose;
         _bills.On("GetAsync", Answer(consent: true, new MyBillResponse(Followed, null, true), new MyBillResponse(Sided, "for", true)));
         _follows.On("GetMineAsync", Follows(Bill(Followed, plannedIn: 1, voted: TwoDaysAgo), Bill(Sided, plannedIn: 3)));
@@ -198,7 +201,11 @@ public sealed class MyAgendaTests : BunitContext
         var mark = Mark(Sided, "2026-11-19-XVP-0412");
         var side = Side(Sided, "2026-11-19-XVP-0412");
 
-        panel.Markup.Trim().ShouldBeEmpty();
+        // Only the panel's frame with its heading, holding the agenda's place: nothing of the member's.
+        panel.Find("#my-agenda-waiting").GetAttribute("aria-busy").ShouldBe("true");
+        panel.Find("#my-agenda-waiting > .row.list-head:first-child > #h-my-agenda").TextContent.ShouldBe(Text("Mine.Title"));
+        panel.FindAll("li").ShouldBeEmpty();
+        panel.FindAll("a").ShouldBeEmpty();
         _follows.Calls.ShouldBeEmpty();
         mark.Markup.Trim().ShouldBeEmpty();
         side.FindAll("#home-nobody-2026-11-19-XVP-0412").ShouldBeEmpty("the sides stand there instead, as for anyone (owner, 2026-11-19)");
@@ -208,6 +215,36 @@ public sealed class MyAgendaTests : BunitContext
         _bills.Calls.ShouldBeEmpty();
         _me.Calls.ShouldBeEmpty();
         _appeals.Calls.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The panel's frame stands in its place from the first paint until the member's answer comes, so the agenda below does not
+    /// move down by the whole panel when it fills in.
+    /// </summary>
+    [Fact]
+    public void Until_the_members_answer_comes_the_panel_is_its_frame_and_then_the_panel_in_the_same_place()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var answer = new TaskCompletionSource<ApiResult<MyFollowsResponse>>();
+        _follows.OnTask("GetMineAsync", answer.Task);
+
+        var panel = Panel();
+
+        panel.Find("#my-agenda-waiting h2").TextContent.ShouldBe(Text("Mine.Title"));
+        panel.Find("#my-agenda-waiting").ClassList.ShouldContain("my-agenda");
+
+        answer.SetResult(Follows(Bill(Followed, plannedIn: 1), Bill(Sided, plannedIn: 3)));
+        panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Count.ShouldBe(2));
+        panel.FindAll("#my-agenda-waiting").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_visitor_gets_no_frame()
+    {
+        SetRendererInfo(new RendererInfo("Server", isInteractive: false));
+        _auth.SetNotAuthorized();
+
+        Panel().Markup.Trim().ShouldBeEmpty();
     }
 
     /// <summary>Design 8.5.4 (owner, 2026-11-17): the MP's own account takes no side; its rows keep the numbers only.</summary>
