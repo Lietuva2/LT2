@@ -60,6 +60,12 @@ XVP-0412's adoption is still planned. Open data lists only sittings that have st
 revision, and a ministry's project (`26-00412`): only known bills, so it creates none and changes nothing (an agenda's
 title and link stand). Import tests give it other answers to create and fill bills.
 
+`data.gov.lt/pasiulyti_ta.json` stands for data.gov.lt's proposals to draft acts (dataset 2611, design 7.2; JSON, so its
+`LT2-SYNTHETIC` mark is the `_lt2` field). Of its eight rows the import keeps five: on XVP-0412 one by Jonas Petraitis,
+a group's of four MPs on the second revision, a withdrawn one by an author who is no MP (Petras Pavyzdys, with a double
+space), and an association's with the persons' names withheld (`CENZŪRUOTA`); one by Ona Jonaitienė on XVP-0618. It drops
+a committee's conclusion (`IŠVADA`), a proposal to a bill it does not know (XVP-9999) and one to a ministry's project.
+
 ## Statistics by hand
 
 Seven votes have per-MP results (99100003 is a consensus vote and counts nowhere). A faction's position is the option at

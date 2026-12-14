@@ -104,6 +104,19 @@ public sealed record BillResponse(
     public IReadOnlyList<BillLink> Together { get; init; } = [];
 }
 
+/// <summary>One author of a proposal (design 7.2): the name as the source writes it, and the MP's profile when it matches one.</summary>
+public sealed record ProposalAuthorResponse(string Name, MpLink? Mp);
+
+/// <summary>
+/// A proposal made to a bill (design 7.2, 8.12.1): its date, the revision it is made to (<c>XVP-0412(2)</c>), its e-seimas
+/// document, whether it was withdrawn, and who made it: the MPs, or the sending institution (<paramref name="Institution"/>).
+/// </summary>
+public sealed record BillProposalResponse(
+    DateOnly RegisteredOn, string Revision, string Url, bool Withdrawn, IReadOnlyList<ProposalAuthorResponse> Authors, string? Institution);
+
+/// <param name="Total">How many proposals the bill has in all.</param>
+public sealed record BillProposalsResponse(IReadOnlyList<BillProposalResponse> Items, int Total);
+
 /// <summary>One vote of the history (design 8.18); <paramref name="AgendaItemTitle"/> names a vote without a bill.</summary>
 public sealed record VoteListItem(VoteSummaryResponse Summary, string AgendaItemTitle);
 

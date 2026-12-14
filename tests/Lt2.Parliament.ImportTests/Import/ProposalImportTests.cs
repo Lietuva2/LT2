@@ -1,0 +1,148 @@
+using System.Net;
+using System.Text;
+using Lt2.Parliament.ImportTests.Client;
+using Lt2.Parliament.ImportTests.StandIn;
+
+namespace Lt2.Parliament.ImportTests.Import;
+
+/// <summary>
+/// Design 7.2, "Proposals to bills": data.gov.lt's proposals to draft acts (dataset 2611) are read with the Seimas's open
+/// data when <c>Proposals:BaseAddress</c> is set, kept only for known bills, their authors matched to MPs by name, and a
+/// portal that cannot be reached does not fail the run.
+/// </summary>
+[Collection(ImportDatabaseGroup.Name)]
+public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetime
+{
+    private static readonly Dictionary<string, string?> On = new() { ["Proposals:BaseAddress"] = "http://seimas-standin.test/" };
+
+    public async ValueTask InitializeAsync() => await database.ResetAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private Task<long> CountAsync(string table) => database.ScalarAsync<long>($"SELECT count(*) FROM parliament.{table}");
+
+    private Task<List<string>> ProposalsAsync() => database.RowsAsync("""
+        SELECT b.number, p.revision, p.registered_on, p.withdrawn, p.institution,
+               (SELECT string_agg(a.name || CASE WHEN a.person_id IS NULL THEN '' ELSE '*' END, ', ' ORDER BY a.position)
+                FROM parliament.bill_proposal_author a WHERE a.proposal_id = p.id)
+        FROM parliament.bill_proposal p JOIN parliament.bill b ON b.id = p.bill_id
+        ORDER BY p.registered_on
+        """);
+
+    [Fact]
+    public async Task Without_an_address_data_gov_lt_is_not_asked()
+    {
+        await using var import = new ImportHarness(database);
+
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("succeeded");
+        import.TakeRequests().ShouldNotContain(r => r.Contains("pasiulyti_ta", StringComparison.Ordinal));
+        (await CountAsync("bill_proposal")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_proposals_to_known_bills_are_kept_with_their_authors_matched_to_MPs_by_name()
+    {
+        await using var import = new ImportHarness(database, settings: On);
+
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("succeeded");
+        outcome.Requests.ShouldBe(23, "the Seimas's 22 and one to data.gov.lt");
+        import.Logs.Errors.ShouldBeEmpty();
+        (await ProposalsAsync()).ShouldBe(
+        [
+            "XVP-0412 | XVP-0412 | 09/10/2026 | False | Pavyzdinė mokesčių mokėtojų asociacija | ∅",
+            "XVP-0618 | XVP-0618 | 09/12/2026 | False | ∅ | Ona Jonaitienė*",
+            "XVP-0412 | XVP-0412 | 09/14/2026 | False | ∅ | Jonas Petraitis*",
+            "XVP-0412 | XVP-0412 | 09/15/2026 | True | ∅ | Petras Pavyzdys",
+            "XVP-0412 | XVP-0412(2) | 09/16/2026 | False | ∅ | Ona Jonaitienė*, Marius Ąžuolaitis*, Eglė Beržinytė*, Vytautas Klevinskas*",
+        ]);
+        (await database.ScalarAsync<bool>("SELECT bool_and(synthetic) FROM parliament.raw_document")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task The_answer_is_asked_again_after_six_hours_and_a_proposal_no_longer_listed_is_deleted()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        var before = await ProposalsAsync();
+        import.TakeRequests();
+
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        await import.RunAsync();
+        import.TakeRequests().ShouldNotContain(r => r.Contains("pasiulyti_ta", StringComparison.Ordinal), "not due within six hours");
+
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        await import.RunAsync();
+        import.TakeRequests().ShouldContain(r => r.Contains("pasiulyti_ta", StringComparison.Ordinal));
+        (await ProposalsAsync()).ShouldBe(before, "the same answer changes nothing");
+
+        var json = Encoding.UTF8.GetString(responses.Proposals!);
+        responses.Proposals = Encoding.UTF8.GetBytes(json.Replace("Jonas Petraitis", "Jonas  Petraitis", StringComparison.Ordinal)
+            .Replace("\"00000000-0000-4000-8000-000000000006\"", "\"00000000-0000-4000-8000-0000000000ff\"", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        var after = await ProposalsAsync();
+        after.Count.ShouldBe(5);
+        after.ShouldContain(r => r.EndsWith("| Jonas Petraitis*", StringComparison.Ordinal), "spaces in a name do not lose the MP");
+        (await database.ScalarAsync<long>(
+            "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000006'")).ShouldBe(0);
+        (await database.ScalarAsync<long>(
+            "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-0000000000ff'")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_empty_answer_changes_nothing()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        await import.RunAsync();
+
+        responses.Proposals = """{"_type":"datasets/gov/lrsk/pasiulyti_ta/Pasiulymas","_data":[],"_lt2":"LT2-SYNTHETIC"}"""u8.ToArray();
+        import.Clock.Advance(TimeSpan.FromHours(7));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await CountAsync("bill_proposal")).ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task When_data_gov_lt_cannot_be_reached_the_run_still_succeeds_and_asks_again_next_time()
+    {
+        var body = StandInFixture.Responses().Proposals!;
+        var portal = new SeimasClientTests.ScriptedHandler(n => n <= 3
+            ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
+        await using var import = new ImportHarness(database, settings: On, proposalsHandler: portal);
+
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("succeeded");
+        import.Logs.Errors.ShouldNotContain(e => e.StartsWith("Parliament import", StringComparison.Ordinal), "only the retries' own log lines");
+        (await CountAsync("bill_proposal")).ShouldBe(0);
+        (await CountAsync("bill")).ShouldBe(3, "the Seimas's answers are in");
+
+        import.Clock.Advance(TimeSpan.FromMinutes(20));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        portal.Requests.Count.ShouldBe(4, "three attempts, then the next run's");
+        (await CountAsync("bill_proposal")).ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task An_answer_that_cannot_be_read_fails_the_run_and_keeps_the_proposals()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        await import.RunAsync();
+
+        responses.Proposals = """{"_data":[],"_page":{"next":"abc"},"_lt2":"LT2-SYNTHETIC"}"""u8.ToArray();
+        import.Clock.Advance(TimeSpan.FromHours(7));
+        (await import.RunAsync()).Status.ShouldBe("failed");
+
+        (await CountAsync("bill_proposal")).ShouldBe(5);
+    }
+}

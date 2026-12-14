@@ -325,6 +325,12 @@
     /// <summary>A link to one argument (design 8.12.1): <c>?argumentas={id}</c>, made by <c>BillTextLinks.ToReason</c>.</summary>
     [SupplyParameterFromQuery(Name = Lt2.Vocabulary.BillTextLinks.ReasonParameter)] public string? LinkedArgument { get; set; }
 
+    /// <summary>How many proposals "Stadijos Seime" shows (design 8.12.1): <c>?pasiulymai={n}</c>, made by its "Rodyti daugiau".</summary>
+    [SupplyParameterFromQuery(Name = ProposalsParameter)] public int? ShownProposals { get; set; }
+
+    /// <summary>The bill's proposals as far as shown (design 7.2, 8.12.1); null when they could not be read.</summary>
+    private BillProposalsResponse? _proposals;
+
     /// <summary>
     /// The linked comment's place, resolved once here and handed to the parts (the islands get it as a parameter, so they start
     /// in the same state): null for none, and for a comment not shown or on another bill, whatever the reason; the page then
@@ -354,6 +360,7 @@
         }
 
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
+        _proposals = (await Api.GetBillProposalsAsync(bill.Number, ProposalLimits.Of(ShownProposals))).Value;
         _followers = (await Follows.GetBillFollowersAsync(bill.Number)).Value?.Followers ?? 0;
 
         // The empty open state for an active bill nobody took part in; nothing for a finished one (the bill only).
@@ -604,6 +611,36 @@
                     </ul>
                 </div>
             }
+            @if (_proposals is { Total: > 0 } proposals)
+            {
+                @* Design 7.2, 8.12.1 (owner, 2026-12-14): the proposals made to the bill, from data.gov.lt, newest first; who made
+                   them, the MPs linked to their profiles; nothing on what the committee decided, which the source does not hold. *@
+                <div class="stack stack--tight small" id="proposals">
+                    <p id="proposals-label">@F.T.Format("Bill.Proposals", Display.Number(proposals.Total))</p>
+                    <ul class="stack stack--tight" aria-labelledby="proposals-label" id="proposals-list">
+                        @foreach (var p in proposals.Items)
+                        {
+                            <li class="num">
+                                @F.Date(p.RegisteredOn) · @ProposalAuthors(p)
+                                @if (p.Withdrawn)
+                                {
+                                    @(" ")<span class="tag">@F.T["Bill.ProposalWithdrawn"]</span>
+                                }
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@p.Url">@F.T["Bill.ProposalLink"]</Lt2.Web.Client.Components.OfficialLink>
+                            </li>
+                        }
+                    </ul>
+                    @if (proposals.Total > proposals.Items.Count)
+                    {
+                        <Lt2.Web.Client.Components.ShowMore Id="proposals-more" Shown="proposals.Items.Count" Total="proposals.Total" Controls="proposals-list"
+                            Href="@Navigation.GetUriWithQueryParameter(ProposalsParameter, Lt2.Vocabulary.ListPaging.Next(proposals.Items.Count, Lt2.Vocabulary.ListPaging.RowStep, ProposalLimits.Max))" />
+                    }
+                    <p>
+                        <Lt2.Web.Client.Components.Hint Id="proposals-what" Text="@F.T["Bill.ProposalsHint"]" Answer="@F.T["Bill.ProposalsAnswer"]" />
+                        @(" · ")@F.T["Bill.ProposalsSource"]
+                    </p>
+                </div>
+            }
             @if (inAside && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
             {
                 @* Design 8.4, 8.12.1 (owner, 2026-11-17): "Data neteisinga?" beside the planned stage's date it reports, for
@@ -619,6 +656,44 @@
                 <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@documents">@F.T["Bill.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
             }
         </section>;
+
+    /// <summary>
+    /// Who made a proposal (design 8.12.1): the MPs, each linking to the profile when the name matched one, the first
+    /// <see cref="ProposalNamesShown"/> named and "ir dar N" for the rest; or the sending institution.
+    /// </summary>
+    private RenderFragment ProposalAuthors(BillProposalResponse p) =>
+        @<text>
+            @if (p.Authors.Count == 0)
+            {
+                @(p.Institution ?? "")
+            }
+            else
+            {
+                @for (var i = 0; i < Math.Min(p.Authors.Count, ProposalNamesShown); i++)
+                {
+                    var author = p.Authors[i];
+                    @(i > 0 ? ", " : "")
+                    @if (author.Mp is { } mp)
+                    {
+                        <a href="/p/@Uri.EscapeDataString(mp.Slug)">@author.Name</a>
+                    }
+                    else
+                    {
+                        @author.Name
+                    }
+                }
+                @if (p.Authors.Count > ProposalNamesShown)
+                {
+                    @(" ")@F.T.Format("Bill.ProposalOthers", Display.Number(p.Authors.Count - ProposalNamesShown))
+                }
+            }
+        </text>;
+
+    /// <summary>How many of a proposal's MPs are named before "ir dar N" (design 8.12.1).</summary>
+    private const int ProposalNamesShown = 3;
+
+    /// <summary>The page's query parameter for how many proposals it shows (design 8.12.1, "Rodyti daugiau").</summary>
+    private const string ProposalsParameter = "pasiulymai";
 
     /// <summary>
     /// The stage a planned date is for: the one the agenda or the moderator names, else the first stage not voted on yet;

@@ -16,6 +16,14 @@ page). The import reads one chain of services (`SeimasServices`), one query para
 | Events in the Seimas, among them committee sittings with their times and rooms (8.32) | `p2b.ad_seimo_renginiai` (no parameter) |
 | Bills registered or changed in TAIS today: registration number, title, the e-seimas project link | `p2b.tais_docs` (no parameter) |
 
+One more source is not this service: the proposals made to draft acts (data.gov.lt dataset 2611, "Inicijuoti teisės aktų
+projektai", published daily by the State Data Agency from TAIS, CC BY 4.0), read through the data portal's API
+(`https://get.data.gov.lt/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas`, JSON, no key). Each row is one proposal: the
+number and revision of the project it is made to (`reg_nr`, `XVP-0412(2)`), its date, title and e-seimas link, the MPs who
+made it (`seimo_narys`, names only) or, for a proposal from outside the Seimas, the institution or organisation that sent
+it (`parengusi_inst`; the source replaces a private person's name with "CENZŪRUOTA"). It holds no proposal's text and
+nothing on what the committee decided about it.
+
 The term imported is `Seimas:TermId` (10, 2024–2028). Factions, committees, commissions and groups come from the MPs'
 memberships. Parliamentary groups have their own ID field. Other bodies' kinds are read from their names
 ("…frakcija", "…komitetas", "…komisija", "…grupė"), so the mixed
@@ -96,6 +104,18 @@ stands only on the profile, orders no list and is never added up per faction or 
   bill takes the link and the title only where it has none (an agenda's title stands). Other institutions' projects are
   skipped. It holds only that day's events, so a day not read is not read later: the bills registered earlier come from
   the agendas (the open data's, or entered, 8.4).
+- **Proposals to bills** (data.gov.lt dataset 2611, owner, 2026-12-14). The walk asks for every proposal registered
+  since the term began (`reg_data` from the term's start, one answer of about 2 000 rows), at most every six hours, last
+  of all, and stores the answer like every response (`Proposals:BaseAddress`; empty: not read). A row is kept when its
+  title is a proposal's ("Pasiūlymas…", "Pasiūlymai…", not a conclusion or another document) and its number, revision
+  dropped (`BillNumbers`), is a bill the site knows; proposals create no bill. Each kept row is one `bill_proposal`, keyed
+  by the dataset's own row id, with its revision as written, its date, its e-seimas link, whether its title says it was
+  withdrawn ("(atsiimtas)"), and its authors: the MPs, each name read from "Seimo narys …" or "Seimo narė …" and matched
+  by name among the term's MPs (a name with no match is kept as written), or else the sending institution, unless that
+  is the Seimas itself. A private person's name is never there to keep. A proposal the answer no longer holds is
+  deleted; an answer with no rows changes nothing. The portal being unreachable is logged and leaves the run's outcome to
+  the Seimas's own answers: it is a second source, read again at the next run; an answer it cannot read fails the run
+  like any other.
 - Every open-data response is stored in `raw_document` with its hash and kept; parsing is a separate, repeatable step. The
   hash leaves out the second the open data made the answer (`suformavimo_laikas`), so an answer that differs from the last
   only in it is the same answer: it is not stored again or parsed again, and the first copy stays.
@@ -271,6 +291,7 @@ GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
 GET /api/v1/bills/{number}
+GET /api/v1/bills/{number}/proposals?limit=  its proposals (7.2), newest first, 5 by default, at most 2000, with the total
 GET /api/v1/votes?q=&kind=&until=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot
 GET /api/v1/meta/imports                    last successful import per source

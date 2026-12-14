@@ -26,6 +26,9 @@ internal sealed class StandInResponses
     /// <summary>The invented upcoming-agenda page (an lrs.lt page, not open data), with date tokens; null when absent.</summary>
     public string? AgendaTemplate { get; private set; }
 
+    /// <summary>The invented answer of data.gov.lt's proposals to draft acts (design 7.2, not open data of the Seimas); null when absent.</summary>
+    public byte[]? Proposals { get; set; }
+
     private StandInResponses(Dictionary<string, byte[]> responses)
     {
         _responses = new ConcurrentDictionary<string, byte[]>(responses, StringComparer.Ordinal);
@@ -73,7 +76,12 @@ internal sealed class StandInResponses
             agenda = File.Exists(overlayAgenda) ? overlayAgenda : agenda;
         }
 
-        var loaded = new StandInResponses(responses) { AgendaTemplate = File.Exists(agenda) ? File.ReadAllText(agenda) : null };
+        var proposals = Path.Combine(directory, "data.gov.lt", "pasiulyti_ta.json");
+        var loaded = new StandInResponses(responses)
+        {
+            AgendaTemplate = File.Exists(agenda) ? File.ReadAllText(agenda) : null,
+            Proposals = File.Exists(proposals) ? File.ReadAllBytes(proposals) : null,
+        };
         foreach (var (key, text) in dated)
         {
             loaded._dated[key] = text;

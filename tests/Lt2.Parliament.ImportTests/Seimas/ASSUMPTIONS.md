@@ -165,3 +165,25 @@ the real elements would contradict every element line.
 
 Totals are counted by `RegisterTests.The_register_counts_are_as_reported` and printed at the top of every contract
 report.
+
+## Proposals
+
+data.gov.lt's proposals to draft acts (dataset 2611, `get.data.gov.lt/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas`, JSON
+from the Spinta API, not the Seimas's own open data) are kept out of the table above, which `RegisterTests` checks for XML
+services only. `ProposalParser` and `ProposalRules` rely on these, all **seen** in live answers read in the owner's browser
+on 2026-12-14 (2237 rows registered from 2024-11-14, about 1.1 MB, one page), except where marked:
+
+- The answer is an object with a `_data` array, one object per row; `_page.next` appears only when more rows remain (with
+  `limit(20000)` it did not; a `next` is a format error, so a cut-off list never deletes proposals).
+- `_id` is a UUID that stays with the row (assumed: the same rows read on 2026-12-08 and 2026-12-14 had the same ids).
+- `reg_data` is yyyy-MM-dd; the filter `reg_data>="yyyy-MM-dd"` and `select(...)` work as written.
+- `reg_nr` is the bill's number with the revision the proposal amends (`XVP-2111`, `XVP-2111(3)`); a ministry's project
+  has a number like `26-15273`.
+- `pavadinimas` starts with "PASIŪLYMAS" for a proposal; other rows ("IŠVADA", a committee's conclusion) are dropped; a
+  withdrawn proposal carries "(atsiimtas)" or "(atsiimti)" (the second assumed).
+- `nuoroda` is an https link to the document on e-seimas.
+- `seimo_narys` lists authors separated by commas, each as "Seimo narys Vardas Pavardė" or "Seimo narė …", without an
+  identifier; `CENZŪRUOTA` stands for persons whose names are withheld; it may be null.
+- `parengusi_inst` is null, "Lietuvos Respublikos Seimas" for MPs, or the organisation or institution that proposed.
+- The service is sometimes slow or does not answer for hours (seen 2026-12-08): the import then logs a warning and the
+  run goes on.

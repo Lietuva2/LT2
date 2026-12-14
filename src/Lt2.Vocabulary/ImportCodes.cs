@@ -98,6 +98,9 @@ public static class ImportRecordKinds
     /// <summary>A committee's sitting from the open data's events (design 8.32.1).</summary>
     public const string CommitteeSitting = "committee-sitting";
 
+    /// <summary>A proposal made to a bill, from data.gov.lt (design 7.2).</summary>
+    public const string Proposal = "proposal";
+
     /// <summary>Any record not named above.</summary>
     public const string Record = "record";
 }

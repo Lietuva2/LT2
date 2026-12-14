@@ -88,6 +88,45 @@ public static class ParliamentModule
         services.AddScoped<IParliamentStatistics, ParliamentStatistics>();
         services.AddScoped<IParliamentImport, ParliamentImporter>();
         services.AddParliamentAgenda(configuration);
+        services.AddParliamentProposals(configuration);
+        return services;
+    }
+
+    /// <summary>
+    /// The proposals to bills from data.gov.lt (design 7.2): behind <c>Proposals:BaseAddress</c> (empty: not read), whose
+    /// host joins the outbound allowlist when set, with retries and time-outs. Worker only.
+    /// </summary>
+    public static IServiceCollection AddParliamentProposals(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var section = configuration.GetSection(ProposalsOptions.Section);
+        var proposals = section.Get<ProposalsOptions>() ?? new ProposalsOptions();
+        services.AddOutboundAllowlist(configuration);
+        if (proposals.BaseAddress is { IsAbsoluteUri: true } address)
+        {
+            services.AddOutboundHost(address.Host); // the source is switched on by its address alone
+        }
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<ProposalsOptions>()
+            .Bind(section)
+            .Validate(o => o.BaseAddress is null || (o.BaseAddress.IsAbsoluteUri && o.BaseAddress.AbsolutePath.EndsWith('/')),
+                "Proposals:BaseAddress must be empty or an absolute address ending in a slash.")
+            .Validate(o => o.Limit > 0, "Proposals:Limit must be positive.")
+            .ValidateOnStart();
+        services.AddHttpClient(ProposalsClient.HttpClientName, http =>
+            {
+                http.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns the time-outs
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Lietuva2.0-import/1.0");
+            })
+            .AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(proposals.TimeoutSeconds);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(proposals.TimeoutSeconds * 3);
+                o.Retry.MaxRetryAttempts = 2;
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(proposals.TimeoutSeconds * 2 + 1);
+            });
+        services.AddTransient<IProposalsClient, ProposalsClient>();
         return services;
     }
 

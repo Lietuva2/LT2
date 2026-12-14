@@ -15,7 +15,8 @@ namespace Lt2.Parliament.Import;
 
 /// <summary>
 /// Design 7.2. Walks the chain terms → MPs → sessions → sittings → agenda → proceedings → vote results, then the day's TAIS
-/// projects (<c>p2b.tais_docs</c>), which only create bills and fill a missing title or link. For each request:
+/// projects (<c>p2b.tais_docs</c>), which only create bills and fill a missing title or link, and last the proposals to bills
+/// from data.gov.lt, a second source (<see cref="ImportProposalsAsync"/>). For each request:
 /// fetch, store the raw response (deduplicated by hash), then parse the stored body and upsert by Seimas identifiers,
 /// committing the data and "parsed" together. What was parsed and is old enough not to change is not asked again, so a
 /// run that broke off is resumed by the next one, and a second run over unchanged data changes nothing. An administrator's
@@ -24,13 +25,15 @@ namespace Lt2.Parliament.Import;
 internal sealed class ParliamentImporter(
     ParliamentDb db,
     ISeimasClient client,
+    IProposalsClient proposalsClient,
     IOptions<SeimasOptions> options,
+    IOptions<ProposalsOptions> proposalsOptions,
     IParliamentStatistics statistics,
     TimeProvider clock,
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 12;
+    internal const int ParserVersion = 13;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -256,6 +259,35 @@ internal sealed class ParliamentImporter(
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
         await ImportAsync(SeimasRequest.Projects(), ImportParts.None, s => ImportSchedule.IsProjectsDue(now, s.FetchedAt), body => ApplyProjects(body, ct), ct);
+
+        await ImportProposalsAsync(termId, now, ct);
+    }
+
+    /// <summary>
+    /// Design 7.2: the proposals to bills from data.gov.lt, every one registered since the term began, at most every six hours,
+    /// stored and applied like any answer. Not read while <c>Proposals:BaseAddress</c> is empty; no manual job forces it. The
+    /// portal is a second source: when it cannot be reached the run goes on as the Seimas's answers make it, and the next run
+    /// asks again; an answer it cannot read is passed over and fails the run, like an unreadable sitting.
+    /// </summary>
+    private async Task ImportProposalsAsync(int termId, DateTimeOffset now, CancellationToken ct)
+    {
+        if (proposalsOptions.Value.BaseAddress is null)
+        {
+            return;
+        }
+
+        var from = await db.Terms.AsNoTracking().Where(t => t.Id == termId).Select(t => t.From).FirstAsync(ct);
+        var request = ProposalsClient.Request(from);
+        try
+        {
+            await ImportEachAsync(
+                request, ImportParts.None, s => ImportSchedule.IsProposalsDue(now, s.FetchedAt), body => ApplyProposals(termId, body, ct), ct,
+                (_, token) => proposalsClient.GetAsync(from, token));
+        }
+        catch (SeimasUnavailableException ex)
+        {
+            logger.LogWarning("Parliament import {RunId}: the proposals could not be read from data.gov.lt ({Reason}); asked again at the next run", _run.Id, ex.Message);
+        }
     }
 
     /// <summary>
@@ -263,11 +295,13 @@ internal sealed class ParliamentImporter(
     /// unparsed, noted on the run and passed over, so the sittings and votes after it are still read; the run fails at the end
     /// and the next one asks for it again. An outage (<see cref="SeimasUnavailableException"/>) still stops the run at once.
     /// </summary>
-    private async Task ImportEachAsync(SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct)
+    private async Task ImportEachAsync(
+        SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct,
+        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null)
     {
         try
         {
-            await ImportAsync(request, part, due, apply, ct);
+            await ImportAsync(request, part, due, apply, ct, fetch);
         }
         catch (SeimasFormatException ex)
         {
@@ -300,9 +334,11 @@ internal sealed class ParliamentImporter(
     /// One request: skipped when it was parsed, its <paramref name="part"/> is not forced and <paramref name="due"/> says it
     /// cannot have changed (a response parsed by an older parser is then applied again from the stored body, without
     /// asking the service); otherwise fetched, stored raw, and parsed from the stored body unless it is the body already
-    /// applied by this parser.
+    /// applied by this parser. <paramref name="fetch"/> asks another source than the open-data service.
     /// </summary>
-    private async Task ImportAsync(SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct)
+    private async Task ImportAsync(
+        SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct,
+        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null)
     {
         var key = request.RelativeUri;
         var state = _states.GetValueOrDefault(key);
@@ -319,7 +355,7 @@ internal sealed class ParliamentImporter(
             return;
         }
 
-        var response = await client.GetAsync(request, ct);
+        var response = await (fetch ?? client.GetAsync)(request, ct);
         _run.Requests++;
         _run.Synthetic |= response.Synthetic;
 
@@ -1098,6 +1134,67 @@ internal sealed class ParliamentImporter(
         {
             row.GoneAt = now;
         }
+    }
+
+    /// <summary>
+    /// Design 7.2: the proposals to the bills the site knows, by the dataset's row id; each with its authors, the MPs matched
+    /// by name among the term's MPs. A proposal the answer no longer holds is deleted; an answer with no rows changes nothing.
+    /// </summary>
+    private async Task ApplyProposals(int termId, byte[] body, CancellationToken ct)
+    {
+        var parsed = ProposalParser.Parse(body);
+        if (parsed.Count == 0)
+        {
+            return;
+        }
+
+        var numbers = parsed.Select(p => p.BillNumber).Distinct(StringComparer.Ordinal).ToList();
+        var bills = await db.Bills.AsNoTracking().Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, b => b.Id, ct);
+        var mps = (await TermMpsAsync(termId, ct)).ByName;
+        var rows = await db.BillProposals.ToDictionaryAsync(p => p.Id, ct);
+        var authors = (await db.BillProposalAuthors.ToListAsync(ct)).ToLookup(a => a.ProposalId);
+        var kept = new HashSet<Guid>();
+        foreach (var p in parsed)
+        {
+            if (!bills.TryGetValue(p.BillNumber, out var billId))
+            {
+                continue;
+            }
+
+            kept.Add(p.Id);
+            if (!rows.TryGetValue(p.Id, out var row))
+            {
+                row = new BillProposal { Id = p.Id };
+                db.BillProposals.Add(row);
+            }
+
+            // Assigning an unchanged value leaves the row unchanged: only a real change counts in the run.
+            row.BillId = billId;
+            row.Revision = p.Revision;
+            row.RegisteredOn = p.RegisteredOn;
+            row.Url = p.Url;
+            row.Withdrawn = p.Withdrawn;
+            row.Institution = p.Institution;
+
+            var had = authors[p.Id].ToDictionary(a => a.Position);
+            for (var i = 0; i < p.Authors.Count; i++)
+            {
+                var name = p.Authors[i];
+                var personId = mps.GetValueOrDefault(ProposalRules.NameKey(name))?.Id;
+                if (!had.Remove(i + 1, out var author))
+                {
+                    author = new BillProposalAuthor { ProposalId = p.Id, Position = i + 1 };
+                    db.BillProposalAuthors.Add(author);
+                }
+
+                author.Name = name;
+                author.PersonId = personId;
+            }
+
+            db.BillProposalAuthors.RemoveRange(had.Values);
+        }
+
+        db.BillProposals.RemoveRange(rows.Values.Where(r => !kept.Contains(r.Id)));
     }
 
     /// <summary>The term's MPs and faction memberships, read at the run's first vote result (<see cref="_termMps"/>).</summary>

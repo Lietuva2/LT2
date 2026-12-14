@@ -18,6 +18,9 @@ internal static class ParliamentMapping
 
     public static MpLink ToResponse(this MpRef m) => new(m.Slug, m.FirstName, m.LastName);
 
+    public static BillProposalResponse ToResponse(this ProposalInfo p) =>
+        new(p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorResponse(a.Name, a.Mp?.ToResponse())).ToList(), p.Institution);
+
     /// <summary>Design 8.29.3: a vote's debate as its page and the API give it.</summary>
     public static DebateResponse ToResponse(this DebateInfo d) =>
         new(d.From, d.To, d.StenogramUrl, d.Source, d.WrittenAt, d.Speakers.Select(s => new DebateSpeakerResponse(

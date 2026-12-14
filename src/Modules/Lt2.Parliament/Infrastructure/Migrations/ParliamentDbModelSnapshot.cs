@@ -18,7 +18,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("parliament")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -201,6 +201,79 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_bill_number");
 
                     b.ToTable("bill", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<string>("Institution")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("institution");
+
+                    b.Property<DateOnly>("RegisteredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("registered_on");
+
+                    b.Property<string>("Revision")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("url");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("boolean")
+                        .HasColumnName("withdrawn");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bill_proposal");
+
+                    b.HasIndex("BillId", "RegisteredOn")
+                        .HasDatabaseName("ix_bill_proposal_bill_id_registered_on");
+
+                    b.ToTable("bill_proposal", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillProposalAuthor", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.HasKey("ProposalId", "Position")
+                        .HasName("pk_bill_proposal_author");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_bill_proposal_author_person_id");
+
+                    b.ToTable("bill_proposal_author", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Body", b =>
@@ -1450,6 +1523,32 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasForeignKey("LeadCommitteeId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_bill_body_lead_committee_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillProposal", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_proposal_bill_bill_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillProposalAuthor", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_bill_proposal_author_person_person_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.BillProposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_proposal_author_bill_proposal_proposal_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Body", b =>

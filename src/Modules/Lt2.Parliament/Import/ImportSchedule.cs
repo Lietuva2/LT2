@@ -90,6 +90,12 @@ internal static class ImportSchedule
     /// <summary>The events, committee sittings among them (design 8.32.1): at most hourly, like the TAIS projects.</summary>
     public static bool IsEventsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => IsProjectsDue(now, lastFetchedAt);
 
+    /// <summary>
+    /// The proposals to bills from data.gov.lt (design 7.2): at most every six hours, less the slack; the portal publishes
+    /// them once a day.
+    /// </summary>
+    public static bool IsProposalsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => now - lastFetchedAt >= TimeSpan.FromHours(6) - Slack;
+
     /// <summary>Whether a request of <paramref name="part"/> is fetched whatever its freshness: its part is forced (owner 2026-11-18).</summary>
     public static bool IsForced(ImportParts force, ImportParts part) => (force & part) != 0;
 

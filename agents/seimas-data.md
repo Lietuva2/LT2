@@ -42,6 +42,14 @@ Read before touching the Parliament module's client or import. The design is [07
   2026-11-25: root `TAISProjEvents` (`eventsDate`, `creationDate`), `Events/Event`, and `Documents/Document` with
   `projectRegistrationNo`, `title`, `url`, `currentStatus`, `itemType`; about one in six documents is a Seimas bill
   (`XVP-…`, revisions as `XVP-1334(2)`). The parser reads only `Document` and its number, title and url.
+- Proposals to bills (design 7.2) come from data.gov.lt, not the Seimas: `ProposalsClient` asks the Spinta API
+  (`Proposals:BaseAddress`, empty: not read; its host joins the outbound allowlist by itself) for every row registered
+  since the term began, in one JSON page (`limit(20000)`; a `_page.next` is a format error, so a cut list never deletes).
+  `ParliamentImporter.ImportProposalsAsync` runs it last, at most every six hours (`ImportSchedule.IsProposalsDue`), stored
+  raw under `data.gov.lt/pasiulyti_ta?nuo=…`; an outage only logs a warning. `ProposalParser` keeps rows whose title starts
+  "PASIŪLYM" and whose `reg_nr` is a bill (`ProposalRules.Bill`, revision dropped); `ApplyProposals` keeps those of known
+  bills, upserts by the row's `_id`, matches authors to the term's MPs by name (`ProposalRules.NameKey`), and deletes the
+  rest; an empty answer changes nothing. Register: `Seimas/ASSUMPTIONS.md`, "Proposals" (not the checked table).
 - The upcoming agenda is in the open data only shortly before a sitting (register A11: the proposed agenda on the
   morning of the day, nothing two days ahead). Once a sitting of a day has started, the latest agendas of all the day's
   sittings (`agenda_item.listed`), an unstarted evening's included, replace that day's entered draft in `planned_item`

@@ -204,6 +204,17 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         };
     }
 
+    /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first; the limit read as <see cref="ProposalLimits"/> reads it.</summary>
+    public async Task<Result<BillProposalsResponse>> BillProposalsAsync(string number, int? limit, CancellationToken ct)
+    {
+        if (await queries.ProposalsAsync(number, ProposalLimits.Of(limit), ct) is not { } page)
+        {
+            return NotFound;
+        }
+
+        return new BillProposalsResponse(page.Items.Select(p => p.ToResponse()).ToList(), page.Total);
+    }
+
     /// <summary>
     /// Design 8.18: the history of votes; the kind, the search and the limit are read as <see cref="VoteListQuery"/> reads them
     /// (an unknown kind the stage results, a limit out of range the default).
@@ -433,6 +444,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 
     public async Task<ApiResult<BillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
+
+    public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillProposalsAsync(number, limit, cancellationToken));
 
     public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
         string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
