@@ -5,9 +5,9 @@ using Lt2.Web.Services;
 namespace Lt2.Web.Endpoints.Agenda;
 
 /// <summary>
-/// <c>GET /api/v1/agenda</c> (design 8.11.1): the coming planned items by day and the last seven days' stage results, each
-/// with its bill's public record numbers or how many ask for one. Public and cacheable with an ETag: nothing about the
-/// caller is in it.
+/// <c>GET /api/v1/agenda</c> (design 8.11.1): the coming planned items by day and the stage results of the last two days the
+/// Seimas voted on a bill's stage, each with its bill's public record numbers or how many ask for one. Public and cacheable
+/// with an ETag: nothing about the caller is in it.
 /// </summary>
 internal static class GetAgendaEndpoint
 {
