@@ -853,11 +853,25 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
         var (initiator, _) = await Factory.MemberAsync();
         using var _i = initiator;
-        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
+        // Over its threshold, so the rows' summary days are read (other tests' bills on the agenda may be too): that read is
+        // the Notifications module's and reads the records it needs itself, once for every row.
+        var admin = (await AdministratorAsync()).Browser;
+        await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
+        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for", threshold: 1);
         await Database.FreeBillAsync(AppealSteps.SecondBill);
         var today = ReasonsToComeSteps.VilniusToday();
         await Database.PlanAsync(AppealSteps.SecondBill, today.AddDays(5), "adoption");
         await Database.PlanAsync(AppealSteps.ThirdBill, today.AddDays(7));
+        // A committee's day with a bill: its row is read with the agenda's rows, not a second time.
+        await Database.ExecuteAsync(
+            """
+            WITH c AS (SELECT id FROM parliament.body WHERE slug = 'biudzeto-ir-finansu-komitetas'), b AS (SELECT id FROM parliament.bill WHERE number = @n),
+            e AS (INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+                  SELECT gen_random_uuid(), c.id, @d, 'https://www.lrs.lt/sip/portal.show?p_r=35763', 'agenda-count', now(), gen_random_uuid(), 1, 1, 0, 0, 0 FROM c RETURNING id, body_id)
+            INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
+            SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b
+            """,
+            ("n", AppealSteps.ThirdBill), ("d", today.AddDays(3)));
         try
         {
             using var counter = new CommandCounter();
@@ -867,11 +881,14 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             response.Dispose();
             var commands = all.Where(s => !s.Contains("FROM config.setting AS s", StringComparison.Ordinal)).ToList();
             var sql = string.Join("\n----\n", commands);
-            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(1, sql);
+            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(2, sql + "\n\nthe rows' states once, the summary days' rules once");
             commands.Count.ShouldBeLessThanOrEqualTo(AgendaAnswerCommands, sql);
         }
         finally
         {
+            await admin.ResetSettingAsync("Digest:ThresholdMinimum");
+            await Database.ExecuteAsync(
+                "DELETE FROM parliament.committee_item WHERE entry_id IN (SELECT id FROM parliament.committee_entry WHERE body = 'agenda-count'); DELETE FROM parliament.committee_entry WHERE body = 'agenda-count'");
             await Database.UnplanAsync(AppealSteps.SecondBill);
             await Database.UnplanAsync(AppealSteps.ThirdBill);
         }
@@ -880,10 +897,13 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     /// <summary>
     /// The agenda answer's commands, setting reads left out (15 before the readable titles came with the row states; one more,
     /// owner 2026-12-01, for the planned bills' Seimas results of their days, read once for every row; two more, design 8.32.4,
-    /// for the planned bills' next committee days and the committees' entered days, each one read while none is entered; one
-    /// more, owner 2026-12-04, for each day's own agenda document).
+    /// for the planned bills' next committee days and the committees' entered days; one more, owner 2026-12-04, for each day's
+    /// own agenda document). With a committee's day entered, as the test has, each of the two committee reads takes four
+    /// commands (items, term, committees, sittings) where it takes one with none, so 24; its rows' states come with the agenda's.
+    /// With a row over its threshold, as the test has, the rows' summary days add 15 (the Notifications module's planning
+    /// rules, read once for every row), so 39.
     /// </summary>
-    private const int AgendaAnswerCommands = 18;
+    private const int AgendaAnswerCommands = 39;
 
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);

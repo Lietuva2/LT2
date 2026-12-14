@@ -18,7 +18,7 @@ namespace Lt2.Web.Services;
 /// </summary>
 internal sealed class AgendaReads(
     IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations, RowSummaries summaries,
-    ICommitteeReads committees, CommitteeRows committeeRows, TimeProvider clock)
+    ICommitteeReads committees, TimeProvider clock)
 {
     public async Task<AgendaResponse> ReadAsync(CancellationToken ct)
     {
@@ -34,9 +34,12 @@ internal sealed class AgendaReads(
         var numbers = planned.Select(p => p.BillNumber).Concat(recent.Select(v => v.Vote.Bill!.Number))
             .Concat(approved.Values.SelectMany(c => c.Dropped)).Distinct().ToList();
         var facts = numbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(numbers, ct);
-        // Each row's numbers and readable title (design 8.13.1), read once for every row; a bill the catalogue does not know has
-        // no record, so neither.
-        var states = await appeals.BillStatesAsync(numbers, ct);
+        // Design 8.32.4: the committees' days of the coming 14 days, whose rows are read together with the agenda's.
+        var committeeSittings = await committees.DaysAsync(today, today.AddDays(ParliamentReads.CommitteeDaysAhead), null, ct);
+        var committeeNumbers = committeeSittings.SelectMany(d => d.Bills).Select(b => b.Number).ToList();
+        // Each row's numbers and readable title (design 8.13.1), read once for every row, the committees' rows included; a bill the
+        // catalogue does not know has no record, so neither.
+        var states = await appeals.BillStatesAsync(numbers.Concat(committeeNumbers).Distinct().ToList(), ct);
         string? PlainOf(string number) => states.GetValueOrDefault(number)?.PlainTitle;
 
         // Design 8.12.2 (owner, 2026-11-21): a reached bill's row names its summary's day, read once for every row.
@@ -45,11 +48,10 @@ internal sealed class AgendaReads(
 
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
 
-        // Design 8.32.4: each planned bill's next committee day, and the committees' days of the coming 14 days.
+        // Design 8.32.4: each planned bill's next committee day.
         var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
-        var committeeDays = await committeeRows.MapAsync(
-            await committees.DaysAsync(today, today.AddDays(ParliamentReads.CommitteeDaysAhead), null, ct), ct);
-        var shown = await organisations.ShownOnBillsAsync(plannedNumbers, ct);
+        var shown = await organisations.ShownOnBillsAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct);
+        var committeeDays = CommitteeRows.Map(committeeSittings, states, summaryOf, shown);
         var read = await parliament.AgendaReadAsync(ct);
         // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
         // for every row (none to read without a planned item).

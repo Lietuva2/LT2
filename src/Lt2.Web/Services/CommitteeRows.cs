@@ -1,4 +1,5 @@
 using Lt2.Api.Contracts.Agenda;
+using Lt2.Api.Contracts.Digests;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.Appeals;
 using Lt2.Parliament;
@@ -18,7 +19,14 @@ internal sealed class CommitteeRows(IAppealsModule appeals, IOrganisations organ
         var states = numbers.Count == 0 ? new Dictionary<string, BillRecordState>() : await appeals.BillStatesAsync(numbers, ct);
         var summaryOf = await summaries.OfAsync(states.Values.Select(s => (s.RecordId, s.Status, s.Threshold.Reached)), ct);
         var shown = numbers.Count == 0 ? null : await organisations.ShownOnBillsAsync(numbers, ct);
-        return days.Select(d => new CommitteeDayResponse(
+        return Map(days, states, summaryOf, shown);
+    }
+
+    /// <summary>The days with rows from states already read, as the agenda reads them once for its own rows and the committees'.</summary>
+    public static IReadOnlyList<CommitteeDayResponse> Map(
+        IReadOnlyList<CommitteeDay> days, IReadOnlyDictionary<string, BillRecordState> states,
+        IReadOnlyDictionary<Guid, RecordSummaryResponse> summaryOf, IReadOnlyDictionary<string, IReadOnlyList<BillOrganisation>>? shown) =>
+        days.Select(d => new CommitteeDayResponse(
                 CommitteeEntryWrites.Ref(d.Committee), d.Day, CommitteeMapping.Map(d.Sitting), d.SourceUrl,
                 d.Bills.Select(b =>
                 {
@@ -28,5 +36,4 @@ internal sealed class CommitteeRows(IAppealsModule appeals, IOrganisations organ
                         AgendaReads.Organisations(state, shown?.GetValueOrDefault(b.Number)), state?.PlainTitle);
                 }).ToList()))
             .ToList();
-    }
 }
