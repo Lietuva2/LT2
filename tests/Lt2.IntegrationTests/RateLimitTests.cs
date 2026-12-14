@@ -171,11 +171,12 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
     }
 
     /// <summary>
-    /// Design 8.24.1: a member's stop link is limited as an MP's link is, per token and per client address, under the same
-    /// policies; an unknown token answers like a known one until the limit.
+    /// Design 8.24.1, 8.19.4: a member's stop link is limited per token, and its page per client address too, under the MP
+    /// link's policies; the one-click stops a mail program posts, the member's and the MP's, are limited per token only, since a
+    /// mail provider posts them for many people from few addresses. An unknown token answers like a known one until the limit.
     /// </summary>
     [Fact]
-    public async Task A_members_stop_link_is_limited_per_token_and_per_client_address()
+    public async Task A_one_click_stop_is_limited_per_token_only_and_the_stop_page_per_token_and_per_client_address()
     {
         await using var factory = new MpMailLimitFactory(database);
         using var browser = factory.NewBrowser();
@@ -186,17 +187,33 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
             answer.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         }
 
+        using (var again = await browser.Client.PostAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.StopOf(token), null))
+        {
+            again.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests, "the token's limit");
+        }
+
         using (var limited = await browser.Client.GetAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.PageOf(token)))
         {
             limited.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests, "the page shares its token's limit");
         }
 
-        using (var other = await browser.Client.PostAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.StopOf(new string('B', 43)), null))
+        // Many people's one-click stops from one address, more than the address's limit of three: none is refused.
+        foreach (var other in new[] { 'B', 'C', 'D', 'E' })
         {
-            other.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            using var member = await browser.Client.PostAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.StopOf(new string(other, 43)), null);
+            member.StatusCode.ShouldBe(HttpStatusCode.NoContent, $"member {other}");
+            using var mp = await browser.Client.PostAsync(Lt2.Api.Contracts.Digests.MpMailRoutes.StopOf(new string(char.ToLowerInvariant(other), 43)), null);
+            mp.StatusCode.ShouldBe(HttpStatusCode.NotFound, $"MP {other}: an unknown token, not refused for the address");
         }
 
-        using var byAddress = await browser.Client.GetAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.PageOf(new string('C', 43)));
+        // The page keeps its limit per address: three pages of other tokens, then refused.
+        foreach (var other in new[] { 'F', 'G', 'H' })
+        {
+            using var page = await browser.Client.GetAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.PageOf(new string(other, 43)));
+            page.StatusCode.ShouldBe(HttpStatusCode.OK, $"page {other}");
+        }
+
+        using var byAddress = await browser.Client.GetAsync(Lt2.Api.Contracts.Follows.NoticeStopRoutes.PageOf(new string('I', 43)));
         byAddress.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
     }
 

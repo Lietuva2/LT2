@@ -111,13 +111,14 @@ internal static class MpMailEndpoints
 /// <c>POST /api/v1/mp-mail/{token}/stop</c>: the one-click stop of RFC 8058, which mail programs send for
 /// <c>List-Unsubscribe-Post: List-Unsubscribe=One-Click</c> (design 8.19.4). It is the one write mapped outside the API group's
 /// same-origin and antiforgery filter, because a mail program has neither; it reads no body and can do nothing but set
-/// "Nesiųsti" for the token's MP. Limited per address and per token like the other token routes.
+/// "Nesiųsti" for the token's MP. Limited per token only (<see cref="RateLimitPolicies.OneClickStop"/>), since a mail provider
+/// posts it from few addresses; the other token routes are limited per address as well.
 /// </summary>
 internal static class OneClickStopEndpoint
 {
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapPost(MpMailRoutes.Stop, HandleAsync)
-            .WithName("OneClickStopMpMail").WithTags("MpMail").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.MpMail)
+            .WithName("OneClickStopMpMail").WithTags("MpMail").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.OneClickStop)
             .DisableAntiforgery()
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 

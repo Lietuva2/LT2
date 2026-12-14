@@ -9,14 +9,14 @@ namespace Lt2.Web.Endpoints.Me;
 /// send for <c>List-Unsubscribe-Post: List-Unsubscribe=One-Click</c>, and the page "Nebegauti laiškų"'s button. Like an MP's
 /// one-click stop (design 8.19.4) it is mapped on the application, outside the API group's same-origin and antiforgery filter,
 /// because a mail program has neither; it reads no body and can do nothing but turn the token's account's email switches off.
-/// Limited per client address and per token (<see cref="RateLimitPolicies.MpMail"/>, <see cref="MpMailTokens"/>), on
-/// <c>TermsExemptions.Routes</c>, and answers 204 for an unknown, a malformed and a valid token alike.
+/// Limited per token only (<see cref="RateLimitPolicies.OneClickStop"/>, <see cref="MpMailTokens"/>): a mail provider posts it
+/// from few addresses. On <c>TermsExemptions.Routes</c>, and answers 204 for an unknown, a malformed and a valid token alike.
 /// </summary>
 internal static class NoticeStopEndpoint
 {
     public static void Map(IEndpointRouteBuilder app) =>
         app.MapPost(NoticeStopRoutes.Stop, HandleAsync)
-            .WithName("StopNoticesByLink").WithTags("Me").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.MpMail)
+            .WithName("StopNoticesByLink").WithTags("Me").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.OneClickStop)
             .DisableAntiforgery()
             .Produces(StatusCodes.Status204NoContent);
 

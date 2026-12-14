@@ -57,7 +57,8 @@ floor; 8.4).
   either, so the webhook counts nothing until its HMAC-SHA256 signature matches and the order, read back from Paysera,
   carries our reference and its paid sum.
 - Rate limits: ASP.NET Core policies per IP for code requests, registration, sign-in, one-time codes and the token
-  links of MP mail and members' stop links (those also per token, 8.19.7), and per account for writing reasons, writing
+  links of MP mail and members' stop links (those also per token, 8.19.7; the one-click stops a mail program posts per
+  token only, since a mail provider posts them for many people from few addresses), and per account for writing reasons, writing
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
   display name). **Not built.** A second layer per IP in Caddy.
 - **Bot check on registration and code requests** (6.2): a self-hosted proof of work in the ALTCHA protocol, written here and
