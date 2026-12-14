@@ -168,9 +168,9 @@ public sealed record BillListItem(
     string? PlainTitle = null);
 
 /// <summary>
-/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search,
-/// <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose rasta: {n}"),
-/// without the filter "Planuojami per 14 dienų"; null without a search.
+/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search or
+/// "Tik mano", <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose
+/// rasta: {n}"), narrowed by <see cref="BillListQuery.OtherOnly"/> only (the filters its link carries); null otherwise.
 /// </summary>
 public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
 {
@@ -189,6 +189,15 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
     /// committee day within 14 days); null for no such narrowing. Applied as the search is, to both tabs.
     /// </summary>
     public IReadOnlySet<string>? Only { get; init; }
+
+    /// <summary>
+    /// The bills the other tab's count (<see cref="BillListPage.OtherTotal"/>) is narrowed to: only the filters the link to the
+    /// other tab carries ("Komitetas", "Tik mano"); null for none.
+    /// </summary>
+    public IReadOnlySet<string>? OtherOnly { get; init; }
+
+    /// <summary>"Tik mano" is chosen: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
+    public bool CountOther { get; init; }
 }
 
 /// <summary>The orders of <c>/projektai</c> (design 8.12.5, decided 2026-11-14; <see cref="Latest"/> owner, 2026-11-17).</summary>

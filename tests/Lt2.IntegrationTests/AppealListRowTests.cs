@@ -241,6 +241,81 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
     }
 
     /// <summary>
+    /// Design 8.12.5: the line naming what the other view holds is for a search (or "Tik mano"), and its number is what its link
+    /// finds there: a committee chosen alone brings no line; with a search the committee narrows the number and is carried in
+    /// the link; the active view's own box "Svarstomi komitete per 14 dienų" is neither counted nor carried.
+    /// </summary>
+    [Fact]
+    public async Task The_other_views_number_counts_only_the_filters_its_link_carries()
+    {
+        const string Budget = "biudzeto-ir-finansu-komitetas";
+        await Database.FreeBillAsync(Open);
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var record = await Database.PrepareBillAsync(author, moderator, Open, "for");
+        var leads = new Dictionary<string, Guid?>();
+        foreach (var number in new[] { Open, AppealSteps.TaxBill })
+        {
+            leads[number] = await Database.ScalarAsync<Guid?>("SELECT lead_committee_id FROM parliament.bill WHERE number = @n", ("n", number));
+        }
+
+        try
+        {
+            // The committee of the current term leads the bill to be closed and the tax bill, which stays active.
+            await Database.ExecuteAsync(
+                """
+                UPDATE parliament.bill SET lead_committee_id = (
+                    SELECT b.id FROM parliament.body b WHERE b.slug = @s AND b.term_id = (
+                        SELECT t.id FROM parliament.term t WHERE EXISTS (SELECT 1 FROM parliament.mandate m WHERE m.term_id = t.id)
+                        ORDER BY (t."to" IS NULL) DESC, t.id DESC LIMIT 1))
+                WHERE number IN (@n, @t)
+                """,
+                ("s", Budget), ("n", Open), ("t", AppealSteps.TaxBill));
+            using (var closing = await moderator.PostAsync(
+                AppealRoutes.With(AppealRoutes.CloseRecord, record.Id),
+                new CloseRecordRequest { Reason = "withdrawn", DecidedOn = ReasonsToComeSteps.VilniusToday().AddDays(-1), SourceUrl = Source, Statement = "Iniciatoriai atsiėmė." }))
+            {
+                closing.StatusCode.ShouldBe(HttpStatusCode.NoContent, await closing.Content.ReadAsStringAsync());
+            }
+
+            using var visitor = NewBrowser();
+            Task<BillListResponse> Answer(string? q, bool closed, string? committee = null, bool inCommittee = false) =>
+                visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(q, false, closed, null, limit: 1, committee: committee, inCommittee: inCommittee));
+            (await Answer(null, true, Budget)).Total.ShouldBeGreaterThan(0, "the committee leads a closed bill");
+            var activeByCommittee = (await Answer("XVP", false, Budget)).Total;
+            activeByCommittee.ShouldBeGreaterThan(0, "and an active one");
+
+            // A committee alone: no count, no line.
+            (await Answer(null, false, Budget)).OtherTotal.ShouldBeNull();
+            (await Answer(null, true, Budget)).OtherTotal.ShouldBeNull();
+            (await PageAsync(visitor, "/projektai?komitetas=" + Budget)).ShouldNotContain("id=\"other-closed\"");
+            (await PageAsync(visitor, "/projektai/uzdaryti?komitetas=" + Budget)).ShouldNotContain("id=\"other-active\"");
+
+            // A search with the committee: the number is the committee's in the other view, and the link carries the committee.
+            var closedByCommittee = (await Answer("XVP", true, Budget)).Total;
+            (await Answer("XVP", false, Budget)).OtherTotal.ShouldBe(closedByCommittee);
+            (await Answer("XVP", true, Budget)).OtherTotal.ShouldBe(activeByCommittee);
+            (await PageAsync(visitor, "/projektai?q=XVP&komitetas=" + Budget))
+                .ShouldContain($"<a href=\"/projektai/uzdaryti?q=XVP&komitetas={Budget}\">Rasta tarp uždarytų projektų: {Display.Number(closedByCommittee)} →</a>");
+            (await PageAsync(visitor, "/projektai/uzdaryti?q=XVP&komitetas=" + Budget))
+                .ShouldContain($"<a href=\"/projektai?q=XVP&komitetas={Budget}\">Rasta tarp aktyvių projektų: {Display.Number(activeByCommittee)} →</a>");
+
+            // The active view's committee-day box narrows neither the closed number nor the link.
+            (await Answer("XVP", false, inCommittee: true)).OtherTotal.ShouldBe((await Answer("XVP", true)).Total);
+        }
+        finally
+        {
+            foreach (var (number, lead) in leads)
+            {
+                await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = @l WHERE number = @n", ("l", (object?)lead ?? DBNull.Value), ("n", number));
+            }
+
+            await Database.FreeBillAsync(Open);
+        }
+    }
+
+    /// <summary>
     /// Owner, 2026-11-23: a search says what it found in the other view, as one line under the count ("Uždarytuose rasta: N →" on
     /// "Aktyvūs", "Aktyviuose rasta: N →" on "Uždaryti") linking to the same search there; only with a query and only when the
     /// other view has a match, never carrying the order or the filter; the page stays public and the same for everyone.
