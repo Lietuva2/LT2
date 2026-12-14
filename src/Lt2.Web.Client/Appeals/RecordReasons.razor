@@ -59,7 +59,8 @@
         @if (_writing && Mine is not null)
         {
             <form class="sheet sheet--quiet stack" @onsubmit="SubmitAsync" novalidate aria-labelledby="write-title" id="write-reason">
-                <h3 id="write-title">@L["Reasons.WriteTitle"]</h3>
+                @* The form takes the focus when it opens, so the keyboard does not fall back to the page's start (the button that opened it is gone). *@
+                <ActionHeading Id="write-title" Level="3">@L["Reasons.WriteTitle"]</ActionHeading>
                 @* A two-part switch over real radio inputs (owner, 2026-11-13): the chosen half filled in its side's colour;
                    neither when the person has no side and has not chosen yet. Either side may be chosen (design 8.2;
                    the methodology's "Argumentai" says so, design 8.15). *@
