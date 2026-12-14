@@ -64,6 +64,42 @@ public sealed class ProfileCommentTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Design 8.25.2: a member's page shows their newest shown texts a page at a time; comments are read only as far as the page
+    /// needs, so ones not shown (hidden) among the newest are skipped and the page is still full and in order.
+    /// </summary>
+    [Fact]
+    public async Task A_members_page_pages_their_comments_newest_first_skipping_those_not_shown()
+    {
+        var moderator = await ModeratorAsync();
+        var bill = await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, Bill);
+        var (author, _, profileId) = await Factory.PublicMemberAsync("Daug Komentuojanti");
+        using var _a = author;
+        try
+        {
+            var comments = new List<Guid>();
+            for (var i = 0; i < 14; i++)
+            {
+                comments.Add(await author.CommentOkAsync(i % 2 == 0 ? "reason" : "statement", i % 2 == 0 ? bill.ReasonId : bill.StatementId, $"Komentaras numeris {i}."));
+                await Database.ExecuteAsync("UPDATE appeals.comment SET created_at = now() - make_interval(mins => @m) WHERE id = @c", ("m", 100 - i), ("c", comments[i]));
+            }
+
+            // The three newest are hidden: not on the page.
+            await Database.ExecuteAsync("UPDATE appeals.comment SET status = 'hidden' WHERE id = ANY(@ids)", ("ids", comments.TakeLast(3).ToArray()));
+            using var visitor = NewBrowser();
+            var first = await visitor.GetJsonAsync<MemberTextsResponse>(ProfileRoutes.TextsOf(profileId, ProfileLimits.Page));
+            first.Items.Select(t => t.Id).ShouldBe(comments.Take(11).Skip(1).Reverse());
+            first.More.ShouldBeTrue();
+            var all = await visitor.GetJsonAsync<MemberTextsResponse>(ProfileRoutes.TextsOf(profileId, ProfileLimits.More(ProfileLimits.Page)));
+            all.Items.Select(t => t.Id).ShouldBe(comments.Take(11).Reverse());
+            all.More.ShouldBeFalse();
+        }
+        finally
+        {
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
     [Fact]
     public async Task A_members_page_lists_their_own_voice_comments_never_one_in_an_organisations_name_and_a_follower_hears_of_one_without_its_text()
     {

@@ -614,7 +614,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`PUT /reasons/{id}`, `AppealsService.EditReasonAsync`) or a comment's text (`PUT /comments/{id}`, `CommentsService.EditAsync`,
   in the voice it was written in) while the bill is open and nobody reacted: `AppealRules.CheckEdit` (no "Man svarbu", no
   comment under it, hidden ones included; `reason.reacted`), `CommentRules.CheckEdit` (no "Sutinku"; `comment.reacted`).
-  Checked under `AdvisoryLocks.ReasonAsync` (taken by "Man svarbu" and a comment under the reason too) or the comment's lock.
+  Checked under `AdvisoryLocks.ReasonAsync` (taken by "Man svarbu", a comment under the reason (which reads its target after
+  the lock), the withdrawal and `ModerationService.OnReasonAsync` too; a merge takes both reasons' locks in id order;
+  `ReasonLockTests`) or the comment's lock.
   The rules of writing hold (length, pre-screening: a flagged reason waits again, `AppealRules.StatusAfterEdit`; a writing
   restriction); every edit clears the reason's `seen_at`; `edited_at` makes it new again (8.11.8) and moves the last
   activity; no earlier text kept; audited `reason.edited` / `comment.edited` without text. "Redaguoti" in "⋯" only for ids in
@@ -1047,8 +1049,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   +50, up to 200, then "Tolesni projektai" `?nuo=`); the API's
   `limit` (`BillListLimits`, 20, 1–200). The list is composed in memory (`AppealsService.ListAsync`): the bills are the
   Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
-  and only the requested page becomes rows. With a search, the answer's `OtherTotal` is the same search's count in the other
-  tab (no planned filter), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`, design 7.3) are by day,
+  and only the requested page becomes rows. With a search or "Tik mano", the answer's `OtherTotal` is the same search's count in the
+  other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Tik mano";
+  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`, design 7.3) are by day,
   filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,
@@ -1151,8 +1154,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   those with new comments, their discussions open, the responses hidden by the stylesheet from `NewMark`'s `.new-out`
   marker. "Jūsų projektai" and the follow list show the counts (`BillNewsCountsResponse`, `NewsLine` with `NumberForms`:
   "3 nauji argumentai · 5 nauji komentarai"), one read per list.
-- Taking, changing or withdrawing a side, following and unfollowing (bills, MPs, organisations), "Man svarbu", "Prašau aprašymo" and changing
-  the display name share one per-account request limit, `RateLimits:Participation` (60 a minute): a guard against a runaway script, not a rule.
+- Taking, changing or withdrawing a side, following and unfollowing (bills, MPs, organisations), "Man svarbu", "Prašau aprašymo", changing
+  the display name and the similar arguments asked before writing one (`FindSimilarReasonsEndpoint`) share one per-account request
+  limit, `RateLimits:Participation` (60 a minute): a guard against a runaway script, not a rule. Writing, editing and withdrawing
+  an argument share `RateLimits:WriteReason` (20 an hour).
 - Links in emails: a message carries the site path, and the template makes it a full address with
   `SiteLinks.Absolute` from `Site:Address` (design 5.6). That is deployment configuration, never a runtime setting.
 - The share line (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
@@ -1246,7 +1251,9 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   or a name under it; never a public mail service or shared platform; only the domain is kept), "Patvirtino
   moderatorius". After a moderator withdraws a confirmation only a moderator confirms that organisation.
 - Representatives come only by a one-time link (seven days, at most ten; its code shown beside it and typed on
-  `/organizacijos/kvietimas`, owner 2026-11-17); they see each other's display names and
+  `/organizacijos/kvietimas`, owner 2026-11-17), working only while its maker is a representative (`AcceptInviteAsync` and
+  `InviteViewAsync` answer `invite.not-found` otherwise; `RemoveRepresentativeAsync` and `LeaveAsync` delete the person's
+  unused links); they see each other's display names and
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a

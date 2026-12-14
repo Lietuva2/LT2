@@ -375,6 +375,74 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         (await second.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(created.Slug))).IsRepresentative.ShouldBeFalse();
     }
 
+    /// <summary>
+    /// Design 8.14.14: a link adds a representative only while the one who made it still is one. Removed or leaving, their
+    /// unused links go; and a link whose maker stopped representing in any other way answers as an unknown link.
+    /// </summary>
+    [Fact]
+    public async Task A_representatives_unused_links_stop_working_when_they_are_removed_or_leave()
+    {
+        var (first, firstEmail) = await Factory.MemberAsync("Laura Pavyzdytė");
+        using var _f = first;
+        var created = await first.RegisterOrganisationAsync();
+        async Task<string> InviteAsync(TestBrowser by)
+        {
+            using var invited = await by.PostAsync(OrganisationRoutes.InvitesOf(created.Slug), new { });
+            invited.StatusCode.ShouldBe(HttpStatusCode.OK, await invited.Content.ReadAsStringAsync());
+            return (await invited.ReadAsync<InviteCreatedResponse>()).Token;
+        }
+
+        async Task<(TestBrowser Browser, Guid UserId)> JoinAsync(string token)
+        {
+            var (joined, email) = await Factory.MemberAsync();
+            using var accepted = await joined.PostAsync(OrganisationRoutes.AcceptInvite, new InviteTokenRequest { Token = token });
+            accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
+            return (joined, await Database.UserIdAsync(email));
+        }
+
+        var (second, secondUser) = await JoinAsync(await InviteAsync(first));
+        using var _s = second;
+        var (third, thirdUser) = await JoinAsync(await InviteAsync(first));
+        using var _t = third;
+        var bySecond = await InviteAsync(second);
+        var byThird = await InviteAsync(third);
+        var byFirst = await InviteAsync(first);
+        var (newcomer, _) = await Factory.MemberAsync();
+        using var _n = newcomer;
+
+        async Task ShouldBeUnknownAsync(string token, string because)
+        {
+            using (var view = await newcomer.PostAsync(OrganisationRoutes.Invite, new InviteTokenRequest { Token = token }))
+            {
+                await view.ShouldBeProblemAsync(HttpStatusCode.NotFound, "invite.not-found");
+            }
+
+            using var accept = await newcomer.PostAsync(OrganisationRoutes.AcceptInvite, new InviteTokenRequest { Token = token });
+            await accept.ShouldBeProblemAsync(HttpStatusCode.NotFound, "invite.not-found");
+            (await newcomer.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(created.Slug))).IsRepresentative.ShouldBeFalse(because);
+        }
+
+        // Removed: the link they made is gone.
+        var reps = (await first.GetJsonAsync<OrganisationManagementResponse>(OrganisationRoutes.ManagementOf(created.Slug))).Representatives;
+        var secondRow = await Database.ScalarAsync<Guid>(
+            "SELECT id FROM appeals.organisation_representative WHERE organisation_id = @o AND user_id = @u AND ended_at IS NULL", ("o", created.Id), ("u", secondUser));
+        reps.ShouldContain(r => r.Id == secondRow);
+        (await first.SendAsync(HttpMethod.Delete, OrganisationRoutes.RepresentativeOf(created.Slug, secondRow))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.organisation_invite WHERE created_by_user_id = @u AND used_at IS NULL", ("u", secondUser))).ShouldBe(0);
+        await ShouldBeUnknownAsync(bySecond, "a removed representative's link");
+
+        // Leaving: the same.
+        (await third.PostAsync(OrganisationRoutes.LeaveOf(created.Slug), new { })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.organisation_invite WHERE created_by_user_id = @u AND used_at IS NULL", ("u", thirdUser))).ShouldBe(0);
+        await ShouldBeUnknownAsync(byThird, "a link of one who left");
+
+        // Stopped representing another way, the link kept: still refused, as an unknown link.
+        await Database.ExecuteAsync(
+            "UPDATE appeals.organisation_representative SET ended_at = now() WHERE organisation_id = @o AND user_id = @u", ("o", created.Id), ("u", await Database.UserIdAsync(firstEmail)));
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.organisation_invite WHERE organisation_id = @o AND used_at IS NULL", ("o", created.Id))).ShouldBe(1);
+        await ShouldBeUnknownAsync(byFirst, "the maker is no representative");
+    }
+
     [Fact]
     public async Task A_statement_is_published_at_once_counted_nowhere_changed_with_a_public_history_and_withdrawn()
     {

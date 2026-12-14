@@ -48,12 +48,14 @@ internal sealed class AppealsService(
         var size = Math.Clamp(query.Limit ?? PageSize, 1, MaxPageSize);
 
         // The one search of bills (design 8.12.5): the numbers it keeps, or null for no search; each list then filters by them.
-        var found = (await cards.SearchAsync(query.Search, cancellationToken))?.ToHashSet(StringComparer.Ordinal);
-        if (query.Only is { } only)
-        {
-            // Design 8.32.4: the committee filters narrow the list as the search does.
-            found = found is null ? only.ToHashSet(StringComparer.Ordinal) : found.Where(only.Contains).ToHashSet(StringComparer.Ordinal);
-        }
+        var searched = (await cards.SearchAsync(query.Search, cancellationToken))?.ToHashSet(StringComparer.Ordinal);
+
+        // Design 8.32.4: the committee filters narrow the list as the search does.
+        var found = Narrowed(searched, query.Only);
+
+        // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
+        var otherCounted = searched is not null || query.CountOther;
+        var other = otherCounted ? Narrowed(searched, query.OtherOnly) : null;
 
         if (query.Closed)
         {
@@ -69,7 +71,7 @@ internal sealed class AppealsService(
             }).ToList();
 
             // The same search's count in the active tab: only which bills are open, none of their numbers.
-            var activeTotal = found is null ? (int?)null : (await OpenActiveAsync(db, found, cancellationToken)).Bills.Count;
+            var activeTotal = otherCounted ? (await OpenActiveAsync(db, other, cancellationToken)).Bills.Count : (int?)null;
             return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total)) { OtherTotal = activeTotal };
         }
 
@@ -104,9 +106,15 @@ internal sealed class AppealsService(
             .ToList();
 
         // The same search's count in the closed tab, counted in the database.
-        var closedTotal = found is null ? (int?)null : await ClosedRecords(db, found).CountAsync(cancellationToken);
+        var closedTotal = otherCounted ? await ClosedRecords(db, other).CountAsync(cancellationToken) : (int?)null;
         return new BillListPage(page, ordered.Count, Next(offset, page.Count, ordered.Count)) { OtherTotal = closedTotal };
     }
+
+    /// <summary>The bills a search keeps (null: every bill) narrowed to <paramref name="only"/> (null: no narrowing).</summary>
+    private static HashSet<string>? Narrowed(HashSet<string>? searched, IReadOnlySet<string>? only) =>
+        only is null ? searched
+        : searched is null ? only.ToHashSet(StringComparer.Ordinal)
+        : searched.Where(only.Contains).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>An active bill as the list orders it: what every order and its ties need (design 8.12.5), before it is a row.</summary>
     private sealed record ActiveRow(BillFacts Bill, BillRecord? Record, RowState State, int Followers, PlannedDate? Planned);
@@ -785,6 +793,10 @@ internal sealed class AppealsService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
+
+        // Under the argument's lock, which "Man svarbu", a comment under it and a moderator's action take too: none of them
+        // lands after the withdrawal deleted what it would attach to (design 8.2).
+        await AdvisoryLocks.ReasonAsync(db, reasonId, cancellationToken);
         var counted = AppealRules.CountedReasonStatuses.ToList();
         var reason = await db.Reasons.FirstOrDefaultAsync(r => r.Id == reasonId && counted.Contains(r.Status), cancellationToken);
         if (reason is null)

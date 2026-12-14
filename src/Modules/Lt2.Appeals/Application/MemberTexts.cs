@@ -23,7 +23,8 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
             .Take(take + 1)
             .Select(x => new Row(x.Reason.Id, MemberTextKinds.Argument, x.BillNumber, x.Reason.Side, null, x.Reason.Text, x.Reason.FirstPublicAt ?? x.Reason.CreatedAt))
             .ToListAsync(cancellationToken);
-        var comments = await ShownCommentsAsync(db, [userId], null, cancellationToken);
+        // As many of the newest shown comments as the page can take, not every comment the person wrote (the route is public).
+        var comments = await ShownCommentsAsync(db, [userId], null, cancellationToken, limit: take + 1);
         var rows = arguments
             .Concat(comments.Select(c => new Row(c.Id, MemberTextKinds.Comment, c.BillNumber, null, c.TargetKind, c.Text, c.CreatedAt)))
             .OrderByDescending(r => r.PublishedAt)
@@ -68,9 +69,10 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
     /// <summary>
     /// The authors' published comments in their own voice (written at or after <paramref name="since"/> when given) that the bill's
     /// page shows: under an argument that is shown, a statement shown on the page or a response published or withdrawn (design
-    /// 8.23.7), on a bill whose record is not hidden. Newest first.
+    /// 8.23.7), on a bill whose record is not hidden. Newest first; with <paramref name="limit"/>, the newest that many only, read
+    /// a batch at a time until that many are shown or none are left.
     /// </summary>
-    private static async Task<List<Comment>> ShownCommentsAsync(AppealsDb db, IReadOnlyCollection<Guid> authors, DateTimeOffset? since, CancellationToken ct)
+    private static async Task<List<Comment>> ShownCommentsAsync(AppealsDb db, IReadOnlyCollection<Guid> authors, DateTimeOffset? since, CancellationToken ct, int? limit = null)
     {
         var query = db.Comments.AsNoTracking()
             .Where(c => c.SpeaksAs == CommentVoices.Person && c.AuthorUserId != null && authors.Contains(c.AuthorUserId.Value) && c.Status == CommentStatuses.Published);
@@ -79,7 +81,29 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
             query = query.Where(c => c.CreatedAt >= from);
         }
 
-        var rows = await query.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).ToListAsync(ct);
+        var ordered = query.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id);
+        if (limit is not { } wanted)
+        {
+            return await ShownOfAsync(db, await ordered.ToListAsync(ct), ct);
+        }
+
+        var shown = new List<Comment>();
+        for (var offset = 0; shown.Count < wanted; offset += wanted)
+        {
+            var batch = await ordered.Skip(offset).Take(wanted).ToListAsync(ct);
+            shown.AddRange(await ShownOfAsync(db, batch, ct));
+            if (batch.Count < wanted)
+            {
+                break;
+            }
+        }
+
+        return shown.Take(wanted).ToList();
+    }
+
+    /// <summary>Of <paramref name="rows"/>, in their order, the comments the bill's page shows.</summary>
+    private static async Task<List<Comment>> ShownOfAsync(AppealsDb db, List<Comment> rows, CancellationToken ct)
+    {
         if (rows.Count == 0)
         {
             return rows;

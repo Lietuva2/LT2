@@ -19,6 +19,9 @@ internal static class FindSimilarReasonsEndpoint
             .WithTags("Appeals")
             .RequireAuthorization(Policies.Member)
             .WithValidation<ReasonRequest>()
+            // Asked once before each argument is written, so not from the writing budget (it would halve it): the per-account
+            // guard against a runaway script that sides and marks have.
+            .RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces<IReadOnlyList<ReasonResponse>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 

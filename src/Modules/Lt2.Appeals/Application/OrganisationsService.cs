@@ -524,6 +524,12 @@ internal sealed class OrganisationsService(
             return Error.NotFound("invite.not-found");
         }
 
+        // A link works only while the representative who made it still is one (as the MP office's invitation, design 8.5.3).
+        if (invite.CreatedByUserId is not { } maker || !await OrganisationReads.IsRepresentativeAsync(db, o.Id, maker, cancellationToken))
+        {
+            return Error.NotFound("invite.not-found");
+        }
+
         var usable = InviteTokens.IsUsable(invite.ExpiresAt, invite.UsedAt, clock.GetUtcNow()) && o.Status == OrganisationStatuses.Active;
         return new InviteView(o.Slug, o.Name, usable, await OrganisationReads.IsRepresentativeAsync(db, o.Id, userId, cancellationToken));
     }
@@ -541,6 +547,16 @@ internal sealed class OrganisationsService(
 
         await AdvisoryLocks.OrganisationAsync(db, invite.OrganisationId, cancellationToken);
         await db.Entry(invite).ReloadAsync(cancellationToken);
+
+        // Read under the organisation's lock, which a removal and leaving take: the link of a representative no longer one
+        // answers as an unknown link.
+        if (db.Entry(invite).State == EntityState.Detached
+            || invite.CreatedByUserId is not { } maker
+            || !await OrganisationReads.IsRepresentativeAsync(db, invite.OrganisationId, maker, cancellationToken))
+        {
+            return Error.NotFound("invite.not-found");
+        }
+
         var o = await db.Organisations.AsNoTracking().FirstAsync(x => x.Id == invite.OrganisationId, cancellationToken);
         var now = clock.GetUtcNow();
         if (!InviteTokens.IsUsable(invite.ExpiresAt, invite.UsedAt, now))
@@ -614,6 +630,7 @@ internal sealed class OrganisationsService(
 
         row.EndedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        await DeleteUnusedInvitesAsync(db, o.Id, row.UserId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }
@@ -637,9 +654,14 @@ internal sealed class OrganisationsService(
 
         await db.OrganisationRepresentatives.Where(r => r.OrganisationId == o.Id && r.UserId == userId && r.EndedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.EndedAt, clock.GetUtcNow()), cancellationToken);
+        await DeleteUnusedInvitesAsync(db, o.Id, userId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }
+
+    /// <summary>A representative's links not yet used go when they stop representing the organisation.</summary>
+    private static Task<int> DeleteUnusedInvitesAsync(AppealsDb db, Guid organisationId, Guid userId, CancellationToken ct) =>
+        db.OrganisationInvites.Where(i => i.OrganisationId == organisationId && i.CreatedByUserId == userId && i.UsedAt == null).ExecuteDeleteAsync(ct);
 
     public async Task<Result<Unit>> CloseAsync(string slug, Guid userId, CancellationToken cancellationToken)
     {

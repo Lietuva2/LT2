@@ -18,27 +18,57 @@ internal static class ReasonSimilarity
 
     private const int StemLength = 5;
 
-    public static double Score(string a, string b)
+    public static double Score(string a, string b) => Score(Prepare(a), Prepare(b));
+
+    /// <summary>
+    /// A text folded once with its word stems and letter trigrams, so a text compared with many others is not folded and split
+    /// again for every pair.
+    /// </summary>
+    internal sealed class Prepared
     {
-        var left = Fold(a);
-        var right = Fold(b);
-        if (left.Length == 0 || right.Length == 0)
+        private Prepared(string folded)
+        {
+            Folded = folded;
+            Stems = ReasonSimilarity.Stems(folded);
+            Trigrams = ReasonSimilarity.Trigrams(folded);
+        }
+
+        public string Folded { get; }
+
+        public HashSet<string> Stems { get; }
+
+        public HashSet<string> Trigrams { get; }
+
+        public static Prepared Of(string text) => new(Fold(text));
+    }
+
+    public static Prepared Prepare(string text) => Prepared.Of(text);
+
+    public static double Score(Prepared left, Prepared right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        if (left.Folded.Length == 0 || right.Folded.Length == 0)
         {
             return 0;
         }
 
-        if (left == right)
+        if (left.Folded == right.Folded)
         {
             return 1;
         }
 
-        return Math.Max(Dice(Stems(left), Stems(right)), Dice(Trigrams(left), Trigrams(right)));
+        return Math.Max(Dice(left.Stems, right.Stems), Dice(left.Trigrams, right.Trigrams));
     }
 
     /// <summary>The existing arguments most like <paramref name="text"/>, best first, those at or above the threshold only.</summary>
     public static IReadOnlyList<T> MostSimilar<T>(string text, IEnumerable<T> existing, Func<T, string> textOf) =>
+        MostSimilar(Prepare(text), existing.Select(e => (e, Prepare(textOf(e)))));
+
+    /// <summary>As <see cref="MostSimilar{T}(string, IEnumerable{T}, Func{T, string})"/>, with every text prepared beforehand.</summary>
+    public static IReadOnlyList<T> MostSimilar<T>(Prepared text, IEnumerable<(T Item, Prepared Text)> existing) =>
         existing
-            .Select(e => (Item: e, Score: Score(text, textOf(e))))
+            .Select(e => (e.Item, Score: Score(text, e.Text)))
             .Where(x => x.Score >= Threshold)
             .OrderByDescending(x => x.Score)
             .Take(MaxOffered)
