@@ -644,7 +644,7 @@ internal sealed class OrganisationsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, exit: true);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -672,7 +672,7 @@ internal sealed class OrganisationsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, exit: true);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -939,6 +939,12 @@ internal sealed class OrganisationsService(
             return Error.Forbidden("organisation.representatives-only");
         }
 
+        // Design 8.5.4: the MP's own account does not act for an organisation, nor hand out its code.
+        if (MpAccounts.Refusal(await participants.FindAsync(userId, cancellationToken)) is { } mpAccount)
+        {
+            return mpAccount;
+        }
+
         var active = o.Status == OrganisationStatuses.Active;
         var numbers = active
             ? await db.OrganisationStatements.AsNoTracking()
@@ -964,10 +970,12 @@ internal sealed class OrganisationsService(
 
     /// <summary>
     /// The organisation for a representative's action, under its lock: not found, or forbidden for someone who is not its
-    /// representative. With <paramref name="write"/> the organisation must be active and the person not restricted from
-    /// writing (design 8.14.14: a person under a writing restriction cannot publish for one).
+    /// representative. The MP's own account acts for no organisation (design 8.5.4, owner 2026-12-14: <c>mp.takes-no-part</c>);
+    /// only leaving and closing, the ways out (<paramref name="exit"/>), stay open to it. With <paramref name="write"/> the
+    /// organisation must be active and the person not restricted from writing (design 8.14.14: a person under a writing
+    /// restriction cannot publish for one).
     /// </summary>
-    private async Task<Result<Organisation>> ActingAsync(AppealsDb db, string slug, Guid userId, bool write, CancellationToken ct)
+    private async Task<Result<Organisation>> ActingAsync(AppealsDb db, string slug, Guid userId, bool write, CancellationToken ct, bool exit = false)
     {
         if (await OrganisationReads.BySlugAsync(db, slug, tracking: false, ct) is not { } found)
         {
@@ -979,6 +987,11 @@ internal sealed class OrganisationsService(
         if (!await OrganisationReads.IsRepresentativeAsync(db, o.Id, userId, ct))
         {
             return Error.Forbidden("organisation.representatives-only");
+        }
+
+        if (!exit && MpAccounts.Refusal(await participants.FindAsync(userId, ct)) is { } mpAccount)
+        {
+            return mpAccount;
         }
 
         if (!write)

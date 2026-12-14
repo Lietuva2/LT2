@@ -77,6 +77,11 @@ public sealed class CommentRuleTests
         CommentRules.Voice("response", false, targetMp: 1002, speaksForMp: 1001, isMpAccount: false).ShouldBe(("person", (string?)null));
     }
 
+    /// <summary>Design 8.5.4 (owner, 2026-12-14): the MP's own account never speaks as an organisation, even one it still represents.</summary>
+    [Fact]
+    public void The_mps_own_account_never_takes_an_organisations_voice() =>
+        CommentRules.Voice("statement", representsTargetOrganisation: true, null, speaksForMp: 1001, isMpAccount: true).ShouldBe(((string?)null, "mp.takes-no-part"));
+
     [Fact]
     public void Speaking_as_the_mp_needs_a_passkey_session_and_a_mandate_not_ended()
     {

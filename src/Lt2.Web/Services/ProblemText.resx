@@ -173,6 +173,7 @@
 <data name="mp.link-invalid" xml:space="preserve"><value>Ši nuoroda netinka: ji jau panaudota, nebegalioja arba skirta kitai paskyrai. Paprašykite naujos.</value></data>
 <data name="mp.already-linked" xml:space="preserve"><value>Ši paskyra jau susieta su Seimo nariu.</value></data>
 <data name="mp.taken" xml:space="preserve"><value>Šio Seimo nario profilį jau tvarko kita paskyra. Jei tai klaida, parašykite Lietuva 2.0 komandai.</value></data>
+<data name="mp.only-representative" xml:space="preserve"><value>Organizacija, kuriai atstovaujate, neturi kito atstovo. Prieš perimdami profilį, pakvieskite kitą atstovą arba uždarykite organizaciją.</value></data>
 <data name="mp.link-limit" xml:space="preserve"><value>Šiandien jau išsiųstos trys nuorodos. Naudokite naujausią arba bandykite rytoj.</value></data>
 <data name="mp.not-linked" xml:space="preserve"><value>Ši paskyra nesusieta su Seimo nariu.</value></data>
 <data name="mp.not-mp" xml:space="preserve"><value>Tai gali tik Seimo nario paskyra.</value></data>
