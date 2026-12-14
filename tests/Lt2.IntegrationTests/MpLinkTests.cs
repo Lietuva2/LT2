@@ -365,6 +365,9 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             await (await codeSession.AddPasskeyAsync(stranger)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
             await (await codeSession.PostAsync(MpRoutes.OfficeInvitations, new { })).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
             await (await codeSession.SendAsync(HttpMethod.Delete, MpRoutes.Mine)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
+
+            // Nor is the account deleted, which would end the link and the office (design 8.5.4).
+            await (await codeSession.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
             (await mp.Browser.MeAsync()).PasskeyCount.ShouldBe(1);
             (await Database.OpenLinksAsync(MpSteps.Ievaite.SeimasPersonId, "mp")).ShouldBe(1);
 
@@ -477,6 +480,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
                 await codeSession.SignInWithCodeAsync(memberEmail);
                 using var stranger = new SoftwareAuthenticator();
                 await (await codeSession.AddPasskeyAsync(stranger)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
+                await (await codeSession.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.passkey-required");
                 (await codeSession.MeAsync()).Mp!.MayWrite.ShouldBeFalse();
             }
 
