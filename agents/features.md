@@ -1477,8 +1477,8 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (our reference, Paysera's order, sum paid so far) and `payment_callback` (callback ids, 30 days). `POST /api/v1/pledges/pay`
   (a server form on `/parama`: pay my pledge, an email's link `#pledge-pay-code` (hidden until `lt2-pledge.js` fills it;
   `<noscript>` `#pledge-pay-plain`), a gift `#pledge-gift`) answers Paysera's link; a signed-in member's name and address
-  go as `payer_information`; Paysera returns to `/parama?apmoketa=LT2P-…` (`PaymentReceivedAsync`) or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
-  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, finds our orders by `order.paysera_order_id`/`merchant_order_id` (a callback naming none is not kept), reads the order back and adds only
+  go as `payer_information`; Paysera returns to `/parama?apmoketa=LT2P-…` (`PaymentReceivedAsync`, which reads a payment not yet counted back from Paysera and counts it, at most once in `PaymentRules.ReadBackEvery` per payment, `PaymentReadBacks`) or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
+  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, finds our orders by `order.paysera_order_id`/`merchant_order_id` (only a callback that counted something is kept), reads the order back and adds only
   the newly paid sum, audited `pledge.paid-online`. Emails carry `/parama#LT2-…` (`PayPath`); `lt2-pledge.js` fills the
   code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP; also paid pledges, the supporter mark, a reached close kept until paid, the ask to pay, the monthly emails and a member's gift).
 

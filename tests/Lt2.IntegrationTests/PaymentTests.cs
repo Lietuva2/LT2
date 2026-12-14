@@ -597,6 +597,101 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.30.5: a callback whose order Paysera did not yet report paid is not kept, so Paysera's resend of it still counts;
+    /// one that counted is kept, and its repeat changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_callback_that_counted_nothing_is_not_kept_and_its_resend_counts()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            using (var started = await host.NewBrowser().PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 35 }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            var order = host.Paysera.OrderOf(3500);
+            var callback = "cb-" + Guid.NewGuid().ToString("N");
+            var paysera = host.CreateClient();
+            (await WebhookAsync(paysera, order, callbackId: callback)).ShouldBe(HttpStatusCode.OK);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.payment_callback WHERE id = @c", ("c", callback))).ShouldBe(0, "nothing was paid yet");
+
+            host.Paysera.Paid[order] = 3500;
+            (await WebhookAsync(paysera, order, callbackId: callback)).ShouldBe(HttpStatusCode.OK);
+            (await host.NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Received.ShouldBe(35, "the resend counted");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.payment_callback WHERE id = @c", ("c", callback))).ShouldBe(1);
+
+            host.Paysera.Paid[order] = 7000;
+            (await WebhookAsync(paysera, order, callbackId: callback)).ShouldBe(HttpStatusCode.OK);
+            (await host.NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Received.ShouldBe(35, "a handled callback's repeat changes nothing");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.paid-online' AND target = @t", ("t", "pledge-campaign:" + id))).ShouldBe(1);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.5: back from Paysera, the page's question reads a payment not yet counted back from Paysera and counts what it
+    /// answers paid, without a webhook; at most once in 30 seconds per payment however often it asks.
+    /// </summary>
+    [Fact]
+    public async Task Back_from_Paysera_a_payment_the_webhook_missed_is_read_back_and_counted_once()
+    {
+        var host = Paysera;
+        using var admin = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, _) = await host.MemberAsync("Grįžusi Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 45, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var reference = (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Reference;
+            using (var started = await member.PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Reference = reference }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            var order = host.Paysera.OrderOf(4500);
+            var payment = (await Database.ScalarAsync<string>("SELECT payment_reference FROM identity.pledge_payment WHERE order_id = @o", ("o", order)))!;
+            host.Paysera.Paid[order] = 4500;
+
+            // No webhook came: the page's question reads the order back and counts it.
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(payment))).PaymentReceived.ShouldBe(true);
+            (await PaidAsync(id)).ShouldBe(45);
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(payment))).PaymentReceived.ShouldBe(true);
+            (await WebhookAsync(host.CreateClient(), order)).ShouldBe(HttpStatusCode.OK);
+            (await PaidAsync(id)).ShouldBe(45, "the webhook after it counts nothing more");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.paid-online' AND target = @t", ("t", "pledge-campaign:" + id))).ShouldBe(1);
+
+            // A gift not paid yet: read back once, and not again within 30 seconds.
+            using (var started = await host.NewBrowser().PostAsync(PledgeRoutes.Pay, new PledgePayRequest { Euros = 12 }))
+            {
+                started.StatusCode.ShouldBe(HttpStatusCode.OK, await started.Content.ReadAsStringAsync());
+            }
+
+            var gift = host.Paysera.OrderOf(1200);
+            var giftPayment = (await Database.ScalarAsync<string>("SELECT payment_reference FROM identity.pledge_payment WHERE order_id = @o", ("o", gift)))!;
+            using var visitor = host.NewBrowser();
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(giftPayment))).PaymentReceived.ShouldBe(false);
+            host.Paysera.Paid[gift] = 1200;
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.CampaignWithPayment(giftPayment))).PaymentReceived
+                .ShouldBe(false, "read back at most once in 30 seconds per payment");
+            (await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Received.ShouldBeNull();
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
     /// Design 8.30.1, 8.30.5: a reached campaign's pledges are still paid by their codes once the next campaign is open; the payment
     /// belongs to the campaign of the pledge, and counts there.
     /// </summary>

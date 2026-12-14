@@ -24,6 +24,7 @@ internal sealed partial class PledgeHandlers(
     ISettings settings,
     TimeProvider clock,
     PledgeCampaignMemo memo,
+    PaymentReadBacks readBacks,
     IPaymentProvider payments,
     ILogger<PledgeHandlers> logger) : IPledges
 {
