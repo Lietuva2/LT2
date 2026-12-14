@@ -103,7 +103,7 @@
       "lt2.appeals": {
         "type": "Project",
         "dependencies": {
-          "Anthropic": "[13.16.0, )",
+          "Anthropic": "[13.21.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
           "Lt2.SharedKernel": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
@@ -159,9 +159,9 @@
       },
       "Anthropic": {
         "type": "CentralTransitive",
-        "requested": "[13.16.0, )",
-        "resolved": "13.16.0",
-        "contentHash": "xpSjDuWRS3FFrTJukSC+k4lG6JHxaQ9mxBD2z+4MbQDxByXcXx6ejWfUZ/Di64DztuBd7peP+/4fG5qcJQ9vpg==",
+        "requested": "[13.21.0, )",
+        "resolved": "13.21.0",
+        "contentHash": "n6ELb17PKmBhK/3EX7lTqsy2UBvDBKHmpBtktMe9oYI9fjFs5VZlq61yZiYyYdCCVSxIOVqjeIurggxOF5pXWw==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.5.1"
         }
