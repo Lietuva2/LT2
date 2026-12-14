@@ -174,6 +174,9 @@ internal sealed class MaintenanceHandler(IDbContextFactory<IdentityDb> contexts,
 
         // Design 8.30.5: a Paysera webhook's identifier, kept to drop repeats, goes after 30 days.
         codes += await Pledges.PledgeHandlers.DeleteOldCallbacksAsync(db, now, cancellationToken);
+
+        // Design 8.30.5: a payment started at Paysera and never paid goes after 7 days.
+        codes += await Pledges.PledgeHandlers.DeleteUnpaidPaymentsAsync(db, now, cancellationToken);
         var sessions = await db.Sessions.Where(s => s.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
 
         // Design 6.4: a used proof-of-work challenge is kept only until its own expiry, after which it cannot be presented anyway.

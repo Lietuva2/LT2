@@ -18,6 +18,17 @@ internal static class PaymentRules
     /// <summary>How long Paysera's payment link stays usable: one hour; the button makes a new one each time.</summary>
     public const int LinkLifetimeSeconds = 3600;
 
+    /// <summary>
+    /// Back from Paysera, the page's status poll reads a payment not yet counted back from Paysera at most this often (design 8.30.5).
+    /// </summary>
+    public static readonly TimeSpan ReadBackEvery = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// A payment nothing was paid on is kept this long after it was started, then deleted with the daily clean-up (design 8.30.5):
+    /// its link lived an hour, so nothing comes in on it later.
+    /// </summary>
+    public static readonly TimeSpan UnpaidKept = TimeSpan.FromDays(7);
+
     /// <summary>Callback identifiers already handled are kept this long, then deleted with the daily clean-up.</summary>
     public static readonly TimeSpan CallbacksKept = TimeSpan.FromDays(30);
 

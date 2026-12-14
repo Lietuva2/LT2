@@ -10,8 +10,8 @@ namespace Lt2.Identity.Application.Pledges;
 
 /// <summary>
 /// Paying through Paysera (design 8.30.5). The button makes an order at Paysera for what is due and sends the payer to Paysera's
-/// page; only the webhook counts money, and only what Paysera answers when the order is read back. Nothing here keeps or logs a
-/// payer's name, address or network address.
+/// page; only what Paysera answers when the order is read back counts, read by the webhook or by the return page's status
+/// poll. Nothing here keeps or logs a payer's name, address or network address.
 /// </summary>
 internal sealed partial class PledgeHandlers
 {
@@ -33,18 +33,24 @@ internal sealed partial class PledgeHandlers
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var campaign = await CurrentCampaignAsync(db, cancellationToken);
-        if (campaign is null || campaign.Outcome == CampaignOutcomes.NotReached)
-        {
-            return NotOpen;
-        }
-
         string? code = null;
+        Guid campaignId;
         int due;
         if (!string.IsNullOrWhiteSpace(reference))
         {
+            // A code is unique in its campaign only: it is paid in the newest campaign, open or closed reached, that has it, so
+            // a reached campaign's pledges can still be paid while the next one is open (design 8.30.1).
             code = PledgeRules.ReadReference(reference);
-            var pledge = code is null ? null : await db.Pledges.AsNoTracking().FirstOrDefaultAsync(p => p.CampaignId == campaign.Id && p.Reference == code, cancellationToken);
+            var pledge = code is null ? null : await db.Pledges.AsNoTracking()
+                .Where(p => p.Reference == code)
+                .Join(
+                    db.PledgeCampaigns.AsNoTracking().Where(c => c.ClosedAt == null || c.Outcome == CampaignOutcomes.Reached),
+                    p => p.CampaignId,
+                    c => c.Id,
+                    (p, c) => new { Pledge = p, c.CreatedAt })
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => x.Pledge)
+                .FirstOrDefaultAsync(cancellationToken);
             if (pledge is null)
             {
                 return ReferenceUnknown;
@@ -55,10 +61,19 @@ internal sealed partial class PledgeHandlers
             {
                 return PaidInFull;
             }
+
+            campaignId = pledge.CampaignId;
         }
         else if (euros is { } gift && PaymentRules.IsGift(gift))
         {
+            var campaign = await CurrentCampaignAsync(db, cancellationToken);
+            if (campaign is null || campaign.Outcome == CampaignOutcomes.NotReached)
+            {
+                return NotOpen;
+            }
+
             due = gift;
+            campaignId = campaign.Id;
         }
         else
         {
@@ -86,7 +101,7 @@ internal sealed partial class PledgeHandlers
         db.PledgePayments.Add(new PledgePayment
         {
             Id = Ids.New(clock),
-            CampaignId = campaign.Id,
+            CampaignId = campaignId,
             PaymentReference = paymentReference,
             OrderId = made.Value!.OrderId,
             Reference = code,
@@ -145,13 +160,15 @@ internal sealed partial class PledgeHandlers
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var counted = false;
         foreach (var (id, cents) in paid)
         {
-            await CountAsync(db, id, cents, transaction, cancellationToken);
+            counted |= await CountAsync(db, id, cents, transaction, cancellationToken);
         }
 
-        // A callback that named none of our orders is not kept: were its body read wrongly, Paysera's resend can still count it.
-        if (callback is not null && orders.Count > 0)
+        // Only a callback that counted something is kept: one that named none of our orders, or whose orders Paysera did not yet
+        // report paid, can still count when Paysera sends it again.
+        if (callback is not null && counted)
         {
             db.PaymentCallbacks.Add(new PaymentCallback { Id = callback, ReceivedAt = clock.GetUtcNow() });
             await db.SaveChangesAsync(cancellationToken);
@@ -164,16 +181,17 @@ internal sealed partial class PledgeHandlers
 
     /// <summary>
     /// Counts what Paysera reports paid on one payment beyond what was counted before: whole euros (half up, on the running total,
-    /// so the cents never drift) to its pledge, or to "Gauta be pažado" when it has no code or its pledge is gone. Audited.
+    /// so the cents never drift) to its pledge, or to "Gauta be pažado" when it has no code or its pledge is gone. Audited. Whether
+    /// anything was counted.
     /// </summary>
-    private async Task CountAsync(IdentityDb db, Guid paymentId, long cents, IDbContextTransaction transaction, CancellationToken ct)
+    private async Task<bool> CountAsync(IdentityDb db, Guid paymentId, long cents, IDbContextTransaction transaction, CancellationToken ct)
     {
         var campaignId = await db.PledgePayments.Where(p => p.Id == paymentId).Select(p => p.CampaignId).FirstAsync(ct);
         await IdentityLocks.PledgeCampaignAsync(db, campaignId, ct);
         var payment = await db.PledgePayments.FirstAsync(p => p.Id == paymentId, ct);
         if (cents <= payment.PaidCents)
         {
-            return;
+            return false;
         }
 
         var euros = PaymentRules.Euros(cents) - PaymentRules.Euros(payment.PaidCents);
@@ -200,8 +218,14 @@ internal sealed partial class PledgeHandlers
                 JsonSerializer.SerializeToElement(new { payment = payment.PaymentReference, reference = pledge?.Reference, add = euros }, JsonSerializerOptions.Web)),
             transaction.GetDbTransaction(),
             ct);
+        return true;
     }
 
+    /// <summary>
+    /// Whether the payment was counted. Back from Paysera (design 8.30.5), a payment not counted yet is read back from Paysera, as
+    /// the webhook reads it, at most once in <see cref="PaymentRules.ReadBackEvery"/> per payment, and what Paysera answers paid is
+    /// counted: a webhook that never came, or came before Paysera knew of the payment, does not leave it uncounted.
+    /// </summary>
     public async Task<bool?> PaymentReceivedAsync(string paymentReference, CancellationToken cancellationToken)
     {
         if (paymentReference.Length > 64)
@@ -210,9 +234,40 @@ internal sealed partial class PledgeHandlers
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var paid = await db.PledgePayments.AsNoTracking().Where(p => p.PaymentReference == paymentReference)
-            .Select(p => (long?)p.PaidCents).FirstOrDefaultAsync(cancellationToken);
-        return paid is null ? null : paid > 0;
+        var payment = await db.PledgePayments.AsNoTracking().Where(p => p.PaymentReference == paymentReference)
+            .Select(p => new { p.Id, p.OrderId, p.PaymentReference, p.PaidCents }).FirstOrDefaultAsync(cancellationToken);
+        if (payment is null)
+        {
+            return null;
+        }
+
+        if (payment.PaidCents > 0)
+        {
+            return true;
+        }
+
+        if (!payments.IsConfigured || !readBacks.MayReadBack(payment.PaymentReference, clock.GetUtcNow()))
+        {
+            return false;
+        }
+
+        var read = await payments.OrderAsync(payment.OrderId, cancellationToken);
+        if (!read.IsSuccess || read.Value!.AmountPaid <= 0)
+        {
+            return false;
+        }
+
+        if (read.Value.Reference != payment.PaymentReference)
+        {
+            logger.LogError("Paysera's order does not carry the reference this site gave it; nothing counted");
+            return false;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await CountAsync(db, payment.Id, read.Value.AmountPaid, transaction, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        memo.Clear();
+        return true;
     }
 
     public async Task<bool?> SupporterShownAsync(Guid userId, CancellationToken cancellationToken)
@@ -302,6 +357,10 @@ internal sealed partial class PledgeHandlers
             }
         }
     }
+
+    /// <summary>The daily clean-up: a payment nothing was paid on is kept <see cref="PaymentRules.UnpaidKept"/> after it was started.</summary>
+    internal static Task<int> DeleteUnpaidPaymentsAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>
+        db.PledgePayments.Where(p => p.PaidCents == 0 && p.CreatedAt < now - PaymentRules.UnpaidKept).ExecuteDeleteAsync(ct);
 
     /// <summary>The daily clean-up: a handled callback's identifier is kept <see cref="PaymentRules.CallbacksKept"/>.</summary>
     internal static Task<int> DeleteOldCallbacksAsync(IdentityDb db, DateTimeOffset now, CancellationToken ct) =>

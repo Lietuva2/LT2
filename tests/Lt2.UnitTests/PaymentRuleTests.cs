@@ -79,4 +79,16 @@ public sealed class PaymentRuleTests
         none.Ids.ShouldBeEmpty();
         none.References.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Back_from_Paysera_a_payment_is_read_back_at_most_once_in_30_seconds()
+    {
+        var gate = new PaymentReadBacks();
+        var start = new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero);
+        gate.MayReadBack("LT2P-a", start).ShouldBeTrue();
+        gate.MayReadBack("LT2P-a", start.AddSeconds(29)).ShouldBeFalse();
+        gate.MayReadBack("LT2P-b", start.AddSeconds(29)).ShouldBeTrue("each payment on its own");
+        gate.MayReadBack("LT2P-a", start.AddSeconds(30)).ShouldBeTrue();
+        gate.MayReadBack("LT2P-a", start.AddSeconds(31)).ShouldBeFalse();
+    }
 }

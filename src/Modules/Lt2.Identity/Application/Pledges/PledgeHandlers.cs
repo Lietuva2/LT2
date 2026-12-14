@@ -12,8 +12,8 @@ namespace Lt2.Identity.Application.Pledges;
 /// Pledges towards a goal (design 8.30). A pledge is an address, an amount and a kind; nobody sees one, staff included: the page
 /// and the administrators get totals. A member pledges in one step; a visitor's pledge (or its withdrawal) waits in
 /// <c>pledge_request</c> for the code emailed to the address, with the sign-in code's form, lifetime, attempts and per-address
-/// limits, and the answer is the same whatever the address has. Every change of one address's pledge holds the address's lock;
-/// closing a campaign emails every pledger and deletes the pledges in one transaction. Nothing here logs an address or a code.
+/// limits, and the answer is the same whatever the address has. Every change of one address's pledge holds the address's lock,
+/// then the campaign's (the one order), as every change of the campaign's sums and its closing hold the campaign's; closing a campaign emails every pledger and deletes the pledges in one transaction. Nothing here logs an address or a code.
 /// A context of its own per operation.
 /// </summary>
 internal sealed partial class PledgeHandlers(
@@ -24,6 +24,7 @@ internal sealed partial class PledgeHandlers(
     ISettings settings,
     TimeProvider clock,
     PledgeCampaignMemo memo,
+    PaymentReadBacks readBacks,
     IPaymentProvider payments,
     ILogger<PledgeHandlers> logger) : IPledges
 {
@@ -63,8 +64,10 @@ internal sealed partial class PledgeHandlers(
             return null;
         }
 
+        // The account's pledge, else the one made with its address (design 8.30.2).
         return await db.Pledges.AsNoTracking()
-            .Where(p => p.CampaignId == campaign.Id && p.NormalizedEmail == address.Value.Normalized)
+            .Where(p => p.CampaignId == campaign.Id && (p.UserId == userId || p.NormalizedEmail == address.Value.Normalized))
+            .OrderBy(p => p.UserId == userId ? 0 : 1)
             .Select(p => new PledgeInfo(p.Amount, p.Kind, p.Months, p.Reference, p.Paid))
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -85,7 +88,7 @@ internal sealed partial class PledgeHandlers(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
-        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        if (await LockOpenCampaignAsync(db, cancellationToken) is not { } campaign)
         {
             return NotOpen;
         }
@@ -112,12 +115,12 @@ internal sealed partial class PledgeHandlers(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
-        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        if (await LockOpenCampaignAsync(db, cancellationToken) is not { } campaign)
         {
             return NotOpen;
         }
 
-        await DeletePledgeAsync(db, campaign.Id, address.Normalized, cancellationToken);
+        await DeletePledgeAsync(db, campaign.Id, userId, address.Normalized, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         memo.Clear();
         return Result.Ok();
@@ -245,7 +248,7 @@ internal sealed partial class PledgeHandlers(
         }
 
 
-        var campaign = await OpenCampaignAsync(db, cancellationToken);
+        var campaign = await LockOpenCampaignAsync(db, cancellationToken);
         if (campaign is null || campaign.Id != request.CampaignId)
         {
             await transaction.CommitAsync(cancellationToken);
@@ -256,7 +259,7 @@ internal sealed partial class PledgeHandlers(
         string? reference = null;
         if (request.Withdraw)
         {
-            await DeletePledgeAsync(db, campaign.Id, normalized, cancellationToken);
+            await DeletePledgeAsync(db, campaign.Id, null, normalized, cancellationToken);
         }
         else
         {
@@ -655,6 +658,14 @@ internal sealed partial class PledgeHandlers(
     {
         // A gift stays counted; only its link to the account goes.
         await db.PledgePayments.Where(p => p.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(p => p.UserId, (Guid?)null), ct);
+
+        // Each campaign's lock, in one order, before its sum received is read: a payment or a withdrawal counted meanwhile is kept.
+        var campaignIds = await db.Pledges.Where(p => p.UserId == userId).Select(p => p.CampaignId).Distinct().OrderBy(id => id).ToListAsync(ct);
+        foreach (var campaignId in campaignIds)
+        {
+            await IdentityLocks.PledgeCampaignAsync(db, campaignId, ct);
+        }
+
         foreach (var pledge in await db.Pledges.Where(p => p.UserId == userId).ToListAsync(ct))
         {
             if (pledge.KeepUntil is not null)
@@ -700,6 +711,24 @@ internal sealed partial class PledgeHandlers(
     {
         var today = VilniusTime.Today(clock);
         return await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.ClosedAt == null && (c.LastDay == null || c.LastDay >= today), ct);
+    }
+
+    /// <summary>
+    /// The campaign taking pledges today, under its lock (design 8.30.1), so a pledge, a withdrawal, a payment, an entry and the
+    /// closing change it one at a time and a pledge never lands in a campaign closed meanwhile. Taken after the address's lock
+    /// (the one order: address, then campaign) and read again under it: a campaign closed meanwhile is not open.
+    /// </summary>
+    private async Task<PledgeCampaign?> LockOpenCampaignAsync(IdentityDb db, CancellationToken ct)
+    {
+        if (await OpenCampaignAsync(db, ct) is not { } found)
+        {
+            return null;
+        }
+
+        await IdentityLocks.PledgeCampaignAsync(db, found.Id, ct);
+        var today = VilniusTime.Today(clock);
+        return await db.PledgeCampaigns.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == found.Id && c.ClosedAt == null && (c.LastDay == null || c.LastDay >= today), ct);
     }
 
     private async Task<PledgeCampaignInfo> InfoAsync(IdentityDb db, PledgeCampaign campaign, CancellationToken ct)
@@ -767,7 +796,6 @@ internal sealed partial class PledgeHandlers(
         return row?.Email is null ? null : (row.Email, row.NormalizedEmail);
     }
 
-    /// <summary>The address's pledge, new or changed; a change keeps its payment code and what was paid. Its payment code.</summary>
     /// <summary>
     /// A pledge's confirmation (design 8.30.4). Once the pay link went out while the campaign is open (8.30.1), it asks for
     /// the payment.
@@ -776,10 +804,11 @@ internal sealed partial class PledgeHandlers(
         new(to, campaign.Title, amount, kind, months, PagePath, reference, Member: member, PayPath: PayPath(reference),
             GoalReached: campaign.PayLinkSentAt is not null);
 
+    /// <summary>The pledge (<see cref="FindAsync"/>), new or changed; a change keeps its payment code and what was paid. Its payment code.</summary>
     private async Task<string> ReplaceAsync(IdentityDb db, PledgeCampaign campaign, Guid? userId, string email, string normalized, NewPledge pledge, CancellationToken ct)
     {
         var campaignId = campaign.Id;
-        var row = await db.Pledges.FirstOrDefaultAsync(p => p.CampaignId == campaignId && p.NormalizedEmail == normalized, ct);
+        var row = await FindAsync(db, campaignId, userId, normalized, ct);
         if (row is null)
         {
             var reference = PledgeRules.NewReference();
@@ -792,9 +821,17 @@ internal sealed partial class PledgeHandlers(
             db.Pledges.Add(row);
         }
 
-        row.UserId = userId;
-        row.Email = email;
-        row.NormalizedEmail = normalized;
+        // A visitor's pledge with an account's address keeps the account (its export and deletion find it by the account); a
+        // member's pledge takes the account's address, unless another pledge in the campaign holds it.
+        row.UserId = userId ?? row.UserId;
+        var rowId = row.Id;
+        if (row.NormalizedEmail == normalized
+            || !await db.Pledges.AnyAsync(p => p.CampaignId == campaignId && p.NormalizedEmail == normalized && p.Id != rowId, ct))
+        {
+            row.Email = email;
+            row.NormalizedEmail = normalized;
+        }
+
         row.Amount = pledge.Amount;
         row.Kind = pledge.Kind;
         row.Months = PledgeRules.MonthsOf(pledge.Kind, pledge.Months);
@@ -807,10 +844,31 @@ internal sealed partial class PledgeHandlers(
         return row.Reference;
     }
 
-    /// <summary>Withdraws the address's pledge; what was paid against it stays counted, as received without a code.</summary>
-    private async Task DeletePledgeAsync(IdentityDb db, Guid campaignId, string normalized, CancellationToken ct)
+    /// <summary>
+    /// A member's pledge in the campaign: the account's, else the one made with its address; a visitor's (<paramref name="userId"/>
+    /// null): the address's (design 8.30.2).
+    /// </summary>
+    private static Task<Pledge?> FindAsync(IdentityDb db, Guid campaignId, Guid? userId, string normalized, CancellationToken ct) =>
+        db.Pledges
+            .Where(p => p.CampaignId == campaignId && ((userId != null && p.UserId == userId) || p.NormalizedEmail == normalized))
+            .OrderBy(p => userId != null && p.UserId == userId ? 0 : 1)
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Keeps a member's pledges in step with the account's new address (design 6.2, changing the email address; 8.30.2): each
+    /// pledge of the account that still has an address takes the new one, unless another pledge in its campaign holds it. The
+    /// caller holds the new address's lock.
+    /// </summary>
+    internal static Task<int> FollowAddressAsync(IdentityDb db, Guid userId, string email, string normalized, CancellationToken ct) =>
+        db.Pledges
+            .Where(p => p.UserId == userId && p.NormalizedEmail != null && p.NormalizedEmail != normalized
+                && !db.Pledges.Any(o => o.CampaignId == p.CampaignId && o.NormalizedEmail == normalized))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Email, email).SetProperty(p => p.NormalizedEmail, normalized), ct);
+
+    /// <summary>Withdraws the pledge (<see cref="FindAsync"/>); what was paid against it stays counted, as received without a code.</summary>
+    private async Task DeletePledgeAsync(IdentityDb db, Guid campaignId, Guid? userId, string normalized, CancellationToken ct)
     {
-        var row = await db.Pledges.FirstOrDefaultAsync(p => p.CampaignId == campaignId && p.NormalizedEmail == normalized, ct);
+        var row = await FindAsync(db, campaignId, userId, normalized, ct);
         if (row is null)
         {
             return;

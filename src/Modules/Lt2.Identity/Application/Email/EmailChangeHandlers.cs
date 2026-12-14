@@ -439,6 +439,9 @@ internal sealed class EmailChangeHandlers(
             {
                 return false;
             }
+
+            // Design 8.30.2: the account's pledges follow its address.
+            await Pledges.PledgeHandlers.FollowAddressAsync(db, user.Id, email, normalized, cancellationToken);
         }
         catch (Exception ex) when ((ex as PostgresException ?? ex.InnerException as PostgresException)?.SqlState == PostgresErrorCodes.UniqueViolation)
         {
