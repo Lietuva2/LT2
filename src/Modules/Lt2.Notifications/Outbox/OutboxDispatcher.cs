@@ -106,9 +106,9 @@ internal sealed class OutboxDispatcher(
                 sending = true;
                 var outcome = await SendAsync(mail, row, claimed.Lease, stream, cancellationToken);
                 sending = false;
-                if (outcome is (Outcome.SenderRefused or Outcome.Unreachable) && stream is not null)
+                if (outcome is (Outcome.SenderRefused or Outcome.RefusalRun or Outcome.Unreachable) && stream is not null)
                 {
-                    // Not the recipient's fault and not a failed attempt: the stream stops for a while and the row stays due.
+                    // Not the recipient's fault, or (a run of mailbox refusals) likely not: the stream stops for a while.
                     _pausedUntil[stream] = clock.GetUtcNow() + (outcome == Outcome.Unreachable ? SmtpRefusals.UnreachablePause : SmtpRefusals.StreamPause);
                 }
             }
@@ -397,6 +397,15 @@ internal sealed class OutboxDispatcher(
     {
         await ExecuteAsync(connection, transaction, "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease", row.Id, c => c.Parameters.AddWithValue("lease", lease), cancellationToken);
         await MarkDeliveryAsync(connection, transaction, row, Digests.DeliveryStatuses.Sent, cancellationToken);
+
+        // Design 8.19.6: a send that went ends the stream's run of mailbox refusals.
+        await using (var reset = new NpgsqlCommand(
+            "UPDATE notify.mailbox_refusal_run SET refusals = 0, updated_at = @now WHERE stream = @stream AND refusals > 0", connection, transaction))
+        {
+            reset.Parameters.AddWithValue("stream", stream);
+            reset.Parameters.AddWithValue("now", clock.GetUtcNow());
+            await reset.ExecuteNonQueryAsync(cancellationToken);
+        }
         await ExecuteAsync(
             connection,
             transaction,
@@ -408,6 +417,25 @@ internal sealed class OutboxDispatcher(
                 command.Parameters.AddWithValue("now", clock.GetUtcNow());
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// One more mailbox refusal in the stream's run (design 8.19.6), counted in the finish's own transaction, so the run holds across
+    /// batches, concurrent calls and restarts; returns the run's length with this one.
+    /// </summary>
+    private async Task<int> CountRefusalAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string stream, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO notify.mailbox_refusal_run (stream, refusals, updated_at) VALUES (@stream, 1, @now)
+            ON CONFLICT (stream) DO UPDATE SET refusals = notify.mailbox_refusal_run.refusals + 1, updated_at = @now
+            RETURNING refusals
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue("stream", stream);
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
+        return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>The refused address on the suppression list (its keyed hash, reason <c>bounced</c>), the delivery bounced, the row gone.</summary>
@@ -508,6 +536,9 @@ internal sealed class OutboxDispatcher(
         Failed,
         Suppressed,
         SenderRefused,
+
+        /// <summary>A mailbox refusal at the end of a run too long to be dead mailboxes (design 8.19.6): nobody suppressed, the stream pauses.</summary>
+        RefusalRun,
         Unreachable,
     }
 
@@ -572,11 +603,36 @@ internal sealed class OutboxDispatcher(
             return Outcome.Unreachable;
         }
 
-        if (MpMail.MpMailKinds.All.Contains(row.Kind) && kind == SendFailure.Mailbox)
+        if (MpMail.MpMailKinds.All.Contains(row.Kind) && kind == SendFailure.Mailbox && stream is not null)
         {
-            // Design 8.19.3, 8.19.6: the receiving server refused this MP email for good. The address goes on the
-            // suppression list (as a keyed hash only) and the delivery is marked bounced; nothing is retried.
-            await FinishAsync(row, (c, t) => SuppressAsync(c, t, row, cancellationToken), cancellationToken);
+            // Design 8.19.3, 8.19.6: the receiving server refused this MP email for good. While the stream's run of such refusals
+            // is short the address goes on the suppression list (as a keyed hash only) and the delivery is marked bounced; nothing
+            // is retried. At the fifth in a row with no send between, the cause is more likely ours: nobody is suppressed, the
+            // message is retried with backoff as a failed attempt, and the stream pauses.
+            var run = 0;
+            await FinishAsync(
+                row,
+                async (c, t) =>
+                {
+                    run = await CountRefusalAsync(c, t, stream, cancellationToken);
+                    if (SmtpRefusals.Suppresses(run))
+                    {
+                        await SuppressAsync(c, t, row, cancellationToken);
+                    }
+                    else
+                    {
+                        await FailedAsync(c, t, row, lease, attempts, giveUp, error, cancellationToken);
+                    }
+                },
+                cancellationToken);
+            if (run > 0 && !SmtpRefusals.Suppresses(run))
+            {
+                logger.LogWarning(
+                    "Email stream {Stream} paused for {Minutes} minutes: {Refusals} mailbox refusals in a row ({Error}); message {MessageId} suppresses nobody and is retried",
+                    stream, (int)SmtpRefusals.StreamPause.TotalMinutes, run, error, row.Id);
+                return Outcome.RefusalRun;
+            }
+
             logger.LogWarning("Outbox message {MessageId} of kind {Kind} refused for good ({Error}); the address is suppressed", row.Id, row.Kind, error);
             return Outcome.Suppressed;
         }

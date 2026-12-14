@@ -64,11 +64,19 @@ internal static class DigestRules
         FromVilnius(TimeZoneInfo.ConvertTime(sendAt, VilniusTime.Zone).DateTime.AddHours(-reviewHours));
 
     /// <summary>
-    /// A weekly or before-vote summary is prepared from its preparation time until its sending day ends in Vilnius, once
-    /// (design 8.19.2). One found after its sending time (the worker was down) is prepared and goes in the same pass.
+    /// A weekly or before-vote summary is decided once, by the first pass at or after its preparation time, until its sending
+    /// day ends in Vilnius (design 8.19.2): <see cref="OnPreparation"/> then prepares it or records it dropped, and either counts
+    /// as made. One first found after its sending time (the worker was down) is decided then, and if prepared goes in the same pass.
     /// </summary>
     public static bool PreparationDue(DateTimeOffset now, DateTimeOffset sendAt, int reviewHours, bool alreadyMade) =>
         !alreadyMade && now >= PreparedAt(sendAt, reviewHours) && VilniusTime.DateOf(now) <= VilniusTime.DateOf(sendAt);
+
+    /// <summary>
+    /// What the deciding pass does with a summary (design 8.19.2, owner 2026-12-14): with a qualifying bill it is prepared;
+    /// with none it is recorded dropped, so it is not prepared later that day when a bill qualifies after the preparation
+    /// time (such a bill waits for the next summary, and nothing goes unreviewed).
+    /// </summary>
+    public static DigestPreparation OnPreparation(int qualifying) => qualifying > 0 ? DigestPreparation.Prepare : DigestPreparation.Drop;
 
     /// <summary>A prepared summary goes once its time has come; nobody approves it (owner, 2026-11-17).</summary>
     public static bool SendingDue(DateTimeOffset now, DateTimeOffset? dueAt) => dueAt is not { } at || now >= at;
@@ -201,6 +209,16 @@ internal static class DigestRules
     /// <summary>The ceiling per MP: at most so many summaries a week; an urgent one may exceed it by one.</summary>
     public static bool WithinCeiling(int alreadyThisWeek, int maxPerWeek, bool urgent) =>
         alreadyThisWeek < maxPerWeek || (urgent && alreadyThisWeek < maxPerWeek + 1);
+}
+
+/// <summary>What the pass that decides a weekly or before-vote summary does with it (<see cref="DigestRules.OnPreparation"/>).</summary>
+internal enum DigestPreparation
+{
+    /// <summary>Its bills and arguments are fixed and it goes at its time.</summary>
+    Prepare,
+
+    /// <summary>Nothing qualified: it is recorded <c>dropped</c>, with no bill, and counts as made.</summary>
+    Drop,
 }
 
 /// <summary>

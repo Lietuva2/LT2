@@ -426,6 +426,55 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>
+    /// Design 8.19.2 (owner, 2026-12-14): a summary is decided once, at its preparation time. With nothing qualifying then it is
+    /// recorded dropped, so a bill that qualifies later that day is not put in a summary that would go unreviewed; it waits for
+    /// the next summary.
+    /// </summary>
+    [Fact]
+    public async Task A_bill_that_qualifies_after_the_preparation_time_waits_for_the_next_summary()
+    {
+        var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
+        await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
+        var monday = ReasonsToComeSteps.MondayInWeeks(25);
+        var thursday = monday.AddDays(3);
+        try
+        {
+            var (initiator, _) = await Factory.MemberAsync("Rūta Mockutė");
+            using var _i = initiator;
+            await Database.PrepareBillAsync(initiator, moderator, AppealSteps.ThirdBill, "against", threshold: 2);
+            await PlanAsync("XVP-0618", thursday);
+
+            // Sunday 07:00 comes with nothing over its threshold: Monday's summary is decided, dropped, with no bill.
+            (await RunDueAsync(At(monday.AddDays(-1), 7, 15))).ShouldBeEmpty();
+            (await Database.ScalarAsync<string>("SELECT string_agg(status, ',') FROM notify.digest_run WHERE kind = 'weekly' AND run_date = @d", ("d", monday)))
+                .ShouldBe("dropped");
+            (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM notify.digest_item i JOIN notify.digest_run r ON r.id = i.run_id WHERE r.kind = 'weekly' AND r.run_date = @d", ("d", monday)))
+                .ShouldBe(0);
+
+            // The bill reaches its threshold after the preparation time: Monday's summary is not made again, before or at its time.
+            var (member, _) = await Factory.MemberAsync("Giedrė Slapta");
+            using var _m = member;
+            (await member.TakeSideAsync(AppealSteps.ThirdBill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await RunDueAsync(At(monday.AddDays(-1), 9))).ShouldBeEmpty("decided once, at its preparation time");
+            (await RunDueAsync(At(monday, 7, 15))).ShouldBeEmpty("nothing goes on Monday without a review");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_run WHERE kind = 'weekly' AND run_date = @d", ("d", monday))).ShouldBe(1);
+
+            // It waits for the next summary: the before-vote one for its Thursday sitting, prepared on Tuesday as usual.
+            var next = (await RunDueAsync(At(thursday.AddDays(-2), 12, 5))).Single();
+            (next.Kind, next.Status, next.SittingDate).ShouldBe(("before-vote", "prepared", (DateOnly?)thursday));
+            next.Items.Select(i => i.BillNumber).ShouldBe(["XVP-0618"]);
+        }
+        finally
+        {
+            // The prepared summary would otherwise stand as the bill's next one for the other tests of this class.
+            await Database.ExecuteAsync("DELETE FROM notify.digest_run WHERE run_date BETWEEN @m AND @t", ("m", monday), ("t", thursday));
+            await admin.ResetSettingAsync("Digest:ThresholdMinimum");
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
+        }
+    }
+
     [Fact]
     public async Task A_held_record_enters_no_summary_until_released_and_one_urgent_summary_may_exceed_the_ceiling()
     {

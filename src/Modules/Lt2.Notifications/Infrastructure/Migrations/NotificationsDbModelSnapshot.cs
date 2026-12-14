@@ -19,7 +19,7 @@ namespace Lt2.Notifications.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("notify")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -711,6 +711,27 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasName("pk_notice_setting");
 
                     b.ToTable("notice_setting", "notify");
+                });
+
+            modelBuilder.Entity("Lt2.Notifications.Outbox.MailboxRefusalRun", b =>
+                {
+                    b.Property<string>("Stream")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("stream");
+
+                    b.Property<int>("Refusals")
+                        .HasColumnType("integer")
+                        .HasColumnName("refusals");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Stream")
+                        .HasName("pk_mailbox_refusal_run");
+
+                    b.ToTable("mailbox_refusal_run", "notify");
                 });
 
             modelBuilder.Entity("Lt2.Notifications.Outbox.OutboxRow", b =>

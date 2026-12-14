@@ -37,3 +37,17 @@ internal sealed class StreamSend
 
     public DateTimeOffset SentAt { get; set; }
 }
+
+/// <summary>
+/// A row of <c>notify.mailbox_refusal_run</c> (design 8.19.6): how many mailbox refusals in a row a stream has had since its last
+/// successful send, so the dispatcher sees the run across batches, calls and restarts (<see cref="Transports.SmtpRefusals.Suppresses"/>).
+/// No address.
+/// </summary>
+internal sealed class MailboxRefusalRun
+{
+    public string Stream { get; set; } = "";
+
+    public int Refusals { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+}

@@ -10,14 +10,15 @@ internal enum SendFailure
     Other,
 
     /// <summary>
-    /// The receiving server refused the recipient's mailbox for good (5.1.x, 5.2.x, or a plain 5xx to RCPT TO). The only failure
-    /// that can put a recipient on the suppression list.
+    /// The receiving server refused the recipient's mailbox for good (5.1.x but 5.1.7 and 5.1.8, 5.2.x, or a plain 5xx to RCPT TO).
+    /// The only failure that can put a recipient on the suppression list, and only while the run of such refusals is short
+    /// (<see cref="SmtpRefusals.Suppresses"/>).
     /// </summary>
     Mailbox,
 
     /// <summary>
-    /// The sender or the account is refused: a reply to MAIL FROM or to the authentication, an enhanced status 4.7.x or 5.7.x, or
-    /// a reply that speaks of a limit, a quota or a rate. Says nothing about the recipient: the message waits and the stream
+    /// The sender or the account is refused: a reply to MAIL FROM or to the authentication, an enhanced status 4.7.x or 5.7.x, a
+    /// 5.1.7 or 5.1.8 (the sender's address), or a reply that speaks of a limit, a quota or a rate. Says nothing about the recipient: the message waits and the stream
     /// pauses.
     /// </summary>
     Sender,
@@ -42,6 +43,19 @@ internal static partial class SmtpRefusals
     /// </summary>
     internal static readonly TimeSpan UnreachablePause = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// How many mailbox refusals in a row on the MP stream (design 8.19.6, owner 2026-12-14) are taken as dead mailboxes. At the
+    /// fifth, with no send between, the cause is more likely ours (the provider, our sender's standing) than five dead mailboxes:
+    /// the stream pauses for <see cref="StreamPause"/> and nobody is suppressed until a send succeeds.
+    /// </summary>
+    internal const int MailboxRunLimit = 5;
+
+    /// <summary>
+    /// Whether a mailbox refusal suppresses its address, given how many mailbox refusals in a row the stream has had with this
+    /// one counted (reset by any successful send): the first four do, the fifth and later do not (design 8.19.6).
+    /// </summary>
+    public static bool Suppresses(int refusalsInRow) => refusalsInRow < MailboxRunLimit;
+
     public static SendFailure Classify(Exception error)
     {
         ArgumentNullException.ThrowIfNull(error);
@@ -60,6 +74,7 @@ internal static partial class SmtpRefusals
         var enhanced = EnhancedStatus().Match(text);
         var cls = enhanced.Success ? enhanced.Groups[1].Value : "";
         var subject = enhanced.Success ? enhanced.Groups[2].Value : "";
+        var detail = enhanced.Success ? enhanced.Groups[3].Value : "";
 
         // 421: the server is closing the connection or not taking mail now, whatever command it answered; unless it speaks of a
         // policy (4.7.x) or a limit, which are the sender's, below.
@@ -74,12 +89,14 @@ internal static partial class SmtpRefusals
             return SendFailure.Other;
         }
 
-        if (smtp.ErrorCode == SmtpErrorCode.SenderNotAccepted)
+        // 5.1.7 (a bad sender's mailbox address syntax) and 5.1.8 (a bad sender's system address) are about our sender, whichever
+        // command they answer.
+        if (smtp.ErrorCode == SmtpErrorCode.SenderNotAccepted || (cls == "5" && subject == "1" && detail is "7" or "8"))
         {
             return SendFailure.Sender;
         }
 
-        // 5.1.x (the address) and 5.2.x (the mailbox, even "over quota") belong to the recipient, whatever else the line says.
+        // Any other 5.1.x (the address) and 5.2.x (the mailbox, even "over quota") belong to the recipient, whatever else the line says.
         var mailboxCode = cls == "5" && subject is "1" or "2";
         if (smtp.ErrorCode == SmtpErrorCode.RecipientNotAccepted && status is >= 500 and < 600 && mailboxCode)
         {
@@ -107,7 +124,7 @@ internal static partial class SmtpRefusals
             or MailKit.ServiceNotConnectedException
             or MailKit.ProtocolException;
 
-    [GeneratedRegex(@"(?<![\d.])([245])\.(\d{1,3})\.\d{1,3}(?![\d.])")]
+    [GeneratedRegex(@"(?<![\d.])([245])\.(\d{1,3})\.(\d{1,3})(?![\d.])")]
     private static partial Regex EnhancedStatus();
 
     [GeneratedRegex(@"\b(rate|quota|limit|limits|limited|too many|throttl\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

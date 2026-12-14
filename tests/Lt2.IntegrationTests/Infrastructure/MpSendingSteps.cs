@@ -21,7 +21,7 @@ public static class MpSendingSteps
     public const string Letter = "Gerbiami Seimo nariai,\n\nLietuva 2.0 – vieta, kur žmonės nurodo, kaip prašo balsuoti dėl projektų.\n\nSuvestinės ateis kartą per savaitę.";
 
     /// <summary>
-    /// Forgets everything MP mail left: the choices, links, suppression entries, letters, introduction runs and every summary
+    /// Forgets everything MP mail left: the choices, links, suppression entries and the run of mailbox refusals, letters, introduction runs and every summary
     /// a test prepared, let go, declined or dropped (their deliveries and chosen arguments cascade; dry runs stay), and the MP
     /// mail and the moderators' notices waiting in the outbox (they hold addresses).
     /// </summary>
@@ -32,6 +32,7 @@ public static class MpSendingSteps
             DELETE FROM notify.mp_email_pref;
             DELETE FROM notify.mp_mail_token;
             DELETE FROM notify.suppression;
+            DELETE FROM notify.mailbox_refusal_run;
             DELETE FROM notify.introduction_letter;
             DELETE FROM notify.digest_run WHERE kind = 'introduction' OR status IN ('prepared', 'sent', 'cancelled', 'dropped');
             DELETE FROM notify.outbox WHERE kind = ANY(@kinds) OR kind = 'email.digest-review';

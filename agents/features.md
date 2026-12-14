@@ -60,7 +60,10 @@ Voting with delegation is not designed; do not build towards it.
   out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate), `Unreachable` (the mail server could not be reached or talked to: socket,
-  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender`
+  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses, and only
+  the first four in a row (`notify.mailbox_refusal_run`, counted in the finish's transaction, reset by `SentAsync`;
+  `SmtpRefusals.Suppresses`): the fifth and later are failed attempts with backoff and pause the stream for `StreamPause`
+  (`EmailStreamDispatchTests.Five_mailbox_refusals_in_a_row_…`); 5.1.7 and 5.1.8 are `Sender`; `Sender`
   leaves the row due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory)
   while the others go on, and `Unreachable` does the same for `SmtpRefusals.UnreachablePause` (two minutes), so an outage
   fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
@@ -1318,7 +1321,11 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   `Digest:ReviewHours` (24) before its time on the Vilnius clock (Monday 07:00 on Sunday 07:00; `DigestRules.PreparedAt`,
   `PreparationDue`): its bills (eligible, not held) and per bill and side its two most endorsed published arguments, seen by a
   moderator or not, are fixed then (`ChoiceRules.Choose`, stored in `notify.digest_choice`); every moderator and administrator
-  is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). Hiding an argument
+  is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). The first pass at or
+  after the preparation time decides it once (owner, 2026-12-14): with no qualifying bill it is recorded `dropped` with no
+  items (`DigestRules.OnPreparation`, `DropUnpreparedAsync`, audit reason `nothing-qualified`; left off the moderators'
+  screen), so a bill qualifying later waits for the next summary
+  (`DigestTests.A_bill_that_qualifies_after_the_preparation_time_waits_for_the_next_summary`). Hiding an argument
   (the normal action) brings the next of its side in from the same pool (`ChoiceRules.Replace`, marked "Įtrauktas vietoj
   paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number and the planned day and stage
   are read then, a held or no longer open bill drops out, and so does a before-vote summary's bill no longer on its sitting

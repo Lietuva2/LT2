@@ -826,11 +826,12 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             (await DueAsync(weeks[2], 7)).Of("weekly").Status.ShouldBe("dropped");
             await StatementAsync(AppealRoutes.ReleaseRecord, third.Id, "Bandymas: siuntimas grąžinamas.");
 
-            // Week 4: Monday's sent; a bill that reached its threshold after it is added for Tuesday (sent); the first bill moves
-            // to Friday, and that third summary of the week meets the ceiling of two for every MP who had both.
+            // Week 4: Monday's sent; a bill that reached its threshold after Monday's was prepared, and before Tuesday's sitting's
+            // summary was (Sunday noon, 8.19.2), is added for Tuesday (sent); the first bill moves to Friday, and that third
+            // summary of the week meets the ceiling of two for every MP who had both.
             await Database.PlanAsync(AppealSteps.ThirdBill, weeks[3].AddDays(1), "adoption");
             await Database.PlanAsync(AppealSteps.SecondBill, weeks[3].AddDays(3), "adoption");
-            (await DueAsync(weeks[3], 7)).Of("weekly").Status.ShouldBe("sent");
+            (await DueAsync(weeks[3].AddDays(-1), 7)).Of("weekly").Status.ShouldBe("prepared");
             var (late, _) = await Factory.MemberAsync();
             using (late)
             {
@@ -838,6 +839,8 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             }
 
             await Database.PlanAsync(AppealSteps.TaxBill, weeks[3].AddDays(1), "adoption");
+            (await DueAsync(weeks[3].AddDays(-1), 12)).Of("before-vote").Status.ShouldBe("prepared");
+            (await DueAsync(weeks[3], 7)).Of("weekly").Status.ShouldBe("sent");
             var w4Tuesday = (await DueAsync(weeks[3], 12)).Of("before-vote");
             w4Tuesday.Items.Select(i => i.BillNumber).ShouldBe([AppealSteps.TaxBill], "the first bill was covered by Monday's summary for the same sitting");
             await Database.PlanAsync(AppealSteps.ThirdBill, weeks[3].AddDays(4), "adoption");

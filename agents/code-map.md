@@ -140,7 +140,7 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            batch), over one SMTP connection per stream (Email:Smtp, Email:Notices, Email:Mp) kept while mail is due, leaves a stream at its
                            daily ceiling (Email:Ceiling*PerDay, StreamCeilings, notify.stream_send) or paused out of the batch,
                            and stores only an error's type and status code (design 6.8); a 5xx refusal of an MP email's mailbox
-                           suppresses the address, a refusal about the sender or its quota (Transports/SmtpRefusals.cs)
+                           suppresses the address (not from the fifth in a row: notify.mailbox_refusal_run, design 8.19.6), a refusal about the sender or its quota (Transports/SmtpRefusals.cs)
                            pauses the stream for an hour and suppresses nobody, and a mail server that cannot be reached
                            (SendFailure.Unreachable) gives the row back untried and pauses the stream for two minutes
 src/Lt2.Migrator           creates the database roles, applies migrations and grants (with the superuser's connection,
