@@ -91,4 +91,10 @@ internal static class PoliticianRules
     /// session; the take-over link is the other way, and it has its own request. An account without a link: no rule here.
     /// </summary>
     public static bool MayChangePasskeys(bool linked, bool passkeySession) => !linked || passkeySession;
+
+    /// <summary>
+    /// Deleting a linked account (the MP's or an office member's) ends the link, and the MP's the whole office: like giving the
+    /// profile up or leaving the office (design 8.5.4), it needs a passkey session. An account without a link: no rule here.
+    /// </summary>
+    public static bool MayDeleteAccount(bool linked, bool passkeySession) => !linked || passkeySession;
 }

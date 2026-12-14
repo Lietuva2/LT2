@@ -237,6 +237,35 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     }
 
     [Fact]
+    public async Task Parallel_wrong_codes_for_a_new_address_are_compared_one_at_a_time()
+    {
+        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        using var _b = browser;
+        using var _k = key;
+        var next = TestData.Email();
+        var code = await AskAsync(browser, next);
+        var wrong = code == "000000" ? "111111" : "000000";
+        var user = await Database.UserIdAsync(email);
+
+        var (compared, answers) = await CodeGuessRace.RunAsync(
+            Database,
+            "SELECT 1 FROM identity.email_change WHERE user_id = @u AND consumed_at IS NULL FOR UPDATE",
+            ("u", user),
+            12,
+            () => browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = wrong }));
+
+        compared.ShouldBeLessThanOrEqualTo(1, "a guess is compared only after the attempts before it are counted");
+        foreach (var answer in answers)
+        {
+            await answer.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
+            answer.Dispose();
+        }
+
+        await (await browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = code })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
+        await browser.DeleteAccountAsync();
+    }
+
+    [Fact]
     public async Task A_code_sent_to_the_old_address_stops_working()
     {
         var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");

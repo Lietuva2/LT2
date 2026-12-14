@@ -20,7 +20,7 @@ internal enum BotCheckOutcome
 /// The proof of work of registration and code requests (design 6.4), in the ALTCHA protocol and written here: a signed
 /// challenge, a number found by trying, and the checks. All pure; the one thing that needs the database, that a challenge is
 /// used once, is the service's (<c>BotCheck</c>).
-/// A challenge is a random salt with its expiry, <c>SHA-256(salt + number)</c> for a number up to the setting's maximum, and the
+/// A challenge is a random salt with its expiry, ending with <see cref="SaltEnd"/>, <c>SHA-256(salt + number)</c> for a number up to the setting's maximum, and the
 /// server's HMAC of that hash, so the server keeps nothing for a challenge it has handed out and still knows it is its own.
 /// </summary>
 internal static class BotCheckRules
@@ -30,12 +30,19 @@ internal static class BotCheckRules
     /// <summary>The longest solution the server reads (its base64 text): a real one is about 250 characters.</summary>
     public const int MaxSolutionLength = 1024;
 
+    /// <summary>
+    /// The last character of every salt. The signature covers only the challenge, SHA-256(salt + number); a salt ending in a digit
+    /// would let the leading digits of the number move onto the salt's expiry and give the same challenge with a later expiry. A
+    /// number has no <c>&amp;</c>, so with it there is one way to split the two, and a salt without it is refused.
+    /// </summary>
+    public const char SaltEnd = '&';
+
     /// <summary>A new challenge for <paramref name="number"/> (the secret, 0 to <paramref name="maxNumber"/>) that is good until <paramref name="expires"/>.</summary>
     public static BotChallenge NewChallenge(byte[] key, int maxNumber, DateTimeOffset expires, int number, byte[] saltBytes)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(saltBytes);
-        var salt = Convert.ToHexStringLower(saltBytes) + "?expires=" + expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var salt = Convert.ToHexStringLower(saltBytes) + "?expires=" + expires.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + SaltEnd;
         var challenge = ChallengeOf(salt, number);
         return new BotChallenge(Algorithm, challenge, maxNumber, salt, SignatureOf(key, challenge));
     }
@@ -100,6 +107,7 @@ internal static class BotCheckRules
         }
 
         if (solution is not { Algorithm: Algorithm, Challenge: { Length: 64 }, Signature: { Length: 64 }, Salt: { Length: > 0 and <= 128 }, Number: >= 0 }
+            || !solution.Salt.EndsWith(SaltEnd)
             || ExpiryOf(solution.Salt) is not { } expiry)
         {
             return BotCheckOutcome.Malformed;

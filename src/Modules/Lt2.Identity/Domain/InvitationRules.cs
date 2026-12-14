@@ -8,10 +8,10 @@ namespace Lt2.Identity.Domain;
 /// </summary>
 internal static class InvitationRules
 {
-    /// <summary>29 characters none of which can be mistaken for another: no 0, 1, I, L, O, U.</summary>
+    /// <summary>30 characters none of which can be mistaken for another: no 0, 1, I, L, O, U.</summary>
     public const string Alphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-    /// <summary>Eight characters, shown as two groups of four: about 5 × 10¹¹ codes.</summary>
+    /// <summary>Eight characters, shown as two groups of four: about 6.6 × 10¹¹ codes.</summary>
     public const int Length = 8;
 
     /// <summary>A new personal code, <c>XXXX-XXXX</c>.</summary>

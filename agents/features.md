@@ -536,7 +536,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   anything is stored, and the session becomes a passkey session under a new key (`SessionRotation`); `GET /me` says
   `passkeySession`. Giving the profile up (`DELETE /me/mp`), an administrator's end
   (`POST /admin/mps/{slug}/link/end`, statement, fresh confirmation; the screen is the first section of `AccountsAdmin`, below) and deleting the account end the
-  link and the office with it. An office member gets copies of the MP's summaries by their own choice (owner, 2026-11-17; see
+  link and the office with it; deleting a linked account needs a passkey session too (`PoliticianRules.MayDeleteAccount`,
+  `mp.passkey-required`; the account page's confirmation shows `PasskeyStep` in its place). An office member gets copies of the MP's summaries by their own choice (owner, 2026-11-17; see
   "Copies for the MP's office" under Summaries to MPs); any end of the office link ends them. Every change is audited and told to the MP's account's own address (`AccountNotices.Mp*`),
   never naming an office member.
 - The MP's own account takes no part (decided by the owner, 2026-11-17): no side, argument, "Man svarbu", party

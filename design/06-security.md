@@ -57,13 +57,15 @@ floor; 8.4).
 - Rate limits: ASP.NET Core policies per IP for code requests, registration, sign-in, one-time codes and the token
   links of MP mail and members' stop links (those also per token, 8.19.7), and per account for writing reasons, writing
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
-  display name). **Not built.** A second layer per IP in Caddy.
+  display name). Per IP means per address as a subscriber holds it: an IPv6 client counts by its /64 prefix, an IPv4-mapped
+  IPv6 address as the IPv4 address it carries (`ClientAddressKey`). **Not built.** A second layer per IP in Caddy.
 - **Bot check on registration and code requests** (6.2): a self-hosted proof of work in the ALTCHA protocol, written here and
   on the browser's own `crypto.subtle`, no package and no third-party script, nothing kept in the browser (no cookie, no
   storage key, so nothing for 8.22.1's list) and nothing for the person to do. `GET /api/v1/bot-check/challenge` (no
   session, `no-store`, `RateLimits:BotChallenge`: 60 per 15 minutes per address, 429 beyond; 204 while the check is off)
   answers `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: the salt is random hex with its expiry
-  (`?expires=`, Unix seconds), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
+  (`?expires=`, Unix seconds) and ends with `&`, which a number cannot contain, so the digits of a found number cannot be
+  moved onto the expiry to give the same challenge a later date (a salt without it is refused), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
   of the challenge under the server's key, the secret `bot_check_key` (`Security:BotCheckKey`, web only; without it a web
   instance signs with a random key of its own, which holds on that instance until it restarts, and logs a warning at start).
   The server keeps nothing for a challenge it hands out. The browser finds the number and sends the five fields and the number

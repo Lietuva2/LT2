@@ -513,8 +513,12 @@ internal sealed class ServerAdminApi(AdminReads reads, ErrorMapper errors) : IAd
     public Task<ApiResult<SettingResponse>> UpdateSettingAsync(string key, UpdateSettingRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 
-    public async Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> GetInvitationStatsAsync(string? code = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.InvitationStatsAsync(null, code, cancellationToken));
+    public async Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> GetInvitationStatsAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.InvitationStatsAsync(null, null, cancellationToken));
+
+    /// <summary>Sent only by the browser, after the page's look-up form: a <c>POST</c>, so it runs over HTTP like a write.</summary>
+    public Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> FindInvitationAsync(Lt2.Api.Contracts.Me.InvitationFindRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> SwitchInvitationAsync(Guid invitationId, bool on, StatementRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();

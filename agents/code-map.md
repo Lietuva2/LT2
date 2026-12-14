@@ -64,7 +64,7 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            Europe/Vilnius zone and its days), the signed-in account (ClaimsPrincipal.UserId()), the
                            staff actor (StaffActor) and staff statements (StaffStatements), the outbound allowlist
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
-                           it); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
+                           it; ClientAddressKey, the key of every per-address rate limit); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
                            DbTransaction (AGENTS.md "Modules"; owner, then caller): IOutbox (Notifications; any module:
                            EnqueueAsync, EnqueueManyAsync, ForgetAsync), IAuditLog.WriteAsync (Audit; any module, the
                            transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account

@@ -254,6 +254,5 @@ internal static class SecurityServices
                 QueueLimit = 0,
             });
 
-    internal static string ClientAddress(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? IPAddress.None.ToString();
+    internal static string ClientAddress(HttpContext context) => SharedKernel.Http.ClientAddressKey.Of(context.Connection.RemoteIpAddress);
 }
