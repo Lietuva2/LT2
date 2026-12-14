@@ -130,7 +130,7 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = (await Api.GetDebateAsync(VoteId)).Value;
+            State = (await StartReadAsync(() => Api.GetDebateAsync(VoteId))).Value;
         }
     }
 

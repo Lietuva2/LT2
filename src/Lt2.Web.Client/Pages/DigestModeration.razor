@@ -209,7 +209,7 @@ else
     {
         if (Data is null)
         {
-            var data = await Digests.GetModerationAsync();
+            var data = await StartReadAsync(() => Digests.GetModerationAsync());
             _refused = data.Problem?.Status is 401 or 403;
             Data = data.Value;
             if (!data.IsSuccess && !_refused)

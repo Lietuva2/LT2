@@ -186,7 +186,7 @@ else
     {
         if (Days is null)
         {
-            var days = await AgendaEntryApi.GetDaysAsync();
+            var days = await StartReadAsync(() => AgendaEntryApi.GetDaysAsync());
             _refused = days.Problem?.Status is 401 or 403;
             Days = days.Value?.Days.ToList();
             if (!days.IsSuccess && !_refused)

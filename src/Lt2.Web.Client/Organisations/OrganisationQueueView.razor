@@ -110,7 +110,7 @@ else
     {
         if (Queue is null && RendererInfo.IsInteractive)
         {
-            var queue = await Moderation.GetQueueAsync();
+            var queue = await StartReadAsync(() => Moderation.GetQueueAsync());
             _refused = !queue.IsSuccess;
             Queue = queue.Value;
         }

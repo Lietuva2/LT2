@@ -33,7 +33,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   (`[SupplyParameterFromForm]`, as the feedback form and the MP mail pages) goes on `ServerWriteTests`' list, calls its
   endpoint's handler and applies its checks through `ServerWrites.RefusalAsync` (policy, validator), and its page carries
   the endpoint's rate limit. `RunAsync` for every action (one at a time, failures
-  become the message), `Succeeded`/`Show` for an answer, `Valid` for the shared validator, `IsSignedInAsync`, and
+  become the message, a timeout too), `StartReadAsync` (one call) or `StartReadOrNullAsync` (several gathered) for a read in
+  `OnInitializedAsync` (in the browser a read lost on the network or timed out becomes the message and the island keeps what it
+  has, never Blazor's error bar; on the server it passes; `StartReadTests`), `Succeeded`/`Show` for an answer, `Valid` for the shared validator, `IsSignedInAsync`, and
   `ErrorClass`/`Invalid`/`DescribedBy` with `<FieldError For="input-id">` for field errors. A text with placeholders is
   `L.Format(key, …)`; numbers and dates are `Display` (`Number`, `Day`, `DayTime`, `Today(TimeProvider)`), on the
   server pages too. The browser has no ICU data (`InvariantGlobalization`): client code never formats through the

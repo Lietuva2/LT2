@@ -83,8 +83,8 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = await Mine.ModerationAsync(Number);
-            Comments = State is null ? null : (await CommentModeration.GetOnBillAsync(Number)).Value?.ToList();
+            State = await StartReadOrNullAsync(() => Mine.ModerationAsync(Number));
+            Comments = State is null ? null : (await StartReadAsync(() => CommentModeration.GetOnBillAsync(Number))).Value?.ToList();
         }
 
         Listen();

@@ -193,7 +193,7 @@
             return;
         }
 
-        Management = (await Organisations.GetManagementAsync(Slug)).Value;
+        Management = (await StartReadAsync(() => Organisations.GetManagementAsync(Slug))).Value;
     }
 
     /// <summary>

@@ -29,7 +29,7 @@
 
     [PersistentState(AllowUpdates = true)] public NoticeFrequencyResponse? Current { get; set; }
 
-    protected override async Task OnInitializedAsync() => Current ??= (await Frequencies.GetAsync()).Value;
+    protected override async Task OnInitializedAsync() => Current ??= (await StartReadAsync(() => Frequencies.GetAsync())).Value;
 
     private Task SetAsync(string frequency) => RunAsync(async () =>
     {

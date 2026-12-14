@@ -57,7 +57,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Items ??= (await ModerationApi.GetRestrictionsAsync()).Value?.ToList() ?? [];
+        Items ??= (await StartReadAsync(() => ModerationApi.GetRestrictionsAsync())).Value?.ToList() ?? [];
     }
 
     /// <summary>Reloads the list after a restriction is set elsewhere on the page.</summary>

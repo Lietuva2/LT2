@@ -114,7 +114,7 @@ else
     {
         if (Items is null)
         {
-            var items = await FeedbackApi.ListAsync();
+            var items = await StartReadAsync(() => FeedbackApi.ListAsync());
             _refused = items.Problem?.Status is 401 or 403;
             Items = items.Value?.ToList();
             if (!items.IsSuccess && !_refused)

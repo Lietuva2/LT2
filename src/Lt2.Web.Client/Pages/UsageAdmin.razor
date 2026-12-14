@@ -99,7 +99,7 @@ else
     {
         if (Report is null)
         {
-            var report = await Usage.GetAsync();
+            var report = await StartReadAsync(() => Usage.GetAsync());
             _refused = report.Problem?.Status is 401 or 403;
             Report = report.Value;
             if (!report.IsSuccess && !_refused)

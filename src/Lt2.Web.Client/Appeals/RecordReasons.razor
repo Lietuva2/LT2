@@ -549,18 +549,22 @@
     {
         _started = true;
         _signedIn = await IsSignedInAsync();
-        Record ??= (await Appeals.GetRecordAsync(Number)).Value;
+        Record ??= (await StartReadAsync(() => Appeals.GetRecordAsync(Number))).Value;
 
         // Each side as the address asks (?argumentai-uz=, owner 2026-11-19), the linked argument first in its side (design
         // 8.12.1) and the argument a comment link or "Rodyti daugiau komentarų" names (design 8.23.6): read on the server, carried
         // to the browser. Should the address have grown before the island started (enhanced navigation), it is read up to it.
-        Columns ??= await ColumnsAsync();
+        Columns ??= await StartReadOrNullAsync(() => ColumnsAsync());
         if (RendererInfo.IsInteractive)
         {
-            await GrowToAddressAsync();
+            await StartReadOrNullAsync(async () =>
+            {
+                await GrowToAddressAsync();
+                return Columns;
+            });
         }
 
-        Threads ??= await ThreadsAsync();
+        Threads ??= await StartReadOrNullAsync(() => ThreadsAsync());
         if (_signedIn)
         {
             Mine = await State.MineAsync(Number);

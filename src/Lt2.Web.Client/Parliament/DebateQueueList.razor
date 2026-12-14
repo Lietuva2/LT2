@@ -46,7 +46,7 @@ else
     {
         if (Queue is null)
         {
-            var list = await Api.QueueAsync();
+            var list = await StartReadAsync(() => Api.QueueAsync());
             Queue = list.Value;
             if (!list.IsSuccess)
             {

@@ -99,13 +99,13 @@
         _signedIn = await IsSignedInAsync();
         if (_signedIn && Kind == Member)
         {
-            Own ??= (await Profiles.GetMineAsync()).Value?.ProfileId == Key;
+            Own ??= (await StartReadAsync(() => Profiles.GetMineAsync())).Value?.ProfileId == Key;
             _own = Own == true;
         }
 
         // Only whether the person follows this one thing, not their whole list; read while the server prerenders and kept
         // for the browser (PersistentState), so the button works before WebAssembly starts.
-        if (_signedIn && !_own && Following is null && (await Follows.GetFollowingAsync(Kind, Key)).Value is { } answer)
+        if (_signedIn && !_own && Following is null && (await StartReadAsync(() => Follows.GetFollowingAsync(Kind, Key))).Value is { } answer)
         {
             Following = answer.Following;
         }

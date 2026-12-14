@@ -46,7 +46,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Items ??= (await Organisations.GetMineAsync()).Value?.ToList();
+        Items ??= (await StartReadAsync(() => Organisations.GetMineAsync())).Value?.ToList();
         _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
     }
 }

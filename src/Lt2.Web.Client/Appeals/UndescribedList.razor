@@ -64,7 +64,7 @@ else
     {
         if (Undescribed is null)
         {
-            var list = await ModerationApi.GetUndescribedAsync();
+            var list = await StartReadAsync(() => ModerationApi.GetUndescribedAsync());
             Undescribed = list.Value;
             if (!list.IsSuccess)
             {

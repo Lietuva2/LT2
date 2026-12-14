@@ -116,8 +116,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Mine ??= (await Follows.GetMineAsync()).Value;
-        Notices ??= (await Follows.GetNoticesAsync()).Value;
+        Mine ??= (await StartReadAsync(() => Follows.GetMineAsync())).Value;
+        Notices ??= (await StartReadAsync(() => Follows.GetNoticesAsync())).Value;
     }
 
     

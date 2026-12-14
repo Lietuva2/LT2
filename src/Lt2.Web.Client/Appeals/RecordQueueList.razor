@@ -82,7 +82,7 @@ else
     {
         if (Queue is null)
         {
-            var queue = await ModerationApi.GetQueueAsync(QueueLists.Records);
+            var queue = await StartReadAsync(() => ModerationApi.GetQueueAsync(QueueLists.Records));
             Queue = queue.Value;
             if (!queue.IsSuccess)
             {

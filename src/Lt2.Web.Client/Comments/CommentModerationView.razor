@@ -32,7 +32,7 @@
     {
         if (Items is null)
         {
-            var result = await Moderation.GetAsync();
+            var result = await StartReadAsync(() => Moderation.GetAsync());
             Items = result.Value;
         }
     }

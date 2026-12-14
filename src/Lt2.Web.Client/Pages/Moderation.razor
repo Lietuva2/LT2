@@ -124,7 +124,7 @@ else
         _changes = new QueueChanges(ReadCountsAsync);
         if (Counts is null)
         {
-            var counts = await ModerationApi.GetCountsAsync();
+            var counts = await StartReadAsync(() => ModerationApi.GetCountsAsync());
             _refused = counts.Problem?.Status is 401 or 403;
             Counts = counts.Value;
             if (!counts.IsSuccess && !_refused)

@@ -224,11 +224,11 @@
     protected override async Task OnInitializedAsync()
     {
         _signedIn = await IsSignedInAsync();
-        Statements ??= (await Organisations.GetOnBillAsync(Number)).Value;
-        Threads ??= await ThreadsAsync();
+        Statements ??= (await StartReadAsync(() => Organisations.GetOnBillAsync(Number))).Value;
+        Threads ??= await StartReadOrNullAsync(() => ThreadsAsync());
         if (_signedIn && Mine is null)
         {
-            Mine = (await Organisations.GetMineOnBillAsync(Number)).Value?.ToList();
+            Mine = (await StartReadAsync(() => Organisations.GetMineOnBillAsync(Number))).Value?.ToList();
         }
 
         if (RendererInfo.IsInteractive)

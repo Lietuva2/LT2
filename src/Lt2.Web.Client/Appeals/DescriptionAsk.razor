@@ -46,7 +46,7 @@
     protected override async Task OnInitializedAsync()
     {
         _signedIn = await IsSignedInAsync();
-        if (State is null && (await Appeals.GetDescriptionAskAsync(Number)).Value is { } state)
+        if (State is null && (await StartReadAsync(() => Appeals.GetDescriptionAskAsync(Number))).Value is { } state)
         {
             State = state;
         }

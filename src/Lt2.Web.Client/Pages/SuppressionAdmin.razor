@@ -95,7 +95,7 @@ else
     {
         if (List is null)
         {
-            var list = await Admin.GetSuppressionAsync();
+            var list = await StartReadAsync(() => Admin.GetSuppressionAsync());
             _refused = list.Problem?.Status is 401 or 403;
             List = list.Value;
             if (!list.IsSuccess && !_refused)

@@ -120,7 +120,7 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = (await Api.GetClassificationAsync(VoteId)).Value;
+            State = (await StartReadAsync(() => Api.GetClassificationAsync(VoteId))).Value;
         }
     }
 

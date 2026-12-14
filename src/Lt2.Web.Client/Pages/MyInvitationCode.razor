@@ -47,7 +47,7 @@
     [PersistentState(AllowUpdates = true)] public MyInvitationResponse? Invitation { get; set; }
 
     protected override async Task OnInitializedAsync() =>
-        Invitation ??= (await MeApi.GetInvitationAsync()).Value;
+        Invitation ??= (await StartReadAsync(() => MeApi.GetInvitationAsync())).Value;
 
     private Task ReplaceAsync() => RunAsync(async () =>
     {

@@ -177,8 +177,8 @@ else
             return;
         }
 
-        Sessions ??= await LoadSessionsAsync();
-        KnownBrowsers ??= await LoadKnownBrowsersAsync();
+        Sessions ??= await StartReadOrNullAsync(() => LoadSessionsAsync());
+        KnownBrowsers ??= await StartReadOrNullAsync(() => LoadKnownBrowsersAsync());
     }
 
     private async Task<List<SessionResponse>> LoadSessionsAsync()

@@ -39,7 +39,7 @@ else
         _signedIn = await IsSignedInAsync();
         if (_signedIn)
         {
-            Own ??= (await Profiles.GetMineAsync()).Value?.ProfileId == ProfileId;
+            Own ??= (await StartReadAsync(() => Profiles.GetMineAsync())).Value?.ProfileId == ProfileId;
         }
     }
 }

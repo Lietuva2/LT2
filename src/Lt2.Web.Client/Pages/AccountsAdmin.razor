@@ -202,13 +202,13 @@ else
     {
         if (Administrator is null)
         {
-            var me = await Me.GetAsync();
+            var me = await StartReadAsync(() => Me.GetAsync());
             Administrator = me.IsSuccess && me.Value!.ActiveStaffRoles.Contains("administrator");
         }
 
         if (Administrator is true && Links is null)
         {
-            var links = await Admin.GetMpLinksAsync();
+            var links = await StartReadAsync(() => Admin.GetMpLinksAsync());
             if (links.IsSuccess)
             {
                 Links = links.Value!.ToList();
@@ -227,7 +227,7 @@ else
 
     private async Task LoadLockedAsync()
     {
-        var locked = await Admin.GetLockedAccountsAsync();
+        var locked = await StartReadAsync(() => Admin.GetLockedAccountsAsync());
         if (Succeeded(locked))
         {
             LockedList = locked.Value!.ToList();

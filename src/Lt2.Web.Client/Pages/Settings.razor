@@ -127,7 +127,7 @@ else
     {
         if (Items is null)
         {
-            var settings = await Admin.GetSettingsAsync();
+            var settings = await StartReadAsync(() => Admin.GetSettingsAsync());
             _refused = settings.Problem?.Status is 401 or 403;
             Items = settings.Value?.ToList();
             if (!settings.IsSuccess && !_refused)
