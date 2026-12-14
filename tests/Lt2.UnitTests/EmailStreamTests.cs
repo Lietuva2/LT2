@@ -130,6 +130,10 @@ public sealed class EmailStreamTests
     [InlineData(SmtpErrorCode.UnexpectedStatusCode, 421, "421 4.7.0 Rate limit exceeded; try again later", "Sender")]
     [InlineData(SmtpErrorCode.UnexpectedStatusCode, 530, "530 5.7.0 Authentication required", "Sender")]
     [InlineData(SmtpErrorCode.SenderNotAccepted, 550, "550 sender not accepted", "Sender")]
+    [InlineData(SmtpErrorCode.RecipientNotAccepted, 553, "553 5.1.7 The sender's address is invalid", "Sender")]
+    [InlineData(SmtpErrorCode.RecipientNotAccepted, 550, "550 5.1.8 Sender address rejected: Domain not found", "Sender")]
+    [InlineData(SmtpErrorCode.MessageNotAccepted, 550, "550 5.1.8 Bad sender's system address", "Sender")]
+    [InlineData(SmtpErrorCode.RecipientNotAccepted, 550, "550 5.1.10 Recipient address rejected: null MX", "Mailbox")]
     [InlineData(SmtpErrorCode.SenderNotAccepted, 553, "553 5.7.1 Sender address rejected: not owned by the authenticated user", "Sender")]
     // Anything else is retried as before.
     [InlineData(SmtpErrorCode.RecipientNotAccepted, 450, "450 4.2.1 The user you are trying to contact is receiving mail too quickly", "Other")]
@@ -165,6 +169,15 @@ public sealed class EmailStreamTests
         SmtpRefusals.UnreachablePause.ShouldBeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
         SmtpRefusals.UnreachablePause.ShouldBeLessThan(SmtpRefusals.StreamPause);
     }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    [InlineData(6, false)]
+    [InlineData(40, false)]
+    public void Four_mailbox_refusals_in_a_row_suppress_their_addresses_and_the_fifth_and_later_suppress_nobody(int refusalsInRow, bool suppresses) =>
+        SmtpRefusals.Suppresses(refusalsInRow).ShouldBe(suppresses);
 
     [Fact]
     public void A_stream_pauses_for_an_hour_after_its_sender_is_refused() => SmtpRefusals.StreamPause.ShouldBe(TimeSpan.FromHours(1));
