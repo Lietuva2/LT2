@@ -357,6 +357,11 @@ internal sealed class OutboxDispatcher(
         return (d.GetProperty("runId").GetGuid(), d.GetProperty("mpSlug").GetString()!, d.GetProperty("recipient").GetString()!, office);
     }
 
+    /// <summary>
+    /// The delivery an MP email stands for, marked with what became of it. A summary's delivery replaced by the introduction
+    /// letter (<c>introduced</c>, design 8.19.5) keeps that status when the letter is sent, and becomes <c>failed</c> or
+    /// <c>bounced</c> when it is not, so an MP whose letter never went is not counted as introduced.
+    /// </summary>
     private static async Task MarkDeliveryAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, ClaimedRow row, string status, CancellationToken cancellationToken)
     {
@@ -366,10 +371,16 @@ internal sealed class OutboxDispatcher(
         }
 
         await using var command = new NpgsqlCommand(
-            "UPDATE notify.digest_delivery SET status = @status WHERE run_id = @run AND mp_slug = @mp AND recipient = @recipient AND office_user_id = @office AND status = 'queued'",
+            """
+            UPDATE notify.digest_delivery SET status = CASE WHEN status = @introduced AND @status = @sent THEN status ELSE @status END
+            WHERE run_id = @run AND mp_slug = @mp AND recipient = @recipient AND office_user_id = @office AND status IN (@queued, @introduced)
+            """,
             connection,
             transaction);
         command.Parameters.AddWithValue("status", status);
+        command.Parameters.AddWithValue("sent", Digests.DeliveryStatuses.Sent);
+        command.Parameters.AddWithValue("queued", Digests.DeliveryStatuses.Queued);
+        command.Parameters.AddWithValue("introduced", Digests.DeliveryStatuses.Introduced);
         command.Parameters.AddWithValue("run", delivery.RunId);
         command.Parameters.AddWithValue("mp", delivery.MpSlug);
         command.Parameters.AddWithValue("recipient", delivery.Recipient);

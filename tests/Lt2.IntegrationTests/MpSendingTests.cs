@@ -3,6 +3,7 @@ using System.Text.Json;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Digests;
+using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
 using Microsoft.AspNetCore.Hosting;
@@ -503,6 +504,96 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         finally
         {
             await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.5: a summary's delivery replaced by the introduction letter is marked with what became of the letter. One
+    /// that gave up is <c>failed</c>, so the MP is not counted as having had it and the letter is offered again; made due again
+    /// by <c>jobs outbox-retry</c> (design 6.3), it waits as <c>introduced</c> and stays so once sent.
+    /// </summary>
+    [Fact]
+    public async Task A_letter_in_place_of_a_summary_that_gave_up_is_not_counted_as_had_and_a_retried_one_that_goes_is()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(54);
+        var to = MpSteps.Uosyte.Address.ToLowerInvariant();
+        try
+        {
+            await admin.IntroduceAsync();
+            await Database.ExecuteAsync(
+                "DELETE FROM notify.digest_delivery WHERE seimas_person_id = @p AND run_id IN (SELECT id FROM notify.digest_run WHERE kind = 'introduction')",
+                ("p", MpSteps.Uosyte.SeimasPersonId));
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE kind = ANY(@k)", ("k", MpSendingSteps.MpMailKinds));
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            (await Database.DeliveryAsync(weekly.Id, MpSteps.Uosyte.SeimasPersonId)).ShouldBe("introduced");
+            (await admin.Browser.GetJsonAsync<IntroductionResponse>(MpSendingAdminRoutes.Introduction)).WouldGoTo.ShouldBe(0, "her letter is on its way");
+
+            // Only her letter is due, on its last attempt, and the mail server refuses the message (not her mailbox).
+            await Database.ExecuteAsync(
+                "UPDATE notify.outbox SET due_at = now() + interval '1 day' WHERE kind = ANY(@k) AND lower(payload->>'to') <> @to", ("k", MpSendingSteps.MpMailKinds), ("to", to));
+            await Database.ExecuteAsync("UPDATE notify.outbox SET attempts = 7 WHERE kind = 'email.mp-introduction' AND lower(payload->>'to') = @to", ("to", to));
+            var server = new MessageRefusingTransport(to);
+            await DispatchAllAsync(server);
+            server.Tried.ShouldBe(1);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE failed_at IS NOT NULL AND lower(payload->>'to') = @to", ("to", to))).ShouldBe(1);
+            (await Database.DeliveryAsync(weekly.Id, MpSteps.Uosyte.SeimasPersonId)).ShouldBe("failed");
+            (await admin.Browser.GetJsonAsync<IntroductionResponse>(MpSendingAdminRoutes.Introduction)).WouldGoTo.ShouldBe(1, "a letter that never went is not one she had");
+
+            // Made due again, it waits in place of the summary, and once sent she has had it.
+            (await Factory.Services.GetRequiredService<IOutboxRetry>().RetryFailedAsync(CancellationToken.None)).ShouldBeGreaterThanOrEqualTo(1);
+            (await Database.DeliveryAsync(weekly.Id, MpSteps.Uosyte.SeimasPersonId)).ShouldBe("introduced");
+            server.Refuse = false;
+            await DispatchAllAsync(server);
+            (await Database.MpMailAsync(MpSteps.Uosyte.Address)).ShouldBeEmpty("sent");
+            (await Database.DeliveryAsync(weekly.Id, MpSteps.Uosyte.SeimasPersonId)).ShouldBe("introduced");
+            (await admin.Browser.GetJsonAsync<IntroductionResponse>(MpSendingAdminRoutes.Introduction)).WouldGoTo.ShouldBe(0);
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>Sends every due outbox message through <paramref name="transport"/>, as the worker does.</summary>
+    private async Task DispatchAllAsync(IEmailTransport transport)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key" })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(Npgsql.NpgsqlDataSource.Create(Database.WorkerConnectionString));
+        services.AddNotificationsModule(configuration);
+        services.AddNotificationsDispatcher(configuration);
+        services.AddAuditModule();
+        services.AddSingleton(transport);
+        await using var worker = services.BuildServiceProvider();
+        var dispatcher = worker.GetRequiredService<INotificationsDispatcher>();
+        while (await dispatcher.DispatchDueAsync(CancellationToken.None) > 0)
+        {
+        }
+    }
+
+    /// <summary>A mail server that refuses one recipient's message (554 5.6.0, about the message) while told to, and takes every other.</summary>
+    private sealed class MessageRefusingTransport(string refused) : IEmailTransport
+    {
+        public bool Refuse { get; set; } = true;
+
+        public int Tried { get; private set; }
+
+        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+        {
+            if (!Refuse || !string.Equals(message.To, refused, StringComparison.OrdinalIgnoreCase))
+            {
+                return Task.CompletedTask;
+            }
+
+            Tried++;
+            throw new MailKit.Net.Smtp.SmtpCommandException(
+                MailKit.Net.Smtp.SmtpErrorCode.MessageNotAccepted, MailKit.Net.Smtp.SmtpStatusCode.TransactionFailed, "554 5.6.0 Message content rejected");
         }
     }
 
