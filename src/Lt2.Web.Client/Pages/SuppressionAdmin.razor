@@ -89,7 +89,7 @@ else
     private string? _statement;
     private bool _refused;
 
-    [PersistentState] public SuppressionResponse? List { get; set; }
+    [PersistentState(AllowUpdates = true)] public SuppressionResponse? List { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

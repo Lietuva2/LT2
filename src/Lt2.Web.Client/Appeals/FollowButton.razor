@@ -71,7 +71,7 @@
     /// <summary>The bill's number, the MP's or the organisation's profile slug, or a member's public profile id.</summary>
     [Parameter, EditorRequired] public string Key { get; set; } = "";
 
-    [PersistentState] public bool? Following { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Following { get; set; }
 
     /// <summary>How many follow, as the page counted it; null: the page shows no number here.</summary>
     [Parameter] public int? Followers { get; set; }
@@ -92,7 +92,7 @@
     private int _moved;
 
     /// <summary>A member's own page: nothing to follow (design 8.25.5).</summary>
-    [PersistentState] public bool? Own { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Own { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

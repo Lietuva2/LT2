@@ -17,7 +17,7 @@ public abstract class AccountScreenBase : InteractiveBase<UiText>
     [Inject]
     protected NavigationManager Navigation { get; set; } = default!;
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public MeResponse? Me { get; set; }
 
     /// <summary>

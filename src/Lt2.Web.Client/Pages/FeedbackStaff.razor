@@ -108,7 +108,7 @@ else
     private string _kind = "";
     private string _status = "";
 
-    [PersistentState] public List<FeedbackItemResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<FeedbackItemResponse>? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

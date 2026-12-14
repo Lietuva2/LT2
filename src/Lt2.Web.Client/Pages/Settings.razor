@@ -121,7 +121,7 @@ else
     private readonly Dictionary<string, string?> _drafts = [];
     private bool _refused;
 
-    [PersistentState] public List<SettingResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<SettingResponse>? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

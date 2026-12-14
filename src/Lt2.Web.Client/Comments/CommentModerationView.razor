@@ -26,7 +26,7 @@
 @code {
     [Parameter] public bool Hidden { get; set; }
 
-    [PersistentState] public CommentModerationResponse? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public CommentModerationResponse? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

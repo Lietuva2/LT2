@@ -76,7 +76,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
   once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
   `AddLt2ClientComponents`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
-  into the page once per island). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
+  into the page once per island). What an island carries from the server is `[PersistentState(AllowUpdates = true)]`: a state that comes with an enhanced navigation while WebAssembly runs reaches only such a property, and the island would otherwise read again what the server rendered; not where the value fills a form once on start (`MyProfile`, `IntroductionAdmin`, `PledgeAdmin`), and an island that grows its list in place takes the carried value only until it starts (`RecordReasons.CarriedColumns`); `CarriedStateTests` (architecture). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,

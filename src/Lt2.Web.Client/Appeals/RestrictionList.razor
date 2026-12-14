@@ -53,7 +53,7 @@
     private Guid? _lifting;
     private string _statement = "";
 
-    [PersistentState] public List<RestrictionResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<RestrictionResponse>? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

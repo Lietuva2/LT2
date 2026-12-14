@@ -433,16 +433,52 @@
     /// </summary>
     [Parameter] public bool Moderator { get; set; }
 
-    [PersistentState] public BillRecordResponse? Record { get; set; }
+    [PersistentState(AllowUpdates = true)] public BillRecordResponse? Record { get; set; }
 
     /// <summary>
     /// Each side's column as the page shows it (owner, 2026-11-19, <see cref="ReasonPaging"/>): read on the server as the
     /// address asks and carried to the browser, then grown there a page at a time.
     /// </summary>
-    [PersistentState] public Dictionary<string, ReasonPageResponse>? Columns { get; set; }
+    private Dictionary<string, ReasonPageResponse>? Columns { get; set; }
 
     /// <summary>The comments under the arguments the server renders (design 8.23.6), read with them and carried to the browser.</summary>
-    [PersistentState] public Dictionary<Guid, CommentThreadResponse>? Threads { get; set; }
+    private Dictionary<Guid, CommentThreadResponse>? Threads { get; set; }
+
+    /// <summary>
+    /// <see cref="Columns"/> and <see cref="Threads"/> as they travel from the server to the browser. Taken also when the page
+    /// came by enhanced navigation with WebAssembly already running (<c>AllowUpdates</c>: without it the framework hands such a
+    /// state only to an island that allows updates), but only until the island starts: once it runs it keeps the columns it
+    /// grew and pinned, and a page read again in place (<c>Navigation.Refresh()</c>) does not shrink them to the address.
+    /// </summary>
+    [PersistentState(AllowUpdates = true)]
+    public Dictionary<string, ReasonPageResponse>? CarriedColumns
+    {
+        get => Columns;
+        set
+        {
+            if (!_started)
+            {
+                Columns = value;
+            }
+        }
+    }
+
+    /// <summary>The comments' part of <see cref="CarriedColumns"/>, taken the same way.</summary>
+    [PersistentState(AllowUpdates = true)]
+    public Dictionary<Guid, CommentThreadResponse>? CarriedThreads
+    {
+        get => Threads;
+        set
+        {
+            if (!_started)
+            {
+                Threads = value;
+            }
+        }
+    }
+
+    /// <summary>The island's lifecycle has begun: what the server carried is in, and later carried states are not taken.</summary>
+    private bool _started;
 
     /// <summary>"Rodyti daugiau komentarų": which target's comments the address asks for, and how many (design 8.23.14).</summary>
     [SupplyParameterFromQuery(Name = CommentLimits.ShowParameter)] public string? CommentsShown { get; set; }
@@ -511,6 +547,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _started = true;
         _signedIn = await IsSignedInAsync();
         Record ??= (await Appeals.GetRecordAsync(Number)).Value;
 

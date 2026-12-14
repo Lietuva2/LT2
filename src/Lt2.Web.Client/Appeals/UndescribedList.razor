@@ -58,7 +58,7 @@ else
 }
 
 @code {
-    [PersistentState] public UndescribedBillsResponse? Undescribed { get; set; }
+    [PersistentState(AllowUpdates = true)] public UndescribedBillsResponse? Undescribed { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

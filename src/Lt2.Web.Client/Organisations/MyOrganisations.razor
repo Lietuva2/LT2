@@ -40,7 +40,7 @@
 </section>
 
 @code {
-    [PersistentState] public List<MyOrganisationResponse>? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<MyOrganisationResponse>? Items { get; set; }
 
     private bool _mpAccount;
 

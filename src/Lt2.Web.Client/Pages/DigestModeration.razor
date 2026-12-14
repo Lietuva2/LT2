@@ -203,7 +203,7 @@ else
     private string _statement = "";
     private bool _refused;
 
-    [PersistentState] public DigestModerationResponse? Data { get; set; }
+    [PersistentState(AllowUpdates = true)] public DigestModerationResponse? Data { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

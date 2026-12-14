@@ -32,7 +32,7 @@ else
     [Parameter] public string? Contact { get; set; }
 
     /// <summary>The member's own page: nothing to report (read once, carried to the browser).</summary>
-    [PersistentState] public bool? Own { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Own { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

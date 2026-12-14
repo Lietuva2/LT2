@@ -50,7 +50,7 @@ else
 }
 
 @code {
-    [PersistentState] public MyRestrictionResponse? Restriction { get; set; }
+    [PersistentState(AllowUpdates = true)] public MyRestrictionResponse? Restriction { get; set; }
 
     private bool _mpAccount;
 

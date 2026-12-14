@@ -93,7 +93,7 @@ else
 @code {
     private bool _refused;
 
-    [PersistentState] public UsageResponse? Report { get; set; }
+    [PersistentState(AllowUpdates = true)] public UsageResponse? Report { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

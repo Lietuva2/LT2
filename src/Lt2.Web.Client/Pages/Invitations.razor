@@ -149,7 +149,7 @@ else
     private string? _find;
     private string? _teamStatement;
 
-    [PersistentState] public InvitationStatsResponse? Stats { get; set; }
+    [PersistentState(AllowUpdates = true)] public InvitationStatsResponse? Stats { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

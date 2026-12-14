@@ -92,7 +92,7 @@ else
 }
 
 @code {
-    [PersistentState] public HiddenItemsResponse? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public HiddenItemsResponse? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

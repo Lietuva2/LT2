@@ -105,10 +105,10 @@
 
     [Parameter, EditorRequired] public long VoteId { get; set; }
 
-    [PersistentState] public VoteClassificationResponse? State { get; set; }
+    [PersistentState(AllowUpdates = true)] public VoteClassificationResponse? State { get; set; }
 
     /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
-    [PersistentState] public bool? Asked { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

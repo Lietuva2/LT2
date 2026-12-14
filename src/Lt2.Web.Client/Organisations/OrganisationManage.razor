@@ -176,9 +176,9 @@
 
     [Parameter] public string? Contact { get; set; }
 
-    [PersistentState] public OrganisationManagementResponse? Management { get; set; }
+    [PersistentState(AllowUpdates = true)] public OrganisationManagementResponse? Management { get; set; }
 
-    [PersistentState] public bool? Asked { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
