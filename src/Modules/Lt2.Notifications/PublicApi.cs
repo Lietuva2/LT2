@@ -16,6 +16,16 @@ public interface INotificationsDispatcher
     Task<int> PurgeFailedAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Makes the outbox messages that gave up after their retries due again (design 6.3, 6.8: the worker's <c>jobs outbox-retry</c>),
+/// for after a fault that outlasted the retries has been put right.
+/// </summary>
+public interface IOutboxRetry
+{
+    /// <summary>Each message that gave up is due at once with no attempts counted; returns how many.</summary>
+    Task<int> RetryFailedAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>An email ready to send: plain text always, light HTML optionally.</summary>
 /// <param name="Stream">
 /// The email stream (design 8.19.3), set by the dispatcher from the outbox kind (<c>EmailStreams</c>): <c>codes</c> (or

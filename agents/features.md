@@ -59,9 +59,12 @@ Voting with delegation is not designed; do not build towards it.
   mid-batch, or left when the worker stops go back untried; so does the rest of a batch when a code comes due while it is going
   out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
-  5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
-  due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
-  go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
+  5.7.x, reply text about a limit, quota or rate), `Unreachable` (the mail server could not be reached or talked to: socket,
+  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender`
+  leaves the row due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory)
+  while the others go on, and `Unreachable` does the same for `SmtpRefusals.UnreachablePause` (two minutes), so an outage
+  fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
+  (`IOutboxRetry`, `OutboxRetry`: attempts back to 0, its MP delivery back to `queued` or `introduced`; `JobsCommandTests`). Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
   in `Infrastructure/` for the kept and dropped connection).
 - **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
@@ -1289,8 +1292,10 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   moderator or not, are fixed then (`ChoiceRules.Choose`, stored in `notify.digest_choice`); every moderator and administrator
   is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). Hiding an argument
   (the normal action) brings the next of its side in from the same pool (`ChoiceRules.Replace`, marked "Įtrauktas vietoj
-  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number is read then, a held or no
-  longer open bill drops out (none left: `dropped`), and the snapshot and public copy are made. "Patvirtinti"
+  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number and the planned day and stage
+  are read then, a held or no longer open bill drops out, and so does a before-vote summary's bill no longer on its sitting
+  (`DigestRules.StillOnSitting`; none left: `dropped`), and the snapshot and public copy are made; a run still prepared after
+  its Vilnius sending day is `dropped` without going (`DigestRules.SendingDayPassed`; the audit's `reason` says which). "Patvirtinti"
   (`POST /moderation/digests/{id}/approve`, staff passkey, no fresh confirmation) only marks it reviewed (`approved_at`); it
   still goes at its time. "Nesiųsti" declines it (`cancelled`). If nobody acts it goes as prepared. A staff account (by its
   role) sees the box `#digest-review-notice` on every page while one is prepared and neither approved nor declined:
