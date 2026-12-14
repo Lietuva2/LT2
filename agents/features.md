@@ -1150,8 +1150,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   those with new comments, their discussions open, the responses hidden by the stylesheet from `NewMark`'s `.new-out`
   marker. "Jūsų projektai" and the follow list show the counts (`BillNewsCountsResponse`, `NewsLine` with `NumberForms`:
   "3 nauji argumentai · 5 nauji komentarai"), one read per list.
-- Taking, changing or withdrawing a side, following and unfollowing (bills, MPs, organisations), "Man svarbu", "Prašau aprašymo" and changing
-  the display name share one per-account request limit, `RateLimits:Participation` (60 a minute): a guard against a runaway script, not a rule.
+- Taking, changing or withdrawing a side, following and unfollowing (bills, MPs, organisations), "Man svarbu", "Prašau aprašymo", changing
+  the display name and the similar arguments asked before writing one (`FindSimilarReasonsEndpoint`) share one per-account request
+  limit, `RateLimits:Participation` (60 a minute): a guard against a runaway script, not a rule. Writing, editing and withdrawing
+  an argument share `RateLimits:WriteReason` (20 an hour).
 - Links in emails: a message carries the site path, and the template makes it a full address with
   `SiteLinks.Absolute` from `Site:Address` (design 5.6). That is deployment configuration, never a runtime setting.
 - The share line (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the

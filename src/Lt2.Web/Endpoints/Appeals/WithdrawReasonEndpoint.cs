@@ -19,6 +19,7 @@ internal static class WithdrawReasonEndpoint
             .WithName("WithdrawReason")
             .WithTags("Appeals")
             .RequireAuthorization(Policies.Member)
+            .RequireRateLimiting(RateLimitPolicies.WriteReason)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
