@@ -1247,7 +1247,9 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   or a name under it; never a public mail service or shared platform; only the domain is kept), "Patvirtino
   moderatorius". After a moderator withdraws a confirmation only a moderator confirms that organisation.
 - Representatives come only by a one-time link (seven days, at most ten; its code shown beside it and typed on
-  `/organizacijos/kvietimas`, owner 2026-11-17); they see each other's display names and
+  `/organizacijos/kvietimas`, owner 2026-11-17), working only while its maker is a representative (`AcceptInviteAsync` and
+  `InviteViewAsync` answer `invite.not-found` otherwise; `RemoveRepresentativeAsync` and `LeaveAsync` delete the person's
+  unused links); they see each other's display names and
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a
