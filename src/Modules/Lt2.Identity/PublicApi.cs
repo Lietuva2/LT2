@@ -746,8 +746,9 @@ public interface IPledges
     Task<Result<int>> SendPayLinkAsync(Guid id, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Starts a payment through Paysera (design 8.30.5), for anyone: with a payment code, what its pledge on the current campaign
-    /// asks for now; without one, <paramref name="euros"/> as support without a pledge. Answers the address of Paysera's page.
+    /// Starts a payment through Paysera (design 8.30.5), for anyone: with a payment code, what its pledge asks for now, in the
+    /// newest campaign open or closed reached that has the code; without one, <paramref name="euros"/> as support without a pledge
+    /// on the current campaign. Answers the address of Paysera's page.
     /// </summary>
     Task<Result<string>> StartPaymentAsync(string? reference, int? euros, Guid? memberId, PaymentAddresses addresses, CancellationToken cancellationToken);
 

@@ -152,6 +152,10 @@ internal sealed class AccountDataHandlers(
         var address = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken);
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
+            // Design 8.30.2: the account's pledges go with it, but what was paid against them stays counted. First, so the
+            // campaigns' locks are taken before this transaction holds any row a payment being counted would wait for.
+            await Pledges.PledgeHandlers.LeaveWithAccountAsync(db, userId, clock.GetUtcNow(), cancellationToken);
+
             foreach (var module in modules)
             {
                 await module.EraseAsync(userId, transaction.GetDbTransaction(), cancellationToken);
@@ -182,8 +186,6 @@ internal sealed class AccountDataHandlers(
                 await profiles.SwitchOffAsync(db, profile, now, transaction.GetDbTransaction(), cancellationToken);
             }
 
-            // Design 8.30.2: the account's pledges go with it, but what was paid against them stays counted.
-            await Pledges.PledgeHandlers.LeaveWithAccountAsync(db, userId, clock.GetUtcNow(), cancellationToken);
             // The user row cascades to profile, consents, party support, sessions, known browsers, codes, passkeys, roles,
             // activations.
             await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);

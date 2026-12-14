@@ -146,6 +146,7 @@ public static class IdentityModule
 
         // Design 8.30: pledges towards a goal.
         services.AddSingleton<Application.Pledges.PledgeCampaignMemo>();
+        services.AddSingleton<Application.Pledges.PaymentReadBacks>();
         services.AddScoped<IPledges, Application.Pledges.PledgeHandlers>();
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<Application.Pledges.IPaymentProvider, Application.Pledges.NoPaymentProvider>(services);
         services.AddSingleton<IParticipants, ParticipantDirectory>();

@@ -388,6 +388,228 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    private Task<long> PledgesOfAsync(Guid campaign) =>
+        Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c", ("c", campaign));
+
+    /// <summary>
+    /// Design 8.30.2, 6.2: a member's pledge is the account's. After the account's address changes, the page still shows it, a
+    /// new pledge replaces it, and the pledge takes the new address.
+    /// </summary>
+    [Fact]
+    public async Task A_members_pledge_follows_the_account_when_its_address_changes()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, email) = await Factory.MemberAsync("Persikėlusi Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+            // The address changed through "Keisti el. pašto adresą": a code to the address in use, then one to the new address.
+            var next = TestData.Email("persikelusi");
+            (await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailProofCode)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            var proof = (await Factory.LatestCodeAsync(email))!;
+            using (var asked = await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailChange, new Lt2.Api.Contracts.Me.EmailChangeRequest { Email = next, ProofCode = proof }))
+            {
+                asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
+            }
+
+            var code = (await Database.ScalarAsync<string>(
+                "SELECT payload->>'code' FROM notify.outbox WHERE kind = 'email.email-change-code' AND payload->>'to' = @to ORDER BY created_at DESC, id DESC LIMIT 1", ("to", next)))!;
+            using (var confirmed = await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailConfirm, new Lt2.Api.Contracts.Me.EmailConfirmRequest { Code = code }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<string>("SELECT email FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(next, "the pledge follows the address");
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldNotBeNull();
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 70, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await PledgesOfAsync(id)).ShouldBe(1, "one pledge per account");
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(70);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.2: a member's pledge is found by the account even where its address is another (it went out of step), and
+    /// takes the account's address at the next change; a visitor's pledge with a member's address keeps the account, so the export
+    /// and the account's deletion still find it.
+    /// </summary>
+    [Fact]
+    public async Task A_members_pledge_is_found_by_the_account_and_a_visitor_with_its_address_keeps_it_linked()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, email) = await Factory.MemberAsync("Susieta Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var userId = await Database.UserIdAsync(email);
+
+            // Out of step: the pledge holds another address than the account's.
+            var old = TestData.Email("sena");
+            await Database.ExecuteAsync("UPDATE identity.pledge SET email = @e, normalized_email = lower(@e) WHERE campaign_id = @c", ("e", old), ("c", id));
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(50);
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 60, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await PledgesOfAsync(id)).ShouldBe(1);
+            (await Database.ScalarAsync<string>("SELECT email FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(email, "it takes the account's address again");
+
+            // A visitor's pledge with the member's address changes that pledge and keeps it the account's.
+            using var visitor = NewBrowser();
+            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 15, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            using (var confirmed = await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<Guid?>("SELECT user_id FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(userId);
+            using (var export = JsonDocument.Parse(await member.Client.GetStringAsync(Lt2.Api.Contracts.ApiRoutes.Me.Export)))
+            {
+                export.RootElement.GetProperty("pledges").GetArrayLength().ShouldBe(1);
+            }
+
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(15);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// An administrator's change of the campaign as the service makes it: under the campaign's lock, not yet committed. The
+    /// caller runs its SQL in the returned transaction; <see cref="WaitForCampaignLockAsync"/> waits until a request waits for it.
+    /// </summary>
+    private static async Task<(Npgsql.NpgsqlConnection Connection, Npgsql.NpgsqlTransaction Transaction)> HoldCampaignAsync(string connectionString, Guid campaign)
+    {
+        var connection = new Npgsql.NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        var transaction = await connection.BeginTransactionAsync();
+        await using var command = new Npgsql.NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@k, 0))", connection, transaction);
+        command.Parameters.AddWithValue("k", "lt2.pledge-campaign:" + campaign.ToString("N"));
+        await command.ExecuteNonQueryAsync();
+        return (connection, transaction);
+    }
+
+    /// <summary>Waits until a request waits for the campaign's lock, or the request is done (it did not wait).</summary>
+    private async Task WaitForCampaignLockAsync(Guid campaign, Task request)
+    {
+        for (var waited = 0; waited < 100 && !request.IsCompleted; waited++)
+        {
+            var waiting = await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(@k, 0)",
+                ("k", "lt2.pledge-campaign:" + campaign.ToString("N")));
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.1: a pledge and the closing change the campaign one at a time. A member's pledge sent while the campaign is being
+    /// closed waits for the closing and is then refused, so no pledge outlives the close, missing from its counts and emails.
+    /// </summary>
+    [Fact]
+    public async Task A_pledge_sent_while_the_campaign_closes_waits_for_it_and_is_refused()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, _) = await Factory.MemberAsync("Pavėlavusi Narė");
+            using var _m = member;
+
+            var (connection, transaction) = await HoldCampaignAsync(Database.AdminConnectionString, id);
+            await using (connection)
+            await using (transaction)
+            {
+                var pledge = member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" });
+                await WaitForCampaignLockAsync(id, pledge);
+#pragma warning disable CA2100 // Fixed SQL of the test.
+                await using (var close = new Npgsql.NpgsqlCommand("UPDATE identity.pledge_campaign SET closed_at = now(), outcome = 'reached' WHERE id = @c", connection, transaction))
+#pragma warning restore CA2100
+                {
+                    close.Parameters.AddWithValue("c", id);
+                    await close.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+                using var refused = await pledge;
+                await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(0);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.1: withdrawing a paid pledge adds what was paid to "Gauta be pažado" under the campaign's lock, as a payment and an
+    /// administrator's entry do, so neither change of the sum received overwrites the other.
+    /// </summary>
+    [Fact]
+    public async Task A_withdrawal_and_an_entry_at_the_same_time_both_stay_in_the_sum_received()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, _) = await Factory.MemberAsync("Atšaukianti Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await Database.ExecuteAsync("UPDATE identity.pledge SET paid = 30 WHERE campaign_id = @c", ("c", id));
+
+            // An entry as the service makes it: the sum read, then written back, under the campaign's lock.
+            var (connection, transaction) = await HoldCampaignAsync(Database.AdminConnectionString, id);
+            await using (connection)
+            await using (transaction)
+            {
+                int before;
+#pragma warning disable CA2100 // Fixed SQL of the test.
+                await using (var read = new Npgsql.NpgsqlCommand("SELECT coalesce(received, 0) FROM identity.pledge_campaign WHERE id = @c", connection, transaction))
+                {
+                    read.Parameters.AddWithValue("c", id);
+                    before = (int)(await read.ExecuteScalarAsync())!;
+                }
+
+                var withdraw = member.PostAsync(PledgeRoutes.Withdraw);
+                await WaitForCampaignLockAsync(id, withdraw);
+                await using (var write = new Npgsql.NpgsqlCommand("UPDATE identity.pledge_campaign SET received = @r WHERE id = @c", connection, transaction))
+#pragma warning restore CA2100
+                {
+                    write.Parameters.AddWithValue("c", id);
+                    write.Parameters.AddWithValue("r", before + 10);
+                    await write.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+                using var withdrawn = await withdraw;
+                withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent, await withdrawn.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<int>("SELECT received FROM identity.pledge_campaign WHERE id = @c", ("c", id))).ShouldBe(40, "the entry's 10 and the withdrawn pledge's 30");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
 }
