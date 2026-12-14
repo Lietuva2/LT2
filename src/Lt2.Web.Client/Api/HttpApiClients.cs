@@ -266,9 +266,11 @@ internal sealed class HttpAdminApi(ApiHttp http) : IAdminApi
     public Task<ApiResult<SettingResponse>> UpdateSettingAsync(string key, UpdateSettingRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync<SettingResponse>(HttpMethod.Put, ApiRoutes.Admin.SettingByKey(key), request, cancellationToken);
 
-    public Task<ApiResult<InvitationStatsResponse>> GetInvitationStatsAsync(string? code = null, CancellationToken cancellationToken = default) =>
-        http.SendAsync<InvitationStatsResponse>(
-            HttpMethod.Get, ApiRoutes.Admin.Invitations + (string.IsNullOrWhiteSpace(code) ? "" : "?code=" + Uri.EscapeDataString(code)), null, cancellationToken);
+    public Task<ApiResult<InvitationStatsResponse>> GetInvitationStatsAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<InvitationStatsResponse>(HttpMethod.Get, ApiRoutes.Admin.Invitations, null, cancellationToken);
+
+    public Task<ApiResult<InvitationStatsResponse>> FindInvitationAsync(InvitationFindRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<InvitationStatsResponse>(HttpMethod.Post, ApiRoutes.Admin.FindInvitation, request, cancellationToken);
 
     public Task<ApiResult> SwitchInvitationAsync(Guid invitationId, bool on, StatementRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, ApiRoutes.Admin.SwitchInvitation(invitationId, on), request, cancellationToken);

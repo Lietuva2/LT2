@@ -8,6 +8,12 @@ namespace Lt2.Api.Contracts.Me;
 /// <param name="Usable">The code lets a registration through now (on and not used up); the share line shows a link only then (design 8.11.5).</param>
 public sealed record MyInvitationResponse(string Code, string Link, int Completed, bool On, string? Contact, bool Usable = true);
 
+/// <summary>The code an administrator looks up (design 6.2), sent in the body so that it is never in an address or a log.</summary>
+public sealed class InvitationFindRequest
+{
+    public string Code { get; init; } = "";
+}
+
 /// <summary>Registrations completed on one Vilnius day.</summary>
 public sealed record InvitationDayResponse(DateOnly Day, int Completed);
 

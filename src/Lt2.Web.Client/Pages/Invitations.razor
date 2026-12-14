@@ -168,7 +168,10 @@ else
     /// <summary>Reads the numbers again; a failure is said in the note and the page stays as it was.</summary>
     private async Task LoadAsync(string? code = null)
     {
-        var stats = await Admin.GetInvitationStatsAsync(code);
+        // The code goes in the body of a POST, never in the address (AGENTS.md, codes and tokens).
+        var stats = string.IsNullOrWhiteSpace(code)
+            ? await Admin.GetInvitationStatsAsync()
+            : await Admin.FindInvitationAsync(new InvitationFindRequest { Code = code.Trim() });
         if (Succeeded(stats))
         {
             Stats = stats.Value;

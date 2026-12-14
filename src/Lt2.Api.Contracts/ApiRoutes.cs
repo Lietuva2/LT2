@@ -120,6 +120,9 @@ public static class ApiRoutes
         public static string SettingByKey(string key) => $"{Settings}/{Uri.EscapeDataString(key)}";
 
         public const string Invitations = Prefix + "/admin/invitations";
+
+        /// <summary><c>POST</c>, administrators: the numbers with one code found; the code travels in the body, never in the address.</summary>
+        public const string FindInvitation = Prefix + "/admin/invitations/find";
         public const string SwitchOffInvitation = Prefix + "/admin/invitations/{id:guid}/switch-off";
         public const string SwitchOnInvitation = Prefix + "/admin/invitations/{id:guid}/switch-on";
 

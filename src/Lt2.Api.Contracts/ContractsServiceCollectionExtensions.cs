@@ -27,6 +27,7 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<UpdateSettingRequest>, UpdateSettingRequestValidator>();
         services.AddScoped<IValidator<Me.PositionConsentRequest>, Me.PositionConsentRequestValidator>();
         services.AddScoped<IValidator<Me.TermsAcceptanceRequest>, Me.TermsAcceptanceRequestValidator>();
+        services.AddScoped<IValidator<Me.InvitationFindRequest>, Me.InvitationFindRequestValidator>();
         services.AddScoped<IValidator<Me.EmailChangeRequest>, Me.EmailChangeRequestValidator>();
         services.AddScoped<IValidator<Me.EmailConfirmRequest>, Me.EmailConfirmRequestValidator>();
         services.AddScoped<IValidator<Me.EmailRestoreRequest>, Me.EmailRestoreRequestValidator>();
