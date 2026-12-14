@@ -59,12 +59,13 @@ internal sealed partial class PledgeHandlers(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var campaign = await CurrentCampaignAsync(db, cancellationToken);
         var address = await AddressAsync(db, userId, cancellationToken);
-        if (campaign is null || campaign.ClosedAt is not null || address is null)
+        if (campaign is null || !PledgeRules.MayWithdraw(campaign.ClosedAt, campaign.Outcome) || address is null)
         {
             return null;
         }
 
-        // The account's pledge, else the one made with its address (design 8.30.2).
+        // The account's pledge, else the one made with its address (design 8.30.2), while it may still be withdrawn: open,
+        // awaiting the outcome, or closed reached and not yet paid in full (its address is kept until then).
         return await db.Pledges.AsNoTracking()
             .Where(p => p.CampaignId == campaign.Id && (p.UserId == userId || p.NormalizedEmail == address.Value.Normalized))
             .OrderBy(p => p.UserId == userId ? 0 : 1)
@@ -115,7 +116,7 @@ internal sealed partial class PledgeHandlers(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
-        if (await LockOpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        if (await LockWithdrawableCampaignAsync(db, cancellationToken) is not { } campaign)
         {
             return NotOpen;
         }
@@ -147,7 +148,10 @@ internal sealed partial class PledgeHandlers(
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await OpenCampaignAsync(db, cancellationToken) is not { } campaign)
+
+        // Design 8.30.2 (owner, 2026-12-14): a pledge only while the campaign is open; a withdrawal also while it awaits its
+        // outcome and after it closed reached.
+        if (await (pledge is null ? WithdrawableCampaignAsync(db, cancellationToken) : OpenCampaignAsync(db, cancellationToken)) is not { } campaign)
         {
             return NotOpen;
         }
@@ -248,7 +252,7 @@ internal sealed partial class PledgeHandlers(
         }
 
 
-        var campaign = await LockOpenCampaignAsync(db, cancellationToken);
+        var campaign = request.Withdraw ? await LockWithdrawableCampaignAsync(db, cancellationToken) : await LockOpenCampaignAsync(db, cancellationToken);
         if (campaign is null || campaign.Id != request.CampaignId)
         {
             await transaction.CommitAsync(cancellationToken);
@@ -609,7 +613,7 @@ internal sealed partial class PledgeHandlers(
             p.RemindedAt = now;
             messages.Add(OutboxMessage.Create(
                 MessageKinds.PledgeReminderEmail,
-                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, p.Reference, p.Paid, p.KeepUntil, PayPathFor(online, p.Reference), Monthly: monthly)));
+                new PledgeReminderEmail(to, campaign.Title, p.Amount, p.Kind, p.Months, p.Reference, p.Paid, p.KeepUntil, PayPathFor(online, p.Reference), Monthly: monthly, Path: PagePath)));
         }
 
         return messages;
@@ -729,6 +733,29 @@ internal sealed partial class PledgeHandlers(
         var today = VilniusTime.Today(clock);
         return await db.PledgeCampaigns.AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == found.Id && c.ClosedAt == null && (c.LastDay == null || c.LastDay >= today), ct);
+    }
+
+    /// <summary>
+    /// The campaign whose pledges may be withdrawn (design 8.30.2, owner 2026-12-14): the current one while it is not closed (open
+    /// or awaiting its outcome), or once it closed reached; none after an unreached closing, whose pledges are gone.
+    /// </summary>
+    private static async Task<PledgeCampaign?> WithdrawableCampaignAsync(IdentityDb db, CancellationToken ct) =>
+        await CurrentCampaignAsync(db, ct) is { } current && PledgeRules.MayWithdraw(current.ClosedAt, current.Outcome) ? current : null;
+
+    /// <summary>
+    /// <see cref="WithdrawableCampaignAsync"/> under the campaign's lock, taken after the address's lock (the one order, as
+    /// <see cref="LockOpenCampaignAsync"/>) and read again under it, so a withdrawal and a closing change it one at a time.
+    /// </summary>
+    private static async Task<PledgeCampaign?> LockWithdrawableCampaignAsync(IdentityDb db, CancellationToken ct)
+    {
+        if (await WithdrawableCampaignAsync(db, ct) is not { } found)
+        {
+            return null;
+        }
+
+        await IdentityLocks.PledgeCampaignAsync(db, found.Id, ct);
+        var campaign = await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == found.Id, ct);
+        return campaign is not null && PledgeRules.MayWithdraw(campaign.ClosedAt, campaign.Outcome) ? campaign : null;
     }
 
     private async Task<PledgeCampaignInfo> InfoAsync(IdentityDb db, PledgeCampaign campaign, CancellationToken ct)
@@ -865,7 +892,10 @@ internal sealed partial class PledgeHandlers(
                 && !db.Pledges.Any(o => o.CampaignId == p.CampaignId && o.NormalizedEmail == normalized))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Email, email).SetProperty(p => p.NormalizedEmail, normalized), ct);
 
-    /// <summary>Withdraws the pledge (<see cref="FindAsync"/>); what was paid against it stays counted, as received without a code.</summary>
+    /// <summary>
+    /// Withdraws the pledge (<see cref="FindAsync"/>); what was paid against it stays counted, as received without a code. After a
+    /// reached closing the pledge goes with its address, and no more asks to pay go to it.
+    /// </summary>
     private async Task DeletePledgeAsync(IdentityDb db, Guid campaignId, Guid? userId, string normalized, CancellationToken ct)
     {
         var row = await FindAsync(db, campaignId, userId, normalized, ct);

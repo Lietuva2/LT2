@@ -51,6 +51,8 @@
   <data name="Form.Open" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Form.WithdrawOpen" xml:space="preserve"><value>Norite atšaukti pažadą?</value></data>
   <data name="Form.WithdrawText" xml:space="preserve"><value>Atšauktas pažadas nebus skaičiuojamas į tikslą. Jau sumokėta parama lieka VšĮ LT2.0.</value></data>
+  <data name="Form.WithdrawTextClosed" xml:space="preserve"><value>Atšaukus pažadą, prašymų jį sumokėti nebesiųsime, o jūsų el. pašto adresą ištrinsime. Jau sumokėta parama lieka VšĮ LT2.0.</value></data>
+  <data name="Visitor.WithdrawText" xml:space="preserve"><value>Įrašykite el. pašto adresą, kuriuo pažadėjote. Atsiųsime atšaukimo kodą.</value></data>
   <data name="Form.WithdrawConfirm" xml:space="preserve"><value>Taip, atšaukti pažadą</value></data>
   <data name="Form.OpenChange" xml:space="preserve"><value>Keisti pažadą</value></data>
   <data name="Gift.Note" xml:space="preserve"><value>Gauta parama lieka VšĮ LT2.0 ir naudojama svetainei išlaikyti ir plėtoti, nesvarbu, ar tikslas bus pasiektas.</value></data>

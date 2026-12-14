@@ -388,6 +388,7 @@
   <data name="Pledge.Reminder.Body" xml:space="preserve"><value>kampanijos „{0}“ tikslą pasiekėme. Prašome sumokėti, ką pažadėjote skirti:</value></data>
   <data name="Pledge.Reminder.Left" xml:space="preserve"><value>Liko sumokėti {0} €.</value></data>
   <data name="Pledge.Reminder.Until" xml:space="preserve"><value>Jei jau sumokėjote, ačiū! Mokėjimą įskaitysime. Su pažadu susietą adresą saugosime, kol gausime visą sumą, bet ne ilgiau kaip iki {0}. Tada adresą ištrinsime ir priminimų nebesiųsime.</value></data>
+  <data name="Pledge.Reminder.Withdraw" xml:space="preserve"><value>Jei nebenorite paremti, pažadą galite atšaukti paramos puslapyje</value></data>
   <data name="Pledge.Reminder.Thanks" xml:space="preserve"><value>Jei jau sumokėjote, ačiū! Mokėjimą įskaitysime.</value></data>
   <data name="Pledge.Confirmed.Due" xml:space="preserve"><value>Tikslą jau pasiekėme, todėl prašome sumokėti pažadėtą sumą – nuorodą rasite aukščiau.</value></data>
   <data name="Pledge.Monthly.Subject" xml:space="preserve"><value>Lietuva 2.0: šio mėnesio parama</value></data>

@@ -610,6 +610,95 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Owner, 2026-12-14 (design 8.30.2): a pledge can be withdrawn until it is paid in full, also after a reached closing; it goes
+    /// with its address (no more asks), what was paid against it is added to "Gauta be pažado", and the page offers the step.
+    /// </summary>
+    [Fact]
+    public async Task After_a_reached_closing_a_member_and_a_visitor_withdraw_their_pledges_and_their_addresses_go()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 50));
+            var (member, _) = await Factory.MemberAsync("Atšaukianti Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 30, Kind = "monthly", Months = 3 })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var email = TestData.Email("atsaukia");
+            using var visitor = NewBrowser();
+            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await Database.ExecuteAsync("UPDATE identity.pledge SET paid = 30 WHERE campaign_id = @c AND user_id IS NOT NULL", ("c", id));
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "reached" })).StatusCode
+                .ShouldBe(HttpStatusCode.NoContent);
+
+            // The member's page shows the pledge with its withdrawal; a visitor's page offers the step by address.
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldNotBeNull();
+            (await member.Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("id=\"pledge-member-withdraw-form\"");
+            (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("id=\"pledge-visitor-withdraw-form\"");
+
+            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw))
+            {
+                withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent, await withdrawn.Content.ReadAsStringAsync());
+            }
+
+            (await PledgesOfAsync(id)).ShouldBe(1);
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldBeNull();
+            (await Database.ScalarAsync<int>("SELECT received FROM identity.pledge_campaign WHERE id = @c", ("c", id))).ShouldBe(30, "what was paid stays counted");
+
+            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true }))
+            {
+                asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
+            }
+
+            using (var confirmed = await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await PledgesOfAsync(id)).ShouldBe(0, "both pledges went, with their addresses, so no ask goes to them");
+            var closed = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            (closed.Sum, closed.Count).ShouldBe((130L, 2), "the campaign keeps its totals");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>Owner, 2026-12-14: while the campaign awaits its outcome a pledge is withdrawn, not made; after an unreached closing there is none.</summary>
+    [Fact]
+    public async Task A_pledge_is_withdrawn_while_the_campaign_awaits_its_outcome_and_not_after_an_unreached_closing()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 500));
+            var (member, _) = await Factory.MemberAsync("Laukianti Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await Database.ExecuteAsync("UPDATE identity.pledge_campaign SET last_day = current_date - 2 WHERE id = @c", ("c", id));
+
+            (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).State.ShouldBe("awaiting");
+            await (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 25, Kind = "once" }))
+                .ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
+            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await PledgesOfAsync(id)).ShouldBe(0);
+
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "not-reached" })).StatusCode
+                .ShouldBe(HttpStatusCode.NoContent);
+            await (await member.PostAsync(PledgeRoutes.Withdraw)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
+            (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldNotContain("pledge-visitor-withdraw-form");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
 }
