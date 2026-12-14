@@ -232,16 +232,19 @@ internal sealed class ModerationService(
         }, cancellationToken);
 
     public Task<Result<Unit>> HideRecordAsync(Guid recordId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
-        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "hide", statement, answersReports: true, (_, record, _) =>
+        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "hide", statement, answersReports: true, async (db, record, _) =>
         {
             if (!RecordRules.IsShown(record.Status))
             {
-                return Task.FromResult<Result<Unit>>(Error.Conflict("moderation.wrong-state"));
+                return Error.Conflict("moderation.wrong-state");
             }
 
             // Taking part on the bill closes; sides, arguments and marks are kept unseen (design 8.12.3).
             record.Status = BillRecordStatuses.Rejected;
-            return Task.FromResult(Result.Ok());
+
+            // A hidden record shows nothing of itself (design 8.12.3): the search copy forgets its readable title until a restore.
+            await BillCards.WriteAsync(db, bills, record.BillNumber, null, cancellationToken);
+            return Result.Ok();
         }, cancellationToken);
 
     public Task<Result<Unit>> CloseRecordAsync(Guid recordId, RecordClosure closure, StaffActor moderator, CancellationToken cancellationToken)
@@ -339,16 +342,18 @@ internal sealed class ModerationService(
     }
 
     public Task<Result<Unit>> RestoreRecordAsync(Guid recordId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
-        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "restore", statement, answersReports: true, (_, record, _) =>
+        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "restore", statement, answersReports: true, async (db, record, _) =>
         {
             if (RecordRules.CheckRestore(record.Status) is { } refused)
             {
-                return Task.FromResult<Result<Unit>>(RuleErrors.Of(refused));
+                return RuleErrors.Of(refused);
             }
 
-            // Sides, arguments and marks were never touched by the hide, so they come back as they were.
+            // Sides, arguments and marks were never touched by the hide, so they come back as they were, and so does the readable
+            // title in the search copy (design 8.12.5), as the description wrote it.
             record.Status = RecordRules.RestoredStatus(record.ClosedAt);
-            return Task.FromResult(Result.Ok());
+            await BillCards.WriteAsync(db, bills, record.BillNumber, record.PlainTitle, cancellationToken);
+            return Result.Ok();
         }, cancellationToken);
 
     public Task<Result<Unit>> RestoreReasonAsync(Guid reasonId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>

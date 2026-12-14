@@ -148,6 +148,37 @@ public sealed class BillSearchTests(DatabaseFixture database) : ApiTest(database
         (await SearchAsync("atostogu")).ShouldBeEmpty("a removed readable title is no longer found");
     }
 
+    /// <summary>Design 8.12.3: a hidden record shows nothing of itself, so its readable title is not searched until it is restored.</summary>
+    [Fact]
+    public async Task A_hidden_records_readable_title_is_not_searched_until_it_is_restored()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        const string Title = "Atostogų tvarkos supaprastinimas";
+        using (var written = await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(AppealSteps.SecondBill), new ModeratorDescriptionRequest { Description = "Aprašymas.", Statement = "Bandymas.", PlainTitle = Title }))
+        {
+            written.StatusCode.ShouldBe(System.Net.HttpStatusCode.NoContent, await written.Content.ReadAsStringAsync());
+        }
+
+        var record = await moderator.RecordIdAsync(AppealSteps.SecondBill);
+        (await SearchAsync("atostogu")).ShouldBe([AppealSteps.SecondBill]);
+
+        using (var hidden = await moderator.PostAsync(AppealRoutes.With(AppealRoutes.HideRecord, record), new StatementRequest { Statement = "Bandymas: paslėpta." }))
+        {
+            hidden.StatusCode.ShouldBe(System.Net.HttpStatusCode.NoContent, await hidden.Content.ReadAsStringAsync());
+        }
+
+        (await SearchAsync("atostogu")).ShouldBeEmpty("a hidden record's readable title");
+        await RefreshAsync();
+        (await SearchAsync("atostogu")).ShouldBeEmpty("a refresh does not bring it back");
+
+        using (var restored = await moderator.PostAsync(AppealRoutes.With(AppealRoutes.RestoreRecord, record), new StatementRequest { Statement = "Bandymas: grąžinta." }))
+        {
+            restored.StatusCode.ShouldBe(System.Net.HttpStatusCode.NoContent, await restored.Content.ReadAsStringAsync());
+        }
+
+        (await SearchAsync("atostogu")).ShouldBe([AppealSteps.SecondBill], "restored with its record");
+    }
+
     [Fact]
     public async Task A_refresh_follows_the_catalogue_and_leaves_the_readable_title_alone()
     {
