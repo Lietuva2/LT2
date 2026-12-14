@@ -182,6 +182,10 @@ internal sealed class ModerationService(
         var endorsements = await AppealReads.EndorsementCountsAsync(db, allReasons.Select(r => r.Id).Distinct().ToList(), ct);
         var billFacts = await reads.BillsAsync(recordOf.Values.Select(a => a.BillNumber).Distinct().ToList(), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, reasons.Select(r => r.Id).ToList(), ct);
+
+        // Each text folded and split once for the call, not once for every pair it is compared in.
+        var prepared = candidates.Select(c => (Item: c, Text: ReasonSimilarity.Prepare(c.Text))).ToList();
+        var preparedOf = prepared.ToDictionary(c => c.Item.Id, c => c.Text);
         return reasons.Select(r => new QueueReason(
             r.Id,
             r.RecordId,
@@ -197,9 +201,8 @@ internal sealed class ModerationService(
             recordOf[r.RecordId].Status != BillRecordStatuses.Open
                 ? []
                 : ReasonSimilarity.MostSimilar(
-                        r.Text,
-                        candidates.Where(c => c.RecordId == r.RecordId && c.Side == r.Side && c.Id != r.Id),
-                        c => c.Text)
+                        preparedOf.GetValueOrDefault(r.Id) ?? ReasonSimilarity.Prepare(r.Text),
+                        prepared.Where(c => c.Item.RecordId == r.RecordId && c.Item.Side == r.Side && c.Item.Id != r.Id))
                     .Select(c => AppealReads.ToInfo(c, names, endorsements))
                     .ToList(),
             r.CreatedAt,
@@ -229,16 +232,19 @@ internal sealed class ModerationService(
         }, cancellationToken);
 
     public Task<Result<Unit>> HideRecordAsync(Guid recordId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
-        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "hide", statement, answersReports: true, (_, record, _) =>
+        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "hide", statement, answersReports: true, async (db, record, _) =>
         {
             if (!RecordRules.IsShown(record.Status))
             {
-                return Task.FromResult<Result<Unit>>(Error.Conflict("moderation.wrong-state"));
+                return Error.Conflict("moderation.wrong-state");
             }
 
             // Taking part on the bill closes; sides, arguments and marks are kept unseen (design 8.12.3).
             record.Status = BillRecordStatuses.Rejected;
-            return Task.FromResult(Result.Ok());
+
+            // A hidden record shows nothing of itself (design 8.12.3): the search copy forgets its readable title until a restore.
+            await BillCards.WriteAsync(db, bills, record.BillNumber, null, cancellationToken);
+            return Result.Ok();
         }, cancellationToken);
 
     public Task<Result<Unit>> CloseRecordAsync(Guid recordId, RecordClosure closure, StaffActor moderator, CancellationToken cancellationToken)
@@ -336,16 +342,18 @@ internal sealed class ModerationService(
     }
 
     public Task<Result<Unit>> RestoreRecordAsync(Guid recordId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
-        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "restore", statement, answersReports: true, (_, record, _) =>
+        Refused(statement, required: true) ?? OnRecordAsync(recordId, moderator, "restore", statement, answersReports: true, async (db, record, _) =>
         {
             if (RecordRules.CheckRestore(record.Status) is { } refused)
             {
-                return Task.FromResult<Result<Unit>>(RuleErrors.Of(refused));
+                return RuleErrors.Of(refused);
             }
 
-            // Sides, arguments and marks were never touched by the hide, so they come back as they were.
+            // Sides, arguments and marks were never touched by the hide, so they come back as they were, and so does the readable
+            // title in the search copy (design 8.12.5), as the description wrote it.
             record.Status = RecordRules.RestoredStatus(record.ClosedAt);
-            return Task.FromResult(Result.Ok());
+            await BillCards.WriteAsync(db, bills, record.BillNumber, record.PlainTitle, cancellationToken);
+            return Result.Ok();
         }, cancellationToken);
 
     public Task<Result<Unit>> RestoreReasonAsync(Guid reasonId, string statement, StaffActor moderator, CancellationToken cancellationToken) =>
@@ -641,10 +649,11 @@ internal sealed class ModerationService(
             var wasPending = reason.Status == ReasonStatuses.Pending;
             reason.Status = ReasonStatuses.Published;
             reason.SeenAt = now;
-            if (reason.FirstPublicAt is null)
+            reason.FirstPublicAt ??= now;
+            if (wasPending)
             {
-                // Design 8.12.5: an argument published (here, one that waited for a moderator) is the bill's activity.
-                reason.FirstPublicAt = now;
+                // Design 8.2, 8.12.5: a text that waited for a moderator (a new argument or a flagged edit) is the bill's activity
+                // when it is published.
                 await RecordActivity.TouchAsync(db, reason.RecordId, now, cancellationToken);
             }
 
@@ -699,7 +708,7 @@ internal sealed class ModerationService(
             reason.MergedIntoId = intoReasonId;
             reason.SeenAt = now;
             return ModerationNotices.ReasonMerged;
-        }, cancellationToken, details: new { into = intoReasonId });
+        }, cancellationToken, details: new { into = intoReasonId }, alsoLocked: intoReasonId);
 
     public Task<Result<Unit>> SetPlannedAsync(Guid recordId, DateOnly date, string? stage, string statement, StaffActor moderator, CancellationToken cancellationToken)
     {
@@ -869,12 +878,22 @@ internal sealed class ModerationService(
         return Result.Ok();
     }
 
-    /// <summary>An action on an argument: each of them answers the reports on it.</summary>
+    /// <summary>
+    /// An action on an argument: each of them answers the reports on it. Under the argument's lock (design 8.2), which its
+    /// author's edit and withdrawal, "Man svarbu" and a comment under it take too, so a moderator's action never crosses them;
+    /// a merge also takes the lock of the argument it merges into, the two in a fixed order so opposite merges wait for each other.
+    /// </summary>
     private async Task<Result<Unit>> OnReasonAsync(
-        Guid reasonId, StaffActor moderator, string action, string? statement, ReasonAction apply, CancellationToken ct, object? details = null)
+        Guid reasonId, StaffActor moderator, string action, string? statement, ReasonAction apply, CancellationToken ct, object? details = null,
+        Guid? alsoLocked = null)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        foreach (var locked in new[] { reasonId, alsoLocked ?? reasonId }.Distinct().Order())
+        {
+            await AdvisoryLocks.ReasonAsync(db, locked, ct);
+        }
+
         var reason = await db.Reasons.FirstOrDefaultAsync(r => r.Id == reasonId, ct);
         var record = reason is null ? null : await db.BillRecords.AsNoTracking().FirstOrDefaultAsync(a => a.Id == reason.RecordId, ct);
         if (reason is null || record is null)

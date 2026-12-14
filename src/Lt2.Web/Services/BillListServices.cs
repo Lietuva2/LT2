@@ -30,6 +30,13 @@ internal sealed class BillListReads(IAppealsModule appeals, IOrganisations organ
             only = await committees.LedByAsync(committee.Trim(), ct);
         }
 
+        // The other view's count (design 8.12.5) keeps the filters the link to it carries: the committee and "Tik mano".
+        var otherOnly = only;
+        if (followed is not null)
+        {
+            otherOnly = otherOnly is null ? followed : otherOnly.Where(followed.Contains).ToHashSet(StringComparer.Ordinal);
+        }
+
         if (inCommittee)
         {
             var soon = await committees.InCommitteeAsync(today, today.AddDays(InCommitteeDays), ct);
@@ -41,7 +48,7 @@ internal sealed class BillListReads(IAppealsModule appeals, IOrganisations organ
             only = only is null ? followed : only.Where(followed.Contains).ToHashSet(StringComparer.Ordinal);
         }
 
-        var page = AppealMapping.Map(await appeals.ListAsync(query with { Only = only }, ct));
+        var page = AppealMapping.Map(await appeals.ListAsync(query with { Only = only, OtherOnly = otherOnly, CountOther = followed is not null }, ct));
         var numbers = page.Items.Select(i => i.Bill.Number).ToList();
         var summaryOf = await summaries.OfAsync(page.Items.Select(i => (i.Id, i.Status, i.Threshold.Reached)), ct);
         var shown = await organisations.ShownOnBillsAsync(numbers, ct);

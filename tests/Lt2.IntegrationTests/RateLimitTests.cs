@@ -2,6 +2,7 @@ using System.Net;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Auth;
 using Lt2.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -109,6 +110,25 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
     /// Design 8.11.2: taking, changing or withdrawing a side, following and unfollowing, and "Man svarbu" share one limit of
     /// 60 requests a minute per account, a guard against a runaway script.
     /// </summary>
+    /// <summary>
+    /// Design 6.4: an argument's routes are limited per account: writing, editing and withdrawing it from the writing budget; the
+    /// similar arguments asked before writing by the guard sides and marks have.
+    /// </summary>
+    [Fact]
+    public void An_arguments_routes_are_limited_per_account()
+    {
+        var endpoints = _factory.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints;
+        string? PolicyOf(string name) => endpoints
+            .Single(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName == name)
+            .Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName;
+        foreach (var name in new[] { "WriteReason", "EditReason", "WithdrawReason" })
+        {
+            PolicyOf(name).ShouldBe("appeal-reason", name);
+        }
+
+        PolicyOf("FindSimilarReasons").ShouldBe("participation");
+    }
+
     [Fact]
     public async Task The_61st_side_follow_or_mark_of_one_account_in_a_minute_is_refused_and_another_account_is_not()
     {

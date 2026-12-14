@@ -49,6 +49,30 @@ public sealed class ReasonSimilarityTests
     }
 
     [Fact]
+    public void Texts_prepared_once_score_and_offer_as_the_texts_themselves()
+    {
+        var texts = new[]
+        {
+            Existing,
+            "Gynyba finansuojama nekeliant PVM.",
+            "Didžiausias pajamas gaunantys moka mažesnį tarifą nei darbuotojai.",
+            "Daugiausia pajamų gaunantieji moka mažesnį efektyvų tarifą negu samdomi darbuotojai",
+            "  ",
+        };
+        var prepared = texts.Select(t => (Item: t, Text: ReasonSimilarity.Prepare(t))).ToList();
+
+        foreach (var (a, preparedA) in prepared)
+        {
+            foreach (var (b, preparedB) in prepared)
+            {
+                ReasonSimilarity.Score(preparedA, preparedB).ShouldBe(ReasonSimilarity.Score(a, b), $"{a} / {b}");
+            }
+
+            ReasonSimilarity.MostSimilar(preparedA, prepared.Where(p => p.Item != a)).ShouldBe(ReasonSimilarity.MostSimilar(a, texts.Where(t => t != a), t => t));
+        }
+    }
+
+    [Fact]
     public void Nothing_is_offered_for_an_empty_text() =>
         ReasonSimilarity.MostSimilar("  ", [Existing], x => x).ShouldBeEmpty();
 }

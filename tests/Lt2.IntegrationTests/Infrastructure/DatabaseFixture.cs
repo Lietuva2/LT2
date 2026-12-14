@@ -67,7 +67,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         await _container.StartAsync();
         var configuration = MigratorConfiguration();
-        await MigrationRunner.RunAsync(configuration, ["--seed-invitation", TestData.Invitation + ":1000"], CancellationToken.None);
+        await MigrationRunner.RunAsync(configuration, ["--seed-invitation", TestData.Invitation + ":10000"], CancellationToken.None);
 
         // The worker's Hangfire installs its tables at start-up, as lt2_worker, after the first deploy's migrator: the
         // administrators' dashboard in the web host reads and writes them as lt2_app (DatabaseRoles.GrantHangfireToAppAsync).
@@ -78,7 +78,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         }
 
         // Running the migrator twice must change nothing (it runs on every deploy).
-        await MigrationRunner.RunAsync(configuration, ["--seed-invitation", TestData.Invitation + ":1000"], CancellationToken.None);
+        await MigrationRunner.RunAsync(configuration, ["--seed-invitation", TestData.Invitation + ":10000"], CancellationToken.None);
 
         // The invented parliament, before any test host starts (pages cache what they read for a minute).
         await ParliamentSeed.EnsureAsync(this);
