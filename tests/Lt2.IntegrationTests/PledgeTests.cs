@@ -388,6 +388,101 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    private Task<long> PledgesOfAsync(Guid campaign) =>
+        Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge WHERE campaign_id = @c", ("c", campaign));
+
+    /// <summary>
+    /// Design 8.30.2, 6.2: a member's pledge is the account's. After the account's address changes, the page still shows it, a
+    /// new pledge replaces it, and the pledge takes the new address.
+    /// </summary>
+    [Fact]
+    public async Task A_members_pledge_follows_the_account_when_its_address_changes()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, email) = await Factory.MemberAsync("Persikėlusi Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+            // The address changed through "Keisti el. pašto adresą": a code to the address in use, then one to the new address.
+            var next = TestData.Email("persikelusi");
+            (await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailProofCode)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            var proof = (await Factory.LatestCodeAsync(email))!;
+            using (var asked = await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailChange, new Lt2.Api.Contracts.Me.EmailChangeRequest { Email = next, ProofCode = proof }))
+            {
+                asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
+            }
+
+            var code = (await Database.ScalarAsync<string>(
+                "SELECT payload->>'code' FROM notify.outbox WHERE kind = 'email.email-change-code' AND payload->>'to' = @to ORDER BY created_at DESC, id DESC LIMIT 1", ("to", next)))!;
+            using (var confirmed = await member.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.EmailConfirm, new Lt2.Api.Contracts.Me.EmailConfirmRequest { Code = code }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<string>("SELECT email FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(next, "the pledge follows the address");
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldNotBeNull();
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 70, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await PledgesOfAsync(id)).ShouldBe(1, "one pledge per account");
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(70);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.2: a member's pledge is found by the account even where its address is another (it went out of step), and
+    /// takes the account's address at the next change; a visitor's pledge with a member's address keeps the account, so the export
+    /// and the account's deletion still find it.
+    /// </summary>
+    [Fact]
+    public async Task A_members_pledge_is_found_by_the_account_and_a_visitor_with_its_address_keeps_it_linked()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, email) = await Factory.MemberAsync("Susieta Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 50, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var userId = await Database.UserIdAsync(email);
+
+            // Out of step: the pledge holds another address than the account's.
+            var old = TestData.Email("sena");
+            await Database.ExecuteAsync("UPDATE identity.pledge SET email = @e, normalized_email = lower(@e) WHERE campaign_id = @c", ("e", old), ("c", id));
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(50);
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 60, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await PledgesOfAsync(id)).ShouldBe(1);
+            (await Database.ScalarAsync<string>("SELECT email FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(email, "it takes the account's address again");
+
+            // A visitor's pledge with the member's address changes that pledge and keeps it the account's.
+            using var visitor = NewBrowser();
+            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 15, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            using (var confirmed = await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<Guid?>("SELECT user_id FROM identity.pledge WHERE campaign_id = @c", ("c", id))).ShouldBe(userId);
+            using (var export = JsonDocument.Parse(await member.Client.GetStringAsync(Lt2.Api.Contracts.ApiRoutes.Me.Export)))
+            {
+                export.RootElement.GetProperty("pledges").GetArrayLength().ShouldBe(1);
+            }
+
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine!.Amount.ShouldBe(15);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     /// <summary>
     /// An administrator's change of the campaign as the service makes it: under the campaign's lock, not yet committed. The
     /// caller runs its SQL in the returned transaction; <see cref="WaitForCampaignLockAsync"/> waits until a request waits for it.
