@@ -207,6 +207,7 @@ internal static class MeMapping
         Mp = account.Mp is { } link ? MpMapping.Map(link) : null,
         TermsRequired = account.TermsRequired,
         PasskeySession = account.PasskeySession,
+        PasskeyProvesEmailChange = account.PasskeyProvesEmailChange,
     };
 
     public static SessionResponse ToResponse(SessionSummary session) => new()

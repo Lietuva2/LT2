@@ -108,6 +108,13 @@ internal sealed class PledgeTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         paragraphs.Add(model.KeepUntil is { } until ? l.Format("Pledge.Reminder.Until", Day(until)) : l["Pledge.Reminder.Thanks"]);
+
+        // Owner, 2026-12-14: every ask says in one line how to withdraw the pledge, on the campaign's page.
+        if (model.Path is not null)
+        {
+            paragraphs.Add(EmailLayout.LinkLine(l["Pledge.Reminder.Withdraw"], SiteLinks.Absolute(site.Value.Address, model.Path)));
+        }
+
         paragraphs.Add(l[EmailText.Signature]);
         return EmailLayout.Build(model.To, l[model.Monthly ? "Pledge.Monthly.Subject" : "Pledge.Reminder.Subject"], paragraphs, EmailLayout.Footer(l, site.Value.Address), highlighted: 2);
     }

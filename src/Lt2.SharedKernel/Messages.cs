@@ -642,4 +642,5 @@ public sealed record PledgeOutcomeEmail(string To, string Campaign, bool Reached
 /// </summary>
 /// <param name="KeepUntil">After a reached closing, the address's last day; null while the campaign is open.</param>
 /// <param name="Monthly">A monthly pledge's monthly email, sent by the worker.</param>
-public sealed record PledgeReminderEmail(string To, string Campaign, int Amount, string Kind, int Months, string Reference, int Paid, DateOnly? KeepUntil, string? PayPath = null, bool Monthly = false);
+/// <param name="Path">The campaign's page, where the pledge can be withdrawn (owner, 2026-12-14): the email says so in one line.</param>
+public sealed record PledgeReminderEmail(string To, string Campaign, int Amount, string Kind, int Months, string Reference, int Paid, DateOnly? KeepUntil, string? PayPath = null, bool Monthly = false, string? Path = null);

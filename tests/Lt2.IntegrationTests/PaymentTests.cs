@@ -179,6 +179,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await AsksAsync(onceCode)).ShouldBe(1);
             (await Database.ScalarAsync<string>("SELECT payload->>'payPath' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r", ("r", onceCode)))
                 .ShouldBe("/parama#" + onceCode);
+            (await Database.ScalarAsync<string>("SELECT payload->>'path' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r", ("r", onceCode)))
+                .ShouldBe("/parama", "every ask says how to withdraw the pledge (owner, 2026-12-14)");
             (await SentAsync(admin.Browser, id)).ShouldBe(0, "at most once in 14 days");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'pledge.link-sent' AND target LIKE @t", ("t", "%" + id + "%"))).ShouldBe(2);
             var after = (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id);
@@ -208,6 +210,9 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await Database.ScalarAsync<string>(
                 "SELECT payload->>'monthly' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r ORDER BY created_at DESC LIMIT 1", ("r", monthlyCode)))
                 .ShouldBe("true");
+            (await Database.ScalarAsync<string>(
+                "SELECT payload->>'path' FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r ORDER BY created_at DESC LIMIT 1", ("r", monthlyCode)))
+                .ShouldBe("/parama");
 
             // Once asked, the campaign closes only reached.
             using (var refused = await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "not-reached" }))

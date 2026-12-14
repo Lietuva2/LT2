@@ -8,7 +8,8 @@ namespace Lt2.Identity.Application.Politicians;
 /// <summary>The current session as the rules of an MP's link see it (design 8.5.4).</summary>
 /// <param name="Link">The account's open link, or null.</param>
 /// <param name="PasskeySession">This session was signed in with a passkey that is still on the account.</param>
-internal sealed record PoliticianState(Guid UserId, SessionKeys? Session, PoliticianLink? Link, bool PasskeySession)
+/// <param name="PasskeyProves">And that passkey proves an address change (design 6.2, <see cref="EmailChangeRules.PasskeyProves"/>).</param>
+internal sealed record PoliticianState(Guid UserId, SessionKeys? Session, PoliticianLink? Link, bool PasskeySession, bool PasskeyProves)
 {
     public bool IsMp => Link?.Part == PoliticianParts.Mp;
 
@@ -30,7 +31,12 @@ internal sealed class PoliticianAccess(SessionFactsReader facts)
         await facts.ForAsync(principal, cancellationToken) is { } read ? From(read) : null;
 
     internal static PoliticianState From(SessionFacts facts) =>
-        new(facts.UserId, facts.Session, facts.Link, facts.Session is not null && facts.SessionPasskeyOnAccount);
+        new(
+            facts.UserId,
+            facts.Session,
+            facts.Link,
+            facts.Session is not null && facts.SessionPasskeyOnAccount,
+            facts.Session is not null && facts.SessionPasskeyOnAccount && facts.SessionPasskeyProves);
 
     /// <summary>Links that have not ended.</summary>
     public static IQueryable<PoliticianLink> OpenLinks(IdentityDb db) => db.PoliticianLinks.Where(l => l.EndedAt == null);

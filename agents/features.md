@@ -137,7 +137,7 @@ refusal sends `BotCheck = ""` or a raw string body; end-to-end steps that post s
 as one, owner 2026-11-17, design 8.5.3), with a self-declared age of 18 or older. An account is pending until its address is proven; the display name, the age declaration and the terms of use are
 asked after the code, never before. One account per normalised address. Each account has a `verification_level` (`email` once proven; `none` stays on an account registered on a trial site
 without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new invited address in and answers
-`RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without `Email:Caught`; `RegistrationWithoutEmailTests`,
+`RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
 and `AccountHeader` asks for a passkey, `#passkey-needed`); the EU Digital Identity Wallet
 as a further level is designed, not built (owner, 2026-11-19). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
@@ -156,7 +156,11 @@ bodies: `POST /me/email/proof-code` (202) sends the code to the address in use: 
 (`SignInCodeIssuer`, its limits and known-browser allowance) with `SignInCodeEmail.Purpose` = `email-change`, which only changes
 the email's words (`EmailProofCode.*`); `POST /me/email/change` (`EmailChangeRequest`: `email`, `proofCode`; 202, empty) checks
 the address (`email.invalid`, `email.disposable`, `email.same` by `EmailAddress.Same`, normalised), then the proof
-(`EmailChangeRules.Proof`, pure, `EmailChangeRuleTests`): a passkey session; a code session only with `proofCode`
+(`EmailChangeRules.Proof`, pure, `EmailChangeRuleTests`): a passkey session whose passkey proves it
+(`EmailChangeRules.PasskeyProves`, owner 2026-12-14: `identity.user_passkey.added_in_proving_session`, set by
+`PasskeyCeremony.StoreAsync` when `PasskeyHandlers.AddAsync` runs in such a session, or Identity's `Data.CreatedAt` at least
+`PasskeyProofAge` ago; read into `SessionFacts.SessionPasskeyProves`, `PoliticianState.PasskeyProves`, `GET /me`
+`passkeyProvesEmailChange`); otherwise, as a code session, only with `proofCode`
 (`email.proof-required` without it, `auth.code-invalid` on `proofCode` for a wrong one, used up by `SignInCodeUse`, shared with
 the code sign-in); a staff account only its staff-passkey session freshly confirmed (`passkey.staff-required`,
 `passkey.confirmation-required`), the MP's own account only a passkey session (`mp.passkey-required`). Then, under
@@ -173,18 +177,21 @@ change (`UserName` is the id, not the address); every open sign-in code and chan
 audit `account.email-changed` (`proof`, `sessionsEnded`, `pendingAccountRemoved`; no address); the old address is told
 (`email.email-changed`, `EmailChangedEmail`: when, `EmailAddress.Mask` of the new one, `/paskyra/el-pastas/grazinti#CODE`, the
 page and the code to type). After the commit the session is signed in again under a new key as what it was
-(`SessionSignIn` with the row's method and passkey). Passkeys, known browsers, invitation codes, an MP's link stay; the MP offer
+(`SessionSignIn` with the row's method and passkey). Passkeys, known browsers, invitation codes, an MP's link stay (the link back
+removes passkeys, below); the MP offer
 reads the current address (`PoliticianHandlers.MineAsync`). `POST /me/email/restore` (`EmailRestoreRequest`, 204;
 `AllowAnonymous`, the group's antiforgery and Origin filter, `RateLimitPolicies.OneTimeCode`, on `TermsExemptions.Routes`)
 puts the old address back under its lock, refuses with one answer (`email.restore-invalid`) an unknown, malformed, used or
 expired link and an old address a member's account holds by then (an account only pending on it goes), ends the account's
-other links back, its codes and every session (and signs the asking browser out if it was that account), audits
-`account.email-restored` (no actor, no address) and tells the address it replaced (`email.email-restored`). The four emails are
+other links back, its codes and every session (and signs the asking browser out if it was that account), removes the passkeys
+added since the change was asked for (`email_restore.change_started_at`, `EmailChangeRules.RestoreRemoves`; a staff passkey
+among them is cleared from the profile), audits `account.email-restored` (`sessionsEnded`, `passkeysRemoved`; no actor, no address) and tells the address it replaced (`email.email-restored`). The four emails are
 `EmailChangeTemplates` (Notifications). The maintenance job deletes change rows after a day and links back once used or
 expired; both tables go with the account and are withheld from `lt2_readonly`; the export holds only the address in use.
 The part is `MyEmail` (`Lt2.Web.Client/Pages`, `#email-address`, first on "Saugumas ir duomenys"): it reads `GET /me` in the
 browser only (nothing personal in the served page), "Keisti adresą" opens the steps in place (proof: `PasskeyStep` with its
-`Text`, or "Siųsti kodą"; a staff account's step is the staff `PasskeyStep`; then the address; then the code), a staff
+`Text`, or "Siųsti kodą"; in a passkey session whose passkey does not prove it, with the note `EmailPart.PasskeyRecent`
+(`#email-passkey-recent`); a staff account's step is the staff `PasskeyStep`; then the address; then the code), a staff
 account's `passkey.confirmation-required` is answered by a passkey confirmation and the same press again, and on success the
 part shows the new address and the page reads its sessions again (no reload). The link's page is `EmailRestore`
 (`/paskyra/el-pastas/grazinti`, no sign-in, `<CodeEntry>` without a `#`, one press "Grąžinti ankstesnį adresą", then a full load
@@ -1484,7 +1491,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01; never shown to users since 2026-12-06, only carried after the # of the emails' links and in hidden fields): `pledge.reference`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`. A member's pledge is found by `user_id` first, then the address (`FindAsync`); `FollowAddressAsync` (called from `EmailChangeHandlers.MoveAsync`) moves the account's pledges to its new address; a visitor's confirmation never clears `user_id`.
+- Payment codes (owner, 2026-12-01; never shown to users since 2026-12-06, only carried after the # of the emails' links and in hidden fields): `pledge.reference`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`. Withdrawal (owner, 2026-12-14): `PledgeRules.MayWithdraw` (open, awaiting, closed reached), `LockWithdrawableCampaignAsync` after the address's lock (as `LockOpenCampaignAsync`) for `WithdrawAsMemberAsync` and a visitor's withdrawal request and confirmation; `MineAsync` and `GET /pledges/campaign`'s `mine` in those states too; `PledgePage` shows `#pledge-withdraw-sheet` outside the open state; `PledgeReminderEmail.Path` gives every ask its line `Pledge.Reminder.Withdraw`. A member's pledge is found by `user_id` first, then the address (`FindAsync`); `FollowAddressAsync` (called from `EmailChangeHandlers.MoveAsync`) moves the account's pledges to its new address; a visitor's confirmation never clears `user_id`.
   The code's form: `PledgeReferences` (Vocabulary).
 - Owner, 2026-12-02: a member's pledge emails `email.pledge-confirmed` too (`Member: true`, "change it signed in"); the
   page's forms close after a pledge, change or withdrawal (`_done`), the pay button sits in `.pledge-pay`, with a member's "Keisti pažadą" (`#pledge-pay-change`) beside it; withdrawing is the disclosure `#pledge-member-withdraw-more`; "Kiek

@@ -47,35 +47,74 @@ public sealed class EmailChangeRuleTests
         EmailAddress.Mask("jonas.petraitis@pavyzdys.test").ShouldNotContain("onas");
 
     [Fact]
-    public void A_passkey_session_proves_it_without_a_code() =>
-        EmailChangeRules.Proof(staffAccount: false, staffSession: false, fresh: false, mpAccount: false, passkeySession: true, codeGiven: false)
+    public void A_passkey_session_whose_passkey_proves_it_needs_no_code() =>
+        EmailChangeRules.Proof(staffAccount: false, staffSession: false, fresh: false, mpAccount: false, passkeySession: true, passkeyProves: true, codeGiven: false)
             .ShouldBe(EmailChangeProof.Passkey);
 
     [Fact]
     public void A_code_session_proves_it_only_with_the_code_sent_to_the_address_in_use()
     {
-        EmailChangeRules.Proof(false, false, false, false, passkeySession: false, codeGiven: false).ShouldBe(EmailChangeProof.ProofRequired);
-        EmailChangeRules.Proof(false, false, false, false, passkeySession: false, codeGiven: true).ShouldBe(EmailChangeProof.Code);
+        EmailChangeRules.Proof(false, false, false, false, passkeySession: false, passkeyProves: false, codeGiven: false).ShouldBe(EmailChangeProof.ProofRequired);
+        EmailChangeRules.Proof(false, false, false, false, passkeySession: false, passkeyProves: false, codeGiven: true).ShouldBe(EmailChangeProof.Code);
     }
 
     [Fact]
     public void A_staff_account_needs_its_staff_passkey_session_freshly_confirmed_and_no_code_proves_it()
     {
-        EmailChangeRules.Proof(staffAccount: true, staffSession: false, fresh: false, false, passkeySession: false, codeGiven: true)
+        EmailChangeRules.Proof(staffAccount: true, staffSession: false, fresh: false, false, passkeySession: false, passkeyProves: false, codeGiven: true)
             .ShouldBe(EmailChangeProof.StaffPasskeyRequired);
-        EmailChangeRules.Proof(staffAccount: true, staffSession: false, fresh: false, false, passkeySession: true, codeGiven: false)
+        EmailChangeRules.Proof(staffAccount: true, staffSession: false, fresh: false, false, passkeySession: true, passkeyProves: true, codeGiven: false)
             .ShouldBe(EmailChangeProof.StaffPasskeyRequired, "another passkey of the account is not the staff passkey");
-        EmailChangeRules.Proof(staffAccount: true, staffSession: true, fresh: false, false, passkeySession: true, codeGiven: true)
+        EmailChangeRules.Proof(staffAccount: true, staffSession: true, fresh: false, false, passkeySession: true, passkeyProves: true, codeGiven: true)
             .ShouldBe(EmailChangeProof.ConfirmationRequired);
-        EmailChangeRules.Proof(staffAccount: true, staffSession: true, fresh: true, false, passkeySession: true, codeGiven: false)
+        EmailChangeRules.Proof(staffAccount: true, staffSession: true, fresh: true, false, passkeySession: true, passkeyProves: true, codeGiven: false)
             .ShouldBe(EmailChangeProof.Passkey);
     }
 
     [Fact]
     public void The_mps_own_account_needs_a_passkey_session_and_no_code_proves_it()
     {
-        EmailChangeRules.Proof(false, false, false, mpAccount: true, passkeySession: false, codeGiven: true).ShouldBe(EmailChangeProof.PasskeyRequired);
-        EmailChangeRules.Proof(false, false, false, mpAccount: true, passkeySession: true, codeGiven: false).ShouldBe(EmailChangeProof.Passkey);
+        EmailChangeRules.Proof(false, false, false, mpAccount: true, passkeySession: false, passkeyProves: false, codeGiven: true).ShouldBe(EmailChangeProof.PasskeyRequired);
+        EmailChangeRules.Proof(false, false, false, mpAccount: true, passkeySession: true, passkeyProves: true, codeGiven: false).ShouldBe(EmailChangeProof.Passkey);
+    }
+
+    [Fact]
+    public void A_members_passkey_session_whose_passkey_does_not_prove_it_needs_the_code_as_a_code_session_does()
+    {
+        EmailChangeRules.Proof(false, false, false, false, passkeySession: true, passkeyProves: false, codeGiven: false).ShouldBe(EmailChangeProof.ProofRequired);
+        EmailChangeRules.Proof(false, false, false, false, passkeySession: true, passkeyProves: false, codeGiven: true).ShouldBe(EmailChangeProof.Code);
+    }
+
+    [Fact]
+    public void The_mps_own_account_proves_it_by_any_passkey_session_of_its_own() =>
+        EmailChangeRules.Proof(false, false, false, mpAccount: true, passkeySession: true, passkeyProves: false, codeGiven: false).ShouldBe(EmailChangeProof.Passkey);
+
+    [Fact]
+    public void A_staff_account_keeps_its_staff_rules_whatever_the_passkeys_age() =>
+        EmailChangeRules.Proof(staffAccount: true, staffSession: true, fresh: true, false, passkeySession: true, passkeyProves: false, codeGiven: false)
+            .ShouldBe(EmailChangeProof.Passkey);
+
+    [Fact]
+    public void A_passkey_added_outside_a_proving_passkey_session_proves_it_once_seven_days_old()
+    {
+        var added = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        EmailChangeRules.PasskeyProofAge.ShouldBe(TimeSpan.FromDays(7));
+        EmailChangeRules.PasskeyProves(addedInProvingSession: false, added, added).ShouldBeFalse();
+        EmailChangeRules.PasskeyProves(addedInProvingSession: false, added, added.AddDays(7).AddTicks(-1)).ShouldBeFalse();
+        EmailChangeRules.PasskeyProves(addedInProvingSession: false, added, added.AddDays(7)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_passkey_added_in_a_proving_passkey_session_proves_it_at_once() =>
+        EmailChangeRules.PasskeyProves(addedInProvingSession: true, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch).ShouldBeTrue();
+
+    [Fact]
+    public void The_link_back_removes_every_passkey_added_from_the_moment_the_change_was_asked_for()
+    {
+        var started = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        EmailChangeRules.RestoreRemoves(started.AddTicks(-1), started).ShouldBeFalse();
+        EmailChangeRules.RestoreRemoves(started, started).ShouldBeTrue();
+        EmailChangeRules.RestoreRemoves(started.AddDays(2), started).ShouldBeTrue();
     }
 
     [Fact]

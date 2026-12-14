@@ -165,6 +165,14 @@ internal static class PledgeRules
         closedAt is not null ? CampaignStates.Closed : lastDay is null || today <= lastDay ? CampaignStates.Open : CampaignStates.Awaiting;
 
     /// <summary>
+    /// Owner, 2026-12-14 (design 8.30.2): whether the campaign's pledges may be withdrawn: while it is not closed (open or awaiting
+    /// its outcome) and after it closed reached, until each is paid in full (then its address is gone and nothing finds it); not
+    /// after it closed unreached, when the pledges are gone already.
+    /// </summary>
+    public static bool MayWithdraw(DateTimeOffset? closedAt, string? outcome) =>
+        closedAt is null || outcome == CampaignOutcomes.Reached;
+
+    /// <summary>
     /// The bar's two parts in whole percent of its scale, the goal or the highest milestone (design 8.30.3): what was received, then what is pledged after it; together
     /// at most 100, the received part first (the sums themselves may pass the goal).
     /// </summary>

@@ -68,7 +68,10 @@ internal sealed class AccountHandlers(
             !account.PositionConsent && account.LivePositionConsent,
 
             // Design 8.25.1 (owner, 2026-11-19): a profile on under an earlier consent text stays on; its person is asked on the account page.
-            profile.PublicProfileId is not null && !account.PublicProfileConsent);
+            profile.PublicProfileId is not null && !account.PublicProfileConsent,
+
+            // Design 6.2 (owner, 2026-12-14): this passkey session's passkey proves an address change without a code.
+            politician?.PasskeyProves == true);
     }
 
     private sealed record AccountRow(

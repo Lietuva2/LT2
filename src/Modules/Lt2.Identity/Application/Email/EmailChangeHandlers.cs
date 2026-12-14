@@ -17,12 +17,13 @@ namespace Lt2.Identity.Application.Email;
 
 /// <summary>
 /// Changing the account's email address (design 6.2). An account has one address, unique once normalised. The change starts
-/// only in a passkey session or after a code to the address in use (<see cref="EmailChangeRules.Proof"/>); the new address gets a
+/// only in a passkey session whose passkey proves it or after a code to the address in use (<see cref="EmailChangeRules.Proof"/>); the new address gets a
 /// code with the rules of a sign-in code, counted against that address's limits under its lock; the answer is the same whether
 /// the address is free or not, and an address held by another member's account is told so instead of getting a code. Typing
 /// the code moves the account in one transaction: an account still pending on the address is deleted, the account's other
 /// sessions and its open codes end, the old address gets the link back (seven days, its code kept as a hash), audited without
-/// addresses. The link puts the old address back and ends every session; the address it replaced is told. Nothing here logs an
+/// addresses. The link puts the old address back, ends every session and removes the passkeys added since the change was asked
+/// for; the address it replaced is told. Nothing here logs an
 /// address or a code.
 /// </summary>
 internal sealed class EmailChangeHandlers(
@@ -262,6 +263,7 @@ internal sealed class EmailChangeHandlers(
                 NormalizedEmail = EmailAddress.Normalize(oldEmail) ?? "",
                 TokenHash = OneTimeCode.Hash(token),
                 CreatedAt = now,
+                ChangeStartedAt = change.CreatedAt,
                 ExpiresAt = expires,
             });
             await db.SaveChangesAsync(cancellationToken);
@@ -333,6 +335,7 @@ internal sealed class EmailChangeHandlers(
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.UsedAt, now), cancellationToken);
             await EndCodesAsync(user.Id, now, cancellationToken);
             sessionsEnded = await db.Sessions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+            var passkeysRemoved = await RemovePasskeysSinceAsync(user.Id, restore.ChangeStartedAt, cancellationToken);
 
             await audit.WriteAsync(
                 new AuditEntry(
@@ -340,7 +343,7 @@ internal sealed class EmailChangeHandlers(
                     null,
                     null,
                     user.Id.ToString(),
-                    JsonSerializer.SerializeToElement(new { sessionsEnded, pendingAccountRemoved = pendingRemoved }, JsonSerializerOptions.Web),
+                    JsonSerializer.SerializeToElement(new { sessionsEnded, passkeysRemoved, pendingAccountRemoved = pendingRemoved }, JsonSerializerOptions.Web),
                     ipHash),
                 transaction.GetDbTransaction(),
                 cancellationToken);
@@ -380,6 +383,7 @@ internal sealed class EmailChangeHandlers(
             state?.RecentlyConfirmed == true,
             linked?.IsMp == true,
             linked?.PasskeySession == true,
+            linked?.PasskeyProves == true,
             codeGiven);
         Error? error = proof switch
         {
@@ -451,6 +455,31 @@ internal sealed class EmailChangeHandlers(
         user.Email = email;
         user.EmailConfirmed = true;
         return (await users.UpdateSecurityStampAsync(user)).Succeeded;
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-14 (design 6.2): the passkeys added from the moment the change being undone was asked for
+    /// (<see cref="EmailChangeRules.RestoreRemoves"/>) are removed, so whoever made it keeps no way back in; the staff passkey,
+    /// if it is one of them, is no longer the staff passkey. Answers how many went.
+    /// </summary>
+    private async Task<int> RemovePasskeysSinceAsync(Guid userId, DateTimeOffset changeStartedAt, CancellationToken cancellationToken)
+    {
+        var passkeys = await db.Set<IdentityUserPasskey<Guid>>().AsNoTracking()
+            .Where(k => k.UserId == userId)
+            .Select(k => new { k.CredentialId, k.Data.CreatedAt })
+            .ToListAsync(cancellationToken);
+        var removed = passkeys.Where(k => EmailChangeRules.RestoreRemoves(k.CreatedAt, changeStartedAt)).Select(k => k.CredentialId).ToList();
+        if (removed.Count == 0)
+        {
+            return 0;
+        }
+
+        await db.Profiles
+            .Where(p => p.UserId == userId && p.StaffPasskeyId != null && removed.Contains(p.StaffPasskeyId))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.StaffPasskeyId, (byte[]?)null), cancellationToken);
+        return await db.Set<IdentityUserPasskey<Guid>>()
+            .Where(k => k.UserId == userId && removed.Contains(k.CredentialId))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>Every open sign-in code of the account and every open code of a change stop working.</summary>

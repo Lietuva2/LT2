@@ -18,6 +18,12 @@ namespace Lt2.Identity.Infrastructure;
 internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
     : IdentityDbContext<User, Role, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The passkey's own column beside Identity's (owner, 2026-12-14, design 6.2): it was added in a passkey session whose passkey
+    /// proved an address change (<see cref="EmailChangeRules.PasskeyProves"/>).
+    /// </summary>
+    internal const string PasskeyAddedInProvingSession = "AddedInProvingSession";
+
     public DbSet<Profile> Profiles => Set<Profile>();
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
@@ -80,7 +86,14 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("user_login");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("user_token");
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("role_claim");
-        builder.Entity<IdentityUserPasskey<Guid>>().ToTable("user_passkey");
+        builder.Entity<IdentityUserPasskey<Guid>>(b =>
+        {
+            b.ToTable("user_passkey");
+
+            // Owner, 2026-12-14 (design 6.2): added in a passkey session whose passkey proved an address change
+            // (EmailChangeRules.PasskeyProves); set by the passkey ceremony when it stores one. When it was added is Identity's own Data.CreatedAt.
+            b.Property<bool>(PasskeyAddedInProvingSession);
+        });
         builder.Entity<DataProtectionKey>().ToTable("data_protection_key");
 
         builder.Entity<Role>().HasData(SeedRoles.All);
@@ -331,6 +344,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
         {
             b.ToTable("email_restore");
             b.HasKey(x => x.Id);
+            b.Property(x => x.ChangeStartedAt);
             b.Property(x => x.Email).HasMaxLength(256);
             b.Property(x => x.NormalizedEmail).HasMaxLength(256);
             b.Property(x => x.TokenHash).HasMaxLength(32);

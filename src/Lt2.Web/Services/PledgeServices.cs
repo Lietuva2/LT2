@@ -45,9 +45,12 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             return Error.NotFound("pledge.no-campaign");
         }
 
-        var member = campaign.State == CampaignStates.Open && IsMember(user) ? user!.UserId() : null;
+        // Design 8.30.2 (owner, 2026-12-14): a member's own pledge also while the campaign awaits its outcome and after it closed
+        // reached, so it can be withdrawn there.
+        var withdrawable = campaign.State != CampaignStates.Closed || campaign.Outcome == CampaignOutcomes.Reached;
+        var member = withdrawable && IsMember(user) ? user!.UserId() : null;
         var mine = member is { } userId ? await pledges.MineAsync(userId, ct) : null;
-        var gave = member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
+        var gave = campaign.State == CampaignStates.Open && member is { } giver && mine is null && await pledges.GaveAsync(giver, ct);
         var received = string.IsNullOrWhiteSpace(paymentReference) ? null : await pledges.PaymentReceivedAsync(paymentReference.Trim(), ct);
         // Back from a counted payment, a member who may show "Rėmėjas" and does not yet is offered it (owner, 2026-12-06).
         var shown = received == true && IsMember(user) && user!.UserId() is { } supporter ? await pledges.SupporterShownAsync(supporter, ct) : null;

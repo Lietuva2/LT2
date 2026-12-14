@@ -11,18 +11,20 @@ namespace Lt2.IntegrationTests;
 
 /// <summary>
 /// Design 6.2, "Changing the email address": <c>POST /me/email/proof-code</c>, <c>/me/email/change</c>, <c>/me/email/confirm</c> and
-/// <c>/me/email/restore</c>. The change starts only in a passkey session or after a code to the address in use (a staff account:
+/// <c>/me/email/restore</c>. The change starts only in a passkey session whose passkey proves it (added in such a session, or at
+/// least seven days old) or after a code to the address in use (a staff account:
 /// its staff passkey, freshly confirmed; the MP's account: a passkey session); the new address gets a code; the answer is the same
 /// whether the address is free or another account's, which is told instead; an account only pending on the address goes. On the
 /// code the account moves, its other sessions and open codes end, this session goes on under a new key, and the old address gets
-/// the masked new address and the link back, which puts it back without a session and without the terms accepted.
+/// the masked new address and the link back, which puts it back without a session and without the terms accepted, and removes the
+/// passkeys added since the change was asked for.
 /// </summary>
 public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(database)
 {
     [Fact]
     public async Task A_passkey_session_moves_the_account_with_the_code_sent_to_the_new_address_and_ends_the_other_sessions()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         using var other = await Factory.CodeSessionAsync(email);
@@ -109,7 +111,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task The_old_address_is_told_with_the_new_one_in_part_and_the_link_back_and_the_audit_holds_no_address()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         var next = $"zeta.{Guid.NewGuid():N}@Pavyzdys.test";
@@ -142,7 +144,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task An_address_of_another_members_account_gets_the_same_answer_tells_that_account_and_changes_nothing()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         var (holder, taken) = await Factory.MemberAsync("Ona Jonaitienė");
         using var _b = browser;
         using var _k = key;
@@ -178,7 +180,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         }
 
         var pendingId = await Database.UserIdAsync(pending);
-        var (browser, key, _) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, _) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
 
@@ -195,7 +197,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task A_wrong_expired_or_used_code_is_refused_with_one_answer()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
 
@@ -239,7 +241,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task Parallel_wrong_codes_for_a_new_address_are_compared_one_at_a_time()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         var next = TestData.Email();
@@ -268,7 +270,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task A_code_sent_to_the_old_address_stops_working()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         using (var elsewhere = NewBrowser())
@@ -289,7 +291,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task The_same_address_a_disposable_one_and_a_visitor_are_refused()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         var at = email.IndexOf('@', StringComparison.Ordinal);
@@ -367,7 +369,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     [Fact]
     public async Task The_link_back_restores_the_old_address_ends_every_session_and_works_without_the_terms_accepted()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         var next = TestData.Email();
@@ -404,9 +406,101 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     }
 
     [Fact]
+    public async Task A_stolen_code_session_cannot_add_a_passkey_and_move_the_account_with_it()
+    {
+        var (browser, email) = await Factory.MemberAsync("Ona Jonaitienė");
+        using var _b = browser;
+        using var first = new SoftwareAuthenticator();
+        using var second = new SoftwareAuthenticator();
+
+        // A code session adds a passkey and becomes a passkey session with it in place.
+        (await browser.AddPasskeyAsync(first)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.PasskeySessionAsync(first)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var me = await browser.MeAsync();
+        me.PasskeySession.ShouldBeTrue();
+        me.PasskeyProvesEmailChange.ShouldBeFalse("the passkey was added in a code session a moment ago");
+
+        var next = TestData.Email();
+        await (await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = next }))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "email.proof-required");
+        (await ChangeCodeAsync(next)).ShouldBeNull("no code went to the new address");
+
+        // A passkey added in that passkey session does not prove it either.
+        (await browser.AddPasskeyAsync(second)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.PasskeySessionAsync(second)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.MeAsync()).PasskeyProvesEmailChange.ShouldBeFalse();
+        await (await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = next }))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "email.proof-required");
+
+        // The code to the address in use proves it, as in a code session.
+        (await browser.PostAsync(ApiRoutes.Me.EmailProofCode)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        var proof = (await Factory.LatestCodeAsync(email))!;
+        using (var asked = await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = next, ProofCode = proof }))
+        {
+            asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
+        }
+
+        (await ChangeCodeAsync(next)).ShouldNotBeNull();
+        await browser.DeleteAccountAsync();
+    }
+
+    [Fact]
+    public async Task A_passkey_seven_days_old_proves_it_and_one_added_in_its_passkey_session_proves_it_at_once()
+    {
+        var (browser, email) = await Factory.MemberAsync("Ona Jonaitienė");
+        using var _b = browser;
+        using var first = new SoftwareAuthenticator();
+        using var second = new SoftwareAuthenticator();
+        (await browser.AddPasskeyAsync(first)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        await AgePasskeysAsync(email, days: 7);
+        (await browser.PasskeySessionAsync(first)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.MeAsync()).PasskeyProvesEmailChange.ShouldBeTrue();
+
+        (await browser.AddPasskeyAsync(second)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.PasskeySessionAsync(second)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await browser.MeAsync()).PasskeyProvesEmailChange.ShouldBeTrue("added in a passkey session whose passkey proves it");
+        var next = TestData.Email();
+        await ChangeAsync(browser, next);
+        await browser.DeleteAccountAsync();
+    }
+
+    [Fact]
+    public async Task The_link_back_removes_the_passkeys_added_since_the_change_was_asked_for_and_keeps_the_older_ones()
+    {
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
+        using var _b = browser;
+        using var _k = key;
+        using var added = new SoftwareAuthenticator();
+        var next = TestData.Email();
+        await ChangeAsync(browser, next);
+
+        // Whoever made the change adds a passkey of their own in the session that goes on.
+        (await browser.AddPasskeyAsync(added)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await PasskeysAsync(next)).ShouldBe(2);
+
+        using var visitor = NewBrowser();
+        using (var restored = await visitor.PostAsync(ApiRoutes.Me.EmailRestore, new EmailRestoreRequest { Token = await RestoreTokenAsync(email) }))
+        {
+            restored.StatusCode.ShouldBe(HttpStatusCode.NoContent, await restored.Content.ReadAsStringAsync());
+        }
+
+        (await PasskeysAsync(email)).ShouldBe(1, "the passkey added after the change went; the older one stays");
+        (await AuditDetailsAsync(email, "account.email-restored")).GetProperty("passkeysRemoved").GetInt32().ShouldBe(1);
+        using (var stranger = NewBrowser())
+        {
+            await (await stranger.SignInWithPasskeyAsync(added)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "passkey.invalid");
+        }
+
+        using var again = NewBrowser();
+        (await again.SignInWithPasskeyAsync(key)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await again.DeleteAccountAsync();
+    }
+
+    [Fact]
     public async Task A_visitor_restores_and_an_unknown_expired_or_taken_link_gets_one_refusal()
     {
-        var (browser, key, email) = await Factory.PasskeyMemberAsync("Rūta Mockutė");
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
         using var _b = browser;
         using var _k = key;
         var next = TestData.Email();
@@ -447,6 +541,29 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         using var again = await Factory.CodeSessionAsync(email);
         await again.DeleteAccountAsync();
     }
+
+    /// <summary>
+    /// A member signed in with a passkey that proves an address change (design 6.2, owner 2026-12-14): the passkey was added in a code
+    /// session, so it is made eight days old here.
+    /// </summary>
+    private async Task<(TestBrowser Browser, SoftwareAuthenticator Authenticator, string Email)> ProvingMemberAsync(string displayName)
+    {
+        var member = await Factory.PasskeyMemberAsync(displayName);
+        await AgePasskeysAsync(member.Email, days: 8);
+        return member;
+    }
+
+    /// <summary>Makes every passkey of the account <paramref name="days"/> days old, in Identity's own record of when it was added.</summary>
+    private Task AgePasskeysAsync(string email, int days) =>
+        Database.ExecuteAsync(
+            "UPDATE identity.user_passkey SET data = jsonb_set(data, '{CreatedAt}', to_jsonb(now() - make_interval(days => @d))) " +
+            "WHERE user_id = (SELECT id FROM identity.\"user\" WHERE lower(email) = lower(@e))",
+            ("d", days),
+            ("e", email));
+
+    private Task<long> PasskeysAsync(string email) =>
+        Database.ScalarAsync<long>(
+            "SELECT count(*) FROM identity.user_passkey WHERE user_id = (SELECT id FROM identity.\"user\" WHERE lower(email) = lower(@e))", ("e", email));
 
     /// <summary>Asks for a change to <paramref name="next"/> in the browser's (passkey) session; returns the code sent to it.</summary>
     private async Task<string> AskAsync(TestBrowser browser, string next)

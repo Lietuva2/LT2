@@ -43,7 +43,8 @@ public sealed record AccountSummary(
     bool TermsRequired = false,
     bool PasskeySession = false,
     bool OlderPositionConsent = false,
-    bool OlderPublicProfileConsent = false);
+    bool OlderPublicProfileConsent = false,
+    bool PasskeyProvesEmailChange = false);
 
 /// <summary>
 /// A sign-in's outcome: <paramref name="AccountChanged"/> when the browser was signed in to another account, whose session

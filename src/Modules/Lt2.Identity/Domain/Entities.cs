@@ -374,6 +374,9 @@ internal sealed class EmailRestore
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>When the change this link undoes was asked for: the passkeys added since go with the link's use (design 6.2).</summary>
+    public DateTimeOffset ChangeStartedAt { get; set; }
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     /// <summary>Used, or made void when another of the account's links was used.</summary>

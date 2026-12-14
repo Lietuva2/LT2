@@ -16,6 +16,14 @@ public sealed class PledgeRuleTests
     }
 
     [Fact]
+    public void A_pledge_may_be_withdrawn_before_the_closing_and_after_a_reached_one_but_not_after_an_unreached_one()
+    {
+        PledgeRules.MayWithdraw(closedAt: null, outcome: null).ShouldBeTrue("open, or awaiting its outcome");
+        PledgeRules.MayWithdraw(DateTimeOffset.UnixEpoch, "reached").ShouldBeTrue();
+        PledgeRules.MayWithdraw(DateTimeOffset.UnixEpoch, "not-reached").ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_one_time_pledge_is_stored_as_one_month()
     {
         PledgeRules.MonthsOf("once", 12).ShouldBe(1);
