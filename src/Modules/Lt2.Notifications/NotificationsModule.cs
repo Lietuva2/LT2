@@ -8,6 +8,7 @@ using Lt2.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 [assembly: NeutralResourcesLanguage("lt")]
@@ -67,6 +68,17 @@ public static class NotificationsModule
         services.AddSingleton<IMemberFollowEnd, Follows.MemberFollowEnd>();
         services.AddScoped<IFollowerCounts, Follows.FollowerCounts>();
         services.AddSingleton<IModuleDatabase, NotificationsModuleDatabase>();
+        services.AddOutboxRetry();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers <see cref="IOutboxRetry"/> alone, for the worker's <c>jobs</c> command, which has the database and nothing else
+    /// of the module (design 6.3).
+    /// </summary>
+    public static IServiceCollection AddOutboxRetry(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IOutboxRetry, OutboxRetry>();
         return services;
     }
 

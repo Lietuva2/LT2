@@ -203,13 +203,13 @@ else
     private string _statement = "";
     private bool _refused;
 
-    [PersistentState] public DigestModerationResponse? Data { get; set; }
+    [PersistentState(AllowUpdates = true)] public DigestModerationResponse? Data { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Data is null)
         {
-            var data = await Digests.GetModerationAsync();
+            var data = await StartReadAsync(() => Digests.GetModerationAsync());
             _refused = data.Problem?.Status is 401 or 403;
             Data = data.Value;
             if (!data.IsSuccess && !_refused)

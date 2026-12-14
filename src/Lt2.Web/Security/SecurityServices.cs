@@ -61,6 +61,14 @@ internal static class RateLimitPolicies
     public const string MpMail = "mp-mail";
 
     /// <summary>
+    /// The one-click stops mail programs send (design 8.19.4, 8.24.1: <c>POST /api/v1/mp-mail/{token}/stop</c>,
+    /// <c>POST /api/v1/notices/{token}/stop</c>), per token only, under <c>RateLimits:MpMailToken</c>: a mail provider posts
+    /// them for many people from few addresses, and a refused unsubscribe costs the sender's reputation. The token's 256 bits
+    /// leave nothing to guess.
+    /// </summary>
+    public const string OneClickStop = "one-click-stop";
+
+    /// <summary>
     /// Every request that presents a typeable one-time code (design 6.8, owner 2026-11-17: an office invitation, an MP's
     /// take-over, an organisation representative's invitation, and a registration with an office invitation), per client
     /// address. A wrong code finds no invitation, so there is none to count against: the code's 59 bits and this limit bound
@@ -210,6 +218,7 @@ internal static class SecurityServices
             options.AddPolicy(RateLimitPolicies.OwnRead, context => PerAccount(context, Limits(context).OwnRead));
             options.AddPolicy(RateLimitPolicies.Participation, context => PerAccount(context, Limits(context).Participation));
             options.AddPolicy(RateLimitPolicies.MpMail, context => PerIp(context, Limits(context).MpMail));
+            options.AddPolicy(RateLimitPolicies.OneClickStop, context => PerToken(context, Limits(context).MpMailToken));
         options.AddPolicy(RateLimitPolicies.OneTimeCode, context => PerIp(context, Limits(context).OneTimeCode));
             options.AddPolicy(RateLimitPolicies.PledgeForm, context => HttpMethods.IsPost(context.Request.Method)
                 ? PerIp(context, Limits(context).PledgeForm)
@@ -229,6 +238,12 @@ internal static class SecurityServices
 
         return services;
     }
+
+    /// <summary>A limit per token of a token route (<see cref="MpMailTokens"/>); a request without one shares one partition.</summary>
+    private static RateLimitPartition<string> PerToken(HttpContext context, RateLimitOptions.FixedWindow limit) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            "one-click:" + (MpMailTokens.Partition(context) ?? "none"),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limit.PermitLimit, Window = TimeSpan.FromSeconds(limit.WindowSeconds), QueueLimit = 0 });
 
     private static RateLimitOptions Limits(HttpContext context) =>
         context.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<RateLimitOptions>>().Value;
@@ -254,6 +269,5 @@ internal static class SecurityServices
                 QueueLimit = 0,
             });
 
-    internal static string ClientAddress(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? IPAddress.None.ToString();
+    internal static string ClientAddress(HttpContext context) => SharedKernel.Http.ClientAddressKey.Of(context.Connection.RemoteIpAddress);
 }

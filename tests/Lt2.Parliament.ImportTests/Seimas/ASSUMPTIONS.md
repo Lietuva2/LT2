@@ -29,8 +29,9 @@ How the tests use this file:
   consensus vote), **manual** (a behaviour no single response can show).
 
 Columns: `Within` is the element an element is looked for under, or an attribute's element; `(document)` means anywhere
-in the response, so neither the root element's name nor the nesting depth is relied on. Elements are matched by local
-name; a namespace on the real elements would contradict every element line.
+in the response, so neither the root element's name nor the nesting depth is relied on; `(root)` means the response's
+root element, relied on only where an empty list is taken as news. Elements are matched by local name; a namespace on
+the real elements would contradict every element line.
 
 | Id | Service | Kind | Name | Within | Status | Evidence | Relied on for |
 |---|---|---|---|---|---|---|---|
@@ -149,6 +150,7 @@ name; a namespace on the real elements would contradict every element line.
 | C6 | p2b.ad_seimo_renginiai | attribute | apibūdinimas | RenginysSeime | seen | live XML 2026-12-04 ("III r. 2 a.", often empty) | the room's second part |
 | C7 | p2b.ad_seimo_renginiai | behaviour | no identifier; a committee's sitting is titled "{the committee's name in the genitive} posėdis", a joint one names each committee | RenginysSeime | seen | live XML 2026-12-04 ("Bendras uždaras Europos reikalų komiteto ir Užsienio reikalų komiteto posėdis") | `CommitteeSittingRules.Match` |
 | C8 | p2b.ad_seimo_renginiai | behaviour | the answer holds the session's events so far and those planned, about five days ahead | SeimoInformacija | seen | live XML 2026-12-04 (all 13 committee sittings of 2026-12-09 listed) | asked at most hourly (`ImportSchedule.IsEventsDue`); a sitting ahead no longer listed is marked gone |
+| C9 | p2b.ad_seimo_renginiai | element | SeimoInformacija | (root) | seen | live XML 2026-12-04 (`<SeimoInformacija pavadinimas="Renginiai Seime" …>`) | an answer with this root and no event is a recess, and every committee sitting ahead is marked gone; any other answer is a format error that changes none |
 | F1 | (all) | format | dates are yyyy-MM-dd | data_nuo, data_iki | assumed | | dates |
 | F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga (also the events'), balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
 | F3 | (all) | format | identifiers are integers and may be negative | *_id | seen | notes: vote -60034 | keys (bigint) |

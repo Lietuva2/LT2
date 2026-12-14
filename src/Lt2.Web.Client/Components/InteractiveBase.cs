@@ -66,6 +66,11 @@ public abstract class InteractiveBase<TText> : ComponentBase
         {
             Message = L["Error.Network"];
         }
+        catch (OperationCanceledException)
+        {
+            // An HttpClient timeout is a cancellation; an island owns no cancellation of its own actions.
+            Message = L["Error.Network"];
+        }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException or JSException)
         {
             Message = L["Error.Generic"];
@@ -74,6 +79,54 @@ public abstract class InteractiveBase<TText> : ComponentBase
         {
             Busy = false;
         }
+    }
+
+    /// <summary>
+    /// A read when the island starts (<c>OnInitializedAsync</c>). In the browser a read lost on the network, timed out (a
+    /// cancellation) or unreadable is answered as a failed call whose detail is the network message, shown in the island's
+    /// message at once, instead of ending in Blazor's error bar: the island keeps what it has (what the server carried, or
+    /// nothing new). On the server every failure passes: a read stopped with its request ends the render
+    /// (<c>RequestCancellation</c>), never a page rendered without its data.
+    /// </summary>
+    protected async Task<ApiResult<T>> StartReadAsync<T>(Func<Task<ApiResult<T>>> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var failure = await StartFailureAsync(read);
+        return failure.Result ?? ApiResult<T>.Fail(new ApiProblem { Code = StartReadFailed, Detail = failure.Message });
+    }
+
+    /// <summary>A start read of something else than one call (several calls gathered): null on such a failure, said as above.</summary>
+    protected async Task<T?> StartReadOrNullAsync<T>(Func<Task<T>> read)
+        where T : class?
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return (await StartFailureAsync(read)).Result;
+    }
+
+    /// <summary>The code of a failed start read's answer: it never reached the server, or got no answer in time.</summary>
+    protected const string StartReadFailed = "client.unreachable";
+
+    private async Task<(T? Result, string? Message)> StartFailureAsync<T>(Func<Task<T>> read)
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            return (await read(), null);
+        }
+
+        try
+        {
+            return (await read(), null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            Message = L["Error.Network"];
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException)
+        {
+            Message = L["Error.Generic"];
+        }
+
+        return (default, Message);
     }
 
     protected void ClearMessages()

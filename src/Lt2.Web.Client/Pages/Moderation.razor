@@ -114,7 +114,7 @@ else
     /// <summary>The tab asked for in the address (<c>?skiltis=</c>), if any.</summary>
     [SupplyParameterFromQuery(Name = ModerationTabs.Parameter)] public string? Asked { get; set; }
 
-    [PersistentState] public ModerationCountsResponse? Counts { get; set; }
+    [PersistentState(AllowUpdates = true)] public ModerationCountsResponse? Counts { get; set; }
 
     /// <summary>The open tab: the one asked for, or the one <see cref="ModerationTabs.Open"/> picks; set in place afterwards.</summary>
     private string Tab { get; set; } = ModerationTabs.Records;
@@ -124,7 +124,7 @@ else
         _changes = new QueueChanges(ReadCountsAsync);
         if (Counts is null)
         {
-            var counts = await ModerationApi.GetCountsAsync();
+            var counts = await StartReadAsync(() => ModerationApi.GetCountsAsync());
             _refused = counts.Problem?.Status is 401 or 403;
             Counts = counts.Value;
             if (!counts.IsSuccess && !_refused)

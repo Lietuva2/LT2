@@ -26,13 +26,13 @@
 @code {
     [Parameter] public bool Hidden { get; set; }
 
-    [PersistentState] public CommentModerationResponse? Items { get; set; }
+    [PersistentState(AllowUpdates = true)] public CommentModerationResponse? Items { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Items is null)
         {
-            var result = await Moderation.GetAsync();
+            var result = await StartReadAsync(() => Moderation.GetAsync());
             Items = result.Value;
         }
     }

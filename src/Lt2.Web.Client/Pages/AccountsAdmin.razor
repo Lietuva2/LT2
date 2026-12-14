@@ -190,25 +190,25 @@ else
     private string _unlockStatement = "";
 
     /// <summary>Whether this session works as an administrator's; null until it is known.</summary>
-    [PersistentState] public bool? Administrator { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Administrator { get; set; }
 
     /// <summary>The MPs whose profile is taken over (design 8.5.2); null until read.</summary>
-    [PersistentState] public List<AdminMpLinkResponse>? Links { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<AdminMpLinkResponse>? Links { get; set; }
 
     /// <summary>The locked accounts (design 8.3): name, day, statement; never an address. Null until read.</summary>
-    [PersistentState] public List<LockedAccountResponse>? LockedList { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<LockedAccountResponse>? LockedList { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Administrator is null)
         {
-            var me = await Me.GetAsync();
+            var me = await StartReadAsync(() => Me.GetAsync());
             Administrator = me.IsSuccess && me.Value!.ActiveStaffRoles.Contains("administrator");
         }
 
         if (Administrator is true && Links is null)
         {
-            var links = await Admin.GetMpLinksAsync();
+            var links = await StartReadAsync(() => Admin.GetMpLinksAsync());
             if (links.IsSuccess)
             {
                 Links = links.Value!.ToList();
@@ -227,7 +227,7 @@ else
 
     private async Task LoadLockedAsync()
     {
-        var locked = await Admin.GetLockedAccountsAsync();
+        var locked = await StartReadAsync(() => Admin.GetLockedAccountsAsync());
         if (Succeeded(locked))
         {
             LockedList = locked.Value!.ToList();

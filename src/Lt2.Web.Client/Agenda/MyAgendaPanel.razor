@@ -10,8 +10,8 @@
    with its planned date, their own side or "Dar nenurodėte, ko prašote", the last vote's result and what is new on it
    (design 8.11.8); no share link (owner, 2026-11-19: it took too much room; the bill's page keeps it). Everything comes
    from the member's own answers (their follows, with each bill's planned date and last vote, and their sides), asked
-   only in the browser, so nothing shows until they have loaded and nothing of them is
-   in the page's HTML. When the member takes, changes or withdraws a side in a row of the timeline, the panel follows
+   only in the browser, so nothing of them shows until they have loaded and nothing of them is
+   in the page's HTML: until then the panel is its frame with the heading (my-agenda--waiting), holding the agenda's place. When the member takes, changes or withdraws a side in a row of the timeline, the panel follows
    without a reload (MyAgendaState.Changed). The heading row stays at the top of the screen while the sheet scrolls past
    (.list-head, design 8.16.5). *@
 @if (_rows is { } rows && !(rows.Count == 0 && _startShown))
@@ -44,6 +44,14 @@
         <Messages Inline="true" Message="@Message" />
     </section>
 }
+else if (_waiting && Message is null)
+{
+    @* Its frame while the member's own answer is read (rendered by the server too: the heading only, nothing of the member's),
+       so the agenda below starts where it will stay instead of moving down when the panel fills in (design 8.7). *@
+    <section class="sheet stack stack--tight my-agenda my-agenda--waiting" aria-labelledby="h-my-agenda" aria-busy="true" id="my-agenda-waiting">
+        <div class="row list-head"><h2 id="h-my-agenda">@L["Mine.Title"]</h2></div>
+    </section>
+}
 else if (Message is not null)
 {
     @* The member's own answer did not come: say so, so the panel is not silently missing. *@
@@ -67,10 +75,14 @@ else if (Message is not null)
 
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
+    /// <summary>A member's panel not read yet: its frame holds the place (on the server, and in the browser until the answer).</summary>
+    private bool _waiting;
+
     protected override async Task OnInitializedAsync()
     {
-        // Only in the browser: while the server prerenders, the panel is not there at all.
-        if (!RendererInfo.IsInteractive || !await IsSignedInAsync())
+        // Only in the browser: while the server prerenders, the panel is its empty frame.
+        _waiting = await IsSignedInAsync();
+        if (!RendererInfo.IsInteractive || !_waiting)
         {
             return;
         }
@@ -90,6 +102,7 @@ else if (Message is not null)
         }
 
         Message = null;
+        _waiting = false;
         Since = Clock.GetUtcNow().AddDays(-MyAgendaState.RecentDays);
         _startShown = rows.Count == 0 && await State.MineAsync([]) is { } mine && MyAgendaState.ShowsStart(mine);
         _rows = MyAgendaState.KeepUnfollowed(rows, _rows, _unfollowed);

@@ -28,7 +28,7 @@ public sealed class BotCheckRuleTests
         var challenge = Challenge(number: 123);
 
         challenge.Algorithm.ShouldBe("SHA-256");
-        challenge.Salt.ShouldBe("000000000000000000000000?expires=" + Now.AddMinutes(10).ToUnixTimeSeconds());
+        challenge.Salt.ShouldBe("000000000000000000000000?expires=" + Now.AddMinutes(10).ToUnixTimeSeconds() + "&");
         challenge.Challenge.ShouldBe(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(challenge.Salt + "123"))));
         challenge.Signature.ShouldBe(Convert.ToHexStringLower(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(challenge.Challenge))));
         challenge.MaxNumber.ShouldBe(1000);
@@ -103,6 +103,25 @@ public sealed class BotCheckRuleTests
     }
 
     [Fact]
+    public void A_solved_challenge_cannot_be_redated_by_moving_digits_of_the_number_onto_the_salt()
+    {
+        // SHA-256(salt + "1123") is SHA-256((salt + "1") + "123"): the same challenge and signature. The salt ends with "&",
+        // which a number cannot carry, so the moved digit leaves a salt that does not end with it.
+        var challenge = Challenge(number: 1123, max: 2000);
+        var moved = challenge with { Salt = challenge.Salt + "1" };
+        Check(BotCheckRules.Payload(challenge, 1123)).ShouldBe(BotCheckOutcome.Accepted);
+        Check(BotCheckRules.Payload(moved, 123)).ShouldBe(BotCheckOutcome.Malformed);
+
+        // A salt ending with its expiry's digits, even signed by the server, is refused: there the move would add a digit to the
+        // expiry, ten times later.
+        var unsealed = "000000000000000000000000?expires=" + Now.AddMinutes(10).ToUnixTimeSeconds();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(unsealed + "1123")));
+        var signed = new BotChallenge("SHA-256", hash, 2000, unsealed, Convert.ToHexStringLower(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(hash))));
+        Check(BotCheckRules.Payload(signed with { Salt = unsealed + "1" }, 123)).ShouldBe(BotCheckOutcome.Malformed);
+        Check(BotCheckRules.Payload(signed, 1123)).ShouldBe(BotCheckOutcome.Malformed);
+    }
+
+    [Fact]
     public void A_challenge_is_refused_from_the_moment_it_expires()
     {
         var challenge = Challenge(number: 5, minutes: 10);
@@ -116,7 +135,7 @@ public sealed class BotCheckRuleTests
     [Fact]
     public void A_salt_without_an_expiry_is_refused()
     {
-        var salt = "abcdef";
+        var salt = "abcdef&";
         var challenge = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(salt + "1")));
         var signature = Convert.ToHexStringLower(HMACSHA256.HashData(Key, Encoding.ASCII.GetBytes(challenge)));
         var solved = new BotChallenge("SHA-256", challenge, 10, salt, signature);

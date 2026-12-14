@@ -104,7 +104,7 @@
   <data name="Body.Members" xml:space="preserve"><value>Nariai</value></data>
   <data name="Body.FormerMembers" xml:space="preserve"><value>Buvę nariai</value></data>
   <data name="Body.Positions" xml:space="preserve"><value>Frakcijos pozicijos naujausiuose balsavimuose</value></data>
-  <data name="Body.Count" xml:space="preserve"><value>Dabar narių: {0}</value></data>
+  <data name="Body.Count" xml:space="preserve"><value>Narių: {0}</value></data>
   <data name="Body.NoPositions" xml:space="preserve"><value>Pozicijų dar nėra.</value></data>
   <data name="Bill.Label" xml:space="preserve"><value>Įstatymo projektas</value></data>
   <data name="Bill.ESeimas" xml:space="preserve"><value>Projektas e. Seime</value></data>

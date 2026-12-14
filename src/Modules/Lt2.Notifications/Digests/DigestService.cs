@@ -665,7 +665,8 @@ internal sealed class DigestService(
     /// <summary>
     /// The snapshot of a prepared summary at <paramref name="now"/>, in the caller's transaction (design 8.19.2): an argument
     /// hidden since is replaced; a bill held or no longer open drops out; every number of the rest is read now, and the chosen
-    /// arguments are written in their places with their "Man svarbu" now. Returns the bills that stay, in their order.
+    /// arguments are written in their places with their "Man svarbu" now, the planned day and stage too; a before-vote summary's
+    /// bill no longer planned for its sitting drops out. Returns the bills that stay, in their order.
     /// </summary>
     private async Task<IReadOnlyList<DigestItem>> FreezeAsync(NotificationsDb db, DigestRun run, DateTimeOffset now, CancellationToken ct)
     {
@@ -683,7 +684,9 @@ internal sealed class DigestService(
         var kept = new List<DigestItem>();
         foreach (var item in items)
         {
-            if (!byRecord.TryGetValue(item.RecordId, out var c) || c.Held)
+            // A before-vote summary's bill moved off its sitting no longer belongs in it (design 8.19.2).
+            if (!byRecord.TryGetValue(item.RecordId, out var c) || c.Held
+                || (run.Kind == DigestRules.BeforeVote && run.SittingDate is { } sitting && !DigestRules.StillOnSitting(c.Planned, sitting)))
             {
                 db.DigestItems.Remove(item);
                 continue;
@@ -692,8 +695,9 @@ internal sealed class DigestService(
             kept.Add(item);
             item.BillNumber = c.BillNumber;
             item.BillTitle = c.BillTitle;
-            item.Stage = c.Planned?.Stage ?? item.Stage;
-            item.PlannedDate = c.Planned?.Date ?? item.PlannedDate;
+            // The planned day and stage as they are now: none for a bill no longer on the agenda, never the one it had.
+            item.Stage = c.Planned?.Stage;
+            item.PlannedDate = c.Planned?.Date;
             item.ForCount = c.For;
             item.ForOlderThan30Days = c.ForOlderThan30Days;
             item.AgainstCount = c.Against;
@@ -719,7 +723,7 @@ internal sealed class DigestService(
 
     /// <summary>
     /// Lets a prepared summary go at its time (design 8.19.2), under the summaries' lock: the snapshot is made now
-    /// (<see cref="FreezeAsync"/>); with no bill left nothing goes (<c>dropped</c>); while sending is off a dry run, otherwise each
+    /// (<see cref="FreezeAsync"/>); with no bill left, or once its sending day is over, nothing goes (<c>dropped</c>); while sending is off a dry run, otherwise each
     /// MP's delivery as things are now, the party numbers read now.
     /// </summary>
     private async Task GoAsync(Guid runId, DateTimeOffset now, CancellationToken ct, StaffActor? approvedBy = null)
@@ -732,6 +736,25 @@ internal sealed class DigestService(
         var run = await db.DigestRuns.FirstOrDefaultAsync(r => r.Id == runId, ct);
         if (run is not { Status: DigestRunStatuses.Prepared })
         {
+            return;
+        }
+
+        // Nothing goes and nothing is public (design 8.19.1); the audit says why.
+        async Task DropAsync(string reason)
+        {
+            run.Status = DigestRunStatuses.Dropped;
+            await db.SaveChangesAsync(ct);
+            await audit.WriteAsync(
+                new AuditEntry("digest.dropped", null, null, "digest:" + run.Id, JsonSerializer.SerializeToElement(new { kind = run.Kind, reason }, JsonSerializerOptions.Web)),
+                transaction.GetDbTransaction(),
+                ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        if (DigestRules.SendingDayPassed(now, run.DueAt))
+        {
+            // Design 8.19.2: on its sending day only. A summary still prepared after that day (the worker was down) does not go.
+            await DropAsync("sending-day-passed");
             return;
         }
 
@@ -748,13 +771,7 @@ internal sealed class DigestService(
             .ToList();
         if (kept.Count == 0)
         {
-            run.Status = DigestRunStatuses.Dropped;
-            await db.SaveChangesAsync(ct);
-            await audit.WriteAsync(
-                new AuditEntry("digest.dropped", null, null, "digest:" + run.Id, JsonSerializer.SerializeToElement(new { kind = run.Kind }, JsonSerializerOptions.Web)),
-                transaction.GetDbTransaction(),
-                ct);
-            await transaction.CommitAsync(ct);
+            await DropAsync("no-bill-left");
             return;
         }
 

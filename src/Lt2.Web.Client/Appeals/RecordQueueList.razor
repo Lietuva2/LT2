@@ -76,13 +76,13 @@ else
 }
 
 @code {
-    [PersistentState] public ModerationQueueResponse? Queue { get; set; }
+    [PersistentState(AllowUpdates = true)] public ModerationQueueResponse? Queue { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Queue is null)
         {
-            var queue = await ModerationApi.GetQueueAsync(QueueLists.Records);
+            var queue = await StartReadAsync(() => ModerationApi.GetQueueAsync(QueueLists.Records));
             Queue = queue.Value;
             if (!queue.IsSuccess)
             {

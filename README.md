@@ -390,9 +390,11 @@ copied over SSH; nothing goes to a registry):
 
 **Deploying from GitHub** (the trial only). The `deploy-trial` workflow (Actions tab, "Run workflow") does steps 1 to 3
 for a branch, tag or commit: it builds the images on GitHub's runner from a clean archive, as above, and streams both
-files over SSH to the server's deploy command, `deploy/trial-deploy.sh`, which loads them, swaps the app (keeping
-`app.previous` and `lt2.env.previous`), runs the migrator, restarts the services and checks `/health/ready` through the
-site; if the migrator fails, the previous version is put back and nothing restarts. The same workflow with `rollback`
+files over SSH to the server's deploy command, `deploy/trial-deploy.sh`, which loads them, copies the database
+(`pg_dump -Fc` to `$LT2_HOME/db-dumps`, root only, the last five kept; no copy, no deploy), swaps the app (keeping
+`app.previous` and `lt2.env.previous`), runs the migrator, restarts the services, checks `/health/ready` through the
+site and that the worker is still running, unrestarted, 20 seconds on; if the migrator fails, the previous version is
+put back and nothing restarts. The same workflow with `rollback`
 puts back the version before (the database stays as migrated). Images older than the two last commits are removed.
 
 The deploy key can run only that command. Set it up once, as root on the server, from a checkout of the commit:

@@ -64,3 +64,11 @@ public sealed class TermsAcceptanceRequestValidator : AbstractValidator<TermsAcc
     public TermsAcceptanceRequestValidator(IStringLocalizer<ValidationMessages> l) =>
         RuleFor(x => x.TextVersion).NotEmpty().WithMessage(l["Terms.Version"]).MaximumLength(50).WithMessage(l["Terms.Version"]);
 }
+
+public sealed class InvitationFindRequestValidator : AbstractValidator<InvitationFindRequest>
+{
+    public InvitationFindRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Code).MaximumLength(AuthRules.InvitationCodeMaxLength).WithMessage(l["Invitation.TooLong"]);
+    }
+}

@@ -51,6 +51,15 @@ internal sealed class ParliamentImporter(
     /// </summary>
     private TermMps? _termMps;
 
+    /// <summary>
+    /// Set by an apply that must not be marked parsed yet (<see cref="ApplyVoteResult"/>: a ballot row matching no MP before the
+    /// MP list was read again), so the next run applies the same answer again; reset for every apply.
+    /// </summary>
+    private bool _keepUnparsed;
+
+    /// <summary>The per-sitting and per-vote answers of this run that could not be read (<see cref="ImportEachAsync"/>).</summary>
+    private readonly List<string> _unreadable = [];
+
     public async Task<ImportDue> DueAsync(CancellationToken cancellationToken)
     {
         var lastSuccess = await db.ImportRuns.Where(r => r.Status == ImportStatuses.Succeeded).MaxAsync(r => (DateTimeOffset?)r.StartedAt, cancellationToken);
@@ -69,6 +78,7 @@ internal sealed class ParliamentImporter(
     {
         _force = force;
         _termMps = null;
+        _unreadable.Clear();
         await db.Database.OpenConnectionAsync(cancellationToken);
         try
         {
@@ -119,7 +129,17 @@ internal sealed class ParliamentImporter(
         try
         {
             await WalkAsync(settings, cancellationToken);
-            _run.Status = ImportStatuses.Succeeded;
+            if (_unreadable.Count == 0)
+            {
+                _run.Status = ImportStatuses.Succeeded;
+            }
+            else
+            {
+                // Each unreadable answer was passed over so the rest could be read; the run still fails, for the log and the alerts.
+                _run.Status = ImportStatuses.Failed;
+                _run.Error = $"{_unreadable.Count} answer(s) could not be read: {string.Join("; ", _unreadable.Take(5))}";
+                logger.LogError("Parliament import {RunId} read everything else but {Count} answer(s) it could not read", _run.Id, _unreadable.Count);
+            }
         }
         catch (Exception ex) when (ex is SeimasUnavailableException or SeimasFormatException)
         {
@@ -170,7 +190,11 @@ internal sealed class ParliamentImporter(
             throw new SeimasFormatException($"Term {termId} is not in the list of terms.");
         }
 
-        await ImportAsync(SeimasRequest.Members(termId), ImportParts.Members, s => now - s.FetchedAt >= Daily, body => ApplyMembers(termId, body, ct), ct);
+        // A vote result waiting for an MP the list did not hold has the list read again at once, however fresh (ApplyVoteResult).
+        var membersKey = SeimasRequest.Members(termId).RelativeUri;
+        var waitingForMembers = await ResultsWaitingForMembersAsync(_states.GetValueOrDefault(membersKey)?.FetchedAt, ct);
+        await ImportAsync(
+            SeimasRequest.Members(termId), ImportParts.Members, s => waitingForMembers || now - s.FetchedAt >= Daily, body => ApplyMembers(termId, body, ct), ct);
         await ImportAsync(SeimasRequest.Sessions(termId), ImportParts.Members, s => now - s.FetchedAt >= Daily, body => ApplySessions(termId, body, ct), ct);
 
         var sessions = await db.Sessions.AsNoTracking().Where(s => s.TermId == termId).OrderBy(s => s.From).ToListAsync(ct);
@@ -188,8 +212,8 @@ internal sealed class ParliamentImporter(
         foreach (var sitting in started)
         {
             var changing = sitting.StartsAt >= recent;
-            await ImportAsync(SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyAgenda(sitting.Id, body, ct), ct);
-            await ImportAsync(SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyProceedings(sitting.Id, body, ct), ct);
+            await ImportEachAsync(SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyAgenda(sitting.Id, body, ct), ct);
+            await ImportEachAsync(SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyProceedings(sitting.Id, body, ct), ct);
         }
 
         // Then the proposed agendas of the next sittings of the open sessions that have not started (design 7.2), on every run:
@@ -203,7 +227,7 @@ internal sealed class ParliamentImporter(
             settings.UpcomingSittings);
         foreach (var sittingId in upcoming)
         {
-            await ImportAsync(SeimasRequest.Agenda(sittingId), ImportParts.Sittings, _ => true, body => ApplyAgenda(sittingId, body, ct), ct);
+            await ImportEachAsync(SeimasRequest.Agenda(sittingId), ImportParts.Sittings, _ => true, body => ApplyAgenda(sittingId, body, ct), ct);
         }
 
         await ApplyApprovedAgendasAsync(ct);
@@ -217,7 +241,7 @@ internal sealed class ParliamentImporter(
                            select new { v.Id, v.HeldAt, v.HasResult }).ToListAsync(ct);
         foreach (var vote in votes)
         {
-            await ImportAsync(
+            await ImportEachAsync(
                 SeimasRequest.VoteResults(vote.Id),
                 ImportParts.Votes,
                 s => ImportSchedule.IsResultDue(now, vote.HeldAt, vote.HasResult, s.FetchedAt, settings.RefetchDays, settings.ResultRefetchDays),
@@ -232,6 +256,44 @@ internal sealed class ParliamentImporter(
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
         await ImportAsync(SeimasRequest.Projects(), ImportParts.None, s => ImportSchedule.IsProjectsDue(now, s.FetchedAt), body => ApplyProjects(body, ct), ct);
+    }
+
+    /// <summary>
+    /// One of the many per-sitting or per-vote requests (<see cref="ImportAsync"/>): an answer the parsers cannot read is left
+    /// unparsed, noted on the run and passed over, so the sittings and votes after it are still read; the run fails at the end
+    /// and the next one asks for it again. An outage (<see cref="SeimasUnavailableException"/>) still stops the run at once.
+    /// </summary>
+    private async Task ImportEachAsync(SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct)
+    {
+        try
+        {
+            await ImportAsync(request, part, due, apply, ct);
+        }
+        catch (SeimasFormatException ex)
+        {
+            // The apply's transaction was rolled back; what it had begun to change is dropped with it.
+            db.ChangeTracker.Clear();
+            _unreadable.Add($"{request.RelativeUri}: {ex.Message}");
+            logger.LogError(ex, "Parliament import {RunId}: the answer to {Request} could not be read; going on with the next request", _run.Id, request.RelativeUri);
+        }
+    }
+
+    /// <summary>
+    /// Whether a vote result is waiting for the MP list (<see cref="ApplyVoteResult"/>): left unparsed, with an answer first
+    /// fetched no earlier than the list was last read (<paramref name="membersFetchedAt"/>).
+    /// </summary>
+    private async Task<bool> ResultsWaitingForMembersAsync(DateTimeOffset? membersFetchedAt, CancellationToken ct)
+    {
+        if (membersFetchedAt is not { } fetched)
+        {
+            return false;
+        }
+
+        var prefix = SeimasServices.VoteResults + "?";
+        return await (from s in db.FetchStates.AsNoTracking()
+                      join r in db.RawDocuments on s.RawDocumentId equals r.Id
+                      where s.ParsedAt == null && s.Request.StartsWith(prefix) && r.FirstFetchedAt >= fetched
+                      select s.Request).AnyAsync(ct);
     }
 
     /// <summary>
@@ -319,10 +381,15 @@ internal sealed class ParliamentImporter(
     private async Task ApplyStoredAsync(string key, byte[] body, Func<byte[], Task> apply, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        _keepUnparsed = false;
         await apply(body);
         var tracked = await db.FetchStates.FindAsync([key], ct) ?? throw new InvalidOperationException($"No fetch state for {key}.");
-        tracked.ParsedAt = clock.GetUtcNow();
-        tracked.ParserVersion = ParserVersion;
+        tracked.ParsedAt = _keepUnparsed ? null : clock.GetUtcNow();
+        if (!_keepUnparsed)
+        {
+            tracked.ParserVersion = ParserVersion;
+        }
+
         _run.Changes += CountDataChanges();
         Note(ImportChangeNotes.Of(db.ChangeTracker.Entries()));
         await db.SaveChangesAsync(ct);
@@ -379,6 +446,24 @@ internal sealed class ParliamentImporter(
         var bodyIds = bodies.Values.Select(b => b.Id).ToList();
         var memberships = await db.Memberships.Where(m => bodyIds.Contains(m.BodyId)).ToListAsync(ct);
         var contacts = await db.Contacts.Where(c => personIds.Contains(c.PersonId)).ToListAsync(ct);
+
+        // Each MP's memberships and contacts are taken as the whole truth below, so an answer whose shape changed must not
+        // read as every MP having none: no MP at all, or not one membership or contact in the whole answer while the term has
+        // some, is a format error, not an emptied list (as the agenda's answer with no item changes none).
+        if (parsed.Count == 0)
+        {
+            throw new SeimasFormatException($"The MP list of term {termId} lists no MP.");
+        }
+
+        if (memberships.Count > 0 && parsed.All(m => m.Memberships.Count == 0))
+        {
+            throw new SeimasFormatException($"The MP list of term {termId} gives no MP a membership, while {memberships.Count} are stored.");
+        }
+
+        if (contacts.Count > 0 && parsed.All(m => m.Contacts.Count == 0))
+        {
+            throw new SeimasFormatException($"The MP list of term {termId} gives no MP a contact, while {contacts.Count} are stored.");
+        }
 
         var bodyNames = CurrentBodyNames(parsed.SelectMany(m => m.Memberships));
         foreach (var m in parsed)
@@ -844,14 +929,21 @@ internal sealed class ParliamentImporter(
 
         var existing = await db.Ballots.Where(b => b.VoteId == voteId).ToDictionaryAsync(b => b.PersonId, ct);
         var seen = new HashSet<Guid>();
+        var unmatched = 0;
         var labelFactions = new List<(string Label, Guid Faction)>();
         foreach (var row in parsed.Ballots)
         {
             var person = row.PersonId is { } id && bySeimasId.TryGetValue(id, out var p) ? p
                 : byName.GetValueOrDefault(NameKey(row.FirstName, row.LastName));
-            if (person is null || !seen.Add(person.Id))
+            if (person is null)
             {
-                logger.LogWarning("A per-MP row of vote {VoteId} matches no MP of term {TermId} (or matches one twice); skipped", voteId, termId);
+                unmatched++;
+                continue;
+            }
+
+            if (!seen.Add(person.Id))
+            {
+                logger.LogWarning("A per-MP row of vote {VoteId} matches an MP of term {TermId} a second time; skipped", voteId, termId);
                 continue;
             }
 
@@ -871,12 +963,38 @@ internal sealed class ParliamentImporter(
         }
 
         db.Ballots.RemoveRange(existing.Values.Where(b => !seen.Contains(b.PersonId)));
+        if (unmatched > 0)
+        {
+            await WaitForMembersAsync(termId, voteId, unmatched, ct);
+        }
 
         // A label's faction is the faction body most of its MPs belonged to that day. Only such labels get a position:
         // the mixed group's label (no faction body) and unknown labels get none [decided 2026-11-12].
         var factionByLabel = labelFactions.GroupBy(x => x.Label, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.GroupBy(x => x.Faction).OrderByDescending(f => f.Count()).First().Key, StringComparer.Ordinal);
         await statistics.ApplyFactionPositionsAsync(voteId, parsed.Ballots.Select(b => (b.FactionLabel, b.Choice)), factionByLabel, ct);
+    }
+
+    /// <summary>
+    /// Design 7.2: a result with a ballot row that matches no MP (an MP sworn in after the MP list was last read, which is read
+    /// daily, while a sitting day's results are read every 15 minutes) is applied with the rows that match, and left unparsed
+    /// (<see cref="_keepUnparsed"/>) until the MP list has been read after the answer was first fetched: the next run reads the
+    /// list again (<see cref="ResultsWaitingForMembersAsync"/>) and applies the result again. A row that still matches no MP
+    /// then is not an MP of the term: skipped, and the result is parsed.
+    /// </summary>
+    private async Task WaitForMembersAsync(int termId, long voteId, int unmatched, CancellationToken ct)
+    {
+        var membersFetchedAt = _states.GetValueOrDefault(SeimasRequest.Members(termId).RelativeUri)?.FetchedAt;
+        var rawId = _states[SeimasRequest.VoteResults(voteId).RelativeUri].RawDocumentId;
+        var firstFetchedAt = await db.RawDocuments.AsNoTracking().Where(r => r.Id == rawId).Select(r => r.FirstFetchedAt).FirstAsync(ct);
+        if (membersFetchedAt is { } fetched && fetched > firstFetchedAt)
+        {
+            logger.LogWarning("{Count} per-MP row(s) of vote {VoteId} match no MP of term {TermId}, also after the MP list was read again; skipped", unmatched, voteId, termId);
+            return;
+        }
+
+        _keepUnparsed = true;
+        logger.LogWarning("{Count} per-MP row(s) of vote {VoteId} match no MP of term {TermId}; the MP list is read again and the result applied again on the next run", unmatched, voteId, termId);
     }
 
     /// <summary>

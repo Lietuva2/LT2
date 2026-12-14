@@ -33,7 +33,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   (`[SupplyParameterFromForm]`, as the feedback form and the MP mail pages) goes on `ServerWriteTests`' list, calls its
   endpoint's handler and applies its checks through `ServerWrites.RefusalAsync` (policy, validator), and its page carries
   the endpoint's rate limit. `RunAsync` for every action (one at a time, failures
-  become the message), `Succeeded`/`Show` for an answer, `Valid` for the shared validator, `IsSignedInAsync`, and
+  become the message, a timeout too), `StartReadAsync` (one call) or `StartReadOrNullAsync` (several gathered) for a read in
+  `OnInitializedAsync` (in the browser a read lost on the network or timed out becomes the message and the island keeps what it
+  has, never Blazor's error bar; on the server it passes; `StartReadTests`), `Succeeded`/`Show` for an answer, `Valid` for the shared validator, `IsSignedInAsync`, and
   `ErrorClass`/`Invalid`/`DescribedBy` with `<FieldError For="input-id">` for field errors. A text with placeholders is
   `L.Format(key, …)`; numbers and dates are `Display` (`Number`, `Day`, `DayTime`, `Today(TimeProvider)`), on the
   server pages too. The browser has no ICU data (`InvariantGlobalization`): client code never formats through the
@@ -76,7 +78,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
   once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
   `AddLt2ClientComponents`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
-  into the page once per island). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
+  into the page once per island). What an island carries from the server is `[PersistentState(AllowUpdates = true)]`: a state that comes with an enhanced navigation while WebAssembly runs reaches only such a property, and the island would otherwise read again what the server rendered; not where the value fills a form once on start (`MyProfile`, `IntroductionAdmin`, `PledgeAdmin`), and an island that grows its list in place takes the carried value only until it starts (`RecordReasons.CarriedColumns`); `CarriedStateTests` (architecture). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,

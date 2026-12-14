@@ -45,6 +45,10 @@
   // The followed link found again (or, until it is, the nearest element around it that is), kept where it stood until KEEP
   // has passed or the reader scrolls. level: 0 for the link, k for the k-th element around it.
   var keeping = null;
+  // The safety timer of the hold under way: cleared when the page reports its load or another Back starts a hold.
+  var holdTimer = 0;
+  // The link pressed, measured before Blazor changes the address; recorded as followed only if the press left the page.
+  var press = null;
 
   function partsOf(link) {
     var parts = [];
@@ -119,6 +123,8 @@
   }
 
   function release() {
+    window.clearTimeout(holdTimer);
+    holdTimer = 0;
     if (holding === null) return;
     hold();
     holding = null;
@@ -130,20 +136,35 @@
 
   window.addEventListener('scroll', remember, { passive: true });
 
-  // Capture: before Blazor's listener changes the address.
+  // Capture on the window: measured before Blazor's listener on the document changes the address.
   window.addEventListener('click', function (event) {
+    press = null;
     var link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!link) return;
+    // A link that opens elsewhere (a new tab, a download) leaves the page where it is.
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     var href = link.getAttribute('href');
     var parts = partsOf(link);
     var tops = [];
     for (var el = link.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
       if (el.id) tops.push(el.getBoundingClientRect().top);
     }
-    followed.set(window.location.href, {
-      href: href, parts: parts, nth: linksTo(href, parts).indexOf(link), top: link.getBoundingClientRect().top, around: tops
-    });
+    press = {
+      from: window.location.href,
+      link: { href: href, parts: parts, nth: linksTo(href, parts).indexOf(link), top: link.getBoundingClientRect().top, around: tops }
+    };
   }, true);
+
+  // Bubbling on the window, after Blazor's listener (as lt2-navigation.js decides): only a plain primary press that leaves
+  // the page is a followed link. A press with a modifier (a new tab or window) leaves the page where it is; a link whose
+  // default something else prevented, with the address unchanged (an island's "Rodyti daugiau"), went nowhere. Blazor's
+  // enhanced navigation prevents the default itself, and has changed the address by now.
+  window.addEventListener('click', function (event) {
+    var pressed = press;
+    press = null;
+    if (!pressed || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented && window.location.href === pressed.from) return;
+    followed.set(pressed.from, pressed.link);
+  });
 
   function pageOf(href) {
     var url = new URL(href, document.baseURI);
@@ -168,8 +189,10 @@
     holding = place;
     document.documentElement.style.setProperty('overflow-anchor', 'none');
     hold();
-    // A patch that never reports its end (a failed request, a full load) does not hold the page for ever.
-    window.setTimeout(release, 4000);
+    // A patch that never reports its end (a failed request, a full load) does not hold the page for ever. One timer per hold:
+    // the timer of an earlier Back must not end this one early.
+    window.clearTimeout(holdTimer);
+    holdTimer = window.setTimeout(release, 4000);
   });
 
   // The reader's own scrolling ends the hold at once.

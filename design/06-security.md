@@ -25,7 +25,9 @@ Policy-based, with resource handlers where ownership matters.
 The same jobs are reached from the worker's container, for whoever can already run commands there (and so reach the
 database and its secrets): `dotnet Lt2.Worker.dll jobs list` lists them with their schedule ("by hand" for one that never
 fires), next and last run, and `jobs trigger {id}` is "Trigger now", enqueued for the worker and audited
-(`jobs.command-trigger`, by the system, the job's id as the target, no details). No web address serves it, so the
+(`jobs.command-trigger`, by the system, the job's id as the target, no details); `jobs outbox-retry` makes the emails
+that gave up after their retries (6.8) due again at once, with no attempts counted, and is audited
+(`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details). No web address serves it, so the
 dashboard keeps its rule; it is how an operator or an agent without a staff passkey runs a job on a local stack
 (`docker exec {project}-worker-1 dotnet Lt2.Worker.dll jobs trigger parliament-members`).
 
@@ -55,15 +57,19 @@ floor; 8.4).
   either, so the webhook counts nothing until its HMAC-SHA256 signature matches and the order, read back from Paysera,
   carries our reference and its paid sum.
 - Rate limits: ASP.NET Core policies per IP for code requests, registration, sign-in, one-time codes and the token
-  links of MP mail and members' stop links (those also per token, 8.19.7), and per account for writing reasons, writing
+  links of MP mail and members' stop links (those also per token, 8.19.7; the one-click stops a mail program posts per
+  token only, since a mail provider posts them for many people from few addresses), and per account for writing reasons, writing
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
-  display name, the similar reasons asked before writing one). **Not built.** A second layer per IP in Caddy.
+  display name, the similar reasons asked before writing one). Per IP means per address as a subscriber holds it: an IPv6
+  client counts by its /64 prefix, an IPv4-mapped IPv6 address as the IPv4 address it carries (`ClientAddressKey`).
+  **Not built.** A second layer per IP in Caddy.
 - **Bot check on registration and code requests** (6.2): a self-hosted proof of work in the ALTCHA protocol, written here and
   on the browser's own `crypto.subtle`, no package and no third-party script, nothing kept in the browser (no cookie, no
   storage key, so nothing for 8.22.1's list) and nothing for the person to do. `GET /api/v1/bot-check/challenge` (no
   session, `no-store`, `RateLimits:BotChallenge`: 60 per 15 minutes per address, 429 beyond; 204 while the check is off)
   answers `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: the salt is random hex with its expiry
-  (`?expires=`, Unix seconds), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
+  (`?expires=`, Unix seconds) and ends with `&`, which a number cannot contain, so the digits of a found number cannot be
+  moved onto the expiry to give the same challenge a later date (a salt without it is refused), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
   of the challenge under the server's key, the secret `bot_check_key` (`Security:BotCheckKey`, web only; without it a web
   instance signs with a random key of its own, which holds on that instance until it restarts, and logs a warning at start).
   The server keeps nothing for a challenge it hands out. The browser finds the number and sends the five fields and the number
@@ -144,7 +150,8 @@ read-only file system and dropped capabilities.
   versions the SDK brings with it, so `global.json` pins the SDK exactly (no roll forward; CI installs that version), the
   Dockerfiles' SDK image is pinned to the same version, and the two change together with the lock files. The image build's first restore (project files only) is not locked; the restore in its publish step is.
 - **Dependabot** (`.github/dependabot.yml`): weekly, for NuGet (minor and patch together, a major on its own), the base
-  images in `deploy/` except the SDK image (changed by hand with `global.json`) and the workflow actions (CodeQL's
+  images in `deploy/` and `tools/Lt2.SeimasStandIn/` except the SDK image (changed by hand with `global.json`), the images
+  `deploy/compose.yaml` runs (caddy, postgres, mailpit) and the workflow actions (CodeQL's
   steps together, since they must run one version), with few pull requests open at once.
 - **CodeQL** (`.github/workflows/codeql.yml`): GitHub's analysis of the C# code on every push to `master`, every pull
   request and weekly, with a manual `dotnet build`. Every action in the workflows is pinned to a full commit SHA with its
@@ -182,7 +189,8 @@ summary is sent.
   callers inside the server: the explicit consent for party support, the display name's length and a moderation
   statement's presence and length are checked by the module that stores them.
 - **The outbox forgets.** Deleting an account, and purging an unfinished registration, delete the outbox rows
-  addressed to that person that were not sent. Rows that failed are deleted after 30 days. An error stored or logged
+  addressed to that person that were not sent. Rows that failed are deleted after 30 days; until then `jobs outbox-retry`
+  (6.3) can make them due again. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
 - **Codes go first.** The dispatcher sends the `codes` stream (sign-in and confirmation codes and the other account-security
   emails, 8.19.3) before any other waiting email: a batch claims codes first, and a code that comes due while a batch of

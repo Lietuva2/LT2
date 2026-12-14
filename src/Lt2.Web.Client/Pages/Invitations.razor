@@ -149,13 +149,13 @@ else
     private string? _find;
     private string? _teamStatement;
 
-    [PersistentState] public InvitationStatsResponse? Stats { get; set; }
+    [PersistentState(AllowUpdates = true)] public InvitationStatsResponse? Stats { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         if (Stats is null)
         {
-            var stats = await Admin.GetInvitationStatsAsync();
+            var stats = await StartReadAsync(() => Admin.GetInvitationStatsAsync());
             _refused = stats.Problem?.Status is 401 or 403;
             Stats = stats.Value;
             if (!stats.IsSuccess && !_refused)
@@ -168,7 +168,10 @@ else
     /// <summary>Reads the numbers again; a failure is said in the note and the page stays as it was.</summary>
     private async Task LoadAsync(string? code = null)
     {
-        var stats = await Admin.GetInvitationStatsAsync(code);
+        // The code goes in the body of a POST, never in the address (AGENTS.md, codes and tokens).
+        var stats = string.IsNullOrWhiteSpace(code)
+            ? await Admin.GetInvitationStatsAsync()
+            : await Admin.FindInvitationAsync(new InvitationFindRequest { Code = code.Trim() });
         if (Succeeded(stats))
         {
             Stats = stats.Value;

@@ -142,14 +142,19 @@ else
                     @* Design 6.9: what one did as staff outlives the account; said where it cannot be undone (design 8.15). *@
                     <p class="note" id="delete-staff-kept">@L["Data.DeleteStaffKept"]@(" ")<Hint Id="delete-staff-more" Text="@L["Data.DeleteStaffMore"]" Answer="@L["Data.DeleteStaffMoreAnswer"]" More="/metodika#deletion" /></p>
                 }
+                @if (_deletePasskeyNeeded)
+                {
+                    @* Design 8.5.4: deleting a linked account ends its link, so it needs a passkey session; made here (owner, 2026-11-17). *@
+                    <PasskeyStep IdPrefix="delete-" Confirmed="DeletePasskeyConfirmedAsync" />
+                }
                 <div class="row">
-                    <button type="button" class="btn btn--against" id="delete-confirm" disabled="@Locked" @onclick="DeleteAccountAsync">@L["Data.DeleteConfirm"]</button>
+                    <button type="button" class="btn btn--against" id="delete-confirm" disabled="@(Locked || _deletePasskeyNeeded)" @onclick="DeleteAccountAsync">@L["Data.DeleteConfirm"]</button>
                     <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => _confirmDelete = false">@L["Data.DeleteCancel"]</button>
                 </div>
             }
             else
             {
-                <p><button type="button" class="btn btn--plain" id="delete-account" disabled="@Locked" @onclick="() => _confirmDelete = true">@L["Data.Delete"]</button></p>
+                <p><button type="button" class="btn btn--plain" id="delete-account" disabled="@Locked" @onclick="OpenDeleteAsync">@L["Data.Delete"]</button></p>
             }
         </section>
 
@@ -161,13 +166,14 @@ else
 
 @code {
     private bool _confirmDelete;
+    private bool _deletePasskeyNeeded;
     private bool _passkeySessionNeeded;
     private bool _readConsent;
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public List<SessionResponse>? Sessions { get; set; }
 
-    [PersistentState]
+    [PersistentState(AllowUpdates = true)]
     public List<KnownBrowserResponse>? KnownBrowsers { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -177,8 +183,8 @@ else
             return;
         }
 
-        Sessions ??= await LoadSessionsAsync();
-        KnownBrowsers ??= await LoadKnownBrowsersAsync();
+        Sessions ??= await StartReadOrNullAsync(() => LoadSessionsAsync());
+        KnownBrowsers ??= await StartReadOrNullAsync(() => LoadKnownBrowsersAsync());
     }
 
     private async Task<List<SessionResponse>> LoadSessionsAsync()
@@ -277,6 +283,22 @@ else
         Info = L["PositionConsent.Accepted"];
         await ReloadMeAsync();
     });
+
+    /// <summary>
+    /// Design 8.5.4: a linked account is deleted only in a passkey session; said in the confirmation, before the person confirms.
+    /// The account's link is read in the browser only (the page the server renders holds nothing about it); the server checks again.
+    /// </summary>
+    private Task OpenDeleteAsync() => RunAsync(async () =>
+    {
+        _deletePasskeyNeeded = (await MeApi.GetAsync()).Value?.Mp is { MayWrite: false };
+        _confirmDelete = true;
+    });
+
+    private async Task DeletePasskeyConfirmedAsync()
+    {
+        await ReloadMeAsync();
+        _deletePasskeyNeeded = Me?.Mp is { MayWrite: false };
+    }
 
     private Task DeleteAccountAsync() => RunAsync(async () =>
     {

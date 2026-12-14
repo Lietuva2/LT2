@@ -58,13 +58,13 @@
     /// <summary>The bill's text on e-seimas, for the field of pasted official text (design 8.11.4).</summary>
     [Parameter] public string? ESeimasUrl { get; set; }
 
-    [PersistentState] public ModerationBillResponse? State { get; set; }
+    [PersistentState(AllowUpdates = true)] public ModerationBillResponse? State { get; set; }
 
     /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
-    [PersistentState] public bool? Asked { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
 
     /// <summary>The bill's comments as the moderators see them (design 8.23.8): read with the panel, on the server.</summary>
-    [PersistentState] public List<Lt2.Api.Contracts.Comments.QueueCommentResponse>? Comments { get; set; }
+    [PersistentState(AllowUpdates = true)] public List<Lt2.Api.Contracts.Comments.QueueCommentResponse>? Comments { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -83,8 +83,8 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = await Mine.ModerationAsync(Number);
-            Comments = State is null ? null : (await CommentModeration.GetOnBillAsync(Number)).Value?.ToList();
+            State = await StartReadOrNullAsync(() => Mine.ModerationAsync(Number));
+            Comments = State is null ? null : (await StartReadAsync(() => CommentModeration.GetOnBillAsync(Number))).Value?.ToList();
         }
 
         Listen();

@@ -142,7 +142,10 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         using var stranger = NewBrowser();
         (await stranger.Client.GetAsync(ApiRoutes.Admin.Invitations)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
-        using var answer = await admin.Client.GetAsync(ApiRoutes.Admin.Invitations + "?code=" + code);
+        (await inviter.PostAsync(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // The code is looked up in a POST's body, never in the address (AGENTS.md).
+        using var answer = await admin.PostAsync(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code });
         var json = await answer.Content.ReadAsStringAsync();
         answer.StatusCode.ShouldBe(HttpStatusCode.OK, json);
         var stats = JsonSerializer.Deserialize<InvitationStatsResponse>(json, JsonSerializerOptions.Web)!;
@@ -256,7 +259,7 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         var id = await Database.ScalarAsync<Guid>("SELECT id FROM identity.invitation WHERE code = @c", ("c", code));
         using var on = await admin.PostAsync(ApiRoutes.Admin.SwitchInvitation(id, on: true), new StatementRequest { Statement = "Bandymas." });
         await on.ShouldBeProblemAsync(HttpStatusCode.Conflict, "invitation.cannot-switch-on");
-        var stats = await admin.GetJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.Invitations + "?code=" + code);
+        var stats = await admin.PostJsonAsync<InvitationStatsResponse>(ApiRoutes.Admin.FindInvitation, new InvitationFindRequest { Code = code });
         stats.Codes.Single().Label.ShouldBeNull("nothing of the deleted inviter stays on the code");
     }
 }

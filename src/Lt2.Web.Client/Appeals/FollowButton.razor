@@ -71,7 +71,7 @@
     /// <summary>The bill's number, the MP's or the organisation's profile slug, or a member's public profile id.</summary>
     [Parameter, EditorRequired] public string Key { get; set; } = "";
 
-    [PersistentState] public bool? Following { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Following { get; set; }
 
     /// <summary>How many follow, as the page counted it; null: the page shows no number here.</summary>
     [Parameter] public int? Followers { get; set; }
@@ -92,20 +92,20 @@
     private int _moved;
 
     /// <summary>A member's own page: nothing to follow (design 8.25.5).</summary>
-    [PersistentState] public bool? Own { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Own { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         _signedIn = await IsSignedInAsync();
         if (_signedIn && Kind == Member)
         {
-            Own ??= (await Profiles.GetMineAsync()).Value?.ProfileId == Key;
+            Own ??= (await StartReadAsync(() => Profiles.GetMineAsync())).Value?.ProfileId == Key;
             _own = Own == true;
         }
 
         // Only whether the person follows this one thing, not their whole list; read while the server prerenders and kept
         // for the browser (PersistentState), so the button works before WebAssembly starts.
-        if (_signedIn && !_own && Following is null && (await Follows.GetFollowingAsync(Kind, Key)).Value is { } answer)
+        if (_signedIn && !_own && Following is null && (await StartReadAsync(() => Follows.GetFollowingAsync(Kind, Key))).Value is { } answer)
         {
             Following = answer.Following;
         }

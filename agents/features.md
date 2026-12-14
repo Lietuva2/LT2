@@ -59,9 +59,12 @@ Voting with delegation is not designed; do not build towards it.
   mid-batch, or left when the worker stops go back untried; so does the rest of a batch when a code comes due while it is going
   out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
-  5.7.x, reply text about a limit, quota or rate) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender` leaves the row
-  due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory) while the others
-  go on. Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
+  5.7.x, reply text about a limit, quota or rate), `Unreachable` (the mail server could not be reached or talked to: socket,
+  TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses; `Sender`
+  leaves the row due and untried and pauses that stream for `SmtpRefusals.StreamPause` (one hour, in the worker's memory)
+  while the others go on, and `Unreachable` does the same for `SmtpRefusals.UnreachablePause` (two minutes), so an outage
+  fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
+  (`IOutboxRetry`, `OutboxRetry`: attempts back to 0, its MP delivery back to `queued` or `introduced`; `JobsCommandTests`). Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
   in `Infrastructure/` for the kept and dropped connection).
 - **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
@@ -536,7 +539,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   anything is stored, and the session becomes a passkey session under a new key (`SessionRotation`); `GET /me` says
   `passkeySession`. Giving the profile up (`DELETE /me/mp`), an administrator's end
   (`POST /admin/mps/{slug}/link/end`, statement, fresh confirmation; the screen is the first section of `AccountsAdmin`, below) and deleting the account end the
-  link and the office with it. An office member gets copies of the MP's summaries by their own choice (owner, 2026-11-17; see
+  link and the office with it; deleting a linked account needs a passkey session too (`PoliticianRules.MayDeleteAccount`,
+  `mp.passkey-required`; the account page's confirmation shows `PasskeyStep` in its place). An office member gets copies of the MP's summaries by their own choice (owner, 2026-11-17; see
   "Copies for the MP's office" under Summaries to MPs); any end of the office link ends them. Every change is audited and told to the MP's account's own address (`AccountNotices.Mp*`),
   never naming an office member.
 - The MP's own account takes no part (decided by the owner, 2026-11-17): no side, argument, "Man svarbu", party
@@ -1295,8 +1299,10 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   moderator or not, are fixed then (`ChoiceRules.Choose`, stored in `notify.digest_choice`); every moderator and administrator
   is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). Hiding an argument
   (the normal action) brings the next of its side in from the same pool (`ChoiceRules.Replace`, marked "Įtrauktas vietoj
-  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number is read then, a held or no
-  longer open bill drops out (none left: `dropped`), and the snapshot and public copy are made. "Patvirtinti"
+  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number and the planned day and stage
+  are read then, a held or no longer open bill drops out, and so does a before-vote summary's bill no longer on its sitting
+  (`DigestRules.StillOnSitting`; none left: `dropped`), and the snapshot and public copy are made; a run still prepared after
+  its Vilnius sending day is `dropped` without going (`DigestRules.SendingDayPassed`; the audit's `reason` says which). "Patvirtinti"
   (`POST /moderation/digests/{id}/approve`, staff passkey, no fresh confirmation) only marks it reviewed (`approved_at`); it
   still goes at its time. "Nesiųsti" declines it (`cancelled`). If nobody acts it goes as prepared. A staff account (by its
   role) sees the box `#digest-review-notice` on every page while one is prepared and neither approved nor declined:
@@ -1450,7 +1456,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `identity.pledge_campaign`, `pledge_milestone`, `pledge`, `pledge_request`, `pledge_received` ("Gauta be pažado" entries, `PledgeReceivedSources`; every addition to `pledge_campaign.received` goes through `PledgeHandlers.AddReceived`) (all withheld from the read-only role). A
   visitor's code follows `SignInCodeRules` and the `SignIn:CodesPerHour`/`:CodesPerDay` limits, counted on `pledge_request`;
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
-  and the address lock for one pledge per address.
+  and the address lock for one pledge per address; a pledge, a withdrawal, a confirmation and an account's deletion take the
+  campaign's lock too (`LockOpenCampaignAsync`, after the address's: one order, address then campaign), as payments, entries
+  and the closing do, so `pledge_campaign.received` and the closing's counts change one at a time.
 - Host: `PledgeReads` and `ServerPledgeApi` (`Services/PledgeServices.cs`), `Endpoints/Pledges/PledgeEndpoints`.
   Contracts and validators: `Lt2.Api.Contracts/Pledges/PledgeDtos.cs` (`PledgeRoutes`, `PledgeLimits`); kinds, states and
   outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.
@@ -1461,7 +1469,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   (texts `PledgeAdmin.*` in `AppealUi`, linked from the settings page).
 - Emails: `PledgeTemplates` (Notifications): `email.pledge-code` (codes stream), `email.pledge-confirmed`,
   `email.pledge-outcome` (notices stream); demonstrations in `DemoEmailSet`.
-- Payment codes (owner, 2026-12-01; never shown to users since 2026-12-06, only carried after the # of the emails' links and in hidden fields): `pledge.reference`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`.
+- Payment codes (owner, 2026-12-01; never shown to users since 2026-12-06, only carried after the # of the emails' links and in hidden fields): `pledge.reference`. A reached close keeps each pledge's address or account until paid in full, at most to `keep_until` (`PledgeRules.KeepUntil`; owner 2026-12-02, 90 days); `PledgeHandlers.ForgetExpiredAsync` in the daily purge; `SendPayLinkAsync` (`POST …/pay-link`, `email.pledge-reminder`, at most once in 14 days; owner 2026-12-05: once the goal is reached while open, `pledge_campaign.pay_link_sent_at`, then close only reached, confirmations `GoalReached`); monthly asks: `PledgeMonthlyHandler` (`IPledgeMonthly`, worker job `pledge-monthly`, `PledgeRules.MonthlyDue`); a member's paid gift (`pledge_payment.user_id`, `GaveAsync`, response `Gave`) hides `PledgeStrip`; an account's deletion goes through `LeaveWithAccountAsync`. A member's pledge is found by `user_id` first, then the address (`FindAsync`); `FollowAddressAsync` (called from `EmailChangeHandlers.MoveAsync`) moves the account's pledges to its new address; a visitor's confirmation never clears `user_id`.
   The code's form: `PledgeReferences` (Vocabulary).
 - Owner, 2026-12-02: a member's pledge emails `email.pledge-confirmed` too (`Member: true`, "change it signed in"); the
   page's forms close after a pledge, change or withdrawal (`_done`), the pay button sits in `.pledge-pay`, with a member's "Keisti pažadą" (`#pledge-pay-change`) beside it; withdrawing is the disclosure `#pledge-member-withdraw-more`; "Kiek
@@ -1478,12 +1486,12 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `IsGift`, `Cents`/`Euros`, `SignatureMatches`/`Sign`, `NewReference`; `PaymentRuleTests`); `IPaymentProvider` with
   `PayseraProvider` (OAuth client credentials, orders, payment links; `api.paysera.com` allowlisted only when
   `Paysera:ClientId` and `ClientSecret` are set, else `NoPaymentProvider`), `PledgePayments.cs`
-  (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` in the daily purge). Tables `pledge_payment`
+  (`StartPaymentAsync`, `PaymentCallbackAsync`, `DeleteOldCallbacksAsync` and `DeleteUnpaidPaymentsAsync` (`PaymentRules.UnpaidKept`, 7 days) in the daily purge). Tables `pledge_payment`
   (our reference, Paysera's order, sum paid so far) and `payment_callback` (callback ids, 30 days). `POST /api/v1/pledges/pay`
   (a server form on `/parama`: pay my pledge, an email's link `#pledge-pay-code` (hidden until `lt2-pledge.js` fills it;
   `<noscript>` `#pledge-pay-plain`), a gift `#pledge-gift`) answers Paysera's link; a signed-in member's name and address
-  go as `payer_information`; Paysera returns to `/parama?apmoketa=LT2P-…` (`PaymentReceivedAsync`) or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
-  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, finds our orders by `order.paysera_order_id`/`merchant_order_id` (a callback naming none is not kept), reads the order back and adds only
+  go as `payer_information`; Paysera returns to `/parama?apmoketa=LT2P-…` (`PaymentReceivedAsync`, which reads a payment not yet counted back from Paysera and counts it, at most once in `PaymentRules.ReadBackEvery` per payment, `PaymentReadBacks`) or `?nepavyko`. `PayseraWebhookEndpoint` (`POST /api/v1/pledges/paysera`,
+  no antiforgery or Origin check, owner 2026-12-05) checks `X-Paysera-Signature`, finds our orders by `order.paysera_order_id`/`merchant_order_id` (only a callback that counted something is kept), reads the order back and adds only
   the newly paid sum, audited `pledge.paid-online`. Emails carry `/parama#LT2-…` (`PayPath`); `lt2-pledge.js` fills the
   code field from it. Tests: `PaymentTests` (integration, a fake Paysera over HTTP; also paid pledges, the supporter mark, a reached close kept until paid, the ask to pay, the monthly emails and a member's gift).
 

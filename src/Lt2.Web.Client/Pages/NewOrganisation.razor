@@ -50,13 +50,13 @@ else
 }
 
 @code {
-    [PersistentState] public MyRestrictionResponse? Restriction { get; set; }
+    [PersistentState(AllowUpdates = true)] public MyRestrictionResponse? Restriction { get; set; }
 
     private bool _mpAccount;
 
     protected override async Task OnInitializedAsync()
     {
-        Restriction ??= (await Appeals.GetMyRestrictionAsync()).Value;
+        Restriction ??= (await StartReadAsync(() => Appeals.GetMyRestrictionAsync())).Value;
         _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
     }
 

@@ -105,10 +105,10 @@
 
     [Parameter, EditorRequired] public long VoteId { get; set; }
 
-    [PersistentState] public VoteClassificationResponse? State { get; set; }
+    [PersistentState(AllowUpdates = true)] public VoteClassificationResponse? State { get; set; }
 
     /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
-    [PersistentState] public bool? Asked { get; set; }
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -120,7 +120,7 @@
         Asked = true;
         if (await IsSignedInAsync())
         {
-            State = (await Api.GetClassificationAsync(VoteId)).Value;
+            State = (await StartReadAsync(() => Api.GetClassificationAsync(VoteId))).Value;
         }
     }
 

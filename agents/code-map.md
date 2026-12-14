@@ -23,8 +23,8 @@ src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, agg
                            enqueue a recurring job; each takes a CancellationToken (the import's jobs also Hangfire's
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
                            jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'
-                           search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list" and
-                           "jobs trigger {id}" (design 6.3), run in the worker's container without a server; SingleRun.cs:
+                           search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list",
+                           "jobs trigger {id}" and "jobs outbox-retry" (IOutboxRetry, Outbox/OutboxRetry.cs) (design 6.3), run in the worker's container without a server; SingleRun.cs:
                            JobQueues (the import's jobs carry [Queue(JobQueues.Import)]), [SingleRun] and SingleRunFilter
 src/Lt2.Hosting            what the web host and the worker set up the same way: Serilog and OpenTelemetry
                            (Observability.AddLt2Observability), with SecretPaths replacing an MP link's or a member's stop
@@ -64,7 +64,7 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            Europe/Vilnius zone and its days), the signed-in account (ClaimsPrincipal.UserId()), the
                            staff actor (StaffActor) and staff statements (StaffStatements), the outbound allowlist
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
-                           it); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
+                           it; ClientAddressKey, the key of every per-address rate limit); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
                            DbTransaction (AGENTS.md "Modules"; owner, then caller): IOutbox (Notifications; any module:
                            EnqueueAsync, EnqueueManyAsync, ForgetAsync), IAuditLog.WriteAsync (Audit; any module, the
                            transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account
@@ -140,7 +140,8 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            daily ceiling (Email:Ceiling*PerDay, StreamCeilings, notify.stream_send) or paused out of the batch,
                            and stores only an error's type and status code (design 6.8); a 5xx refusal of an MP email's mailbox
                            suppresses the address, a refusal about the sender or its quota (Transports/SmtpRefusals.cs)
-                           pauses the stream for an hour and suppresses nobody
+                           pauses the stream for an hour and suppresses nobody, and a mail server that cannot be reached
+                           (SendFailure.Unreachable) gives the row back untried and pauses the stream for two minutes
 src/Lt2.Migrator           creates the database roles, applies migrations and grants (with the superuser's connection,
                            lt2_app on the worker's Hangfire tables for the dashboard: DatabaseRoles.GrantHangfireToAppAsync); also seeds invitations, grants
                            the first staff role, empties invented parliament data, switches on registration with an MP's
