@@ -1291,8 +1291,10 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   moderator or not, are fixed then (`ChoiceRules.Choose`, stored in `notify.digest_choice`); every moderator and administrator
   is emailed (`email.digest-review`, `DigestReviewTemplate`, addresses from `IStaffAddresses`, Identity). Hiding an argument
   (the normal action) brings the next of its side in from the same pool (`ChoiceRules.Replace`, marked "Įtrauktas vietoj
-  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number is read then, a held or no
-  longer open bill drops out (none left: `dropped`), and the snapshot and public copy are made. "Patvirtinti"
+  paslėpto"); the list is not sorted again when it goes. At its time (`GoAsync`) every number and the planned day and stage
+  are read then, a held or no longer open bill drops out, and so does a before-vote summary's bill no longer on its sitting
+  (`DigestRules.StillOnSitting`; none left: `dropped`), and the snapshot and public copy are made; a run still prepared after
+  its Vilnius sending day is `dropped` without going (`DigestRules.SendingDayPassed`; the audit's `reason` says which). "Patvirtinti"
   (`POST /moderation/digests/{id}/approve`, staff passkey, no fresh confirmation) only marks it reviewed (`approved_at`); it
   still goes at its time. "Nesiųsti" declines it (`cancelled`). If nobody acts it goes as prepared. A staff account (by its
   role) sees the box `#digest-review-notice` on every page while one is prepared and neither approved nor declined:

@@ -73,6 +73,19 @@ internal static class DigestRules
     /// <summary>A prepared summary goes once its time has come; nobody approves it (owner, 2026-11-17).</summary>
     public static bool SendingDue(DateTimeOffset now, DateTimeOffset? dueAt) => dueAt is not { } at || now >= at;
 
+    /// <summary>
+    /// A prepared summary goes on its sending day only (design 8.19.2): once that Vilnius day is over (the worker was down) it
+    /// does not go and is dropped. One with no sending time never misses it.
+    /// </summary>
+    public static bool SendingDayPassed(DateTimeOffset now, DateTimeOffset? dueAt) =>
+        dueAt is { } at && VilniusTime.DateOf(now) > VilniusTime.DateOf(at);
+
+    /// <summary>
+    /// Whether a before-vote summary's bill is still planned for its sitting at a voted stage when the summary goes (design
+    /// 8.19.2): one moved or taken off the agenda drops out, as <see cref="BeforeVoteItems"/> would not have chosen it.
+    /// </summary>
+    public static bool StillOnSitting(PlannedDate? planned, DateOnly sitting) => planned is { Stage: not null } p && p.Date == sitting;
+
     /// <summary>A record enters summaries when it reached its own threshold and its sending is not held.</summary>
     public static bool Eligible(DigestCandidate candidate) => candidate.ReachedThreshold && !candidate.Held;
 

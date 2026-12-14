@@ -275,6 +275,72 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>
+    /// Design 8.19.2: a prepared summary goes on its sending day only. One still prepared when the worker comes back the next
+    /// day does not go: it is dropped, audited with why, and has no public copy.
+    /// </summary>
+    [Fact]
+    public async Task A_prepared_summary_whose_sending_day_passed_is_dropped_and_does_not_go()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(56);
+        try
+        {
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5))).Single();
+            weekly.Status.ShouldBe("prepared");
+
+            // The worker was down all Monday: on Tuesday morning the summary does not go.
+            var late = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 8))).Single();
+            late.Id.ShouldBe(weekly.Id);
+            late.Status.ShouldBe("dropped");
+            (await Database.ScalarAsync<string>("SELECT details->>'reason' FROM audit.event WHERE action = 'digest.dropped' AND target = @t", ("t", "digest:" + weekly.Id)))
+                .ShouldBe("sending-day-passed");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_delivery WHERE run_id = @r", ("r", weekly.Id))).ShouldBe(0);
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 8, 15))).ShouldBeEmpty("dropped once, and the week's is not made again");
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.2: the planned day is read when a summary goes, as the numbers are. A weekly summary shows the day as it is
+    /// then; a before-vote summary's bill moved off its sitting drops out, and with no bill left the summary is dropped.
+    /// </summary>
+    [Fact]
+    public async Task A_summary_goes_with_the_planned_day_as_it_is_then_and_a_bill_moved_off_its_sitting_leaves_a_before_vote_one()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, bill, monday) = await SummaryWeekAsync(58);
+        try
+        {
+            // The weekly one, prepared with Thursday, goes with Friday when the agenda moved the bill.
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5))).Single().Items.Single().PlannedDate.ShouldBe(monday.AddDays(3));
+            await Database.PlanAsync(bill.Number, monday.AddDays(4));
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            weekly.Status.ShouldBe("dry-run");
+            weekly.Items.Single().PlannedDate.ShouldBe(monday.AddDays(4));
+
+            // The following week's before-vote one, for Thursday's sitting, is prepared on Tuesday; by Wednesday the bill is
+            // planned for another day, so it does not belong in it, and nothing is left to go.
+            var next = monday.AddDays(7);
+            await Database.PlanAsync(bill.Number, next.AddDays(3));
+            var beforeVote = (await Factory.RunDueAsync(MpSendingSteps.At(next.AddDays(1), 12, 5))).Of("before-vote");
+            beforeVote.Status.ShouldBe("prepared");
+            beforeVote.SittingDate.ShouldBe(next.AddDays(3));
+            await Database.PlanAsync(bill.Number, next.AddDays(8));
+            var gone = (await Factory.RunDueAsync(MpSendingSteps.At(next.AddDays(2), 12, 5))).Single(r => r.Id == beforeVote.Id);
+            gone.Status.ShouldBe("dropped");
+            (await Database.ScalarAsync<string>("SELECT details->>'reason' FROM audit.event WHERE action = 'digest.dropped' AND target = @t", ("t", "digest:" + beforeVote.Id)))
+                .ShouldBe("no-bill-left");
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
     [Fact]
     public async Task No_summary_goes_before_the_introduction_letter()
     {

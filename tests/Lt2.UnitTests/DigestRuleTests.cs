@@ -53,6 +53,31 @@ public sealed class DigestRuleTests
     }
 
     [Fact]
+    public void A_prepared_summary_goes_on_its_sending_day_only()
+    {
+        var sendAt = Vilnius(Monday, 7);
+        DigestRules.SendingDayPassed(Vilnius(Monday, 7, 5), sendAt).ShouldBeFalse();
+        DigestRules.SendingDayPassed(Vilnius(Monday, 23, 59), sendAt).ShouldBeFalse("late, but still its day: it goes");
+        DigestRules.SendingDayPassed(Vilnius(Monday.AddDays(1), 0, 1), sendAt).ShouldBeTrue("the worker was down all day: it does not go");
+        DigestRules.SendingDayPassed(Vilnius(Monday.AddDays(3), 9), sendAt).ShouldBeTrue();
+        DigestRules.SendingDayPassed(Vilnius(Monday.AddDays(3), 9), null).ShouldBeFalse("no sending time, nothing to miss");
+
+        // The day is Vilnius's: Monday 01:30 in Vilnius is still Sunday in UTC, and a summary due Sunday 23:30 has missed it.
+        DigestRules.SendingDayPassed(Vilnius(Monday, 1, 30), Vilnius(Monday.AddDays(-1), 23, 30)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_before_vote_summarys_bill_stays_only_while_it_is_planned_for_that_sitting_at_a_voted_stage()
+    {
+        var thursday = Monday.AddDays(3);
+        PlannedDate Plan(DateOnly day, string? stage = "consideration") => new("XVP-0412", day, stage, null, false);
+        DigestRules.StillOnSitting(Plan(thursday), thursday).ShouldBeTrue();
+        DigestRules.StillOnSitting(Plan(thursday.AddDays(1)), thursday).ShouldBeFalse("moved to another day");
+        DigestRules.StillOnSitting(Plan(thursday, stage: null), thursday).ShouldBeFalse("no longer at a voted stage");
+        DigestRules.StillOnSitting(null, thursday).ShouldBeFalse("off the agenda");
+    }
+
+    [Fact]
     public void A_prepared_summary_goes_at_its_time_and_not_before()
     {
         var sendAt = Vilnius(Monday, 7);
