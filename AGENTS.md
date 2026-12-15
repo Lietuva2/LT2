@@ -80,7 +80,7 @@ docker exec lt2-worker-1 dotnet Lt2.Worker.dll jobs outbox-retry       # emails 
 ```
 
 In a Claude Code cloud session, `.claude/hooks/session-start.sh` installs the pinned SDK (from the SDK image on
-mcr.microsoft.com; the usual download host is blocked there) and starts Docker with `postgres:17` in the background, so
+mcr.microsoft.com; the usual download host is blocked there) and starts Docker with `postgres:19` in the background, so
 build, unit, architecture and integration tests run there too; it does nothing on a PC. If an integration test fails
 to start its container, see `/tmp/lt2-session-start.log`.
 

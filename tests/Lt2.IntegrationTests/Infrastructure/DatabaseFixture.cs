@@ -19,7 +19,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public const string ReadonlyPassword = "readonly-test-password";
     private const string MigratorPassword = "migrator-test-password";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:19")
         .WithDatabase("lt2")
         .WithUsername("postgres")
         .WithPassword("postgres-test-password")

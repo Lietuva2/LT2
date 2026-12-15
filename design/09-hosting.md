@@ -11,7 +11,7 @@ One EU VPS running Docker Compose (`deploy/compose.yaml`, project `lt2`). At lea
 | `web` | API and Blazor host, with the Hangfire dashboard. One instance. |
 | `worker` | Hangfire servers: imports, agenda watcher, summaries, follow emails, outbox. One instance. The Seimas import (scheduled and by hand, 7.2) has its own queue and two workers of its own, so however long it runs the other jobs keep their two; a job that finds its earlier run still running (aggregates, agenda watcher, summaries, follow emails, AI summaries) skips that run at once, saying so on its job page ("Skipped"), and its next run does the work. |
 | `migrator` | Creates roles, applies migrations and grants, then exits; `web` and `worker` start after it succeeds. |
-| `postgres` | PostgreSQL 17, reachable only on the internal network. |
+| `postgres` | PostgreSQL 19, reachable only on the internal network. |
 | `mailpit` | Profiles `local` and `mailpit`: catches every email. |
 | `seimas-standin` | Profile `local` only: the stand-in for the Seimas open data, with invented answers; never built by `deploy/Dockerfile`. |
 
