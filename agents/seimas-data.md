@@ -45,7 +45,8 @@ Read before touching the Parliament module's client or import. The design is [07
 - Proposals to bills (design 7.2) come from data.gov.lt, not the Seimas: `ProposalsClient` asks the Spinta API
   (`Proposals:BaseAddress`, empty: not read; its host joins the outbound allowlist by itself) for every row registered
   since the term began, in one JSON page (`limit(20000)`; a `_page.next` is a format error, so a cut list never deletes).
-  `ParliamentImporter.ImportProposalsAsync` runs it last, at most every six hours (`ImportSchedule.IsProposalsDue`), stored
+  `ParliamentImporter.ImportProposalsAsync` runs it after the walk, also when the walk failed on the Seimas (outage or
+  unreadable answer; the run still fails), at most every six hours (`ImportSchedule.IsProposalsDue`), stored
   raw under `data.gov.lt/pasiulyti_ta?nuo=…`; an outage only logs a warning. `ProposalParser` keeps rows whose title starts
   "PASIŪLYM" and whose `reg_nr` is a bill (`ProposalRules.Bill`, revision dropped); `ApplyProposals` keeps those of known
   bills, upserts by the row's `_id`, matches authors to the term's MPs by name (`ProposalRules.NameKey`), and deletes the
