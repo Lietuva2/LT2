@@ -106,7 +106,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   the agendas (the open data's, or entered, 8.4).
 - **Proposals to bills** (data.gov.lt dataset 2611, owner, 2026-12-14). The walk asks for every proposal registered
   since the term began (`reg_data` from the term's start, one answer of about 2 000 rows), at most every six hours, last
-  of all, and stores the answer like every response (`Proposals:BaseAddress`; empty: not read). A row is kept when its
+  of all and also when the Seimas's own answers failed the run (they then attach to the bills already stored), and stores the answer like every response (`Proposals:BaseAddress`; empty: not read). A row is kept when its
   title is a proposal's ("Pasiūlymas…", "Pasiūlymai…", not a conclusion or another document) and its number, revision
   dropped (`BillNumbers`), is a bill the site knows; proposals create no bill. Each kept row is one `bill_proposal`, keyed
   by the dataset's own row id, with its revision as written, its date, its e-seimas link, whether its title says it was

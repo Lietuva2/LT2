@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Agenda;
@@ -131,7 +132,21 @@ internal sealed class ParliamentImporter(
 
         try
         {
-            await WalkAsync(settings, cancellationToken);
+            // The proposals come from another source (data.gov.lt): a Seimas outage or unreadable answer does not keep them
+            // from the bills already stored, and the run still fails for it afterwards.
+            ExceptionDispatchInfo? seimasFailure = null;
+            try
+            {
+                await WalkAsync(settings, cancellationToken);
+            }
+            catch (Exception ex) when (ex is SeimasUnavailableException or SeimasFormatException)
+            {
+                seimasFailure = ExceptionDispatchInfo.Capture(ex);
+                db.ChangeTracker.Clear();
+            }
+
+            await ImportProposalsAsync(settings.TermId, clock.GetUtcNow(), cancellationToken);
+            seimasFailure?.Throw();
             if (_unreadable.Count == 0)
             {
                 _run.Status = ImportStatuses.Succeeded;
@@ -259,15 +274,14 @@ internal sealed class ParliamentImporter(
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
         await ImportAsync(SeimasRequest.Projects(), ImportParts.None, s => ImportSchedule.IsProjectsDue(now, s.FetchedAt), body => ApplyProjects(body, ct), ct);
-
-        await ImportProposalsAsync(termId, now, ct);
     }
 
     /// <summary>
     /// Design 7.2: the proposals to bills from data.gov.lt, every one registered since the term began, at most every six hours,
     /// stored and applied like any answer. Not read while <c>Proposals:BaseAddress</c> is empty; no manual job forces it. The
-    /// portal is a second source: when it cannot be reached the run goes on as the Seimas's answers make it, and the next run
-    /// asks again; an answer it cannot read is passed over and fails the run, like an unreadable sitting.
+    /// portal is a second source, read after the walk whether or not the Seimas answered (the proposals then attach to the
+    /// bills already stored): when it cannot be reached the run goes on as the Seimas's answers make it, and the next run asks
+    /// again; an answer it cannot read is passed over and fails the run, like an unreadable sitting.
     /// </summary>
     private async Task ImportProposalsAsync(int termId, DateTimeOffset now, CancellationToken ct)
     {
@@ -276,7 +290,13 @@ internal sealed class ParliamentImporter(
             return;
         }
 
-        var from = await db.Terms.AsNoTracking().Where(t => t.Id == termId).Select(t => t.From).FirstAsync(ct);
+        var term = await db.Terms.AsNoTracking().Where(t => t.Id == termId).Select(t => new { t.From }).FirstOrDefaultAsync(ct);
+        if (term is null)
+        {
+            return; // nothing stored yet to attach them to: the first run that reaches the Seimas brings the term and its bills
+        }
+
+        var from = term.From;
         var request = ProposalsClient.Request(from);
         try
         {

@@ -133,6 +133,37 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task When_the_Seimas_cannot_be_reached_the_proposals_still_attach_to_the_bills_already_stored()
+    {
+        var responses = StandInFixture.Responses();
+        var proposals = responses.Proposals;
+        responses.Proposals = null; // data.gov.lt answers 404 at first
+        await using var import = new ImportHarness(database, responses, On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await CountAsync("bill_proposal")).ShouldBe(0);
+
+        responses.Proposals = proposals;
+        import.StandIn.FailWhen = r => r.RequestUri!.AbsolutePath.StartsWith("/sip/", StringComparison.Ordinal);
+        import.Clock.Advance(TimeSpan.FromDays(2));
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("failed", "the Seimas did not answer");
+        (await ProposalsAsync()).Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task Before_the_Seimas_has_ever_answered_there_is_nothing_to_attach_proposals_to()
+    {
+        await using var import = new ImportHarness(database, settings: On);
+        import.StandIn.FailWhen = r => r.RequestUri!.AbsolutePath.StartsWith("/sip/", StringComparison.Ordinal);
+
+        (await import.RunAsync()).Status.ShouldBe("failed");
+
+        import.TakeRequests().ShouldNotContain(r => r.Contains("pasiulyti_ta", StringComparison.Ordinal));
+        (await CountAsync("bill_proposal")).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task An_answer_that_cannot_be_read_fails_the_run_and_keeps_the_proposals()
     {
         var responses = StandInFixture.Responses();
