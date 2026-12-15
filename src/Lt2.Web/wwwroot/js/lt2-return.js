@@ -22,6 +22,10 @@
  * led to (owner, 2026-12-03: a bill unfollowed on its page is gone from "Jūsų projektai" on Back, and the page landed on
  * the agenda below it, since the distance was held while the panel had not filled in and the panel then grew above it)
  * leaves its list where it stood, with the next row in its place. When nothing around it comes, the distance stays.
+ * Until the page Back went to has come, the page that is there stays where it stands (the owner, 2026-12-15: Back from a
+ * bill to a long list showed the bill's page at its bottom for a moment, since the list's place lay beyond the end of the
+ * shorter bill page): the browser's own restoring is turned off for the entries Blazor's navigation makes, and the list's
+ * place is taken only once Blazor has patched the list in, before it is painted.
  * An address this page has no place for (it was read before the page was loaded again: the owner, 2026-11-30, "if I
  * reload details page, it goes back to the bottom of the list on back. Should probably better stay on top?") opens at
  * its top, held there in the same way. The browser's own place from its history comes too late to use: it is not
@@ -49,6 +53,9 @@
   var holdTimer = 0;
   // The link pressed, measured before Blazor changes the address; recorded as followed only if the press left the page.
   var press = null;
+  // The place of the page Back went to, taken once Blazor has patched that page in; until then the page that is there is
+  // held where it stood.
+  var pending = null;
 
   function partsOf(link) {
     var parts = [];
@@ -122,9 +129,18 @@
     if (Math.abs(window.scrollY - holding) > 1) window.scrollTo(0, holding);
   }
 
+  // The page Back went to has come (or will not come): its place is held from now on.
+  function arrived() {
+    if (pending === null) return;
+    holding = pending;
+    pending = null;
+    hold();
+  }
+
   function release() {
     window.clearTimeout(holdTimer);
     holdTimer = 0;
+    arrived();
     if (holding === null) return;
     hold();
     holding = null;
@@ -186,7 +202,10 @@
       if (samePage) return; // a fragment on the same page
       place = 0;
     }
-    holding = place;
+    // The page that is there stays where it stands until the one Back went to has come (enhancedload); on the same page
+    // (a fragment) nothing is to come.
+    pending = samePage ? null : place;
+    holding = samePage ? place : window.scrollY;
     document.documentElement.style.setProperty('overflow-anchor', 'none');
     hold();
     // A patch that never reports its end (a failed request, a full load) does not hold the page for ever. One timer per hold:
@@ -200,6 +219,7 @@
     window.addEventListener(name, function () {
       keeping = null;
       anchor = null;
+      pending = null;
       if (holding === null) return;
       holding = null;
       document.documentElement.style.removeProperty('overflow-anchor');
@@ -212,8 +232,22 @@
 
   // Loaded after blazor.web.js (App.razor), as lt2-theme-blazor.js is.
   if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+    // The browser's own restoring would scroll the page that is there to the place of the one Back goes to, before it has come.
+    // It is turned off for the entries Blazor's navigation leaves and makes (set on the entry left just before Blazor adds the
+    // next, which takes it over), not at load: a page loaded afresh (a reload, Back from another site) is still restored by the
+    // browser, and so is the entry the document is left from.
+    if ('scrollRestoration' in window.history) {
+      var pushState = window.history.pushState;
+      window.history.pushState = function () {
+        window.history.scrollRestoration = 'manual';
+        return pushState.apply(window.history, arguments);
+      };
+      window.addEventListener('pagehide', function () { window.history.scrollRestoration = 'auto'; });
+    }
     window.Blazor.addEventListener('enhancedload', function () {
       shown = pageOf(window.location.href);
+      // At once, in the task that patched the page in, so it is first painted at its place.
+      arrived();
       // One frame more for the layout the patch left.
       window.requestAnimationFrame(release);
     });
