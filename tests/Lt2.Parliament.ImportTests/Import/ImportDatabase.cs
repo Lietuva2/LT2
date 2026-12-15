@@ -16,7 +16,7 @@ public sealed class ImportDatabase : IAsyncLifetime
 {
     private const string WorkerPassword = "worker-test-password";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17")
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:19")
         .WithDatabase("lt2").WithUsername("postgres").WithPassword("postgres-test-password").Build();
 
     public string AdminConnectionString => _container.GetConnectionString();

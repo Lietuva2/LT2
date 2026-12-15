@@ -162,7 +162,7 @@ dotnet build
 dotnet test
 ```
 
-`dotnet test` runs the unit and architecture tests, and the integration tests, which start PostgreSQL 17 in a container
+`dotnet test` runs the unit and architecture tests, and the integration tests, which start PostgreSQL 19 in a container
 with Testcontainers (Docker must be running). Tests run on Microsoft.Testing.Platform (opted in by `global.json`), so a
 single project is chosen with `dotnet test --project tests/Lt2.UnitTests`.
 
@@ -446,6 +446,35 @@ The viewer gets its own hostname, never a path of the site, from the second bloc
 over SSH once (`cat $LT2_HOME/mailpit-password`) into their own private storage. To change it, write a new password
 file and hash as above, run `up -d --no-build --no-deps --force-recreate mailpit` (Mailpit keeps no messages over a
 restart), and replace the owner's copy with the new password.
+
+### Upgrading PostgreSQL
+
+The database runs `postgres:19` in the volume `postgresql`, mounted at `/var/lib/postgresql` (postgres:18 and later keep
+the cluster in `/var/lib/postgresql/<major>/docker` and refuse a volume at the old `/var/lib/postgresql/data`). A stack
+made before that has its PostgreSQL 17 cluster in the volume `postgres_data`, which the compose file no longer mounts:
+started as it is, the new compose file gives an empty database (the old one untouched). `deploy/postgres-upgrade.py`
+copies it across by dump and restore: it stops `web`, `worker` and `seimas-standin`, reads the old volume through a
+throwaway `postgres:17` container with no network, writes the roles, the dump and the row counts to `--backup-dir`,
+restores them into the compose `postgres` (19), compares the row counts and starts the services again. It never writes
+to the old volume; it refuses when the new database already holds tables, unless `--replace-new` (for a stack that was
+started on the new compose file first, so the migrator made an empty schema there).
+
+Locally, from the checkout of the new version, before `up` (PowerShell or a shell):
+
+```sh
+python deploy/postgres-upgrade.py --backup-dir ../lt2-pg-upgrade -- -f deploy/compose.yaml
+```
+
+(the stand-in stack: `-- --env-file deploy/.env --env-file deploy/standin.env -p lt2-standin -f deploy/compose.yaml`).
+On the server, as root, after the version is deployed (the deploy leaves the running PostgreSQL 17 container alone):
+
+```sh
+cd $LT2_HOME/app && python3 deploy/postgres-upgrade.py --backup-dir $LT2_HOME/db-dumps -- \
+  --env-file $LT2_HOME/lt2.env -f deploy/compose.yaml -f deploy/compose.shared-proxy.yaml
+```
+
+To go back, stop the new `postgres` and start the previous compose file's (`$LT2_HOME/app.previous`) on the old volume.
+Once the new one has run for a while, remove the old volume by hand: `docker volume rm lt2_postgres_data`.
 
 ## Conventions
 

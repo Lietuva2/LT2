@@ -20,7 +20,7 @@ from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parent / "secrets"
 
-# The users the images run as: "app" in the .NET images (web, worker, migrator), "postgres" in postgres:17.
+# The users the images run as: "app" in the .NET images (web, worker, migrator), "postgres" in postgres:19.
 APP = 1654
 POSTGRES = 999
 

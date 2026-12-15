@@ -6,7 +6,7 @@
 # Why this way: the cloud network allows mcr.microsoft.com but not builds.dotnet.microsoft.com,
 # and Ubuntu's own dotnet-sdk-10.0 is a 10.0.1xx SDK, not the pinned one. So the SDK is copied
 # out of the official SDK container image's layers, fetched straight from the registry (no
-# Docker needed). postgres:17 comes from mirror.gcr.io, because anonymous pulls from Docker Hub
+# Docker needed). postgres:19 comes from mirror.gcr.io, because anonymous pulls from Docker Hub
 # share an address and often get "429 Too Many Requests".
 set -euo pipefail
 
@@ -60,14 +60,14 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   } >> "$CLAUDE_ENV_FILE"
 fi
 
-# Docker for the Testcontainers tests: start the daemon and fetch postgres:17 in the background,
+# Docker for the Testcontainers tests: start the daemon and fetch postgres:19 in the background,
 # so the session does not wait for it. Progress is in $log.
 if command -v dockerd >/dev/null && ! docker info >/dev/null 2>&1; then
   nohup bash -c '
     dockerd >/tmp/dockerd.log 2>&1 &
     for _ in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 1; done
-    if ! docker image inspect postgres:17 >/dev/null 2>&1; then
-      docker pull mirror.gcr.io/library/postgres:17 && docker tag mirror.gcr.io/library/postgres:17 postgres:17
+    if ! docker image inspect postgres:19 >/dev/null 2>&1; then
+      docker pull mirror.gcr.io/library/postgres:19 && docker tag mirror.gcr.io/library/postgres:19 postgres:19
     fi
     echo "docker ready"
   ' >>"$log" 2>&1 &

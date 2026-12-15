@@ -3,7 +3,7 @@
 | Concern | Choice | Notes |
 |---|---|---|
 | Runtime | **.NET 10 (LTS)**, C# 14 | Supported until November 2028, which covers the 2028 Seimas election. |
-| Database | **PostgreSQL 17** | `jsonb` for snapshots and settings, `FOR UPDATE SKIP LOCKED` for the outbox. |
+| Database | **PostgreSQL 19** | `jsonb` for snapshots and settings, `FOR UPDATE SKIP LOCKED` for the outbox. |
 | ORM | **EF Core 10** with **Npgsql**, `EFCore.NamingConventions` (snake_case) | One `DbContext` per module, each on its own schema. Raw SQL only for aggregate queries and materialised statistics. `Lt2.Migrator` applies every module's migrations. |
 | Web API | ASP.NET Core **Minimal APIs**, one file per endpoint or per close group of endpoints, `/api/v1`, built-in OpenAPI document (`/openapi/v1.json`), RFC 9457 problem details | The API is complete; the UI uses nothing else. |
 | UI | **Blazor Web App**: static server rendering for public pages, **Interactive WebAssembly** for signed-in features | See 3.1. |
