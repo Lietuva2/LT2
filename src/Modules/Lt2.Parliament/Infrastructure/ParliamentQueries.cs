@@ -398,6 +398,41 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return new BillProposals(items, total);
     }
 
+    public async Task<MpProposals?> MpProposalsAsync(string slug, int limit, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        // One command: the MP's proposals (a few hundred at most), grouped by bill here.
+        var rows = await (from person in db.People.AsNoTracking()
+                          where person.Slug == slug
+                          join a in db.BillProposalAuthors.AsNoTracking() on (Guid?)person.Id equals a.PersonId into mine
+                          from a in mine.DefaultIfEmpty()
+                          join p in db.BillProposals.AsNoTracking() on a.ProposalId equals p.Id into made
+                          from p in made.DefaultIfEmpty()
+                          join b in db.Bills.AsNoTracking() on p.BillId equals b.Id into of
+                          from b in of.DefaultIfEmpty()
+                          select new
+                          {
+                              Number = b == null ? null : b.Number,
+                              Title = b == null ? null : b.Title,
+                              RegisteredOn = p == null ? (DateOnly?)null : p.RegisteredOn,
+                              Withdrawn = p != null && p.Withdrawn,
+                              Joint = p != null && db.BillProposalAuthors.Count(o => o.ProposalId == p.Id) > 1,
+                          })
+            .ToListAsync(cancellationToken);
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var bills = rows.Where(r => r.Number is not null)
+            .GroupBy(r => (Number: r.Number!, Title: r.Title!))
+            .Select(g => new MpProposalBill(
+                new BillRef(g.Key.Number, g.Key.Title), g.Max(r => r.RegisteredOn!.Value), g.Count(), g.Count(r => r.Withdrawn), g.Count(r => r.Joint)))
+            .OrderByDescending(b => b.LatestOn).ThenBy(b => b.Bill.Number, StringComparer.Ordinal)
+            .ToList();
+        return new MpProposals(bills.Take(Math.Max(0, limit)).ToList(), bills.Count);
+    }
+
     /// <summary>
     /// Design 7.2, 8.12.1 (owner, 2026-12-07): the bills the Seimas considers together with <paramref name="bill"/>: those
     /// that share a sub-numbered agenda item with it in a sitting (<see cref="TogetherRules"/>) and the other bills of its

@@ -117,6 +117,15 @@ public sealed record BillProposalResponse(
 /// <param name="Total">How many proposals the bill has in all.</param>
 public sealed record BillProposalsResponse(IReadOnlyList<BillProposalResponse> Items, int Total);
 
+/// <summary>
+/// A bill an MP made proposals to (design 7.3): the date of the MP's latest one, how many, how many were withdrawn and how many
+/// were made with other authors.
+/// </summary>
+public sealed record MpProposalBillResponse(BillLink Bill, DateOnly LatestOn, int Count, int Withdrawn, int Joint);
+
+/// <summary>The bills an MP made proposals to, latest first, as many as asked, and how many bills in all.</summary>
+public sealed record MpProposalsResponse(IReadOnlyList<MpProposalBillResponse> Items, int Total);
+
 /// <summary>One vote of the history (design 8.18); <paramref name="AgendaItemTitle"/> names a vote without a bill.</summary>
 public sealed record VoteListItem(VoteSummaryResponse Summary, string AgendaItemTitle);
 

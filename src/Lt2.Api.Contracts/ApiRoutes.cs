@@ -140,6 +140,9 @@ public static class ParliamentRoutes
     public const string Mps = ApiRoutes.Prefix + "/mps";
     public const string Mp = Mps + "/{slug}";
     public const string MpVotes = Mps + "/{slug}/votes";
+
+    /// <summary>Design 7.3: the bills an MP made proposals to, latest first (<c>?limit=</c>, <see cref="ProposalLimits"/>).</summary>
+    public const string MpProposals = Mps + "/{slug}/proposals";
     public const string Factions = ApiRoutes.Prefix + "/factions";
     public const string Faction = Factions + "/{slug}";
     public const string Committees = ApiRoutes.Prefix + "/committees";
@@ -162,6 +165,9 @@ public static class ParliamentRoutes
     public static string MpBySlug(string slug) => $"{Mps}/{Uri.EscapeDataString(slug)}";
 
     public static string MpVotesBySlug(string slug) => $"{MpBySlug(slug)}/votes";
+
+    public static string MpProposalsBySlug(string slug, int? limit = null) =>
+        $"{MpBySlug(slug)}/proposals" + (limit is { } n ? $"?limit={n.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : "");
 
     public static string FactionBySlug(string slug) => $"{Factions}/{Uri.EscapeDataString(slug)}";
 

@@ -254,6 +254,15 @@ The profile is `/p/{slug}`.
   and no script; a value the page would not make is the default. The first 50, "Rodyti daugiau" adding 50 with "Rodoma
   {n} iš {m}", at most 300 on a page, then "Ankstesni balsavimai" from the day of the last vote shown ("Iki" set to it,
   or the day before when all 300 fall on one day). Nothing found says "Nerasta nė vieno balsavimo." and offers to clear.
+- **Pasiūlymai projektams** (owner, 2026-12-15), after the votes: the bills the MP made proposals to this term (7.2),
+  one row per bill, the bill with the MP's latest proposal first: the latest proposal's date, the bill's number linked to
+  its page's proposals (`/seimas/{number}#proposals`) and its readable title, "Pasiūlymų: {n}", "atsiimta: {k}" when some
+  were withdrawn, and "kartu su kitais" when any was made with other authors. The first five bills, "Rodyti daugiau"
+  adding more (`?pasiulymai=`), as on a bill's page. No total of the MP's proposals and nothing that ranks or compares
+  MPs: a number of proposals says little (one bill drew close to a thousand) and the source does not say which were
+  accepted. A "Kas tai?" hint says so, and that the list holds this term's bills the site knows; the source line names
+  data.gov.lt (CC BY 4.0). No section when the MP made none. An author name that matched no MP stays on the bill's page
+  only.
 - The source line, as on every page of Seimas data: "Šaltinis: Lietuvos Respublikos Seimo atvirieji duomenys, CC BY 4.0
   · atnaujinta {time of the last import} · Metodika".
 - The MP's responses (8.5.6), "Profilį tvarko Seimo narys arba jo biuras" when the profile is taken over (8.5.2), and
@@ -287,6 +296,8 @@ GET /api/v1/mps?faction=&committee=&q=&cursor=
 GET /api/v1/mps/{slug}
 GET /api/v1/mps/{slug}/votes?q=&kind=&choice=&until=&limit=&cursor=   newest first, 50 by default, at most 300;
                                              kind all by default; with the total found and each ballot's count
+GET /api/v1/mps/{slug}/proposals?limit=      the bills the MP made proposals to (7.3), latest first, 5 by default,
+                                             at most 2000, with the number of bills
 GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first

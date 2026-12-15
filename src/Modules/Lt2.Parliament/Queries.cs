@@ -107,6 +107,15 @@ public sealed record ProposalInfo(DateOnly RegisteredOn, string Revision, string
 /// <summary>A bill's proposals, newest first, <c>limit</c> of them, and how many it has in all.</summary>
 public sealed record BillProposals(IReadOnlyList<ProposalInfo> Items, int Total);
 
+/// <summary>
+/// A bill an MP made proposals to (design 7.3, owner 2026-12-15): the date of the MP's latest one to it, how many, how many of
+/// them were withdrawn, and how many were made with other authors.
+/// </summary>
+public sealed record MpProposalBill(BillRef Bill, DateOnly LatestOn, int Count, int Withdrawn, int Joint);
+
+/// <summary>The bills an MP made proposals to, latest first, <c>limit</c> of them, and how many bills in all.</summary>
+public sealed record MpProposals(IReadOnlyList<MpProposalBill> Items, int Total);
+
 public sealed record BallotInfo(MpRef Mp, string? FactionLabel, string Choice);
 
 /// <param name="ClassificationCorrected">A moderator corrected the vote's kind or stage (design 7.2); the page says so, never who.</param>
@@ -234,6 +243,9 @@ public interface IParliamentQueries
 
     /// <summary>A bill's proposals (design 7.2, 8.12.1), newest first, at most <paramref name="limit"/>; null for a bill the site does not know.</summary>
     Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The bills an MP made proposals to (design 7.3), latest first, at most <paramref name="limit"/>; null for an unknown MP.</summary>
+    Task<MpProposals?> MpProposalsAsync(string slug, int limit, CancellationToken cancellationToken);
 
     Task<VoteDetail?> VoteAsync(long id, CancellationToken cancellationToken);
 
