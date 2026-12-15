@@ -113,6 +113,44 @@
                     <p><a href="/p/@p.Mp.Slug/balsavimai">@F.T["Mp.AllVotes"]</a></p>
                 </section>
 
+                @if (_proposals is { Total: > 0 } proposals)
+                {
+                    @* Design 7.3 (owner, 2026-12-15): the bills the MP made proposals to, one row per bill, latest first; no total of
+                       the MP's proposals and nothing that ranks MPs. *@
+                    <section class="sheet stack" aria-labelledby="h-proposals" id="proposals">
+                        <div class="row list-head"><h2 id="h-proposals">@F.T["Mp.Proposals"]</h2></div>
+                        <ul class="stack stack--tight" id="proposals-list">
+                            @foreach (var row in proposals.Items)
+                            {
+                                <li class="num">
+                                    @F.Date(row.LatestOn) · <a href="/seimas/@Uri.EscapeDataString(row.Bill.Number)#proposals">@row.Bill.Number</a>
+                                    · @(row.Bill.PlainTitle ?? row.Bill.Title)
+                                    <span class="small">
+                                        · @F.T.Format("Mp.ProposalCount", Display.Number(row.Count))
+                                        @if (row.Withdrawn > 0)
+                                        {
+                                            @(", ")@F.T.Format("Mp.ProposalWithdrawn", Display.Number(row.Withdrawn))
+                                        }
+                                        @if (row.Joint > 0)
+                                        {
+                                            @(" · ")@F.T["Mp.ProposalJoint"]
+                                        }
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                        @if (proposals.Total > proposals.Items.Count)
+                        {
+                            <Lt2.Web.Client.Components.ShowMore Id="proposals-more" Shown="proposals.Items.Count" Total="proposals.Total" Controls="proposals-list"
+                                Href="@Navigation.GetUriWithQueryParameter(ProposalsParameter, Lt2.Vocabulary.ListPaging.Next(proposals.Items.Count, Lt2.Vocabulary.ListPaging.RowStep, ProposalLimits.Max))" />
+                        }
+                        <p class="small">
+                            <Lt2.Web.Client.Components.Hint Id="proposals-what" Text="@F.T["Bill.ProposalsHint"]" Answer="@F.T["Mp.ProposalsAnswer"]" />
+                            @(" · ")@F.T["Bill.ProposalsSource"]
+                        </p>
+                    </section>
+                }
+
                 @* Design 8.5.6: the MP's responses, after the votes; no part at all when there are none. *@
                 <MpAnswers Slug="@p.Mp.Slug" Name="@($"{p.Mp.FirstName} {p.Mp.LastName}")" />
             </div>
@@ -204,7 +242,15 @@
     private DateTimeOffset? _updatedAt;
     private IReadOnlyList<MembershipResponse> _factionPeriods = [];
 
+    private MpProposalsResponse? _proposals;
+
     [Parameter] public string Slug { get; set; } = "";
+
+    /// <summary>How many bills "Pasiūlymai projektams" shows (design 7.3): <c>?pasiulymai={n}</c>, made by its "Rodyti daugiau".</summary>
+    [SupplyParameterFromQuery(Name = ProposalsParameter)] public int? ShownProposals { get; set; }
+
+    /// <summary>The page's query parameter for how many bills with proposals it shows.</summary>
+    private const string ProposalsParameter = "pasiulymai";
 
     protected override async Task OnInitializedAsync()
     {
@@ -216,6 +262,7 @@
         }
 
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
+        _proposals = (await Api.GetMpProposalsAsync(Slug, ProposalLimits.Of(ShownProposals))).Value;
         var today = Display.Today(Clock);
         _factionPeriods = FactionCoverage.PeriodsWhenIncomplete(_mp.Mandate, _mp.Memberships, today);
     }

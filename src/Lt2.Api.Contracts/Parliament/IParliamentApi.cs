@@ -80,6 +80,9 @@ public interface IParliamentApi
     /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>
     Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Design 7.3: the bills an MP made proposals to, latest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>
+    Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Design 8.18: the history of votes, newest first: <paramref name="kind"/> one of <see cref="VoteListQuery"/>'s kinds,
     /// <paramref name="q"/> a bill's number or title, <paramref name="until"/> the last Vilnius day included, <paramref name="committee"/>

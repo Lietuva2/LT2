@@ -81,6 +81,11 @@
   <data name="Stat.None" xml:space="preserve"><value>įrašytų balsavimų mandato metu dar nėra</value></data>
   <data name="Mp.RecentVotes" xml:space="preserve"><value>Naujausi balsavimai</value></data>
   <data name="Mp.AllVotes" xml:space="preserve"><value>Visi balsavimai</value></data>
+  <data name="Mp.Proposals" xml:space="preserve"><value>Pasiūlymai projektams</value></data>
+  <data name="Mp.ProposalCount" xml:space="preserve"><value>Pasiūlymų: {0}</value></data>
+  <data name="Mp.ProposalWithdrawn" xml:space="preserve"><value>atsiimta: {0}</value></data>
+  <data name="Mp.ProposalJoint" xml:space="preserve"><value>kartu su kitais</value></data>
+  <data name="Mp.ProposalsAnswer" xml:space="preserve"><value>Projektai, kuriems per šią kadenciją užregistruota pasiūlymų, tarp kurių autorių yra šis Seimo narys ar narė; viršuje – naujausi. Šaltinis neskelbia pasiūlymų teksto ir to, ar komitetas jiems pritarė, todėl sąrašas to nerodo. Rodomi tik svetainėje esantys projektai.</value></data>
   <data name="Mp.NoVotes" xml:space="preserve"><value>Balsavimų mandato metu dar nėra.</value></data>
   <data name="Mp.NoRecordedChoices" xml:space="preserve"><value>Nėra balsavimų, kuriuose užfiksuotas šio Seimo nario balsas.</value></data>
   <data name="Mp.Mandate" xml:space="preserve"><value>Mandatas</value></data>

@@ -49,6 +49,9 @@ internal sealed class HttpParliamentApi(ApiHttp http) : IParliamentApi
     public Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default) =>
         Get<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber(number, limit), cancellationToken);
 
+    public Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
+        Get<MpProposalsResponse>(ParliamentRoutes.MpProposalsBySlug(slug, limit), cancellationToken);
+
     public Task<ApiResult<VoteListResponse>> GetVotesAsync(
         string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
         CancellationToken cancellationToken = default) =>

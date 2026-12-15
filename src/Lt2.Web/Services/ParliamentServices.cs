@@ -215,6 +215,21 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         return new BillProposalsResponse(page.Items.Select(p => p.ToResponse()).ToList(), page.Total);
     }
 
+    /// <summary>Design 7.3: the bills an MP made proposals to, latest first, with their readable titles; the limit as <see cref="ProposalLimits"/> reads it.</summary>
+    public async Task<Result<MpProposalsResponse>> MpProposalsAsync(string slug, int? limit, CancellationToken ct)
+    {
+        if (await queries.MpProposalsAsync(slug, ProposalLimits.Of(limit), ct) is not { } page)
+        {
+            return NotFound;
+        }
+
+        var titles = await PlainTitlesAsync(page.Items.Select(i => i.Bill.Number), ct);
+        return new MpProposalsResponse(
+            page.Items.Select(i => new MpProposalBillResponse(
+                new BillLink(i.Bill.Number, i.Bill.Title, titles.GetValueOrDefault(i.Bill.Number)), i.LatestOn, i.Count, i.Withdrawn, i.Joint)).ToList(),
+            page.Total);
+    }
+
     /// <summary>
     /// Design 8.18: the history of votes; the kind, the search and the limit are read as <see cref="VoteListQuery"/> reads them
     /// (an unknown kind the stage results, a limit out of range the default).
@@ -447,6 +462,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 
     public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillProposalsAsync(number, limit, cancellationToken));
+
+    public async Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpProposalsAsync(slug, limit, cancellationToken));
 
     public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
         string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,

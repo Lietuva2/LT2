@@ -399,7 +399,11 @@ bill with none), `GET /api/v1/bills/{number}/proposals?limit=` (`ProposalLimits`
 `ParliamentReads.BillProposalsAsync`), a separate read so the bill's cached answer is untouched. `BillPage` shows them in
 "Stadijos Seime" after `#together` as `#proposals` ("Pasiūlymai projektui (N):", date, the first three authors with MPs
 linked and "ir dar N", the institution, "atsiimtas", "e. Seime"), "Rodyti daugiau" by `?pasiulymai=`, hint and source
-(CC BY 4.0). Nothing on MP profiles yet. Tests: unit `ProposalRulesTests`, import `ProposalImportTests`, integration
+(CC BY 4.0). On the MP's profile (design 7.3, owner 2026-12-15): `IParliamentQueries.MpProposalsAsync` (one command,
+grouped by bill in memory), `GET /api/v1/mps/{slug}/proposals?limit=` (`GetMpProposalsEndpoint`,
+`ParliamentReads.MpProposalsAsync`, `MpProposalsResponse`: per bill the latest date, count, withdrawn, joint; total = bills),
+`MpProfile` section `#proposals` "Pasiūlymai projektams" after the votes, `?pasiulymai=`; no total of proposals, no
+ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, import `ProposalImportTests`, integration
 `ProposalsTests`; `BillPageReadTests` counts its one query.
 
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
