@@ -106,6 +106,7 @@ internal static class ApiEndpoints
 
         GetModerationQueueEndpoint.Map(api);
         GetUndescribedEndpoint.Map(api);
+        GetDescriptionChecksEndpoint.Map(api);
         GetReasonAuthorEndpoint.Map(api);
         RestrictAuthorEndpoints.Map(api);
         RestrictionsEndpoints.Map(api);

@@ -1,0 +1,70 @@
+using Lt2.SharedKernel;
+
+namespace Lt2.Appeals.Domain;
+
+/// <summary>
+/// Design 8.13.3 (owner, 2026-12-16): when a bill's description is due a check against the Seimas's newer text, as a pure
+/// function. A description of any source is due when it was last made or checked (the later of the two) before the bill's
+/// latest consideration-stage result, or before the start (Vilnius) of the day its adopted act was published in the Teisės
+/// aktų registras. The later point decides what the check is for; one check after it answers both.
+/// </summary>
+internal static class DescriptionCheckRules
+{
+    /// <summary>A due check: what it is for (<see cref="DescriptionCheckpoints"/>) and the point it waits from.</summary>
+    internal sealed record Due(string Checkpoint, DateTimeOffset Since);
+
+    /// <summary>
+    /// The check <paramref name="description"/> is due, or null: none without a description, nor on a hidden record, nor when
+    /// it was made or checked after the latest point.
+    /// </summary>
+    public static Due? Of(
+        string recordStatus, string description, DateTimeOffset? describedAt, DateTimeOffset? checkedAt, DateTimeOffset? consideredAt, DateOnly? actPublishedOn)
+    {
+        if (description.Length == 0 || !RecordRules.IsShown(recordStatus))
+        {
+            return null;
+        }
+
+        var points = new List<Due>(2);
+        if (consideredAt is { } considered)
+        {
+            points.Add(new Due(DescriptionCheckpoints.Consideration, considered));
+        }
+
+        if (actPublishedOn is { } published)
+        {
+            points.Add(new Due(DescriptionCheckpoints.Act, VilniusTime.StartOf(published)));
+        }
+
+        if (points.Count == 0)
+        {
+            return null;
+        }
+
+        var latest = points.MaxBy(p => p.Since)!;
+        var looked = Later(describedAt, checkedAt);
+        return looked is { } at && at >= latest.Since ? null : latest;
+    }
+
+    /// <summary>When the description was last looked at: the later of its day and its last check.</summary>
+    public static DateTimeOffset? Later(DateTimeOffset? describedAt, DateTimeOffset? checkedAt) =>
+        describedAt is null ? checkedAt : checkedAt is null ? describedAt : (describedAt > checkedAt ? describedAt : checkedAt);
+
+    /// <summary>The due bills in the list's order: the longest waiting first (the earlier point), then the number.</summary>
+    public static IReadOnlyList<T> Order<T>(IEnumerable<T> items, Func<T, DateTimeOffset> since, Func<T, string> number) =>
+        items.OrderBy(since).ThenBy(number, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// Why the description of a record cannot be marked checked now, or null: it needs a description, and a record that is
+    /// not hidden (open or closed alike); the statement saying which text was compared is required.
+    /// </summary>
+    public static string? CheckMark(string recordStatus, string description, string? statement)
+    {
+        if (string.IsNullOrWhiteSpace(statement))
+        {
+            return "statement.required";
+        }
+
+        return description.Length == 0 || !RecordRules.IsShown(recordStatus) ? "moderation.wrong-state" : null;
+    }
+}

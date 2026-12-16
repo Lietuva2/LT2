@@ -32,6 +32,7 @@ public static class ParliamentModule
         services.AddScoped<IBillCatalogue, BillCatalogue>();
         services.AddScoped<IPlannedAgenda, PlannedAgenda>();
         services.AddScoped<ICommitteeAgenda, CommitteeAgenda>();
+        services.AddScoped<IBillCheckpoints, BillCheckpointReads>();
         services.AddScoped<IMpDirectory, MpDirectory>();
 
         // Design 7.2: a moderator's correction of a vote's classification (needs IClosingVotes from Appeals and IAuditLog).

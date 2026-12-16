@@ -26,7 +26,7 @@ internal static class AppealMapping
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
         a.Reasons.Select(Map).ToList(), Map(a.Surge), a.ClosingVoteId, a.ClosedAt, Map(a.Planned), a.HiddenStatement, a.DescriptionUrl, a.DescriptionAt,
         a.Cards?.Select(Map).ToList(), Map(a.ReasonTotals ?? ReasonTotals.None), a.ClosedReason, a.ClosedDecidedOn, a.ClosedSourceUrl, a.PlainTitle,
-        a.DescriptionReported);
+        a.DescriptionReported, a.DescriptionCheckedAt);
 
     public static AuthorCardResponse Map(AuthorCard c) => new(c.ProfileId, c.Name, c.About);
 
@@ -80,6 +80,12 @@ internal static class AppealMapping
             new BillRefResponse(b.Bill.Number, b.Bill.Title, b.PlainTitle), b.DescriptionSource, b.Participants, b.Arguments, b.Followers, Map(b.Planned), b.Asks, b.Finished)).ToList(),
         u.Total);
 
+    public static DescriptionChecksResponse Map(DescriptionChecks c) => new(
+        c.Bills.Select(b => new DescriptionCheckResponse(
+            new BillRefResponse(b.Bill.Number, b.Bill.Title, b.PlainTitle), b.DescriptionSource, b.DescribedAt, b.CheckedAt, b.Checkpoint, b.Since,
+            b.ActKind, b.ActNumber, b.ActUrl, b.Finished)).ToList(),
+        c.Total);
+
     public static HiddenItemsResponse Map(HiddenItems h) => new(
         h.Records.Select(a => new HiddenRecordResponse(a.Id, Map(a.Bill), a.Description, a.HiddenAt, a.HiddenBy, a.Statement, a.RestoresAs)).ToList(),
         h.Reasons.Select(r => new HiddenReasonResponse(
@@ -92,7 +98,7 @@ internal static class AppealMapping
     public static ModeratorDescription ToModule(ModeratorDescriptionRequest r) => new(r.Description, r.Statement, r.FromDraft, r.DescriptionUrl, r.PlainTitle, r.WrittenByAi);
 
     public static DescriptionRevisionResponse Map(DescriptionRevision r) =>
-        new(r.ChangedAt, r.OldText, r.NewText, r.TextChanged, r.OldTitle, r.NewTitle, r.TitleChanged, r.OldUrl, r.NewUrl, r.UrlChanged, r.Confirmed, r.Statement);
+        new(r.ChangedAt, r.OldText, r.NewText, r.TextChanged, r.OldTitle, r.NewTitle, r.TitleChanged, r.OldUrl, r.NewUrl, r.UrlChanged, r.Confirmed, r.Statement, r.Checked);
 
     public static RecordClosure ToModule(CloseRecordRequest r) => new(r.Reason, r.DecidedOn, r.SourceUrl, r.Statement);
 
@@ -335,6 +341,9 @@ internal sealed class ModerationReads(IAppealsModeration moderation, ModerationC
     public async Task<Result<UndescribedBillsResponse>> UndescribedAsync(CancellationToken ct) =>
         await IsModeratorAsync() ? AppealMapping.Map(await moderation.UndescribedAsync(ct)) : Forbidden;
 
+    public async Task<Result<DescriptionChecksResponse>> DescriptionChecksAsync(CancellationToken ct) =>
+        await IsModeratorAsync() ? AppealMapping.Map(await moderation.DescriptionChecksAsync(ct)) : Forbidden;
+
     public async Task<Result<HiddenItemsResponse>> HiddenAsync(CancellationToken ct) =>
         await IsModeratorAsync() ? AppealMapping.Map(await moderation.HiddenAsync(ct)) : Forbidden;
 
@@ -382,6 +391,9 @@ internal sealed class ServerModerationApi(ModerationReads reads, ErrorMapper err
     public async Task<ApiResult<UndescribedBillsResponse>> GetUndescribedAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.UndescribedAsync(cancellationToken));
 
+    public async Task<ApiResult<DescriptionChecksResponse>> GetDescriptionChecksAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.DescriptionChecksAsync(cancellationToken));
+
     public Task<ApiResult> KeepRecordAsync(Guid recordId, ModerationRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IModerationApi>();
 
@@ -416,6 +428,9 @@ internal sealed class ServerModerationApi(ModerationReads reads, ErrorMapper err
         throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IModerationApi>();
+
+    public Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> SetThresholdAsync(Guid recordId, ModeratorThresholdRequest request, CancellationToken cancellationToken = default) =>

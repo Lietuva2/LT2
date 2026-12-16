@@ -40,6 +40,7 @@ internal sealed class ModerationCountReads(
             appealCounts.Undescribed,
             hiddenTotal,
             appealCounts.Restrictions,
-            debateCount);
+            debateCount,
+            appealCounts.DescriptionChecks);
     }
 }

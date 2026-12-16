@@ -97,16 +97,43 @@ public sealed record UndescribedBillResponse(
 public sealed record UndescribedBillsResponse(IReadOnlyList<UndescribedBillResponse> Bills, int Total);
 
 /// <summary>
+/// A bill on "Tikrintini aprašymai" (design 8.13.3): the bill (with its readable title), the description's source, when its
+/// text was made (<c>DescribedAt</c>) and last checked, what the check is for (<c>Checkpoint</c>, <c>DescriptionCheckpoints</c>)
+/// and since when, the act for a check after publication (<c>ActKind</c>, <c>ActNumber</c>, <c>ActUrl</c> in TAR), and whether
+/// the Seimas finished the bill.
+/// </summary>
+public sealed record DescriptionCheckResponse(
+    BillRefResponse Bill, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint, DateTimeOffset Since,
+    string? ActKind, string? ActNumber, string? ActUrl, bool Finished);
+
+/// <summary>
+/// "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): bills whose description was made or last checked before their
+/// Svarstymas or before their adopted law was published; the longest waiting first; at most a hundred, with the total.
+/// </summary>
+public sealed record DescriptionChecksResponse(IReadOnlyList<DescriptionCheckResponse> Bills, int Total);
+
+/// <summary>
+/// "Patikrinta, netikslumų nėra" (design 8.13.3): the required public statement naming the text compared, and the box an AI
+/// agent in a moderator's session ticks (<c>WrittenByAi</c>, as in the description form, 8.13).
+/// </summary>
+public sealed record DescriptionCheckRequest
+{
+    public string Statement { get; init; } = "";
+
+    public bool WrittenByAi { get; init; }
+}
+
+/// <summary>
 /// How many items each list of the moderators' tabs holds (design 8.3, owner 2026-11-25): numbers only, each the whole
 /// total, not the hundred a list shows. The work lists: the bills' records and the arguments of the queue, new and changed
 /// organisations, organisations' statements, MPs' responses, reported profiles, reported comments. The reference lists:
 /// "Projektai be aprašymo", every hidden item (records, arguments, blocked organisations, hidden statements, organisations
 /// kept out of summaries, responses, "Apie mane" texts, comments) and the writing restrictions; and "Kalbos be santraukų", the
-/// recent debates without summaries (design 8.29.4).
+/// recent debates without summaries (design 8.29.4); and "Tikrintini aprašymai", the descriptions due a check (8.13.3).
 /// </summary>
 public sealed record ModerationCountsResponse(
     int Records, int Reasons, int Organisations, int Statements, int Responses, int Profiles, int Comments,
-    int Undescribed, int Hidden, int Restrictions, int Debates = 0);
+    int Undescribed, int Hidden, int Restrictions, int Debates = 0, int DescriptionChecks = 0);
 
 /// <summary>Publishing an argument or keeping something as it is: the statement is optional.</summary>
 public sealed record ModerationRequest

@@ -89,6 +89,10 @@ else
                 case ModerationTabs.Undescribed:
                     <UndescribedList />
                     break;
+                case ModerationTabs.DescriptionChecks:
+                    @* Design 8.13.3: descriptions to check again after Svarstymas or the published law. *@
+                    <DescriptionCheckList />
+                    break;
                 case ModerationTabs.Debates:
                     @* Design 8.29.4: recent debates whose speakers have no summaries yet. *@
                     <Lt2.Web.Client.Parliament.DebateQueueList />
@@ -145,6 +149,7 @@ else
         ModerationTabs.Profiles => L["Mod.Tab.Profiles"],
         ModerationTabs.Comments => L["Mod.Tab.Comments"],
         ModerationTabs.Undescribed => L["Mod.Tab.Undescribed"],
+        ModerationTabs.DescriptionChecks => L["Mod.Tab.DescriptionChecks"],
         ModerationTabs.Debates => L["Mod.Tab.Debates"],
         ModerationTabs.Hidden => L["Mod.Tab.Hidden"],
         ModerationTabs.Restrictions => L["Mod.Tab.Restrictions"],

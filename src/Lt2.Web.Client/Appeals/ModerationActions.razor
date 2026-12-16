@@ -210,7 +210,7 @@
                     }
                     <FieldError Errors="Errors" Field="statement" For="@($"statement-{Key}")" />
                 </div>
-                @if (OpenAction == "describe")
+                @if (OpenAction is "describe" or "check")
                 {
                     @* Design 8.13 (owner, 2026-11-25): for an AI agent filling the form in the moderator's session, out of sight
                        and out of the tab order but in the page's text and accessibility tree, where agents read; ticked, the
@@ -378,7 +378,7 @@
 
     private string? GroupOf(string action) => Kind != ReportTargets.Record ? null : action switch
     {
-        "confirm" or "describe" or "undescribe" => L["Mod.Group.description"].Value,
+        "confirm" or "describe" or "check" or "undescribe" => L["Mod.Group.description"].Value,
         "planned" or "threshold" or "close" or "reopen" => L["Mod.Group.seimas"].Value,
         "hold" or "release" or "urgent" => L["Mod.Group.digests"].Value,
         _ => null,
@@ -386,19 +386,19 @@
 
     /// <summary>
     /// The description's actions on a bill (design 8.13), by its number: confirm an AI summary nobody has read, write or
-    /// correct, and remove one that exists.
+    /// correct, mark one that exists checked against newer text (8.13.3), and remove one that exists.
     /// </summary>
     private string[] DescriptionActions => Number is null
         ? []
-        : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["undescribe"])];
+        : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", "undescribe"])];
 
     /// <summary>
-    /// The description's actions on a closed record (design 6.9): correct it or remove one that exists. Confirming an AI
-    /// summary is not among them.
+    /// The description's actions on a closed record (design 6.9): correct it, mark one that exists checked against the
+    /// adopted law (8.13.3) or remove it. Confirming an AI summary is not among them.
     /// </summary>
     private string[] ClosedDescriptionActions => Number is null
         ? []
-        : ["describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["undescribe"])];
+        : ["describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", "undescribe"])];
 
     /// <summary>The readable title (design 8.13.1) as it is after this control's own actions, which change it with the description.</summary>
     private string? PlainTitleNow => _descriptionNow is null ? CurrentPlainTitle : _plainNow;
@@ -435,12 +435,12 @@
         "publish" => L["Mod.Note.Optional"],
         "confirm" => L["Mod.Statement.Public.Optional"],
         _ when Kind == ReportTargets.Reason => L["Mod.Statement.Author"],
-        "hide" or "threshold" or "describe" or "undescribe" => L["Mod.Statement.Public"],
+        "hide" or "threshold" or "describe" or "check" or "undescribe" => L["Mod.Statement.Public"],
         _ => L["Mod.Statement.Staff"],
     };
 
     /// <summary>The actions on a bill's description, whose statement is public in its history (design 8.13).</summary>
-    private static bool IsDescriptionAction(string? action) => action is "describe" or "undescribe" or "confirm";
+    private static bool IsDescriptionAction(string? action) => action is "describe" or "check" or "undescribe" or "confirm";
 
     /// <summary>
     /// The line under the label on where the explanation goes, or null when the label says it all (the author's). A bill's
@@ -452,6 +452,7 @@
         "publish" => null,
         _ when Kind == ReportTargets.Reason => null,
         "hide" or "threshold" => L["Mod.Statement.Public.Hint.bill"].Value,
+        "check" => L["Mod.Statement.Public.Hint.check"].Value,
         "describe" or "undescribe" or "confirm" => L["Mod.Statement.Public.Hint.description"].Value,
         _ => L["Mod.Statement.Staff.Hint"].Value,
     };
@@ -680,6 +681,8 @@
                 return await Moderation.ConfirmDescriptionAsync(Number!, note);
             case "undescribe":
                 return await Moderation.RemoveDescriptionAsync(Number!, statement);
+            case "check":
+                return await Moderation.CheckDescriptionAsync(Number!, new DescriptionCheckRequest { Statement = StatementText, WrittenByAi = _writtenByAi });
         }
 
         // An action on a bill without a record creates it first (design 8.12.1).

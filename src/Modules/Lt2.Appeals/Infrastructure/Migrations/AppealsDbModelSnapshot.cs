@@ -19,7 +19,7 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("appeals")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -199,6 +199,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("DescriptionAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("description_at");
+
+                    b.Property<DateTimeOffset?>("DescriptionCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("description_checked_at");
 
                     b.Property<string>("DescriptionSource")
                         .HasMaxLength(20)

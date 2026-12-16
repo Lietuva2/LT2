@@ -75,7 +75,7 @@ public sealed class ModerationMenuTests : BunitContext
         menu.Find($"#action-confirm-{Item}").TextContent.ShouldBe("Patvirtinti aprašymą");
         Trigger(menu).TextContent.Trim().ShouldBe("Kiti veiksmai");
         MenuItems(menu).ShouldBe([
-            "Aprašymas: describe", "Aprašymas: undescribe",
+            "Aprašymas: describe", "Aprašymas: check", "Aprašymas: undescribe",
             "Seime: planned", "Seime: threshold", "Seime: close",
             "Suvestinės: hold", "Suvestinės: urgent",
             "—", "hide",
@@ -89,7 +89,7 @@ public sealed class ModerationMenuTests : BunitContext
     {
         var menu = Record(openItems: true, source: "ai");
         Primary(menu).ShouldBe("keep");
-        MenuItems(menu).Take(3).ShouldBe(["Aprašymas: confirm", "Aprašymas: describe", "Aprašymas: undescribe"]);
+        MenuItems(menu).Take(4).ShouldBe(["Aprašymas: confirm", "Aprašymas: describe", "Aprašymas: check", "Aprašymas: undescribe"]);
     }
 
     [Fact]
