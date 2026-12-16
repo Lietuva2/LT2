@@ -29,6 +29,9 @@ internal sealed class StandInResponses
     /// <summary>The invented answer of data.gov.lt's proposals to draft acts (design 7.2, not open data of the Seimas); null when absent.</summary>
     public byte[]? Proposals { get; set; }
 
+    /// <summary>The invented answer of the data portal's Register of Legal Acts (design 7.2, not open data of the Seimas); null when absent.</summary>
+    public byte[]? LegalActs { get; set; }
+
     private StandInResponses(Dictionary<string, byte[]> responses)
     {
         _responses = new ConcurrentDictionary<string, byte[]>(responses, StringComparer.Ordinal);
@@ -77,10 +80,12 @@ internal sealed class StandInResponses
         }
 
         var proposals = Path.Combine(directory, "data.gov.lt", "pasiulyti_ta.json");
+        var acts = Path.Combine(directory, "data.gov.lt", "teises_aktai.json");
         var loaded = new StandInResponses(responses)
         {
             AgendaTemplate = File.Exists(agenda) ? File.ReadAllText(agenda) : null,
             Proposals = File.Exists(proposals) ? File.ReadAllBytes(proposals) : null,
+            LegalActs = File.Exists(acts) ? File.ReadAllBytes(acts) : null,
         };
         foreach (var (key, text) in dated)
         {

@@ -27,6 +27,11 @@ app.MapGet(StandInHandler.ProposalsPath + "/{**query}", (HttpRequest request) =>
     var answer = StandInHandler.Answer(new Uri("http://stand-in" + request.Path + request.QueryString), responses);
     return Results.Bytes(answer.Body, answer.Status == 200 ? "application/json; charset=utf-8" : "text/plain; charset=utf-8");
 });
+app.MapPost(StandInHandler.LegalActsPath, (HttpRequest request) =>
+{
+    var answer = StandInHandler.Answer(new Uri("http://stand-in" + request.Path), responses);
+    return Results.Bytes(answer.Body, answer.Status == 200 ? "application/json; charset=utf-8" : "text/plain; charset=utf-8");
+});
 app.MapGet("/darbotvarke", (HttpRequest request) =>
 {
     var answer = StandInHandler.Answer(new Uri("http://stand-in/darbotvarke"), responses);

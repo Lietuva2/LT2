@@ -51,6 +51,14 @@ Read before touching the Parliament module's client or import. The design is [07
   "PASIŪLYM" and whose `reg_nr` is a bill (`ProposalRules.Bill`, revision dropped); `ApplyProposals` keeps those of known
   bills, upserts by the row's `_id`, matches authors to the term's MPs by name (`ProposalRules.NameKey`), and deletes the
   rest; an empty answer changes nothing. Register: `Seimas/ASSUMPTIONS.md`, "Proposals" (not the checked table).
+- The acts the Seimas adopted (design 7.2) come from the Register of Legal Acts through the Lithuanian Data Portal's API,
+  which the cloud sessions can reach too: `LegalActsClient` POSTs a table query (`LegalActs:BaseAddress`, production
+  `https://api.dataportal.gov.lt/`, empty: not read; path `v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query`,
+  body `filter` `priemusi_inst=Lietuvos Respublikos Seimas&priimtas._ge=<term start>`, `sort`, `select`, `limit` 20000)
+  and gets `{"data": [...], "total": n}`; fewer rows than `total` is a format error. `ImportLegalActsAsync` runs after the
+  proposals, at most every six hours (`ImportSchedule.IsLegalActsDue`), stored raw under `data.gov.lt/teises_aktai?nuo=…`;
+  an outage only logs a warning. `ApplyLegalActs` upserts by `dokumento_id` and deletes the rest. Bills are matched when
+  read (`LegalActMatch`), never stored. Register: `Seimas/ASSUMPTIONS.md`, "Legal acts".
 - The upcoming agenda is in the open data only shortly before a sitting (register A11: the proposed agenda on the
   morning of the day, nothing two days ahead). Once a sitting of a day has started, the latest agendas of all the day's
   sittings (`agenda_item.listed`), an unstarted evening's included, replace that day's entered draft in `planned_item`

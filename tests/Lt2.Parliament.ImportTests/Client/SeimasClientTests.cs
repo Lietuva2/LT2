@@ -228,12 +228,17 @@ public sealed class SeimasClientTests
 
         public List<Uri> Requests { get; } = [];
 
+        /// <summary>Called with every request before it is answered, to check what was sent.</summary>
+        public Action<HttpRequestMessage>? Inspect { get; init; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             lock (Requests)
             {
                 Requests.Add(request.RequestUri!);
             }
+
+            Inspect?.Invoke(request);
 
             var n = Interlocked.Increment(ref _count);
             var response = respond(n);

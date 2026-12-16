@@ -101,6 +101,9 @@ public static class ImportRecordKinds
     /// <summary>A proposal made to a bill, from data.gov.lt (design 7.2).</summary>
     public const string Proposal = "proposal";
 
+    /// <summary>An act the Seimas adopted, from the Register of Legal Acts (design 7.2).</summary>
+    public const string LegalAct = "legal-act";
+
     /// <summary>Any record not named above.</summary>
     public const string Record = "record";
 }

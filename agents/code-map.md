@@ -189,7 +189,8 @@ tools/run_tests.py          runs a test project in a chosen order (or each class
 tools/split_design.py       splits a pre-split copy of the old design/system-design.md into the section files (for a
                             branch made before 2026-11-17)
 tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open data, the lrs.lt agenda page (/darbotvarke) and
-                           data.gov.lt's proposals to bills (/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas),
+                           data.gov.lt's proposals to bills (/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas) and the data
+                           portal's Register of Legal Acts (POST /v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query),
                            invented answers; never shipped. Recent/ (container only, never in tests) is its overlay: 141
                            invented MPs in seven groups of the real sizes (the base fixture's 14 kept), the base votes
                            with all 141 ballots, the last four sitting days ({{past:N}}) with ~45 bills a day and their

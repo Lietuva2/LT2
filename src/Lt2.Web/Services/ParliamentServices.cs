@@ -201,6 +201,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         {
             Committee = CommitteeMapping.Map(await committees.BillAsync(b.Number, VilniusTime.Today(clock), ct)),
             Together = b.Together.Select(t => new BillLink(t.Number, t.Title, titles.GetValueOrDefault(t.Number))).ToList(),
+            Act = b.Act is { } act
+                ? new BillActResponse(act.Kind, act.Number, act.Title, act.AdoptedOn, act.PublishedOn, act.InForceOn, act.InForceNote, act.RepealedOn, act.TarCode, act.Url)
+                : null,
         };
     }
 

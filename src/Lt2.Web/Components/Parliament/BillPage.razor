@@ -13,6 +13,7 @@
 @inject Lt2.Api.Contracts.Comments.ICommentsApi Comments
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject Formats F
+@inject TimeProvider Clock
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
@@ -547,7 +548,49 @@
                         }
                     </li>
                 }
+                @if (b.Act is { } adopted)
+                {
+                    @* Design 7.2, 8.12.1 (owner, 2026-12-16: "a 4th card"): the act the Seimas adopted from the bill, as the
+                       Register of Legal Acts lists it (matched by the adoption day and the title), its kind and number linking to
+                       e-tar.lt and the day it comes or came into force, or ceased to be in force; outlined while that day is ahead. *@
+                    var today = Lt2.SharedKernel.VilniusTime.Today(Clock);
+                    var ahead = !(adopted.RepealedOn <= today) && adopted.InForceOn > today;
+                    <li class="stage @(ahead ? "stage--next" : "")" id="stage-in-force">
+                        <span class="label">@F.T["Bill.InForceStage"]</span>
+                        <Lt2.Web.Client.Components.OfficialLink Href="@adopted.Url" Id="act-link">@F.T.Format("Bill.ActName", adopted.Kind, adopted.Number)</Lt2.Web.Client.Components.OfficialLink>
+                        @if (adopted.RepealedOn is { } repealed && repealed <= today)
+                        {
+                            <span class="small num" id="act-in-force">@F.T.Format("Bill.ActRepealed", F.Date(repealed))</span>
+                        }
+                        else if (adopted.InForceOn is { } inForce)
+                        {
+                            <span class="small num" id="act-in-force">@F.T.Format(inForce <= today ? "Bill.ActInForceSince" : "Bill.ActInForce", F.Date(inForce))</span>
+                        }
+                    </li>
+                }
             </ol>
+            @if (b.Act is { } act)
+            {
+                @* Design 7.2, 8.12.1 (owner, 2026-12-16): under the stages' cards, the act's TAR publication day, TAR's note on
+                   other in-force days one click away, how the act was found and the source. *@
+                <div class="stack stack--tight small" id="act">
+                    @if (act.PublishedOn is { } published)
+                    {
+                        <p class="num" id="act-published">@F.T.Format("Bill.ActPublished", F.Date(published))</p>
+                    }
+                    @if (act.InForceNote is { } note)
+                    {
+                        <details class="more stack stack--tight" id="act-note">
+                            <summary class="linkish">@F.T["Bill.ActNote"]</summary>
+                            <p>@note</p>
+                        </details>
+                    }
+                    <p>
+                        <Lt2.Web.Client.Components.Hint Id="act-from" Text="@F.T["Bill.ActHint"]" Answer="@F.T["Bill.ActAnswer"]" />
+                        @(" · ")@F.T["Bill.ActSource"]
+                    </p>
+                </div>
+            }
             @if (b.Planned is { } source)
             {
                 @* Design 8.4, 8.15 (owner, 2026-11-16; under the stages since 2026-11-18, option A): where the planned date

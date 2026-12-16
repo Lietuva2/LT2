@@ -406,6 +406,17 @@ grouped by bill in memory), `GET /api/v1/mps/{slug}/proposals?limit=` (`GetMpPro
 ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, import `ProposalImportTests`, integration
 `ProposalsTests`; `BillPageReadTests` counts its one query.
 
+**Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data
+portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, kind, title, adopted, published, TAR code,
+in force, TAR's note, repealed, e-tar.lt link), tied to no bill. `ParliamentQueries.BillAsync` works out the bill's act
+(`ActAsync`: no query for a bill without an adoption-stage result, else two) with the pure `LegalActMatch` (title key, then
+the amended act, each unique among the day's acts and bills) and returns it as `BillDetail.Act`, `BillResponse.Act`
+(`BillActResponse`). `BillPage` shows it in "Stadijos Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
+kind and number linking to e-tar.lt, "Įsigalioja"/"Įsigaliojo"/"Negalioja nuo" against today in Vilnius, outlined while
+ahead) and under the cards `#act` ("Paskelbta TAR", `<details>` "Kitos įsigaliojimo datos", hint and source;
+`ParliamentText` `Bill.Act*`, `Bill.InForceStage`). Tests: unit
+`LegalActMatchTests` (rule and parser), import `LegalActImportTests`, integration `LegalActsTests`.
+
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,
 every 15 minutes, imports when `IParliamentImport.DueAsync` says so) is unchanged; when not due it logs "Parliament import
 not due (last start …); skipped" and sets the Hangfire job parameter `Skipped`, shown on the job's page of the dashboard.
