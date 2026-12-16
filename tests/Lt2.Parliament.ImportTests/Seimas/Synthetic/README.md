@@ -66,6 +66,11 @@ a group's of four MPs on the second revision, a withdrawn one by an author who i
 space), and an association's with the persons' names withheld (`CENZŪRUOTA`); one by Ona Jonaitienė on XVP-0618. It drops
 a committee's conclusion (`IŠVADA`), a proposal to a bill it does not know (XVP-9999) and one to a ministry's project.
 
+`data.gov.lt/teises_aktai.json` stands for the data portal's Register of Legal Acts (dataset 2613, design 7.2; JSON, its
+`LT2-SYNTHETIC` mark is the `_lt2` field). Of its four rows the import keeps two: a law with a note on another in-force
+day, and a resolution that ceases to be in force; it drops one whose address is not on e-tar.lt and one without an adoption
+day. No bill here has an adoption-stage result, so none matches; the integration tests invent those.
+
 ## Statistics by hand
 
 Seven votes have per-MP results (99100003 is a consensus vote and counts nowhere). A faction's position is the option at

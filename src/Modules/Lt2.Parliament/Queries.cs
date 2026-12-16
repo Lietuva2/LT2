@@ -93,7 +93,15 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
 {
     /// <summary>The bills the Seimas considers together with it (design 7.2, 8.12.1), by number.</summary>
     public IReadOnlyList<BillRef> Together { get; init; } = [];
+
+    /// <summary>The act the Seimas adopted from it (design 7.2, <c>LegalActMatch</c>); null when none matches.</summary>
+    public LegalActInfo? Act { get; init; }
 }
+
+/// <summary>An act the Seimas adopted, as the Register of Legal Acts lists it (design 7.2).</summary>
+public sealed record LegalActInfo(
+    string Kind, string Number, string Title, DateOnly AdoptedOn, DateOnly? PublishedOn, DateOnly? InForceOn, string? InForceNote, DateOnly? RepealedOn,
+    string? TarCode, string Url);
 
 /// <summary>One author of a proposal (design 7.2): the name as the source writes it, and the MP it matches, if any.</summary>
 public sealed record ProposalAuthorInfo(string Name, MpRef? Mp);

@@ -96,6 +96,9 @@ internal static class ImportSchedule
     /// </summary>
     public static bool IsProposalsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => now - lastFetchedAt >= TimeSpan.FromHours(6) - Slack;
 
+    /// <summary>The Seimas's acts in the Register of Legal Acts (design 7.2): at most every six hours, like the proposals.</summary>
+    public static bool IsLegalActsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => IsProposalsDue(now, lastFetchedAt);
+
     /// <summary>Whether a request of <paramref name="part"/> is fetched whatever its freshness: its part is forced (owner 2026-11-18).</summary>
     public static bool IsForced(ImportParts force, ImportParts part) => (force & part) != 0;
 

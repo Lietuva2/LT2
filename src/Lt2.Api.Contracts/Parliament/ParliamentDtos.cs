@@ -102,7 +102,19 @@ public sealed record BillResponse(
     /// on a group of items; by number, each with its readable title when it has one. Empty when there are none.
     /// </summary>
     public IReadOnlyList<BillLink> Together { get; init; } = [];
+
+    /// <summary>The act the Seimas adopted from it, as the Register of Legal Acts lists it (design 7.2, 8.12.1); null when none matches.</summary>
+    public BillActResponse? Act { get; init; }
 }
+
+/// <summary>
+/// An act the Seimas adopted (design 7.2): its kind and number (<c>Įstatymas</c>, <c>XV-1325</c>), title, the day it was
+/// adopted, published in the Register of Legal Acts (TAR) and comes into force, TAR's note on parts that come into force on
+/// other days, the day it ceases to be in force, TAR's code and its address on e-tar.lt.
+/// </summary>
+public sealed record BillActResponse(
+    string Kind, string Number, string Title, DateOnly AdoptedOn, DateOnly? PublishedOn, DateOnly? InForceOn, string? InForceNote, DateOnly? RepealedOn,
+    string? TarCode, string Url);
 
 /// <summary>One author of a proposal (design 7.2): the name as the source writes it, and the MP's profile when it matches one.</summary>
 public sealed record ProposalAuthorResponse(string Name, MpLink? Mp);

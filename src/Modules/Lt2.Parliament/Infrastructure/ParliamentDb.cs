@@ -61,6 +61,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<BillProposalAuthor> BillProposalAuthors => Set<BillProposalAuthor>();
 
+    public DbSet<LegalAct> LegalActs => Set<LegalAct>();
+
     public DbSet<CommitteeItem> CommitteeItems => Set<CommitteeItem>();
 
     public DbSet<CommitteeEntry> CommitteeEntries => Set<CommitteeEntry>();
@@ -191,6 +193,19 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<BillProposal>().WithMany().HasForeignKey(x => x.ProposalId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.PersonId);
+        });
+
+        modelBuilder.Entity<LegalAct>(e =>
+        {
+            e.ToTable("legal_act");
+            e.Property(x => x.Id).HasMaxLength(LegalActRules.IdMaxLength).ValueGeneratedNever();
+            e.Property(x => x.Number).HasMaxLength(LegalActRules.NumberMaxLength);
+            e.Property(x => x.Kind).HasMaxLength(LegalActRules.KindMaxLength);
+            e.Property(x => x.Title).HasMaxLength(LegalActRules.TitleMaxLength);
+            e.Property(x => x.TarCode).HasMaxLength(LegalActRules.TarCodeMaxLength);
+            e.Property(x => x.InForceNote).HasMaxLength(LegalActRules.NoteMaxLength);
+            e.Property(x => x.Url).HasMaxLength(LegalActRules.UrlMaxLength);
+            e.HasIndex(x => x.AdoptedOn);
         });
 
         modelBuilder.Entity<CommitteeItem>(e =>

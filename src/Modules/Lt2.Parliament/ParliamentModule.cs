@@ -89,6 +89,46 @@ public static class ParliamentModule
         services.AddScoped<IParliamentImport, ParliamentImporter>();
         services.AddParliamentAgenda(configuration);
         services.AddParliamentProposals(configuration);
+        services.AddParliamentLegalActs(configuration);
+        return services;
+    }
+
+    /// <summary>
+    /// The Seimas's acts from the Register of Legal Acts through the data portal (design 7.2): behind
+    /// <c>LegalActs:BaseAddress</c> (empty: not read), whose host joins the outbound allowlist when set, with retries and
+    /// time-outs. Worker only.
+    /// </summary>
+    public static IServiceCollection AddParliamentLegalActs(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var section = configuration.GetSection(LegalActsOptions.Section);
+        var acts = section.Get<LegalActsOptions>() ?? new LegalActsOptions();
+        services.AddOutboundAllowlist(configuration);
+        if (acts.BaseAddress is { IsAbsoluteUri: true } address)
+        {
+            services.AddOutboundHost(address.Host); // the source is switched on by its address alone
+        }
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<LegalActsOptions>()
+            .Bind(section)
+            .Validate(o => o.BaseAddress is null || (o.BaseAddress.IsAbsoluteUri && o.BaseAddress.AbsolutePath.EndsWith('/')),
+                "LegalActs:BaseAddress must be empty or an absolute address ending in a slash.")
+            .Validate(o => o.Limit is > 0 and <= 100_000, "LegalActs:Limit must be from 1 to 100000.")
+            .ValidateOnStart();
+        services.AddHttpClient(LegalActsClient.HttpClientName, http =>
+            {
+                http.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns the time-outs
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Lietuva2.0-import/1.0");
+            })
+            .AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(acts.TimeoutSeconds);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(acts.TimeoutSeconds * 3);
+                o.Retry.MaxRetryAttempts = 2;
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(acts.TimeoutSeconds * 2 + 1);
+            });
+        services.AddTransient<ILegalActsClient, LegalActsClient>();
         return services;
     }
 

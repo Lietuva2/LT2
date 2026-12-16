@@ -24,6 +24,12 @@ made it (`seimo_narys`, names only) or, for a proposal from outside the Seimas, 
 it (`parengusi_inst`; the source replaces a private person's name with "CENZŪRUOTA"). It holds no proposal's text and
 nothing on what the committee decided about it.
 
+A third: the acts the Seimas adopted, from the Register of Legal Acts (TAR; data.gov.lt dataset 2613, kept current by the
+Seimas Chancellery), read through the Lithuanian Data Portal's public API (`https://api.dataportal.gov.lt/`, the
+Chancellery's table `teisesaktai_dokumentas`, JSON, no key). Each row is one act: its TAR document id, number
+(`XV-1325`), kind, title, the days it was adopted, published in TAR and comes into force, TAR's note on parts that come
+into force on other days, the day it ceases to be in force, its TAR code and its e-tar.lt address. It names no bill.
+
 The term imported is `Seimas:TermId` (10, 2024–2028). Factions, committees, commissions and groups come from the MPs'
 memberships. Parliamentary groups have their own ID field. Other bodies' kinds are read from their names
 ("…frakcija", "…komitetas", "…komisija", "…grupė"), so the mixed
@@ -116,6 +122,21 @@ stands only on the profile, orders no list and is never added up per faction or 
   deleted; an answer with no rows changes nothing. The portal being unreachable is logged and leaves the run's outcome to
   the Seimas's own answers: it is a second source, read again at the next run; an answer it cannot read fails the run
   like any other.
+- **Acts the Seimas adopted** (the Register of Legal Acts, owner, 2026-12-16). After the proposals, in the same way (at
+  most every six hours, also when the Seimas's answers failed, `LegalActs:BaseAddress`; empty: not read), the walk asks
+  for every act the Seimas adopted since the term began (about 1 300 at the end of 2026, one answer; one that holds fewer
+  rows than its total is unreadable, so a cut list never deletes). A row is kept when it has a number, a title, an
+  adoption day and an https e-tar.lt address; each is one `legal_act`, keyed by TAR's document id, kept whether or not a
+  bill matches it; an act the answer no longer holds is deleted. Which bill an act was adopted from is worked out when
+  the bill is read, since the register names no bill: of the acts adopted on a day the bill had an adoption-stage result
+  (the latest such day first), the one whose title is the bill's, read as the act's (a draft's kind, quotation marks and
+  "projektas" dropped, "… įstatymo" as "… įstatymas", "Lietuvos Respublikos" and "(nauja redakcija)" left out), when no
+  other act or bill of that day has that title; failing that, the one that amends the same act ("… įstatymo Nr. I-1489",
+  "… kodekso"), when no other act or bill of that day does, as articles are often added or dropped from a title on the
+  way. Anything less sure shows no act: two bills of a day with one title get none. Checked against the trial's data on
+  2026-12-16: 886 of the 934 bills with an adoption-stage result since June 2025 matched, none to a wrong act (most of the
+  rest were adopted in the last two weeks and not yet published in TAR, or are protocol decisions, which TAR does not
+  hold).
 - Every open-data response is stored in `raw_document` with its hash and kept; parsing is a separate, repeatable step. The
   hash leaves out the second the open data made the answer (`suformavimo_laikas`), so an answer that differs from the last
   only in it is the same answer: it is not stored again or parsed again, and the first copy stays.
@@ -301,7 +322,7 @@ GET /api/v1/mps/{slug}/proposals?limit=      the bills the MP made proposals to 
 GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
-GET /api/v1/bills/{number}
+GET /api/v1/bills/{number}                   with the act adopted from it (7.2), when one matches
 GET /api/v1/bills/{number}/proposals?limit=  its proposals (7.2), newest first, 5 by default, at most 2000, with the total
 GET /api/v1/votes?q=&kind=&until=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot

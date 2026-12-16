@@ -13,6 +13,7 @@
 @inject Lt2.Api.Contracts.Comments.ICommentsApi Comments
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject Formats F
+@inject TimeProvider Clock
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
@@ -548,6 +549,42 @@
                     </li>
                 }
             </ol>
+            @if (b.Act is { } act)
+            {
+                @* Design 7.2, 8.12.1 (owner, 2026-12-16): the act the Seimas adopted from the bill, as the Register of Legal Acts
+                   lists it, matched by the adoption day and the title: its kind and number linking to e-tar.lt, the day it was
+                   published, the day it comes or came into force (or ceased to be in force), and TAR's note on other days one
+                   click away. *@
+                var today = Lt2.SharedKernel.VilniusTime.Today(Clock);
+                <div class="stack stack--tight small" id="act">
+                    <p id="act-name">@F.T["Bill.Act"] <Lt2.Web.Client.Components.OfficialLink Href="@act.Url" Id="act-link">@F.T.Format("Bill.ActName", act.Kind, act.Number)</Lt2.Web.Client.Components.OfficialLink></p>
+                    <p class="num" id="act-dates">
+                        @if (act.PublishedOn is { } published)
+                        {
+                            @F.T.Format("Bill.ActPublished", F.Date(published))
+                        }
+                        @if (act.RepealedOn is { } repealed && repealed <= today)
+                        {
+                            @(act.PublishedOn is null ? "" : " · ")@F.T.Format("Bill.ActRepealed", F.Date(repealed))
+                        }
+                        else if (act.InForceOn is { } inForce)
+                        {
+                            @(act.PublishedOn is null ? "" : " · ")@F.T.Format(inForce <= today ? "Bill.ActInForceSince" : "Bill.ActInForce", F.Date(inForce))
+                        }
+                    </p>
+                    @if (act.InForceNote is { } note)
+                    {
+                        <details class="more stack stack--tight" id="act-note">
+                            <summary class="linkish">@F.T["Bill.ActNote"]</summary>
+                            <p>@note</p>
+                        </details>
+                    }
+                    <p>
+                        <Lt2.Web.Client.Components.Hint Id="act-from" Text="@F.T["Bill.ActHint"]" Answer="@F.T["Bill.ActAnswer"]" />
+                        @(" · ")@F.T["Bill.ActSource"]
+                    </p>
+                </div>
+            }
             @if (b.Planned is { } source)
             {
                 @* Design 8.4, 8.15 (owner, 2026-11-16; under the stages since 2026-11-18, option A): where the planned date

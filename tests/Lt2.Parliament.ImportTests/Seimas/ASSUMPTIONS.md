@@ -187,3 +187,25 @@ on 2026-12-14 (2237 rows registered from 2024-11-14, about 1.1 MB, one page), ex
 - `parengusi_inst` is null, "Lietuvos Respublikos Seimas" for MPs, or the organisation or institution that proposed.
 - The service is sometimes slow or does not answer for hours (seen 2026-12-08): the import then logs a warning and the
   run goes on.
+
+## Legal acts
+
+The Register of Legal Acts as the Lithuanian Data Portal serves it (data.gov.lt dataset 2613, the Seimas Chancellery's
+table `teisesaktai_dokumentas` at `api.dataportal.gov.lt`, JSON, not the Seimas's own open data) is also kept out of the
+table above. `LegalActParser` and `LegalActMatch` rely on these, all **seen** in live answers on 2026-12-16 (1 313 Seimas
+acts adopted from 2024-11-14, about 0.7 MB, one answer), except where marked:
+
+- `POST v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query` with a JSON body `filter`, `sort`, `select`,
+  `limit` (at most 100 000) answers `{"data": [...], "total": n, "total_pages": 1, "current_page": 1}`; the filter
+  `priemusi_inst=Lietuvos Respublikos Seimas&priimtas._ge=yyyy-MM-dd` works as written, spaces and all.
+- `dokumento_id` is 32 hexadecimal characters, unique, and the last part of `nuoroda`,
+  `https://e-tar.lt/portal/lt/legalAct/<dokumento_id>`; it stays with the act (assumed).
+- `atv_dok_nr` is the act's number (`XV-1325`), unique among the Seimas's acts; `rusis` is "Įstatymas", "Nutarimas",
+  "Statutas", "Konstitucinis įstatymas" or "Rezoliucija"; `tar_kodas` is `yyyy-nnnnn`.
+- `priimtas`, `paskelbta_tar`, `isigalioja`, `negalioja` are yyyy-MM-dd or null; `priimtas` is the day of the Seimas's
+  adoption vote (checked by the title match: 886 of 934 adoption-stage results since June 2025 found an act that day).
+- `isigal_sal` is null or free text on parts that come into force on other days ("Įstatymo 2 straipsnio 3 dalis
+  įsigalioja 2026-12-12."), up to about 1 200 characters.
+- No column names the bill (`XVP-…`); `tekstas_lt`, the act's text, does not either.
+- An act is in the table some days after its adoption: the President signs a law within ten days and TAR publishes it
+  then (acts adopted on 2026-12-03 were there by 2026-12-11); the portal's copy lagged TAR by about two days.

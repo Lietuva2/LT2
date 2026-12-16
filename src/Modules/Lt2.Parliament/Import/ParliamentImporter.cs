@@ -17,7 +17,8 @@ namespace Lt2.Parliament.Import;
 /// <summary>
 /// Design 7.2. Walks the chain terms → MPs → sessions → sittings → agenda → proceedings → vote results, then the day's TAIS
 /// projects (<c>p2b.tais_docs</c>), which only create bills and fill a missing title or link, and last the proposals to bills
-/// from data.gov.lt, a second source (<see cref="ImportProposalsAsync"/>). For each request:
+/// from data.gov.lt, a second source (<see cref="ImportProposalsAsync"/>), and the Seimas's acts in the Register of Legal Acts,
+/// a third (<see cref="ImportLegalActsAsync"/>). For each request:
 /// fetch, store the raw response (deduplicated by hash), then parse the stored body and upsert by Seimas identifiers,
 /// committing the data and "parsed" together. What was parsed and is old enough not to change is not asked again, so a
 /// run that broke off is resumed by the next one, and a second run over unchanged data changes nothing. An administrator's
@@ -27,8 +28,10 @@ internal sealed class ParliamentImporter(
     ParliamentDb db,
     ISeimasClient client,
     IProposalsClient proposalsClient,
+    ILegalActsClient legalActsClient,
     IOptions<SeimasOptions> options,
     IOptions<ProposalsOptions> proposalsOptions,
+    IOptions<LegalActsOptions> legalActsOptions,
     IParliamentStatistics statistics,
     TimeProvider clock,
     ILogger<ParliamentImporter> logger) : IParliamentImport
@@ -132,8 +135,8 @@ internal sealed class ParliamentImporter(
 
         try
         {
-            // The proposals come from another source (data.gov.lt): a Seimas outage or unreadable answer does not keep them
-            // from the bills already stored, and the run still fails for it afterwards.
+            // The proposals and the acts come from other sources (data.gov.lt, the data portal): a Seimas outage or unreadable
+            // answer does not keep them from the bills already stored, and the run still fails for it afterwards.
             ExceptionDispatchInfo? seimasFailure = null;
             try
             {
@@ -146,6 +149,7 @@ internal sealed class ParliamentImporter(
             }
 
             await ImportProposalsAsync(settings.TermId, clock.GetUtcNow(), cancellationToken);
+            await ImportLegalActsAsync(settings.TermId, clock.GetUtcNow(), cancellationToken);
             seimasFailure?.Throw();
             if (_unreadable.Count == 0)
             {
@@ -307,6 +311,38 @@ internal sealed class ParliamentImporter(
         catch (SeimasUnavailableException ex)
         {
             logger.LogWarning("Parliament import {RunId}: the proposals could not be read from data.gov.lt ({Reason}); asked again at the next run", _run.Id, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Design 7.2: the acts the Seimas adopted since the term began, from the Register of Legal Acts through the data portal,
+    /// at most every six hours, stored and applied like any answer. Not read while <c>LegalActs:BaseAddress</c> is empty; no
+    /// manual job forces it. Like the proposals, a second source read after the walk whatever the Seimas answered: when the
+    /// portal cannot be reached the run goes on and the next run asks again; an answer it cannot read fails the run.
+    /// </summary>
+    private async Task ImportLegalActsAsync(int termId, DateTimeOffset now, CancellationToken ct)
+    {
+        if (legalActsOptions.Value.BaseAddress is null)
+        {
+            return;
+        }
+
+        var term = await db.Terms.AsNoTracking().Where(t => t.Id == termId).Select(t => new { t.From }).FirstOrDefaultAsync(ct);
+        if (term is null)
+        {
+            return; // nothing stored yet: the acts would match no bill
+        }
+
+        var from = term.From;
+        try
+        {
+            await ImportEachAsync(
+                LegalActsClient.Request(from), ImportParts.None, s => ImportSchedule.IsLegalActsDue(now, s.FetchedAt), body => ApplyLegalActs(body, ct), ct,
+                (_, token) => legalActsClient.GetAsync(from, token));
+        }
+        catch (SeimasUnavailableException ex)
+        {
+            logger.LogWarning("Parliament import {RunId}: the legal acts could not be read from the data portal ({Reason}); asked again at the next run", _run.Id, ex.Message);
         }
     }
 
@@ -1215,6 +1251,43 @@ internal sealed class ParliamentImporter(
         }
 
         db.BillProposals.RemoveRange(rows.Values.Where(r => !kept.Contains(r.Id)));
+    }
+
+    /// <summary>
+    /// Design 7.2: the Seimas's acts as the register lists them, by TAR's document id, whether or not a bill matches them (that
+    /// is worked out when a bill is read). An act the answer no longer holds is deleted; an answer with no rows changes nothing.
+    /// </summary>
+    private async Task ApplyLegalActs(byte[] body, CancellationToken ct)
+    {
+        var parsed = LegalActParser.Parse(body);
+        if (parsed.Count == 0)
+        {
+            return;
+        }
+
+        var rows = await db.LegalActs.ToDictionaryAsync(a => a.Id, StringComparer.Ordinal, ct);
+        foreach (var a in parsed)
+        {
+            if (!rows.Remove(a.Id, out var row))
+            {
+                row = new LegalAct { Id = a.Id };
+                db.LegalActs.Add(row);
+            }
+
+            // Assigning an unchanged value leaves the row unchanged: only a real change counts in the run.
+            row.Number = a.Number;
+            row.Kind = a.Kind;
+            row.Title = a.Title;
+            row.AdoptedOn = a.AdoptedOn;
+            row.PublishedOn = a.PublishedOn;
+            row.TarCode = a.TarCode;
+            row.InForceOn = a.InForceOn;
+            row.InForceNote = a.InForceNote;
+            row.RepealedOn = a.RepealedOn;
+            row.Url = a.Url;
+        }
+
+        db.LegalActs.RemoveRange(rows.Values);
     }
 
     /// <summary>The term's MPs and faction memberships, read at the run's first vote result (<see cref="_termMps"/>).</summary>

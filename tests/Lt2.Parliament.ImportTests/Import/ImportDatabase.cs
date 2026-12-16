@@ -150,8 +150,9 @@ internal sealed class ImportHarness : IAsyncDisposable
     /// <param name="settings">Configuration that replaces the defaults below (for example another agenda address).</param>
     /// <param name="agendaHandler">The agenda page's server, when it is not the stand-in (a page that never answers).</param>
     /// <param name="proposalsHandler">data.gov.lt, when it is not the stand-in. The source is read only with <c>Proposals:BaseAddress</c> set.</param>
+    /// <param name="legalActsHandler">The data portal, when it is not the stand-in. Read only with <c>LegalActs:BaseAddress</c> set.</param>
     public ImportHarness(ImportDatabase database, StandInResponses? responses = null, IReadOnlyDictionary<string, string?>? settings = null,
-        HttpMessageHandler? agendaHandler = null, HttpMessageHandler? proposalsHandler = null)
+        HttpMessageHandler? agendaHandler = null, HttpMessageHandler? proposalsHandler = null, HttpMessageHandler? legalActsHandler = null)
     {
         StandIn = new StandInHandler(responses ?? StandInFixture.Responses());
         var values = new Dictionary<string, string?>
@@ -167,6 +168,7 @@ internal sealed class ImportHarness : IAsyncDisposable
             ["Agenda:BaseAddress"] = "http://seimas-standin.test/",
             ["Agenda:TimeoutSeconds"] = "2",
             ["Proposals:TimeoutSeconds"] = "2",
+            ["LegalActs:TimeoutSeconds"] = "2",
         };
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
@@ -188,6 +190,9 @@ internal sealed class ImportHarness : IAsyncDisposable
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         services.AddHttpClient(Lt2.Parliament.Import.Client.ProposalsClient.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => proposalsHandler ?? StandIn)
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+        services.AddHttpClient(Lt2.Parliament.Import.Client.LegalActsClient.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => legalActsHandler ?? StandIn)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         _services = services.BuildServiceProvider();
     }

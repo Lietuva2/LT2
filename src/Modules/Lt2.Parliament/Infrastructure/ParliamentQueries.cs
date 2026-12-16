@@ -354,7 +354,50 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList())
         {
             Together = await TogetherAsync(db, bill, rows.Select(r => new BillRef(r.Number, r.Title)), cancellationToken),
+            Act = await ActAsync(db, bill, votes, cancellationToken),
         };
+    }
+
+    /// <summary>
+    /// Design 7.2 (owner, 2026-12-16): the act the Seimas adopted from <paramref name="bill"/>, of the acts adopted on a day of
+    /// one of its adoption-stage results (<paramref name="votes"/>), the latest such day first (a law adopted again after a
+    /// veto), matched by <see cref="LegalActMatch"/> against that day's bills with such a result. Nothing is read for a bill
+    /// without one.
+    /// </summary>
+    private static async Task<LegalActInfo?> ActAsync(ParliamentDb db, Bill bill, IReadOnlyList<Vote> votes, CancellationToken cancellationToken)
+    {
+        var days = votes.Where(v => v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption)
+            .Select(v => VilniusTime.DateOf(v.HeldAt)).Distinct().OrderDescending().ToList();
+        if (days.Count == 0)
+        {
+            return null;
+        }
+
+        var acts = await db.LegalActs.AsNoTracking().Where(a => days.Contains(a.AdoptedOn)).ToListAsync(cancellationToken);
+        if (acts.Count == 0)
+        {
+            return null;
+        }
+
+        var since = VilniusTime.StartOf(days[^1]);
+        var until = VilniusTime.StartOf(days[0].AddDays(1));
+        var adopted = await (from v in db.Votes.AsNoTracking()
+                             join l in db.VoteBills.AsNoTracking() on v.Id equals l.VoteId
+                             join b in db.Bills.AsNoTracking() on l.BillId equals b.Id
+                             where v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption && v.HeldAt >= since && v.HeldAt < until
+                             select new { v.HeldAt, b.Number, b.Title }).ToListAsync(cancellationToken);
+        foreach (var day in days)
+        {
+            var bills = adopted.Where(r => VilniusTime.DateOf(r.HeldAt) == day).Select(r => (r.Number, r.Title)).Distinct().ToList();
+            var ofDay = acts.Where(a => a.AdoptedOn == day).ToList();
+            if (LegalActMatch.Match(bill.Number, bills, ofDay.Select(a => (a.Id, a.Title)).ToList()) is { } id)
+            {
+                var a = ofDay.First(x => x.Id == id);
+                return new LegalActInfo(a.Kind, a.Number, a.Title, a.AdoptedOn, a.PublishedOn, a.InForceOn, a.InForceNote, a.RepealedOn, a.TarCode, a.Url);
+            }
+        }
+
+        return null;
     }
 
     public async Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken)
