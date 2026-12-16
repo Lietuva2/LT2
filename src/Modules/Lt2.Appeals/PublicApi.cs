@@ -73,6 +73,7 @@ public sealed record ReasonOnBill(string BillNumber, ReasonInfo Reason, IReadOnl
 /// <param name="DescriptionSource"><c>moderator</c>, <c>ai-draft</c> or <c>ai</c>; null without a description.</param>
 /// <param name="DescriptionUrl">The official text the description was made from, when known (design 8.13).</param>
 /// <param name="DescriptionAt">When the description's text was made or last changed; null without one or when unknown.</param>
+/// <param name="DescriptionCheckedAt">When the description was last found accurate against newer text without a change (design 8.13.3); null otherwise.</param>
 /// <param name="HiddenStatement">For a hidden record: the moderators' statement; nothing else of it is shown.</param>
 /// <param name="Reasons">The first page of each side's arguments (<see cref="ReasonPages.First"/> each, design 8.12.1); the rest by <see cref="IAppealsModule.ReasonsAsync"/>.</param>
 /// <param name="ReasonTotals">How many published arguments each side has.</param>
@@ -103,7 +104,8 @@ public sealed record BillRecordInfo(
     DateOnly? ClosedDecidedOn = null,
     string? ClosedSourceUrl = null,
     string? PlainTitle = null,
-    bool DescriptionReported = false);
+    bool DescriptionReported = false,
+    DateTimeOffset? DescriptionCheckedAt = null);
 
 /// <summary>
 /// What a bill's link previews take from its record (design 8.13.1, "Off the site"), read without its counts or arguments:
@@ -351,12 +353,13 @@ public sealed record ModeratorDescription(
 /// One action on a bill's description and readable title (design 8.13.1), public: <c>ChangedAt</c> is shared by what one action changed.
 /// <c>OldText</c>/<c>NewText</c> mean something only when <c>TextChanged</c> (null new text: removed; null old: the first one);
 /// <c>OldTitle</c>/<c>NewTitle</c> only when <c>TitleChanged</c> (null: none); <c>OldUrl</c>/<c>NewUrl</c>, the official text's
-/// address, only when <c>UrlChanged</c> (null: none). <c>Confirmed</c>: a moderator confirmed an AI summary as it was.
+/// address, only when <c>UrlChanged</c> (null: none). <c>Confirmed</c>: a moderator confirmed an AI summary as it was. <c>Checked</c>: the
+/// description was found accurate against newer text without a change (design 8.13.3), by a <c>person</c> or an <c>ai</c> agent; null otherwise.
 /// <c>Statement</c>: the public statement (design 8.13), a moderator's or the summary job's AI's; null where none was given.
 /// </summary>
 public sealed record DescriptionRevision(
     DateTimeOffset ChangedAt, string? OldText, string? NewText, bool TextChanged, string? OldTitle, string? NewTitle, bool TitleChanged,
-    string? OldUrl, string? NewUrl, bool UrlChanged, bool Confirmed, string? Statement);
+    string? OldUrl, string? NewUrl, bool UrlChanged, bool Confirmed, string? Statement, string? Checked = null);
 
 /// <summary>A bill's readable title with the source of the description it is kept with (design 8.13.1).</summary>
 public sealed record PlainTitleInfo(string Title, string Source);
@@ -542,6 +545,12 @@ public interface IAppealsModeration
     Task<UndescribedBills> UndescribedAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// "Tikrintini aprašymai" (design 8.13.3): bills whose description was made or last checked before their Svarstymas or
+    /// before their adopted law was published, the longest waiting first; at most a hundred, with the total.
+    /// </summary>
+    Task<DescriptionChecks> DescriptionChecksAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// How many items the queue's two lists, "Be aprašymo", the hidden records and arguments and the restrictions hold
     /// (design 8.3): each by its own query, with the same filter as its list, without reading the lists.
     /// </summary>
@@ -578,6 +587,14 @@ public interface IAppealsModeration
     /// žmonės" (<c>ai-draft</c>). Audited with the optional note; open reports on the description close.
     /// </summary>
     Task<Result<Unit>> ConfirmDescriptionAsync(string billNumber, string? note, StaffActor moderator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks the bill's description checked against the Seimas's newer text with nothing wrong (design 8.13.3, "Patikrinta,
+    /// netikslumų nėra"): text, title, source and day stay; the check and its required statement (which text was compared) go
+    /// into the public history, marked when <paramref name="writtenByAi"/>. Open or closed records with a description; audited
+    /// <c>moderation.record.check</c>; answers no report.
+    /// </summary>
+    Task<Result<Unit>> CheckDescriptionAsync(string billNumber, string statement, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes the bill's description, whatever made it (design 8.13), with a required statement: the bill then says it has
@@ -712,12 +729,24 @@ public interface IDescriptionAsks
 public sealed record UndescribedBills(IReadOnlyList<UndescribedBill> Bills, int Total);
 
 /// <summary>
+/// A bill on "Tikrintini aprašymai" (design 8.13.3): the bill, its readable title and the description's source, when its text
+/// was made (<c>DescribedAt</c>) and last checked, what the check is for (<c>DescriptionCheckpoints</c>) and since when, the
+/// act for a check after publication ("{kind} Nr. {number}", its address in TAR), and whether the Seimas finished the bill.
+/// </summary>
+public sealed record DescriptionCheck(
+    BillFacts Bill, string? PlainTitle, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint,
+    DateTimeOffset Since, string? ActKind, string? ActNumber, string? ActUrl, bool Finished);
+
+/// <summary>"Tikrintini aprašymai": at most a hundred rows, the longest waiting first, with how many there are in all.</summary>
+public sealed record DescriptionChecks(IReadOnlyList<DescriptionCheck> Bills, int Total);
+
+/// <summary>
 /// How many items this module's moderators' lists hold (design 8.3, the tabs' counts): each counted by its own query with the
 /// same filter as its list, numbers only. <paramref name="Records"/> and <paramref name="Reasons"/> are the queue's;
 /// <paramref name="HiddenRecords"/> and <paramref name="HiddenReasons"/> are in "Paslėpti"; <paramref name="Restrictions"/>
 /// are the restrictions that hold now.
 /// </summary>
-public sealed record AppealsModerationCounts(int Records, int Reasons, int Undescribed, int HiddenRecords, int HiddenReasons, int Restrictions);
+public sealed record AppealsModerationCounts(int Records, int Reasons, int Undescribed, int HiddenRecords, int HiddenReasons, int Restrictions, int DescriptionChecks = 0);
 
 /// <summary>The caller's own writing restriction (design 8.3): its last day (null = until lifted) and the statement.</summary>
 public sealed record MyRestriction(DateOnly? Until, string Statement);

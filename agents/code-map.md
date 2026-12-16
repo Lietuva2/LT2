@@ -105,6 +105,8 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            IRecordClosureFeed (moderators' closes of rejected or withdrawn bills, for the follow emails),
                            ICommitteeAgenda (each bill's next day on its main committee's agenda, for the follow
                            emails; Parliament's CommitteeAgenda, which IMpDirectory.CommitteePlansAsync shares),
+                           IBillCheckpoints (each bill's latest Svarstymas result and published adopted act, for
+                           "Tikrintini aprašymai", design 8.13.3; Parliament's BillCheckpointReads),
                            IClosingVotes (whether a vote closed a bill's record, for correcting its classification),
                            IWritingRestrictions, IStaffAddresses). The host
                            composes the agenda (GET /api/v1/agenda) and /me/follows from the modules' interfaces, and

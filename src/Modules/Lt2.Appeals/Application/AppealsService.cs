@@ -228,7 +228,7 @@ internal sealed class AppealsService(
             return Error.NotFound("record.not-found");
         }
 
-        string[] fields = ["description", "plain_title", "description_url", "description_source", "statement"];
+        string[] fields = ["description", "plain_title", "description_url", "description_source", "description_check", "statement"];
         var rows = await db.Revisions.AsNoTracking()
             .Where(r => r.EntityKind == "record" && r.EntityId == record.Id && fields.Contains(r.Field))
             .OrderBy(r => r.ChangedAt)
@@ -244,9 +244,10 @@ internal sealed class AppealsService(
             var url = g.FirstOrDefault(r => r.Field == "description_url");
             var confirmed = g.Any(r => r.Field == "description_source" && r.NewValue == DescriptionSources.AiDraft && r.OldValue == DescriptionSources.Ai);
             var statement = g.FirstOrDefault(r => r.Field == "statement")?.NewValue;
+            var check = g.FirstOrDefault(r => r.Field == "description_check")?.NewValue;
             return new DescriptionRevision(
                 g.Key, text?.OldValue, text?.NewValue, text is not null, title?.OldValue, title?.NewValue, title is not null,
-                url?.OldValue, url?.NewValue, url is not null, confirmed, statement);
+                url?.OldValue, url?.NewValue, url is not null, confirmed, statement, check);
         }).ToList();
         return Result<IReadOnlyList<DescriptionRevision>>.Success(entries);
     }
@@ -1132,7 +1133,8 @@ internal sealed class AppealsService(
             record.Status == BillRecordStatuses.Closed ? record.ClosedDecidedOn : null,
             record.Status == BillRecordStatuses.Closed ? record.ClosedSourceUrl : null,
             record.Description.Length == 0 ? null : record.PlainTitle,
-            reported);
+            reported,
+            record.Description.Length == 0 ? null : record.DescriptionCheckedAt);
     }
 
     public async Task<Result<ReasonPage>> ReasonsAsync(string billNumber, string side, string? cursor, int? limit, CancellationToken cancellationToken)

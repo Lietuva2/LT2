@@ -380,6 +380,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - An AI agent writing a description in a moderator's form ticks a box hidden from sight for agents only; the text is
   then `ai`, "Sukurta DI · žmonių neperžiūrėta", until a person confirms or corrects it (8.13, 2026-11-25).
 - A description may be up to 3 000 characters, not 1 500 (8.13, 2026-11-25).
+- A description is checked again after Svarstymas and after its adopted law is published in TAR, and corrected in place
+  (only what is wrong; "Patikrinta, netikslumų nėra" when nothing is), not answered with a separate "what was adopted"
+  note; moderators' list "Tikrintini aprašymai", worked by the PC's daily run (8.13.3, 2026-12-16).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,
   2026-11-25).

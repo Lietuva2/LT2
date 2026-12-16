@@ -1,0 +1,75 @@
+using Lt2.Appeals.Domain;
+
+namespace Lt2.UnitTests;
+
+/// <summary>
+/// Design 8.13.3 (owner, 2026-12-16): a description of any source is due a check when it was last made or checked before the
+/// bill's latest consideration-stage result, or before the start (Vilnius) of the day its adopted act was published; the later
+/// point decides what the check is for, and one check after it answers both. None without a description or on a hidden record.
+/// </summary>
+public sealed class DescriptionCheckRuleTests
+{
+    private static readonly DateTimeOffset Considered = DateTimeOffset.Parse("2026-11-12T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
+    private static readonly DateOnly Published = new(2026, 12, 11);
+
+    // 2026-12-11 00:00 in Vilnius (UTC+2 in winter).
+    private static readonly DateTimeOffset PublishedStart = DateTimeOffset.Parse("2026-12-10T22:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static DescriptionCheckRules.Due? Due(DateTimeOffset? described, DateTimeOffset? checkedAt = null, DateTimeOffset? considered = null, DateOnly? published = null,
+        string status = BillRecordStatuses.Open, string description = "Aprašymas.") =>
+        DescriptionCheckRules.Of(status, description, described, checkedAt, considered, published);
+
+    [Fact]
+    public void A_description_made_before_the_svarstymas_is_due_a_check_after_it() =>
+        Due(Considered.AddDays(-30), considered: Considered).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Consideration, Considered));
+
+    [Fact]
+    public void A_description_made_after_the_svarstymas_is_not_due() =>
+        Due(Considered.AddMinutes(1), considered: Considered).ShouldBeNull();
+
+    [Fact]
+    public void The_published_law_waits_from_the_start_of_its_publication_day_in_vilnius() =>
+        Due(Considered.AddDays(1), considered: Considered, published: Published).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart));
+
+    [Fact]
+    public void A_description_older_than_both_points_waits_for_the_later_one() =>
+        Due(Considered.AddDays(-30), considered: Considered, published: Published)!.Checkpoint.ShouldBe(DescriptionCheckpoints.Act);
+
+    [Fact]
+    public void One_check_after_the_published_law_answers_both() =>
+        Due(Considered.AddDays(-30), checkedAt: PublishedStart.AddHours(9), considered: Considered, published: Published).ShouldBeNull();
+
+    [Fact]
+    public void A_check_after_the_svarstymas_does_not_answer_the_published_law() =>
+        Due(Considered.AddDays(-30), checkedAt: Considered.AddDays(2), considered: Considered, published: Published)!.Checkpoint.ShouldBe(DescriptionCheckpoints.Act);
+
+    [Fact]
+    public void Without_either_point_nothing_is_due() =>
+        Due(Considered.AddDays(-30)).ShouldBeNull();
+
+    [Theory]
+    [InlineData(BillRecordStatuses.Rejected, "Aprašymas.")]
+    [InlineData(BillRecordStatuses.Open, "")]
+    public void A_hidden_record_or_one_without_a_description_is_never_due(string status, string description) =>
+        Due(null, considered: Considered, published: Published, status: status, description: description).ShouldBeNull();
+
+    [Fact]
+    public void A_closed_record_is_due_too() =>
+        Due(null, considered: Considered, published: Published, status: BillRecordStatuses.Closed).ShouldNotBeNull();
+
+    [Fact]
+    public void The_list_is_the_longest_waiting_first_then_by_number()
+    {
+        var rows = new[] { ("XVP-3", PublishedStart), ("XVP-2", Considered), ("XVP-1", Considered) };
+        DescriptionCheckRules.Order(rows, r => r.Item2, r => r.Item1).Select(r => r.Item1).ShouldBe(["XVP-1", "XVP-2", "XVP-3"]);
+    }
+
+    [Theory]
+    [InlineData(BillRecordStatuses.Open, "Aprašymas.", "Palyginta.", null)]
+    [InlineData(BillRecordStatuses.Closed, "Aprašymas.", "Palyginta.", null)]
+    [InlineData(BillRecordStatuses.Open, "Aprašymas.", " ", "statement.required")]
+    [InlineData(BillRecordStatuses.Open, "", "Palyginta.", "moderation.wrong-state")]
+    [InlineData(BillRecordStatuses.Rejected, "Aprašymas.", "Palyginta.", "moderation.wrong-state")]
+    public void A_description_can_be_marked_checked_on_an_open_or_closed_record_with_a_statement(string status, string description, string statement, string? refused) =>
+        DescriptionCheckRules.CheckMark(status, description, statement).ShouldBe(refused);
+}

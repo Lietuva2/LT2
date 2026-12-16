@@ -12,7 +12,8 @@ namespace Lt2.Web.Endpoints.Moderation;
 /// record); <c>POST …/record</c> finds or creates the bill's record for an action on it (design 8.12.1); <c>PUT
 /// …/description</c> writes or corrects the description of any active bill, with a required statement that is audited;
 /// <c>POST …/description/confirm</c> confirms an AI summary nobody has read and <c>POST …/description/remove</c> removes a
-/// description (design 8.13);
+/// description (design 8.13); <c>POST …/description/check</c> marks a description checked against newer text with nothing
+/// wrong (design 8.13.3);
 /// <c>GET /moderation/ai</c> says whether an AI draft can be asked for and <c>POST …/description-draft</c> asks for one
 /// from pasted official text (design 8.11.4; refused while no provider is configured).
 /// </summary>
@@ -63,6 +64,15 @@ internal static class ModerationRecordEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        api.MapPost(ApiEndpoints.Relative(AppealRoutes.CheckDescription), CheckAsync)
+            .WithName("CheckBillDescription")
+            .WithTags("Moderation")
+            .RequireAuthorization(Policies.Moderator)
+            .WithValidation<DescriptionCheckRequest>()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         api.MapGet(ApiEndpoints.Relative(AppealRoutes.Ai), async (ModerationReads reads, ErrorMapper errors) => errors.ToResult(await reads.AiAsync()))
             .WithName("GetAiStatus")
             .WithTags("Moderation")
@@ -96,6 +106,9 @@ internal static class ModerationRecordEndpoints
 
     private static Task<IResult> RemoveAsync(string number, StatementRequest request, HttpContext context, IAppealsModeration moderation, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => moderation.RemoveDescriptionAsync(number, request.Statement, m, cancellationToken));
+
+    private static Task<IResult> CheckAsync(string number, DescriptionCheckRequest request, HttpContext context, IAppealsModeration moderation, CancellationToken cancellationToken) =>
+        ModeratorEndpoint.ActAsync(context, m => moderation.CheckDescriptionAsync(number, request.Statement, request.WrittenByAi, m, cancellationToken));
 
     private static async Task<IResult> DraftAsync(
         string number, DescriptionDraftRequest request, HttpContext context, IAppealsModeration moderation, ErrorMapper errors, CancellationToken ct)

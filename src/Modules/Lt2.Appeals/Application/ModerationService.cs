@@ -26,12 +26,15 @@ internal sealed class ModerationService(
     IAiAssistant assistant,
     IBillTextSource texts,
     UndescribedBillReads undescribed,
+    DescriptionCheckReads descriptionChecks,
     RecordsOfRequest recordsOfRequest,
     TimeProvider clock) : IAppealsModeration
 {
     private const int QueueLimit = 100;
 
     public Task<UndescribedBills> UndescribedAsync(CancellationToken cancellationToken) => undescribed.ListAsync(cancellationToken);
+
+    public Task<DescriptionChecks> DescriptionChecksAsync(CancellationToken cancellationToken) => descriptionChecks.ListAsync(cancellationToken);
 
     public async Task<AppealsModerationCounts> CountsAsync(CancellationToken cancellationToken)
     {
@@ -42,10 +45,11 @@ internal sealed class ModerationService(
         var records = (await DueRecordsOfAsync(db, reportedIds, cancellationToken)).Due.Count;
         var reasons = await DueReasons(db, reportedIds).CountAsync(cancellationToken);
         var undescribedTotal = await undescribed.CountAsync(cancellationToken);
+        var checksTotal = await descriptionChecks.CountAsync(cancellationToken);
         var hiddenRecords = await HiddenRecords(db).CountAsync(cancellationToken);
         var hiddenReasons = await HiddenReasons(db).CountAsync(cancellationToken);
         var restrictions = await WritingRestrictionReads.CountHoldingAsync(db, clock.GetUtcNow(), cancellationToken);
-        return new AppealsModerationCounts(records, reasons, undescribedTotal, hiddenRecords, hiddenReasons, restrictions);
+        return new AppealsModerationCounts(records, reasons, undescribedTotal, hiddenRecords, hiddenReasons, restrictions, checksTotal);
     }
 
     public async Task<ModerationItems> QueueAsync(bool records, bool reasons, CancellationToken cancellationToken)
@@ -518,6 +522,37 @@ internal sealed class ModerationService(
             await DescriptionAsks.ClearAsync(inner, record.BillNumber, cancellationToken);
             return Result.Ok();
         }, cancellationToken);
+    }
+
+    public async Task<Result<Unit>> CheckDescriptionAsync(string billNumber, string statement, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken)
+    {
+        if (StatementRules.Check(statement, required: true) is { } broken)
+        {
+            return RuleErrors.Of(broken);
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken) is not { } record)
+        {
+            return await records.ActiveBillAsync(billNumber, cancellationToken) is { IsSuccess: false } unknown ? unknown.Error! : Error.Conflict("moderation.wrong-state");
+        }
+
+        // Design 8.13.3 (owner, 2026-12-16): the description was compared with the Seimas's newer text and nothing is wrong. The
+        // text, the title, their source, label, address and day stay; the check is an entry of the public history with the
+        // statement naming the text compared, marked when an AI agent sent it. It answers no report (a report on a description
+        // is answered by correcting it, or by "Palikti").
+        return await OnRecordAsync(record.Id, moderator, "check", statement, answersReports: false, (inner, record, now) =>
+        {
+            if (DescriptionCheckRules.CheckMark(record.Status, record.Description, statement) is { } refused)
+            {
+                return Task.FromResult<Result<Unit>>(RuleErrors.Of(refused));
+            }
+
+            inner.Revisions.Add(AppealsService.Revise("record", record.Id, "description_check", null, writtenByAi ? DescriptionCheckers.Ai : DescriptionCheckers.Person, moderator.UserId, now));
+            inner.Revisions.Add(AppealsService.Revise("record", record.Id, "statement", null, statement.Trim(), moderator.UserId, now));
+            record.DescriptionCheckedAt = now;
+            return Task.FromResult(Result.Ok());
+        }, () => new { writtenByAi }, cancellationToken);
     }
 
     public async Task<Result<Unit>> RemoveDescriptionAsync(string billNumber, string statement, StaffActor moderator, CancellationToken cancellationToken)

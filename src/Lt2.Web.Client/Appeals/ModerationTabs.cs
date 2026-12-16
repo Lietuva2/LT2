@@ -24,6 +24,9 @@ public static class ModerationTabs
 
     public const string Undescribed = "be-aprasymo";
 
+    /// <summary>"Tikrintini aprašymai" (design 8.13.3).</summary>
+    public const string DescriptionChecks = "tikrinti";
+
     /// <summary>"Kalbos be santraukų" (design 8.29.4).</summary>
     public const string Debates = "kalbos";
     public const string Hidden = "paslepti";
@@ -31,7 +34,7 @@ public static class ModerationTabs
 
     public static readonly IReadOnlyList<string> Work = [Records, Reasons, Organisations, Statements, Responses, Profiles, Comments];
 
-    public static readonly IReadOnlyList<string> Reference = [Undescribed, Debates, Hidden, Restrictions];
+    public static readonly IReadOnlyList<string> Reference = [Undescribed, DescriptionChecks, Debates, Hidden, Restrictions];
 
     /// <summary>The address of a tab.</summary>
     public static string Link(string tab) => Path + "?" + Parameter + "=" + Uri.EscapeDataString(tab);
@@ -50,6 +53,7 @@ public static class ModerationTabs
             Profiles => counts.Profiles,
             Comments => counts.Comments,
             Undescribed => counts.Undescribed,
+            DescriptionChecks => counts.DescriptionChecks,
             Debates => counts.Debates,
             Hidden => counts.Hidden,
             Restrictions => counts.Restrictions,

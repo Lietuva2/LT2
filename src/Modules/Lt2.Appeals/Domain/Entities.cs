@@ -35,6 +35,12 @@ internal sealed class BillRecord
     /// <summary>When the description's text was last made or changed (design 8.13: "the day it was made"); null without one.</summary>
     public DateTimeOffset? DescriptionAt { get; set; }
 
+    /// <summary>
+    /// When a moderator (or an AI agent in their session) last found the description still accurate against the Seimas's newer
+    /// text without changing it (design 8.13.3, "Patikrinta, netikslumų nėra"); null when never so checked.
+    /// </summary>
+    public DateTimeOffset? DescriptionCheckedAt { get; set; }
+
     /// <summary>See <see cref="BillRecordStatuses"/>.</summary>
     public string Status { get; set; } = BillRecordStatuses.Open;
 

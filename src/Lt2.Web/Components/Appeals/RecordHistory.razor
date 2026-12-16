@@ -47,7 +47,7 @@
                 {
                     <li>
                         <div class="rows__main">
-                            <span class="small num">@Display.DayTime(edit.ChangedAt)@(edit.Confirmed ? " · " + T["History.Confirmed"] : !edit.TextChanged ? "" : edit.OldText is null ? " · " + T["History.NoneBefore"] : edit.NewText is null ? " · " + T["History.Removed"] : "")</span>
+                            <span class="small num">@Display.DayTime(edit.ChangedAt)@(edit.Confirmed ? " · " + T["History.Confirmed"] : edit.Checked is { } checker ? " · " + T[checker == DescriptionCheckers.Ai ? "History.CheckedByAi" : "History.Checked"] : !edit.TextChanged ? "" : edit.OldText is null ? " · " + T["History.NoneBefore"] : edit.NewText is null ? " · " + T["History.Removed"] : "")</span>
                             @if (edit.TitleChanged)
                             {
                                 <div class="stack stack--tight history-title">

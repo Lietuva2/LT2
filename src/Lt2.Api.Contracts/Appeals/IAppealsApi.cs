@@ -118,6 +118,9 @@ public interface IModerationApi
     /// <summary>"Projektai be aprašymo": where a description is most wanted (design 8.3); forbidden for anyone else.</summary>
     Task<ApiResult<UndescribedBillsResponse>> GetUndescribedAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>"Tikrintini aprašymai": descriptions due a check against newer text (design 8.13.3); forbidden for anyone else.</summary>
+    Task<ApiResult<DescriptionChecksResponse>> GetDescriptionChecksAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The author of an argument, as a moderator sees them before restricting (design 8.3).</summary>
     Task<ApiResult<AuthorViewResponse>> GetAuthorOfReasonAsync(Guid reasonId, CancellationToken cancellationToken = default);
 
@@ -170,6 +173,12 @@ public interface IModerationApi
 
     /// <summary>Removes the bill's description (design 8.13); the statement is required, and the summary job never writes it again.</summary>
     Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Marks the bill's description checked against the Seimas's newer text with nothing wrong (design 8.13.3); the statement is
+    /// required; text, label and day stay.
+    /// </summary>
+    Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult> PublishReasonAsync(Guid reasonId, ModerationRequest request, CancellationToken cancellationToken = default);
 

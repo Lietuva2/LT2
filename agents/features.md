@@ -866,6 +866,24 @@ The line of what the approval changed, on the agenda page and the front page (de
   `<BillTitleLink>`, "Aprašymo paprašė: n" (`#undescribed-asks-{number}`, when any), "Dalyviai: n · Argumentai: n ·
   Sekėjai: n", the planned date; the links lead to the bill's page, whose "Moderavimas" panel writes the description.
   Tests: `UndescribedBillsTests`, `DescriptionAskTests` (integration).
+- **"Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16).** The tab `tikrinti` (`Appeals/DescriptionCheckList.razor`),
+  from `GET /moderation/description-checks` (`GetDescriptionChecksEndpoint`, moderators only;
+  `IModerationApi.GetDescriptionChecksAsync`, `IAppealsModeration.DescriptionChecksAsync`, handler
+  `Application/DescriptionCheckReads`). Shown records with a description, due by `Domain/DescriptionCheckRules.Of`
+  (the later of `description_at` and `description_checked_at` before the latest consideration-stage result, or before the
+  Vilnius start of the adopted act's publication day; the later point is the `Checkpoint`, `DescriptionCheckpoints`);
+  order `DescriptionCheckRules.Order` (oldest point first, then number); `DescriptionCheckRuleTests`. The points come from
+  the Parliament module through `IBillCheckpoints` (`Infrastructure/BillCheckpointReads`, which finds acts with
+  `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows
+  `#description-check-{number}`: number, `ai` label, "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
+  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}" or "Paskelbta TAR
+  {date} · {kind} Nr. {number}" linking the act). The panel's action `check` ("Patikrinta, netikslumų nėra",
+  `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
+  `ModerationService.CheckDescriptionAsync`) sets `bill_record.description_checked_at` and adds the revisions
+  `description_check` (`DescriptionCheckers`: `person`/`ai`) and `statement`; audited `moderation.record.check`, answers no
+  report. The history shows "aprašymas patikrintas, netikslumų nerasta" (`History.Checked`/`History.CheckedByAi`), the bill
+  page "Patikrinta {date}" (`#description-checked`) when later than the text's day. `.claude/skills/seimas-describe-queue`
+  section 5 works the list. Tests: `DescriptionChecksTests` (integration), `ModerationActionsTests` (unit).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint

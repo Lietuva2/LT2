@@ -127,6 +127,11 @@
                                 {
                                     @(" · ")<span id="description-made">@A.Format("What.MadeOn", F.Date(madeAt))</span>
                                 }
+                                @if (a.DescriptionCheckedAt is { } checkedAt && (a.DescriptionAt is null || checkedAt > a.DescriptionAt))
+                                {
+                                    @* Design 8.13.3: the last check against the Seimas's newer text, when later than the text's day. *@
+                                    @(" · ")<span id="description-checked">@A.Format("What.CheckedOn", F.Date(checkedAt))</span>
+                                }
                                 @if (a.DescriptionUrl is { } from)
                                 {
                                     @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@A["What.MadeFrom"]</Lt2.Web.Client.Components.OfficialLink>

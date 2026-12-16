@@ -1,0 +1,86 @@
+@inherits InteractiveBase<AppealUi>
+@inject IModerationApi ModerationApi
+
+@* The moderators' tab "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): bills whose description was made or last
+   checked before their Svarstymas or before their adopted law was published, the longest waiting first; at most a hundred,
+   with the total. Each row leads to the bill's page, where the "Moderavimas" panel corrects the description or marks it
+   "Patikrinta, netikslumų nėra"; nothing is moderated here. *@
+<Messages Message="@Message" Info="@Info" />
+
+<h2 id="h-description-checks">@L["Checks.Title"]</h2>
+<p class="small">@L["Checks.Lead"]</p>
+
+@if (Checks is null)
+{
+    <p class="small">@L["Loading"]</p>
+}
+else if (Checks.Bills.Count == 0)
+{
+    <p class="small" id="description-checks-none">@L["Checks.None"]</p>
+}
+else
+{
+    <QueueCut Shown="Checks.Bills.Count" Total="Checks.Total" Id="description-checks-cut" />
+    <section class="sheet" aria-labelledby="h-description-checks">
+        <ol class="rows" id="description-checks">
+            @foreach (var row in Checks.Bills)
+            {
+                <li id="description-check-@row.Bill.Number" @key="row.Bill.Number">
+                    <div class="rows__main">
+                        <span class="row">
+                            <a class="tag tag--ink num" href="@BillPath(row.Bill.Number)">@row.Bill.Number</a>
+                            @if (row.DescriptionSource == DescriptionSources.Ai)
+                            {
+                                <span class="tag">@L["Mod.Source.ai"]</span>
+                            }
+                            @if (row.Finished)
+                            {
+                                <span class="tag">@L["Undescribed.Finished"]</span>
+                            }
+                        </span>
+                        <BillTitleLink Href="@BillPath(row.Bill.Number)" Title="@row.Bill.Title" PlainTitle="@row.Bill.PlainTitle" />
+                        <span class="small num" id="description-check-made-@row.Bill.Number">@Made(row)</span>
+                    </div>
+                    <div class="rows__side">
+                        @if (row.Checkpoint == DescriptionCheckpoints.Act)
+                        {
+                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Act", Display.Day(row.Since))@if (row.ActUrl is { } url)
+                            {
+                                @(" · ")<OfficialLink Href="@url">@L.Format("Checks.ActName", row.ActKind ?? "", row.ActNumber ?? "")</OfficialLink>
+                            }</span>
+                        }
+                        else
+                        {
+                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Consideration", Display.Day(row.Since))</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@code {
+    [PersistentState(AllowUpdates = true)] public DescriptionChecksResponse? Checks { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Checks is null)
+        {
+            var list = await StartReadAsync(() => ModerationApi.GetDescriptionChecksAsync());
+            Checks = list.Value;
+            if (!list.IsSuccess)
+            {
+                Show(list.Problem);
+            }
+        }
+    }
+
+    private string Made(DescriptionCheckResponse row)
+    {
+        var made = row.DescribedAt is { } at ? L.Format("Checks.Made", Display.Day(at)) : "";
+        return row.CheckedAt is { } checkedAt ? made + " · " + L.Format("Checks.Checked", Display.Day(checkedAt)) : made;
+    }
+
+    private static string BillPath(string number) => "/seimas/" + Uri.EscapeDataString(number);
+}

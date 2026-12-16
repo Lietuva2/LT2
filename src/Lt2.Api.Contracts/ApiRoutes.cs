@@ -259,6 +259,9 @@ public static class AppealRoutes
     /// <summary>Design 8.13: a moderator confirms an AI summary nobody has read, or removes a description.</summary>
     public const string ConfirmDescription = BillDescription + "/confirm";
     public const string RemoveDescription = BillDescription + "/remove";
+
+    /// <summary>Design 8.13.3: a moderator marks a description checked against newer text, with nothing wrong.</summary>
+    public const string CheckDescription = BillDescription + "/check";
     public const string Ai = ApiRoutes.Prefix + "/moderation/ai";
     public const string DescriptionDraft = ModerationBill + "/description-draft";
 
@@ -271,6 +274,8 @@ public static class AppealRoutes
     public static string ConfirmDescriptionOf(string number) => BillDescriptionOf(number) + "/confirm";
 
     public static string RemoveDescriptionOf(string number) => BillDescriptionOf(number) + "/remove";
+
+    public static string CheckDescriptionOf(string number) => BillDescriptionOf(number) + "/check";
 
     public static string DescriptionDraftOf(string number) => ModerationBillOf(number) + "/description-draft";
 
@@ -307,6 +312,9 @@ public static class AppealRoutes
 
     /// <summary><c>GET</c>: "Projektai be aprašymo", where a description is most wanted (design 8.3); moderators only.</summary>
     public const string Undescribed = ApiRoutes.Prefix + "/moderation/undescribed";
+
+    /// <summary><c>GET</c>: "Tikrintini aprašymai", descriptions due a check against newer text (design 8.13.3); moderators only.</summary>
+    public const string DescriptionChecks = ApiRoutes.Prefix + "/moderation/description-checks";
     public const string MyRestriction = ApiRoutes.Prefix + "/me/writing-restriction";
     public const string ReasonAuthor = ApiRoutes.Prefix + "/moderation/reasons/{id:guid}/author";
 

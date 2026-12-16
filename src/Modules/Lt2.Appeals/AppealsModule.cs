@@ -52,6 +52,7 @@ public static class AppealsModule
         services.AddScoped<ModerationRecorder>();
         services.AddScoped<IAppealsModule, AppealsService>();
         services.AddScoped<UndescribedBillReads>();
+        services.AddScoped<DescriptionCheckReads>();
         services.AddScoped<IDescriptionAsks, DescriptionAsks>();
         services.AddScoped<ModerationService>();
         services.AddScoped<IAppealsModeration>(sp => sp.GetRequiredService<ModerationService>());

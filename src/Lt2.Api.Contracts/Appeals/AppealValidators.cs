@@ -104,6 +104,13 @@ public sealed class StatementRequestValidator : AbstractValidator<StatementReque
 /// (<c>WithValidation&lt;StatementRequest, StatementToAuthorRequestValidator&gt;</c>), and only the message differs
 /// ("Parašykite paaiškinimą autoriui."), never the field or the status.
 /// </summary>
+/// <summary>"Patikrinta, netikslumų nėra" (design 8.13.3): the statement naming the text compared is required.</summary>
+public sealed class DescriptionCheckRequestValidator : AbstractValidator<DescriptionCheckRequest>
+{
+    public DescriptionCheckRequestValidator(IStringLocalizer<ValidationMessages> l) =>
+        RuleFor(x => (string?)x.Statement).Statement(l, required: true).OverridePropertyName("statement");
+}
+
 public sealed class StatementToAuthorRequestValidator : AbstractValidator<StatementRequest>
 {
     public StatementToAuthorRequestValidator(IStringLocalizer<ValidationMessages> l) =>

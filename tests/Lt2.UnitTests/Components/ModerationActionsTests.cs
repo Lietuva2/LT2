@@ -187,9 +187,9 @@ public sealed class ModerationActionsTests : BunitContext
     public void An_AI_summary_nobody_has_read_can_be_confirmed_corrected_or_removed_and_any_description_removed()
     {
         Offered(Render("record", "open", openItems: true, description: "DI santrauka.", source: "ai"))
-            .ShouldBe(["keep", "confirm", "describe", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
+            .ShouldBe(["keep", "confirm", "describe", "check", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
         Offered(Render("record", "open", description: "Moderatoriaus tekstas.", source: "moderator"))
-            .ShouldBe(["describe", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
+            .ShouldBe(["describe", "check", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
         Offered(Render("record", "open", description: "Patvirtinta santrauka.", source: "ai-draft")).ShouldNotContain("confirm");
     }
 
@@ -209,6 +209,28 @@ public sealed class ModerationActionsTests : BunitContext
         Offered(actions).ShouldNotContain("confirm");
         Offered(actions).ShouldContain("undescribe");
     }
+
+    [Fact]
+    public void Checking_a_description_asks_for_a_public_statement_and_offers_the_agents_box()
+    {
+        _api.On("CheckDescriptionAsync", ApiResult.Ok());
+        var actions = Render("record", "closed", description: "Moderatoriaus tekstas.", source: "moderator");
+        Offered(actions).ShouldContain("check");
+        actions.Find($"#action-check-{Item}").Click();
+        actions.Find($"#action-sentence-{Item}").TextContent.ShouldBe(Text("Mod.Sentence.appeal.check"));
+        actions.Find($"label[for=statement-{Item}]").TextContent.ShouldBe(Text("Mod.Statement.Public"));
+        actions.Find($"#statement-hint-{Item}").TextContent.ShouldBe(Text("Mod.Statement.Public.Hint.check"));
+        actions.Find($"#describe-by-ai-{Item}").GetAttribute("tabindex").ShouldBe("-1");
+        actions.Find($"#statement-{Item}").Input("Palyginta su TAR paskelbtu įstatymu; netikslumų nerasta.");
+        actions.Find("form").Submit();
+
+        _api.Calls.ShouldContain("CheckDescriptionAsync");
+        actions.Markup.ShouldContain(Text("Mod.Done.check"));
+    }
+
+    [Fact]
+    public void A_bill_without_a_description_has_nothing_to_check() =>
+        Offered(Render("record", "open")).ShouldNotContain("check");
 
     [Fact]
     public void Removing_asks_for_a_statement_and_then_the_bill_has_no_description_to_remove()
@@ -430,7 +452,7 @@ public sealed class ModerationActionsTests : BunitContext
     [Fact]
     public void A_closed_bill_offers_palikti_the_description_and_hiding_only()
     {
-        Offered(Render("record", "closed", openItems: true, description: "Aprašymas.")).ShouldBe(["keep", "describe", "undescribe", "hide"]);
+        Offered(Render("record", "closed", openItems: true, description: "Aprašymas.")).ShouldBe(["keep", "describe", "check", "undescribe", "hide"]);
         Offered(Render("record", "closed", description: "")).ShouldBe(["describe", "hide"]);
         Offered(Render("reason", "published", candidates: 2, recordStatus: "closed")).ShouldBe(["keep", "hide"]);
         Offered(Render("reason", "pending", candidates: 2, recordStatus: "closed")).ShouldBe(["hide"]);

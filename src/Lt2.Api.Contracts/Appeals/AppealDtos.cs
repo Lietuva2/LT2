@@ -169,7 +169,8 @@ public static class ReasonLimits
 /// <c>withdrawn</c>, a moderator recorded that the Seimas rejected the bill or its initiators withdrew it on <c>ClosedDecidedOn</c>,
 /// as <c>ClosedSourceUrl</c> on lrs.lt says. <c>DescriptionReported</c> is true while a report about the description is open
 /// (design 8.13.1, "Off the site": the link preview then carries neither the description nor the readable title); it says
-/// nothing of the report or who made it.
+/// nothing of the report or who made it. <c>DescriptionCheckedAt</c> is when the description was last found accurate against
+/// the Seimas's newer text without a change (design 8.13.3).
 /// </summary>
 public sealed record BillRecordResponse(
     Guid? Id,
@@ -193,7 +194,8 @@ public sealed record BillRecordResponse(
     DateOnly? ClosedDecidedOn = null,
     string? ClosedSourceUrl = null,
     string? PlainTitle = null,
-    bool DescriptionReported = false);
+    bool DescriptionReported = false,
+    DateTimeOffset? DescriptionCheckedAt = null);
 
 /// <summary>
 /// What a bill's link previews take from its record (design 8.13.1, "Off the site"; <c>GET /bills/{number}/record/description</c>):
@@ -358,11 +360,12 @@ public sealed record ReportRequest
 /// text is a removal, a null old text the first text); <c>OldTitle</c> and <c>NewTitle</c> only when <c>TitleChanged</c> (null
 /// is none); <c>OldUrl</c> and <c>NewUrl</c>, the official text's address, only when <c>UrlChanged</c> (null is none).
 /// <c>Confirmed</c>: a moderator confirmed an AI summary as it was. <c>Statement</c>: the public statement (design 8.13),
-/// a moderator's or the summary job's AI's; null where none was given.
+/// a moderator's or the summary job's AI's; null where none was given. <c>Checked</c>: found accurate against the Seimas's
+/// newer text without a change (design 8.13.3), <c>person</c> or <c>ai</c> (<c>DescriptionCheckers</c>); null otherwise.
 /// </summary>
 public sealed record DescriptionRevisionResponse(
     DateTimeOffset ChangedAt, string? OldText, string? NewText, bool TextChanged, string? OldTitle, string? NewTitle, bool TitleChanged,
-    string? OldUrl, string? NewUrl, bool UrlChanged, bool Confirmed, string? Statement);
+    string? OldUrl, string? NewUrl, bool UrlChanged, bool Confirmed, string? Statement, string? Checked = null);
 
 /// <summary>
 /// "Prašau aprašymo" on one bill (design 8.13.2): <c>Asks</c>, how many members asked for its description; <c>Asked</c>, whether
