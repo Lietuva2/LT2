@@ -298,7 +298,7 @@
   <data name="Bill.ProposalsHint" xml:space="preserve"><value>Kas tai?</value></data>
   <data name="Bill.ProposalsAnswer" xml:space="preserve"><value>Projekto pataisos, kurias Seimo nariai ar kitos institucijos pateikė ir užregistravo e. Seime. Ar joms pritarta, sprendžia komitetas; šis sąrašas to nerodo.</value></data>
   <data name="Bill.ProposalsSource" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
-  <data name="Bill.Act" xml:space="preserve"><value>Priimtas teisės aktas:</value></data>
+  <data name="Bill.InForceStage" xml:space="preserve"><value>Įsigaliojimas</value></data>
   <data name="Bill.ActName" xml:space="preserve"><value>{0} Nr. {1}</value></data>
   <data name="Bill.ActPublished" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>
   <data name="Bill.ActInForce" xml:space="preserve"><value>Įsigalioja {0}</value></data>

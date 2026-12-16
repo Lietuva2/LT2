@@ -411,9 +411,10 @@ portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, 
 in force, TAR's note, repealed, e-tar.lt link), tied to no bill. `ParliamentQueries.BillAsync` works out the bill's act
 (`ActAsync`: no query for a bill without an adoption-stage result, else two) with the pure `LegalActMatch` (title key, then
 the amended act, each unique among the day's acts and bills) and returns it as `BillDetail.Act`, `BillResponse.Act`
-(`BillActResponse`). `BillPage` shows it in "Stadijos Seime" right under the stages as `#act` (`ParliamentText`
-`Bill.Act*`: "Priimtas teisės aktas:", kind and number linking to e-tar.lt, "Paskelbta TAR", "Įsigalioja"/"Įsigaliojo"/
-"Negalioja nuo" against today in Vilnius, `<details>` "Kitos įsigaliojimo datos", hint and source). Tests: unit
+(`BillActResponse`). `BillPage` shows it in "Stadijos Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
+kind and number linking to e-tar.lt, "Įsigalioja"/"Įsigaliojo"/"Negalioja nuo" against today in Vilnius, outlined while
+ahead) and under the cards `#act` ("Paskelbta TAR", `<details>` "Kitos įsigaliojimo datos", hint and source;
+`ParliamentText` `Bill.Act*`, `Bill.InForceStage`). Tests: unit
 `LegalActMatchTests` (rule and parser), import `LegalActImportTests`, integration `LegalActsTests`.
 
 **The Seimas import's jobs (design 7.2; owner 2026-11-18).** The scheduled `parliament-import` (`ParliamentImportJob`,

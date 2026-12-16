@@ -89,7 +89,8 @@ public sealed class LegalActsTests(DatabaseFixture database) : ApiTest(database)
         var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/XVP-9881"));
 
         page.ShouldContain("id=\"act\"");
-        page.ShouldContain("Priimtas teisės aktas:");
+        page.ShouldContain("id=\"stage-in-force\"");
+        page.ShouldContain("Įsigaliojimas");
         page.ShouldContain("Įstatymas Nr. XV-9881");
         page.ShouldContain("href=\"https://e-tar.lt/portal/lt/legalAct/lt2test9881\"");
         page.ShouldContain("Paskelbta TAR 2026 m. rugsėjo 24 d.");

@@ -103,7 +103,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   page shows its act, TAR link and in-force date (7.2, 8.12.1, owner, 2026-12-16: "at least add the links to TAR, show
   the Įsigaliojimo data"). The designer's choices as built, for the owner to review: read through the data portal's API
   (api.dataportal.gov.lt, whose answers could be checked live while building; the same table as get.data.gov.lt's), every six hours; matched by the
-  adoption day and the title, no act shown when that is not sure; in "Stadijos Seime" under the stages, the in-force
+  adoption day and the title, no act shown when that is not sure; shown as a fourth stage card "Įsigaliojimas" (owner's idea), the in-force
   state worked out from today's date; TAR's note on other days one click away; nothing in emails or lists yet.
 - A moderator corrects a vote's classification (7.2, 2026-11-20: "build it"). The designer's choices as built: a moderator
   or an administrator in a staff-passkey session, on the vote's page under "Moderavimas", with a required statement,
