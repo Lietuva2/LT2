@@ -6,8 +6,8 @@ using System.Net.Sockets;
 namespace Lt2.Jobs;
 
 /// <summary>
-/// <c>dotnet Lt2.Worker.dll seimas-probe</c>: whether this server reaches the Seimas's sites, asked by hand from the
-/// worker's container (design 7.2). lrs.lt sits behind Cloudflare, which answers a server it has not admitted with a
+/// <c>dotnet Lt2.Worker.dll seimas-probe</c>: whether this server reaches the Seimas's open data and e-seimas, asked by
+/// hand from the worker's container (design 7.2). Both sit behind Cloudflare, which answers a server it has not admitted with a
 /// challenge page (HTTP 403, <c>cf-mitigated: challenge</c>); the Seimas admits a server by its address. The command asks
 /// each of <see cref="Targets"/> once over IPv4 and once over IPv6 and prints one line per try. It reads nothing from the
 /// database, writes nothing and sends no personal data; the hosts are fixed, so the allowlist of design 6.4 holds them.
@@ -16,12 +16,14 @@ public static class SeimasProbeCommand
 {
     public const string Name = "seimas-probe";
 
-    /// <summary>The open data the import reads, the e-seimas documents and the lrs.lt pages, one address each.</summary>
+    /// <summary>
+    /// The open data the import reads, and one bill's e-seimas document as the open data links it (a document stays at its
+    /// address), one address each.
+    /// </summary>
     public static readonly IReadOnlyList<Uri> Targets =
     [
         new("https://apps.lrs.lt/sip/p2b.ad_seimo_kadencijos"),
-        new("https://e-seimas.lrs.lt/portal/documentSearch/lt"),
-        new("https://www.lrs.lt/sip/portal.show?p_r=35299"),
+        new("https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/105522302f2b11f1aa25f92450b16e7d"),
     ];
 
     /// <summary>The hosts of <see cref="Targets"/>: the probe's allowlist.</summary>

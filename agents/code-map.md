@@ -25,7 +25,7 @@ src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, agg
                            jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'
                            search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list",
                            "jobs trigger {id}" and "jobs outbox-retry" (IOutboxRetry, Outbox/OutboxRetry.cs) (design 6.3), run in the worker's container without a server; SeimasProbeCommand:
-                           "seimas-probe", whether the server reaches lrs.lt over IPv4 and IPv6 (design 6.3); SingleRun.cs:
+                           "seimas-probe", whether the server reaches the open data and e-seimas over IPv4 and IPv6 (design 6.3); SingleRun.cs:
                            JobQueues (the import's jobs carry [Queue(JobQueues.Import)]), [SingleRun] and SingleRunFilter
 src/Lt2.Hosting            what the web host and the worker set up the same way: Serilog and OpenTelemetry
                            (Observability.AddLt2Observability), with SecretPaths replacing an MP link's or a member's stop

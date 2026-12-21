@@ -30,8 +30,8 @@ that gave up after their retries (6.8) due again at once, with no attempts count
 (`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details). No web address serves it, so the
 dashboard keeps its rule; it is how an operator or an agent without a staff passkey runs a job on a local stack
 (`docker exec {project}-worker-1 dotnet Lt2.Worker.dll jobs trigger parliament-members`).
-`dotnet Lt2.Worker.dll seimas-probe` asks the Seimas's three sites (the open data, e-seimas, lrs.lt pages) once each
-over IPv4 and over IPv6 and prints whether each let the server through or answered with Cloudflare's challenge; it reads
+`dotnet Lt2.Worker.dll seimas-probe` asks the Seimas's open data and one e-seimas document (as the open data links it)
+once each over IPv4 and over IPv6 and prints whether each let the server through or answered with Cloudflare's challenge; it reads
 and writes nothing else, and its fixed hosts are its whole allowlist.
 
 No screen and no API returns another person's position. Group numbers (the supporters of the MP's party on a side, in a
