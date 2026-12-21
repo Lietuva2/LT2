@@ -73,6 +73,23 @@ public interface ICommitteeConclusions
     Task<IReadOnlyList<ConclusionOutcome>> RunAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// What became of a debate in a run of the server's debate summaries (design 8.29.4): the vote it is reached by, its status
+/// (<see cref="DebateSummaryStatuses"/>) and, when not saved, why (<see cref="DebateAttemptOutcomes"/> or
+/// <see cref="ReadingProblems"/>) with a detail.
+/// </summary>
+public sealed record DebateSummaryOutcome(long VoteId, string Status, string? Problem, string? Detail);
+
+/// <summary>
+/// Design 8.29.4, "Summaries from the stenogram": the server summarises the debates "Kalbos be santraukų" lists from their
+/// sittings' stenograms. Off (an empty list) while <c>ESeimas:BaseAddress</c> is empty, no AI provider is configured or
+/// <c>Ai:SummariesPerDay</c> is 0.
+/// </summary>
+public interface IDebateSummaryRun
+{
+    Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
 /// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one (<see cref="ReadingProblems"/>, with its detail).</summary>
 public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem, string? Detail = null);

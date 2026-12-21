@@ -18,8 +18,9 @@ internal sealed class NotConfiguredAiAssistant : IAiAssistant
 /// <summary>
 /// The prompts sent to an AI provider, kept as files in the repository so they can be published (design 3, 8.11.4, 8.13):
 /// <c>src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md</c> for the moderator's draft and
-/// <c>src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md</c> for the summary job. The Claude adapter sends exactly
-/// one of them as its system prompt.
+/// <c>src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md</c> for the summary job, and
+/// <c>src/Modules/Lt2.Appeals/Ai/debate-summary.prompt.md</c> for a debate's summaries (8.29.4). The Claude adapter sends
+/// exactly one of them as its system prompt.
 /// </summary>
 internal static class AiPrompts
 {
@@ -28,6 +29,9 @@ internal static class AiPrompts
 
     /// <summary>The prompt for the summary job's description, shown without a person reading it first (8.13).</summary>
     public static string DescriptionSummary { get; } = Read("description-summary.prompt.md");
+
+    /// <summary>The prompt for the summaries of a debate made from the sitting's stenogram (8.29.4).</summary>
+    public static string DebateSummary { get; } = Read("debate-summary.prompt.md");
 
     /// <summary>The prompt a request with this purpose is sent with.</summary>
     public static string For(DraftPurpose purpose) => purpose == DraftPurpose.Summary ? DescriptionSummary : DescriptionDraft;

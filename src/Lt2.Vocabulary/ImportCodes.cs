@@ -185,6 +185,9 @@ public static class ReadingSources
 
     /// <summary>A bill's official texts for its AI description: its text and its explanatory note (design 8.13).</summary>
     public const string BillText = "bill-text";
+
+    /// <summary>A sitting's stenogram, for its debates' summaries (design 8.29.4).</summary>
+    public const string Stenogram = "stenogram";
 }
 
 /// <summary>
@@ -243,6 +246,37 @@ public static class ReadingProblems
     /// <c>no-form</c>: the page has no form, <c>no-list</c>: the answer is not the list).
     /// </summary>
     public const string NoRelated = "no-related";
+
+    /// <summary>The stenogram holds no part for an agenda item's bill and stage; the detail is the bill's number.</summary>
+    public const string NoPart = "no-part";
+}
+
+/// <summary>How the server's last try at an agenda item's debate summaries ended (design 8.29.4, <c>debate_attempt</c>).</summary>
+public static class DebateAttemptOutcomes
+{
+    /// <summary>Saved by the system.</summary>
+    public const string Saved = "saved";
+
+    /// <summary>The stenogram holds no part for the item (or the item has no bill): tried again the next day.</summary>
+    public const string NoPart = "no-part";
+
+    /// <summary>The provider said the part does not hold the item: tried again after seven days.</summary>
+    public const string NotFound = "not-found";
+
+    /// <summary>The provider failed or gave no usable answer, or the save was refused: tried again the next day.</summary>
+    public const string Failed = "failed";
+}
+
+/// <summary>What became of an agenda item in a run of the debate summaries (design 8.29.4).</summary>
+public static class DebateSummaryStatuses
+{
+    public const string Saved = "saved";
+
+    /// <summary>Its sitting's stenogram is not published yet, or could not be fetched: tried again next run.</summary>
+    public const string Waiting = "waiting";
+
+    /// <summary>Not saved; waits as its <see cref="DebateAttemptOutcomes"/> says.</summary>
+    public const string Failed = "failed";
 }
 
 /// <summary>Where a main committee's conclusion found in the open data stands (design 8.32.3, "Reading the conclusions").</summary>

@@ -198,8 +198,9 @@ public static class SettingKeys
     public static readonly SettingKey<string> AiDraftModel = new("Ai:DraftModel", "claude-sonnet-5-5", v => !string.IsNullOrWhiteSpace(v) && v.Length <= 100);
 
     /// <summary>
-    /// AI summaries the summary job may ask the provider for in one Vilnius day (design 8.13); 0 switches the job off.
-    /// Used only when a provider is configured and a bill's official text can be read.
+    /// AI summaries the summary job may ask the provider for in one Vilnius day (design 8.13), and apart from them the
+    /// debates' summaries from the stenograms (8.29.4); 0 switches both off. Used only when a provider is configured and
+    /// e-seimas can be read.
     /// </summary>
     public static readonly SettingKey<int> AiSummariesPerDay = new("Ai:SummariesPerDay", 30, v => v is >= 0 and <= 1000);
 

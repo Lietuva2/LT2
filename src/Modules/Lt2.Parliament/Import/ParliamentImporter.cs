@@ -669,6 +669,7 @@ internal sealed class ParliamentImporter(
             sitting.Kind = s.Kind;
             sitting.StartsAt = s.StartsAt;
             sitting.EndsAt = s.EndsAt;
+            sitting.StenogramUrl = s.StenogramUrl ?? sitting.StenogramUrl;
         }
     }
 

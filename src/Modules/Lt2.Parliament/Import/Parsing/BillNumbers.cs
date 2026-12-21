@@ -21,6 +21,10 @@ internal static partial class BillNumbers
     public static string? First(string text) =>
         Pattern().Match(text) is { Success: true } m ? m.Groups["base"].Value + m.Groups["letters"].Value : null;
 
+    /// <summary>Every registration number in <paramref name="text"/>, without revisions, once each, in order.</summary>
+    public static IReadOnlyList<string> All(string text) =>
+        Pattern().Matches(text).Select(m => m.Groups["base"].Value + m.Groups["letters"].Value).Distinct(StringComparer.Ordinal).ToList();
+
     /// <summary>
     /// The number when <paramref name="text"/> is a registration number and nothing else (TAIS's <c>projectRegistrationNo</c>:
     /// <c>XVP-1334(2)</c> is XVP-1334, revision 2), with its revision, 1 when it has none; null for anything else, such as

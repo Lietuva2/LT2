@@ -81,7 +81,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            an MP's faction on a day for the ballots, profiles and summaries), a moderator's correction of a vote's classification: Domain/VoteClassification,
                            Application/VoteCorrections, design 7.2; who spoke and the summaries of what they said: Speech, Debate,
                            DebateSpeaker, Domain/DebateRules, Application/DebateWrites (IDebateSummaries), the vote page's
-                           VoteDebate.razor, the island Parliament/DebateModerationPanel and the tab DebateQueueList, design 8.29; staff's entry of a day's agenda: Domain/AgendaEntryRules,
+                           VoteDebate.razor, the island Parliament/DebateModerationPanel and the tab DebateQueueList, and the server's summaries from the stenogram, Import/Debates/DebateSummaryReader, StenogramParts, DebateAnswers, design 8.29; staff's entry of a day's agenda: Domain/AgendaEntryRules,
                            Application/AgendaEntries, table agenda_entry, design 8.4; the server's read of the days'
                            e-seimas documents: Import/Agenda/AgendaDocumentReader, AgendaDocumentParser, AgendaSearch, Domain/AgendaDocumentRules; conclusions: Import/Conclusions/ConclusionReader, ConclusionParser; a bill's text and explanatory note for the AI, IBillTextSource: Import/BillTexts/BillTextReader, BillTextPages, both hosts); Lt2.Appeals (bills' records, positions, arguments, endorsements,
                            reports, moderation, rule-based pre-screening, flags, summaries content, descriptions written

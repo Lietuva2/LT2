@@ -57,6 +57,12 @@ internal sealed class Sitting
 
     /// <summary>When its agenda plans it to end (<c>laikas_iki</c>).</summary>
     public DateTimeOffset? PlannedEndsAt { get; set; }
+
+    /// <summary>
+    /// Its stenogram's e-seimas address (<c>Stenograma/@stenogramos_nuoroda</c>), once published, usually the next working
+    /// day; what the debate summaries are read from (design 8.29.4). Kept when a later answer gives none.
+    /// </summary>
+    public string? StenogramUrl { get; set; }
 }
 
 /// <summary>One person for life: <c>asmens_id</c> stays the same across terms.</summary>

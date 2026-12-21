@@ -44,6 +44,8 @@ internal static class N
     public const string SittingKind = "tipas";
     public const string Starts = "pradžia";
     public const string Ends = "pabaiga";
+    public const string Stenogram = "Stenograma";
+    public const string StenogramLink = "stenogramos_nuoroda";
 
     // Agenda and proceedings
     public const string AgendaItem = "DarbotvarkėsKlausimas";
@@ -201,7 +203,8 @@ internal static partial class SeimasParsers
     public static IReadOnlyList<ParsedSitting> Sittings(byte[] body) =>
         XmlRead.Load(body).All(N.Sitting)
             .Select(e => new ParsedSitting(e.RequiredId(N.SittingId), e.Optional(N.Number), e.Optional(N.SittingKind),
-                e.OptionalTime(N.Starts), e.OptionalTime(N.Ends)))
+                e.OptionalTime(N.Starts), e.OptionalTime(N.Ends),
+                e.Children(N.Stenogram).Select(s => HttpsLink(s.Optional(N.StenogramLink))).FirstOrDefault(l => l is not null)))
             .ToList();
 
     /// <summary>
