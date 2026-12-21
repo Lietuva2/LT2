@@ -54,9 +54,13 @@ internal static class WebHost
         AgendaOfRequest.Register(services);
 
         // Design 8.11.4: the AI draft through the Claude API only when configured (provider and key); AddAiAssistant then
-        // adds its host, and only it, to the outbound allowlist of the web host's HTTP clients (design 6.4).
+        // adds its host to the outbound allowlist of the web host's HTTP clients (design 6.4).
         services.AddOutboundAllowlist(configuration);
         services.AddAiAssistant(configuration);
+
+        // Design 8.13: the bill's official texts for a moderator's AI draft, from e-seimas when ESeimas:BaseAddress is set
+        // (its host then joins the allowlist the same way).
+        services.AddParliamentBillTexts(configuration);
 
         // Design 8.30.5: paying pledges through Paysera, only when its project and client are configured; its API's host then
         // joins the allowlist the same way.

@@ -38,7 +38,7 @@ public static class AppealsModule
         // Design 8.11.4: the "not configured" assistant unless AddAiAssistant registered the Claude one first.
         services.TryAddSingleton<IAiAssistant, Ai.NotConfiguredAiAssistant>();
 
-        // Design 8.13: no reader of the bills' official texts exists yet (e-seimas, design 7.1), so the summary job makes nothing.
+        // Design 8.13: nothing reads the bills' official texts unless the host adds the Parliament module's e-seimas reader.
         services.TryAddSingleton<IBillTextSource, Ai.UnavailableBillTextSource>();
         services.AddSingleton<SummaryJobNotices>();
         services.AddScoped<IDescriptionSummaries, DescriptionSummaries>();

@@ -90,6 +90,7 @@ public static class ParliamentModule
         services.AddScoped<IParliamentImport, ParliamentImporter>();
         services.AddParliamentAgenda(configuration);
         services.AddParliamentAgendaDocuments(configuration);
+        services.AddParliamentBillTexts(configuration);
         services.AddParliamentProposals(configuration);
         services.AddParliamentLegalActs(configuration);
         return services;
@@ -173,12 +174,47 @@ public static class ParliamentModule
     }
 
     /// <summary>
-    /// The draft agenda documents on e-seimas (design 8.4, "Reading the draft agenda"): behind <c>ESeimas:BaseAddress</c>
-    /// (empty: not read), whose host joins the outbound allowlist when set, with retries and time-outs. Worker only.
+    /// The draft agenda documents and the main committees' conclusions on e-seimas (design 8.4, "Reading the draft agenda";
+    /// 8.32.3): behind <c>ESeimas:BaseAddress</c> (empty: not read). Worker only.
     /// </summary>
     public static IServiceCollection AddParliamentAgendaDocuments(this IServiceCollection services, IConfiguration configuration)
     {
+        AddESeimasClient(services, configuration);
+        services.AddScoped<IAgendaDocuments, Import.Agenda.AgendaDocumentReader>();
+        services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
+        return services;
+    }
+
+    /// <summary>
+    /// A bill's official texts for its AI description (design 8.13, "Reading the official texts"): its text and explanatory
+    /// note from e-seimas, behind <c>ESeimas:BaseAddress</c> (empty: <see cref="IBillTextSource.CanRead"/> is false). Both
+    /// hosts: the web for a moderator's AI draft, the worker for the summary job. It takes the place of the Appeals module's
+    /// "unavailable" source, whichever is registered first.
+    /// </summary>
+    public static IServiceCollection AddParliamentBillTexts(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddESeimasClient(services, configuration);
+        services.RemoveAll<IBillTextSource>();
+        services.AddSingleton<IBillTextSource, Import.BillTexts.BillTextReader>();
+        return services;
+    }
+
+    /// <summary>Marks a collection that already holds the e-seimas client, so both callers can add it.</summary>
+    private sealed class ESeimasClientAdded;
+
+    /// <summary>
+    /// The e-seimas client (<c>ESeimas:BaseAddress</c>; empty: not read), whose host joins the outbound allowlist when set,
+    /// with retries and time-outs, and no cookies kept between requests. Added once.
+    /// </summary>
+    private static void AddESeimasClient(IServiceCollection services, IConfiguration configuration)
+    {
         ArgumentNullException.ThrowIfNull(configuration);
+        if (services.Any(d => d.ServiceType == typeof(ESeimasClientAdded)))
+        {
+            return;
+        }
+
+        services.AddSingleton<ESeimasClientAdded>();
         var section = configuration.GetSection(Import.Agenda.ESeimasOptions.Section);
         var documents = section.Get<Import.Agenda.ESeimasOptions>() ?? new Import.Agenda.ESeimasOptions();
         services.AddOutboundAllowlist(configuration);
@@ -202,7 +238,7 @@ public static class ParliamentModule
             {
                 if (handler is SocketsHttpHandler sockets)
                 {
-                    sockets.UseCookies = false; // the search sends its own session's cookies; none are shared between runs
+                    sockets.UseCookies = false; // a read sends its own session's cookies; none are shared between reads
                 }
             })
             .AddStandardResilienceHandler(o =>
@@ -212,9 +248,6 @@ public static class ParliamentModule
                 o.Retry.MaxRetryAttempts = 2;
                 o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(documents.TimeoutSeconds * 2 + 1);
             });
-        services.AddScoped<IAgendaDocuments, Import.Agenda.AgendaDocumentReader>();
-        services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
-        return services;
     }
 
     /// <summary>

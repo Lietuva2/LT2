@@ -95,6 +95,11 @@ services:
       # The AI draft of an appeal's description (design 8.11.4): "claude" with a key in deploy/secrets/ai_api_key turns it
       # on; empty (the default) keeps it off and nothing offers a draft. Its host is then the only one the web may call.
       Ai__Provider: ${LT2_AI_PROVIDER:-}
+      # e-seimas (https://e-seimas.lrs.lt/), as for the worker: here only a bill's text and explanatory note for a
+      # moderator's AI draft (design 8.13). Empty: not read. Its host joins the web's allowlist.
+      ESeimas__BaseAddress: ${LT2_ESEIMAS_BASE_ADDRESS:-}
+      # Every outbound connection over IPv4 only, as for the worker (a server the Seimas admits by its IPv4 address).
+      Outbound__IPv4Only: ${LT2_OUTBOUND_IPV4_ONLY:-false}
       # Paying pledges through Paysera Checkout (design 8.30.5): the project's OAuth client, with the client secret in
       # deploy/secrets/paysera_client_secret. Both set turn it on and api.paysera.com joins the web's allowlist; empty
       # (the default) keeps it off and nothing offers it. Test mode is a switch on the Paysera project itself.
@@ -169,7 +174,8 @@ services:
       # The upcoming plenary agenda (lrs.lt pages). Empty: the watcher is off. The host must be on the allowlist.
       Agenda__BaseAddress: ${LT2_AGENDA_BASE_ADDRESS:-}
       # e-seimas, for a server the Seimas lets through (https://e-seimas.lrs.lt/): the sitting days' draft agenda documents
-      # (design 8.4, "Reading the draft agenda"). Empty: e-seimas is not read. Its host joins the allowlist.
+      # (design 8.4, "Reading the draft agenda"), the main committees' conclusions (8.32.3) and the bills' official texts
+      # for the AI summaries (8.13). Empty: e-seimas is not read. Its host joins the allowlist.
       ESeimas__BaseAddress: ${LT2_ESEIMAS_BASE_ADDRESS:-}
       # The proposals to bills (data.gov.lt dataset 2611, design 7.2). Empty: not read. Its host joins the allowlist.
       Proposals__BaseAddress: ${LT2_PROPOSALS_BASE_ADDRESS:-}

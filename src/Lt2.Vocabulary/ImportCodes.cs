@@ -182,6 +182,9 @@ public static class ReadingSources
 
     /// <summary>A main committee's conclusion (design 8.32.3, "Reading the conclusions").</summary>
     public const string CommitteeConclusion = "committee-conclusion";
+
+    /// <summary>A bill's official texts for its AI description: its text and its explanatory note (design 8.13).</summary>
+    public const string BillText = "bill-text";
 }
 
 /// <summary>
@@ -234,6 +237,12 @@ public static class ReadingProblems
 
     /// <summary>A conclusion without its vote ("bendru sutarimu" or the numbers), or with numbers out of range.</summary>
     public const string NoResult = "no-result";
+
+    /// <summary>
+    /// A bill's related documents could not be listed from its e-seimas page; the detail says how (an HTTP status, no answer,
+    /// <c>no-form</c>: the page has no form, <c>no-list</c>: the answer is not the list).
+    /// </summary>
+    public const string NoRelated = "no-related";
 }
 
 /// <summary>Where a main committee's conclusion found in the open data stands (design 8.32.3, "Reading the conclusions").</summary>
