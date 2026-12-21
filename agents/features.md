@@ -803,7 +803,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   `.DescriptionUrl`) fills the form's statement and, for a read document, "Oficialaus teksto adresas"; without pasted text
   it reads the documents only where a reader exists (`AiStatusResponse.ReadsOfficialTexts`; `draft.source-unavailable`
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
-  No reader exists yet: all of this runs on pasted text or a stand-in reader in tests.
+  The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
+  hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
+  set. Tests: `RecordedBillTextTests` (import, on the recorded e-seimas pages), `BillTextReadingTests` (integration, a
+  stand-in e-seimas); the job and the draft use stand-in readers.
 - **An AI agent in the moderator's form** (design 8.13, owner 2026-11-25): "describe" has a checkbox
   `#describe-by-ai-{Key}` (`name=writtenByAi`, `tabindex=-1`) inside `.visually-hidden` `#describe-by-ai-box-{Key}`, label
   `AppealUi` `Mod.WrittenByAi`; it sends `ModeratorDescriptionRequest.WrittenByAi`, and
@@ -841,9 +844,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   pavadinimas" (and the description under "Aprašymas" when both changed). Tests: `ReadableTitleTests`, `LinkPreviewTests`,
   `AnalyticsTests` (integration); `BillTitleLinkTests`, `ModerationActionsTests` (unit).
 - **The summary job** (worker, hourly): active bills without a description, planned first (soonest first), then the most
-  participants; at most `Ai:SummariesPerDay` a Vilnius day (30; 0 = off); the text comes only through `IBillTextSource`,
-  which has **no reader** yet (only the "unavailable" one: e-seimas is unverified, design 7.1), so it makes nothing and
-  says so once in the log. An unavailable or insufficient text waits seven days. Audited per summary with the system as
+  participants; at most `Ai:SummariesPerDay` a Vilnius day (30; 0 = off); the text comes only through `IBillTextSource`
+  (e-seimas, when `ESeimas:BaseAddress` is set; otherwise nothing is read and it says so once in the log). An unavailable or insufficient text waits seven days. Audited per summary with the system as
   the actor, never the text. Only the bill's number, title and official text go to the provider.
 - **Moderation after the fact:** nothing waits for approval except arguments flagged by pre-screening or reports. Hiding
   a bill's record closes taking part on it (sides and arguments kept unseen; "Atkurti" brings them back). A moderator

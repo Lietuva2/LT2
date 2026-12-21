@@ -375,8 +375,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   alone and a confirmation each get an entry of their own (8.3, 8.13, 2026-11-25).
 - The AI fills that statement too, in the draft and the summary job, and names the document its description rests on:
   the explanatory note when it alone is enough, otherwise the bill's text, whose address becomes "Oficialaus teksto
-  adresas". Built as if a reader of the official documents existed, tested with a stand-in; without one, pasted text
-  keeps working as before (8.11.4, 8.13, 2026-11-25).
+  adresas"; pasted text keeps working beside it (8.11.4, 8.13, 2026-11-25).
+- The bills' official texts are read from e-seimas on the server, in the worker (the summary job) and on the web (a
+  moderator's draft without pasted text), so the methodology says AI summaries are made once the provider and e-seimas
+  are both set (8.13, 2026-12-21).
 - An AI agent writing a description in a moderator's form ticks a box hidden from sight for agents only; the text is
   then `ai`, "Sukurta DI · žmonių neperžiūrėta", until a person confirms or corrects it (8.13, 2026-11-25).
 - A description may be up to 3 000 characters, not 1 500 (8.13, 2026-11-25).

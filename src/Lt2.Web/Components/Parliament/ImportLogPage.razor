@@ -309,7 +309,7 @@
             ReadingProblems.CountDiffers when parts.Length == 2 => F.T.Format("ImportLog.ReadingDetail.count-differs", parts[0], parts[1]),
             ReadingProblems.TooManyRemoved when parts.Length == 2 => F.T.Format("ImportLog.ReadingDetail.too-many-removed", parts[0], parts[1]),
             ReadingProblems.RefusedLines => F.T.Format("ImportLog.ReadingDetail.refused-lines", detail),
-            ReadingProblems.SearchFailed or ReadingProblems.FetchFailed when !detail.StartsWith("HTTP ", StringComparison.Ordinal) => F.T["ImportLog.Cause." + detail],
+            ReadingProblems.SearchFailed or ReadingProblems.FetchFailed or ReadingProblems.NoRelated when !detail.StartsWith("HTTP ", StringComparison.Ordinal) => F.T["ImportLog.Cause." + detail],
             _ => detail,
         };
     }

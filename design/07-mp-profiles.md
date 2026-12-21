@@ -237,10 +237,10 @@ stands only on the profile, orders no list and is never added up per faction or 
   pure, from the run's stored error): the open data gave no usable answer (with the request and what came back, such as
   "p2b.ad_seimo_nariai: HTTP 403"), an answer could not be read (with the parser's note), some answers could not be read
   (with their requests), or "vidinė klaida", a fault of the server itself, whose text is never shown. The e-seimas reads
-  that failed or were held that day (8.4, "Reading the draft agenda"; 8.32.3, "Reading the conclusions") are listed under "Ko nepavyko perskaityti iš
+  that failed or were held that day (8.4, "Reading the draft agenda"; 8.32.3, "Reading the conclusions"; 8.13, "Reading the official texts") are listed under "Ko nepavyko perskaityti iš
   e-seimo" (`reading_problem`): the time, how many times, the document linked, its sitting day, and why with the detail
   the server made (an HTTP status, the day the document names, the counts of a held day), never a fault's own text; the
-  same problem of the same document is one line a day. The same day also shows what reached the site from e-seimas
+  same problem of the same document is one line a day. A line says only what was not read; what was read before stays. The same day also shows what reached the site from e-seimas
   through the moderators' pages (owner, 2026-12-03), by staff or the moderators' AI agent (the scheduled tasks), never
   who: the sitting days' agendas entered (8.4: the day, its bills and how many were added, changed or taken off), the
   main committees' days entered from lrs.lt (8.32.2, "Įvestos komitetų darbotvarkės": the committee, linked to its page, the

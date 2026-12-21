@@ -1,0 +1,208 @@
+using System.Net;
+using System.Text;
+using Lt2.Audit;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Parliament;
+using Lt2.SharedKernel;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.13, "Reading the official texts": a bill's explanatory note and text read from e-seimas (a stand-in handler here:
+/// nothing calls e-seimas), the note first, each with its portal address; a list or text that cannot be read is noted for
+/// /seimo-duomenys and left out; a bill without an e-seimas address gives nothing. Invented XVP-94xx only, removed after each
+/// test.
+/// </summary>
+public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    private const string BillId = "00000000cccc11f1cccc000000009401";
+    private const string NoteId = "00000000cccc11f1cccc000000009402";
+    private const string BillPortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + BillId;
+    private const string NotePortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + NoteId;
+
+    private readonly ESeimas _eSeimas = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        await ForgetAsync();
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.bill (id, number, title, e_seimas_url) VALUES (gen_random_uuid(), 'XVP-9401', 'Išgalvoto įstatymo projektas', @u)", ("u", BillPortal));
+        await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), 'XVP-9402', 'Projektas be adreso')");
+    }
+
+    public async ValueTask DisposeAsync() => await ForgetAsync();
+
+    [Fact]
+    public async Task The_explanatory_note_and_the_bill_s_text_are_read_note_first_with_their_addresses()
+    {
+        var source = Source();
+
+        source.CanRead.ShouldBeTrue();
+        var documents = (await source.ReadAsync("XVP-9401", CancellationToken.None)).ShouldNotBeNull();
+        documents.Select(d => $"{d.Kind} | {d.Address} | {d.Text}").ToList().ShouldBe([
+            $"explanatory-note | {NotePortal} | AIŠKINAMASIS RAŠTAS\nProjekto tikslas – išgalvotas.",
+            $"bill-text | {BillPortal} | ĮSTATYMO PROJEKTAS\n1 straipsnis. Išgalvota.",
+        ]);
+        _eSeimas.Cookie.ShouldBe("JSESSIONID=s1; TS01=t1", "the tab is opened in the portal page's session");
+        _eSeimas.Form.ShouldContain("jakarta.faces.ViewState=vs%2B1");
+        _eSeimas.Form.ShouldContain("mainForm%3AaccordionRight_newTab=mainForm%3AaccordionRight%3AtabRelatedDocuments");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_related_list_that_cannot_be_read_is_noted_and_the_bill_s_text_is_still_read()
+    {
+        _eSeimas.Answer = "<html><body>Just a moment...</body></html>";
+
+        var documents = (await Source().ReadAsync("XVP-9401", CancellationToken.None)).ShouldNotBeNull();
+
+        documents.ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.BillText);
+        (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE source = 'bill-text' AND address = @u", ("u", BillPortal)))
+            .ShouldBe("no-related no-list");
+    }
+
+    [Fact]
+    public async Task A_bill_without_an_explanatory_note_gives_its_text_and_notes_nothing()
+    {
+        _eSeimas.Answer = Answer("<div><span style=\"font-weight: bold\">1. </span>Teisės departamento išvada XVP-9401 2026-04-16"
+            + "<a href=\"/portal/legalAct/lt?documentId=00000000cccc11f1cccc000000009403&amp;category=TAK\">IŠVADA</a></div>");
+
+        (await Source().ReadAsync("XVP-9401", CancellationToken.None)).ShouldNotBeNull().ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.BillText);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Texts_that_cannot_be_fetched_are_noted_and_give_nothing()
+    {
+        _eSeimas.TextStatus = HttpStatusCode.ServiceUnavailable;
+
+        (await Source().ReadAsync("XVP-9401", CancellationToken.None)).ShouldBeNull();
+
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(address || ' ' || code || ' ' || detail, ' | ' ORDER BY address) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'"))
+            .ShouldBe($"{NotePortal} fetch-failed HTTP 503 | {BillPortal} fetch-failed HTTP 503");
+    }
+
+    [Fact]
+    public async Task A_bill_without_an_e_seimas_address_gives_nothing_and_asks_nothing()
+    {
+        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldBeNull();
+        (await Source().ReadAsync("XVP-9499", CancellationToken.None)).ShouldBeNull();
+        _eSeimas.Asked.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Without_an_e_seimas_address_nothing_reads_and_the_reader_takes_the_unavailable_source_s_place()
+    {
+        Source(eSeimas: null).CanRead.ShouldBeFalse();
+
+        // The Appeals module adds its "unavailable" source with TryAdd, before or after the reader (design 8.13).
+        var before = new ServiceCollection();
+        before.TryAddSingleton<IBillTextSource, Unavailable>();
+        Provider(before, "https://e-seimas.lrs.lt/").GetRequiredService<IBillTextSource>().ShouldNotBeOfType<Unavailable>();
+        var after = new ServiceCollection();
+        using (Provider(after, "https://e-seimas.lrs.lt/"))
+        {
+            after.TryAddSingleton<IBillTextSource, Unavailable>();
+        }
+
+        after.Where(d => d.ServiceType == typeof(IBillTextSource)).ShouldHaveSingleItem().ImplementationType.ShouldNotBe(typeof(Unavailable));
+    }
+
+    private IBillTextSource Source(string? eSeimas = "https://e-seimas.lrs.lt/") =>
+        Provider(new ServiceCollection(), eSeimas).GetRequiredService<IBillTextSource>();
+
+    private ServiceProvider Provider(ServiceCollection services, string? eSeimas)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ESeimas:BaseAddress"] = eSeimas,
+            ["ESeimas:TimeoutSeconds"] = "2",
+        }).Build();
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Critical));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(Database.WorkerConnectionString).Build());
+        services.AddAuditModule();
+        services.AddParliamentModule();
+        services.AddParliamentBillTexts(configuration);
+        services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => _eSeimas)
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+        return services.BuildServiceProvider();
+    }
+
+    private static string Answer(string rows) =>
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><partial-response id=\"j_id__v_0\"><changes><update id=\"mainForm:accordionRight\"><![CDATA["
+        + "<div id=\"mainForm:accordionRight:tabRelatedDocuments\"><div class=\"ui-datalist-header\">Projektą lydintis dokumentas (1)</div>"
+        + rows + "</div>]]></update></changes></partial-response>";
+
+    private async Task ForgetAsync()
+    {
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'");
+        await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-94%'");
+        await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-94%'");
+    }
+
+    private sealed class Unavailable : IBillTextSource
+    {
+        public bool CanRead => false;
+
+        public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<BillDocument>?>(null);
+    }
+
+    /// <summary>e-seimas: the bill's portal page (with session cookies), its related-documents tab, and the two texts.</summary>
+    private sealed class ESeimas : HttpMessageHandler
+    {
+        public string Answer { get; set; } = BillTextReadingTests.Answer(
+            "<div><span style=\"font-weight: bold\">1. </span>Aiškinamasis raštas XVP-9401 2026-04-03"
+            + $"<a href=\"/portal/legalAct/lt?documentId={NoteId}&amp;category=TAK\" class=\"actualEditionLink\">AIŠKINAMASIS RAŠTAS</a></div>");
+
+        public HttpStatusCode TextStatus { get; set; } = HttpStatusCode.OK;
+
+        public int Asked { get; private set; }
+
+        public string? Cookie { get; private set; }
+
+        public string Form { get; private set; } = "";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Asked++;
+            var url = request.RequestUri!.ToString();
+            if (url == $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/{BillId}")
+            {
+                var page = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        $"<html><body><form id=\"mainForm\" name=\"mainForm\" method=\"post\" action=\"/portal/legalAct/lt?documentId={BillId}&amp;category=TAP&amp;buildNumber=b1\">"
+                        + "<input type=\"hidden\" name=\"jakarta.faces.ViewState\" id=\"j_id__v_0:jakarta.faces.ViewState:1\" value=\"vs+1\" /></form></body></html>",
+                        Encoding.UTF8, "text/html"),
+                };
+                page.Headers.Add("Set-Cookie", ["JSESSIONID=s1; Path=/; Secure; HttpOnly", "TS01=t1; Path=/"]);
+                return page;
+            }
+
+            if (url == $"https://e-seimas.lrs.lt/portal/legalAct/lt?documentId={BillId}&category=TAP&buildNumber=b1" && request.Method == HttpMethod.Post)
+            {
+                request.Headers.GetValues("Faces-Request").ShouldBe(["partial/ajax"]);
+                Cookie = request.Headers.TryGetValues("Cookie", out var cookie) ? string.Join("; ", cookie) : null;
+                Form = await request.Content!.ReadAsStringAsync(cancellationToken);
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Answer, Encoding.UTF8, "text/xml") };
+            }
+
+            var text = url switch
+            {
+                $"https://e-seimas.lrs.lt/rs/legalact/TAK/{NoteId}/" =>
+                    "<html><head><style>p{}</style></head><body><p>AIŠKINAMASIS RAŠTAS</p><p>Projekto tikslas&nbsp;– išgalvotas.</p></body></html>",
+                $"https://e-seimas.lrs.lt/rs/legalact/TAP/{BillId}/" =>
+                    "<html><body><p>ĮSTATYMO PROJEKTAS</p><p>1 straipsnis.\r\nIšgalvota.</p></body></html>",
+                _ => throw new InvalidOperationException("Unexpected request " + url),
+            };
+            return new HttpResponseMessage(TextStatus) { Content = new StringContent(text, Encoding.UTF8, "text/html") };
+        }
+    }
+}

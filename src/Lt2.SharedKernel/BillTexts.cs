@@ -21,9 +21,9 @@ public sealed record BillDocument(string Kind, string Text, string? Address);
 /// <summary>
 /// The one way to read a bill's official documents for its AI description (design 8.13): the bill's text and its
 /// explanatory note, each with its address, so the assistant can say which one the description rests on and that
-/// address is shown beside it. <b>No reader exists yet</b>: e-seimas has no API and its page structure must be confirmed
-/// against live responses first (design 7.1), so the only implementation is the "unavailable" one and the job makes
-/// nothing.
+/// address is shown beside it. The Parliament module reads them from e-seimas when <c>ESeimas:BaseAddress</c> is set
+/// (design 8.13, "Reading the official texts"); otherwise the Appeals module's "unavailable" source stands and the job
+/// makes nothing.
 /// </summary>
 public interface IBillTextSource
 {
