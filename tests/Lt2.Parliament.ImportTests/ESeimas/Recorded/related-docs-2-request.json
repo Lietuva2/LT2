@@ -1,0 +1,53 @@
+{
+  "method": "POST",
+  "url": "https://e-seimas.lrs.lt/portal/legalAct/lt?documentId=105522302f2b11f1aa25f92450b16e7d&category=TAP&buildNumber=5eb641823b4ec73b4262b2c7c35b44d009b35fbe",
+  "headers": {
+    "Faces-Request": "partial/ajax",
+    "X-Requested-With": "XMLHttpRequest",
+    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+    "User-Agent": "Lietuva2.0-import/1.0",
+    "Cookie": "(the cookies the portal GET set: JSESSIONID, oam.Flash.RENDERMAP.TOKEN, TS014614ed, TS014614ed028; values not kept)"
+  },
+  "form": [
+    {
+      "name": "jakarta.faces.partial.ajax",
+      "value": "true"
+    },
+    {
+      "name": "jakarta.faces.source",
+      "value": "mainForm:accordionRight"
+    },
+    {
+      "name": "jakarta.faces.partial.execute",
+      "value": "mainForm:accordionRight"
+    },
+    {
+      "name": "jakarta.faces.partial.render",
+      "value": "mainForm:accordionRight"
+    },
+    {
+      "name": "mainForm:accordionRight",
+      "value": "mainForm:accordionRight"
+    },
+    {
+      "name": "mainForm:accordionRight_contentLoad",
+      "value": "true"
+    },
+    {
+      "name": "mainForm:accordionRight_newTab",
+      "value": "mainForm:accordionRight:tabRelatedDocuments"
+    },
+    {
+      "name": "mainForm:accordionRight_tabindex",
+      "value": "0"
+    },
+    {
+      "name": "mainForm",
+      "value": "mainForm"
+    },
+    {
+      "name": "jakarta.faces.ViewState",
+      "value": "(6444 characters, from the portal page)"
+    }
+  ]
+}

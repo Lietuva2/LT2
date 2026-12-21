@@ -1,0 +1,73 @@
+e-seimas without a browser: samples captured 2026-12-21 from the trial server (test.lietuva2.lt, IPv4 185.170.196.211)
+with plain HTTP (Python urllib, User-Agent "Lietuva2.0-import/1.0", about one request a second). None of these requests met
+the Cloudflare challenge. exchange-log.json lists every request in order, with status and response headers (Set-Cookie left out).
+
+1. AGENDA SEARCH (agenda-search-*)
+   e-seimas's document search is a JSF (PrimeFaces) form. A plain GET with query parameters does not search.
+   a) GET https://e-seimas.lrs.lt/portal/documentSearch/lt  -> agenda-search-1-page.html (1.9 MB, mostly classifier lists).
+      It sets session cookies: JSESSIONID, oam.Flash.RENDERMAP.TOKEN, TS014614ed, TS014614ed028. They must go back with the POST.
+      Without them the POST answers with an empty 127-byte partial response.
+   b) Take the form id="searchCompositeComponent:contentForm": its action
+      (/portal/documentSearch/lt?buildNumber=<hash>, &amp; decoded) and every field as the page left it: hidden and text inputs,
+      CHECKED radios only (titleSearchOptionSelect and textSearchOptionSelect are required: default ALL_WORDS), and each select's
+      selected option, or its first. Add jakarta.faces.ViewState, a hidden input in the form, about 11 000 characters.
+      The field names carry generated ids (j_id_2z, j_id_54). Find fields by the END of the name, not the whole name:
+        ...:sortDropdown_input = clsDHSSort.181   (the kind "Darbotvarkė"; "Savaitės darbotvarkė" is clsDHSSort.100)
+        ...:paramTitle         = posėdžių darbotvarkė
+   c) POST that action, form-urlencoded, with headers Faces-Request: partial/ajax and X-Requested-With: XMLHttpRequest, the
+      GET's cookies, and these extra fields:
+        jakarta.faces.partial.ajax=true
+        jakarta.faces.source=<button>               (<button> = the input whose name ends ":searchParamPane:searchButton")
+        jakarta.faces.partial.execute=@all
+        jakarta.faces.partial.render=searchCompositeComponent:contentForm
+        <button>=<button>
+      agenda-search-2-request.json is the exact request (field names and values; the ViewState's length only, cookie names only).
+      agenda-search-2-response.xml is the answer (2 MB): <partial-response> with the form's HTML in CDATA.
+   d) Results: tbody id="searchCompositeComponent:contentForm:resultsTable_data", one <tr data-ri="N" data-rk="<documentId>"> each,
+      newest first. Cells: checkbox | place | kind ("Darbotvarkė") | title link | document number | date | status. The link:
+        <a href="/portal/legalAct/lt?documentId=<id>&amp;category=TAK&amp;positionInSearchResults=0&amp;searchModelUUID=...">
+          Lietuvos Respublikos Seimo 2026 m. gruodžio 22 d. (antradienio) <b>posėdžių</b> <b>darbotvarkė</b></a><br />Parengė:
+      The document number is SPDD-<n> for sitting-day agendas, and the date is the sitting day. The same search also lists the
+      elders' (seniūnų sueigos) and municipal agendas: keep only titles matching
+        "Seimo <yyyy> m. <month in genitive> <d> d. (<weekday>) posėdžių darbotvarkė".
+      agenda-search-hits.txt is the parsed list. On 2026-12-21 the only upcoming sitting day was 2026-12-22 (SPDD-218). The
+      others are 2026-12-17 (SPDD-216), 2026-12-15 (SPDD-214) and 2026-12-10 (SPDD-212).
+
+2. AGENDA TEXT (agenda-text-*)
+   GET https://e-seimas.lrs.lt/rs/legalact/TAK/<documentId>/ returns the document as HTML (Word-exported, UTF-8). Every row with a
+   bill sits in one <table>: cells "1-2." | "XVP-2135(2)" | "<title> teikėjas - <who>" |
+   "pranešėjas - <who> <time> <stage words>" | "<aim from the aiškinamasis raštas>". The heading text holds
+   "Lietuvos Respublikos Seimo 2026 m. gruodžio 22 d. (antradienio) posėdžių darbotvarkė".
+   agenda-text-2026-12-22.html is TAK/89bd6dc1f95711f1960acd8e813c4eb1 (SPDD-218). There was no second upcoming day, so
+   agenda-text-2026-12-17.html is TAK/856847aff47911f19c7ded9c3cba75ff (SPDD-216), the latest past day.
+
+3. CONCLUSION (conclusion-*)
+   p2b.tais_docs (apps.lrs.lt, the open data's daily TAIS feed, which the import already reads) lists each project's related
+   documents as <relatedDoc sort="..." title="..." registrationNo="..." registrationDate="..." itemType="TAK" oid="..." url="...">.
+   On 2026-12-21 it listed 30 with sort="Pagrindinio komiteto išvada". conclusion-source.json is the first of them, for XVP-1810(2).
+   conclusion-text.html is its rs/legalact text, and conclusion-portal.html its portal page (portal/legalAct/lt/TAK/<oid>).
+
+4. RELATED DOCUMENTS (related-docs-*)
+   A bill's portal page (related-docs-1-portal.html, portal/legalAct/lt/TAP/105522302f2b11f1aa25f92450b16e7d, XVP-1375)
+   does NOT hold its related documents in the HTML. They sit in a PrimeFaces accordion tab, id
+   "mainForm:accordionRight:tabRelatedDocuments", loaded by AJAX when opened. To load it, POST the mainForm action
+   (/portal/legalAct/lt?documentId=<id>&category=TAP&buildNumber=<hash>) with the portal GET's cookies, the same two headers as
+   the search, and the form fields:
+     jakarta.faces.partial.ajax=true
+     jakarta.faces.source=mainForm:accordionRight
+     jakarta.faces.partial.execute=mainForm:accordionRight
+     jakarta.faces.partial.render=mainForm:accordionRight
+     mainForm:accordionRight=mainForm:accordionRight
+     mainForm:accordionRight_contentLoad=true
+     mainForm:accordionRight_newTab=mainForm:accordionRight:tabRelatedDocuments
+     mainForm:accordionRight_tabindex=<the tab's position among the accordion's tabs, 0 here>
+     mainForm=mainForm
+     jakarta.faces.ViewState=<from the portal page>
+   related-docs-2-request.json is the exact request, related-docs-2-response.xml the answer: a partial response listing e.g.
+   "Aiškinamasis raštas XVP-1375 2026-04-03", "Lyginamasis variantas ...", "Teisės departamento išvada ... 2026-04-16". The
+   links are written /portal/legalAct/lt?documentId=<id>&amp;category=TAK (or TAD, TAP), not portal/legalAct/lt/TAK/<id>.
+
+5. STENOGRAM (stenogram-*)
+   p2b.ad_seimo_posedziai?sesijos_id=145 gives each sitting's stenogramos_nuoroda (and protokolo_nuoroda), e-seimas
+   portal/legalAct/lt/TAK/<id> links. stenogram-text.html is rs/legalact/TAK/53504b40fae211f18945f85c0859be65/, the last sitting's
+   (about 480 KB). Each item starts at a heading "HH.MM val." followed by its title.

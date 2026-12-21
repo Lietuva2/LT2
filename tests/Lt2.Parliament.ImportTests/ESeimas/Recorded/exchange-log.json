@@ -1,0 +1,193 @@
+[
+  {
+    "url": "https://e-seimas.lrs.lt/portal/documentSearch/lt",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:05 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923999a6a77eb-FRA"
+    },
+    "saved_as": "agenda-search-1-page.html",
+    "bytes": 1951141
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/portal/documentSearch/lt?buildNumber=5eb641823b4ec73b4262b2c7c35b44d009b35fbe",
+    "method": "POST",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:07 GMT",
+      "Content-Type": "text/xml;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "Pragma": "no-cache",
+      "Cache-control": "no-cache",
+      "Expires": "-1",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923a5b9cedbf6-FRA"
+    },
+    "saved_as": "agenda-search-2-response.xml",
+    "bytes": 2053997
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/rs/legalact/TAK/89bd6dc1f95711f1960acd8e813c4eb1/",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:09 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923b36a8623f1-FRA"
+    },
+    "saved_as": "agenda-text-2026-12-22.html",
+    "bytes": 192310
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/rs/legalact/TAK/856847aff47911f19c7ded9c3cba75ff/",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:10 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923bc7d94159b-HAM"
+    },
+    "saved_as": "agenda-text-2026-12-17.html",
+    "bytes": 299839
+  },
+  {
+    "url": "https://apps.lrs.lt/sip/p2b.tais_docs",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:14 GMT",
+      "Content-Type": "text/xml; charset=UTF-8",
+      "Content-Length": "2555035",
+      "Connection": "close",
+      "Server": "cloudflare",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "Access-Control-Allow-Origin": "*",
+      "cf-cache-status": "DYNAMIC",
+      "CF-RAY": "a6d923c59ee9dcda-FRA"
+    }
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/rs/legalact/TAK/afe5e421e1c211f181e8d535060c517b/",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:15 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923dbcce91c34-FRA"
+    },
+    "saved_as": "conclusion-text.html",
+    "bytes": 501496
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/afe5e421e1c211f181e8d535060c517b",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:17 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923e5dc407cc7-HAM"
+    },
+    "saved_as": "conclusion-portal.html",
+    "bytes": 65558
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/105522302f2b11f1aa25f92450b16e7d",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:19 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923efba63c48b-HAM"
+    },
+    "saved_as": "related-docs-1-portal.html",
+    "bytes": 69468
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/portal/legalAct/lt?documentId=105522302f2b11f1aa25f92450b16e7d&category=TAP&buildNumber=5eb641823b4ec73b4262b2c7c35b44d009b35fbe",
+    "method": "POST",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:20 GMT",
+      "Content-Type": "text/xml;charset=UTF-8",
+      "Content-Length": "17861",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "Pragma": "no-cache",
+      "Cache-control": "no-cache",
+      "Expires": "-1",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d923f9ef742a39-HAM"
+    },
+    "saved_as": "related-docs-2-response.xml",
+    "bytes": 17861
+  },
+  {
+    "url": "https://apps.lrs.lt/sip/p2b.ad_seimo_posedziai?sesijos_id=145",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:24 GMT",
+      "Content-Type": "application/xml",
+      "Content-Length": "20435",
+      "Connection": "close",
+      "Server": "cloudflare",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "Access-Control-Allow-Origin": "*",
+      "cf-cache-status": "DYNAMIC",
+      "CF-RAY": "a6d92402ae0ee0d1-MUC"
+    }
+  },
+  {
+    "url": "https://e-seimas.lrs.lt/rs/legalact/TAK/53504b40fae211f18945f85c0859be65/",
+    "method": "GET",
+    "status": 200,
+    "response_headers": {
+      "Date": "Mon, 21 Dec 2026 19:02:26 GMT",
+      "Content-Type": "text/html;charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+      "cf-cache-status": "DYNAMIC",
+      "Server": "cloudflare",
+      "CF-RAY": "a6d92417b9f44dcc-FRA"
+    },
+    "saved_as": "stenogram-text.html",
+    "bytes": 486756
+  }
+]

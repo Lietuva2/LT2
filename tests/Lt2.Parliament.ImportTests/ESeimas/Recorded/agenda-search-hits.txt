@@ -1,0 +1,20 @@
+89bd6dc1f95711f1960acd8e813c4eb1 | TAK | Lietuvos Respublikos Seimo 2026 m. gruodžio 22 d. (antradienio) posėdžių darbotvarkė | SPDD-218 | 2026-12-22
+fa606941fd4111f1be23a8003accb8b8 | TAK | Lietuvos Respublikos Seimo seniūnų sueigos posėdžio darbotvarkė 2026 m. gruodžio 22 d. |  | 2026-12-22
+417a75a0fd3311f1be23a8003accb8b8 | TAD | Dėl Akmenės rajono savivaldybės tarybos trisdešimt septintojo posėdžio sušaukimo ir posėdžio darbotvarkės projekto sudarymo | M-479 | 2026-12-21
+49c934b1f95711f1960acd8e813c4eb1 | TAK | Lietuvos Respublikos Seimo seniūnų sueigos posėdžio darbotvarkė 2026 m. gruodžio 17 d. |  | 2026-12-17
+856847aff47911f19c7ded9c3cba75ff | TAK | Lietuvos Respublikos Seimo 2026 m. gruodžio 17 d. (ketvirtadienio) posėdžių darbotvarkė | SPDD-216 | 2026-12-17
+66b6fdf0f9ed11f1b916fcb32af1834f | TAK | Lietuvos Respublikos Seimo valdybos posėdžio darbotvarkės projektas |  | 2026-12-17
+cd3beb72f85911f1960acd8e813c4eb1 | TAK | Lietuvos Respublikos Seimo valdybos posėdžio darbotvarkės projektas |  | 2026-12-16
+c63949c0f92711f1960acd8e813c4eb1 | TAD | Dėl Rietavo savivaldybės septintojo šaukimo tarybos 38-ojo posėdžio sušaukimo ir posėdžio darbotvarkės projekto teikimo | MV-328 | 2026-12-16
+d2d485d1f46a11f19c7ded9c3cba75ff | TAK | Lietuvos Respublikos Seimo 2026 m. gruodžio 15 d. (antradienio) posėdžių darbotvarkė | SPDD-214 | 2026-12-15
+e6eca610f7c611f1960acd8e813c4eb1 | TAK | Lietuvos Respublikos Seimo seniūnų sueigos posėdžio darbotvarkė 2026 m. gruodžio 15 d. |  | 2026-12-15
+ebd9f540f59811f18a3fd6d04948713b | TAD | DĖL VARĖNOS RAJONO SAVIVALDYBĖS DEŠIMTOJO ŠAUKIMO TARYBOS TRISDEŠIMT TREČIOJO POSĖDŽIO DARBOTVARKĖS | MV-871 | 2026-12-11
+5347e453f4e311f19c7ded9c3cba75ff | TAK | Lietuvos Respublikos Seimo valdybos posėdžio darbotvarkės projektas |  | 2026-12-11
+0f743442f53d11f19c7ded9c3cba75ff | TAD | DĖL RADVILIŠKIO RAJONO SAVIVALDYBĖS TARYBOS 2026 M. GRUODŽIO 17 D. POSĖDŽIO NR. 36 DARBOTVARKĖS PROJEKTO PATVIRTINIMO | M-758 (2.5 E) | 2026-12-11
+35730590f86211f1960acd8e813c4eb1 | TAD | Dėl Pakruojo rajono savivaldybės tarybos posėdžio sušaukimo ir darbotvarkės projekto sudarymo | MV-706 | 2026-12-11
+67150d61f9f611f1b916fcb32af1834f | TAD | DĖL BIRŠTONO SAVIVALDYBĖS TARYBOS POSĖDŽIO SUŠAUKIMO IR DARBOTVARKĖS NUSTATYMO | MVE-221 | 2026-12-11
+84d36c50f9f811f1b916fcb32af1834f | TAD | Dėl Telšių rajono savivaldybės tarybos 2026 m. gruodžio 17 d. posėdžio Nr. 11 darbotvarkės projekto sudarymo | M1-862 | 2026-12-11
+b3e4c0e3f46a11f19c7ded9c3cba75ff | TAD | Dėl Kelmės rajono savivaldybės tarybos posėdžio sušaukimo ir posėdžio darbotvarkės projekto teikimo | M-733 | 2026-12-10
+c7bdeed0ee6f11f198cfcb0c1049ce85 | TAK | Lietuvos Respublikos Seimo 2026 m. gruodžio 10 d. (ketvirtadienio) posėdžių darbotvarkė | SPDD-212 | 2026-12-10
+573ac3d0f4ab11f19c7ded9c3cba75ff | TAK | Lietuvos Respublikos Seimo seniūnų sueigos posėdžio darbotvarkė 2026 m. gruodžio 10 d. |  | 2026-12-10
+369f4643f2e011f19c7ded9c3cba75ff | TAK | Lietuvos Respublikos Seimo valdybos posėdžio darbotvarkės projektas |  | 2026-12-09
