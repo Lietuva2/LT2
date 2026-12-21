@@ -763,6 +763,46 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_main_committees_conclusion_tais_links_to_a_known_bill_is_noted_once_for_the_conclusions_reader()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        const string Tais = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TAISProjEvents eventsDate="2026-11-12" creationDate="2026-11-12 16:00:00"><Events/><Documents>
+              <Document title="Gyventojų pajamų mokesčio įstatymo pakeitimo įstatymo projektas" projectRegistrationNo="XVP-0412(2)" url="https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0412">
+                <Links>
+                  <Link typeValue="Projektą lydintis dokumentas"><relatedDoc sort="Pagrindinio komiteto išvada" registrationNo="XVP-0412(2)" itemType="TAK" oid="99AAAA0000000000000000000000041A"/></Link>
+                  <Link typeValue="Projektą lydintis dokumentas"><relatedDoc sort="Pagrindinio komiteto papildoma išvada" registrationNo="XVP-0412(3)" itemType="TAK" oid="99aaaa0000000000000000000000041b"/></Link>
+                  <Link typeValue="Projektą lydintis dokumentas"><relatedDoc sort="Teisės departamento išvada" registrationNo="XVP-0412(2)" itemType="TAK" oid="99aaaa0000000000000000000000041c"/></Link>
+                  <Link typeValue="Projektą lydintis dokumentas"><relatedDoc sort="Pagrindinio komiteto išvada" registrationNo="XVP-0412(2)" itemType="TAK" oid="SINTETINIS-NE-ID"/></Link>
+                </Links>
+              </Document>
+              <Document title="Dėl išgalvoto tvarkos aprašo patvirtinimo" projectRegistrationNo="26-00745">
+                <Links><Link><relatedDoc sort="Pagrindinio komiteto išvada" registrationNo="26-00745" itemType="TAK" oid="99aaaa0000000000000000000000074d"/></Link></Links>
+              </Document>
+            </Documents></TAISProjEvents>
+            """;
+        responses.Replace("p2b.tais_docs", Tais);
+        import.Clock.Advance(TimeSpan.FromHours(1));
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        const string Noted = "SELECT id, bill_number, status, attempts FROM parliament.conclusion_document ORDER BY id";
+        (await database.RowsAsync(Noted)).ShouldBe(
+        [
+            "99aaaa0000000000000000000000041a | XVP-0412 | pending | 0",
+            "99aaaa0000000000000000000000041b | XVP-0412 | pending | 0",
+        ], "a main committee's conclusion or additional conclusion of a Seimas bill; not another kind, an id that is not one, or another institution's project");
+
+        // The same links in a later answer of the day add nothing.
+        responses.Replace("p2b.tais_docs", Tais.Replace("16:00:00", "17:00:00", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.conclusion_document")).ShouldBe(2);
+    }
+
+    [Fact]
     public async Task The_tais_projects_are_asked_for_last_at_most_hourly_and_no_manual_job_forces_them()
     {
         await using var import = new ImportHarness(database);

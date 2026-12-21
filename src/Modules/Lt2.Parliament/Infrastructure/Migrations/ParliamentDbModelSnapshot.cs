@@ -354,7 +354,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("entered_at");
 
-                    b.Property<Guid>("EnteredBy")
+                    b.Property<Guid?>("EnteredBy")
                         .HasColumnType("uuid")
                         .HasColumnName("entered_by");
 
@@ -580,6 +580,55 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_committee_sitting_body_id_starts_at");
 
                     b.ToTable("committee_sitting", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ConclusionDocument", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("BillNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bill_number");
+
+                    b.Property<byte[]>("Body")
+                        .HasColumnType("bytea")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("FoundAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("found_at");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("problem");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conclusion_document");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_conclusion_document_status");
+
+                    b.ToTable("conclusion_document", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Contact", b =>

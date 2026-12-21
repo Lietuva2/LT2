@@ -213,10 +213,9 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
         return outcome;
     }
 
-    public async Task<Result<CommitteeConclusionInfo>> SaveConclusionAsync(CommitteeConclusionInput input, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<CommitteeConclusionInfo>> SaveConclusionAsync(CommitteeConclusionInput input, StaffActor? staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(staff);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await CommitteeAsync(db, input.Committee, cancellationToken) is not { } body)
         {
@@ -259,7 +258,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
             INSERT INTO parliament.committee_conclusion
                 (id, bill_id, body_id, day, decision, consensus, votes_for, votes_against, votes_abstain, source_url, entered_at, entered_by)
             VALUES ({Ids.New(clock)}, {bill.Id}, {body.Id}, {input.Day}, {input.Decision}, {input.Consensus}, {input.For}, {input.Against},
-                {input.Abstain}, {source}, {now}, {staff.UserId})
+                {input.Abstain}, {source}, {now}, {staff?.UserId})
             ON CONFLICT (bill_id, body_id, day) DO UPDATE SET decision = excluded.decision, consensus = excluded.consensus,
                 votes_for = excluded.votes_for, votes_against = excluded.votes_against, votes_abstain = excluded.votes_abstain,
                 source_url = excluded.source_url, entered_at = excluded.entered_at, entered_by = excluded.entered_by
@@ -268,7 +267,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
         bill.LeadCommitteeId = body.Id;
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(
-            new AuditEntry("committee-conclusion.entered", staff.UserId, staff.Role, "bill:" + bill.Number,
+            new AuditEntry("committee-conclusion.entered", staff?.UserId, staff?.Role, "bill:" + bill.Number,
                 JsonSerializer.SerializeToElement(
                     new
                     {
@@ -282,7 +281,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
                         sourceUrl = source,
                     },
                     JsonSerializerOptions.Web),
-                staff.IpHash),
+                staff?.IpHash),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

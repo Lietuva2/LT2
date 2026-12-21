@@ -274,6 +274,12 @@
   <data name="ImportLog.Cause.host-not-allowed" xml:space="preserve"><value>adresas neleidžiamas serverio nustatymuose</value></data>
   <data name="ImportLog.Cause.no-form" xml:space="preserve"><value>paieškos puslapyje nerasta paieškos formos</value></data>
   <data name="ImportLog.Cause.no-results" xml:space="preserve"><value>paieška negrąžino rezultatų lentelės</value></data>
+  <data name="ImportLog.Source.committee-conclusion" xml:space="preserve"><value>Komiteto išvada</value></data>
+  <data name="ImportLog.Reading.no-committee" xml:space="preserve"><value>išvadoje nurodytas komitetas nerastas tarp dabartinių komitetų</value></data>
+  <data name="ImportLog.Reading.other-bill" xml:space="preserve"><value>išvadoje nurodytas kitas projektas</value></data>
+  <data name="ImportLog.Reading.no-date" xml:space="preserve"><value>išvadoje nerasta jos datos</value></data>
+  <data name="ImportLog.Reading.no-decision" xml:space="preserve"><value>išvadoje nerastas sprendimas (pritarti, grąžinti tobulinti ar atmesti)</value></data>
+  <data name="ImportLog.Reading.no-result" xml:space="preserve"><value>išvadoje nerasti balsavimo rezultatai</value></data>
   <data name="ImportLog.Failed" xml:space="preserve"><value>Nepavyko</value></data>
   <data name="ImportLog.Interrupted" xml:space="preserve"><value>Nutrūko</value></data>
   <data name="ImportLog.Quiet" xml:space="preserve"><value>tikrinta kartų: {0}, pokyčių nebuvo</value></data>
@@ -342,7 +348,7 @@
   <data name="Bill.Conclusion" xml:space="preserve"><value>Komiteto išvada {0}:</value></data>
   <data name="Bill.ConclusionLink" xml:space="preserve"><value>Išvada e. Seime</value></data>
   <data name="Bill.CommitteeHint" xml:space="preserve"><value>Iš kur ši data?</value></data>
-  <data name="Bill.CommitteeAnswer" xml:space="preserve"><value>Komiteto posėdžio dieną ir svarstomus projektus Lietuva 2.0 komanda įveda iš komiteto darbotvarkės svetainėje lrs.lt, o komiteto išvadą – iš e. Seimo.</value></data>
+  <data name="Bill.CommitteeAnswer" xml:space="preserve"><value>Komiteto posėdžio dieną ir svarstomus projektus Lietuva 2.0 komanda įveda iš komiteto darbotvarkės svetainėje lrs.lt. Komiteto išvadą iš e. Seimo perskaito mūsų serveris arba įveda komanda.</value></data>
   <data name="CommitteeDecision.approve" xml:space="preserve"><value>pritarti</value></data>
   <data name="CommitteeDecision.return" xml:space="preserve"><value>grąžinti tobulinti</value></data>
   <data name="CommitteeDecision.reject" xml:space="preserve"><value>atmesti</value></data>

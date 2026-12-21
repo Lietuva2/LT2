@@ -105,6 +105,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             job => job.RunAsync(CancellationToken.None),
             "25 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
+
+        // Design 8.32.3, "Reading the conclusions": hourly at :40 from 07:00 to 22:00, the conclusions the import found.
+        jobs.AddOrUpdate<CommitteeConclusionsJob>(
+            "committee-conclusions",
+            job => job.RunAsync(CancellationToken.None),
+            "40 7-22 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
         jobs.AddOrUpdate<FeedbackNoticeJob>(
             "feedback-notice",
             job => job.RunAsync(CancellationToken.None),

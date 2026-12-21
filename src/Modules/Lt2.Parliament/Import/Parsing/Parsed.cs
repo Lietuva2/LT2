@@ -63,6 +63,9 @@ internal sealed record VoteTotals(int? For, int? Against, int? Abstain, int? Vot
 /// <summary>A Seimas bill among the day's TAIS projects: its number without the revision, its title and e-seimas link as TAIS gives them.</summary>
 internal sealed record ParsedProject(string BillNumber, string? Title, string? Url);
 
+/// <summary>A main committee's conclusion TAIS links to a Seimas bill (design 8.32.3): the e-seimas document id and the bill's number without the revision.</summary>
+internal sealed record ParsedConclusionLink(string DocumentId, string BillNumber);
+
 /// <param name="PersonId"><c>asmens_id</c> on the per-MP row: assumed, so the import also matches by name when it is missing.</param>
 internal sealed record ParsedBallot(long? PersonId, string FirstName, string LastName, string? FactionLabel, BallotChoice Choice);
 

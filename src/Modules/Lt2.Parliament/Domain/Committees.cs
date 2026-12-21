@@ -112,7 +112,8 @@ internal sealed class CommitteeConclusion
 
     public DateTimeOffset EnteredAt { get; set; }
 
-    public Guid EnteredBy { get; set; }
+    /// <summary>The staff member who entered it; null when the server read it from e-seimas (design 8.32.3).</summary>
+    public Guid? EnteredBy { get; set; }
 }
 
 /// <summary>A committee of the term, by its name as the memberships give it ("Biudžeto ir finansų komitetas").</summary>

@@ -58,6 +58,21 @@ public interface IParliamentDataNotice
 /// <summary>What one agenda read did: one of <see cref="AgendaWatchStatuses"/> (off, succeeded, refused or failed).</summary>
 public sealed record AgendaOutcome(string Status, int Rows, int Changes, string? Problem);
 
+/// <summary>
+/// One main committee's conclusion the server read (design 8.32.3): its e-seimas document, the bill, the day it is dated when
+/// read, what it did (<see cref="ConclusionDocumentStatuses"/>) and why, for a failed one (<see cref="ReadingProblems"/>).
+/// </summary>
+public sealed record ConclusionOutcome(string DocumentId, string BillNumber, DateOnly? Day, string Status, string? Problem, string? Detail);
+
+/// <summary>
+/// Design 8.32.3, "Reading the conclusions": the server reads the main committees' conclusions the import found and saves
+/// each as the bill's conclusion. Off (an empty list) while <c>ESeimas:BaseAddress</c> is empty.
+/// </summary>
+public interface ICommitteeConclusions
+{
+    Task<IReadOnlyList<ConclusionOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
 /// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one (<see cref="ReadingProblems"/>, with its detail).</summary>
 public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem, string? Detail = null);
