@@ -28,8 +28,9 @@ internal sealed class ESeimasOptions
 }
 
 /// <summary>
-/// Design 8.4, "Reading the draft agenda", run by the worker: for each sitting day from today whose draft agenda document is
-/// known (the e-seimas address its last entry named), reads the document's text, keeps it raw as the watcher keeps its pages
+/// Design 8.4, "Reading the draft agenda", run by the worker: finds the upcoming sitting days' draft agenda documents through
+/// e-seimas's document search (and, for a day the search does not list, the e-seimas address its last entry named), reads
+/// each document's text, keeps it raw as the watcher keeps its pages
 /// (<see cref="AgendaSnapshot"/>, once per distinct text, 90 days after its last read), and when the text differs from its
 /// last read, saves the day through <see cref="IAgendaEntries"/> by the system, after the checks of
 /// <see cref="AgendaDocumentRules"/>. A document it cannot read, or a day that fails a check, changes nothing.
@@ -43,6 +44,9 @@ internal sealed partial class AgendaDocumentReader(
     ILogger<AgendaDocumentReader> logger) : IAgendaDocuments
 {
     public const string HttpClientName = "e-seimas";
+
+    /// <summary>e-seimas's document search page, relative to the base address.</summary>
+    public const string SearchPath = "portal/documentSearch/lt";
 
     /// <summary>An e-seimas document of the kind TAK (the agendas, stenograms, protocols): its portal or text address.</summary>
     [GeneratedRegex(@"^https://e-seimas\.lrs\.lt/(?:portal/legalAct/lt|rs/legalact)/TAK/(?<id>[0-9a-fA-F]{32})/?$", RegexOptions.CultureInvariant)]
@@ -64,9 +68,15 @@ internal sealed partial class AgendaDocumentReader(
 
         var today = VilniusTime.Today(clock);
         var outcomes = new List<AgendaDocumentOutcome>();
-        foreach (var (id, enteredDay) in await DocumentsAsync(today, cancellationToken))
+        var (found, problem) = await SearchAsync(baseAddress, cancellationToken);
+        if (problem is not null)
         {
-            outcomes.Add(await ReadAsync(baseAddress, id, enteredDay, today, cancellationToken));
+            outcomes.Add(new AgendaDocumentOutcome(new Uri(baseAddress, SearchPath).ToString(), null, AgendaDocumentStatuses.Failed, problem));
+        }
+
+        foreach (var (id, day) in Documents(found.Where(h => h.Day >= today).ToList(), await EnteredAsync(today, cancellationToken)))
+        {
+            outcomes.Add(await ReadAsync(baseAddress, id, day, today, cancellationToken));
         }
 
         foreach (var outcome in outcomes.Where(o => o.Status is AgendaDocumentStatuses.Held or AgendaDocumentStatuses.Failed))
@@ -80,8 +90,20 @@ internal sealed partial class AgendaDocumentReader(
         return outcomes;
     }
 
-    /// <summary>The documents to read: the e-seimas TAK address of each day's last entry, from today on, a document once.</summary>
-    private async Task<IReadOnlyList<(string Id, DateOnly Day)>> DocumentsAsync(DateOnly today, CancellationToken cancellationToken)
+    /// <summary>
+    /// The documents to read, a day once and a document once, by day: each upcoming day the search found, with its newest
+    /// document; and each day entered from an e-seimas document that the search did not find (it failed, or lists the day
+    /// no longer), with that document.
+    /// </summary>
+    internal static IReadOnlyList<(string Id, DateOnly Day)> Documents(IReadOnlyList<AgendaSearchHit> found, IReadOnlyList<(string Id, DateOnly Day)> entered) =>
+        found.Select(h => (h.Id, h.Day))
+            .Concat(entered.Where(e => found.All(h => h.Day != e.Day)))
+            .DistinctBy(d => d.Id)
+            .OrderBy(d => d.Day)
+            .ToList();
+
+    /// <summary>The e-seimas TAK document of each day's last entry, from today on.</summary>
+    private async Task<IReadOnlyList<(string Id, DateOnly Day)>> EnteredAsync(DateOnly today, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var latest = await db.AgendaEntries
@@ -93,9 +115,56 @@ internal sealed partial class AgendaDocumentReader(
             .Select(e => (Id: DocumentId(e.SourceUrl), Day: e.PlannedDate))
             .Where(e => e.Id is not null)
             .Select(e => (e.Id!, e.Day))
-            .DistinctBy(e => e.Item1)
-            .OrderBy(e => e.Day)
             .ToList();
+    }
+
+    /// <summary>
+    /// Runs e-seimas's document search for the kind "Darbotvarkė" and the words "posėdžių darbotvarkė" as a browser runs it
+    /// (<see cref="AgendaSearch"/>): the search page, whose session cookies go back with the partial request that presses
+    /// the search button. Gives the sitting days' agendas found, or why the search failed. Its answers are not kept: they
+    /// only point to the documents, which are.
+    /// </summary>
+    private async Task<(IReadOnlyList<AgendaSearchHit> Found, string? Problem)> SearchAsync(Uri baseAddress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = http.CreateClient(HttpClientName);
+            string page;
+            List<string> cookies;
+            using (var response = await client.GetAsync(new Uri(baseAddress, SearchPath), cancellationToken))
+            {
+                response.EnsureSuccessStatusCode();
+                page = await response.Content.ReadAsStringAsync(cancellationToken);
+                cookies = response.Headers.TryGetValues("Set-Cookie", out var set)
+                    ? set.Select(c => c.Split(';')[0].Trim()).Where(c => c.Contains('=', StringComparison.Ordinal)).ToList()
+                    : [];
+            }
+
+            if (AgendaSearch.Form(page) is not { } form)
+            {
+                return ([], "the search page has no search form with the fields to fill: the layout may have changed");
+            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseAddress, form.Action.TrimStart('/')))
+            {
+                Content = new FormUrlEncodedContent(AgendaSearch.Request(form)),
+            };
+            request.Headers.Add("Faces-Request", "partial/ajax");
+            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+            if (cookies.Count > 0)
+            {
+                request.Headers.Add("Cookie", string.Join("; ", cookies));
+            }
+
+            using var answer = await client.SendAsync(request, cancellationToken);
+            answer.EnsureSuccessStatusCode();
+            var hits = AgendaSearch.Hits(await answer.Content.ReadAsStringAsync(cancellationToken));
+            return hits is null ? ([], "the search answered without a results table: the session was not kept, or the layout changed") : (hits, null);
+        }
+        catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
+        {
+            return ([], ex is OutboundHostNotAllowedException ? "host not allowed" : "search failed: " + ex.GetType().Name);
+        }
     }
 
     private async Task<AgendaDocumentOutcome> ReadAsync(Uri baseAddress, string id, DateOnly? expectedDay, DateOnly today, CancellationToken cancellationToken)

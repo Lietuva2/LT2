@@ -83,7 +83,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            DebateSpeaker, Domain/DebateRules, Application/DebateWrites (IDebateSummaries), the vote page's
                            VoteDebate.razor, the island Parliament/DebateModerationPanel and the tab DebateQueueList, design 8.29; staff's entry of a day's agenda: Domain/AgendaEntryRules,
                            Application/AgendaEntries, table agenda_entry, design 8.4; the server's read of the days'
-                           e-seimas documents: Import/Agenda/AgendaDocumentReader, AgendaDocumentParser, Domain/AgendaDocumentRules); Lt2.Appeals (bills' records, positions, arguments, endorsements,
+                           e-seimas documents: Import/Agenda/AgendaDocumentReader, AgendaDocumentParser, AgendaSearch, Domain/AgendaDocumentRules); Lt2.Appeals (bills' records, positions, arguments, endorsements,
                            reports, moderation, rule-based pre-screening, flags, summaries content, descriptions written
                            by moderators, the AI draft in Ai/ with its public prompt file, the AI summary job
                            (Application/DescriptionSummaries.cs), the moderators' "Projektai be aprašymo"

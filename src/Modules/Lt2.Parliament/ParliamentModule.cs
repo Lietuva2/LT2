@@ -198,6 +198,13 @@ public static class ParliamentModule
                 http.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns the time-outs
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("Lietuva2.0-import/1.0");
             })
+            .ConfigurePrimaryHttpMessageHandler((handler, _) =>
+            {
+                if (handler is SocketsHttpHandler sockets)
+                {
+                    sockets.UseCookies = false; // the search sends its own session's cookies; none are shared between runs
+                }
+            })
             .AddStandardResilienceHandler(o =>
             {
                 o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(documents.TimeoutSeconds);
