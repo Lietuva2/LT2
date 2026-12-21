@@ -16,10 +16,16 @@ using Npgsql;
 
 // Lt2.Worker: Hangfire server for scheduled and retried jobs, plus the outbox dispatcher (design 3, 9.1).
 // "jobs list" and "jobs trigger {id}" instead list or trigger the recurring jobs and exit, with no server, and "jobs outbox-retry"
-// makes the emails that gave up due again (design 6.3).
+// makes the emails that gave up due again (design 6.3). "seimas-probe" says whether this server reaches lrs.lt over IPv4
+// and IPv6 (design 7.2), and exits.
 if (JobsCommand.Matches(args))
 {
     return await RunJobsCommandAsync(args);
+}
+
+if (SeimasProbeCommand.Matches(args))
+{
+    return await RunSeimasProbeAsync();
 }
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -100,6 +106,29 @@ static async Task<int> RunJobsCommandAsync(string[] args)
         host.Services.GetRequiredService<IOutboxRetry>(),
         Console.Out,
         CancellationToken.None);
+}
+
+// Design 6.3: the Seimas probe, through the client factory and its allowlist, one client per address family.
+static async Task<int> RunSeimasProbeAsync()
+{
+    var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+    var services = new ServiceCollection().AddLogging();
+    services.AddOutboundAllowlist(configuration);
+    foreach (var host in SeimasProbeCommand.Hosts)
+    {
+        services.AddOutboundHost(host);
+    }
+
+    foreach (var family in SeimasProbeCommand.Families)
+    {
+        services.AddHttpClient(SeimasProbeCommand.ClientName(family))
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundAllowlist.PrimaryHandler(family));
+    }
+
+    await using var provider = services.BuildServiceProvider();
+    var factory = provider.GetRequiredService<IHttpClientFactory>();
+    return await SeimasProbeCommand.RunAsync(
+        family => factory.CreateClient(SeimasProbeCommand.ClientName(family)), Console.Out, TimeSpan.FromSeconds(20), CancellationToken.None);
 }
 
 // Hangfire keeps its own pool (Npgsql pools per connection string), so it gets its own size and name in the budget of

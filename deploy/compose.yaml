@@ -163,6 +163,9 @@ services:
       # first import is in within seconds, not minutes.
       Seimas__MinimumIntervalMilliseconds: ${LT2_SEIMAS_INTERVAL_MS:-1000}
       Outbound__AllowedHosts__1: ${LT2_OUTBOUND_EXTRA_HOST:-}
+      # Every outbound connection over IPv4 only: for a server the Seimas admits by its IPv4 address alone (lrs.lt is
+      # behind Cloudflare, which challenges servers it has not admitted). Off by default.
+      Outbound__IPv4Only: ${LT2_OUTBOUND_IPV4_ONLY:-false}
       # The upcoming plenary agenda (lrs.lt pages). Empty: the watcher is off. The host must be on the allowlist.
       Agenda__BaseAddress: ${LT2_AGENDA_BASE_ADDRESS:-}
       # The proposals to bills (data.gov.lt dataset 2611, design 7.2). Empty: not read. Its host joins the allowlist.
