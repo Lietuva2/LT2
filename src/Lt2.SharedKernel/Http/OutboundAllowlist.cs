@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,11 +11,16 @@ namespace Lt2.SharedKernel.Http;
 /// client factory passes through <see cref="OutboundAllowlistHandler"/>, which refuses any other host before a
 /// connection is opened, and follows redirects itself so that a redirect to another host is refused too (design 6.8).
 /// The list is configuration (<c>Outbound:AllowedHosts</c>), exact host names, no wildcards, plus the hosts a module
-/// adds with <see cref="AddOutboundHost"/> for a feature it switched on (the AI provider).
+/// adds with <see cref="AddOutboundHost"/> for a feature it switched on (the AI provider). With <c>Outbound:IPv4Only</c>
+/// set, every connection goes over IPv4 (<see cref="PrimaryHandler"/>): for a source that admits the server by its IPv4
+/// address alone (lrs.lt behind Cloudflare admits the trial server's IPv4 address), so the server must not try IPv6 first.
 /// </summary>
 public static class OutboundAllowlist
 {
     public const string Section = "Outbound:AllowedHosts";
+
+    /// <summary>The switch that makes every outbound connection use IPv4 only.</summary>
+    public const string IPv4OnlyKey = "Outbound:IPv4Only";
 
     /// <summary>Applies the allowlist to every HTTP client the factory creates. Idempotent; the hosts are read when first needed.</summary>
     public static IServiceCollection AddOutboundAllowlist(this IServiceCollection services, IConfiguration configuration)
@@ -28,10 +34,65 @@ public static class OutboundAllowlist
         services.AddSingleton(sp => new AllowedHosts(
             Read(configuration).Concat(sp.GetServices<OutboundHost>().Select(h => h.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase)));
         services.AddTransient<OutboundAllowlistHandler>();
+        var family = configuration.GetValue<bool>(IPv4OnlyKey) ? AddressFamily.InterNetwork : AddressFamily.Unspecified;
         services.ConfigureHttpClientDefaults(client => client
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .ConfigurePrimaryHttpMessageHandler(() => PrimaryHandler(family))
             .AddHttpMessageHandler<OutboundAllowlistHandler>());
         return services;
+    }
+
+    /// <summary>
+    /// The primary handler of every client the factory makes: no automatic redirects (<see cref="OutboundAllowlistHandler"/>
+    /// follows them), and connections over <paramref name="family"/> only, or over any family when it is
+    /// <see cref="AddressFamily.Unspecified"/>. A client that must use one family (the Seimas probe) names it in its own
+    /// <c>ConfigurePrimaryHttpMessageHandler</c>.
+    /// </summary>
+    public static SocketsHttpHandler PrimaryHandler(AddressFamily family)
+    {
+        var handler = new SocketsHttpHandler { AllowAutoRedirect = false };
+        if (family != AddressFamily.Unspecified)
+        {
+            handler.ConnectCallback = (context, cancellationToken) => ConnectAsync(context.DnsEndPoint, family, cancellationToken);
+        }
+
+        return handler;
+    }
+
+    /// <summary>
+    /// Opens a TCP connection to <paramref name="endPoint"/> over <paramref name="family"/> only, trying each of the host's
+    /// addresses of that family in turn. A host with no address of that family fails as an unknown host does.
+    /// </summary>
+    public static async ValueTask<Stream> ConnectAsync(DnsEndPoint endPoint, AddressFamily family, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(endPoint);
+        var addresses = await Dns.GetHostAddressesAsync(endPoint.Host, family, cancellationToken);
+        if (addresses.Length == 0)
+        {
+            throw new SocketException((int)SocketError.HostNotFound);
+        }
+
+        SocketException? last = null;
+        foreach (var address in addresses)
+        {
+            var socket = new Socket(family, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await socket.ConnectAsync(new IPEndPoint(address, endPoint.Port), cancellationToken);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (SocketException e)
+            {
+                socket.Dispose();
+                last = e;
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+
+        throw last!;
     }
 
     /// <summary>One more allowed host, for a feature a module switched on in configuration. Works in any order with <see cref="AddOutboundAllowlist"/>.</summary>
