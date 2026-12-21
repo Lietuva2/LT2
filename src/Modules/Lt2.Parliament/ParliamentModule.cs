@@ -89,6 +89,7 @@ public static class ParliamentModule
         services.AddScoped<IParliamentStatistics, ParliamentStatistics>();
         services.AddScoped<IParliamentImport, ParliamentImporter>();
         services.AddParliamentAgenda(configuration);
+        services.AddParliamentAgendaDocuments(configuration);
         services.AddParliamentProposals(configuration);
         services.AddParliamentLegalActs(configuration);
         return services;
@@ -168,6 +169,50 @@ public static class ParliamentModule
                 o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(proposals.TimeoutSeconds * 2 + 1);
             });
         services.AddTransient<IProposalsClient, ProposalsClient>();
+        return services;
+    }
+
+    /// <summary>
+    /// The draft agenda documents on e-seimas (design 8.4, "Reading the draft agenda"): behind <c>ESeimas:BaseAddress</c>
+    /// (empty: not read), whose host joins the outbound allowlist when set, with retries and time-outs. Worker only.
+    /// </summary>
+    public static IServiceCollection AddParliamentAgendaDocuments(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var section = configuration.GetSection(Import.Agenda.ESeimasOptions.Section);
+        var documents = section.Get<Import.Agenda.ESeimasOptions>() ?? new Import.Agenda.ESeimasOptions();
+        services.AddOutboundAllowlist(configuration);
+        if (documents.BaseAddress is { IsAbsoluteUri: true } address)
+        {
+            services.AddOutboundHost(address.Host); // the source is switched on by its address alone
+        }
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<Import.Agenda.ESeimasOptions>()
+            .Bind(section)
+            .Validate(o => o.BaseAddress is null || (o.BaseAddress.IsAbsoluteUri && o.BaseAddress.AbsolutePath.EndsWith('/')),
+                "ESeimas:BaseAddress must be empty or an absolute address ending in a slash.")
+            .ValidateOnStart();
+        services.AddHttpClient(Import.Agenda.AgendaDocumentReader.HttpClientName, http =>
+            {
+                http.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns the time-outs
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Lietuva2.0-import/1.0");
+            })
+            .ConfigurePrimaryHttpMessageHandler((handler, _) =>
+            {
+                if (handler is SocketsHttpHandler sockets)
+                {
+                    sockets.UseCookies = false; // the search sends its own session's cookies; none are shared between runs
+                }
+            })
+            .AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(documents.TimeoutSeconds);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(documents.TimeoutSeconds * 3);
+                o.Retry.MaxRetryAttempts = 2;
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(documents.TimeoutSeconds * 2 + 1);
+            });
+        services.AddScoped<IAgendaDocuments, Import.Agenda.AgendaDocumentReader>();
         return services;
     }
 

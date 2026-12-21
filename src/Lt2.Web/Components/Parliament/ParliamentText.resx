@@ -246,6 +246,34 @@
   <data name="ImportLog.Requests" xml:space="preserve"><value>užklausų: {0} · pakitusių atsakymų: {1}</value></data>
   <data name="ImportLog.Unnoted" xml:space="preserve"><value>užklausų: {0} · pakeistų įrašų: {1} · išsamiau neužrašyta</value></data>
   <data name="ImportLog.Running" xml:space="preserve"><value>Vyksta</value></data>
+  <data name="ImportLog.Why" xml:space="preserve"><value>Kodėl:</value></data>
+  <data name="ImportLog.Problem.unavailable" xml:space="preserve"><value>Seimo atviri duomenys nepateikė tinkamo atsakymo</value></data>
+  <data name="ImportLog.Problem.unreadable" xml:space="preserve"><value>Seimo atvirų duomenų atsakymo nepavyko perskaityti</value></data>
+  <data name="ImportLog.Problem.some-unreadable" xml:space="preserve"><value>kai kurių Seimo atvirų duomenų atsakymų nepavyko perskaityti</value></data>
+  <data name="ImportLog.Problem.internal" xml:space="preserve"><value>vidinė klaida</value></data>
+  <data name="ImportLog.Problems" xml:space="preserve"><value>Ko nepavyko perskaityti iš e-seimo</value></data>
+  <data name="ImportLog.ProblemsLead" xml:space="preserve"><value>Tokios dienos darbotvarkė lieka tokia, kokia buvo įrašyta anksčiau.</value></data>
+  <data name="ImportLog.ProblemTimes" xml:space="preserve"><value>kartų: {0}</value></data>
+  <data name="ImportLog.Source.agenda-document" xml:space="preserve"><value>Seimo posėdžių darbotvarkė</value></data>
+  <data name="ImportLog.Reading.search-failed" xml:space="preserve"><value>nepavyko paieškoti darbotvarkių e-seime</value></data>
+  <data name="ImportLog.Reading.fetch-failed" xml:space="preserve"><value>nepavyko atsisiųsti dokumento</value></data>
+  <data name="ImportLog.Reading.no-heading" xml:space="preserve"><value>dokumente nerasta antraštės su posėdžio diena</value></data>
+  <data name="ImportLog.Reading.no-rows" xml:space="preserve"><value>dokumente nerasta lentelės eilučių</value></data>
+  <data name="ImportLog.Reading.other-day" xml:space="preserve"><value>dokumentas skirtas kitai dienai</value></data>
+  <data name="ImportLog.Reading.no-bills" xml:space="preserve"><value>dokumente nerasta nė vieno projekto</value></data>
+  <data name="ImportLog.Reading.refused-lines" xml:space="preserve"><value>kai kurios eilutės netinkamos</value></data>
+  <data name="ImportLog.Reading.count-differs" xml:space="preserve"><value>perskaitytų projektų skaičius nesutampa su išvardytų dokumente</value></data>
+  <data name="ImportLog.Reading.too-many-removed" xml:space="preserve"><value>iš dienos būtų išbraukta per daug projektų</value></data>
+  <data name="ImportLog.Reading.refused" xml:space="preserve"><value>darbotvarkės įrašyti nepavyko</value></data>
+  <data name="ImportLog.ReadingDetail.count-differs" xml:space="preserve"><value>perskaityta {0}, išvardyta {1}</value></data>
+  <data name="ImportLog.ReadingDetail.too-many-removed" xml:space="preserve"><value>būtų išbraukta {0} iš {1}</value></data>
+  <data name="ImportLog.ReadingDetail.refused-lines" xml:space="preserve"><value>netinkamų eilučių: {0}</value></data>
+  <data name="ImportLog.Cause.timeout" xml:space="preserve"><value>e-seimas laiku neatsakė</value></data>
+  <data name="ImportLog.Cause.no-connection" xml:space="preserve"><value>nepavyko prisijungti</value></data>
+  <data name="ImportLog.Cause.paused" xml:space="preserve"><value>bandymai sustabdyti po kelių nesėkmių iš eilės</value></data>
+  <data name="ImportLog.Cause.host-not-allowed" xml:space="preserve"><value>adresas neleidžiamas serverio nustatymuose</value></data>
+  <data name="ImportLog.Cause.no-form" xml:space="preserve"><value>paieškos puslapyje nerasta paieškos formos</value></data>
+  <data name="ImportLog.Cause.no-results" xml:space="preserve"><value>paieška negrąžino rezultatų lentelės</value></data>
   <data name="ImportLog.Failed" xml:space="preserve"><value>Nepavyko</value></data>
   <data name="ImportLog.Interrupted" xml:space="preserve"><value>Nutrūko</value></data>
   <data name="ImportLog.Quiet" xml:space="preserve"><value>tikrinta kartų: {0}, pokyčių nebuvo</value></data>

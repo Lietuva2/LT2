@@ -315,6 +315,43 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         (await OkAsync("/seimo-duomenys?diena=vakar")).ShouldContain("id=\"import-log-none\"");
     }
 
+    [Fact]
+    public async Task The_import_log_says_why_a_run_failed_without_quoting_a_server_fault_and_lists_the_e_seimas_reads_that_failed()
+    {
+        // A day of its own, long past: two failed runs and one failed read, removed after the test.
+        var at = new DateTimeOffset(2001, 2, 3, 8, 0, 0, TimeSpan.Zero);
+        const string Document = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/89bd6dc1aaaa11f1aaaa000000009301";
+        try
+        {
+            await Database.ExecuteAsync(
+                "INSERT INTO parliament.import_run (id, started_at, finished_at, status, source, synthetic, requests, changes, changed_answers, error) VALUES " +
+                "(gen_random_uuid(), @a, @a, 'failed', 'test', false, 1, 0, 0, 'Seimas open data unavailable for p2b.ad_seimo_nariai: HTTP 403'), " +
+                "(gen_random_uuid(), @b, @b, 'failed', 'test', false, 1, 0, 0, 'NpgsqlException: password authentication failed for user lt2_worker')",
+                ("a", at), ("b", at.AddHours(1)));
+            await Database.ExecuteAsync(
+                "INSERT INTO parliament.reading_problem (id, source, address, day, code, detail, first_at, last_at, times) VALUES " +
+                "(gen_random_uuid(), 'agenda-document', @u, @d, 'too-many-removed', '5/9', @a, @b, 3)",
+                ("u", Document), ("d", new DateOnly(2001, 2, 6)), ("a", at.AddMinutes(25)), ("b", at.AddHours(2)));
+
+            var html = await OkAsync("/seimo-duomenys?diena=2001-02-03");
+
+            html.ShouldContain("Kodėl: Seimo atviri duomenys nepateikė tinkamo atsakymo (<span class=\"num\">p2b.ad_seimo_nariai: HTTP 403</span>).");
+            html.ShouldContain("Kodėl: vidinė klaida.");
+            html.ShouldNotContain("password");
+            html.ShouldNotContain("Npgsql");
+            var problems = html[html.IndexOf("id=\"import-log-problems\"", StringComparison.Ordinal)..];
+            problems.ShouldContain($"<a href=\"{Document}\" rel=\"noopener\">Seimo posėdžių darbotvarkė</a>");
+            problems.ShouldContain("2001-02-06");
+            problems.ShouldContain("kartų: 3");
+            problems.ShouldContain("Kodėl: iš dienos būtų išbraukta per daug projektų (<span class=\"num\">būtų išbraukta 5 iš 9</span>).");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.import_run WHERE source = 'test' AND started_at >= @a AND started_at < @b", ("a", at.AddDays(-1)), ("b", at.AddDays(1)));
+            await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Document));
+        }
+    }
+
     [Theory]
     [InlineData("/nera-tokio-puslapio")]
     [InlineData("/p/nera-tokio")]

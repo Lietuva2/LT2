@@ -89,9 +89,8 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
         return Outcome(day, source, saved: false, diff, known, parse.Refused);
     }
 
-    public async Task<Result<AgendaEntryOutcome>> SaveAsync(DateOnly day, string sourceUrl, string lines, StaffActor staff, CancellationToken cancellationToken)
+    public async Task<Result<AgendaEntryOutcome>> SaveAsync(DateOnly day, string sourceUrl, string lines, StaffActor? staff, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(staff);
         if (Check(day, sourceUrl, lines) is { } refused)
         {
             return refused;
@@ -135,7 +134,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
                 var row = rowOf[line.Number];
                 row.LastSeen = now;
                 row.SourceUrl = source;
-                row.ConfirmedBy = staff.UserId;
+                row.ConfirmedBy = staff?.UserId;
                 row.Position = line.Line;
                 continue;
             }
@@ -156,7 +155,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
                 Source = PlannedSources.Entry,
                 FirstSeen = now,
                 LastSeen = now,
-                ConfirmedBy = staff.UserId,
+                ConfirmedBy = staff?.UserId,
             });
         }
 
@@ -189,7 +188,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
             SourceUrl = source,
             Body = lines,
             EnteredAt = now,
-            EnteredBy = staff.UserId,
+            EnteredBy = staff?.UserId,
             Rows = parse.Lines.Count,
             Added = diff.Count(AgendaEntryChanges.Added),
             Changed = diff.Count(AgendaEntryChanges.StageChanged),
@@ -203,7 +202,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
 
         // The day, the document and the counts; nothing about any person.
         await audit.WriteAsync(
-            new AuditEntry("agenda.entered", staff.UserId, staff.Role, "agenda:" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            new AuditEntry("agenda.entered", staff?.UserId, staff?.Role, "agenda:" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 JsonSerializer.SerializeToElement(
                     new
                     {
@@ -217,7 +216,7 @@ internal sealed class AgendaEntries(IDbContextFactory<ParliamentDb> contexts, IA
                         createdBills = created.Count,
                     },
                     JsonSerializerOptions.Web),
-                staff.IpHash),
+                staff?.IpHash),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

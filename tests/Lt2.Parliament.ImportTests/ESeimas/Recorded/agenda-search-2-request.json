@@ -1,0 +1,125 @@
+{
+  "method": "POST",
+  "url": "https://e-seimas.lrs.lt/portal/documentSearch/lt?buildNumber=5eb641823b4ec73b4262b2c7c35b44d009b35fbe",
+  "headers": {
+    "Faces-Request": "partial/ajax",
+    "X-Requested-With": "XMLHttpRequest",
+    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+    "User-Agent": "Lietuva2.0-import/1.0",
+    "Cookie": "(the cookies the GET set: JSESSIONID, oam.Flash.RENDERMAP.TOKEN, TS014614ed, TS014614ed028; values not kept)"
+  },
+  "form": [
+    {
+      "name": "searchCompositeComponent:contentForm_SUBMIT",
+      "value": "1"
+    },
+    {
+      "name": "jakarta.faces.ViewState",
+      "value": "(11032 characters, from the GET page)"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:rowOrder",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:paramAdoptionNo",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:adoptionDateInterval:paramAdoptionDateFrom:calendar_input",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:adoptionDateInterval:j_id_3x:calendar_input",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:sortDropdown_filter",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:j_id_54:autoComplete_input",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:j_id_54:autoComplete_hinput",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:j_id_54:filter",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:j_id_54:tree_selection",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:j_id_54:tree_scrollState",
+      "value": "0,0"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:paramTitle",
+      "value": "posėdžių darbotvarkė"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:titleSearchOptionSelect",
+      "value": "ALL_WORDS"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:paramContent",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:textSearchOptionSelect",
+      "value": "ALL_WORDS"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane_active",
+      "value": "0"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:resultsTable_selection",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:adoptionDateInterval:j_id_3p_input",
+      "value": ""
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:sortDropdown_input",
+      "value": "clsDHSSort.181"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:j_id_2z:paramSortBy_input",
+      "value": "registrationdate"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:resultsTable_rppDD",
+      "value": "20"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:resultsTable_rppDD",
+      "value": "20"
+    },
+    {
+      "name": "jakarta.faces.partial.ajax",
+      "value": "true"
+    },
+    {
+      "name": "jakarta.faces.source",
+      "value": "searchCompositeComponent:contentForm:searchParamPane:searchButton"
+    },
+    {
+      "name": "jakarta.faces.partial.execute",
+      "value": "@all"
+    },
+    {
+      "name": "jakarta.faces.partial.render",
+      "value": "searchCompositeComponent:contentForm"
+    },
+    {
+      "name": "searchCompositeComponent:contentForm:searchParamPane:searchButton",
+      "value": "searchCompositeComponent:contentForm:searchParamPane:searchButton"
+    }
+  ]
+}

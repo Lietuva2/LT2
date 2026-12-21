@@ -41,8 +41,8 @@ internal sealed class AgendaEntry
 
     public DateTimeOffset EnteredAt { get; set; }
 
-    /// <summary>The staff member who saved it.</summary>
-    public Guid EnteredBy { get; set; }
+    /// <summary>The staff member who saved it; null when the server saved what it read from the day's document.</summary>
+    public Guid? EnteredBy { get; set; }
 
     /// <summary>The bills the day held after the save.</summary>
     public int Rows { get; set; }

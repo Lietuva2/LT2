@@ -200,9 +200,19 @@ public sealed record ImportLogChange(string Kind, int Count, IReadOnlyList<Impor
 /// <param name="Forced">An administrator started it by hand, forcing parts of the walk (design 7.2).</param>
 /// <param name="ChangedAnswers">Answers that differed from the one last applied for their request; null for a run from before runs noted
 /// what they brought, whose <paramref name="Changes"/> are then all the log knows.</param>
+/// <param name="Problem">Why a failed run failed, one of <see cref="ImportProblems"/>; null for any other run.</param>
+/// <param name="ProblemDetail">The problem's detail (the request and what came back); never the text of a fault of the server.</param>
 public sealed record ImportLogRun(
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int? ChangedAnswers,
-    int Changes, IReadOnlyList<ImportLogChange> Brought);
+    int Changes, IReadOnlyList<ImportLogChange> Brought, string? Problem = null, string? ProblemDetail = null);
+
+/// <summary>
+/// A read of an e-seimas document that failed or was held (design 7.2): what was read (<see cref="ReadingSources"/>), its
+/// address, its sitting day when known, why (<see cref="ReadingProblems"/>) with the detail, and when: first and last on the
+/// day, and how many times.
+/// </summary>
+public sealed record ImportLogProblem(
+    DateTimeOffset FirstAt, DateTimeOffset LastAt, int Times, string Source, string Address, DateOnly? Day, string Code, string? Detail);
 
 /// <summary>What a save of a day's agenda entered from e-seimas left (design 8.4): the day's bills and what changed.</summary>
 public sealed record ImportLogAgenda(int Rows, int Added, int Changed, int Removed, int CreatedBills);
@@ -218,10 +228,12 @@ public sealed record ImportLogEntry(
     DateTimeOffset At, string Kind, DateOnly? Day, ImportLogAgenda? Agenda, VoteRef? Vote, string? Source, CommitteeRef? Committee = null);
 
 /// <summary>
-/// The import runs of one Vilnius day, newest first, what was entered from e-seimas that day (newest first), and the nearest days
-/// before and after it that had runs.
+/// The import runs of one Vilnius day, newest first, what was entered from e-seimas that day (newest first), the nearest days
+/// before and after it that had runs, and the e-seimas reads that failed or were held that day (newest first).
 /// </summary>
-public sealed record ImportLog(DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRun> Runs, IReadOnlyList<ImportLogEntry> Entries)
+public sealed record ImportLog(
+    DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRun> Runs, IReadOnlyList<ImportLogEntry> Entries,
+    IReadOnlyList<ImportLogProblem>? Problems = null)
 {
     /// <summary>How many things of one kind a run names; the rest are counted.</summary>
     public const int ItemsShown = 10;
