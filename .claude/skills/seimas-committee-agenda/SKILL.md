@@ -5,10 +5,12 @@ description: Enter the Seimas committees' upcoming sitting agendas, and the main
 
 # Enter the committees' agendas into Lietuva 2.0
 
-Design: `design/08.32-committees.md`, 8.32.2 and 8.32.3. The open data lists committee sittings (times, rooms) but not
-what they consider; that is only on lrs.lt's agenda pages, behind a bot check the Lietuva 2.0 server cannot pass. This
-skill reads them in the user's own Chrome and enters them through the site's own staff page, as `seimas-agenda` does
-for the plenary. Only **main committees** are entered: a bill's row counts only where the committee is its main one
+Design: `design/08.32-committees.md`, 8.32.2 and 8.32.3. The server reads the committee sittings' agendas itself from
+the open data (`p2b.ad_seimo_kk_pos_darb`, 8.32.2 "Read by the server") and enters each day once its agendas are drawn
+up, so this skill is the fallback: for a site whose import is off, for a joint sitting's bills (its agenda does not say
+which committee leads them), or when the import log (`/seimo-duomenys`) shows the agendas failing. It reads lrs.lt's
+agenda pages in the user's own Chrome and enters them through the site's own staff page, as `seimas-agenda` does for
+the plenary. A day the server already entered shows under "Įvesti komitetų posėdžiai"; leave it alone unless it is wrong. Only **main committees** are entered: a bill's row counts only where the committee is its main one
 ("Pagrindinis").
 
 Invoking this skill is the user's go-ahead to save each committee day whose preview passes the checks in step 5, and

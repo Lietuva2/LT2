@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for tests and the local stand-in. NOT a recorded Seimas response.
+     An agenda with no bill: the committee's day holds none. -->
+<SeimoInformacija pavadinimas="Seimo komiteto ar komisijos posėdžio darbotvarkė" suformavimo_laikas="2026-11-12 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkė posėdžio_id="99300004">
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="1" laikas_nuo="2026-11-20 10:30:00" laikas_iki="2026-11-20 10:30:00" projekto_nr="" pavadinimas="Posėdžio darbotvarkės tvirtinimas" stadija="" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="Kitas klausimas" iniciatoriai="">
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="2" laikas_nuo="2026-11-20 10:30:00" laikas_iki="2026-11-20 11:00:00" projekto_nr="221" pavadinimas="Dėl valstybės biudžeto vykdymo" stadija="" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="Parlamentinės kontrolės klausimas" iniciatoriai="">
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkė>
+</SeimoInformacija>

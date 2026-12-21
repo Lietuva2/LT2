@@ -1,3 +1,4 @@
+using Lt2.Audit;
 using Lt2.Appeals;
 using Lt2.Parliament;
 using Lt2.Parliament.Import.Client;
@@ -38,6 +39,7 @@ public static class ParliamentSeed
             var services = new ServiceCollection();
             services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
             services.AddSingleton(_ => new NpgsqlDataSourceBuilder(database.WorkerConnectionString).Build());
+            services.AddAuditModule();
             services.AddParliamentModule();
             services.AddParliamentImport(configuration);
             var standIn = new StandInHandler(StandInResponses.Load(SyntheticDirectory()));

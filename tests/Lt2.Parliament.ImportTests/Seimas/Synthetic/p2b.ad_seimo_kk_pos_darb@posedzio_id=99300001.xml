@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for tests and the local stand-in. NOT a recorded Seimas response.
+     Shape: as the live p2b.ad_seimo_kk_pos_darb of 2026-12-21 (../ASSUMPTIONS.md, C11-C21), trimmed. Every title and name is
+     fictional; the staff each item names are never read. -->
+<SeimoInformacija pavadinimas="Seimo komiteto ar komisijos posėdžio darbotvarkė" suformavimo_laikas="2026-11-12 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkė posėdžio_id="99300001">
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="1" laikas_nuo="2026-11-18 10:00:00" laikas_iki="2026-11-18 10:00:00" projekto_nr="" pavadinimas="Posėdžio darbotvarkės tvirtinimas" stadija="" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="Kitas klausimas" iniciatoriai="">
+<KlausimoIšvadųRengėjai>
+<KlausimoIšvadųRengėjas vardas="Ona" pavardė="Jonaitienė"/>
+</KlausimoIšvadųRengėjai>
+<KlausimoKuratoriai>
+<KlausimoKuratorius vardas="Rūta" pavardė="Mockutė"/>
+</KlausimoKuratoriai>
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="2" laikas_nuo="2026-11-18 10:00:00" laikas_iki="2026-11-18 10:30:00" projekto_nr="XVP-0412(2)" pavadinimas="Gyventojų pajamų mokesčio įstatymo pataisa" stadija="svarstymas" ar_pagrindinis="Pagrindinis" ar_uždaras="" klausimo_tipas="Teisės akto projektas (TAP) - klausimas" iniciatoriai="">
+<KlausimoIšvadųRengėjai>
+<KlausimoIšvadųRengėjas vardas="Jonas" pavardė="Petraitis"/>
+</KlausimoIšvadųRengėjai>
+<KlausimoKuratoriai>
+<KlausimoKuratorius vardas="Rūta" pavardė="Mockutė"/>
+</KlausimoKuratoriai>
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="3" laikas_nuo="2026-11-18 10:30:00" laikas_iki="2026-11-18 10:50:00" projekto_nr="XVP-0533" pavadinimas="Vietinių rinkliavų | įstatymo pataisa" stadija="pasiūlymų svarstymas" ar_pagrindinis="Pagrindinis" ar_uždaras="" klausimo_tipas="Teisės akto projektas (TAP) - klausimas" iniciatoriai="">
+<KlausimoIšvadųRengėjai>
+</KlausimoIšvadųRengėjai>
+<KlausimoKuratoriai>
+</KlausimoKuratoriai>
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="4" laikas_nuo="2026-11-18 10:50:00" laikas_iki="2026-11-18 11:00:00" projekto_nr="XVP-0618" pavadinimas="Atliekų tvarkymo įstatymo pataisa" stadija="svarstymas" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="Teisės akto projektas (TAP) - klausimas" iniciatoriai="">
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="5" laikas_nuo="2026-11-18 11:00:00" laikas_iki="2026-11-18 11:20:00" projekto_nr="ES-2026-146, COM/2026/710" pavadinimas="Pasiūlymas dėl Europos Parlamento ir Tarybos reglamento" stadija="Svarstymas" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="ES dokumentas - klausimas" iniciatoriai="">
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr="6" laikas_nuo="2026-11-18 11:20:00" laikas_iki="2026-11-18 11:45:00" projekto_nr="" pavadinimas="Kiti klausimai" stadija="" ar_pagrindinis="" ar_uždaras="" klausimo_tipas="Kitas klausimas" iniciatoriai="">
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas>
+</SeimoKomitetoArKomisijosPosėdžioDarbotvarkė>
+</SeimoInformacija>

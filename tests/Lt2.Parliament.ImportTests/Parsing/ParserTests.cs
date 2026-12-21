@@ -206,31 +206,65 @@ public sealed class ParserTests
     }
 
     [Fact]
-    public void An_events_answer_of_the_right_kind_may_be_empty_and_any_other_answer_is_a_format_error()
+    public void A_committee_sittings_answer_of_the_right_kind_may_be_empty_and_any_other_answer_is_a_format_error()
     {
-        SeimasParsers.Events(Xml("<SeimoInformacija pavadinimas=\"Renginiai Seime\"/>")).ShouldBeEmpty();
-        Should.Throw<SeimasFormatException>(() => SeimasParsers.Events(Xml("<Klaida/>")));
-        Should.Throw<SeimasFormatException>(() => SeimasParsers.Events(Xml("<posedziai><RenginysSeime renginys=\"X komiteto posėdis\" pradžia=\"2026-12-09 10:00\"/></posedziai>")));
+        SeimasParsers.CommitteeSittings(Xml("<SeimoInformacija pavadinimas=\"Seimo komitetų ir komisijų posėdžiai\"/>")).ShouldBeEmpty();
+        Should.Throw<SeimasFormatException>(() => SeimasParsers.CommitteeSittings(Xml("<Klaida/>")));
+        Should.Throw<SeimasFormatException>(() => SeimasParsers.CommitteeSittings(Xml(
+            "<SeimoInformacija><SeimoKomitetoArKomisijosPosėdis posėdžio_id=\"1\" pavadinimas=\"X komiteto posėdis\" laikas=\"2026-12-09 10:00\"/></SeimoInformacija>")));
     }
 
     [Fact]
-    public void Events_are_read_with_their_times_in_utc_and_an_event_without_a_title_or_start_is_left_out()
+    public void Committee_sittings_are_read_with_their_term_unit_and_start_in_utc_and_one_without_a_title_or_start_is_left_out()
     {
-        var events = SeimasParsers.Events(Xml("""
-            <SeimoInformacija pavadinimas="Renginiai Seime">
-              <RenginysSeime renginys="Biudžeto ir finansų komiteto posėdis" pradžia="2026-12-09 10:00:00" pabaiga="2026-12-09 12:00:00" vieta="Seimo I rūmai, 315 kab." apibūdinimas=""/>
-              <RenginysSeime renginys="Kaimo reikalų komiteto posėdis" pradžia="2026-06-10 09:00" vieta="" apibūdinimas="III r. 2 a."/>
-              <RenginysSeime renginys="" pradžia="2026-12-09 10:00:00"/>
-              <RenginysSeime renginys="Be laiko"/>
+        var sittings = SeimasParsers.CommitteeSittings(Xml("""
+            <SeimoInformacija pavadinimas="Seimo komitetų ir komisijų posėdžiai">
+              <SeimoKadencija kadencijos_id="10">
+                <SeimoPadalinys padalinio_id="99200001" padalinio_pavadinimas="Biudžeto ir finansų komitetas">
+                  <SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300001" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="2026-12-09 10:00:00" patalpa="315 kab." vieta="Seimo I rūmai, 315 kab." pirmininkas="" sekretorius=""/>
+                  <SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300002" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="2026-06-10 09:00" patalpa="" vieta=""/>
+                  <SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300003" pavadinimas="" laikas="2026-12-09 10:00:00"/>
+                  <SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300004" pavadinimas="Be laiko"/>
+                </SeimoPadalinys>
+              </SeimoKadencija>
             </SeimoInformacija>
             """));
 
-        events.ShouldBe(
+        sittings.ShouldBe(
         [
-            new ParsedEvent("Biudžeto ir finansų komiteto posėdis", new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero), "Seimo I rūmai, 315 kab.", null),
-            new ParsedEvent("Kaimo reikalų komiteto posėdis", new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero), null, null, "III r. 2 a."),
+            new ParsedCommitteeSitting(99300001, 10, 99200001, "Biudžeto ir finansų komiteto posėdis", new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero), "315 kab.", "Seimo I rūmai, 315 kab."),
+            new ParsedCommitteeSitting(99300002, 10, 99200001, "Biudžeto ir finansų komiteto posėdis", new DateTimeOffset(2026, 6, 10, 6, 0, 0, TimeSpan.Zero), null, null),
         ]);
-        SeimasParsers.Events(Synthetic("p2b.ad_seimo_renginiai")).Count.ShouldBe(7);
+        SeimasParsers.CommitteeSittings(Synthetic("p2b.ad_seimo_kk_posedziai")).Count.ShouldBe(8);
+    }
+
+    [Fact]
+    public void A_committee_agenda_is_read_with_its_items_in_order_and_never_the_staff_it_names()
+    {
+        var agenda = SeimasParsers.CommitteeAgenda(Synthetic("p2b.ad_seimo_kk_pos_darb@posedzio_id=99300001"));
+
+        agenda.SittingId.ShouldBe(99300001);
+        agenda.Items.Select(i => (i.Position, i.Number, i.Stage, i.Main)).ShouldBe(
+        [
+            (1, (string?)null, (string?)null, false),
+            (2, "XVP-0412(2)", "svarstymas", true),
+            (3, "XVP-0533", "pasiūlymų svarstymas", true),
+            (4, "XVP-0618", "svarstymas", false),
+            (5, "ES-2026-146, COM/2026/710", "Svarstymas", false),
+            (6, null, null, false),
+        ]);
+        agenda.Items[1].Ends.ShouldBe(new DateTimeOffset(2026, 11, 18, 8, 30, 0, TimeSpan.Zero));
+        agenda.Items.ShouldAllBe(i => !i.Title.Contains("Mockutė") && !i.Title.Contains("Jonaitienė"));
+    }
+
+    [Fact]
+    public void A_committee_agenda_not_drawn_up_is_empty_and_an_answer_of_another_kind_is_a_format_error()
+    {
+        var empty = SeimasParsers.CommitteeAgenda(Synthetic("p2b.ad_seimo_kk_pos_darb@posedzio_id=99300002"));
+        empty.SittingId.ShouldBe(99300002);
+        empty.Items.ShouldBeEmpty();
+        SeimasParsers.CommitteeAgenda(Xml("<SeimoInformacija/>")).Items.ShouldBeEmpty();
+        Should.Throw<SeimasFormatException>(() => SeimasParsers.CommitteeAgenda(Xml("<Klaida/>")));
     }
 
     [Fact]

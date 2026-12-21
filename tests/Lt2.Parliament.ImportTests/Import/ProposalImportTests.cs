@@ -49,7 +49,7 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
         var outcome = await import.RunAsync();
 
         outcome.Status.ShouldBe("succeeded");
-        outcome.Requests.ShouldBe(23, "the Seimas's 22 and one to data.gov.lt");
+        outcome.Requests.ShouldBe(27, "the Seimas's 26 and one to data.gov.lt");
         import.Logs.Errors.ShouldBeEmpty();
         (await ProposalsAsync()).ShouldBe(
         [

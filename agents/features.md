@@ -1601,12 +1601,19 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   committee's members (no email of their own); members find them by row tags, the `/projektai` filters, the agenda's
   sheet with its committee filter and the committees' pages; followers told under the "planned" switch.
 - Module: Parliament. `Domain/Committees.cs`: `CommitteeSitting`, `CommitteeEntry`, `CommitteeItem` (with `Position`),
-  `CommitteeConclusion`; pure rules `CommitteeSittingRules` (the events' titles) and `CommitteeEntryRules` (`DayAccepted`,
+  `CommitteeConclusion`; pure rules `CommitteeSittingRules` (the listed sittings' titles), `CommitteeAgendaRules` (an agenda
+  item's line, which sittings decide a day; `CommitteeAgendaRulesTests`) and `CommitteeEntryRules` (`DayAccepted`,
   `ConclusionDayAccepted`, `ConclusionSource`, `ResultAccepted`; `CommitteeEntryRulesTests`). `Application/CommitteeWork.cs`
   implements `ICommitteeWork` (staff writes, under the advisory lock `lt2.committee-entry:{body}:{day}`; unknown bills are
   created; the committee becomes the bill's `lead_committee_id`; audited `committee-agenda.entered`,
   `committee-conclusion.entered`) and `ICommitteeReads` (days, a bill's committee, conclusions, `InCommitteeAsync`).
   `Infrastructure/CommitteeAgenda.cs` implements the SharedKernel port `ICommitteeAgenda`.
+- Agendas read by the server (8.32.2, owner 2026-12-21): `ParliamentImporter` reads `p2b.ad_seimo_kk_posedziai`
+  (`ApplyCommitteeSittings`), then each sitting ahead's `p2b.ad_seimo_kk_pos_darb` (`ApplyCommitteeAgenda`: item count, lines,
+  planned end on `committee_sitting`), then `ApplyCommitteeDaysAsync` → `CommitteeWork.SaveReadAsync` (no staff, saves only a
+  change). Tests: `CommitteeAgendaRulesTests`, `CommitteeSittingRulesTests` (unit); `ImportTests.Committee_sittings_*`,
+  `ImportTests.A_committee_sittings_agenda_*`, `ImportTests.A_called_off_committee_sitting_*`, `ImportGuardTests.A_committee_*`
+  (import).
 - Host: `CommitteeEntryWrites`/`ServerCommitteeEntryApi` (`Services/CommitteeEntryServices.cs`), `Endpoints/Parliament/
   CommitteeEntryEndpoints.cs` (`/api/v1/moderation/committees`, preview, day, conclusion); `CommitteeMapping`;
   `ParliamentReads` (a bill's committee, a committee's sittings and conclusions), `AgendaReads` (rows' `Committee`, the

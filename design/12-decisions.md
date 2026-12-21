@@ -653,9 +653,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.32 Committees
 
-- Committee sittings come from the open data's events; the bills a committee considers and its conclusions are entered
-  by staff through a browser agent; main committees only for now; the main committee's conclusion is recorded; the
-  committee's bills go into the Monday summary for its members, with no email of their own (2026-12-04).
+- Main committees only for now; the main committee's conclusion is recorded; the committee's bills go into the Monday
+  summary for its members, with no email of their own (2026-12-04).
+- The server reads what the browser agents entered wherever the open data or e-seimas allow, and the staff forms and
+  skills stay as the fallback (2026-12-21): the committee sittings and their agendas from the open data's committee
+  sittings list and each sitting's agenda (8.32.1, 8.32.2), the conclusions from e-seimas (8.32.3).
 - Members find committee work on the rows ("Komitete planuojama …"), the bill's page, a committee filter in the list,
   the agenda page and the committee's page (2026-12-04).
 

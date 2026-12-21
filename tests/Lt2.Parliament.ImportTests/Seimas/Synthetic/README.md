@@ -60,6 +60,16 @@ XVP-0412's adoption is still planned. Open data lists only sittings that have st
 revision, and a ministry's project (`26-00412`): only known bills, so it creates none and changes nothing (an agenda's
 title and link stand). Import tests give it other answers to create and fill bills.
 
+`p2b.ad_seimo_kk_posedziai` (the committee sittings, design 8.32.1) lists, for the import tests' 2026-11-12: the budget
+committee's sitting on 2026-11-18 (99300001), a joint closed sitting of both committees listed under the budget committee
+(99300003), an extraordinary one (99300004), a called-off one (99300006) and one in October, more than a week back
+(99300008, not stored); the social committee's remote sitting (99300002) and hearings (99300005, no sitting); and a
+commission's sitting (99300007, no committee's). The agendas (`p2b.ad_seimo_kk_pos_darb@posedzio_id=…`): 99300001 leads
+XVP-0412 and XVP-0533 (a title with "|") and holds an additional committee's bill, an EU document and two other items,
+each naming invented staff, which are never read; 99300002 is not drawn up; the joint 99300003 leads XVP-0618, which the
+import does not enter; 99300004 holds no bill. So the budget committee's 2026-11-18 holds two bills, and no other day
+changes.
+
 `data.gov.lt/pasiulyti_ta.json` stands for data.gov.lt's proposals to draft acts (dataset 2611, design 7.2; JSON, so its
 `LT2-SYNTHETIC` mark is the `_lt2` field). Of its eight rows the import keeps five: on XVP-0412 one by Jonas Petraitis,
 a group's of four MPs on the second revision, a withdrawn one by an author who is no MP (Petras Pavyzdys, with a double

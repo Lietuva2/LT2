@@ -122,11 +122,11 @@ public sealed partial class ImportGuardTests(ImportDatabase database) : IAsyncLi
         var asked = import.TakeRequests();
         asked.ShouldContain("/sip/p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001003", "the sittings after it are read");
         asked.ShouldContain("/sip/p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100005", "the votes after it are read");
-        asked.ShouldContain("/sip/p2b.ad_seimo_renginiai");
+        asked.ShouldContain("/sip/p2b.ad_seimo_kk_posedziai");
         asked.ShouldContain("/sip/p2b.tais_docs");
         (await database.ScalarAsync<bool>("SELECT has_result FROM parliament.vote WHERE id = 99100005")).ShouldBeTrue();
         (await database.ScalarAsync<bool>("SELECT has_result FROM parliament.vote WHERE id = 99100006")).ShouldBeFalse();
-        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_sitting")).ShouldBe(5);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_sitting")).ShouldBe(6);
         (await UnparsedAsync(proceedings)).ShouldBe(1);
         (await UnparsedAsync(result)).ShouldBe(1);
 
@@ -177,25 +177,41 @@ public sealed partial class ImportGuardTests(ImportDatabase database) : IAsyncLi
     }
 
     [Fact]
-    public async Task An_events_answer_of_another_shape_marks_no_committee_sitting_gone_while_a_well_formed_empty_one_does()
+    public async Task A_committee_sittings_answer_of_another_shape_marks_no_sitting_gone_while_a_well_formed_empty_one_does()
     {
         var responses = StandInFixture.Responses();
         await using var import = new ImportHarness(database, responses);
         await import.RunAsync();
-        const string Events = "p2b.ad_seimo_renginiai";
+        const string List = "p2b.ad_seimo_kk_posedziai";
         const string Gone = "SELECT count(*) FROM parliament.committee_sitting WHERE gone_at IS NOT NULL";
 
-        responses.Replace(Events, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Klaida pranešimas=\"Paslauga laikinai neveikia\"/>\n");
+        responses.Replace(List, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Klaida pranešimas=\"Paslauga laikinai neveikia\"/>\n");
         import.Clock.Advance(TimeSpan.FromHours(1));
         var outcome = await import.RunAsync();
         outcome.Status.ShouldBe("failed");
         outcome.Error.ShouldNotBeNull().ShouldContain("SeimoInformacija");
         (await database.ScalarAsync<long>(Gone)).ShouldBe(0);
 
-        // A recess: the list of the right kind, with no event.
-        responses.Replace(Events, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<SeimoInformacija pavadinimas=\"Renginiai Seime\"/>\n");
+        // The list of the right kind, with no sitting.
+        responses.Replace(List, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<SeimoInformacija pavadinimas=\"Seimo komitetų ir komisijų posėdžiai\"/>\n");
         import.Clock.Advance(TimeSpan.FromHours(1));
         (await import.RunAsync()).Status.ShouldBe("succeeded");
-        (await database.ScalarAsync<long>(Gone)).ShouldBe(5);
+        (await database.ScalarAsync<long>(Gone)).ShouldBe(6);
+    }
+
+    [Fact]
+    public async Task A_committee_agenda_for_another_sitting_is_noted_and_passed_over_and_the_other_agendas_are_read()
+    {
+        var responses = StandInFixture.Responses();
+        const string Agenda = "p2b.ad_seimo_kk_pos_darb?posedzio_id=99300001";
+        responses.Replace(Agenda, responses.Text(Agenda).Replace("posėdžio_id=\"99300001\"", "posėdžio_id=\"99300009\"", StringComparison.Ordinal));
+        await using var import = new ImportHarness(database, responses);
+
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("failed");
+        outcome.Error.ShouldNotBeNull().ShouldContain(Agenda);
+        import.TakeRequests().ShouldContain("/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300004");
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_item")).ShouldBe(0, "the day waits for its agenda");
     }
 }

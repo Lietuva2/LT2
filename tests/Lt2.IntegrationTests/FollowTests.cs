@@ -311,8 +311,8 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
             SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b;
             UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = @n;
-            INSERT INTO parliament.committee_sitting (id, body_id, starts_at, ends_at, room, title, closed, remote, extraordinary, first_seen)
-            SELECT gen_random_uuid(), id, @s, NULL, NULL, 'Biudžeto ir finansų komiteto posėdis', false, false, false, now() FROM parliament.body WHERE slug = @slug;
+            INSERT INTO parliament.committee_sitting (id, seimas_id, body_id, starts_at, ends_at, room, title, closed, remote, extraordinary, first_seen)
+            SELECT gen_random_uuid(), (random() * 1e12)::bigint, id, @s, NULL, NULL, 'Biudžeto ir finansų komiteto posėdis', false, false, false, now() FROM parliament.body WHERE slug = @slug;
             """,
             ("slug", budget), ("n", AppealSteps.SecondBill), ("d", day), ("s", starts));
         try

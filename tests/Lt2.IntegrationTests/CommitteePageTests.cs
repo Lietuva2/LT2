@@ -39,8 +39,8 @@ public sealed class CommitteePageTests(DatabaseFixture database) : ApiTest(datab
         var starts = new DateTimeOffset(Day.Year, Day.Month, Day.Day, 10, 0, 0, TimeZoneInfo.FindSystemTimeZoneById("Europe/Vilnius").GetUtcOffset(Day.ToDateTime(new TimeOnly(10, 0))));
         await Database.ExecuteAsync(
             """
-            INSERT INTO parliament.committee_sitting (id, body_id, starts_at, ends_at, room, title, closed, remote, extraordinary, first_seen)
-            SELECT gen_random_uuid(), id, @s, NULL, 'Seimo I rūmai, 315 kab.', 'Biudžeto ir finansų komiteto uždaras posėdis', true, false, false, now()
+            INSERT INTO parliament.committee_sitting (id, seimas_id, body_id, starts_at, ends_at, room, title, closed, remote, extraordinary, first_seen)
+            SELECT gen_random_uuid(), (random() * 1e12)::bigint, id, @s, NULL, 'Seimo I rūmai, 315 kab.', 'Biudžeto ir finansų komiteto uždaras posėdis', true, false, false, now()
             FROM parliament.body WHERE slug = @slug
             """,
             ("s", starts.ToUniversalTime()), ("slug", Budget));

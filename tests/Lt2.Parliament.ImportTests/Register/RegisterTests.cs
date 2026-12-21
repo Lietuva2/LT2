@@ -60,8 +60,8 @@ public sealed class RegisterTests(ITestOutputHelper output)
     /// <summary>The numbers the M1 report gives; change them together with the register.</summary>
     private static class Expected
     {
-        public const int Lines = 134;
-        public const int Seen = 112;
+        public const int Lines = 149;
+        public const int Seen = 127;
         public const int Assumed = 22;
     }
 }

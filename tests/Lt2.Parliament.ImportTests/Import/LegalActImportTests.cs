@@ -48,7 +48,7 @@ public sealed class LegalActImportTests(ImportDatabase database) : IAsyncLifetim
         var outcome = await import.RunAsync();
 
         outcome.Status.ShouldBe("succeeded");
-        outcome.Requests.ShouldBe(23, "the Seimas's 22 and one to the data portal");
+        outcome.Requests.ShouldBe(27, "the Seimas's 26 and one to the data portal");
         import.Logs.Errors.ShouldBeEmpty();
         (await ActsAsync()).ShouldBe(
         [

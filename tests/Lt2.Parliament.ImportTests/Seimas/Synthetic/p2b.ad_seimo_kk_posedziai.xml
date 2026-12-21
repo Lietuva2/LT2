@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for tests and the local stand-in. NOT a recorded Seimas response.
+     Shape: as the live p2b.ad_seimo_kk_posedziai of 2026-12-21 (../ASSUMPTIONS.md, C1-C10), trimmed. Every title, time,
+     room and name is fictional. -->
+<SeimoInformacija pavadinimas="Seimo komitetų ir komisijų posėdžiai" suformavimo_laikas="2026-11-12 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<SeimoKadencija kadencijos_id="10">
+<SeimoPadalinys padalinio_id="99200001" padalinio_pavadinimas="Biudžeto ir finansų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300001" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="2026-11-18 10:00:00" patalpa="315 kab." vieta="Seimo I rūmai, 315 kab." pirmininkas="Ona Jonaitienė" sekretorius="Rūta Mockutė"/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300003" pavadinimas="Bendras uždaras Biudžeto ir finansų komiteto ir Socialinių reikalų ir darbo komiteto posėdis" laikas="2026-11-19 15:00:00" patalpa="Seimo I rūmai, 315 kab." vieta="III r. 2 a." pirmininkas="Ona Jonaitienė" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300004" pavadinimas="Biudžeto ir finansų komiteto neeilinis posėdis" laikas="2026-11-20 10:30:00" patalpa="315 kab." vieta="Seimo I rūmai, 315 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300006" pavadinimas="Biudžeto ir finansų komiteto posėdis (ATŠAUKTA)" laikas="2026-11-25 10:00:00" patalpa="315 kab." vieta="Seimo I rūmai, 315 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300008" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="2026-10-01 10:00:00" patalpa="315 kab." vieta="Seimo I rūmai, 315 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200002" padalinio_pavadinimas="Socialinių reikalų ir darbo komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300002" pavadinimas="Socialinių reikalų ir darbo komiteto posėdis (nuotoliniu būdu)" laikas="2026-11-18 09:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300005" pavadinimas="Socialinių reikalų ir darbo komiteto klausymai" laikas="2026-11-20 13:00:00" patalpa="210 kab." vieta="Seimo I rūmai, 210 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200099" padalinio_pavadinimas="Antikorupcijos komisija">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99300007" pavadinimas="Antikorupcijos komisijos posėdis" laikas="2026-11-18 13:00:00" patalpa="Seimo III rūmai" vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+</SeimoKadencija>
+</SeimoInformacija>

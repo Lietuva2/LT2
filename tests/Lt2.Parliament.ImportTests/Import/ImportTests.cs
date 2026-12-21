@@ -33,8 +33,8 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
 
         outcome.Status.ShouldBe("succeeded");
         outcome.Synthetic.ShouldBeTrue();
-        outcome.Requests.ShouldBe(22);
-        (await CountAsync("raw_document")).ShouldBe(22);
+        outcome.Requests.ShouldBe(26);
+        (await CountAsync("raw_document")).ShouldBe(26);
         (await CountAsync("term")).ShouldBe(2);
         (await CountAsync("person")).ShouldBe(14);
         (await CountAsync("mandate")).ShouldBe(14);
@@ -283,10 +283,10 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.Clock.Advance(TimeSpan.FromHours(25));
         var third = await import.RunAsync();
         third.Changes.ShouldBe(0);
-        import.TakeRequests().Count.ShouldBe(6, "terms, MPs, sessions, the open session's sittings, the events and the TAIS projects");
+        import.TakeRequests().Count.ShouldBe(10, "terms, MPs, sessions, the open session's sittings, the committee sittings and the four agendas ahead, and the TAIS projects");
 
         (await database.SnapshotAsync()).ShouldBe(first);
-        (await CountAsync("raw_document")).ShouldBe(22, "an unchanged response is not stored twice");
+        (await CountAsync("raw_document")).ShouldBe(26, "an unchanged response is not stored twice");
     }
 
     [Fact]
@@ -466,7 +466,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
             .ShouldBe(["Komiteto pirmininko pavaduotojas"]);
         (await database.RowsAsync("SELECT c.value FROM parliament.contact c JOIN parliament.person p ON p.id = c.person_id WHERE p.seimas_person_id = 99000001"))
             .ShouldBe(["pavyzdys.j.petraitis@lrs.lt"]);
-        (await CountAsync("raw_document")).ShouldBe(23, "both versions of the response are kept");
+        (await CountAsync("raw_document")).ShouldBe(27, "both versions of the response are kept");
 
         // Ona's mandate now ends on 1 November; no recorded vote falls after it, so her counts stay.
         (await database.RowsAsync("SELECT s.votes_held FROM parliament.mp_stat s JOIN parliament.person p ON p.id = s.person_id WHERE p.seimas_person_id = 99000005"))
@@ -594,9 +594,13 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.Clock.Advance(TimeSpan.FromHours(1));
         import.TakeRequests();
 
-        // The scheduled run leaves the hour-old MP list alone; the hour-old events and TAIS projects are due.
+        // The scheduled run leaves the hour-old MP list alone; the hour-old committee sittings, the agendas of those ahead and
+        // the TAIS projects are due.
         (await import.RunAsync()).Changes.ShouldBe(0);
-        import.TakeRequests().ShouldBe(["/sip/p2b.ad_seimo_posedziai?sesijos_id=99000102", "/sip/p2b.ad_seimo_renginiai", "/sip/p2b.tais_docs"]);
+        import.TakeRequests().ShouldBe([
+            "/sip/p2b.ad_seimo_posedziai?sesijos_id=99000102", "/sip/p2b.ad_seimo_kk_posedziai",
+            "/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300001", "/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300002",
+            "/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300003", "/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300004", "/sip/p2b.tais_docs"]);
 
         import.Clock.Advance(TimeSpan.FromMinutes(1));
         var forced = await import.RunAsync(ImportParts.Members);
@@ -640,9 +644,9 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         asked.Count(r => r.Contains("p2b.ad_seimo_posedziai?", StringComparison.Ordinal)).ShouldBe(2, "both sessions, the closed one too");
         asked.Count(r => r.Contains("p2b.ad_sp_darbotvarke?", StringComparison.Ordinal)).ShouldBe(4);
         asked.Count(r => r.Contains("p2b.ad_seimo_posedzio_eiga_full?", StringComparison.Ordinal)).ShouldBe(4);
-        asked.Count.ShouldBe(11, "no MP list and no vote result: those parts keep their own rules; the events are the sittings' part");
+        asked.Count.ShouldBe(15, "no MP list and no vote result: those parts keep their own rules; the committee sittings and their agendas are the sittings' part");
         (await database.ScalarAsync<string>("SELECT title FROM parliament.agenda_item WHERE id = 99010001")).ShouldBe("Dėl posėdžio darbotvarkės tvirtinimo");
-        (await CountAsync("raw_document")).ShouldBe(23, "only the changed response is stored again");
+        (await CountAsync("raw_document")).ShouldBe(27, "only the changed response is stored again");
     }
 
     [Fact]
@@ -689,13 +693,13 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         var forced = await import.RunAsync(ImportParts.All);
 
         forced.Status.ShouldBe("succeeded");
-        forced.Requests.ShouldBe(22);
+        forced.Requests.ShouldBe(26);
         forced.Changes.ShouldBe(0, "a body already applied by this parser is not applied again");
         var asked = import.TakeRequests();
         asked.ShouldBe(first, "a full re-read as on an empty database: the MPs before the sittings, the sittings before the votes");
         asked.IndexOf("/sip/p2b.ad_seimo_nariai?kadencijos_id=10").ShouldBeLessThan(asked.FindIndex(r => r.Contains("balsavimo_id=", StringComparison.Ordinal)));
         (await database.SnapshotAsync()).ShouldBe(expected);
-        (await CountAsync("raw_document")).ShouldBe(22, "an unchanged response is not stored twice");
+        (await CountAsync("raw_document")).ShouldBe(26, "an unchanged response is not stored twice");
         (await database.ScalarAsync<string>("SELECT source FROM parliament.import_run ORDER BY started_at DESC LIMIT 1")).ShouldEndWith(" forced: members, sittings, votes");
     }
 
@@ -849,38 +853,105 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Committee_sittings_come_from_the_events_one_per_committee_and_a_sitting_ahead_no_longer_listed_is_gone()
+    public async Task Committee_sittings_come_from_their_list_one_per_committee_and_a_sitting_ahead_no_longer_listed_is_gone()
     {
         var responses = StandInFixture.Responses();
         await using var import = new ImportHarness(database, responses);
         (await import.RunAsync()).Status.ShouldBe("succeeded");
 
         const string Sittings = """
-            SELECT b.name, to_char(s.starts_at AT TIME ZONE 'Europe/Vilnius', 'YYYY-MM-DD HH24:MI'), coalesce(s.room, '-'),
-                   s.closed, s.remote, s.extraordinary, s.gone_at IS NOT NULL
+            SELECT s.seimas_id, b.name, to_char(s.starts_at AT TIME ZONE 'Europe/Vilnius', 'YYYY-MM-DD HH24:MI'), coalesce(s.room, '-'),
+                   s.closed, s.remote, s.extraordinary, s.cancelled, s.gone_at IS NOT NULL
             FROM parliament.committee_sitting s JOIN parliament.body b ON b.id = s.body_id ORDER BY s.starts_at, b.name
             """;
         (await database.RowsAsync(Sittings)).ShouldBe(
         [
-            "Socialinių reikalų ir darbo komitetas | 2026-11-18 09:00 | Nuotoliniu būdu | False | True | False | False",
-            "Biudžeto ir finansų komitetas | 2026-11-18 10:00 | Seimo I rūmai, 315 kab. | False | False | False | False",
-            "Biudžeto ir finansų komitetas | 2026-11-19 15:00 | Seimo I rūmai, 315 kab., III r. 2 a. | True | False | False | False",
-            "Socialinių reikalų ir darbo komitetas | 2026-11-19 15:00 | Seimo I rūmai, 315 kab., III r. 2 a. | True | False | False | False",
-            "Biudžeto ir finansų komitetas | 2026-11-20 10:30 | Seimo I rūmai, 315 kab. | False | False | True | False",
-        ], "hearings, a press conference and a commission's sitting are no committee's sitting; a joint one is each committee's");
+            "99300002 | Socialinių reikalų ir darbo komitetas | 2026-11-18 09:00 | Nuotoliniu būdu | False | True | False | False | False",
+            "99300001 | Biudžeto ir finansų komitetas | 2026-11-18 10:00 | Seimo I rūmai, 315 kab. | False | False | False | False | False",
+            "99300003 | Biudžeto ir finansų komitetas | 2026-11-19 15:00 | Seimo I rūmai, 315 kab., III r. 2 a. | True | False | False | False | False",
+            "99300003 | Socialinių reikalų ir darbo komitetas | 2026-11-19 15:00 | Seimo I rūmai, 315 kab., III r. 2 a. | True | False | False | False | False",
+            "99300004 | Biudžeto ir finansų komitetas | 2026-11-20 10:30 | Seimo I rūmai, 315 kab. | False | False | True | False | False",
+            "99300006 | Biudžeto ir finansų komitetas | 2026-11-25 10:00 | Seimo I rūmai, 315 kab. | False | False | False | True | False",
+        ], "hearings and a commission's sitting are no committee's; a joint one is each committee's; one more than a week past is not kept");
 
-        const string Events = "p2b.ad_seimo_renginiai";
-        var all = responses.Text(Events);
+        const string List = "p2b.ad_seimo_kk_posedziai";
+        var all = responses.Text(List);
         var extraordinary = all.Split('\n').Single(l => l.Contains("neeilinis", StringComparison.Ordinal));
-        responses.Replace(Events, all.Replace(extraordinary, "", StringComparison.Ordinal));
+        responses.Replace(List, all.Replace(extraordinary, "", StringComparison.Ordinal));
         import.Clock.Advance(TimeSpan.FromHours(1));
         (await import.RunAsync()).Status.ShouldBe("succeeded");
         (await database.RowsAsync(Sittings))[4].ShouldEndWith("| True", Case.Sensitive, "a sitting ahead no longer listed is gone");
 
-        responses.Replace(Events, all);
+        responses.Replace(List, all);
         import.Clock.Advance(TimeSpan.FromHours(1));
         (await import.RunAsync()).Status.ShouldBe("succeeded");
         (await database.RowsAsync(Sittings))[4].ShouldEndWith("| False", Case.Sensitive, "listed again, it is back");
-        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_sitting")).ShouldBe(5);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_sitting")).ShouldBe(6);
+    }
+
+    [Fact]
+    public async Task A_committee_sittings_agenda_enters_the_bills_it_leads_on_that_committees_day_once_and_follows_a_changed_agenda()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        const string Items = """
+            SELECT b.name, i.day::text, bill.number, coalesce(i.stage, '-'), i.position, i.source_url, i.gone_at IS NOT NULL
+            FROM parliament.committee_item i JOIN parliament.body b ON b.id = i.body_id JOIN parliament.bill bill ON bill.id = i.bill_id
+            ORDER BY i.day, b.name, i.first_seen, i.position
+            """;
+        (await database.RowsAsync(Items)).ShouldBe(
+        [
+            "Biudžeto ir finansų komitetas | 2026-11-18 | XVP-0412 | consideration | 1 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300001 | False",
+            "Biudžeto ir finansų komitetas | 2026-11-18 | XVP-0533 | consideration | 2 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300001 | False",
+        ], "the main committee's bills only: not an additional committee's, an EU document, a joint sitting's or an agenda not drawn up");
+        (await database.RowsAsync("SELECT entered_by IS NULL, rows, added, body FROM parliament.committee_entry")).ShouldBe(
+            ["True | 2 | 2 | XVP-0412 | svarstymas | Gyventojų pajamų mokesčio įstatymo pataisa\nXVP-0533 | pasiūlymų svarstymas | Vietinių rinkliavų / įstatymo pataisa"]);
+        (await database.ScalarAsync<string>(
+            "SELECT b.name FROM parliament.bill bill JOIN parliament.body b ON b.id = bill.lead_committee_id WHERE bill.number = 'XVP-0533'")).ShouldBe("Biudžeto ir finansų komitetas");
+        (await database.ScalarAsync<string>(
+            "SELECT to_char(ends_at AT TIME ZONE 'Europe/Vilnius', 'HH24:MI') FROM parliament.committee_sitting WHERE seimas_id = 99300001")).ShouldBe("11:45");
+
+        // An hour later the same agendas change nothing: no second save.
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync()).Changes.ShouldBe(0);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_entry")).ShouldBe(1);
+
+        // The agenda drops a bill, and the social committee's agenda is drawn up.
+        const string Budget = "p2b.ad_seimo_kk_pos_darb?posedzio_id=99300001";
+        var budget = responses.Text(Budget);
+        responses.Replace(Budget, budget.Replace("projekto_nr=\"XVP-0533\"", "projekto_nr=\"\"", StringComparison.Ordinal));
+        const string Social = "p2b.ad_seimo_kk_pos_darb?posedzio_id=99300002";
+        responses.Replace(Social, responses.Text(Social).Replace(
+            "</SeimoKomitetoArKomisijosPosėdžioDarbotvarkė>",
+            "<SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas eil_nr=\"1\" projekto_nr=\"XVP-0618\" pavadinimas=\"Atliekų tvarkymo įstatymo pataisa\" stadija=\"pateikimas\" ar_pagrindinis=\"Pagrindinis\"/>\n</SeimoKomitetoArKomisijosPosėdžioDarbotvarkė>",
+            StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await database.RowsAsync(Items)).ShouldBe(
+        [
+            "Biudžeto ir finansų komitetas | 2026-11-18 | XVP-0412 | consideration | 1 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300001 | False",
+            "Biudžeto ir finansų komitetas | 2026-11-18 | XVP-0533 | consideration | 2 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300001 | True",
+            "Socialinių reikalų ir darbo komitetas | 2026-11-18 | XVP-0618 | presentation | 1 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300002 | False",
+        ]);
+    }
+
+    [Fact]
+    public async Task A_called_off_committee_sitting_takes_its_bills_off_that_committees_day()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        const string List = "p2b.ad_seimo_kk_posedziai";
+        responses.Replace(List, responses.Text(List).Replace(
+            "pavadinimas=\"Biudžeto ir finansų komiteto posėdis\" laikas=\"2026-11-18 10:00:00\"",
+            "pavadinimas=\"Biudžeto ir finansų komiteto posėdis (ATŠAUKTA)\" laikas=\"2026-11-18 10:00:00\"", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(1));
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_item WHERE gone_at IS NULL")).ShouldBe(0);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_entry")).ShouldBe(2);
     }
 }
