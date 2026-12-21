@@ -484,9 +484,19 @@ audited `debate.summary.written`/`removed` with the vote and the source, never a
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) and `VoteDebateCard`; moderators: `Lt2.Web.Client/Parliament/DebateModerationPanel`
 (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
-`.claude/skills/seimas-debate-summaries` fills the form from the stenogram. Tests: unit `DebateRulesTests`; import
-`ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`; integration
-`DebateTests`.
+`.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
+(design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
+`DebateSummaryJob` `debate-summaries`, hourly at :50, 10–22 Vilnius) reads `sitting.stenogram_url` (parsed from
+`Stenograma/@stenogramos_nuoroda`, register P9–P10), splits the text with `StenogramParts` (by "HH.MM val." headings,
+finds the item by `BillNumbers.All` and `StagesOf`), asks `IAiAssistant.SummariseDebateAsync` (a default method answering
+"not configured"; `ClaudeDebateMapping` with the public prompt `Lt2.Appeals/Ai/debate-summary.prompt.md`, model
+`Ai:DraftModel`), reads the answer with `DebateAnswers` and saves with `IDebateSummaries.SaveAsync(..., moderator: null)`
+(the system: refused with `debate.exists` over saved summaries). `parliament.debate_attempt` holds each item's last try
+(`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`). Tests: unit `DebateRulesTests`, `DebateAnswersTests`,
+`ClaudeDraftMappingTests`; import
+`ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`,
+`ESeimas/RecordedStenogramTests` (the real stenogram of 2026-12-17's evening sitting); integration `DebateTests`,
+`DebateSummaryReadingTests`.
 
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three

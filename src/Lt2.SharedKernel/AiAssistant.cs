@@ -39,4 +39,22 @@ public interface IAiAssistant
     /// <c>draft.not-configured</c> without a provider.
     /// </summary>
     Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The provider's answer in the debate prompt's fixed form (design 8.29.4): for each speaker by number, the motive and a
+    /// summary of what they said in the stenogram's part, read by the Parliament module; <c>draft.not-configured</c> without
+    /// a provider.
+    /// </summary>
+    Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
 }
+
+/// <summary>One speaker of a debate as the provider is told: the name and post as the open data gives them.</summary>
+public sealed record DebateSourceSpeaker(string Name, string? Role);
+
+/// <summary>
+/// What a debate's summaries are made from (design 8.29.4): the agenda item's title, its stage in Lithuanian as the
+/// stenogram writes it, the speakers numbered from 1 in this order, and the stenogram's part of the item. Public record
+/// only: the Seimas's own stenogram and the speakers' public names and posts.
+/// </summary>
+public sealed record DebateSource(string ItemTitle, string? Stage, IReadOnlyList<DebateSourceSpeaker> Speakers, string Stenogram);

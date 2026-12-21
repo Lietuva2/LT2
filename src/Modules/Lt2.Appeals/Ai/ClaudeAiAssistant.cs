@@ -41,35 +41,35 @@ internal static class ClaudeDraftMapping
     /// <summary>Server-side refusal fallback, on by default for this model family (the default fallback chain).</summary>
     public const string FallbackBeta = "server-side-fallback-2026-07-01";
 
-    public static string SystemPrompt(DraftSource source)
-    {
-        var prompt = AiPrompts.For(source.Purpose);
-
-        // The file's leading comment is for readers of the repository, not for the model.
-        var end = prompt.IndexOf("-->", StringComparison.Ordinal);
-        if (prompt.StartsWith("<!--", StringComparison.Ordinal) && end >= 0)
-        {
-            prompt = prompt[(end + 3)..];
-        }
-
-        return prompt.Replace("{{number}}", source.BillNumber, StringComparison.Ordinal)
+    public static string SystemPrompt(DraftSource source) =>
+        WithoutComment(AiPrompts.For(source.Purpose))
+            .Replace("{{number}}", source.BillNumber, StringComparison.Ordinal)
             .Replace("{{title}}", source.BillTitle, StringComparison.Ordinal)
             .Trim();
+
+    /// <summary>The prompt file without its leading comment, which is for readers of the repository, not for the model.</summary>
+    public static string WithoutComment(string prompt)
+    {
+        var end = prompt.IndexOf("-->", StringComparison.Ordinal);
+        return prompt.StartsWith("<!--", StringComparison.Ordinal) && end >= 0 ? prompt[(end + 3)..] : prompt;
     }
 
     /// <summary>
     /// The request for Claude Sonnet 5.5 and its family: no <c>thinking</c> setting (disabled would be a 400), no sampling
     /// parameters, no forced tool choice, no assistant prefill; effort set explicitly; the server-side fallback on.
     /// </summary>
-    public static MessageCreateParams Request(DraftSource source, string model) => new()
+    public static MessageCreateParams Request(DraftSource source, string model) => Request(SystemPrompt(source), UserMessage(source), model);
+
+    /// <summary>A request with this system prompt and user message, as <see cref="Request(DraftSource, string)"/> describes.</summary>
+    public static MessageCreateParams Request(string system, string user, string model) => new()
     {
         Model = model,
         MaxTokens = MaxTokens,
         Betas = [FallbackBeta],
         Fallbacks = new Default(),
         OutputConfig = new BetaOutputConfig { Effort = Effort.Low },
-        System = SystemPrompt(source),
-        Messages = [new BetaUserMessageParam { Content = UserMessage(source) }],
+        System = system,
+        Messages = [new BetaUserMessageParam { Content = user }],
     };
 
     /// <summary>
@@ -109,6 +109,29 @@ internal static class ClaudeDraftMapping
 }
 
 /// <summary>
+/// The request for a debate's summaries (design 8.29.4), as pure functions: the system prompt is
+/// <c>debate-summary.prompt.md</c> with the item's title and stage filled in; the user message lists the speakers by number
+/// and holds the stenogram's part whole. A closing tag inside the text is broken so it cannot end its element.
+/// </summary>
+internal static class ClaudeDebateMapping
+{
+    public static string SystemPrompt(DebateSource source) =>
+        ClaudeDraftMapping.WithoutComment(AiPrompts.DebateSummary)
+            .Replace("{{title}}", source.ItemTitle, StringComparison.Ordinal)
+            .Replace("{{stage}}", source.Stage ?? "nenurodyta", StringComparison.Ordinal)
+            .Trim();
+
+    public static string UserMessage(DebateSource source) =>
+        "<speakers>\n"
+        + string.Join("\n", source.Speakers.Select((s, i) =>
+            $"{(i + 1).ToString(CultureInfo.InvariantCulture)}. {Safe(s.Name)}{(string.IsNullOrWhiteSpace(s.Role) ? "" : " – " + Safe(s.Role))}"))
+        + "\n</speakers>\n\n<stenogram>\n" + Safe(source.Stenogram) + "\n</stenogram>";
+
+    private static string Safe(string text) =>
+        text.Replace("</stenogram", "< /stenogram", StringComparison.OrdinalIgnoreCase).Replace("</speakers", "< /speakers", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
 /// <see cref="IAiAssistant"/> through the Claude API (design 8.11.4; provider decided by the owner on 2026-11-13, for the
 /// description draft only). Sends only the bill's number, its title and the pasted official text. The model is the runtime
 /// setting <c>Ai:DraftModel</c>. Failures become a plain refusal for the moderator and a log line without the text or the key.
@@ -118,46 +141,61 @@ internal sealed class ClaudeAiAssistant(
 {
     public bool IsConfigured => true;
 
-    public async Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
+    public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(model => ClaudeDraftMapping.Request(request, model), "AI draft for bill " + request.BillNumber, cancellationToken);
+    }
+
+    public Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(
+            model => ClaudeDraftMapping.Request(ClaudeDebateMapping.SystemPrompt(request), ClaudeDebateMapping.UserMessage(request), model),
+            "AI debate summaries",
+            cancellationToken);
+    }
+
+    /// <summary>One request with the model of <c>Ai:DraftModel</c>; the answer's text, or a plain failure logged under <paramref name="what"/>.</summary>
+    private async Task<Result<string>> AskAsync(Func<string, MessageCreateParams> request, string what, CancellationToken cancellationToken)
+    {
         var model = await settings.GetAsync(SettingKeys.AiDraftModel, cancellationToken);
         var client = new AnthropicClient { ApiKey = apiKey, HttpClient = http.CreateClient(AiConfiguration.HttpClientName) };
         try
         {
-            var message = await client.Beta.Messages.Create(ClaudeDraftMapping.Request(request, model), cancellationToken);
+            var message = await client.Beta.Messages.Create(request(model), cancellationToken);
             var texts = message.Content.Select(b => b.TryPickText(out var text) ? text.Text : null).OfType<string>();
             var result = ClaudeDraftMapping.Read(message.StopReason?.Raw(), texts);
             if (!result.IsSuccess)
             {
-                logger.LogWarning("AI draft for bill {Bill} not usable: stop reason {StopReason}", request.BillNumber, message.StopReason?.Raw());
+                logger.LogWarning("{What} not usable: stop reason {StopReason}", what, message.StopReason?.Raw());
             }
 
             return result;
         }
         catch (AnthropicRateLimitException)
         {
-            logger.LogWarning("AI draft for bill {Bill} refused by the provider: rate limited", request.BillNumber);
+            logger.LogWarning("{What} refused by the provider: rate limited", what);
         }
         catch (AnthropicUnauthorizedException)
         {
-            logger.LogError("AI draft for bill {Bill} refused by the provider: the API key was not accepted", request.BillNumber);
+            logger.LogError("{What} refused by the provider: the API key was not accepted", what);
         }
         catch (AnthropicBadRequestException ex)
         {
-            logger.LogError("AI draft for bill {Bill} refused by the provider as a bad request (model {Model}): {Status}", request.BillNumber, model, ex.GetType().Name);
+            logger.LogError("{What} refused by the provider as a bad request (model {Model}): {Status}", what, model, ex.GetType().Name);
         }
         catch (AnthropicIOException)
         {
-            logger.LogWarning("AI draft for bill {Bill} failed: the provider could not be reached", request.BillNumber);
+            logger.LogWarning("{What} failed: the provider could not be reached", what);
         }
         catch (AnthropicApiException ex)
         {
-            logger.LogWarning("AI draft for bill {Bill} failed at the provider: {Kind}", request.BillNumber, ex.GetType().Name);
+            logger.LogWarning("{What} failed at the provider: {Kind}", what, ex.GetType().Name);
         }
         catch (Lt2.SharedKernel.Http.OutboundHostNotAllowedException)
         {
-            logger.LogError("AI draft for bill {Bill} failed: the provider's host is not on the outbound allowlist", request.BillNumber);
+            logger.LogError("{What} failed: the provider's host is not on the outbound allowlist", what);
         }
 
         return Error.Conflict("draft.failed");

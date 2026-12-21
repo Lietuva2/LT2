@@ -174,14 +174,15 @@ public static class ParliamentModule
     }
 
     /// <summary>
-    /// The draft agenda documents and the main committees' conclusions on e-seimas (design 8.4, "Reading the draft agenda";
-    /// 8.32.3): behind <c>ESeimas:BaseAddress</c> (empty: not read). Worker only.
+    /// The draft agenda documents, the main committees' conclusions and the debates' stenograms on e-seimas (design 8.4,
+    /// "Reading the draft agenda"; 8.32.3; 8.29.4): behind <c>ESeimas:BaseAddress</c> (empty: not read). Worker only.
     /// </summary>
     public static IServiceCollection AddParliamentAgendaDocuments(this IServiceCollection services, IConfiguration configuration)
     {
         AddESeimasClient(services, configuration);
         services.AddScoped<IAgendaDocuments, Import.Agenda.AgendaDocumentReader>();
         services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
+        services.AddScoped<IDebateSummaryRun, Import.Debates.DebateSummaryReader>();
         return services;
     }
 

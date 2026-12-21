@@ -283,6 +283,8 @@
   <data name="ImportLog.Source.bill-text" xml:space="preserve"><value>Projekto dokumentai</value></data>
   <data name="ImportLog.Reading.no-related" xml:space="preserve"><value>nepavyko gauti projekto susijusių dokumentų sąrašo</value></data>
   <data name="ImportLog.Cause.no-list" xml:space="preserve"><value>atsakyme nerasta dokumentų sąrašo</value></data>
+  <data name="ImportLog.Source.stenogram" xml:space="preserve"><value>Posėdžio stenograma</value></data>
+  <data name="ImportLog.Reading.no-part" xml:space="preserve"><value>stenogramoje nerasta projekto svarstymo dalies</value></data>
   <data name="ImportLog.Failed" xml:space="preserve"><value>Nepavyko</value></data>
   <data name="ImportLog.Interrupted" xml:space="preserve"><value>Nutrūko</value></data>
   <data name="ImportLog.Quiet" xml:space="preserve"><value>tikrinta kartų: {0}, pokyčių nebuvo</value></data>

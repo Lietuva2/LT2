@@ -112,6 +112,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             job => job.RunAsync(CancellationToken.None),
             "40 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
+
+        // Design 8.29.4, "Summaries from the stenogram": hourly at :50 from 10:00 to 22:00, the debates without summaries.
+        jobs.AddOrUpdate<DebateSummaryJob>(
+            "debate-summaries",
+            job => job.RunAsync(CancellationToken.None),
+            "50 10-22 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
         jobs.AddOrUpdate<FeedbackNoticeJob>(
             "feedback-notice",
             job => job.RunAsync(CancellationToken.None),

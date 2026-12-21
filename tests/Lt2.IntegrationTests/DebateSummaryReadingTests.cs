@@ -1,0 +1,223 @@
+using System.Net;
+using System.Text;
+using Lt2.Audit;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Parliament;
+using Lt2.SharedKernel;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.29.4, "Summaries from the stenogram": the worker reads a debate's sitting stenogram from e-seimas (a stand-in
+/// handler here: nothing calls e-seimas), finds the item's part by its bill and stage, asks the AI provider (a stand-in) and
+/// saves the summaries by the system, never over summaries someone saved; an item it cannot find waits. XVP-0412's vote
+/// 99100002 of the synthetic sitting 99001001, moved into the last 30 days for the test and put back after.
+/// </summary>
+public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    private const long Vote = 99100002;
+    private const long Item = 99010002;
+    private const long Sitting = 99001001;
+    private const string StenogramId = "00000000dddd11f1dddd000000009501";
+    private const string Portal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + StenogramId;
+
+    private readonly Stenogram _stenogram = new();
+    private readonly DebateAssistant _assistant = new();
+    private DateTime _startsAt;
+    private string? _stenogramUrl;
+
+    public async ValueTask InitializeAsync()
+    {
+        _startsAt = await Database.ScalarAsync<DateTime>("SELECT starts_at FROM parliament.sitting WHERE id = @s", ("s", Sitting));
+        _stenogramUrl = await Database.ScalarAsync<string?>("SELECT stenogram_url FROM parliament.sitting WHERE id = @s", ("s", Sitting));
+        await ForgetAsync();
+        await Database.ExecuteAsync(
+            "UPDATE parliament.sitting SET starts_at = now() - interval '2 days', stenogram_url = @u WHERE id = @s", ("u", Portal), ("s", Sitting));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await ForgetAsync();
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = @at WHERE id = @s", ("at", _startsAt), ("s", Sitting));
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET stenogram_url = NULL WHERE id = @s", ("s", Sitting));
+        if (_stenogramUrl is not null)
+        {
+            await Database.ExecuteAsync("UPDATE parliament.sitting SET stenogram_url = @u WHERE id = @s", ("u", _stenogramUrl), ("s", Sitting));
+        }
+    }
+
+    [Fact]
+    public async Task The_summaries_are_made_from_the_item_s_part_and_saved_by_the_system()
+    {
+        var since = await Database.ScalarAsync<DateTime>("SELECT clock_timestamp()");
+
+        var outcome = (await RunAsync()).Single(o => o.VoteId == Vote);
+
+        outcome.Status.ShouldBe(DebateSummaryStatuses.Saved);
+        var asked = _assistant.Asked.ShouldHaveSingleItem();
+        asked.Speakers.Count.ShouldBe(4);
+        asked.Speakers[0].Name.ShouldBe("Laura Žukienė");
+        asked.Stenogram.ShouldStartWith("10.30 val.\nGyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412");
+        asked.Stenogram.ShouldNotContain("Kitas projektas", Case.Sensitive, "only the item's part");
+        (await Database.ScalarAsync<string>(
+                "SELECT source || ' ' || stenogram_url || ' ' || coalesce(written_by::text, 'system') FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item)))
+            .ShouldBe($"ai {Portal} system");
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(speaker_key || '=' || coalesce(motive, '-') || ':' || text, ' | ' ORDER BY speaker_key) FROM parliament.debate_speaker WHERE agenda_item_id = @i",
+                ("i", Item)))
+            .ShouldBe("mp:99000001=-:Klausė apie tarifą. | mp:99000002=for:Motyvuodamas už sakė, kad pataisa reikalinga. | name:Laura Žukienė=-:Pristatė pataisą.");
+        (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM audit.event WHERE action = 'debate.summary.written' AND target = @t AND actor_user_id IS NULL AND occurred_at >= @since",
+                ("t", "vote:" + Vote), ("since", since)))
+            .ShouldBe(1, "audited by the system");
+
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it has summaries");
+        _assistant.Asked.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_item_whose_sitting_has_no_stenogram_yet_waits_without_asking()
+    {
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET stenogram_url = NULL WHERE id = @s", ("s", Sitting));
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Waiting);
+        _assistant.Asked.ShouldBeEmpty();
+        _stenogram.Asked.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_item_the_stenogram_has_no_part_for_is_noted_and_waits_a_day()
+    {
+        _stenogram.Html = "<html><body><p>10.00 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>A. B. Kalba.</p></body></html>";
+
+        var outcome = (await RunAsync()).Single(o => o.VoteId == Vote);
+
+        (outcome.Status, outcome.Problem, outcome.Detail).ShouldBe((DebateSummaryStatuses.Failed, (string?)ReadingProblems.NoPart, (string?)"XVP-0412"));
+        _assistant.Asked.ShouldBeEmpty();
+        (await Database.ScalarAsync<string>("SELECT source || ' ' || code || ' ' || detail FROM parliament.reading_problem WHERE address = @u", ("u", Portal)))
+            .ShouldBe("stenogram no-part XVP-0412");
+        (await Database.ScalarAsync<bool>("SELECT next_at > now() + interval '23 hours' FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item))).ShouldBeTrue();
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it waits");
+    }
+
+    [Fact]
+    public async Task A_provider_that_finds_no_debate_or_answers_otherwise_saves_nothing()
+    {
+        _assistant.Answer = "„Stenogramoje šio klausimo nerasta.“";
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(DebateAttemptOutcomes.NotFound);
+        (await Database.ScalarAsync<bool>("SELECT next_at > now() + interval '6 days' FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item))).ShouldBeTrue();
+
+        await Database.ExecuteAsync("DELETE FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item));
+        _assistant.Answer = "Štai santraukos.";
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(DebateAttemptOutcomes.Failed);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Summaries_someone_saved_while_the_provider_answered_are_kept()
+    {
+        _assistant.Before = () => Database.ExecuteAsync(
+            "INSERT INTO parliament.debate (agenda_item_id, stenogram_url, source, written_at) VALUES (@i, NULL, 'moderator', now())", ("i", Item));
+
+        var outcome = (await RunAsync()).Single(o => o.VoteId == Vote);
+
+        (outcome.Status, outcome.Detail).ShouldBe((DebateSummaryStatuses.Failed, (string?)"debate.exists"));
+        (await Database.ScalarAsync<string>("SELECT source FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe("moderator");
+    }
+
+    [Fact]
+    public async Task Without_e_seimas_or_a_provider_nothing_is_read()
+    {
+        (await RunAsync(eSeimas: null)).ShouldBeEmpty();
+        (await RunAsync(configured: false)).ShouldBeEmpty();
+        _stenogram.Asked.ShouldBe(0);
+    }
+
+    private async Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(string? eSeimas = "https://e-seimas.lrs.lt/", bool configured = true)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Seimas:BaseAddress"] = "http://seimas-standin.test/sip/",
+            ["ESeimas:BaseAddress"] = eSeimas,
+            ["ESeimas:TimeoutSeconds"] = "2",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Critical));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(Database.WorkerConnectionString).Build());
+        services.AddAuditModule();
+        services.AddParliamentModule();
+        services.AddParliamentImport(configuration);
+        _assistant.IsConfigured = configured;
+        services.RemoveAll<IAiAssistant>();
+        services.AddSingleton<IAiAssistant>(_assistant);
+        services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => _stenogram)
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IDebateSummaryRun>().RunAsync(CancellationToken.None);
+    }
+
+    private async Task ForgetAsync()
+    {
+        await Database.ExecuteAsync(
+            "DELETE FROM parliament.debate_speaker WHERE agenda_item_id = @i; DELETE FROM parliament.debate WHERE agenda_item_id = @i; DELETE FROM parliament.debate_attempt WHERE agenda_item_id = @i",
+            ("i", Item));
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Portal));
+    }
+
+    /// <summary>The AI provider: the answer for the four synthetic speakers, or the one set.</summary>
+    private sealed class DebateAssistant : IAiAssistant
+    {
+        public List<DebateSource> Asked { get; } = [];
+
+        public bool IsConfigured { get; set; } = true;
+
+        public string? Answer { get; set; }
+
+        public Func<Task>? Before { get; set; }
+
+        public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Not asked here");
+
+        public async Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
+        {
+            Asked.Add(request);
+            if (Before is not null)
+            {
+                await Before();
+            }
+
+            return Answer ?? string.Join("\n\n", request.Speakers.Select((s, i) => $"[{i + 1}]\n" + s.Name switch
+            {
+                "Laura Žukienė" => "Motyvai: nenurodyta\nSantrauka: Pristatė pataisą.",
+                "Marius Ąžuolaitis" => "Motyvai: už\nSantrauka: Motyvuodamas už sakė, kad pataisa reikalinga.",
+                "Jonas Petraitis" => "Motyvai: nenurodyta\nSantrauka: Klausė apie tarifą.",
+                _ => "Motyvai: nenurodyta\nSantrauka:",
+            }));
+        }
+    }
+
+    /// <summary>e-seimas's text of the stenogram.</summary>
+    private sealed class Stenogram : HttpMessageHandler
+    {
+        public string Html { get; set; } =
+            "<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( pateikimas, svarstymas ir priėmimas )</p>"
+            + "<p>L. ŽUKIENĖ (Finansų viceministrė). Pataisa.</p><p>M. ĄŽUOLAITIS (RPF). Už.</p>"
+            + "<p>10.45 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
+
+        public int Asked { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Asked++;
+            request.RequestUri!.ToString().ShouldBe($"https://e-seimas.lrs.lt/rs/legalact/TAK/{StenogramId}/");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+        }
+    }
+}

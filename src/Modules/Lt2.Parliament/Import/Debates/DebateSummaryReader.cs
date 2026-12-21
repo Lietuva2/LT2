@@ -1,0 +1,232 @@
+using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Agenda;
+using Lt2.Parliament.Import.BillTexts;
+using Lt2.Parliament.Import.Client;
+using Lt2.Parliament.Infrastructure;
+using Lt2.SharedKernel;
+using Lt2.SharedKernel.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Lt2.Parliament.Import.Debates;
+
+/// <summary>Design 8.29.4, "Summaries from the stenogram": the limits of the server's debate summaries. Pure.</summary>
+internal static class DebateSummaryRules
+{
+    /// <summary>Items the provider is asked about in one run, as the moderators' scheduled task did.</summary>
+    public const int PerRun = 15;
+
+    /// <summary>When an item may be tried again after a try that ended so (null: not again).</summary>
+    public static DateTimeOffset? NextAt(string outcome, DateTimeOffset now) => outcome switch
+    {
+        DebateAttemptOutcomes.Saved => null,
+        DebateAttemptOutcomes.NotFound => now.AddDays(7),
+        _ => now.AddDays(1),
+    };
+
+    /// <summary>A stage as the stenogram writes it, for the prompt.</summary>
+    public static string? StageWord(string? stage) => stage switch
+    {
+        BillStages.Presentation => "pateikimas",
+        BillStages.Consideration => "svarstymas",
+        BillStages.Adoption => "priėmimas",
+        _ => null,
+    };
+}
+
+/// <summary>
+/// Design 8.29.4, "Summaries from the stenogram", run by the worker: for the debates "Kalbos be santraukų" lists, reads each
+/// sitting's stenogram from e-seimas once a run (its address from the open data, <c>sitting.stenogram_url</c>), finds the
+/// item's part by its bill's number and stage, asks the AI provider for each speaker's summary and motive with the public
+/// prompt <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
+/// · žmonių neperžiūrėta"), never over summaries someone saved. Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
+/// configured or <c>Ai:SummariesPerDay</c> is 0; at most that many asks a Vilnius day, counted with nothing else.
+/// </summary>
+internal sealed class DebateSummaryReader(
+    IHttpClientFactory http,
+    IOptions<ESeimasOptions> options,
+    IDbContextFactory<ParliamentDb> contexts,
+    IDebateSummaries debates,
+    IAiAssistant assistant,
+    ISettings settings,
+    TimeProvider clock,
+    ILogger<DebateSummaryReader> logger) : IDebateSummaryRun
+{
+    public async Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(CancellationToken cancellationToken)
+    {
+        if (options.Value.BaseAddress is not { } baseAddress || !assistant.IsConfigured)
+        {
+            return [];
+        }
+
+        var perDay = await settings.GetAsync(SettingKeys.AiSummariesPerDay, cancellationToken);
+        if (perDay == 0)
+        {
+            return [];
+        }
+
+        var queue = await debates.QueueAsync(cancellationToken);
+        if (queue.Count == 0)
+        {
+            return [];
+        }
+
+        var now = clock.GetUtcNow();
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var dayStart = VilniusTime.StartOf(VilniusTime.DateOf(now));
+        var askedToday = await db.DebateAttempts.CountAsync(a => a.AskedProvider && a.TriedAt >= dayStart, cancellationToken);
+        var left = Math.Min(DebateSummaryRules.PerRun, perDay - askedToday);
+        if (left <= 0)
+        {
+            return [];
+        }
+
+        var voteIds = queue.Select(q => q.VoteId).ToList();
+        var rows = (await (from v in db.Votes.AsNoTracking()
+                           join i in db.AgendaItems on v.AgendaItemId equals i.Id
+                           join s in db.Sittings on i.SittingId equals s.Id
+                           where voteIds.Contains(v.Id)
+                           select new { VoteId = v.Id, ItemId = i.Id, s.StenogramUrl, s.StartsAt }).ToListAsync(cancellationToken))
+            .ToDictionary(r => r.VoteId);
+        var itemIds = rows.Values.Select(r => r.ItemId).ToList();
+        var attempts = await db.DebateAttempts.Where(a => itemIds.Contains(a.AgendaItemId)).ToDictionaryAsync(a => a.AgendaItemId, cancellationToken);
+
+        var stenograms = new Dictionary<string, (IReadOnlyList<StenogramPart>? Parts, string? Problem)>(StringComparer.Ordinal);
+        var outcomes = new List<DebateSummaryOutcome>();
+        var notes = new List<ReadingProblemNote>();
+        var asked = 0;
+        foreach (var item in queue)
+        {
+            if (asked >= left)
+            {
+                break;
+            }
+
+            if (!rows.TryGetValue(item.VoteId, out var row)
+                || (attempts.TryGetValue(row.ItemId, out var last) && (last.NextAt is null || last.NextAt > now)))
+            {
+                continue;
+            }
+
+            // The stenogram is published the next working day or so; until the open data links it, the item waits.
+            if (StenogramParts.DocumentId(row.StenogramUrl) is not { } stenogramId)
+            {
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, null, null));
+                continue;
+            }
+
+            var portal = AgendaDocumentReader.PortalAddress(stenogramId);
+            DateOnly? day = row.StartsAt is { } startsAt ? VilniusTime.DateOf(startsAt) : null;
+            if (!stenograms.TryGetValue(stenogramId, out var stenogram))
+            {
+                stenogram = await StenogramAsync(baseAddress, stenogramId, cancellationToken);
+                stenograms[stenogramId] = stenogram;
+                if (stenogram.Problem is { } problem)
+                {
+                    notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.FetchFailed, problem));
+                }
+            }
+
+            if (stenogram.Parts is not { } parts)
+            {
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, ReadingProblems.FetchFailed, stenogram.Problem));
+                continue;
+            }
+
+            var part = item.BillNumber is { } number ? StenogramParts.Find(parts, number, item.Stage) : null;
+            if (part is null || part.Length > StenogramParts.MaxLength)
+            {
+                notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.NoPart, item.BillNumber));
+                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.NoPart, askedProvider: false, now, cancellationToken);
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, ReadingProblems.NoPart, item.BillNumber));
+                continue;
+            }
+
+            var state = await debates.StateAsync(item.VoteId, cancellationToken);
+            if (!state.IsSuccess || state.Value.Debate.Speakers.Count == 0)
+            {
+                continue;
+            }
+
+            var speakers = state.Value.Debate.Speakers;
+            asked++;
+            var answer = await assistant.SummariseDebateAsync(
+                new DebateSource(item.AgendaItemTitle, DebateSummaryRules.StageWord(item.Stage), speakers.Select(s => new DebateSourceSpeaker(s.Name, s.Role)).ToList(), part),
+                cancellationToken);
+            var read = answer.IsSuccess ? DebateAnswers.Read(answer.Value, speakers.Count) : DebateAnswer.Invalid;
+            if (read.Kind != DebateAnswerKind.Valid)
+            {
+                var outcome = read.Kind == DebateAnswerKind.NotFound ? DebateAttemptOutcomes.NotFound : DebateAttemptOutcomes.Failed;
+                logger.LogWarning("Debate summaries for vote {Vote} not made: {Outcome}", item.VoteId, outcome);
+                await AttemptAsync(db, row.ItemId, outcome, askedProvider: true, now, cancellationToken);
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, outcome, null));
+                continue;
+            }
+
+            var saved = await debates.SaveAsync(
+                item.VoteId,
+                portal,
+                speakers.Select((s, i) => new DebateSpeakerSummary(s.Key, read.Lines[i].Motive, read.Lines[i].Text)).ToList(),
+                writtenByAi: true,
+                moderator: null,
+                cancellationToken);
+            if (!saved.IsSuccess)
+            {
+                logger.LogWarning("Debate summaries for vote {Vote} not saved: {Error}", item.VoteId, saved.Error!.Code);
+                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: true, now, cancellationToken);
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, DebateAttemptOutcomes.Failed, saved.Error.Code));
+                continue;
+            }
+
+            await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Saved, askedProvider: true, now, cancellationToken);
+            outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Saved, null, null));
+        }
+
+        if (notes.Count > 0)
+        {
+            foreach (var note in notes)
+            {
+                logger.LogWarning("Stenogram {Address}: {Problem} {Detail}", note.Address, note.Code, note.Detail);
+            }
+
+            await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.Stenogram, notes, cancellationToken);
+        }
+
+        logger.LogInformation(
+            "Debate summaries: {Asked} asked of the provider, {Saved} saved", asked, outcomes.Count(o => o.Status == DebateSummaryStatuses.Saved));
+        return outcomes;
+    }
+
+    /// <summary>The stenogram's parts, or how its fetch failed.</summary>
+    private async Task<(IReadOnlyList<StenogramPart>? Parts, string? Problem)> StenogramAsync(Uri baseAddress, string id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+            using var response = await client.GetAsync(new Uri(baseAddress, $"rs/legalact/TAK/{id}/"), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            return (StenogramParts.Split(BillTextPages.PlainText(await response.Content.ReadAsStringAsync(cancellationToken))), null);
+        }
+        catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
+        {
+            return (null, AgendaDocumentReader.Reason(ex));
+        }
+    }
+
+    private static async Task AttemptAsync(ParliamentDb db, long itemId, string outcome, bool askedProvider, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var attempt = await db.DebateAttempts.FirstOrDefaultAsync(a => a.AgendaItemId == itemId, cancellationToken);
+        if (attempt is null)
+        {
+            attempt = new DebateAttempt { AgendaItemId = itemId };
+            db.DebateAttempts.Add(attempt);
+        }
+
+        attempt.TriedAt = now;
+        attempt.Outcome = outcome;
+        attempt.AskedProvider = askedProvider;
+        attempt.NextAt = DebateSummaryRules.NextAt(outcome, now);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

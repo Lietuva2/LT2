@@ -57,6 +57,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<ConclusionDocument> ConclusionDocuments => Set<ConclusionDocument>();
 
+    public DbSet<DebateAttempt> DebateAttempts => Set<DebateAttempt>();
+
     public DbSet<AgendaEntry> AgendaEntries => Set<AgendaEntry>();
 
     public DbSet<CommitteeSitting> CommitteeSittings => Set<CommitteeSitting>();
@@ -98,6 +100,15 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasKey(s => s.Id);
             e.HasIndex(s => s.LastFetchedAt);
             e.HasIndex(s => s.Synthetic).HasFilter("synthetic");
+        });
+
+        modelBuilder.Entity<DebateAttempt>(e =>
+        {
+            e.ToTable("debate_attempt");
+            e.HasKey(x => x.AgendaItemId);
+            e.Property(x => x.AgendaItemId).ValueGeneratedNever();
+            e.Property(x => x.Outcome).HasMaxLength(16);
+            e.HasIndex(x => x.TriedAt);
         });
 
         modelBuilder.Entity<ConclusionDocument>(e =>
@@ -146,6 +157,7 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
         {
             e.ToTable("sitting");
             e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.StenogramUrl).HasMaxLength(500);
             e.HasOne<Session>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.StartsAt);
         });

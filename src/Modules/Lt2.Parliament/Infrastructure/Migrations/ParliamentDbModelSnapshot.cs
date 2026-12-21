@@ -693,6 +693,39 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("debate", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.DebateAttempt", b =>
+                {
+                    b.Property<long>("AgendaItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("agenda_item_id");
+
+                    b.Property<bool>("AskedProvider")
+                        .HasColumnType("boolean")
+                        .HasColumnName("asked_provider");
+
+                    b.Property<DateTimeOffset?>("NextAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_at");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset>("TriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tried_at");
+
+                    b.HasKey("AgendaItemId")
+                        .HasName("pk_debate_attempt");
+
+                    b.HasIndex("TriedAt")
+                        .HasDatabaseName("ix_debate_attempt_tried_at");
+
+                    b.ToTable("debate_attempt", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.DebateSpeaker", b =>
                 {
                     b.Property<long>("AgendaItemId")
@@ -1315,6 +1348,11 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
+
+                    b.Property<string>("StenogramUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("stenogram_url");
 
                     b.HasKey("Id")
                         .HasName("pk_sitting");

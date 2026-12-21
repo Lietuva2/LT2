@@ -28,10 +28,12 @@ public interface IDebateSummaries
     /// <summary>
     /// Saves every speaker's summary at once: the speakers are the debate's own (<c>debate.speaker-unknown</c>), each text at
     /// most 600 characters, at least one written (<c>debate.empty</c>), the stenogram's address by the rule of 8.13
-    /// (<c>stenogram-url.invalid</c>). The source follows <see cref="Domain.DebateRules.SourceAfterSave"/>.
+    /// (<c>stenogram-url.invalid</c>). The source follows <see cref="Domain.DebateRules.SourceAfterSave"/>. With no
+    /// <paramref name="moderator"/> the server's reader saves (design 8.29.4, "Summaries from the stenogram"): only a debate
+    /// with no summaries yet (<c>debate.exists</c>), written by nobody, audited with the system as the actor.
     /// </summary>
     Task<Result<Unit>> SaveAsync(
-        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken);
+        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, CancellationToken cancellationToken);
 
     /// <summary>Removes the debate's summaries; <c>debate.no-summaries</c> when it has none.</summary>
     Task<Result<Unit>> RemoveAsync(long voteId, StaffActor moderator, CancellationToken cancellationToken);

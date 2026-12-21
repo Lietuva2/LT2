@@ -37,10 +37,9 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
     }
 
     public async Task<Result<Unit>> SaveAsync(
-        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken)
+        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(speakers);
-        ArgumentNullException.ThrowIfNull(moderator);
         if (!DebateRules.IsStenogramUrl(stenogramUrl))
         {
             return Error.Validation("stenogram-url.invalid", "stenogramUrl");
@@ -79,6 +78,12 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
                 return Error.Validation("debate.speaker-unknown", "speakers");
             }
 
+            // The server's reader never writes over summaries someone saved while it was reading (design 8.29.4).
+            if (moderator is null && debate is not null)
+            {
+                return Error.Conflict("debate.exists");
+            }
+
             var source = DebateRules.SourceAfterSave(debate?.Source, writtenByAi);
             if (debate is null)
             {
@@ -93,7 +98,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             debate.StenogramUrl = DebateRules.NormaliseUrl(stenogramUrl);
             debate.Source = source;
             debate.WrittenAt = clock.GetUtcNow();
-            debate.WrittenBy = moderator.UserId;
+            debate.WrittenBy = moderator?.UserId;
             db.DebateSpeakers.AddRange(speakers
                 .Where(s => !string.IsNullOrWhiteSpace(s.Text) || s.Motive is not null)
                 .Select(s => new DebateSpeaker { AgendaItemId = itemId, SpeakerKey = s.Key, Motive = s.Motive, Text = s.Text?.Trim() ?? "" }));
@@ -171,7 +176,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
     /// the source; the audit entry carries the vote, the item and the source, never a text.
     /// </summary>
     private async Task<Result<Unit>> ChangeAsync(
-        long voteId, StaffActor moderator, Func<ParliamentDb, long, Debate?, Task<Result<(string Action, string Source)>>> change, CancellationToken cancellationToken)
+        long voteId, StaffActor? moderator, Func<ParliamentDb, long, Debate?, Task<Result<(string Action, string Source)>>> change, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -192,9 +197,9 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
 
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(
-            new AuditEntry(outcome.Value.Action, moderator.UserId, moderator.Role, "vote:" + voteId.ToString(CultureInfo.InvariantCulture),
+            new AuditEntry(outcome.Value.Action, moderator?.UserId, moderator?.Role, "vote:" + voteId.ToString(CultureInfo.InvariantCulture),
                 JsonSerializer.SerializeToElement(new { agendaItem = itemId, source = outcome.Value.Source }, JsonSerializerOptions.Web),
-                moderator.IpHash),
+                moderator?.IpHash),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

@@ -1,0 +1,117 @@
+using System.Text.RegularExpressions;
+using Lt2.Parliament.Import.Parsing;
+
+namespace Lt2.Parliament.Import.Debates;
+
+/// <summary>One item's part of a stenogram: the time heading ("14.37"), the title line after it, and its whole text.</summary>
+internal sealed record StenogramPart(string At, string Title, string Text);
+
+/// <summary>
+/// Design 8.29.4, "Summaries from the stenogram": a sitting's stenogram as e-seimas gives its text, split into the agenda
+/// items' parts the way the skill <c>seimas-debate-summaries</c> reads it. Each part starts at a time heading on its own line
+/// ("14.37 val."), followed by the item's title with its number and stage in brackets ("… projektas Nr. XVP-2132(2)
+/// ( svarstymas )", "(priėmimo tęsinys)"), and runs to the next heading. Pure.
+/// </summary>
+internal static partial class StenogramParts
+{
+    /// <summary>A part longer than this is not sent (a whole sitting is about 220 000 characters).</summary>
+    public const int MaxLength = 120_000;
+
+    [GeneratedRegex(@"(?i)/legalAct/lt/TAK/(?<id>[0-9a-f]{32})(?:[/?#]|$)", RegexOptions.CultureInvariant)]
+    private static partial Regex StenogramAddress();
+
+    [GeneratedRegex(@"^(?<at>\d{1,2}\.\d{2})\s*val\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex Heading();
+
+    [GeneratedRegex(@"\(\s*(?<words>[\p{L} ,]{4,60}?)\s*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex Brackets();
+
+    /// <summary>The id of the stenogram's e-seimas document in its address (<c>…/portal/legalAct/lt/TAK/{id}</c>), or null.</summary>
+    public static string? DocumentId(string? address) =>
+        address is not null && StenogramAddress().Match(address) is { Success: true } m ? m.Groups["id"].Value.ToLowerInvariant() : null;
+
+    /// <summary>The parts of a stenogram's plain text (one paragraph a line); what comes before the first heading is left out.</summary>
+    public static IReadOnlyList<StenogramPart> Split(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var parts = new List<StenogramPart>();
+        string? at = null;
+        var lines = new List<string>();
+        foreach (var line in text.Split('\n'))
+        {
+            if (Heading().Match(line.Trim()) is { Success: true } heading)
+            {
+                Close();
+                at = heading.Groups["at"].Value;
+                lines.Clear();
+            }
+
+            if (at is not null && line.Trim().Length > 0)
+            {
+                lines.Add(line.Trim());
+            }
+        }
+
+        Close();
+        return parts;
+
+        void Close()
+        {
+            if (at is not null && lines.Count > 1)
+            {
+                parts.Add(new StenogramPart(at, lines[1], string.Join('\n', lines)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The stages a part's title names in its brackets (<c>BillStages</c>): "pateikimas", "svarstymas", "priėmimas" and their
+    /// forms ("priėmimo tęsinys"), several for "( pateikimas, svarstymas ir priėmimas )"; empty when it names none.
+    /// </summary>
+    public static IReadOnlyList<string> StagesOf(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        foreach (var words in Brackets().Matches(title).Select(m => m.Groups["words"].Value.ToLowerInvariant()).Reverse())
+        {
+            var stages = new List<string>();
+            if (words.Contains("pateikim", StringComparison.Ordinal))
+            {
+                stages.Add(BillStages.Presentation);
+            }
+
+            if (words.Contains("svarstym", StringComparison.Ordinal))
+            {
+                stages.Add(BillStages.Consideration);
+            }
+
+            if (words.Contains("priėmim", StringComparison.Ordinal))
+            {
+                stages.Add(BillStages.Adoption);
+            }
+
+            if (stages.Count > 0)
+            {
+                return stages;
+            }
+        }
+
+        return [];
+    }
+
+    /// <summary>
+    /// The text of a bill's item at a stage: every part whose title names the bill's number and, when the stage is known,
+    /// that stage (a title naming no stage counts only when no title names it), joined in order; null when none does.
+    /// </summary>
+    public static string? Find(IReadOnlyList<StenogramPart> parts, string billNumber, string? stage)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        var named = parts.Where(p => BillNumbers.All(p.Title).Contains(billNumber, StringComparer.Ordinal)).ToList();
+        if (stage is not null)
+        {
+            var staged = named.Where(p => StagesOf(p.Title).Contains(stage)).ToList();
+            named = staged.Count > 0 ? staged : named.Where(p => StagesOf(p.Title).Count == 0).ToList();
+        }
+
+        return named.Count == 0 ? null : string.Join("\n\n", named.Select(p => p.Text));
+    }
+}

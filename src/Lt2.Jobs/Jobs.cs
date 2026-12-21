@@ -284,6 +284,17 @@ public sealed class CommitteeConclusionsJob(ICommitteeConclusions conclusions)
 }
 
 /// <summary>
+/// Design 8.29.4, "Summaries from the stenogram": hourly from 10:00 to 22:00 (stenograms come out the next working day,
+/// usually 08:00 to 14:30), summarises the debates without summaries from their sittings' stenograms with the AI provider.
+/// </summary>
+public sealed class DebateSummaryJob(IDebateSummaryRun summaries)
+{
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public async Task RunAsync(CancellationToken cancellationToken) => await summaries.RunAsync(cancellationToken);
+}
+
+/// <summary>
 /// Summaries (design 8.4, 8.19; owner 2026-11-17): every 15 minutes, prepares the weekly or before-vote summary once its
 /// preparation time (<c>Digest:ReviewHours</c> before it goes) has come, telling the moderators, and lets go every prepared one
 /// whose time has come: a dry run while sending is off, sent with <c>automatic</c>. The log line holds counts only, never an MP
