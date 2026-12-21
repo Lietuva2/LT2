@@ -5,7 +5,7 @@ using Lt2.Jobs;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 6.3: <c>seimas-probe</c> asks each Seimas site over IPv4 and IPv6 and says whether it let the server through or
+/// Design 6.3: <c>seimas-probe</c> asks the open data and an e-seimas document over IPv4 and IPv6 and says whether it let the server through or
 /// answered with Cloudflare's challenge. A fake handler stands in for lrs.lt; nothing here calls the real sites.
 /// </summary>
 public sealed class SeimasProbeCommandTests
@@ -33,11 +33,11 @@ public sealed class SeimasProbeCommandTests
             TimeSpan.FromSeconds(5),
             TestContext.Current.CancellationToken);
 
-        code.ShouldBe(1, "two sites challenged the server over IPv4");
-        asked.Count.ShouldBe(6);
+        code.ShouldBe(1, "e-seimas challenged the server over IPv4");
+        asked.Count.ShouldBe(4);
         asked.Select(a => a.Item1).Distinct().ShouldBe([AddressFamily.InterNetwork, AddressFamily.InterNetworkV6]);
         var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        lines.Length.ShouldBe(6);
+        lines.Length.ShouldBe(4);
         lines[0].ShouldStartWith("apps.lrs.lt");
         lines[0].ShouldContain("IPv4  200 OK");
         lines[1].ShouldStartWith("e-seimas.lrs.lt");
@@ -59,9 +59,9 @@ public sealed class SeimasProbeCommandTests
     }
 
     [Fact]
-    public void The_probe_s_hosts_are_the_three_Seimas_sites()
+    public void The_probe_asks_the_open_data_and_an_e_seimas_document()
     {
-        SeimasProbeCommand.Hosts.Order().ShouldBe(["apps.lrs.lt", "e-seimas.lrs.lt", "www.lrs.lt"]);
+        SeimasProbeCommand.Hosts.Order().ShouldBe(["apps.lrs.lt", "e-seimas.lrs.lt"]);
     }
 
     private sealed class Answering(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
