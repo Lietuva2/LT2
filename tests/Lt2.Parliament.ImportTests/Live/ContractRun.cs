@@ -100,8 +100,28 @@ internal static partial class ContractRun
             await Get(SeimasRequest.VoteResults(vote));
         }
 
-        // The events (design 8.32.1) and the day's TAIS projects, as the walk asks for them after the sittings (design 7.2).
-        await Get(SeimasRequest.Events());
+        // The committee sittings and the agendas of the next three (design 8.32.1, 8.32.2) and the day's TAIS projects, as the
+        // walk asks for them after the sittings (design 7.2).
+        var committeeSittings = await Get(SeimasRequest.CommitteeSittings());
+        if (committeeSittings is not null)
+        {
+            var now = clock.GetUtcNow();
+            IEnumerable<long> ahead;
+            try
+            {
+                ahead = SeimasParsers.CommitteeSittings(committeeSittings.Body).Where(s => s.StartsAt >= now).OrderBy(s => s.StartsAt).Select(s => s.Id).Take(3).ToList();
+            }
+            catch (SeimasFormatException)
+            {
+                ahead = [];
+            }
+
+            foreach (var sitting in ahead)
+            {
+                await Get(SeimasRequest.CommitteeAgenda(sitting));
+            }
+        }
+
         await Get(SeimasRequest.Projects());
 
         var parseErrors = new List<string>();

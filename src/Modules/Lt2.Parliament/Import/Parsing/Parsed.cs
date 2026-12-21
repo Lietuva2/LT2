@@ -70,5 +70,18 @@ internal sealed record ParsedConclusionLink(string DocumentId, string BillNumber
 /// <param name="PersonId"><c>asmens_id</c> on the per-MP row: assumed, so the import also matches by name when it is missing.</param>
 internal sealed record ParsedBallot(long? PersonId, string FirstName, string LastName, string? FactionLabel, BallotChoice Choice);
 
-/// <summary>An event of the Seimas as the open data lists it (<c>p2b.ad_seimo_renginiai</c>, design 8.32.1).</summary>
-internal sealed record ParsedEvent(string Title, DateTimeOffset StartsAt, DateTimeOffset? EndsAt, string? Place, string? Description);
+/// <summary>
+/// A committee's or commission's sitting as the open data lists it (<c>p2b.ad_seimo_kk_posedziai</c>, design 8.32.1): its
+/// identifier, the term and the unit (<c>padalinio_id</c>, the body's identifier) it is listed under, its title, start and room.
+/// </summary>
+internal sealed record ParsedCommitteeSitting(long Id, int TermId, long UnitId, string Title, DateTimeOffset StartsAt, string? Room, string? Place);
+
+/// <summary>
+/// One item of a committee sitting's agenda (<c>p2b.ad_seimo_kk_pos_darb</c>, design 8.32.2): its number in the agenda, the
+/// project number as given (a bill's with its revision, an EU document's, a control question's, or none), the title, the stage
+/// as given, whether the committee is the main one, and the planned end. The staff the item names are never read.
+/// </summary>
+internal sealed record ParsedCommitteeAgendaItem(int Position, string? Number, string Title, string? Stage, bool Main, DateTimeOffset? Ends);
+
+/// <summary>A committee sitting's agenda: the sitting it says it is for (null when the answer holds no agenda), and its items.</summary>
+internal sealed record ParsedCommitteeAgenda(long? SittingId, IReadOnlyList<ParsedCommitteeAgendaItem> Items);

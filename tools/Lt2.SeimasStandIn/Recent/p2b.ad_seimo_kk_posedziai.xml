@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LT2-SYNTHETIC: invented by Lietuva 2.0 for the LOCAL stand-in only (tools/Lt2.SeimasStandIn/Recent). NOT a recorded
+     Seimas response. {{day:N}} is today plus N days (yyyy-MM-dd). Written by tools/standin_overlay.py; do not edit by hand: each committee's
+     sittings over three weeks around today (design 8.32.1), a joint closed one, an extraordinary one, a called-off one,
+     hearings and a commission's sitting, which are no committee's sitting. No agenda is canned: the stand-in answers each
+     one as not drawn up, so committee days are entered by staff. -->
+<SeimoInformacija pavadinimas="Seimo komitetų ir komisijų posėdžiai" suformavimo_laikas="{{day:0}} 07:00:00" šaltinis="www.lrs.lt" tiekėjas="Seimo kanceliarija" licencija="CC BY 4.0">
+<SeimoKadencija kadencijos_id="10">
+<SeimoPadalinys padalinio_id="99200001" padalinio_pavadinimas="Biudžeto ir finansų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400001" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="{{day:-6}} 08:00:00" patalpa="300 kab." vieta="Seimo I rūmai, 300 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400002" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="{{day:1}} 08:00:00" patalpa="300 kab." vieta="Seimo I rūmai, 300 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400003" pavadinimas="Biudžeto ir finansų komiteto posėdis" laikas="{{day:8}} 08:00:00" patalpa="300 kab." vieta="Seimo I rūmai, 300 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400046" pavadinimas="Bendras uždaras Biudžeto ir finansų komiteto ir Socialinių reikalų ir darbo komiteto posėdis" laikas="{{day:2}} 15:00:00" patalpa="Seimo I rūmai, 315 kab." vieta="III r. 2 a." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400047" pavadinimas="Biudžeto ir finansų komiteto neeilinis posėdis" laikas="{{day:0}} 16:30:00" patalpa="Seimo I rūmai, 315 kab." vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400048" pavadinimas="Biudžeto ir finansų komiteto posėdis (ATŠAUKTA)" laikas="{{day:4}} 16:30:00" patalpa="Seimo I rūmai, 315 kab." vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200002" padalinio_pavadinimas="Socialinių reikalų ir darbo komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400004" pavadinimas="Socialinių reikalų ir darbo komiteto posėdis" laikas="{{day:-5}} 10:00:00" patalpa="301 kab." vieta="Seimo I rūmai, 301 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400005" pavadinimas="Socialinių reikalų ir darbo komiteto posėdis" laikas="{{day:2}} 10:00:00" patalpa="301 kab." vieta="Seimo I rūmai, 301 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400006" pavadinimas="Socialinių reikalų ir darbo komiteto posėdis" laikas="{{day:9}} 10:00:00" patalpa="301 kab." vieta="Seimo I rūmai, 301 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400049" pavadinimas="Socialinių reikalų ir darbo komiteto klausymai" laikas="{{day:3}} 13:00:00" patalpa="Seimo I rūmai, 210 kab." vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200003" padalinio_pavadinimas="Ekonomikos komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400007" pavadinimas="Ekonomikos komiteto posėdis" laikas="{{day:-4}} 12:00:00" patalpa="302 kab." vieta="Seimo I rūmai, 302 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400008" pavadinimas="Ekonomikos komiteto posėdis" laikas="{{day:3}} 12:00:00" patalpa="302 kab." vieta="Seimo I rūmai, 302 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400009" pavadinimas="Ekonomikos komiteto posėdis" laikas="{{day:10}} 12:00:00" patalpa="302 kab." vieta="Seimo I rūmai, 302 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200004" padalinio_pavadinimas="Teisės ir teisėtvarkos komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400010" pavadinimas="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:-3}} 14:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400011" pavadinimas="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:4}} 14:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400012" pavadinimas="Teisės ir teisėtvarkos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:11}} 14:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200005" padalinio_pavadinimas="Nacionalinio saugumo ir gynybos komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400013" pavadinimas="Nacionalinio saugumo ir gynybos komiteto posėdis" laikas="{{day:-2}} 08:00:00" patalpa="304 kab." vieta="Seimo I rūmai, 304 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400014" pavadinimas="Nacionalinio saugumo ir gynybos komiteto posėdis" laikas="{{day:5}} 08:00:00" patalpa="304 kab." vieta="Seimo I rūmai, 304 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400015" pavadinimas="Nacionalinio saugumo ir gynybos komiteto posėdis" laikas="{{day:12}} 08:00:00" patalpa="304 kab." vieta="Seimo I rūmai, 304 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200006" padalinio_pavadinimas="Užsienio reikalų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400016" pavadinimas="Užsienio reikalų komiteto posėdis" laikas="{{day:-6}} 10:00:00" patalpa="305 kab." vieta="Seimo I rūmai, 305 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400017" pavadinimas="Užsienio reikalų komiteto posėdis" laikas="{{day:1}} 10:00:00" patalpa="305 kab." vieta="Seimo I rūmai, 305 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400018" pavadinimas="Užsienio reikalų komiteto posėdis" laikas="{{day:8}} 10:00:00" patalpa="305 kab." vieta="Seimo I rūmai, 305 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200007" padalinio_pavadinimas="Sveikatos reikalų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400019" pavadinimas="Sveikatos reikalų komiteto posėdis" laikas="{{day:-5}} 12:00:00" patalpa="306 kab." vieta="Seimo I rūmai, 306 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400020" pavadinimas="Sveikatos reikalų komiteto posėdis" laikas="{{day:2}} 12:00:00" patalpa="306 kab." vieta="Seimo I rūmai, 306 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400021" pavadinimas="Sveikatos reikalų komiteto posėdis" laikas="{{day:9}} 12:00:00" patalpa="306 kab." vieta="Seimo I rūmai, 306 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200008" padalinio_pavadinimas="Švietimo ir mokslo komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400022" pavadinimas="Švietimo ir mokslo komiteto posėdis" laikas="{{day:-4}} 14:00:00" patalpa="307 kab." vieta="Seimo I rūmai, 307 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400023" pavadinimas="Švietimo ir mokslo komiteto posėdis" laikas="{{day:3}} 14:00:00" patalpa="307 kab." vieta="Seimo I rūmai, 307 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400024" pavadinimas="Švietimo ir mokslo komiteto posėdis" laikas="{{day:10}} 14:00:00" patalpa="307 kab." vieta="Seimo I rūmai, 307 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200009" padalinio_pavadinimas="Kaimo reikalų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400025" pavadinimas="Kaimo reikalų komiteto posėdis" laikas="{{day:-3}} 08:00:00" patalpa="308 kab." vieta="Seimo I rūmai, 308 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400026" pavadinimas="Kaimo reikalų komiteto posėdis" laikas="{{day:4}} 08:00:00" patalpa="308 kab." vieta="Seimo I rūmai, 308 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400027" pavadinimas="Kaimo reikalų komiteto posėdis" laikas="{{day:11}} 08:00:00" patalpa="308 kab." vieta="Seimo I rūmai, 308 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200010" padalinio_pavadinimas="Aplinkos apsaugos komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400028" pavadinimas="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:-2}} 10:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400029" pavadinimas="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:5}} 10:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400030" pavadinimas="Aplinkos apsaugos komiteto posėdis (nuotoliniu būdu)" laikas="{{day:12}} 10:00:00" patalpa="Nuotoliniu būdu" vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200011" padalinio_pavadinimas="Valstybės valdymo ir savivaldybių komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400031" pavadinimas="Valstybės valdymo ir savivaldybių komiteto posėdis" laikas="{{day:-6}} 12:00:00" patalpa="310 kab." vieta="Seimo I rūmai, 310 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400032" pavadinimas="Valstybės valdymo ir savivaldybių komiteto posėdis" laikas="{{day:1}} 12:00:00" patalpa="310 kab." vieta="Seimo I rūmai, 310 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400033" pavadinimas="Valstybės valdymo ir savivaldybių komiteto posėdis" laikas="{{day:8}} 12:00:00" patalpa="310 kab." vieta="Seimo I rūmai, 310 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200012" padalinio_pavadinimas="Kultūros komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400034" pavadinimas="Kultūros komiteto posėdis" laikas="{{day:-5}} 14:00:00" patalpa="311 kab." vieta="Seimo I rūmai, 311 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400035" pavadinimas="Kultūros komiteto posėdis" laikas="{{day:2}} 14:00:00" patalpa="311 kab." vieta="Seimo I rūmai, 311 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400036" pavadinimas="Kultūros komiteto posėdis" laikas="{{day:9}} 14:00:00" patalpa="311 kab." vieta="Seimo I rūmai, 311 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200013" padalinio_pavadinimas="Audito komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400037" pavadinimas="Audito komiteto posėdis" laikas="{{day:-4}} 08:00:00" patalpa="312 kab." vieta="Seimo I rūmai, 312 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400038" pavadinimas="Audito komiteto posėdis" laikas="{{day:3}} 08:00:00" patalpa="312 kab." vieta="Seimo I rūmai, 312 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400039" pavadinimas="Audito komiteto posėdis" laikas="{{day:10}} 08:00:00" patalpa="312 kab." vieta="Seimo I rūmai, 312 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200014" padalinio_pavadinimas="Europos reikalų komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400040" pavadinimas="Europos reikalų komiteto posėdis" laikas="{{day:-3}} 10:00:00" patalpa="313 kab." vieta="Seimo I rūmai, 313 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400041" pavadinimas="Europos reikalų komiteto posėdis" laikas="{{day:4}} 10:00:00" patalpa="313 kab." vieta="Seimo I rūmai, 313 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400042" pavadinimas="Europos reikalų komiteto posėdis" laikas="{{day:11}} 10:00:00" patalpa="313 kab." vieta="Seimo I rūmai, 313 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200015" padalinio_pavadinimas="Žmogaus teisių komitetas">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400043" pavadinimas="Žmogaus teisių komiteto posėdis" laikas="{{day:-2}} 12:00:00" patalpa="314 kab." vieta="Seimo I rūmai, 314 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400044" pavadinimas="Žmogaus teisių komiteto posėdis" laikas="{{day:5}} 12:00:00" patalpa="314 kab." vieta="Seimo I rūmai, 314 kab." pirmininkas="" sekretorius=""/>
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400045" pavadinimas="Žmogaus teisių komiteto posėdis" laikas="{{day:12}} 12:00:00" patalpa="314 kab." vieta="Seimo I rūmai, 314 kab." pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+<SeimoPadalinys padalinio_id="99200099" padalinio_pavadinimas="Antikorupcijos komisija">
+<SeimoKomitetoArKomisijosPosėdis posėdžio_id="99400050" pavadinimas="Antikorupcijos komisijos posėdis" laikas="{{day:2}} 13:00:00" patalpa="Seimo III rūmai" vieta="" pirmininkas="" sekretorius=""/>
+</SeimoPadalinys>
+</SeimoKadencija>
+</SeimoInformacija>

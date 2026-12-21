@@ -96,6 +96,41 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
         }
 
         var source = AgendaEntryRules.Source(sourceUrl)!;
+        return (await SaveDayAsync(db, body, day, source, lines, parse, staff, onlyWhenChanged: false, cancellationToken))!;
+    }
+
+    /// <summary>
+    /// Design 8.32.2, "Read by the server": a committee's day as the committee sittings' agendas give it, saved as staff save
+    /// one (the lines, the bills the site does not know, the main committee, <c>committee_entry</c>, the audit entry) with no
+    /// staff member; nothing is saved when the day already holds those bills with those stages. Returns how many bills it
+    /// added, changed or took off. Lines the rules refuse are left out.
+    /// </summary>
+    internal async Task<int> SaveReadAsync(Guid bodyId, DateOnly day, string sourceUrl, string lines, CancellationToken cancellationToken)
+    {
+        if (!CommitteeEntryRules.DayAccepted(day, VilniusTime.Today(clock)) || AgendaEntryRules.Source(sourceUrl) is not { } source)
+        {
+            return 0;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await db.Bodies.AsNoTracking().FirstOrDefaultAsync(b => b.Id == bodyId && b.Kind == BodyKind.Committee, cancellationToken) is not { } body)
+        {
+            return 0;
+        }
+
+        var parse = AgendaEntryRules.Parse(lines);
+        var outcome = await SaveDayAsync(db, body, day, source, lines, parse, staff: null, onlyWhenChanged: true, cancellationToken);
+        return outcome is null ? 0 : outcome.Bills.Count(b => b.Change != AgendaEntryChanges.Unchanged) + outcome.Removed.Count;
+    }
+
+    /// <summary>
+    /// Applies a committee day's checked lines under the day's advisory lock (design 8.32.2), staff's or the server's; returns
+    /// null without saving when <paramref name="onlyWhenChanged"/> and the day already holds the list.
+    /// </summary>
+    private async Task<CommitteeEntryOutcome?> SaveDayAsync(
+        ParliamentDb db, Body body, DateOnly day, string source, string lines, EntryParse parse, StaffActor? staff, bool onlyWhenChanged,
+        CancellationToken cancellationToken)
+    {
         var dayText = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -106,6 +141,11 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
             cancellationToken);
         var current = await EnteredAsync(db, body.Id, day, tracked: true, cancellationToken);
         var diff = AgendaEntryRules.Diff(current.Select(r => new EnteredRow(r.Number, r.Item.Stage)).ToList(), parse.Lines);
+        if (onlyWhenChanged && diff.Removed.Count == 0 && diff.Bills.All(b => b.Change == AgendaEntryChanges.Unchanged))
+        {
+            return null;
+        }
+
         var known = await KnownAsync(db, parse.Lines, cancellationToken);
         var now = clock.GetUtcNow();
 
@@ -133,7 +173,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
             SourceUrl = source,
             Body = lines,
             EnteredAt = now,
-            EnteredBy = staff.UserId,
+            EnteredBy = staff?.UserId,
             Rows = parse.Lines.Count,
             Added = diff.Count(AgendaEntryChanges.Added),
             Changed = diff.Count(AgendaEntryChanges.StageChanged),
@@ -191,7 +231,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
 
         // The committee, the day, the page and the counts; nothing about any person.
         await audit.WriteAsync(
-            new AuditEntry("committee-agenda.entered", staff.UserId, staff.Role, "committee:" + body.Slug + ":" + dayText,
+            new AuditEntry("committee-agenda.entered", staff?.UserId, staff?.Role, "committee:" + body.Slug + ":" + dayText,
                 JsonSerializer.SerializeToElement(
                     new
                     {
@@ -206,7 +246,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
                         createdBills = created.Count,
                     },
                     JsonSerializerOptions.Web),
-                staff.IpHash),
+                staff?.IpHash),
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -528,7 +568,7 @@ internal sealed class CommitteeWork(IDbContextFactory<ParliamentDb> contexts, IA
         var end = VilniusTime.StartOf(to.AddDays(1));
         var ids = bodyIds.ToList();
         var sittings = await db.CommitteeSittings.AsNoTracking()
-            .Where(s => s.GoneAt == null && s.StartsAt >= start && s.StartsAt < end && ids.Contains(s.BodyId))
+            .Where(s => s.GoneAt == null && !s.Cancelled && s.StartsAt >= start && s.StartsAt < end && ids.Contains(s.BodyId))
             .ToListAsync(cancellationToken);
         return sittings
             .GroupBy(s => (s.BodyId, VilniusTime.DateOf(s.StartsAt)))

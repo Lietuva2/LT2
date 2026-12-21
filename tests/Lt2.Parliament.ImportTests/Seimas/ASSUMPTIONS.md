@@ -8,7 +8,7 @@ contract suite (`LT2_SEIMAS_LIVE=1`, see `Recorded/README.md`) and it reports on
 Sources of "seen":
 
 - **live XML**: official `apps.lrs.lt/sip` responses for term 10, session 145, sittings -502176, -502205 and -502206, and vote -60034;
-  `p2b.tais_docs` of 2026-11-25 (lines marked with that date); `p2b.ad_seimo_renginiai` of 2026-12-04; and session 145's sittings and the agendas of sittings
+  `p2b.tais_docs` of 2026-11-25 (lines marked with that date); `p2b.ad_seimo_kk_posedziai` and `p2b.ad_seimo_kk_pos_darb` of 2026-12-21; and session 145's sittings and the agendas of sittings
   -502206, -502207 and -502208, read through 2026-12-01 before and after the day's two sittings began (lines marked with
   that date);
 - the following are from the September 2026 discovery work on the `docs` branch:
@@ -149,17 +149,32 @@ the real elements would contradict every element line.
 | D10 | p2b.tais_docs | attribute | registrationNo | relatedDoc | seen | live XML 2026-12-21 (`XVP-1810(2)`) | the bill the conclusion is for, its revision dropped (D5) |
 | D11 | p2b.tais_docs | attribute | itemType | relatedDoc | seen | live XML 2026-12-21 (`TAK`) | only TAK documents are read |
 | D12 | p2b.tais_docs | attribute | oid | relatedDoc | seen | live XML 2026-12-21 (32 hexadecimal characters, the id in `rs/legalact/TAK/{oid}/`) | the e-seimas document read |
-| C1 | p2b.ad_seimo_renginiai | element | RenginysSeime | (document) | seen | live XML 2026-12-04 (752 events from 2026-09-09) | one event each: committee and commission sittings, hearings, press conferences |
-| C2 | p2b.ad_seimo_renginiai | attribute | renginys | RenginysSeime | seen | live XML 2026-12-04 ("Biudžeto ir finansų komiteto posėdis") | the title: which committees sit, and the closed, remote and extraordinary marks (design 8.32.1) |
-| C3 | p2b.ad_seimo_renginiai | attribute | pradžia | RenginysSeime | seen | live XML 2026-12-04 ("2026-12-09 10:00:00") | the sitting's start, with its committee its key |
-| C4 | p2b.ad_seimo_renginiai | attribute | pabaiga | RenginysSeime | seen | live XML 2026-12-04 | the sitting's end |
-| C5 | p2b.ad_seimo_renginiai | attribute | vieta | RenginysSeime | seen | live XML 2026-12-04 ("Seimo I rūmai, 455 kab.") | the room |
-| C6 | p2b.ad_seimo_renginiai | attribute | apibūdinimas | RenginysSeime | seen | live XML 2026-12-04 ("III r. 2 a.", often empty) | the room's second part |
-| C7 | p2b.ad_seimo_renginiai | behaviour | no identifier; a committee's sitting is titled "{the committee's name in the genitive} posėdis", a joint one names each committee | RenginysSeime | seen | live XML 2026-12-04 ("Bendras uždaras Europos reikalų komiteto ir Užsienio reikalų komiteto posėdis") | `CommitteeSittingRules.Match` |
-| C8 | p2b.ad_seimo_renginiai | behaviour | the answer holds the session's events so far and those planned, about five days ahead | SeimoInformacija | seen | live XML 2026-12-04 (all 13 committee sittings of 2026-12-09 listed) | asked at most hourly (`ImportSchedule.IsEventsDue`); a sitting ahead no longer listed is marked gone |
-| C9 | p2b.ad_seimo_renginiai | element | SeimoInformacija | (root) | seen | live XML 2026-12-04 (`<SeimoInformacija pavadinimas="Renginiai Seime" …>`) | an answer with this root and no event is a recess, and every committee sitting ahead is marked gone; any other answer is a format error that changes none |
+| C1 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | (document) | seen | live XML 2026-12-21 (2 804 sittings of term 10, the earliest 2024-11, the latest 2027-10) | one sitting each: committees' and commissions' sittings, hearings, meetings |
+| C2 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | SeimoPadalinys | seen | live XML 2026-12-21 | the sitting is listed under its committee or commission |
+| C3 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | SeimoKadencija | seen | live XML 2026-12-21 (`kadencijos_id="10"`) | the term it belongs to; other terms are passed over |
+| C4 | p2b.ad_seimo_kk_posedziai | attribute | padalinio_id | SeimoPadalinys | seen | live XML 2026-12-21 (`padalinio_id="14"` Aplinkos apsaugos komitetas, the same id as the MPs' memberships give) | the committee it is listed under, by the body's Seimas identifier |
+| C5 | p2b.ad_seimo_kk_posedziai | attribute | kadencijos_id | SeimoKadencija | seen | live XML 2026-12-21 | the term |
+| C6 | p2b.ad_seimo_kk_posedziai | attribute | posėdžio_id | SeimoKomitetoArKomisijosPosėdis | seen | live XML 2026-12-21 ("57203"; the same number is the lrs.lt agenda page's `p_event_id`) | the sitting's key, its agenda's parameter |
+| C7 | p2b.ad_seimo_kk_posedziai | attribute | pavadinimas | SeimoKomitetoArKomisijosPosėdis | seen | live XML 2026-12-21 ("Aplinkos apsaugos komiteto posėdis", "… (ATŠAUKTA)", "Bendras uždaras Europos reikalų komiteto ir Užsienio reikalų komiteto posėdis") | which committees sit, and the closed, remote, extraordinary and called-off marks (design 8.32.1) |
+| C8 | p2b.ad_seimo_kk_posedziai | attribute | laikas | SeimoKomitetoArKomisijosPosėdis | seen | live XML 2026-12-21 ("2026-12-21 10:00:00") | the sitting's start; no end is given |
+| C9 | p2b.ad_seimo_kk_posedziai | attribute | patalpa | SeimoKomitetoArKomisijosPosėdis | seen | live XML 2026-12-21 ("Lietuvos Tarybos salė") | the room |
+| C10 | p2b.ad_seimo_kk_posedziai | attribute | vieta | SeimoKomitetoArKomisijosPosėdis | seen | live XML 2026-12-21 ("I r. Lietuvos Tarybos salė", often holds the room again) | the room's place |
+| C11 | p2b.ad_seimo_kk_posedziai | element | SeimoInformacija | (root) | seen | live XML 2026-12-21 (`<SeimoInformacija pavadinimas="Seimo komitetų ir komisijų posėdžiai" …>`) | an answer with this root is the whole list, and a sitting ahead it no longer lists is marked gone; any other answer is a format error that changes none |
+| C12 | p2b.ad_seimo_kk_posedziai | behaviour | the list holds the term's sittings so far and those planned, about two weeks ahead; a joint sitting is listed once, under one committee, and its title names both | SeimoInformacija | seen | live XML 2026-12-21 (sittings to 2027-01-06; "Ateities komiteto ir Socialinių reikalų ir darbo komiteto bendras posėdis" under Ateities komitetas only) | asked at most hourly (`ImportSchedule.IsCommitteesDue`); a joint sitting is each named committee's (`CommitteeSittingRules.Match`) |
+| C13 | p2b.ad_seimo_kk_pos_darb | parameter | posedzio_id | | seen | live XML 2026-12-21 | the agenda of one sitting |
+| C14 | p2b.ad_seimo_kk_pos_darb | element | SeimoInformacija | (root) | seen | live XML 2026-12-21 | any other answer is a format error |
+| C15 | p2b.ad_seimo_kk_pos_darb | element | SeimoKomitetoArKomisijosPosėdžioDarbotvarkė | (document) | seen | live XML 2026-12-21 (also for a sitting whose agenda is not drawn up, then with no item) | the agenda; no item means not drawn up yet |
+| C16 | p2b.ad_seimo_kk_pos_darb | attribute | posėdžio_id | SeimoKomitetoArKomisijosPosėdžioDarbotvarkė | seen | live XML 2026-12-21 | must be the sitting asked for |
+| C17 | p2b.ad_seimo_kk_pos_darb | element | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | SeimoKomitetoArKomisijosPosėdžioDarbotvarkė | seen | live XML 2026-12-21 (22 items of sitting 57086) | one agenda item each |
+| C18 | p2b.ad_seimo_kk_pos_darb | attribute | eil_nr | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 ("1", "2", …) | the item's place in the agenda |
+| C19 | p2b.ad_seimo_kk_pos_darb | attribute | pavadinimas | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 | the item's title, entered as the bill line's title |
+| C20 | p2b.ad_seimo_kk_pos_darb | attribute | projekto_nr | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 ("XVP-1893(2)", "ES-2026-146, COM/2026/710", "221", "GP_XVP-2194", empty) | only a Seimas bill's number and nothing else is a bill (`BillNumbers.Whole`), its revision dropped |
+| C21 | p2b.ad_seimo_kk_pos_darb | attribute | stadija | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 ("svarstymas", "pasiūlymų svarstymas", "Svarstymas dėl atitikties Konstitucijai", often empty) | the stage, read by the agenda watcher's rule (design 8.4) |
+| C22 | p2b.ad_seimo_kk_pos_darb | attribute | ar_pagrindinis | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 ("Pagrindinis" or empty) | only the bills of which the committee is the main one are entered (design 8.32.2) |
+| C23 | p2b.ad_seimo_kk_pos_darb | attribute | laikas_iki | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 ("2027-01-06 10:45:00") | the latest is the sitting's planned end |
+| C24 | p2b.ad_seimo_kk_pos_darb | behaviour | each item names the staff who prepare it (`KlausimoIšvadųRengėjai`, `KlausimoKuratoriai`, first and last names) | SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas | seen | live XML 2026-12-21 | never read or stored (personal data the site does not need) |
 | F1 | (all) | format | dates are yyyy-MM-dd | data_nuo, data_iki | assumed | | dates |
-| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga (also the events'), balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
+| F2 | (all) | format | times are Vilnius local time, yyyy-MM-dd HH:mm or with seconds | pradžia, pabaiga, the committee sittings' laikas and laikas_iki, balsavimo_laikas, balsavimas/nuo, the agenda's SeimoPosėdis laikas_nuo and laikas_iki | assumed | | times, stored in UTC |
 | F3 | (all) | format | identifiers are integers and may be negative | *_id | seen | notes: vote -60034 | keys (bigint) |
 | F4 | (all) | format | responses are well-formed UTF-8 XML without a namespace | | assumed | | parsing |
 | F5 | (all) | behaviour | the service sometimes answers without the expected content; asking again helps | | seen | fetch_vote retries up to five times until the totals element appears | malformed answers are retried |

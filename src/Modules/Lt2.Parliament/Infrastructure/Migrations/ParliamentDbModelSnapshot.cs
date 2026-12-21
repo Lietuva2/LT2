@@ -425,7 +425,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("entered_at");
 
-                    b.Property<Guid>("EnteredBy")
+                    b.Property<Guid?>("EnteredBy")
                         .HasColumnType("uuid")
                         .HasColumnName("entered_by");
 
@@ -526,9 +526,21 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("AgendaItems")
+                        .HasColumnType("integer")
+                        .HasColumnName("agenda_items");
+
+                    b.Property<string>("AgendaLines")
+                        .HasColumnType("text")
+                        .HasColumnName("agenda_lines");
+
                     b.Property<Guid>("BodyId")
                         .HasColumnType("uuid")
                         .HasColumnName("body_id");
+
+                    b.Property<bool>("Cancelled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancelled");
 
                     b.Property<bool>("Closed")
                         .HasColumnType("boolean")
@@ -559,6 +571,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("room");
 
+                    b.Property<long>("SeimasId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seimas_id");
+
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
@@ -576,8 +592,11 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_committee_sitting_starts_at");
 
                     b.HasIndex("BodyId", "StartsAt")
-                        .IsUnique()
                         .HasDatabaseName("ix_committee_sitting_body_id_starts_at");
+
+                    b.HasIndex("SeimasId", "BodyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_committee_sitting_seimas_id_body_id");
 
                     b.ToTable("committee_sitting", "parliament");
                 });

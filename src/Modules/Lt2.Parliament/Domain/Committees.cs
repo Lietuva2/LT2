@@ -1,23 +1,30 @@
+using System.Globalization;
+using Lt2.Parliament.Import.Parsing;
+
 namespace Lt2.Parliament.Domain;
 
 /// <summary>
-/// A committee's sitting as the open data's events list it (design 8.32.1): one per committee and start time. A joint sitting
-/// of two committees is a row of each.
+/// A committee's sitting as the open data's list of committee sittings gives it (design 8.32.1): one per sitting and committee.
+/// A joint sitting of two committees is a row of each, with the same <see cref="SeimasId"/>.
 /// </summary>
 internal sealed class CommitteeSitting
 {
     public Guid Id { get; set; }
 
+    /// <summary>The sitting's identifier in the open data (<c>posėdžio_id</c>), also its lrs.lt agenda page's <c>p_event_id</c>.</summary>
+    public long SeimasId { get; set; }
+
     public Guid BodyId { get; set; }
 
     public DateTimeOffset StartsAt { get; set; }
 
+    /// <summary>The end its agenda plans (the latest end of its items), or null.</summary>
     public DateTimeOffset? EndsAt { get; set; }
 
-    /// <summary>The room as the event gives it (its place and description), or null.</summary>
+    /// <summary>The room as the list gives it (its room and place), or null.</summary>
     public string? Room { get; set; }
 
-    /// <summary>The event's title as listed ("Biudžeto ir finansų komiteto posėdis").</summary>
+    /// <summary>The title as listed ("Biudžeto ir finansų komiteto posėdis").</summary>
     public string Title { get; set; } = "";
 
     public bool Closed { get; set; }
@@ -26,13 +33,25 @@ internal sealed class CommitteeSitting
 
     public bool Extraordinary { get; set; }
 
+    /// <summary>The title says it is called off ("(ATŠAUKTA)"): its day's bills come off that committee's day (design 8.32.2).</summary>
+    public bool Cancelled { get; set; }
+
+    /// <summary>How many items its latest agenda lists; null until the agenda is read (design 8.32.2), 0 while it is not drawn up.</summary>
+    public int? AgendaItems { get; set; }
+
+    /// <summary>
+    /// The bills its latest agenda lists with this committee as the main one, as the lines a committee's day is entered with
+    /// (<c>number | stage | title</c>, one per line, <see cref="CommitteeAgendaRules.Line"/>); null until the agenda is read.
+    /// </summary>
+    public string? AgendaLines { get; set; }
+
     public DateTimeOffset FirstSeen { get; set; }
 
-    /// <summary>When a sitting ahead stopped being listed (moved or cancelled); null while it is listed or once it is past.</summary>
+    /// <summary>When a sitting ahead stopped being listed (moved); null while it is listed or once it is past.</summary>
     public DateTimeOffset? GoneAt { get; set; }
 }
 
-/// <summary>A bill on a committee's day as its main committee, entered by staff (design 8.32.2).</summary>
+/// <summary>A bill on a committee's day as its main committee, entered by staff or read from its agenda (design 8.32.2).</summary>
 internal sealed class CommitteeItem
 {
     public Guid Id { get; set; }
@@ -58,7 +77,7 @@ internal sealed class CommitteeItem
     public DateTimeOffset? GoneAt { get; set; }
 }
 
-/// <summary>Every saved committee day, kept as sent (design 8.32.2).</summary>
+/// <summary>Every saved committee day, kept as sent by staff or as read by the server (design 8.32.2).</summary>
 internal sealed class CommitteeEntry
 {
     public Guid Id { get; set; }
@@ -73,7 +92,8 @@ internal sealed class CommitteeEntry
 
     public DateTimeOffset EnteredAt { get; set; }
 
-    public Guid EnteredBy { get; set; }
+    /// <summary>The staff member who saved it; null when the server read it from the committee sittings' agendas (design 8.32.2).</summary>
+    public Guid? EnteredBy { get; set; }
 
     public int Rows { get; set; }
 
@@ -119,11 +139,11 @@ internal sealed class CommitteeConclusion
 /// <summary>A committee of the term, by its name as the memberships give it ("Biudžeto ir finansų komitetas").</summary>
 internal sealed record CommitteeName(Guid Id, string Name);
 
-/// <summary>What an event's title says of a committee sitting.</summary>
-internal sealed record CommitteeSittingMatch(IReadOnlyList<Guid> Committees, bool Closed, bool Remote, bool Extraordinary);
+/// <summary>Which committees a listed sitting is of, and what its title says of it.</summary>
+internal sealed record CommitteeSittingMatch(IReadOnlyList<Guid> Committees, bool Closed, bool Remote, bool Extraordinary, bool Cancelled);
 
 /// <summary>
-/// Design 8.32.1: which of the open data's events are committee sittings, and of which committees. Pure.
+/// Design 8.32.1: which of the listed committee and commission sittings are committee sittings, and of which committees. Pure.
 /// </summary>
 internal static class CommitteeSittingRules
 {
@@ -131,11 +151,13 @@ internal static class CommitteeSittingRules
     private const string Genitive = "komiteto";
 
     /// <summary>
-    /// The committees whose sitting an event is: its title holds "posėd" (posėdis, posėdžio) and a committee's name in the
-    /// genitive (the name's last word "komitetas" read as "komiteto"), case ignored; a subcommittee's sitting ("pakomitetis")
-    /// is no committee's. A joint sitting names each committee. Null when it is no committee's sitting.
+    /// The committees whose sitting a listed one is: its title holds "posėd" (posėdis, posėdžio), and it is the sitting of the
+    /// committee it is listed under (<paramref name="listedUnder"/>, null for a commission) and of every committee its title
+    /// names in the genitive (the name's last word "komitetas" read as "komiteto"), case ignored, so a joint sitting listed under
+    /// one committee is each one's. A subcommittee's sitting ("pakomitetis"), a hearing or a meeting is no committee's. Null when
+    /// it is no committee's sitting.
     /// </summary>
-    public static CommitteeSittingMatch? Match(string title, IEnumerable<CommitteeName> committees)
+    public static CommitteeSittingMatch? Match(string title, Guid? listedUnder, IEnumerable<CommitteeName> committees)
     {
         ArgumentNullException.ThrowIfNull(committees);
         var text = Fold(title);
@@ -144,11 +166,10 @@ internal static class CommitteeSittingRules
             return null;
         }
 
-        var found = committees
+        var named = committees
             .Where(c => GenitiveOf(c.Name) is { } genitive && ContainsWord(text, Fold(genitive)))
-            .Select(c => c.Id)
-            .Distinct()
-            .ToList();
+            .Select(c => c.Id);
+        var found = (listedUnder is { } unit ? named.Prepend(unit) : named).Distinct().ToList();
         if (found.Count == 0)
         {
             return null;
@@ -158,7 +179,8 @@ internal static class CommitteeSittingRules
             found,
             Closed: text.Contains("uždar", StringComparison.Ordinal),
             Remote: text.Contains("nuotolin", StringComparison.Ordinal),
-            Extraordinary: text.Contains("neeilin", StringComparison.Ordinal));
+            Extraordinary: text.Contains("neeilin", StringComparison.Ordinal),
+            Cancelled: text.Contains("atšauk", StringComparison.Ordinal));
     }
 
     /// <summary>A committee's name in the genitive: its last word "komitetas" as "komiteto"; null for a name that is no committee's.</summary>
@@ -170,12 +192,20 @@ internal static class CommitteeSittingRules
             : null;
     }
 
-    /// <summary>The room: the place and the description together ("Seimo I rūmai, 315 kab." and "III r. 2 a."), or null.</summary>
-    public static string? Room(string? place, string? description)
+    /// <summary>
+    /// The room: the list's room and place together ("Konstitucijos salė" and "I r. 2 a."), the place alone when it already holds
+    /// the room ("Lietuvos Tarybos salė" and "I r. Lietuvos Tarybos salė"), or null.
+    /// </summary>
+    public static string? Room(string? room, string? place)
     {
-        var parts = new[] { place, description }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()).ToList();
-        var room = string.Join(", ", parts);
-        return room.Length == 0 ? null : room.Length > RoomMaxLength ? room[..RoomMaxLength] : room;
+        var parts = new[] { room, place }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()).ToList();
+        if (parts.Count == 2 && (parts[1].Contains(parts[0], StringComparison.OrdinalIgnoreCase) || parts[0].Contains(parts[1], StringComparison.OrdinalIgnoreCase)))
+        {
+            parts = [parts[0].Length >= parts[1].Length ? parts[0] : parts[1]];
+        }
+
+        var joined = string.Join(", ", parts);
+        return joined.Length == 0 ? null : joined.Length > RoomMaxLength ? joined[..RoomMaxLength] : joined;
     }
 
     /// <summary>The longest room kept.</summary>
@@ -241,4 +271,81 @@ internal static class CommitteeEntryRules
             : InRange(votesFor) && InRange(against) && InRange(abstain);
 
     private static bool InRange(int? votes) => votes is >= 0 and <= VotesMax;
+}
+
+/// <summary>One sitting of a committee's day, as <see cref="CommitteeAgendaRules.Day"/> weighs it.</summary>
+/// <param name="Joint">The sitting is also another committee's (one identifier, two committees).</param>
+internal sealed record CommitteeDaySitting(long SeimasId, DateTimeOffset StartsAt, bool Joint, bool Cancelled, bool Gone, int? AgendaItems, string? AgendaLines);
+
+/// <summary>What the committee sittings' agendas enter for one committee's day: the lines and the lrs.lt page they come from.</summary>
+internal sealed record CommitteeDayAgenda(string Lines, string SourceUrl);
+
+/// <summary>
+/// Design 8.32.2, "Read by the server": a committee sitting's agenda item as a committee day's line, and which of a committee's
+/// sittings decide its day. Pure; <c>ParliamentImporter</c> applies it after reading the agendas.
+/// </summary>
+internal static class CommitteeAgendaRules
+{
+    /// <summary>The address of a committee sitting's agenda page on lrs.lt, the one staff enter the day from.</summary>
+    public static string PageOf(long seimasId) =>
+        "https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=" + seimasId.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The line an agenda item enters (<c>number | stage | title</c>): only an item whose committee is the main one and whose
+    /// project number is a Seimas bill's and nothing else (<see cref="BillNumbers.Whole"/>, revision dropped); its stage and
+    /// title as given, lower-cased stage, "|" in either read as "/", spaces collapsed, the title cut at
+    /// <see cref="AgendaEntryRules.TitleMaxLength"/>. Null for any other item (an additional committee's, an EU document, a
+    /// control question, the agenda's approval).
+    /// </summary>
+    public static string? Line(ParsedCommitteeAgendaItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (!item.Main || item.Number is null || BillNumbers.Whole(item.Number) is not { } bill)
+        {
+            return null;
+        }
+
+        var title = Clean(item.Title);
+        if (title.Length == 0)
+        {
+            return null;
+        }
+
+        if (title.Length > AgendaEntryRules.TitleMaxLength)
+        {
+            title = title[..AgendaEntryRules.TitleMaxLength];
+        }
+
+        return bill.Number + " | " + Clean(item.Stage ?? "").ToLowerInvariant() + " | " + title;
+    }
+
+    /// <summary>
+    /// What a committee's day enters, from that committee's sittings that day; null when the agendas do not decide it yet, so the
+    /// day stays as entered. The sittings that count are those listed and not called off. When none counts and one was called
+    /// off, the day is empty (its bills come off). When every one that counts has its agenda drawn up (at least one item), the
+    /// day is the lines of those that are this committee's alone, by start and then in each agenda's order (a joint sitting's
+    /// main committee is not given, so its bills are entered by staff); otherwise, with any agenda not read or not drawn up, null.
+    /// The page is the first counted sitting's, or the first called-off one's.
+    /// </summary>
+    public static CommitteeDayAgenda? Day(IReadOnlyCollection<CommitteeDaySitting> sittings)
+    {
+        ArgumentNullException.ThrowIfNull(sittings);
+        var ordered = sittings.OrderBy(s => s.StartsAt).ThenBy(s => s.SeimasId).ToList();
+        var counted = ordered.Where(s => !s.Gone && !s.Cancelled).ToList();
+        if (counted.Count == 0)
+        {
+            return ordered.FirstOrDefault(s => !s.Gone && s.Cancelled) is { } called ? new CommitteeDayAgenda("", PageOf(called.SeimasId)) : null;
+        }
+
+        if (counted.Any(s => s.AgendaItems is not > 0 || s.AgendaLines is null))
+        {
+            return null;
+        }
+
+        var lines = counted.Where(s => !s.Joint).SelectMany(s => s.AgendaLines!.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        return new CommitteeDayAgenda(string.Join('\n', lines), PageOf(counted[0].SeimasId));
+    }
+
+    private static string Clean(string text) =>
+        string.Join(' ', text.Replace('|', '/').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

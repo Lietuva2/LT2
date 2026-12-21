@@ -209,7 +209,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.Property(x => x.Room).HasMaxLength(CommitteeSittingRules.RoomMaxLength);
             e.Property(x => x.Title).HasMaxLength(CommitteeSittingRules.TitleMaxLength);
             e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
-            e.HasIndex(x => new { x.BodyId, x.StartsAt }).IsUnique();
+            e.HasIndex(x => new { x.SeimasId, x.BodyId }).IsUnique();
+            e.HasIndex(x => new { x.BodyId, x.StartsAt });
             e.HasIndex(x => x.StartsAt);
         });
 

@@ -33,6 +33,7 @@ internal sealed class ParliamentImporter(
     IOptions<ProposalsOptions> proposalsOptions,
     IOptions<LegalActsOptions> legalActsOptions,
     IParliamentStatistics statistics,
+    Application.CommitteeWork committees,
     TimeProvider clock,
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
@@ -271,9 +272,24 @@ internal sealed class ParliamentImporter(
                 ct);
         }
 
-        // The events, for the committees' sittings (design 8.32.1): at most hourly, after the votes and before the TAIS projects;
-        // a forced run of the sittings reads them too.
-        await ImportAsync(SeimasRequest.Events(), ImportParts.Sittings, s => ImportSchedule.IsEventsDue(now, s.FetchedAt), body => ApplyEvents(termId, body, ct), ct);
+        // The committees' sittings and the agendas of those ahead (design 8.32.1, 8.32.2): at most hourly, after the votes and
+        // before the TAIS projects; a forced run of the sittings reads them too. Then each committee day they decide.
+        await ImportAsync(
+            SeimasRequest.CommitteeSittings(), ImportParts.Sittings, s => ImportSchedule.IsCommitteesDue(now, s.FetchedAt),
+            body => ApplyCommitteeSittings(termId, body, ct), ct);
+        var todayStart = VilniusTime.StartOf(today);
+        var horizon = VilniusTime.StartOf(today.AddDays(AgendaEntryRules.DaysAhead + 1));
+        var ahead = await db.CommitteeSittings.AsNoTracking()
+            .Where(s => s.GoneAt == null && !s.Cancelled && s.StartsAt >= todayStart && s.StartsAt < horizon)
+            .Select(s => s.SeimasId).Distinct().OrderBy(id => id).ToListAsync(ct);
+        foreach (var sittingId in ahead)
+        {
+            await ImportEachAsync(
+                SeimasRequest.CommitteeAgenda(sittingId), ImportParts.Sittings, s => ImportSchedule.IsCommitteesDue(now, s.FetchedAt),
+                body => ApplyCommitteeAgenda(sittingId, body, ct), ct);
+        }
+
+        await ApplyCommitteeDaysAsync(today, ct);
 
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
@@ -1149,56 +1165,117 @@ internal sealed class ParliamentImporter(
                     .ThenBy(ms => ms.BodyName, StringComparer.Ordinal).First().BodyName);
 
     /// <summary>
-    /// Design 8.32.1: each event that is a committee's sitting (<see cref="CommitteeSittingRules.Match"/>) is a row per committee
-    /// and start time, its end, room, title and marks as listed; a sitting from now on that the answer no longer lists gets
-    /// <c>gone_at</c>, and loses it when it is listed again. Past sittings are kept as they are.
+    /// Design 8.32.1: each listed sitting of the term that is a committee's (<see cref="CommitteeSittingRules.Match"/>: of the
+    /// committee it is listed under, by the body's Seimas identifier, and of each committee its title names) is a row per sitting
+    /// and committee, its start, room, title and marks as listed; a sitting from now on that the answer no longer lists gets
+    /// <c>gone_at</c>, and loses it when it is listed again. Past sittings are kept as they are; sittings that began more than
+    /// <see cref="CommitteeEntryRules.DaysBack"/> days ago are not stored.
     /// </summary>
-    private async Task ApplyEvents(int termId, byte[] body, CancellationToken ct)
+    private async Task ApplyCommitteeSittings(int termId, byte[] body, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var committees = await db.Bodies.AsNoTracking()
+        var since = VilniusTime.StartOf(VilniusTime.DateOf(now).AddDays(-CommitteeEntryRules.DaysBack));
+        var bodies = await db.Bodies.AsNoTracking()
             .Where(b => b.TermId == termId && b.Kind == BodyKind.Committee)
-            .Select(b => new CommitteeName(b.Id, b.Name))
+            .Select(b => new { b.Id, b.SeimasId, b.Name })
             .ToListAsync(ct);
-        var listed = new Dictionary<(Guid Body, DateTimeOffset Starts), (ParsedEvent Event, CommitteeSittingMatch Match)>();
-        foreach (var e in SeimasParsers.Events(body))
+        var committeeNames = bodies.Select(b => new CommitteeName(b.Id, b.Name)).ToList();
+        var bySeimasId = bodies.GroupBy(b => b.SeimasId).ToDictionary(g => g.Key, g => g.First().Id);
+        var listed = new Dictionary<(long Sitting, Guid Body), (ParsedCommitteeSitting Sitting, CommitteeSittingMatch Match)>();
+        foreach (var sitting in SeimasParsers.CommitteeSittings(body))
         {
-            if (CommitteeSittingRules.Match(e.Title, committees) is not { } match)
+            if (sitting.TermId != termId || sitting.StartsAt < since)
+            {
+                continue;
+            }
+
+            var unit = bySeimasId.TryGetValue(sitting.UnitId, out var id) ? id : (Guid?)null;
+            if (CommitteeSittingRules.Match(sitting.Title, unit, committeeNames) is not { } match)
             {
                 continue;
             }
 
             foreach (var committee in match.Committees)
             {
-                listed.TryAdd((committee, e.StartsAt), (e, match));
+                listed.TryAdd((sitting.Id, committee), (sitting, match));
             }
         }
 
-        var rows = await db.CommitteeSittings.ToListAsync(ct);
-        var byKey = rows.ToDictionary(r => (r.BodyId, r.StartsAt));
-        foreach (var ((bodyId, starts), (e, match)) in listed)
+        var rows = await db.CommitteeSittings.Where(r => r.StartsAt >= since).ToListAsync(ct);
+        var byKey = rows.ToDictionary(r => (r.SeimasId, r.BodyId));
+        foreach (var ((sittingId, bodyId), (sitting, match)) in listed)
         {
-            if (!byKey.TryGetValue((bodyId, starts), out var row))
+            if (!byKey.TryGetValue((sittingId, bodyId), out var row))
             {
-                row = new CommitteeSitting { Id = Ids.New(clock), BodyId = bodyId, StartsAt = starts, FirstSeen = now };
+                row = new CommitteeSitting { Id = Ids.New(clock), SeimasId = sittingId, BodyId = bodyId, FirstSeen = now };
                 db.CommitteeSittings.Add(row);
             }
 
-            var title = e.Title.Length > CommitteeSittingRules.TitleMaxLength ? e.Title[..CommitteeSittingRules.TitleMaxLength] : e.Title;
-            var room = CommitteeSittingRules.Room(e.Place, e.Description);
+            var title = sitting.Title.Length > CommitteeSittingRules.TitleMaxLength ? sitting.Title[..CommitteeSittingRules.TitleMaxLength] : sitting.Title;
             // Assigning an unchanged value leaves the row unchanged: only a real change counts in the run (design 7.2).
-            row.EndsAt = e.EndsAt;
-            row.Room = room;
+            row.StartsAt = sitting.StartsAt;
+            row.Room = CommitteeSittingRules.Room(sitting.Room, sitting.Place);
             row.Title = title;
             row.Closed = match.Closed;
             row.Remote = match.Remote;
             row.Extraordinary = match.Extraordinary;
+            row.Cancelled = match.Cancelled;
             row.GoneAt = null;
         }
 
-        foreach (var row in rows.Where(r => r.StartsAt >= now && r.GoneAt is null && !listed.ContainsKey((r.BodyId, r.StartsAt))))
+        foreach (var row in rows.Where(r => r.StartsAt >= now && r.GoneAt is null && !listed.ContainsKey((r.SeimasId, r.BodyId))))
         {
             row.GoneAt = now;
+        }
+    }
+
+    /// <summary>
+    /// Design 8.32.2: a committee sitting's agenda gives each of its rows how many items it lists, the lines of the bills it
+    /// considers as their main committee (<see cref="CommitteeAgendaRules.Line"/>) and its planned end (the latest item's end,
+    /// when after the start). An agenda for another sitting than asked is a format error; an answer with no agenda is one with no item.
+    /// </summary>
+    private async Task ApplyCommitteeAgenda(long sittingId, byte[] body, CancellationToken ct)
+    {
+        var agenda = SeimasParsers.CommitteeAgenda(body);
+        if (agenda.SittingId is { } said && said != sittingId)
+        {
+            throw new SeimasFormatException($"The agenda is for sitting {agenda.SittingId}, not {sittingId}.");
+        }
+
+        var lines = string.Join('\n', agenda.Items.OrderBy(i => i.Position).Select(CommitteeAgendaRules.Line).OfType<string>());
+        var ends = agenda.Items.Select(i => i.Ends).Max();
+        foreach (var row in await db.CommitteeSittings.Where(r => r.SeimasId == sittingId).ToListAsync(ct))
+        {
+            row.AgendaItems = agenda.Items.Count;
+            row.AgendaLines = lines;
+            row.EndsAt = ends > row.StartsAt ? ends : null;
+        }
+    }
+
+    /// <summary>
+    /// Design 8.32.2, "Read by the server": on every run, each committee's day from today on with a listed sitting that the
+    /// agendas decide (<see cref="CommitteeAgendaRules.Day"/>) is entered as staff would enter it from the lrs.lt page, by the
+    /// module's own save, which changes nothing when the day already holds those bills with those stages. Entered days show on
+    /// the import log as committee days entered; a day the agendas do not decide yet stays as staff entered it.
+    /// </summary>
+    private async Task ApplyCommitteeDaysAsync(DateOnly today, CancellationToken ct)
+    {
+        var from = VilniusTime.StartOf(today);
+        var to = VilniusTime.StartOf(today.AddDays(AgendaEntryRules.DaysAhead + 1));
+        var rows = await db.CommitteeSittings.AsNoTracking().Where(s => s.StartsAt >= from && s.StartsAt < to).ToListAsync(ct);
+        var joint = rows.GroupBy(r => r.SeimasId).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        foreach (var day in rows.GroupBy(r => (r.BodyId, Day: VilniusTime.DateOf(r.StartsAt))).OrderBy(g => g.Key.Day))
+        {
+            var decided = CommitteeAgendaRules.Day(day
+                .Select(r => new CommitteeDaySitting(r.SeimasId, r.StartsAt, joint.Contains(r.SeimasId), r.Cancelled, r.GoneAt is not null, r.AgendaItems, r.AgendaLines))
+                .ToList());
+            if (decided is null)
+            {
+                continue;
+            }
+
+            var changes = await committees.SaveReadAsync(day.Key.BodyId, day.Key.Day, decided.SourceUrl, decided.Lines, ct);
+            _run.Changes += changes;
         }
     }
 

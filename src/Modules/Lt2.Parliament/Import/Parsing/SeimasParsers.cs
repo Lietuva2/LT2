@@ -100,12 +100,20 @@ internal static class N
     public const string RelatedKind = "itemType";
     public const string RelatedId = "oid";
 
-    // p2b.ad_seimo_renginiai (design 8.32.1)
-    public const string EventsRoot = "SeimoInformacija";
-    public const string Event = "RenginysSeime";
-    public const string EventTitle = "renginys";
-    public const string EventPlace = "vieta";
-    public const string EventDescription = "apibūdinimas";
+    // p2b.ad_seimo_kk_posedziai and p2b.ad_seimo_kk_pos_darb (design 8.32.1, 8.32.2)
+    public const string InformationRoot = "SeimoInformacija";
+    public const string Unit = "SeimoPadalinys";
+    public const string CommitteeSitting = "SeimoKomitetoArKomisijosPosėdis";
+    public const string SittingTime = "laikas";
+    public const string SittingRoom = "patalpa";
+    public const string SittingPlace = "vieta";
+    public const string CommitteeAgenda = "SeimoKomitetoArKomisijosPosėdžioDarbotvarkė";
+    public const string CommitteeAgendaItem = "SeimoKomitetoArKomisijosPosėdžioDarbotvarkėsKlausimas";
+    public const string ItemNumber = "eil_nr";
+    public const string CommitteeProjectNumber = "projekto_nr";
+    public const string ItemStage = "stadija";
+    public const string MainCommittee = "ar_pagrindinis";
+    public const string MainCommitteeValue = "Pagrindinis";
 }
 
 /// <summary>
@@ -184,20 +192,53 @@ internal static partial class SeimasParsers
     /// (register P7) and dated from their agenda (<see cref="AgendaTimes"/>, design 7.2).
     /// </summary>
     /// <summary>
-    /// The events in the Seimas (design 8.32.1): title, start, end, place and description, each event with a title and a start.
-    /// No identifier: the import keys a committee's sitting by its committee and start. An answer without the events list's
-    /// root element is a format error: the import takes an empty list as every sitting ahead gone, so only a well-formed
-    /// answer of the right kind may be empty (a recess).
+    /// The committees' and commissions' sittings (design 8.32.1), each under its term and unit (the body's <c>padalinio_id</c>):
+    /// identifier, title, start, room and place. A sitting without a title or a start is passed over. An answer without the
+    /// list's root element is a format error: the import takes a sitting ahead missing from the list as gone, so only a
+    /// well-formed answer of the right kind may be empty.
     /// </summary>
-    public static IReadOnlyList<ParsedEvent> Events(byte[] body)
+    public static IReadOnlyList<ParsedCommitteeSitting> CommitteeSittings(byte[] body)
     {
         var document = XmlRead.Load(body);
-        document.RequiredRoot(N.EventsRoot);
-        return document.All(N.Event)
-            .Select(e => (Title: e.Optional(N.EventTitle), Starts: e.OptionalTime(N.Starts), Element: e))
+        document.RequiredRoot(N.InformationRoot);
+        return document.All(N.CommitteeSitting)
+            .Select(e => (Element: e, Title: e.Optional(N.Name), Starts: e.OptionalTime(N.SittingTime)))
             .Where(e => e.Title is not null && e.Starts is not null)
-            .Select(e => new ParsedEvent(e.Title!, e.Starts!.Value, e.Element.OptionalTime(N.Ends), e.Element.Optional(N.EventPlace), e.Element.Optional(N.EventDescription)))
+            .Select(e =>
+            {
+                var unit = e.Element.Enclosing(N.Unit) ?? throw new SeimasFormatException($"<{N.CommitteeSitting}> is not inside a <{N.Unit}>.");
+                var term = e.Element.Enclosing(N.Term) ?? throw new SeimasFormatException($"<{N.CommitteeSitting}> is not inside a <{N.Term}>.");
+                return new ParsedCommitteeSitting(
+                    e.Element.RequiredId(N.SittingId), (int)term.RequiredId(N.TermId), unit.RequiredId(N.BodyId), e.Title!, e.Starts!.Value,
+                    e.Element.Optional(N.SittingRoom), e.Element.Optional(N.SittingPlace));
+            })
             .ToList();
+    }
+
+    /// <summary>
+    /// A committee sitting's agenda (design 8.32.2): the sitting's identifier and each item with a number and a title. The
+    /// staff named under an item (<c>KlausimoIšvadųRengėjai</c>, <c>KlausimoKuratoriai</c>) are never read. An answer without
+    /// the list's root element is a format error; an agenda with no item (not drawn up yet), or an answer of the right kind
+    /// without the agenda's element, is an empty list (the latter with no sitting).
+    /// </summary>
+    public static ParsedCommitteeAgenda CommitteeAgenda(byte[] body)
+    {
+        var document = XmlRead.Load(body);
+        document.RequiredRoot(N.InformationRoot);
+        if (document.All(N.CommitteeAgenda).FirstOrDefault() is not { } agenda)
+        {
+            return new ParsedCommitteeAgenda(null, []);
+        }
+
+        var items = agenda.Children(N.CommitteeAgendaItem)
+            .Select(e => (Element: e, Position: e.OptionalId(N.ItemNumber), Title: e.Optional(N.Name)))
+            .Where(e => e.Position is not null && e.Title is not null)
+            .Select(e => new ParsedCommitteeAgendaItem(
+                (int)e.Position!.Value, e.Element.Optional(N.CommitteeProjectNumber), e.Title!, e.Element.Optional(N.ItemStage),
+                string.Equals(e.Element.Optional(N.MainCommittee), N.MainCommitteeValue, StringComparison.OrdinalIgnoreCase),
+                e.Element.OptionalTime(N.PlannedTo)))
+            .ToList();
+        return new ParsedCommitteeAgenda(agenda.RequiredId(N.SittingId), items);
     }
 
     public static IReadOnlyList<ParsedSitting> Sittings(byte[] body) =>

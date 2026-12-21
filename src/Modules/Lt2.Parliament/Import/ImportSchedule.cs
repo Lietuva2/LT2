@@ -87,8 +87,8 @@ internal static class ImportSchedule
     /// </summary>
     public static bool IsProjectsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => now - lastFetchedAt >= TimeSpan.FromHours(1) - Slack;
 
-    /// <summary>The events, committee sittings among them (design 8.32.1): at most hourly, like the TAIS projects.</summary>
-    public static bool IsEventsDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => IsProjectsDue(now, lastFetchedAt);
+    /// <summary>The committee sittings and their agendas (design 8.32.1, 8.32.2): at most hourly, like the TAIS projects.</summary>
+    public static bool IsCommitteesDue(DateTimeOffset now, DateTimeOffset lastFetchedAt) => IsProjectsDue(now, lastFetchedAt);
 
     /// <summary>
     /// The proposals to bills from data.gov.lt (design 7.2): at most every six hours, less the slack; the portal publishes

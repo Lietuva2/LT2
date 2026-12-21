@@ -42,7 +42,7 @@ internal sealed class CommitteeAgenda(IDbContextFactory<ParliamentDb> contexts) 
         var start = VilniusTime.StartOf(days.Min());
         var end = VilniusTime.StartOf(days.Max().AddDays(1));
         var sittings = (await db.CommitteeSittings.AsNoTracking()
-                .Where(s => s.GoneAt == null && s.StartsAt >= start && s.StartsAt < end && bodies.Contains(s.BodyId))
+                .Where(s => s.GoneAt == null && !s.Cancelled && s.StartsAt >= start && s.StartsAt < end && bodies.Contains(s.BodyId))
                 .Select(s => new { s.BodyId, s.StartsAt })
                 .ToListAsync(cancellationToken))
             .GroupBy(s => (s.BodyId, VilniusTime.DateOf(s.StartsAt)))

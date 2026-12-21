@@ -36,8 +36,8 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         second.StartedAt.ShouldBeGreaterThan(first.StartedAt, "newest first");
 
         first.Status.ShouldBe("succeeded");
-        first.Requests.ShouldBe(22);
-        first.ChangedAnswers.ShouldBe(22, "every answer is the first of its request");
+        first.Requests.ShouldBe(26);
+        first.ChangedAnswers.ShouldBe(26, "every answer is the first of its request");
         first.Brought.Select(c => c.Kind).ShouldBe(
             ["sitting-started", "sitting-ended", "sitting-listed", "agenda-added", "vote-added", "vote-result", "bill-added", "speeches", "members", "other"],
             "the sittings, their agendas, the votes, the bills, the rest");
@@ -153,7 +153,9 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
     {
         await using var import = new ImportHarness(database);
         await import.RunAsync();
+        // The committee day the import entered from the stand-in's agenda is not this test's.
         await database.RowsAsync("""
+            DELETE FROM parliament.committee_entry;
             INSERT INTO parliament.agenda_entry (id, planned_date, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
             VALUES (gen_random_uuid(), DATE '2026-11-13', 'https://e-seimas.lrs.lt/pavyzdys', 'XVP-0412 | svarstymas | Pataisa',
                     TIMESTAMPTZ '2026-11-12 05:10Z', gen_random_uuid(), 7, 2, 1, 0, 0);
@@ -185,7 +187,9 @@ public sealed class ImportLogTests(ImportDatabase database) : IAsyncLifetime
         await import.RunAsync();
         var committee = (await database.RowsAsync("SELECT slug || '|' || name FROM parliament.body WHERE kind = 'Committee' ORDER BY slug LIMIT 1"))
             .ShouldHaveSingleItem().Split('|');
+        // The committee day the import entered from the stand-in's agenda is not this test's.
         await database.RowsAsync($"""
+            DELETE FROM parliament.committee_entry;
             INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
             SELECT gen_random_uuid(), b.id, DATE '2026-11-18', 'https://www.lrs.lt/pavyzdys', 'XVP-0412 | svarstymas | Pataisa',
                    TIMESTAMPTZ '2026-11-12 06:00Z', gen_random_uuid(), 3, 3, 0, 0, 1

@@ -132,6 +132,20 @@ public sealed class ImportDatabase : IAsyncLifetime
     }
 }
 
+/// <summary>The audit log in memory: the import harness has no audit module.</summary>
+internal sealed class RecordingAuditLog : Lt2.SharedKernel.IAuditLog
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Lt2.SharedKernel.AuditEntry> _entries = new();
+
+    public IReadOnlyCollection<Lt2.SharedKernel.AuditEntry> Entries => _entries;
+
+    public Task WriteAsync(Lt2.SharedKernel.AuditEntry entry, System.Data.Common.DbTransaction? transaction = null, CancellationToken cancellationToken = default)
+    {
+        _entries.Enqueue(entry);
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>"Now" for the import, settable; timers and delays stay real (Polly's retries use them).</summary>
 internal sealed class TestClock : TimeProvider
 {
@@ -180,6 +194,7 @@ internal sealed class ImportHarness : IAsyncDisposable
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning).AddProvider(Logs));
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(database.WorkerConnectionString).Build());
+        services.AddSingleton<Lt2.SharedKernel.IAuditLog>(Audit);
         services.AddParliamentModule();
         services.AddParliamentImport(configuration);
         services.AddHttpClient(Lt2.Parliament.Import.Client.SeimasClient.HttpClientName)
@@ -198,6 +213,9 @@ internal sealed class ImportHarness : IAsyncDisposable
     }
 
     public TestClock Clock { get; } = new();
+
+    /// <summary>The audit entries the import wrote (a committee day it read from an agenda, design 8.32.2).</summary>
+    public RecordingAuditLog Audit { get; } = new();
 
     public StandInHandler StandIn { get; }
 

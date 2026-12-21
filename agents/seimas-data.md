@@ -79,14 +79,19 @@ Read before touching the Parliament module's client or import. The design is [07
   on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).
 - `BillCatalogue.RejectionsAsync` recognises the confirmed plenary wording for an approved motion to reject a specific
   bill (for example vote -60862). A later vote on that bill supersedes the rejection for automatic closure.
-- Committee sittings (design 8.32.1) come from `p2b.ad_seimo_renginiai` (all Seimas events, about five days ahead, no
-  id), read at most hourly: an event whose title names a committee in the genitive with "posėdis" is that committee's
-  sitting (`CommitteeSittingRules`; closed, remote and extraordinary from the title), upserted into
-  `parliament.committee_sitting` by committee and start; an upcoming one no longer listed gets `gone_at`, and loses it when listed again
-  (an empty list only from an answer whose root is `SeimoInformacija`, register C9; `XmlRead.RequiredRoot`). What a
-  sitting considers is only on lrs.lt's agenda pages (`portal.show?p_r=35763&p_k=1`, a bot check): staff enter it on
-  `/moderavimas/komitetai` (`CommitteeWork`), in practice the browser agent `.claude/skills/seimas-committee-agenda`,
-  which also enters the main committees' conclusions from e-seimas. No service gives a committee's per-member vote.
+- Committee sittings (design 8.32.1) come from `p2b.ad_seimo_kk_posedziai` (the term's committee and commission
+  sittings, about two weeks ahead, each with its `posėdžio_id` under its committee's `padalinio_id`, which is the body's
+  `seimas_id`), read at most hourly: a sitting whose title holds "posėdis" is the sitting of the committee it is listed
+  under and of every committee its title names in the genitive (`CommitteeSittingRules`; closed, remote, extraordinary
+  and called off from the title), upserted into `parliament.committee_sitting` by sitting and committee; an upcoming one
+  no longer listed gets `gone_at` (an empty list only from an answer whose root is `SeimoInformacija`, register C11).
+  Each sitting ahead's agenda, `p2b.ad_seimo_kk_pos_darb?posedzio_id=`, gives the bills the committee leads
+  (`ar_pagrindinis`), stored on the sitting as entry lines (`CommitteeAgendaRules.Line`); after the walk
+  `ParliamentImporter.ApplyCommitteeDaysAsync` saves each decided committee day through `CommitteeWork.SaveReadAsync`
+  (no staff member; only when it changes the day). The agenda's staff names (`KlausimoIšvadųRengėjai`,
+  `KlausimoKuratoriai`) are never read. `posėdžio_id` is also the lrs.lt agenda page's `p_event_id`. Staff can still
+  enter a day on `/moderavimas/komitetai` (the browser agent `.claude/skills/seimas-committee-agenda`, which also enters
+  conclusions the server could not read). No service gives a committee's per-member vote.
 - The service is slow at times and drops connections: retry, and never let an outage take the site down.
 - Confirm any field you have not seen in a live response before relying on it.
 - A vote's `kind` and `stage` are the classification in force: `VoteClassification.Effective` of the rules'
