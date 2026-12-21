@@ -438,6 +438,15 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
         var monday = ReasonsToComeSteps.MondayInWeeks(25);
         var thursday = monday.AddDays(3);
+
+        // The database is shared: a record another test class left over its threshold would qualify on Sunday too. Held, it
+        // enters no summary, so nothing but this test's bill can qualify.
+        var others = await Database.ScalarAsync<Guid[]>(
+            """
+            WITH held AS (UPDATE appeals.bill_record SET sending = 'held' WHERE status = 'open' AND bill_number <> @b AND sending <> 'held' RETURNING id)
+            SELECT coalesce(array_agg(id), '{}') FROM held
+            """,
+            ("b", AppealSteps.ThirdBill)) ?? [];
         try
         {
             var (initiator, _) = await Factory.MemberAsync("Rūta Mockutė");
@@ -470,6 +479,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
         {
             // The prepared summary would otherwise stand as the bill's next one for the other tests of this class.
             await Database.ExecuteAsync("DELETE FROM notify.digest_run WHERE run_date BETWEEN @m AND @t", ("m", monday), ("t", thursday));
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET sending = 'automatic' WHERE id = ANY(@ids)", ("ids", others));
             await admin.ResetSettingAsync("Digest:ThresholdMinimum");
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
         }
