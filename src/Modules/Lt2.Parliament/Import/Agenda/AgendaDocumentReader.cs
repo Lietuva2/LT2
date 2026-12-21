@@ -31,8 +31,8 @@ internal sealed class ESeimasOptions
 /// Design 8.4, "Reading the draft agenda", run by the worker: finds the upcoming sitting days' draft agenda documents through
 /// e-seimas's document search (and, for a day the search does not list, the e-seimas address its last entry named), reads
 /// each document's text, keeps it raw as the watcher keeps its pages
-/// (<see cref="AgendaSnapshot"/>, once per distinct text, 90 days after its last read), and when the text differs from its
-/// last read, saves the day through <see cref="IAgendaEntries"/> by the system, after the checks of
+/// (<see cref="AgendaSnapshot"/>, once per distinct text, 90 days after its last read), and unless the day already holds the
+/// document as it reads now, saves the day through <see cref="IAgendaEntries"/> by the system, after the checks of
 /// <see cref="AgendaDocumentRules"/>. A document it cannot read, or a day that fails a check, changes nothing.
 /// </summary>
 internal sealed partial class AgendaDocumentReader(
@@ -71,7 +71,7 @@ internal sealed partial class AgendaDocumentReader(
         var (found, problem) = await SearchAsync(baseAddress, cancellationToken);
         if (problem is not null)
         {
-            outcomes.Add(new AgendaDocumentOutcome(new Uri(baseAddress, SearchPath).ToString(), null, AgendaDocumentStatuses.Failed, problem));
+            outcomes.Add(new AgendaDocumentOutcome(new Uri(baseAddress, SearchPath).ToString(), null, AgendaDocumentStatuses.Failed, ReadingProblems.SearchFailed, problem));
         }
 
         foreach (var (id, day) in Documents(found.Where(h => h.Day >= today).ToList(), await EnteredAsync(today, cancellationToken)))
@@ -79,10 +79,13 @@ internal sealed partial class AgendaDocumentReader(
             outcomes.Add(await ReadAsync(baseAddress, id, day, today, cancellationToken));
         }
 
-        foreach (var outcome in outcomes.Where(o => o.Status is AgendaDocumentStatuses.Held or AgendaDocumentStatuses.Failed))
+        var problems = outcomes.Where(o => o.Status is AgendaDocumentStatuses.Held or AgendaDocumentStatuses.Failed).ToList();
+        foreach (var outcome in problems)
         {
-            logger.LogError("Agenda document {Address} ({Day}) {Status}: {Problem}", outcome.Address, outcome.Day, outcome.Status, outcome.Problem);
+            logger.LogError("Agenda document {Address} ({Day}) {Status}: {Problem} {Detail}", outcome.Address, outcome.Day, outcome.Status, outcome.Problem, outcome.Detail);
         }
+
+        await NoteAsync(problems, cancellationToken);
 
         logger.LogInformation(
             "Agenda documents read: {Documents}, saved {Saved}, unchanged {Unchanged}",
@@ -118,6 +121,14 @@ internal sealed partial class AgendaDocumentReader(
             .ToList();
     }
 
+    /// <summary>The document the day's last entry named, or null when the day has none.</summary>
+    private async Task<string?> LastSourceAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.AgendaEntries.Where(e => e.PlannedDate == day).OrderByDescending(e => e.EnteredAt)
+            .Select(e => e.SourceUrl).FirstOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Runs e-seimas's document search for the kind "Darbotvarkė" and the words "posėdžių darbotvarkė" as a browser runs it
     /// (<see cref="AgendaSearch"/>): the search page, whose session cookies go back with the partial request that presses
@@ -142,7 +153,7 @@ internal sealed partial class AgendaDocumentReader(
 
             if (AgendaSearch.Form(page) is not { } form)
             {
-                return ([], "the search page has no search form with the fields to fill: the layout may have changed");
+                return ([], "no-form");
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseAddress, form.Action.TrimStart('/')))
@@ -159,11 +170,11 @@ internal sealed partial class AgendaDocumentReader(
             using var answer = await client.SendAsync(request, cancellationToken);
             answer.EnsureSuccessStatusCode();
             var hits = AgendaSearch.Hits(await answer.Content.ReadAsStringAsync(cancellationToken));
-            return hits is null ? ([], "the search answered without a results table: the session was not kept, or the layout changed") : (hits, null);
+            return hits is null ? ([], "no-results") : (hits, null);
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {
-            return ([], ex is OutboundHostNotAllowedException ? "host not allowed" : "search failed: " + ex.GetType().Name);
+            return ([], Reason(ex));
         }
     }
 
@@ -183,26 +194,22 @@ internal sealed partial class AgendaDocumentReader(
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {
-            return new AgendaDocumentOutcome(portal, expectedDay, AgendaDocumentStatuses.Failed,
-                ex is OutboundHostNotAllowedException ? "host not allowed" : "fetch failed: " + ex.GetType().Name);
+            return new AgendaDocumentOutcome(portal, expectedDay, AgendaDocumentStatuses.Failed, ReadingProblems.FetchFailed, Reason(ex));
         }
 
         var parse = AgendaDocumentParser.Parse(Encoding.UTF8.GetString(body));
+        var otherDay = parse.Failure is null && expectedDay is { } entered && parse.Day != entered;
         var failure = parse.Failure
-            ?? (expectedDay is { } entered && parse.Day != entered ? $"the document names {parse.Day:yyyy-MM-dd}, not the day it was entered for" : null)
-            ?? (parse.Count == 0 ? "no bill found: the layout may have changed" : null);
+            ?? (otherDay ? ReadingProblems.OtherDay : null)
+            ?? (parse.Count == 0 ? ReadingProblems.NoBills : null);
         var changed = await KeepAsync(textUrl.ToString(), body, synthetic, failure, parse.Count, cancellationToken);
         if (failure is not null)
         {
-            return new AgendaDocumentOutcome(portal, parse.Day, AgendaDocumentStatuses.Failed, failure);
+            return new AgendaDocumentOutcome(portal, otherDay ? expectedDay : parse.Day, AgendaDocumentStatuses.Failed, failure,
+                otherDay ? parse.Day!.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null);
         }
 
         var day = parse.Day!.Value;
-        if (!changed)
-        {
-            return new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Unchanged, null);
-        }
-
         if (!AgendaEntryRules.DayAccepted(day, today))
         {
             return new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.OutOfRange, null);
@@ -213,20 +220,93 @@ internal sealed partial class AgendaDocumentReader(
         {
             return preview.Error!.Code == AgendaEntryProblems.Approved
                 ? new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Approved, null)
-                : new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Held, preview.Error.Code);
+                : new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Held, ReadingProblems.Refused, preview.Error.Code);
         }
 
+        // Unchanged only when the day already holds this document as it reads now: the text is the one last kept, the day's
+        // last entry is from this document, and the preview would change nothing. A save that failed or never ran (a held
+        // day, a day not yet in range, a worker stopped mid-way) is tried again at the next read, though the text is the same.
         var seen = preview.Value;
+        if (!changed && seen.Refused.Count == 0 && seen.Removed.Count == 0 && seen.Count(AgendaEntryChanges.Unchanged) == seen.Bills.Count
+            && await LastSourceAsync(day, cancellationToken) == portal)
+        {
+            return new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Unchanged, null);
+        }
+
         var kept = seen.Count(AgendaEntryChanges.Unchanged) + seen.Count(AgendaEntryChanges.StageChanged);
         if (AgendaDocumentRules.Hold(parse.Count, seen.Refused.Count, seen.Bills.Count, kept, seen.Removed.Count) is { } hold)
         {
-            return new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Held, hold);
+            var detail = hold switch
+            {
+                AgendaDocumentHolds.RefusedLines => Number(seen.Refused.Count),
+                AgendaDocumentHolds.CountDiffers => $"{Number(seen.Bills.Count)}/{Number(parse.Count)}",
+                _ => $"{Number(seen.Removed.Count)}/{Number(kept + seen.Removed.Count)}",
+            };
+            return new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Held, hold, detail);
         }
 
         var saved = await entries.SaveAsync(day, portal, parse.Lines, null, cancellationToken);
         return !saved.IsSuccess
-            ? new AgendaDocumentOutcome(portal, day, saved.Error!.Code == AgendaEntryProblems.Approved ? AgendaDocumentStatuses.Approved : AgendaDocumentStatuses.Held, saved.Error.Code)
+            ? saved.Error!.Code == AgendaEntryProblems.Approved
+                ? new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Approved, null)
+                : new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Held, ReadingProblems.Refused, saved.Error.Code)
             : new AgendaDocumentOutcome(portal, day, AgendaDocumentStatuses.Saved, null);
+    }
+
+    /// <summary>
+    /// How a fetch failed, made by the server for the public log: <c>HTTP {status}</c>, or <c>timeout</c>, <c>no-connection</c>,
+    /// <c>paused</c> (the circuit breaker) or <c>host-not-allowed</c>. A failed search may also be <c>no-form</c> or <c>no-results</c>.
+    /// </summary>
+    private static string Reason(Exception ex) => ex switch
+    {
+        OutboundHostNotAllowedException => "host-not-allowed",
+        HttpRequestException { StatusCode: { } status } => $"HTTP {(int)status}",
+        HttpRequestException or IOException => "no-connection",
+        Polly.CircuitBreaker.BrokenCircuitException => "paused",
+        _ => "timeout",
+    };
+
+    private static string Number(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Notes each failed or held read for <c>/seimo-duomenys</c> (<see cref="ReadingProblem"/>): the same problem of the same
+    /// document again on the same Vilnius day only counts once more. Problems not seen for 90 days are deleted.
+    /// </summary>
+    private async Task NoteAsync(IReadOnlyList<AgendaDocumentOutcome> problems, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var dayStart = VilniusTime.StartOf(VilniusTime.DateOf(now));
+        foreach (var p in problems)
+        {
+            var code = p.Problem ?? ReadingProblems.FetchFailed;
+            var same = await db.ReadingProblems.FirstOrDefaultAsync(
+                r => r.Source == ReadingSources.AgendaDocument && r.Address == p.Address && r.Code == code && r.Detail == p.Detail && r.Day == p.Day
+                    && r.FirstAt >= dayStart,
+                cancellationToken);
+            if (same is not null)
+            {
+                same.LastAt = now;
+                same.Times++;
+                continue;
+            }
+
+            db.ReadingProblems.Add(new ReadingProblem
+            {
+                Id = Ids.New(clock),
+                Source = ReadingSources.AgendaDocument,
+                Address = p.Address,
+                Day = p.Day,
+                Code = code,
+                Detail = p.Detail,
+                FirstAt = now,
+                LastAt = now,
+                Times = 1,
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await db.ReadingProblems.Where(r => r.LastAt < now - AgendaWatcher.Retention).ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>

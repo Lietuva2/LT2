@@ -59,8 +59,8 @@ public interface IParliamentDataNotice
 public sealed record AgendaOutcome(string Status, int Rows, int Changes, string? Problem);
 
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
-/// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one.</summary>
-public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem);
+/// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one (<see cref="ReadingProblems"/>, with its detail).</summary>
+public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem, string? Detail = null);
 
 /// <summary>
 /// Design 8.4, "Reading the draft agenda": the server reads each upcoming sitting day's draft agenda document on e-seimas

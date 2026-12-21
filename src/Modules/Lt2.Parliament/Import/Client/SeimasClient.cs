@@ -16,7 +16,7 @@ internal interface ISeimasClient
 
 /// <summary>The service could not be reached or gave no usable answer, after all retries.</summary>
 internal sealed class SeimasUnavailableException(SeimasRequest request, string reason, Exception? inner = null)
-    : Exception($"Seimas open data unavailable for {request}: {reason}", inner)
+    : Exception($"{Domain.ImportRunProblems.UnavailablePrefix}{request}: {reason}", inner)
 {
     public SeimasRequest Request { get; } = request;
 }

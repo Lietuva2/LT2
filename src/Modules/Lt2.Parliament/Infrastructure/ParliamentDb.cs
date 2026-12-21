@@ -53,6 +53,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<Import.Agenda.AgendaSnapshot> AgendaSnapshots => Set<Import.Agenda.AgendaSnapshot>();
 
+    public DbSet<ReadingProblem> ReadingProblems => Set<ReadingProblem>();
+
     public DbSet<AgendaEntry> AgendaEntries => Set<AgendaEntry>();
 
     public DbSet<CommitteeSitting> CommitteeSittings => Set<CommitteeSitting>();
@@ -94,6 +96,18 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasKey(s => s.Id);
             e.HasIndex(s => s.LastFetchedAt);
             e.HasIndex(s => s.Synthetic).HasFilter("synthetic");
+        });
+
+        modelBuilder.Entity<ReadingProblem>(e =>
+        {
+            e.ToTable("reading_problem");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Source).HasMaxLength(32);
+            e.Property(x => x.Address).HasMaxLength(AgendaEntryRules.SourceMaxLength);
+            e.Property(x => x.Code).HasMaxLength(32);
+            e.Property(x => x.Detail).HasMaxLength(ImportRunProblems.DetailMaxLength);
+            e.HasIndex(x => x.FirstAt);
+            e.HasIndex(x => x.LastAt);
         });
 
         modelBuilder.Entity<AgendaEntry>(e =>

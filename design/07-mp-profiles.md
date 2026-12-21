@@ -233,7 +233,14 @@ stands only on the profile, orders no list and is never added up per faction or 
   on every run shows what it touches), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
   day's runs can be scanned. Runs in a row that succeeded and brought nothing are one line
   ("12:00–13:45 · tikrinta kartų: 8, pokyčių nebuvo"; `ImportLogRules.Lines`, pure). Links lead to the nearest earlier and
-  later days with runs. A failure's own text is never shown. The same day also shows what reached the site from e-seimas
+  later days with runs. **Why a run failed** (owner, 2026-12-21) is a line under it, "Kodėl: …" (`ImportRunProblems`,
+  pure, from the run's stored error): the open data gave no usable answer (with the request and what came back, such as
+  "p2b.ad_seimo_nariai: HTTP 403"), an answer could not be read (with the parser's note), some answers could not be read
+  (with their requests), or "vidinė klaida", a fault of the server itself, whose text is never shown. The e-seimas reads
+  that failed or were held that day (8.4, "Reading the draft agenda") are listed under "Ko nepavyko perskaityti iš
+  e-seimo" (`reading_problem`): the time, how many times, the document linked, its sitting day, and why with the detail
+  the server made (an HTTP status, the day the document names, the counts of a held day), never a fault's own text; the
+  same problem of the same document is one line a day. The same day also shows what reached the site from e-seimas
   through the moderators' pages (owner, 2026-12-03), by staff or the moderators' AI agent (the scheduled tasks), never
   who: the sitting days' agendas entered (8.4: the day, its bills and how many were added, changed or taken off), the
   main committees' days entered from lrs.lt (8.32.2, "Įvestos komitetų darbotvarkės": the committee, linked to its page, the

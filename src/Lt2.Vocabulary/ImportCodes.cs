@@ -154,3 +154,66 @@ public static class AgendaDocumentStatuses
     /// <summary>The document could not be fetched, or is not a sitting agenda the parser knows.</summary>
     public const string Failed = "failed";
 }
+
+/// <summary>
+/// Why a failed run of the Seimas import failed (design 7.2, "What each run brought"), as <c>/seimo-duomenys</c> shows it under
+/// the run. An interrupted run (the process stopped) has none.
+/// </summary>
+public static class ImportProblems
+{
+    /// <summary>The open data gave no usable answer after its retries; the detail names the request and what came back.</summary>
+    public const string Unavailable = "unavailable";
+
+    /// <summary>An answer came but could not be read (its layout changed); the detail is the parser's note.</summary>
+    public const string Unreadable = "unreadable";
+
+    /// <summary>Everything else was read, but some answers could not be; the detail names their requests.</summary>
+    public const string SomeUnreadable = "some-unreadable";
+
+    /// <summary>A fault of the server itself (the database, a bug): shown without its text, which is not for a public page.</summary>
+    public const string Internal = "internal";
+}
+
+/// <summary>What the server reads from e-seimas whose problems <c>/seimo-duomenys</c> lists (design 7.2).</summary>
+public static class ReadingSources
+{
+    /// <summary>A sitting day's draft agenda document (design 8.4, "Reading the draft agenda").</summary>
+    public const string AgendaDocument = "agenda-document";
+}
+
+/// <summary>
+/// Why a read of an e-seimas document failed or was held (design 8.4, "Reading the draft agenda"), as <c>/seimo-duomenys</c>
+/// lists it with its detail.
+/// </summary>
+public static class ReadingProblems
+{
+    /// <summary>The document search failed; the detail says how (an HTTP status, no answer, no form, no results table).</summary>
+    public const string SearchFailed = "search-failed";
+
+    /// <summary>The document could not be fetched; the detail says how.</summary>
+    public const string FetchFailed = "fetch-failed";
+
+    /// <summary>No heading with the sitting day: not a sitting agenda, or the layout changed.</summary>
+    public const string NoHeading = "no-heading";
+
+    /// <summary>No table rows: the text has not loaded, or the layout changed.</summary>
+    public const string NoRows = "no-rows";
+
+    /// <summary>The document names another day than the one it was found or entered for; the detail is the day it names.</summary>
+    public const string OtherDay = "other-day";
+
+    /// <summary>Rows, but no bill in them.</summary>
+    public const string NoBills = "no-bills";
+
+    /// <summary>The entry refuses some lines; the detail is how many.</summary>
+    public const string RefusedLines = "refused-lines";
+
+    /// <summary>The entry reads another number of bills than the document lists; the detail is "read/listed".</summary>
+    public const string CountDiffers = "count-differs";
+
+    /// <summary>More than a third of the day's earlier bills would leave it; the detail is "taken off/earlier".</summary>
+    public const string TooManyRemoved = "too-many-removed";
+
+    /// <summary>The entry refused the day as a whole; the detail is its problem code.</summary>
+    public const string Refused = "refused";
+}

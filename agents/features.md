@@ -439,8 +439,13 @@ as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgenda
 (a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
 (readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
 `Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding by the pure
-`Lt2.Web.Client/Parliament/ImportLogRules.cs`; `SourceLine` and the methodology link to it. Tests: `ImportLogTests`
-(import), `ImportLogRulesTests`, `ParliamentApiTests.The_import_log_lists_*`, `ParliamentPageTests.The_import_log_*`.
+`Lt2.Web.Client/Parliament/ImportLogRules.cs`; `SourceLine` and the methodology link to it. Why a run failed: pure
+`Domain/ImportRunProblems.Of(status, error)` (`ImportProblems`; the importer writes errors in its forms:
+`UnavailablePrefix`, `UnreadablePrefix`, `SomeUnreadableError`, `Abandoned`; anything else is `internal`, no text) →
+`ImportLogRun.Problem/ProblemDetail`, shown as "Kodėl: …" (`ImportLog.Problem.*`). The day's `reading_problem` rows →
+`ImportLog.Problems` → the "Ko nepavyko perskaityti iš e-seimo" list (`ImportLog.Reading.*`, `ImportLog.ReadingDetail.*`,
+`ImportLog.Cause.*`). Tests: `ImportLogTests`
+(import), `ImportLogRulesTests`, `ImportRunProblemsTests`, `ParliamentApiTests.The_import_log_lists_*`, `ParliamentPageTests.The_import_log_*`.
 
 **A moderator corrects a vote's classification (design 7.2, owner 2026-11-20).** Storage: `parliament.vote` keeps the
 correction apart from the rules' result (`kind_override`, `stage_override`, `overridden_at`, `overridden_by`,
@@ -523,11 +528,15 @@ day's agenda, a day once), then reads each upcoming day's newest found document,
 `agenda_entry` from today that the search did not list (`Documents`; `DocumentId` accepts only an
 https `e-seimas.lrs.lt` portal or `rs/legalact` TAK address). It fetches `rs/legalact/TAK/{id}/` with the `e-seimas` client
 (`ESeimas:BaseAddress`, `LT2_ESEIMAS_BASE_ADDRESS`; empty: off; its host joins the allowlist), keeps the text
-in `agenda_snapshot`, and only for a text that differs from the latest kept parses it (`AgendaDocumentParser`, the skill's
-script in C#), previews it through `IAgendaEntries`, applies the pure `AgendaDocumentRules.Hold` (codes
+in `agenda_snapshot`, parses it (`AgendaDocumentParser`, the skill's
+script in C#), previews it through `IAgendaEntries` (`unchanged` only when the snapshot is the same, the day's last entry names this
+document and the preview changes nothing; otherwise a failed, held or out-of-range day is tried again), applies the pure `AgendaDocumentRules.Hold` (codes
 `AgendaDocumentHolds`) and calls `SaveAsync(…, staff: null)`: `agenda_entry.entered_by` and `planned_item.confirmed_by` null,
 audit `agenda.entered` with no actor. Outcomes `AgendaDocumentOutcome`, statuses `AgendaDocumentStatuses`
-(`Lt2.Vocabulary/ImportCodes.cs`); a failed search is one `failed` outcome with the search address. Tests: unit
+(`Lt2.Vocabulary/ImportCodes.cs`); a failed search is one `failed` outcome with the search address. Each failed or held
+outcome carries a `ReadingProblems` code and a server-made detail (`Reason`: `HTTP n`, `timeout`, `no-connection`,
+`paused`, `host-not-allowed`, `no-form`, `no-results`; counts "a/b"; the day named) and is noted in
+`parliament.reading_problem` (`NoteAsync`, one row per problem, document and Vilnius day, `times` counted; 90 days). Tests: unit
 `AgendaDocumentRulesTests`; import `AgendaDocumentParserTests`, and against the recorded exchange in `ESeimas/Recorded`
 `RecordedAgendaTests`, `RecordedSearchTests`; integration `AgendaDocumentTests`.
 

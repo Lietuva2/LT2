@@ -351,8 +351,10 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                         i.Day,
                         i.Topic is { } t ? new ImportLogTopicResponse(t.Title, t.BillNumber, t.Stage) : null,
                         i.Record)).ToList(),
-                    c.More)).ToList())).ToList(),
-            entries);
+                    c.More)).ToList(),
+                r.Problem, r.ProblemDetail)).ToList(),
+            entries,
+            (log.Problems ?? []).Select(p => new ImportLogProblemResponse(p.FirstAt, p.LastAt, p.Times, p.Source, p.Address, p.Day, p.Code, p.Detail)).ToList());
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

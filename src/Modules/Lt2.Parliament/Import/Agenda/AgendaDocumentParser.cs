@@ -6,7 +6,8 @@ namespace Lt2.Parliament.Import.Agenda;
 
 /// <summary>
 /// What a draft agenda document gave: its sitting day (null when the heading names none), the day's lines as the entry
-/// form takes them (<c>number | stage | title</c>, one a bill), how many, and why the document could not be read.
+/// form takes them (<c>number | stage | title</c>, one a bill), how many, and why the document could not be read (one of
+/// <see cref="ReadingProblems"/>).
 /// </summary>
 internal sealed record AgendaDocumentParse(DateOnly? Day, string Lines, int Count, string? Failure)
 {
@@ -60,13 +61,13 @@ internal static partial class AgendaDocumentParser
         var day = heading.Success ? AgendaParser.DateOf(heading.Groups["date"].Value) : null;
         if (day is null)
         {
-            return new AgendaDocumentParse(null, "", 0, "no heading with the sitting day: not a sitting agenda, or the layout changed");
+            return new AgendaDocumentParse(null, "", 0, ReadingProblems.NoHeading);
         }
 
         var rows = RowStart().Matches(cleaned).Select(m => m.Index).ToList();
         if (rows.Count == 0)
         {
-            return new AgendaDocumentParse(day, "", 0, "no table rows: the text has not loaded, or the layout changed");
+            return new AgendaDocumentParse(day, "", 0, ReadingProblems.NoRows);
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);

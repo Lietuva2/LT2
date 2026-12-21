@@ -52,7 +52,7 @@ public static class DatabaseRoles
         "parliament.committee_conclusion", "parliament.committee_entry", "parliament.committee_item", "parliament.committee_sitting",
         "parliament.contact", "parliament.debate", "parliament.debate_speaker", "parliament.faction_position", "parliament.fetch_state",
         "parliament.import_change", "parliament.import_run", "parliament.legal_act", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item",
-        "parliament.raw_document", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",
+        "parliament.raw_document", "parliament.reading_problem", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",
         "parliament.vote_bill",
         "usage.page", "usage.referrer", "usage.total",
     ];

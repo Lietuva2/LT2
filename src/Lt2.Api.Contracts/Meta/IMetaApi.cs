@@ -41,9 +41,20 @@ public sealed record ImportLogChangeResponse(string Kind, int Count, IReadOnlyLi
 /// <param name="ChangedAnswers">Answers that differed from the one last applied for their request; null for a run from before runs noted
 /// what they brought, whose <paramref name="Changes"/> are then all the log knows.</param>
 /// <param name="Changes">Data rows added, changed or removed.</param>
+/// <param name="Problem">Why a failed run failed, one of <see cref="ImportProblems"/>; null for any other run.</param>
+/// <param name="ProblemDetail">The problem's detail (the request and what came back); never the text of a fault of the server.</param>
 public sealed record ImportLogRunResponse(
     DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, bool Interrupted, bool Forced, int Requests, int? ChangedAnswers, int Changes,
-    IReadOnlyList<ImportLogChangeResponse> Brought);
+    IReadOnlyList<ImportLogChangeResponse> Brought, string? Problem = null, string? ProblemDetail = null);
+
+/// <summary>
+/// A read of an e-seimas document that failed or was held (design 7.2): what was read, its address, the sitting day when
+/// known, why with the detail, and when (first and last that day, how many times).
+/// </summary>
+/// <param name="Source">One of <see cref="ReadingSources"/>.</param>
+/// <param name="Code">One of <see cref="ReadingProblems"/>.</param>
+public sealed record ImportLogProblemResponse(
+    DateTimeOffset FirstAt, DateTimeOffset LastAt, int Times, string Source, string Address, DateOnly? Day, string Code, string? Detail);
 
 /// <summary>What a save of a day's agenda entered from e-seimas left: the day's bills, and how many were added, changed, taken off or created.</summary>
 public sealed record ImportLogAgendaResponse(int Rows, int Added, int Changed, int Removed, int CreatedBills);
@@ -61,10 +72,11 @@ public sealed record ImportLogEntryResponse(
 
 /// <summary>
 /// The import runs of one Vilnius day, newest first; what was entered from e-seimas that day, newest first; the nearest earlier
-/// and later days with runs.
+/// and later days with runs; the e-seimas reads that failed or were held that day, newest first.
 /// </summary>
 public sealed record ImportLogResponse(
-    DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRunResponse> Runs, IReadOnlyList<ImportLogEntryResponse> Entries);
+    DateOnly Day, DateOnly? Previous, DateOnly? Next, IReadOnlyList<ImportLogRunResponse> Runs, IReadOnlyList<ImportLogEntryResponse> Entries,
+    IReadOnlyList<ImportLogProblemResponse>? Problems = null);
 
 /// <summary>Design 7.4 <c>GET /api/v1/meta/imports</c>: the last successful import per source.</summary>
 public interface IMetaApi

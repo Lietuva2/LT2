@@ -125,7 +125,7 @@ internal sealed class ParliamentImporter(
         // A run still "running" while this one holds the lock was cut off (the process died): it did not succeed.
         await db.ImportRuns.Where(r => r.Status == ImportStatuses.Running)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(r => r.Status, ImportStatuses.Failed).SetProperty(r => r.Error, "abandoned").SetProperty(r => r.FinishedAt, clock.GetUtcNow()),
+                s => s.SetProperty(r => r.Status, ImportStatuses.Failed).SetProperty(r => r.Error, ImportRunProblems.Abandoned).SetProperty(r => r.FinishedAt, clock.GetUtcNow()),
                 cancellationToken);
         _run = new ImportRun { Id = Ids.New(clock), StartedAt = clock.GetUtcNow(), Source = ImportSchedule.RunSource(settings.BaseAddress?.ToString() ?? "", _force) };
         db.ImportRuns.Add(_run);
@@ -159,15 +159,15 @@ internal sealed class ParliamentImporter(
             {
                 // Each unreadable answer was passed over so the rest could be read; the run still fails, for the log and the alerts.
                 _run.Status = ImportStatuses.Failed;
-                _run.Error = $"{_unreadable.Count} answer(s) could not be read: {string.Join("; ", _unreadable.Take(5))}";
+                _run.Error = ImportRunProblems.SomeUnreadableError(_unreadable);
                 logger.LogError("Parliament import {RunId} read everything else but {Count} answer(s) it could not read", _run.Id, _unreadable.Count);
             }
         }
         catch (Exception ex) when (ex is SeimasUnavailableException or SeimasFormatException)
         {
-            // The site keeps showing what is stored; the next run resumes from here.
+            // The site keeps showing what is stored; the next run resumes from here. The error's form tells /seimo-duomenys why.
             _run.Status = ImportStatuses.Failed;
-            _run.Error = ex.Message;
+            _run.Error = ex is SeimasFormatException ? ImportRunProblems.UnreadablePrefix + ex.Message : ex.Message;
             logger.LogError(ex, "Parliament import {RunId} failed after {Requests} requests", _run.Id, _run.Requests);
         }
         catch (Exception ex)

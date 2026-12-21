@@ -78,6 +78,11 @@
                                     <span class="small num">@F.T.Format("ImportLog.Unnoted", run.Requests, run.Changes)</span>
                                 }
                             </p>
+                            @if (run.Problem is { } problem)
+                            {
+                                @* Design 7.2: why a failed run failed; a fault of the server itself is named, never quoted. *@
+                                <p class="small import-run__why">@F.T["ImportLog.Why"] @F.T["ImportLog.Problem." + problem]@Detail(run.ProblemDetail).</p>
+                            }
                             @if (run.Brought.Count > 0)
                             {
                                 <ul class="import-run__brought">
@@ -152,6 +157,32 @@
                     }
                 }
             </ol>
+        }
+        @if (_log.Problems is { Count: > 0 } problems)
+        {
+            @* Design 7.2: the e-seimas reads that failed or were held this day, a problem once with its count. *@
+            <section class="stack stack--tight" id="import-log-problems" aria-labelledby="import-log-problems-title">
+                <h3 id="import-log-problems-title">@F.T["ImportLog.Problems"]</h3>
+                <p class="small">@F.T["ImportLog.ProblemsLead"]</p>
+                <ul class="import-run__items">
+                    @foreach (var p in problems)
+                    {
+                        <li data-code="@p.Code">
+                            <strong class="num">@(Display.Time(p.FirstAt) == Display.Time(p.LastAt) ? Display.Time(p.FirstAt) : $"{Display.Time(p.FirstAt)}–{Display.Time(p.LastAt)}")</strong>
+                            @if (p.Times > 1)
+                            {
+                                <span class="small num"> · @F.T.Format("ImportLog.ProblemTimes", p.Times)</span>
+                            }
+                            <span> · <a href="@p.Address" rel="noopener">@F.T["ImportLog.Source." + p.Source]</a></span>
+                            @if (p.Day is { } problemDay)
+                            {
+                                <span class="num">, @Display.Day(problemDay)</span>
+                            }
+                            <span>. @F.T["ImportLog.Why"] @F.T["ImportLog.Reading." + p.Code]@Detail(ReadingDetail(p)).</span>
+                        </li>
+                    }
+                </ul>
+            </section>
         }
     }
 </div>
@@ -263,6 +294,34 @@
 
         yield return Display.Time(e.At);
     }
+
+    /// <summary>An e-seimas read's detail in words: the counts named, a fetch's failure in Lithuanian (an HTTP status as it is).</summary>
+    private string? ReadingDetail(ImportLogProblemResponse p)
+    {
+        if (p.Detail is not { Length: > 0 } detail)
+        {
+            return null;
+        }
+
+        var parts = detail.Split('/');
+        return p.Code switch
+        {
+            ReadingProblems.CountDiffers when parts.Length == 2 => F.T.Format("ImportLog.ReadingDetail.count-differs", parts[0], parts[1]),
+            ReadingProblems.TooManyRemoved when parts.Length == 2 => F.T.Format("ImportLog.ReadingDetail.too-many-removed", parts[0], parts[1]),
+            ReadingProblems.RefusedLines => F.T.Format("ImportLog.ReadingDetail.refused-lines", detail),
+            ReadingProblems.SearchFailed or ReadingProblems.FetchFailed when !detail.StartsWith("HTTP ", StringComparison.Ordinal) => F.T["ImportLog.Cause." + detail],
+            _ => detail,
+        };
+    }
+
+    /// <summary>A problem's detail after its reason, in brackets; nothing when it has none.</summary>
+    private static RenderFragment Detail(string? detail) => __builder =>
+    {
+        if (detail is { Length: > 0 })
+        {
+            <text> (</text><span class="num">@detail</span><text>)</text>
+        }
+    };
 
     /// <summary>How many things of a kind are listed open under it; a longer list is a disclosure.</summary>
     private const int ItemsOpen = 3;

@@ -1143,6 +1143,64 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("raw_document", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.ReadingProblem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateOnly?>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("detail");
+
+                    b.Property<DateTimeOffset>("FirstAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_at");
+
+                    b.Property<DateTimeOffset>("LastAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_at");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<int>("Times")
+                        .HasColumnType("integer")
+                        .HasColumnName("times");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reading_problem");
+
+                    b.HasIndex("FirstAt")
+                        .HasDatabaseName("ix_reading_problem_first_at");
+
+                    b.HasIndex("LastAt")
+                        .HasDatabaseName("ix_reading_problem_last_at");
+
+                    b.ToTable("reading_problem", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.Session", b =>
                 {
                     b.Property<long>("Id")

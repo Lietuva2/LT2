@@ -4,13 +4,13 @@ namespace Lt2.Parliament.Domain;
 internal static class AgendaDocumentHolds
 {
     /// <summary>A line the entry refuses: nothing of the day is saved.</summary>
-    public const string RefusedLines = "refused-lines";
+    public const string RefusedLines = ReadingProblems.RefusedLines;
 
     /// <summary>The entry reads fewer bills than the document lists.</summary>
-    public const string CountDiffers = "count-differs";
+    public const string CountDiffers = ReadingProblems.CountDiffers;
 
     /// <summary>More than a third of the day's earlier bills would leave it: usually a misread document, not a changed agenda.</summary>
-    public const string TooManyRemoved = "too-many-removed";
+    public const string TooManyRemoved = ReadingProblems.TooManyRemoved;
 }
 
 /// <summary>

@@ -679,7 +679,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             r.StartedAt,
             r.FinishedAt,
             r.Status,
-            r.Status == ImportStatuses.Failed && r.Error == "abandoned",
+            r.Status == ImportStatuses.Failed && r.Error == ImportRunProblems.Abandoned,
             r.Source.Contains(" forced: ", StringComparison.Ordinal),
             r.Requests,
             r.ChangedAnswers,
@@ -694,7 +694,9 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                         .OrderBy(i => i.Sitting?.At ?? i.Vote?.HeldAt ?? DateTimeOffset.MaxValue).ThenBy(i => i.Bill?.Number, StringComparer.Ordinal).ThenBy(i => i.Day)
                         .ToList(),
                     Math.Max(0, g.Count(c => c.Subject is not null) - ImportLog.ItemsShown)))
-                .ToList())).ToList();
+                .ToList(),
+            ImportRunProblems.Of(r.Status, r.Error)?.Code,
+            ImportRunProblems.Of(r.Status, r.Error)?.Detail)).ToList();
         // Design 7.2: what staff and the moderators' AI agent entered from e-seimas that day, never who.
         var entries = (await db.AgendaEntries.AsNoTracking().Where(e => e.EnteredAt >= from && e.EnteredAt < to).ToListAsync(cancellationToken))
             .Select(e => new ImportLogEntry(e.EnteredAt, ImportLogEntryKinds.AgendaEntered, e.PlannedDate,
@@ -718,9 +720,15 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                 d.WrittenAt, ImportLogEntryKinds.DebateSummaries, null, null, Ref(itemVotes[d.AgendaItemId], debateBills), d.Source)));
         }
 
+        // Design 7.2: the e-seimas reads that failed or were held, a problem once a day with its count.
+        var problems = await db.ReadingProblems.AsNoTracking().Where(p => p.FirstAt >= from && p.FirstAt < to)
+            .OrderByDescending(p => p.LastAt)
+            .Select(p => new ImportLogProblem(p.FirstAt, p.LastAt, p.Times, p.Source, p.Address, p.Day, p.Code, p.Detail))
+            .ToListAsync(cancellationToken);
+
         return new ImportLog(
             day, before is { } b2 ? VilniusTime.DateOf(b2) : null, after is { } a ? VilniusTime.DateOf(a) : null, result,
-            entries.OrderByDescending(e => e.At).ToList());
+            entries.OrderByDescending(e => e.At).ToList(), problems);
     }
 
     private static bool IsAboutSitting(string kind) => kind is ImportChangeKinds.SittingListed or ImportChangeKinds.SittingStarted

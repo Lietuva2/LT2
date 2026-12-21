@@ -30,6 +30,14 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
     /// <summary>A second day of its own, never entered, that only the search finds.</summary>
     private static DateOnly FoundDay => ReasonsToComeSteps.VilniusToday().AddDays(27);
 
+    /// <summary>A day further ahead than a day can be entered (31 days), until the clock moves on.</summary>
+    private static DateOnly LateDay => ReasonsToComeSteps.VilniusToday().AddDays(33);
+
+    private readonly Clock _clock = new();
+
+    /// <summary>How many of the next saves fail as a stopped worker or a fault would.</summary>
+    private int _failSaves;
+
     private readonly Document _document = new();
 
     public async ValueTask InitializeAsync() => await ForgetAsync();
@@ -78,7 +86,9 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
         _document.Html = Html(Day, ("XVP-9201", "Pirmas", "Pateikimas"), ("XVP-9204", "Ketvirtas", "Pateikimas"));
 
         var outcome = (await RunAsync()).ShouldHaveSingleItem();
-        (outcome.Status, outcome.Problem).ShouldBe((AgendaDocumentStatuses.Held, (string?)"too-many-removed"));
+        (outcome.Status, outcome.Problem, outcome.Detail).ShouldBe((AgendaDocumentStatuses.Held, (string?)"too-many-removed", (string?)"2/3"));
+        (await Database.ScalarAsync<string>("SELECT source || ' ' || code || ' ' || detail || ' ' || day || ' ' || times FROM parliament.reading_problem WHERE address = @u", ("u", Portal)))
+            .ShouldBe($"agenda-document too-many-removed 2/3 {Day:yyyy-MM-dd} 1", "noted for /seimo-duomenys");
         (await Database.ScalarAsync<string>(
                 "SELECT string_agg(bill_number, ' ' ORDER BY bill_number) FROM parliament.planned_item WHERE planned_date = @d AND gone_at IS NULL", ("d", Day)))
             .ShouldBe("XVP-9201 XVP-9202 XVP-9203");
@@ -92,7 +102,8 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
         _document.Html = Html(Day.AddDays(2), ("XVP-9201", "Pirmas", "Priėmimas"));
 
         var outcome = (await RunAsync()).ShouldHaveSingleItem();
-        outcome.Status.ShouldBe(AgendaDocumentStatuses.Failed);
+        (outcome.Status, outcome.Problem, outcome.Day, outcome.Detail).ShouldBe(
+            (AgendaDocumentStatuses.Failed, (string?)"other-day", (DateOnly?)Day, (string?)Day.AddDays(2).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
         (await Database.ScalarAsync<string>("SELECT stage FROM parliament.planned_item WHERE planned_date = @d AND gone_at IS NULL", ("d", Day))).ShouldBe("presentation");
     }
 
@@ -122,10 +133,62 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
         _document.SearchPage = "<html><body>Puslapis laikinai nepasiekiamas</body></html>";
 
         var outcomes = await RunAsync();
-        outcomes.Select(o => (o.Address, o.Status)).ShouldBe([
-            ("https://e-seimas.lrs.lt/portal/documentSearch/lt", AgendaDocumentStatuses.Failed),
-            (Portal, AgendaDocumentStatuses.Saved),
+        outcomes.Select(o => (o.Address, o.Status, o.Problem, o.Detail)).ShouldBe([
+            ("https://e-seimas.lrs.lt/portal/documentSearch/lt", AgendaDocumentStatuses.Failed, (string?)"search-failed", (string?)"no-form"),
+            (Portal, AgendaDocumentStatuses.Saved, null, null),
         ]);
+
+        // The same failure again the same day is counted, not listed twice.
+        await RunAsync();
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(code || ' ' || detail || ' ' || times, ' | ') FROM parliament.reading_problem WHERE address = @u AND first_at >= @s",
+                ("u", "https://e-seimas.lrs.lt/portal/documentSearch/lt"), ("s", DateTimeOffset.UtcNow.AddMinutes(-5))))
+            .ShouldBe("search-failed no-form 2");
+    }
+
+    [Fact]
+    public async Task A_save_that_failed_is_tried_again_at_the_next_read_of_the_same_document_and_then_nothing_changes()
+    {
+        await EnterAsync("XVP-9201 | pateikimas | Pirmas\nXVP-9202 | pateikimas | Antras");
+        _document.Html = Html(Day, ("XVP-9201", "Pirmas", "Svarstymas"), ("XVP-9202", "Antras", "Pateikimas"));
+        _failSaves = 1;
+
+        await Should.ThrowAsync<InvalidOperationException>(RunAsync());
+        (await Database.ScalarAsync<string>("SELECT stage FROM parliament.planned_item WHERE planned_date = @d AND bill_number = 'XVP-9201' AND gone_at IS NULL", ("d", Day)))
+            .ShouldBe("presentation", "the failed save changed nothing");
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Saved, "the same text is saved at the next read");
+        (await Database.ScalarAsync<string>("SELECT stage FROM parliament.planned_item WHERE planned_date = @d AND bill_number = 'XVP-9201' AND gone_at IS NULL", ("d", Day)))
+            .ShouldBe("consideration");
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Unchanged);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.agenda_entry WHERE planned_date = @d", ("d", Day))).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_day_published_before_it_can_be_entered_is_saved_once_it_can_though_its_document_is_the_same()
+    {
+        _document.Found.Add((FoundId, LateDay));
+        _document.Texts[FoundId] = Html(LateDay, ("XVP-9206", "Šeštas išgalvotas projektas", "Pateikimas"));
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.OutOfRange);
+
+        _clock.Shift = TimeSpan.FromDays(5);
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Saved);
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Unchanged);
+        (await Database.ScalarAsync<string>("SELECT string_agg(bill_number, ' ') FROM parliament.planned_item WHERE planned_date = @d AND gone_at IS NULL", ("d", LateDay)))
+            .ShouldBe("XVP-9206");
+    }
+
+    [Fact]
+    public async Task A_held_day_is_read_and_held_again_at_the_next_read_not_taken_for_unchanged()
+    {
+        await EnterAsync("XVP-9201 | pateikimas | Pirmas\nXVP-9202 | pateikimas | Antras\nXVP-9203 | pateikimas | Trečias");
+        _document.Html = Html(Day, ("XVP-9201", "Pirmas", "Pateikimas"), ("XVP-9204", "Ketvirtas", "Pateikimas"));
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Held);
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(AgendaDocumentStatuses.Held);
+        (await Database.ScalarAsync<int>("SELECT times FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(2);
     }
 
     [Fact]
@@ -175,11 +238,15 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
             ["ESeimas:TimeoutSeconds"] = "2",
         }).Build();
         var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_clock);
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(Database.WorkerConnectionString).Build());
         services.AddAuditModule();
         services.AddParliamentModule();
         services.AddParliamentImport(configuration);
+        var real = services.Single(d => d.ServiceType == typeof(IAgendaEntries));
+        services.Remove(real);
+        services.AddScoped<IAgendaEntries>(sp => new FailingEntries((IAgendaEntries)ActivatorUtilities.CreateInstance(sp, real.ImplementationType!), this));
         services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => _document)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
@@ -188,8 +255,9 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
 
     private async Task ForgetAsync()
     {
-        await Database.ExecuteAsync("DELETE FROM parliament.agenda_entry WHERE planned_date IN (@d, @f)", ("d", Day), ("f", FoundDay));
+        await Database.ExecuteAsync("DELETE FROM parliament.agenda_entry WHERE planned_date IN (@d, @f, @l)", ("d", Day), ("f", FoundDay), ("l", LateDay));
         await Database.ExecuteAsync("DELETE FROM parliament.agenda_snapshot WHERE url LIKE @u", ("u", "%89bd6dc1aaaa11f1aaaa00000000921%"));
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address LIKE @u OR address LIKE '%/portal/documentSearch/lt'", ("u", "%89bd6dc1aaaa11f1aaaa00000000921%"));
         await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number LIKE 'XVP-92%'");
         await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-92%'");
         await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-92%'");
@@ -257,6 +325,34 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
 
         private static HttpResponseMessage Answer(string body, string type) =>
             new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, type) };
+    }
+
+    /// <summary>The clock, moved on by <see cref="Shift"/>.</summary>
+    private sealed class Clock : TimeProvider
+    {
+        public TimeSpan Shift { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => System.GetUtcNow() + Shift;
+    }
+
+    /// <summary>The module's entries, whose save fails while the test asks (as a stopped worker or a fault would).</summary>
+    private sealed class FailingEntries(IAgendaEntries inner, AgendaDocumentTests test) : IAgendaEntries
+    {
+        public Task<IReadOnlyList<EnteredDay>> DaysAsync(CancellationToken cancellationToken) => inner.DaysAsync(cancellationToken);
+
+        public Task<Result<AgendaEntryOutcome>> PreviewAsync(DateOnly day, string sourceUrl, string lines, CancellationToken cancellationToken) =>
+            inner.PreviewAsync(day, sourceUrl, lines, cancellationToken);
+
+        public Task<Result<AgendaEntryOutcome>> SaveAsync(DateOnly day, string sourceUrl, string lines, StaffActor? staff, CancellationToken cancellationToken)
+        {
+            if (test._failSaves > 0)
+            {
+                test._failSaves--;
+                throw new InvalidOperationException("the save failed");
+            }
+
+            return inner.SaveAsync(day, sourceUrl, lines, staff, cancellationToken);
+        }
     }
 
     private static readonly string[] Months = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"];
