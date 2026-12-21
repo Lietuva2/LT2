@@ -130,8 +130,8 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Seimas:BaseAddress"] = "http://seimas-standin.test/sip/",
-            ["AgendaDocuments:BaseAddress"] = baseAddress,
-            ["AgendaDocuments:TimeoutSeconds"] = "2",
+            ["ESeimas:BaseAddress"] = baseAddress,
+            ["ESeimas:TimeoutSeconds"] = "2",
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));

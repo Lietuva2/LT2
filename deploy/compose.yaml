@@ -168,9 +168,9 @@ services:
       Outbound__IPv4Only: ${LT2_OUTBOUND_IPV4_ONLY:-false}
       # The upcoming plenary agenda (lrs.lt pages). Empty: the watcher is off. The host must be on the allowlist.
       Agenda__BaseAddress: ${LT2_AGENDA_BASE_ADDRESS:-}
-      # The sitting days' draft agenda documents on e-seimas (design 8.4, "Reading the draft agenda"): https://e-seimas.lrs.lt/
-      # for a server the Seimas lets through. Empty: not read. Its host joins the allowlist.
-      AgendaDocuments__BaseAddress: ${LT2_AGENDA_DOCUMENTS_BASE_ADDRESS:-}
+      # e-seimas, for a server the Seimas lets through (https://e-seimas.lrs.lt/): the sitting days' draft agenda documents
+      # (design 8.4, "Reading the draft agenda"). Empty: e-seimas is not read. Its host joins the allowlist.
+      ESeimas__BaseAddress: ${LT2_ESEIMAS_BASE_ADDRESS:-}
       # The proposals to bills (data.gov.lt dataset 2611, design 7.2). Empty: not read. Its host joins the allowlist.
       Proposals__BaseAddress: ${LT2_PROPOSALS_BASE_ADDRESS:-}
       # The acts the Seimas adopted (Register of Legal Acts through api.dataportal.gov.lt, design 7.2). Empty: not read.

@@ -13,13 +13,13 @@ using Microsoft.Extensions.Options;
 namespace Lt2.Parliament.Import.Agenda;
 
 /// <summary>
-/// Configuration section <c>AgendaDocuments</c>: e-seimas, where the sitting days' draft agenda documents are read (design
-/// 8.4, "Reading the draft agenda"). Empty <see cref="BaseAddress"/> means nothing reads them; its host joins the outbound
-/// allowlist when set.
+/// Configuration section <c>ESeimas</c>: e-seimas, for a server the Seimas lets through, where the sitting days' draft agenda
+/// documents are read (design 8.4, "Reading the draft agenda"). Empty <see cref="BaseAddress"/> means nothing reads
+/// e-seimas; its host joins the outbound allowlist when set.
 /// </summary>
-internal sealed class AgendaDocumentsOptions
+internal sealed class ESeimasOptions
 {
-    public const string Section = "AgendaDocuments";
+    public const string Section = "ESeimas";
 
     /// <summary><c>https://e-seimas.lrs.lt/</c>; empty: off.</summary>
     public Uri? BaseAddress { get; set; }
@@ -36,7 +36,7 @@ internal sealed class AgendaDocumentsOptions
 /// </summary>
 internal sealed partial class AgendaDocumentReader(
     IHttpClientFactory http,
-    IOptions<AgendaDocumentsOptions> options,
+    IOptions<ESeimasOptions> options,
     IDbContextFactory<ParliamentDb> contexts,
     IAgendaEntries entries,
     TimeProvider clock,

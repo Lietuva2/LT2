@@ -518,7 +518,7 @@ that save's text against the day's save before it; `#agenda-days-{day}-changes` 
 `Import/Agenda/AgendaDocumentReader` (`IAgendaDocuments`, run by `AgendaDocumentsJob` `agenda-documents`, hourly at :25,
 07–22 Vilnius) reads the e-seimas TAK document of each day's last `agenda_entry` from today (`DocumentId` accepts only an
 https `e-seimas.lrs.lt` portal or `rs/legalact` TAK address), fetches `rs/legalact/TAK/{id}/` with the `e-seimas` client
-(`AgendaDocuments:BaseAddress`, `LT2_AGENDA_DOCUMENTS_BASE_ADDRESS`; empty: off; its host joins the allowlist), keeps the text
+(`ESeimas:BaseAddress`, `LT2_ESEIMAS_BASE_ADDRESS`; empty: off; its host joins the allowlist), keeps the text
 in `agenda_snapshot`, and only for a text that differs from the latest kept parses it (`AgendaDocumentParser`, the skill's
 script in C#), previews it through `IAgendaEntries`, applies the pure `AgendaDocumentRules.Hold` (codes
 `AgendaDocumentHolds`) and calls `SaveAsync(…, staff: null)`: `agenda_entry.entered_by` and `planned_item.confirmed_by` null,

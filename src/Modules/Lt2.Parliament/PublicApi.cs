@@ -65,7 +65,7 @@ public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string
 /// <summary>
 /// Design 8.4, "Reading the draft agenda": the server reads each upcoming sitting day's draft agenda document on e-seimas
 /// and saves the day as staff's entry would, after the same checks the browser skill makes. Off while
-/// <c>AgendaDocuments:BaseAddress</c> is empty.
+/// <c>ESeimas:BaseAddress</c> is empty.
 /// </summary>
 public interface IAgendaDocuments
 {

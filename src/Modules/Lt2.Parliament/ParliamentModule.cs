@@ -173,14 +173,14 @@ public static class ParliamentModule
     }
 
     /// <summary>
-    /// The draft agenda documents on e-seimas (design 8.4, "Reading the draft agenda"): behind <c>AgendaDocuments:BaseAddress</c>
+    /// The draft agenda documents on e-seimas (design 8.4, "Reading the draft agenda"): behind <c>ESeimas:BaseAddress</c>
     /// (empty: not read), whose host joins the outbound allowlist when set, with retries and time-outs. Worker only.
     /// </summary>
     public static IServiceCollection AddParliamentAgendaDocuments(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var section = configuration.GetSection(Import.Agenda.AgendaDocumentsOptions.Section);
-        var documents = section.Get<Import.Agenda.AgendaDocumentsOptions>() ?? new Import.Agenda.AgendaDocumentsOptions();
+        var section = configuration.GetSection(Import.Agenda.ESeimasOptions.Section);
+        var documents = section.Get<Import.Agenda.ESeimasOptions>() ?? new Import.Agenda.ESeimasOptions();
         services.AddOutboundAllowlist(configuration);
         if (documents.BaseAddress is { IsAbsoluteUri: true } address)
         {
@@ -188,10 +188,10 @@ public static class ParliamentModule
         }
 
         services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<Import.Agenda.AgendaDocumentsOptions>()
+        services.AddOptions<Import.Agenda.ESeimasOptions>()
             .Bind(section)
             .Validate(o => o.BaseAddress is null || (o.BaseAddress.IsAbsoluteUri && o.BaseAddress.AbsolutePath.EndsWith('/')),
-                "AgendaDocuments:BaseAddress must be empty or an absolute address ending in a slash.")
+                "ESeimas:BaseAddress must be empty or an absolute address ending in a slash.")
             .ValidateOnStart();
         services.AddHttpClient(Import.Agenda.AgendaDocumentReader.HttpClientName, http =>
             {
