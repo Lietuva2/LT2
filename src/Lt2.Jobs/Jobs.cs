@@ -262,6 +262,17 @@ public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> l
 }
 
 /// <summary>
+/// Design 8.4, "Reading the draft agenda": hourly in the day, reads the upcoming sitting days' draft agenda documents on
+/// e-seimas and saves each changed day after the checks. A held or unreadable document is logged as an error by the reader.
+/// </summary>
+public sealed class AgendaDocumentsJob(IAgendaDocuments documents)
+{
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public async Task RunAsync(CancellationToken cancellationToken) => await documents.RunAsync(cancellationToken);
+}
+
+/// <summary>
 /// Summaries (design 8.4, 8.19; owner 2026-11-17): every 15 minutes, prepares the weekly or before-vote summary once its
 /// preparation time (<c>Digest:ReviewHours</c> before it goes) has come, telling the moderators, and lets go every prepared one
 /// whose time has come: a dry run while sending is off, sent with <c>automatic</c>. The log line holds counts only, never an MP

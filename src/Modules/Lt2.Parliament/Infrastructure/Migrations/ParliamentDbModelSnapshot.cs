@@ -51,7 +51,7 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("entered_at");
 
-                    b.Property<Guid>("EnteredBy")
+                    b.Property<Guid?>("EnteredBy")
                         .HasColumnType("uuid")
                         .HasColumnName("entered_by");
 

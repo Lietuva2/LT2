@@ -80,7 +80,9 @@ public interface IAgendaEntries
 
     /// <summary>
     /// Reads the lines again and applies them in one transaction, saves of the same day one at a time. Refusals as
-    /// <see cref="PreviewAsync"/>, and <c>agenda-entry.lines</c> when any line is refused.
+    /// <see cref="PreviewAsync"/>, and <c>agenda-entry.lines</c> when any line is refused. <paramref name="staff"/> is null
+    /// when the server saves a day it read from its document itself (design 8.4, "Reading the draft agenda"): the entry and
+    /// its audit entry then name no person (by the system).
     /// </summary>
-    Task<Result<AgendaEntryOutcome>> SaveAsync(DateOnly day, string sourceUrl, string lines, StaffActor staff, CancellationToken cancellationToken);
+    Task<Result<AgendaEntryOutcome>> SaveAsync(DateOnly day, string sourceUrl, string lines, StaffActor? staff, CancellationToken cancellationToken);
 }

@@ -514,6 +514,18 @@ that save's text against the day's save before it; `#agenda-days-{day}-changes` 
 `-stage-changed`, `-removed` inside its `<details>`). Tests: unit
 `AgendaEntryRulesTests`; integration `AgendaEntryTests`.
 
+**The server reads the draft agenda documents (design 8.4 "Reading the draft agenda", owner 2026-12-21).**
+`Import/Agenda/AgendaDocumentReader` (`IAgendaDocuments`, run by `AgendaDocumentsJob` `agenda-documents`, hourly at :25,
+07–22 Vilnius) reads the e-seimas TAK document of each day's last `agenda_entry` from today (`DocumentId` accepts only an
+https `e-seimas.lrs.lt` portal or `rs/legalact` TAK address), fetches `rs/legalact/TAK/{id}/` with the `e-seimas` client
+(`AgendaDocuments:BaseAddress`, `LT2_AGENDA_DOCUMENTS_BASE_ADDRESS`; empty: off; its host joins the allowlist), keeps the text
+in `agenda_snapshot`, and only for a text that differs from the latest kept parses it (`AgendaDocumentParser`, the skill's
+script in C#), previews it through `IAgendaEntries`, applies the pure `AgendaDocumentRules.Hold` (codes
+`AgendaDocumentHolds`) and calls `SaveAsync(…, staff: null)`: `agenda_entry.entered_by` and `planned_item.confirmed_by` null,
+audit `agenda.entered` with no actor. Outcomes `AgendaDocumentOutcome`, statuses `AgendaDocumentStatuses`
+(`Lt2.Vocabulary/ImportCodes.cs`). Finding new days' documents in the e-seimas search is not built. Tests: unit
+`AgendaDocumentRulesTests`; import `AgendaDocumentParserTests`; integration `AgendaDocumentTests`.
+
 **The approved agenda replaces the day's draft (design 8.4 "The approved agenda", owner 2026-11-29; sittings dated from
 the agenda feed, owner 2026-12-01).** `ParliamentImporter.ApplyAgenda` stores the items, marks `AgendaItem.Listed` (the
 sitting's latest agenda lists it; an answer with no item changes none) and the sitting's `PlannedStartsAt`/`PlannedEndsAt`

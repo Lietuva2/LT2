@@ -250,6 +250,7 @@ separate secret. Nothing secret is committed; `deploy/secrets/README.md` lists e
 | `RateLimits:*` | Per-IP limits for code requests, registration and sign-in attempts |
 | `Seimas:*` | Worker: open-data base address (`https://apps.lrs.lt/sip/`), term, retries, time-outs, request spacing |
 | `Outbound:AllowedHosts` | Hosts any outbound HTTP request may go to (`apps.lrs.lt` in the worker; the AI provider's host joins when it is configured); others are refused, a redirect to them included |
+| `AgendaDocuments:BaseAddress` | Worker: e-seimas (`https://e-seimas.lrs.lt/`, `LT2_AGENDA_DOCUMENTS_BASE_ADDRESS`), where the entered days' draft agenda documents are read again hourly (design 8.4); empty (the default) reads nothing |
 | `Outbound:IPv4Only` | Every outbound connection over IPv4 only (`LT2_OUTBOUND_IPV4_ONLY` in the worker; off by default): for a server that a source such as lrs.lt admits by its IPv4 address alone |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Turns on the OpenTelemetry exporter (traces, metrics, logs); off when empty |
 

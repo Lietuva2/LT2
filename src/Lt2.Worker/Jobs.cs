@@ -98,6 +98,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "20 * * * *",
             new RecurringJobOptions { TimeZone = vilnius });
         jobs.Trigger("agenda-watch");
+
+        // Design 8.4, "Reading the draft agenda": hourly at :25 from 07:00 to 22:00 (e-seimas answers from about 07:00).
+        jobs.AddOrUpdate<AgendaDocumentsJob>(
+            "agenda-documents",
+            job => job.RunAsync(CancellationToken.None),
+            "25 7-22 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
         jobs.AddOrUpdate<FeedbackNoticeJob>(
             "feedback-notice",
             job => job.RunAsync(CancellationToken.None),

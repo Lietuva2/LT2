@@ -58,6 +58,20 @@ public interface IParliamentDataNotice
 /// <summary>What one agenda read did: one of <see cref="AgendaWatchStatuses"/> (off, succeeded, refused or failed).</summary>
 public sealed record AgendaOutcome(string Status, int Rows, int Changes, string? Problem);
 
+/// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
+/// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one.</summary>
+public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem);
+
+/// <summary>
+/// Design 8.4, "Reading the draft agenda": the server reads each upcoming sitting day's draft agenda document on e-seimas
+/// and saves the day as staff's entry would, after the same checks the browser skill makes. Off while
+/// <c>AgendaDocuments:BaseAddress</c> is empty.
+/// </summary>
+public interface IAgendaDocuments
+{
+    Task<IReadOnlyList<AgendaDocumentOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// The agenda watcher (design 8.4, 6.8): reads the upcoming plenary agenda from lrs.lt (or the local stand-in), keeps
 /// the page raw (once per distinct page, for 90 days after its last fetch, design 5.1), and updates the planned dates. A page it

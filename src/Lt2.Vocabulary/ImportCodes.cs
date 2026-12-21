@@ -132,3 +132,25 @@ public static class ImportLogEntryKinds
     /// <summary>The summaries of a debate saved from the sitting's stenogram (design 8.29).</summary>
     public const string DebateSummaries = "debate-summaries";
 }
+
+/// <summary>What the server did with one sitting day's draft agenda document (design 8.4, "Reading the draft agenda").</summary>
+public static class AgendaDocumentStatuses
+{
+    /// <summary>The day was saved from the document.</summary>
+    public const string Saved = "saved";
+
+    /// <summary>The document is the same as at its last read: nothing to do.</summary>
+    public const string Unchanged = "unchanged";
+
+    /// <summary>Read, but a check failed (a refused line, a bill not read, too many taken off); the day stays as it was.</summary>
+    public const string Held = "held";
+
+    /// <summary>The Seimas has approved the day; the open data's approved agenda decides it.</summary>
+    public const string Approved = "approved";
+
+    /// <summary>The day is past, or further ahead than a day can be entered.</summary>
+    public const string OutOfRange = "out-of-range";
+
+    /// <summary>The document could not be fetched, or is not a sitting agenda the parser knows.</summary>
+    public const string Failed = "failed";
+}
