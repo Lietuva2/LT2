@@ -98,7 +98,7 @@ public interface ICommitteeWork
     Task<Result<CommitteeEntryOutcome>> SaveAsync(string committee, DateOnly day, string sourceUrl, string lines, StaffActor staff, CancellationToken cancellationToken);
 
     /// <summary>Stores a conclusion, replacing one of the same bill, committee and day. Refusals: committee, bill, day, decision, result, source.</summary>
-    Task<Result<CommitteeConclusionInfo>> SaveConclusionAsync(CommitteeConclusionInput input, StaffActor staff, CancellationToken cancellationToken);
+    Task<Result<CommitteeConclusionInfo>> SaveConclusionAsync(CommitteeConclusionInput input, StaffActor? staff, CancellationToken cancellationToken);
 
     /// <summary>The latest conclusions, newest first (the moderators' list under the form).</summary>
     Task<IReadOnlyList<CommitteeConclusionInfo>> LatestConclusionsAsync(int limit, CancellationToken cancellationToken);

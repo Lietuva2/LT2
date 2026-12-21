@@ -179,6 +179,9 @@ public static class ReadingSources
 {
     /// <summary>A sitting day's draft agenda document (design 8.4, "Reading the draft agenda").</summary>
     public const string AgendaDocument = "agenda-document";
+
+    /// <summary>A main committee's conclusion (design 8.32.3, "Reading the conclusions").</summary>
+    public const string CommitteeConclusion = "committee-conclusion";
 }
 
 /// <summary>
@@ -216,4 +219,35 @@ public static class ReadingProblems
 
     /// <summary>The entry refused the day as a whole; the detail is its problem code.</summary>
     public const string Refused = "refused";
+
+    /// <summary>A conclusion's committee is not a current committee; the detail is the name read.</summary>
+    public const string NoCommittee = "no-committee";
+
+    /// <summary>A conclusion names another bill than the one it is listed for; the detail is the number it names.</summary>
+    public const string OtherBill = "other-bill";
+
+    /// <summary>A conclusion without its date.</summary>
+    public const string NoDate = "no-date";
+
+    /// <summary>A conclusion whose decision is not one of the three (pritarti, grąžinti tobulinti, atmesti).</summary>
+    public const string NoDecision = "no-decision";
+
+    /// <summary>A conclusion without its vote ("bendru sutarimu" or the numbers), or with numbers out of range.</summary>
+    public const string NoResult = "no-result";
+}
+
+/// <summary>Where a main committee's conclusion found in the open data stands (design 8.32.3, "Reading the conclusions").</summary>
+public static class ConclusionDocumentStatuses
+{
+    /// <summary>Not read yet, or its fetch failed and it is tried again.</summary>
+    public const string Pending = "pending";
+
+    /// <summary>Read and saved as the bill's conclusion.</summary>
+    public const string Saved = "saved";
+
+    /// <summary>Read, but older than a conclusion can be entered: nothing to save.</summary>
+    public const string Skipped = "skipped";
+
+    /// <summary>Could not be read or matched; noted for <c>/seimo-duomenys</c>, not tried again.</summary>
+    public const string Failed = "failed";
 }

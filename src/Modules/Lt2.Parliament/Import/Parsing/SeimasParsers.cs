@@ -92,6 +92,11 @@ internal static class N
     public const string ProjectNumber = "projectRegistrationNo";
     public const string ProjectTitle = "title";
     public const string ProjectUrl = "url";
+    public const string RelatedDoc = "relatedDoc";
+    public const string RelatedSort = "sort";
+    public const string RelatedNumber = "registrationNo";
+    public const string RelatedKind = "itemType";
+    public const string RelatedId = "oid";
 
     // p2b.ad_seimo_renginiai (design 8.32.1)
     public const string EventsRoot = "SeimoInformacija";
@@ -411,6 +416,27 @@ internal static partial class SeimasParsers
             .OrderBy(d => d.Order)
             .Select(d => new ParsedProject(d.Bill!.Value.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl))))
             .ToList();
+
+    /// <summary>The kinds of TAIS's related documents that are a main committee's conclusion (design 8.32.3).</summary>
+    public static readonly IReadOnlySet<string> ConclusionSorts =
+        new HashSet<string>(["Pagrindinio komiteto išvada", "Pagrindinio komiteto papildoma išvada"], StringComparer.Ordinal);
+
+    /// <summary>
+    /// Design 8.32.3: the main committees' conclusions TAIS links to Seimas bills (related documents of those kinds, e-seimas
+    /// documents of the kind TAK), a document once.
+    /// </summary>
+    public static IReadOnlyList<ParsedConclusionLink> ConclusionLinks(byte[] body) =>
+        XmlRead.Load(body).All(N.RelatedDoc)
+            .Select(e => (Sort: e.Optional(N.RelatedSort), Kind: e.Optional(N.RelatedKind), Id: e.Optional(N.RelatedId)?.ToLowerInvariant(),
+                Bill: BillNumbers.Whole(e.Optional(N.RelatedNumber) ?? "")))
+            .Where(d => d.Sort is not null && ConclusionSorts.Contains(d.Sort) && d.Kind == "TAK" && d.Id is not null && DocumentIdPattern().IsMatch(d.Id)
+                && d.Bill is not null)
+            .Select(d => new ParsedConclusionLink(d.Id!, d.Bill!.Value.Number))
+            .DistinctBy(d => d.DocumentId)
+            .ToList();
+
+    [GeneratedRegex(@"^[0-9a-f]{32}$", RegexOptions.CultureInvariant)]
+    private static partial Regex DocumentIdPattern();
 
     private static string? HttpsLink(string? text) =>
         Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? text : null;

@@ -213,6 +213,7 @@ public static class ParliamentModule
                 o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(documents.TimeoutSeconds * 2 + 1);
             });
         services.AddScoped<IAgendaDocuments, Import.Agenda.AgendaDocumentReader>();
+        services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
         return services;
     }
 

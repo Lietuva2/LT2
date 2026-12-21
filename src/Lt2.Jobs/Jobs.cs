@@ -273,6 +273,17 @@ public sealed class AgendaDocumentsJob(IAgendaDocuments documents)
 }
 
 /// <summary>
+/// Design 8.32.3, "Reading the conclusions": hourly in the day, reads the main committees' conclusions the import found on
+/// e-seimas and saves each as the bill's conclusion. One it cannot read or match is logged and noted by the reader.
+/// </summary>
+public sealed class CommitteeConclusionsJob(ICommitteeConclusions conclusions)
+{
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public async Task RunAsync(CancellationToken cancellationToken) => await conclusions.RunAsync(cancellationToken);
+}
+
+/// <summary>
 /// Summaries (design 8.4, 8.19; owner 2026-11-17): every 15 minutes, prepares the weekly or before-vote summary once its
 /// preparation time (<c>Digest:ReviewHours</c> before it goes) has come, telling the moderators, and lets go every prepared one
 /// whose time has come: a dry run while sending is off, sent with <c>automatic</c>. The log line holds counts only, never an MP

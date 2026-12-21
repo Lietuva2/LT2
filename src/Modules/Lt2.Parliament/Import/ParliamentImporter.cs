@@ -1123,6 +1123,15 @@ internal sealed class ParliamentImporter(
                 bill.ESeimasUrl = p.Url;
             }
         }
+
+        // Design 8.32.3: the main committees' conclusions linked to the bills, noted once for the conclusions reader.
+        var links = SeimasParsers.ConclusionLinks(body).Where(l => bills.ContainsKey(l.BillNumber)).ToList();
+        var ids = links.Select(l => l.DocumentId).ToList();
+        var known = (await db.ConclusionDocuments.Where(d => ids.Contains(d.Id)).Select(d => d.Id).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        foreach (var link in links.Where(l => !known.Contains(l.DocumentId)))
+        {
+            db.ConclusionDocuments.Add(new ConclusionDocument { Id = link.DocumentId, BillNumber = link.BillNumber, FoundAt = clock.GetUtcNow() });
+        }
     }
 
     /// <summary>

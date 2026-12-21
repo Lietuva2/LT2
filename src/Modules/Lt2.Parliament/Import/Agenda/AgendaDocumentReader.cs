@@ -85,7 +85,11 @@ internal sealed partial class AgendaDocumentReader(
             logger.LogError("Agenda document {Address} ({Day}) {Status}: {Problem} {Detail}", outcome.Address, outcome.Day, outcome.Status, outcome.Problem, outcome.Detail);
         }
 
-        await NoteAsync(problems, cancellationToken);
+        await using (var db = await contexts.CreateDbContextAsync(cancellationToken))
+        {
+            await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.AgendaDocument,
+                problems.Select(p => new ReadingProblemNote(p.Address, p.Day, p.Problem ?? ReadingProblems.FetchFailed, p.Detail)), cancellationToken);
+        }
 
         logger.LogInformation(
             "Agenda documents read: {Documents}, saved {Saved}, unchanged {Unchanged}",
@@ -257,7 +261,7 @@ internal sealed partial class AgendaDocumentReader(
     /// How a fetch failed, made by the server for the public log: <c>HTTP {status}</c>, or <c>timeout</c>, <c>no-connection</c>,
     /// <c>paused</c> (the circuit breaker) or <c>host-not-allowed</c>. A failed search may also be <c>no-form</c> or <c>no-results</c>.
     /// </summary>
-    private static string Reason(Exception ex) => ex switch
+    internal static string Reason(Exception ex) => ex switch
     {
         OutboundHostNotAllowedException => "host-not-allowed",
         HttpRequestException { StatusCode: { } status } => $"HTTP {(int)status}",
@@ -267,47 +271,6 @@ internal sealed partial class AgendaDocumentReader(
     };
 
     private static string Number(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// Notes each failed or held read for <c>/seimo-duomenys</c> (<see cref="ReadingProblem"/>): the same problem of the same
-    /// document again on the same Vilnius day only counts once more. Problems not seen for 90 days are deleted.
-    /// </summary>
-    private async Task NoteAsync(IReadOnlyList<AgendaDocumentOutcome> problems, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow();
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var dayStart = VilniusTime.StartOf(VilniusTime.DateOf(now));
-        foreach (var p in problems)
-        {
-            var code = p.Problem ?? ReadingProblems.FetchFailed;
-            var same = await db.ReadingProblems.FirstOrDefaultAsync(
-                r => r.Source == ReadingSources.AgendaDocument && r.Address == p.Address && r.Code == code && r.Detail == p.Detail && r.Day == p.Day
-                    && r.FirstAt >= dayStart,
-                cancellationToken);
-            if (same is not null)
-            {
-                same.LastAt = now;
-                same.Times++;
-                continue;
-            }
-
-            db.ReadingProblems.Add(new ReadingProblem
-            {
-                Id = Ids.New(clock),
-                Source = ReadingSources.AgendaDocument,
-                Address = p.Address,
-                Day = p.Day,
-                Code = code,
-                Detail = p.Detail,
-                FirstAt = now,
-                LastAt = now,
-                Times = 1,
-            });
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await db.ReadingProblems.Where(r => r.LastAt < now - AgendaWatcher.Retention).ExecuteDeleteAsync(cancellationToken);
-    }
 
     /// <summary>
     /// Keeps the text raw (a text the same as the latest kept for the address, read the same way, only moves its last read)

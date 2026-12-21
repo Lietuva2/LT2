@@ -55,6 +55,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<ReadingProblem> ReadingProblems => Set<ReadingProblem>();
 
+    public DbSet<ConclusionDocument> ConclusionDocuments => Set<ConclusionDocument>();
+
     public DbSet<AgendaEntry> AgendaEntries => Set<AgendaEntry>();
 
     public DbSet<CommitteeSitting> CommitteeSittings => Set<CommitteeSitting>();
@@ -96,6 +98,17 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasKey(s => s.Id);
             e.HasIndex(s => s.LastFetchedAt);
             e.HasIndex(s => s.Synthetic).HasFilter("synthetic");
+        });
+
+        modelBuilder.Entity<ConclusionDocument>(e =>
+        {
+            e.ToTable("conclusion_document");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(32);
+            e.Property(x => x.BillNumber).HasMaxLength(40);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.Problem).HasMaxLength(32);
+            e.HasIndex(x => x.Status);
         });
 
         modelBuilder.Entity<ReadingProblem>(e =>

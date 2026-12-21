@@ -1605,6 +1605,14 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `Scope="committee-{slug}"`, so ids are `committee-{slug}-{yyyy-MM-dd}-{number}`), the bill page's `#committee` block, `BodyPage` (`#committee-sittings`,
   `#committee-conclusions`), the agenda's `#agenda-committees` with `#committee-filter` (`?komitetas=`), the row tag
   `committee-plan-{place}`, `/projektai`'s `komitetas` and `komitete=taip`, `/metodika#committees`.
+- Reading the conclusions (8.32.3, owner 2026-12-21): `ParliamentImporter.ApplyProjects` notes
+  `SeimasParsers.ConclusionLinks` (relatedDoc sorts `ConclusionSorts`, TAK, 32-hex oid, a known bill) in
+  `conclusion_document`; `Import/Conclusions/ConclusionReader` (`ICommitteeConclusions`, `CommitteeConclusionsJob`
+  `committee-conclusions`, hourly at :40, 07–22) reads `ConclusionRules.PerRun` pending ones through the `e-seimas` client,
+  parses them (`ConclusionParser`), matches the committee (`ConclusionRules.Committee`) and calls
+  `ICommitteeWork.SaveConclusionAsync(…, staff: null)`; problems (`ReadingProblems`) go to `reading_problem` via
+  `Import/ReadingProblemNotes` (source `committee-conclusion`). Tests: `ConclusionRulesTests` (unit), `RecordedConclusionTests`,
+  `ImportTests.A_main_committees_conclusion_*` (import), `CommitteeConclusionReadingTests` (integration).
 - Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;
   `DigestRules.WeeklyItems(…, inCommittee)` and `ForEveryone`; `digest_item.committee*` columns; `SendingRules.ItemsForMp`
   and `OrderForMp`; `MpDigestBill.InYourCommittee` ("Jūsų komitete" / "Kiti projektai" in `MpMailTemplates`).

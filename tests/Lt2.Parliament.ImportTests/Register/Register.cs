@@ -38,7 +38,7 @@ internal static class AssumptionsRegister
         },
         SeimasServices.Proceedings => body => SeimasParsers.Proceedings(body),
         SeimasServices.VoteResults => body => SeimasParsers.VoteResult(body),
-        SeimasServices.Projects => body => SeimasParsers.Projects(body),
+        SeimasServices.Projects => body => { SeimasParsers.Projects(body); SeimasParsers.ConclusionLinks(body); },
         SeimasServices.Events => body => SeimasParsers.Events(body),
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, null),
     };
