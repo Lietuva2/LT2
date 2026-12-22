@@ -154,6 +154,10 @@
         @* Design 8.13.2: "Prašau aprašymo", what it does and that only the count is shown. *@
         <p id="description-asks">@A["Method.Descriptions.Asks"]</p>
         <p>@A["Method.Descriptions.NotSent"]</p>
+        @* Design 8.13.4: what the mark means, who gives it and the prompt. *@
+        <h3 id="broad-interest">@A["Method.Interest"]</h3>
+        <p>@A["Method.Interest.1"]</p>
+        <p id="broad-interest-how">@A.Format("Method.Interest.2", InterestPrompt)</p>
     </section>
 
     @* Design 8.14.9, 8.14.14: what an organisation's statement is, that it is not counted, what "Patvirtinta" means and does
@@ -200,6 +204,7 @@
     private const string DraftPrompt = "src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md";
     private const string SummaryPrompt = "src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md";
     private const string CheckPrompt = "src/Modules/Lt2.Appeals/Ai/description-check.prompt.md";
+    private const string InterestPrompt = "src/Modules/Lt2.Appeals/Ai/broad-interest.prompt.md";
 
     private DateTimeOffset? _lastSuccess;
     private Lt2.Api.Contracts.Digests.DigestRulesResponse? _rules;

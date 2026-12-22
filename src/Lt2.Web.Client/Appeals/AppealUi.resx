@@ -307,6 +307,12 @@
 <data name="Mod.Action.check" xml:space="preserve"><value>Patikrinta, netikslumų nėra</value></data>
 <data name="Mod.Sentence.appeal.check" xml:space="preserve"><value>Jūs palyginote aprašymą ir trumpą pavadinimą su naujausiu Seimo tekstu (po svarstymo – naujausia projekto redakcija e. Seime, po priėmimo – TAR paskelbtas įstatymas) ir netikslumų neradote. Tekstas ir žyma liks tokie patys, prie aprašymo bus parašyta „Patikrinta“ su šia data, o patikrinimas bus matyti keitimų istorijoje. Jei kas nors netikslu, rinkitės „Taisyti aprašymą“ ir pataisykite tik tas vietas.</value></data>
 <data name="Mod.Done.check" xml:space="preserve"><value>Aprašymas pažymėtas kaip patikrintas.</value></data>
+<data name="Mod.Action.interest" xml:space="preserve"><value>Pažymėti kaip aktualų daugeliui</value></data>
+<data name="Mod.Sentence.appeal.interest" xml:space="preserve"><value>Projektas bus rodomas sąraše pasirinkus „Aktualūs daugeliui“, o jo puslapyje prie aprašymo bus žyma ir jūsų nurodyta priežastis. DI šio projekto nebevertins.</value></data>
+<data name="Mod.Done.interest" xml:space="preserve"><value>Projektas pažymėtas kaip aktualus daugeliui.</value></data>
+<data name="Mod.Action.uninterest" xml:space="preserve"><value>Nuimti žymą „Aktualus daugeliui“</value></data>
+<data name="Mod.Sentence.appeal.uninterest" xml:space="preserve"><value>Projektas nebebus rodomas sąraše pasirinkus „Aktualūs daugeliui“, o jo puslapyje žymos neliks. DI šio projekto nebevertins.</value></data>
+<data name="Mod.Done.uninterest" xml:space="preserve"><value>Žyma „Aktualus daugeliui“ nuimta.</value></data>
 <data name="Mod.Action.undescribe" xml:space="preserve"><value>Pašalinti aprašymą</value></data>
 <data name="Mod.Done.confirm" xml:space="preserve"><value>Aprašymas patvirtintas.</value></data>
 <data name="Mod.Done.undescribe" xml:space="preserve"><value>Aprašymas pašalintas.</value></data>
@@ -329,6 +335,7 @@
 <data name="Mod.Statement.Staff" xml:space="preserve"><value>Paaiškinimas moderatoriams (privalomas)</value></data>
 <data name="Mod.Statement.Staff.Hint" xml:space="preserve"><value>Mato tik moderatoriai ir administratoriai.</value></data>
 <data name="Mod.Statement.Public.Hint.check" xml:space="preserve"><value>Rodomas keitimų istorijoje. Nurodykite, su kokiu tekstu palyginote, pvz.: „Palyginta su TAR paskelbtu įstatymu Nr. XV-1313; netikslumų nerasta.“</value></data>
+<data name="Mod.Statement.Public.Hint.interest" xml:space="preserve"><value>Rodomas projekto puslapyje prie žymos. Vienu sakiniu ir neutraliai parašykite, ką ir kaip projektas paliestų, pvz.: „Brangtų saldinti gėrimai, kuriuos perka dauguma gyventojų.“</value></data>
 <data name="Mod.Statement.Public.Hint.description" xml:space="preserve"><value>Rodomas keitimų istorijoje. Jį el. paštu gaus ir apie aprašymą pranešę nariai.</value></data>
 <data name="Mod.Statement.Public.Optional" xml:space="preserve"><value>Viešas paaiškinimas (nebūtinas)</value></data>
 <data name="Mod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šį aprašymą parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jis bus rodomas su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jo nepatvirtins ar nepataisys.</value></data>
@@ -564,15 +571,18 @@
 <data name="ModOpen.DraftReady" xml:space="preserve"><value>Pavadinimo, aprašymo ir viešo paaiškinimo laukeliai užpildyti. Prieš išsaugodami perskaitykite juodraštį ir prireikus pataisykite.</value></data>
 <data name="ModOpen.FromDraft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
 <data name="Admin.Group.ai" xml:space="preserve"><value>Dirbtinis intelektas</value></data>
-<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas projektų aprašymams (moderatoriaus juodraščiui, automatinėms santraukoms ir aprašymų tikrinimui) bei Seimo kalbų santraukoms. Jis veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms ir tikrinimui dar reikia, kad būtų galima perskaityti oficialius tekstus.</value></data>
+<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas projektų aprašymams (moderatoriaus juodraščiui, automatinėms santraukoms ir aprašymų tikrinimui), žymai „Aktualus daugeliui“ bei Seimo kalbų santraukoms. Jis veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms ir tikrinimui dar reikia, kad būtų galima perskaityti oficialius tekstus.</value></data>
 <data name="Admin.Setting.Ai:SummariesPerDay" xml:space="preserve"><value>DI santraukų per dieną</value></data>
 <data name="Admin.Help.Ai:SummariesPerDay" xml:space="preserve"><value>Daugiausia tiek projektų be aprašymo per dieną DI gali apibendrinti iš oficialaus teksto, ir atskirai tiek posėdžio klausimų kalbų iš stenogramos; santrauka rodoma iš karto su žyma „Sukurta DI · žmonių neperžiūrėta“. 0 išjungia abi. Trečdalis projektų skaičiaus paliekamas tiems, kurių aprašymo paprašė nariai arba kuriais jie jau domisi. Mažinkite, jei moderatoriai nespėja perskaityti pranešimų apie klaidas.</value></data>
 <data name="Admin.Unit.Ai:SummariesPerDay" xml:space="preserve"><value>santraukos per dieną</value></data>
 <data name="Admin.Setting.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>DI tikrinamų aprašymų per dieną</value></data>
 <data name="Admin.Help.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>Daugiausia tiek aprašymų per dieną DI palygina su naujausiu projekto tekstu po svarstymo arba su paskelbtu įstatymu. Netikslias savo parengto teksto vietas DI pataiso, o žmogaus rašyto ar peržiūrėto teksto nekeičia: ką rado, parodo sąraše „Tikrintini aprašymai“. 0 išjungia. Skaičiuojama atskirai nuo DI santraukų.</value></data>
 <data name="Admin.Unit.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>aprašymai per dieną</value></data>
+<data name="Admin.Setting.Ai:BroadInterestPerDay" xml:space="preserve"><value>DI vertinamų projektų per dieną („Aktualūs daugeliui“)</value></data>
+<data name="Admin.Help.Ai:BroadInterestPerDay" xml:space="preserve"><value>Daugiausia tiek projektų per dieną DI pagal aprašymą įvertina, ar jie tikriausiai rūpės daugeliui; vienoje užklausoje – iki 20 projektų. Kiekvienas vertinamas vieną kartą, o moderatoriaus sprendimo DI nekeičia. 0 išjungia; jau suteiktos žymos lieka.</value></data>
+<data name="Admin.Unit.Ai:BroadInterestPerDay" xml:space="preserve"><value>projektai per dieną</value></data>
 <data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>DI modelis</value></data>
-<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiami juodraščiai bei santraukos ir tikrinami aprašymai, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
+<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiami juodraščiai bei santraukos, tikrinami aprašymai ir vertinama, ar projektai aktualūs daugeliui, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
 <data name="Mod.Action.write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Mod.PlainTitle" xml:space="preserve"><value>Trumpas pavadinimas</value></data>

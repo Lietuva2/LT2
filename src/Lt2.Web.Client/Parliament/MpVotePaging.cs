@@ -13,16 +13,17 @@ public sealed record MpVoteDay(DateOnly Day, IReadOnlyList<(int Number, MpVoteRe
 /// <param name="Shown">How many votes to show.</param>
 /// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
 /// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
-public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null)
+/// <param name="BroadInterest">"Aktualūs daugeliui" (<c>aktualus=taip</c>, design 8.13.4): only votes on the bills so marked.</param>
+public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool BroadInterest = false)
 {
     /// <summary>The kind as the API names it.</summary>
     public string ApiKind => MpVotePaging.Kinds.First(k => k.Slug == Kind).ApiKind;
 
     /// <summary>Anything chosen in the form or the ballot's links (a search, a kind other than every vote, a day, a ballot).</summary>
-    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Tik mano".</summary>
-    public int Active => (Kind != MpVotePaging.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (Mine ? 1 : 0);
+    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Aktualūs daugeliui", "Tik mano".</summary>
+    public int Active => (Kind != MpVotePaging.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
 
-    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null || Mine || Committee is not null;
+    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null || Mine || Committee is not null || BroadInterest;
 }
 
 /// <summary>
@@ -66,11 +67,12 @@ public static class MpVotePaging
     public static string Path(string slug) => "/p/" + Uri.EscapeDataString(slug) + "/balsavimai";
 
     /// <summary>The state from the address; anything the page would not make is the default.</summary>
-    public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show, string? mine = null, string? committee = null)
+    public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show, string? mine = null, string? committee = null, string? broadInterest = null)
     {
         var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
         var choice = Choices.Where(c => c.Slug == ballot).Select(c => c.Choice).FirstOrDefault();
-        return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show), mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim());
+        return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show), mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim(),
+            broadInterest == BroadInterestOnly.Value);
     }
 
     /// <summary>How many the page shows: <c>rodyti</c> when it is a whole number from <see cref="First"/> to <see cref="Cap"/>.</summary>
@@ -105,6 +107,11 @@ public static class MpVotePaging
         if (state.Committee is { } committee)
         {
             parts.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        if (state.BroadInterest)
+        {
+            parts.Add(BroadInterestOnly.Parameter + "=" + BroadInterestOnly.Value);
         }
 
         if (state.Mine)

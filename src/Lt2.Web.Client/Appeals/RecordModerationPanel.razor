@@ -27,7 +27,7 @@
         <CheckNote Note="@state.CheckNote" Findings="@state.CheckFindings" Id="panel-description-check-note" />
         <ModerationActions Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status" Held="state.Held" Threshold="state.Threshold" Planned="state.Planned"
                            Description="@state.Description" CurrentPlainTitle="@state.PlainTitle" DescriptionSource="@state.DescriptionSource" DescriptionUrl="@state.DescriptionUrl" ESeimasUrl="@ESeimasUrl"
-                           HasOpenItems="state.HasOpenItems" ClosedReason="@state.ClosedReason" IdPrefix="panel-" OnDone="Reload" />
+                           HasOpenItems="state.HasOpenItems" ClosedReason="@state.ClosedReason" BroadInterest="@(state.BroadInterest is not null)" IdPrefix="panel-" OnDone="Reload" />
 
         @* Arguments that wait or are flagged (decided 2026-11-14): other visitors do not see them; the same actions as the queue. *@
         @if (state.Reasons.Where(NeedsLook).ToList() is { Count: > 0 } waiting)

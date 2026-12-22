@@ -55,6 +55,7 @@
                 </div>
                 @* Design 8.18 (owner, 2026-12-04): a member's "Tik mano", only votes on the bills they follow. *@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
+                <Lt2.Web.Components.Appeals.BroadInterestBox Id="mp-votes-broad-interest" Checked="_state.BroadInterest" />
                 <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
             </FilterBox>
         </form>
@@ -153,6 +154,8 @@
 
     [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
 
+    [SupplyParameterFromQuery(Name = BroadInterestOnly.Parameter)] public string? BroadInterest { get; set; }
+
     [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
 
     /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
@@ -162,7 +165,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show, Mine, CommitteeParameter);
+        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show, Mine, CommitteeParameter, BroadInterest);
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
         {
@@ -177,12 +180,12 @@
         }
 
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine)).Value;
+        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: _state.BroadInterest)).Value;
         if (_votes is null && _state.Mine)
         {
             // Refused (no member's session): the list without the filter.
             _state = _state with { Mine = false };
-            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee)).Value;
+            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, broadInterest: _state.BroadInterest)).Value;
         }
 
         if (_mp is null || _votes is null)

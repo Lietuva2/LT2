@@ -363,7 +363,7 @@ round. Elsewhere (a profile's heading, a response, a comment, an email) the name
 GET /api/v1/terms/current
 GET /api/v1/mps?faction=&committee=&q=&cursor=
 GET /api/v1/mps/{slug}
-GET /api/v1/mps/{slug}/votes?q=&kind=&choice=&until=&limit=&cursor=   newest first, 50 by default, at most 300;
+GET /api/v1/mps/{slug}/votes?q=&kind=&choice=&until=&broadInterest=&limit=&cursor=   newest first, 50 by default, at most 300;
                                              kind all by default; with the total found and each ballot's count
 GET /api/v1/mps/{slug}/proposals?limit=      the bills the MP made proposals to (7.3), latest first, 5 by default,
                                              at most 2000, with the number of bills
@@ -372,7 +372,7 @@ GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
 GET /api/v1/bills/{number}                   with the act adopted from it (7.2), when one matches
 GET /api/v1/bills/{number}/proposals?limit=  its proposals (7.2), newest first, 5 by default, at most 2000, with the total
-GET /api/v1/votes?q=&kind=&until=&limit=&cursor=   the history of votes, newest first (8.18)
+GET /api/v1/votes?q=&kind=&until=&broadInterest=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot
 GET /api/v1/meta/imports                    last successful import per source
 GET /api/v1/meta/imports/log?day=           a Vilnius day's import runs and what each brought (7.2), today without one

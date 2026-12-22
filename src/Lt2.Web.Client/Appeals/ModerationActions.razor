@@ -235,6 +235,7 @@
 
 @code {
     private bool? _held;
+    private bool? _marked;
     private int? _threshold;
     private Guid? _mergeInto;
     private string? _planned;
@@ -298,6 +299,9 @@
     /// <summary>For a bill: who made its description (<c>ai</c>: an AI summary nobody has read, which can be confirmed).</summary>
     [Parameter] public string? DescriptionSource { get; set; }
 
+    /// <summary>For a bill: whether it is marked "Aktualus daugeliui" (design 8.13.4); null where the host does not know.</summary>
+    [Parameter] public bool? BroadInterest { get; set; }
+
     /// <summary>For a bill: the official text's address its description carries, the starting value of the address field.</summary>
     [Parameter] public string? DescriptionUrl { get; set; }
 
@@ -332,6 +336,8 @@
     [Parameter] public EventCallback OnRestricted { get; set; }
 
     private bool IsHeld => _held ?? Held;
+
+    private bool? MarkedNow => _marked ?? BroadInterest;
 
     /// <summary>Element ids: the prefix and the item's id, or the bill's number while it has no record.</summary>
     private string Key => IdPrefix + (Id?.ToString() ?? Number ?? "new");
@@ -378,7 +384,7 @@
 
     private string? GroupOf(string action) => Kind != ReportTargets.Record ? null : action switch
     {
-        "confirm" or "describe" or "check" or "undescribe" => L["Mod.Group.description"].Value,
+        "confirm" or "describe" or "check" or "interest" or "uninterest" or "undescribe" => L["Mod.Group.description"].Value,
         "planned" or "threshold" or "close" or "reopen" => L["Mod.Group.seimas"].Value,
         "hold" or "release" or "urgent" => L["Mod.Group.digests"].Value,
         _ => null,
@@ -386,12 +392,15 @@
 
     /// <summary>
     /// The description's actions on a bill (design 8.13), by its number: confirm an AI summary nobody has read, write or
-    /// correct, mark one that exists checked against newer text (8.13.3), and remove one that exists. The same on a closed
-    /// record (6.9).
+    /// correct, mark one that exists checked against newer text (8.13.3), mark the bill "Aktualus daugeliui" or take the mark
+    /// off (8.13.4), and remove a description that exists. The same on a closed record (6.9).
     /// </summary>
     private string[] DescriptionActions => Number is null
         ? []
-        : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", "undescribe"])];
+        : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", .. InterestAction, "undescribe"])];
+
+    /// <summary>"Aktualus daugeliui" (design 8.13.4): the mark given or taken off; not offered where the host does not know it (the queue).</summary>
+    private string[] InterestAction => MarkedNow switch { null => [], true => ["uninterest"], false => ["interest"] };
 
     /// <summary>The readable title (design 8.13.1) as it is after this control's own actions, which change it with the description.</summary>
     private string? PlainTitleNow => _descriptionNow is null ? CurrentPlainTitle : _plainNow;
@@ -428,7 +437,7 @@
         "publish" => L["Mod.Note.Optional"],
         "confirm" => L["Mod.Statement.Public.Optional"],
         _ when Kind == ReportTargets.Reason => L["Mod.Statement.Author"],
-        "hide" or "threshold" or "describe" or "check" or "undescribe" => L["Mod.Statement.Public"],
+        "hide" or "threshold" or "describe" or "check" or "interest" or "undescribe" => L["Mod.Statement.Public"],
         _ => L["Mod.Statement.Staff"],
     };
 
@@ -446,6 +455,7 @@
         _ when Kind == ReportTargets.Reason => null,
         "hide" or "threshold" => L["Mod.Statement.Public.Hint.bill"].Value,
         "check" => L["Mod.Statement.Public.Hint.check"].Value,
+        "interest" => L["Mod.Statement.Public.Hint.interest"].Value,
         "describe" or "undescribe" or "confirm" => L["Mod.Statement.Public.Hint.description"].Value,
         _ => L["Mod.Statement.Staff.Hint"].Value,
     };
@@ -537,6 +547,11 @@
         if (action is "hold" or "release")
         {
             _held = action == "hold";
+        }
+
+        if (action is "interest" or "uninterest")
+        {
+            _marked = action == "interest";
         }
 
         // The description's state after the action, as the server made it (design 8.13).
@@ -674,6 +689,8 @@
                 return await Moderation.ConfirmDescriptionAsync(Number!, note);
             case "undescribe":
                 return await Moderation.RemoveDescriptionAsync(Number!, statement);
+            case "interest" or "uninterest":
+                return await Moderation.SetBroadInterestAsync(Number!, new BroadInterestRequest { Marked = action == "interest", Statement = StatementText });
             case "check":
                 return await Moderation.CheckDescriptionAsync(Number!, new DescriptionCheckRequest { Statement = StatementText, WrittenByAi = _writtenByAi });
         }

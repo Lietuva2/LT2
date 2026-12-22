@@ -51,6 +51,19 @@ public sealed class SummaryAssistant : IAiAssistant
             : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber));
     }
 
+    /// <summary>The bills given to judge for "Aktualus daugeliui" (design 8.13.4), a request each.</summary>
+    public ConcurrentQueue<BroadInterestSource> Judged { get; } = new();
+
+    /// <summary>The reasons of the bills the fake marks, by bill; every other bill is a "no".</summary>
+    public ConcurrentDictionary<string, string> Interesting { get; } = new(StringComparer.Ordinal);
+
+    public Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
+    {
+        Judged.Enqueue(request);
+        return Task.FromResult<Result<string>>(string.Join("\n", request.Bills.Select((b, i) =>
+            Interesting.TryGetValue(b.BillNumber, out var reason) ? $"{i + 1}: yes – {reason}" : $"{i + 1}: no")));
+    }
+
     /// <summary>The descriptions given for a check (design 8.13.3).</summary>
     public ConcurrentQueue<DescriptionCheckSource> Checked { get; } = new();
 
@@ -224,6 +237,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md", customMessage: "the page names every public prompt (8.13)");
         method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md", customMessage: "the page names every public prompt (8.13)");
         method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-check.prompt.md", customMessage: "the page names every public prompt (8.13)");
+        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/broad-interest.prompt.md", customMessage: "the page names every public prompt (8.13.4)");
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("Šio projekto aprašymo dar nėra.");
         page.ShouldNotContain("santrauk", Case.Insensitive);

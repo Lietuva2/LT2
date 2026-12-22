@@ -284,6 +284,9 @@ for the lawyer).
   (`AppealUi` `CommitteeEntry.*`, `CommitteeConclusion.*`), the summary's "Jūsų komitete", "Kiti projektai" and
   "Komitete planuojama …", the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
   import log's group "Įvestos komitetų darbotvarkės" (`ParliamentText` `ImportLog.Entry.committee-agenda-entered`).
+- 8.13.4: "Aktualūs daugeliui": the filter and its hint (`AppealText` `List.BroadInterest*`), the agenda with none (`PageText` `Agenda.FilteredNone`), the bill page's tag (`Interest.*`), the
+  methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy
+  notice's `Privacy.Others.2`, and the reasons the AI writes.
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", and the readable-title rules in both prompts.
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
   „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`

@@ -61,6 +61,13 @@ public sealed record AgendaItemResponse(
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? Place { get; init; }
+
+    /// <summary>
+    /// Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), which the agenda page's filter keeps; the row does not show
+    /// it. Left out when it is not, and in the bills' list.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
 }
 
 /// <summary>

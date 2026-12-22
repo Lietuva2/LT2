@@ -85,6 +85,7 @@ internal sealed class AgendaReads(
                                     ? null
                                     : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
                                 Committee = CommitteeMapping.Map(committeeNext.GetValueOrDefault(p.BillNumber)),
+                                BroadInterest = state?.BroadInterest == true,
                             };
                         }),
                         i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,

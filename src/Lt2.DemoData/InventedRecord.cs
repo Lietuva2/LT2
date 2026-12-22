@@ -22,7 +22,11 @@ public sealed record InventedRecordSpec(
     string Description,
     DateTimeOffset OpenedAt,
     IReadOnlyList<InventedPosition> Positions,
-    IReadOnlyList<InventedReason> Reasons);
+    IReadOnlyList<InventedReason> Reasons)
+{
+    /// <summary>The reason of an invented AI mark "Aktualus daugeliui" (design 8.13.4); null for a bill not judged.</summary>
+    public string? BroadInterestReason { get; init; }
+}
 
 /// <summary>What the demonstration seeding found or did.</summary>
 public enum InventedRecordOutcome
@@ -123,6 +127,9 @@ public static class InventedRecord
             Description = spec.Description,
             DescriptionSource = DescriptionSources.Moderator,
             DescriptionAt = published,
+            BroadInterest = spec.BroadInterestReason is null ? null : true,
+            BroadInterestReason = spec.BroadInterestReason,
+            BroadInterestBy = spec.BroadInterestReason is null ? null : InterestJudges.Ai,
             Status = BillRecordStatuses.Open,
             OpenedAt = spec.OpenedAt,
             PublishedAt = published,

@@ -46,6 +46,7 @@
                 </div>
             </div>
             <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
+            <Lt2.Web.Components.Appeals.BroadInterestBox Id="votes-broad-interest" Checked="_state.BroadInterest" />
             <Lt2.Web.Components.Appeals.MineOnlyBox Id="votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
         </FilterBox>
     </form>
@@ -96,6 +97,8 @@
 
     [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
 
+    [SupplyParameterFromQuery(Name = BroadInterestOnly.Parameter)] public string? BroadInterest { get; set; }
+
     [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
 
     /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
@@ -105,7 +108,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = VoteHistory.Read(Query, Kind, Until, Show, Mine, CommitteeParameter);
+        _state = VoteHistory.Read(Query, Kind, Until, Show, Mine, CommitteeParameter, BroadInterest);
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
         {
@@ -119,12 +122,12 @@
             _state = _state with { Mine = false };
         }
 
-        var page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine)).Value;
+        var page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: _state.BroadInterest)).Value;
         if (page is null && _state.Mine)
         {
             // Refused (no member's session): the list without the filter.
             _state = _state with { Mine = false };
-            page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee)).Value;
+            page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, broadInterest: _state.BroadInterest)).Value;
         }
 
         _items = page?.Items ?? [];

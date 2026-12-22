@@ -71,6 +71,20 @@ public sealed class VoteHistoryTests
     }
 
     [Fact]
+    public void Aktualus_daugeliui_is_one_of_the_filters_and_stays_in_the_address()
+    {
+        var state = VoteHistory.Read(null, null, null, "80", broadInterest: "taip");
+        state.ShouldBe(Plain with { BroadInterest = true, Shown = 80 });
+        (state.Active, state.Filtered).ShouldBe((1, true));
+        VoteHistory.Address(state).ShouldBe("/seimas/balsavimai?aktualus=taip&rodyti=80");
+        VoteHistory.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own word");
+
+        var mp = MpVotePaging.Read(null, null, "uz", null, null, broadInterest: "taip");
+        (mp.Active, mp.Filtered).ShouldBe((1, true));
+        MpVotePaging.Address("jonas-petraitis", mp).ShouldBe("/p/jonas-petraitis/balsavimai?balsas=uz&aktualus=taip");
+    }
+
+    [Fact]
     public void Rows_fall_into_vilnius_days_newest_first_each_day_once_and_numbered_through()
     {
         // 23:30 UTC on 12 November is already 13 November in Vilnius.

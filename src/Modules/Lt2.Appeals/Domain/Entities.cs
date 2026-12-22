@@ -41,6 +41,21 @@ internal sealed class BillRecord
     /// </summary>
     public DateTimeOffset? DescriptionCheckedAt { get; set; }
 
+    /// <summary>
+    /// "Aktualus daugeliui" (design 8.13.4): whether many people are likely to care about the bill, as the AI judged from its
+    /// description or a moderator decided; null while nobody has judged it.
+    /// </summary>
+    public bool? BroadInterest { get; set; }
+
+    /// <summary>Why the bill is marked, shown on its page; null when it is not.</summary>
+    public string? BroadInterestReason { get; set; }
+
+    /// <summary>Who judged: one of <see cref="InterestJudges"/>; null while nobody has. The AI never judges after a moderator.</summary>
+    public string? BroadInterestBy { get; set; }
+
+    /// <summary>When the provider was last asked about the bill: counts towards <c>Ai:BroadInterestPerDay</c> and the next try.</summary>
+    public DateTimeOffset? BroadInterestTriedAt { get; set; }
+
     /// <summary>See <see cref="BillRecordStatuses"/>.</summary>
     public string Status { get; set; } = BillRecordStatuses.Open;
 

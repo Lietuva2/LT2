@@ -145,6 +145,25 @@ internal static class ClaudeCheckMapping
 }
 
 /// <summary>
+/// The request for judging which bills many people are likely to care about (design 8.13.4), as pure functions: the system
+/// prompt is <c>broad-interest.prompt.md</c>, the user message the bills, each in a numbered element. A closing tag inside a
+/// text is broken so it cannot end its element.
+/// </summary>
+internal static class ClaudeInterestMapping
+{
+    public static string SystemPrompt() => ClaudeDraftMapping.WithoutComment(AiPrompts.BroadInterest).Trim();
+
+    public static string UserMessage(BroadInterestSource source) => string.Join(
+        "\n\n",
+        source.Bills.Select((b, i) =>
+            $"<bill index=\"{(i + 1).ToString(CultureInfo.InvariantCulture)}\">\nOfficial title: {Safe(b.BillTitle)}\n"
+            + (b.PlainTitle is { } plain ? $"Short title: {Safe(plain)}\n" : "")
+            + $"Description:\n{Safe(b.Description)}\n</bill>"));
+
+    private static string Safe(string text) => text.Replace("</bill", "< /bill", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
 /// The request for a debate's summaries (design 8.29.4), as pure functions: the system prompt is
 /// <c>debate-summary.prompt.md</c> with the item's title and stage filled in; the user message lists the speakers by number
 /// and holds the stenogram's part whole. A closing tag inside the text is broken so it cannot end its element.
@@ -189,6 +208,15 @@ internal sealed class ClaudeAiAssistant(
         return AskAsync(
             model => ClaudeDraftMapping.Request(ClaudeCheckMapping.SystemPrompt(request), ClaudeCheckMapping.UserMessage(request), model),
             "AI check of the description of bill " + request.BillNumber,
+            cancellationToken);
+    }
+
+    public Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(
+            model => ClaudeDraftMapping.Request(ClaudeInterestMapping.SystemPrompt(), ClaudeInterestMapping.UserMessage(request), model),
+            "AI judgement of bills' broad interest",
             cancellationToken);
     }
 

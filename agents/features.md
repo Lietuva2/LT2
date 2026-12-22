@@ -944,6 +944,17 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`#description-check-note-{number}`) and in the panel (`#panel-description-check-note`). Audited `description.check.made`.
   Tests: `DescriptionCheckRuleTests`, `DescriptionCheckAnswerTests` (unit), `DescriptionCheckRunTests`,
   `NewestBillTextTests` (integration).
+- **"Aktualus daugeliui" (design 8.13.4, owner 2026-12-22).** `DescriptionSummaryJob` calls `IBroadInterestRun`
+  (`Application/BroadInterestRun`) after the summaries: described records with `bill_record.broad_interest` null, twenty a request
+  through `IAiAssistant.JudgeBroadInterestAsync` (`Ai/broad-interest.prompt.md`), at most `Ai:BroadInterestPerDay` a Vilnius day (200;
+  0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
+  reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
+  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`, box `#broad-interest`); the votes
+  and an MP's votes narrow by `IAppealsModule.BroadInterestBillsAsync` (`ParliamentReads.BillsOfAsync`), the agenda page by
+  `AgendaItemResponse.BroadInterest`; the bill page's line
+  `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`
+  (`PUT …/broad-interest`, `ModerationService.SetBroadInterestAsync`) are offered only where the host passes `BroadInterest`, not in
+  the queue. Tests: `BroadInterestRuleTests`, `ModerationActionsTests` (unit), `BroadInterestTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint

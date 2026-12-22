@@ -40,6 +40,7 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<Appeals.ModerationRequest>, Appeals.ModerationRequestValidator>();
         services.AddScoped<IValidator<Appeals.StatementRequest>, Appeals.StatementRequestValidator>();
         services.AddScoped<IValidator<Appeals.DescriptionCheckRequest>, Appeals.DescriptionCheckRequestValidator>();
+        services.AddScoped<IValidator<Appeals.BroadInterestRequest>, Appeals.BroadInterestRequestValidator>();
 
         // The same request when its statement is emailed to the author (design 8.3): the endpoints of those actions ask for it by type.
         services.AddScoped<Appeals.StatementToAuthorRequestValidator>();

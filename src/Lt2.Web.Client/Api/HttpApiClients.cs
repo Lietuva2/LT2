@@ -103,8 +103,8 @@ internal sealed class HttpAppealsApi(ApiHttp http) : IAppealsApi
 
     public Task<ApiResult<BillListResponse>> GetAppealsAsync(
         string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
-        bool inCommittee = false, bool mine = false, CancellationToken cancellationToken = default) =>
-        http.SendAsync<BillListResponse>(HttpMethod.Get, AppealRoutes.AppealsList(search, planned, closed, cursor, sort, limit, committee, inCommittee, mine), null, cancellationToken);
+        bool inCommittee = false, bool mine = false, bool broadInterest = false, CancellationToken cancellationToken = default) =>
+        http.SendAsync<BillListResponse>(HttpMethod.Get, AppealRoutes.AppealsList(search, planned, closed, cursor, sort, limit, committee, inCommittee, mine, broadInterest), null, cancellationToken);
 
     public Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default) =>
         http.SendAsync<BillRecordResponse>(HttpMethod.Get, AppealRoutes.RecordOf(number), null, cancellationToken);
@@ -232,6 +232,9 @@ internal sealed class HttpModerationApi(ApiHttp http) : IModerationApi
 
     public Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, AppealRoutes.RemoveDescriptionOf(number), request, cancellationToken);
+
+    public Task<ApiResult> SetBroadInterestAsync(string number, BroadInterestRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, AppealRoutes.BroadInterestOf(number), request, cancellationToken);
 
     public Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, AppealRoutes.CheckDescriptionOf(number), request, cancellationToken);
