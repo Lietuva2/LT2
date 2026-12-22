@@ -247,8 +247,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   "Nepritarta", "Sprendimas nepriimtas") is not shown (8.18, 2026-12-03).
 - An adoption vote the open data words "Sprendimas nepriimtas" counts as the adoption, at once and by the vote count, when
   71 or more MPs voted and more than half of them for; it does not wait for the act in TAR (7.2, 8.18, 2026-12-22).
-- An approved main committee's motion to reject closes the record in either official wording, "siūlymo" or
-  "pasiūlymo atmesti šį projektą" (8.1, 2026-12-03).
+- The votes stay the first signal of how a bill ended, and its e-seimas status confirms or corrects them: a rejection in a
+  wording the site does not know closes the record, and an adoption the data words "Sprendimas nepriimtas" becomes one
+  (7.2, "How a bill ended", 8.1, 2026-12-22).
 - The agenda's rows are the front page's, one component: a coming bill's row offers "Prašau balsuoti" "už" and "prieš";
   a visitor's are sign-in links back to the bill's page; a member's parts are filled in the browser, so the served page
   holds nothing of anyone's own. "Jūsų projektai" and the greeting stay on the front page only (8.11.1, 2026-11-19).

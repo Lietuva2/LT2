@@ -203,6 +203,44 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("bill", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillOutcome", b =>
+                {
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<string>("ActNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("act_number");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<DateOnly?>("DecidedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("decided_on");
+
+                    b.Property<DateTimeOffset?>("FoundAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("found_at");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.HasKey("BillId")
+                        .HasName("pk_bill_outcome");
+
+                    b.ToTable("bill_outcome", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.BillProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1483,6 +1521,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("abstain");
 
+                    b.Property<bool>("AdoptedByStatus")
+                        .HasColumnType("boolean")
+                        .HasColumnName("adopted_by_status");
+
                     b.Property<int?>("Against")
                         .HasColumnType("integer")
                         .HasColumnName("against");
@@ -1767,6 +1809,16 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasForeignKey("LeadCommitteeId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_bill_body_lead_committee_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillOutcome", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithOne()
+                        .HasForeignKey("Lt2.Parliament.Domain.BillOutcome", "BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_outcome_bill_bill_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.BillProposal", b =>

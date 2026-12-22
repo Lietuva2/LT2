@@ -149,6 +149,13 @@ the real elements would contradict every element line.
 | D10 | p2b.tais_docs | attribute | registrationNo | relatedDoc | seen | live XML 2026-12-21 (`XVP-1810(2)`) | the bill the conclusion is for, its revision dropped (D5) |
 | D11 | p2b.tais_docs | attribute | itemType | relatedDoc | seen | live XML 2026-12-21 (`TAK`) | only TAK documents are read |
 | D12 | p2b.tais_docs | attribute | oid | relatedDoc | seen | live XML 2026-12-21 (32 hexadecimal characters, the id in `rs/legalact/TAK/{oid}/`) | the e-seimas document read |
+| D13 | p2b.tais_docs | element | statusChronology | Document | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) | a project's status events; how the bill ended (design 7.2) |
+| D14 | p2b.tais_docs | element | entry | statusChronology | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) | one event, the oldest first |
+| D15 | p2b.tais_docs | element | dateFrom | entry | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) (`2026-12-17 00:00:00`) | the event's day |
+| D16 | p2b.tais_docs | element | operation | entry | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) | the event |
+| D17 | p2b.tais_docs | attribute | clsValue | operation | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) ("Priimtas teisės aktas") | the event's name; the last one is the bill's end when it is "Priimtas teisės aktas" or "Projektas atmestas" |
+| D18 | p2b.tais_docs | element | notes | entry | seen | live XML 2026-12-21 (XVP-1810(2), XVP-1812(2)) (`XV-1374`) | the adopted act's number |
+| D19 | p2b.tais_docs | value | clsValue=Projektas atmestas | operation | assumed | the e-seimas pages of rejected bills say it (2026-12-22); no rejected bill seen in an open-data answer | a rejected bill; until seen, rejections come from the pages (`BillStatusReader`) |
 | C1 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | (document) | seen | live XML 2026-12-21 (2 804 sittings of term 10, the earliest 2024-11, the latest 2027-10) | one sitting each: committees' and commissions' sittings, hearings, meetings |
 | C2 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | SeimoPadalinys | seen | live XML 2026-12-21 | the sitting is listed under its committee or commission |
 | C3 | p2b.ad_seimo_kk_posedziai | element | SeimoKomitetoArKomisijosPosėdis | SeimoKadencija | seen | live XML 2026-12-21 (`kadencijos_id="10"`) | the term it belongs to; other terms are passed over |

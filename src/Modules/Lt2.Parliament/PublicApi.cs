@@ -74,6 +74,21 @@ public interface ICommitteeConclusions
 }
 
 /// <summary>
+/// One bill's e-seimas page the server read for its status (design 7.2, "How a bill ended"): the bill, the status word, the
+/// outcome it named ("adopted", "rejected") if any, and why, for one it could not read (<see cref="ReadingProblems"/>).
+/// </summary>
+public sealed record BillStatusOutcome(string BillNumber, string? Status, string? Outcome, string? Problem, string? Detail);
+
+/// <summary>
+/// Design 7.2, "How a bill ended": the server reads the e-seimas status of the bills whose last vote may have ended them. Off
+/// (an empty list) while <c>ESeimas:BaseAddress</c> is empty.
+/// </summary>
+public interface IBillStatuses
+{
+    Task<IReadOnlyList<BillStatusOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// What became of a debate in a run of the server's debate summaries (design 8.29.4): the vote it is reached by, its status
 /// (<see cref="DebateSummaryStatuses"/>) and, when not saved, why (<see cref="DebateAttemptOutcomes"/> or
 /// <see cref="ReadingProblems"/>) with a detail.

@@ -190,8 +190,8 @@
 
                     @if (a is { Status: BillRecordStatuses.Closed, ClosedReason: ClosingReasons.Rejected or ClosingReasons.Withdrawn, ClosedDecidedOn: { } decidedOn })
                     {
-                        @* Design 8.1 step 6 (owner, 2026-11-19): a moderator recorded that the Seimas rejected the bill or its
-                           initiators withdrew it, which the open data does not say: what happened, the day and the source on lrs.lt,
+                        @* Design 8.1 step 6 (owner, 2026-11-19): the Seimas rejected the bill (the closing job or a moderator) or its
+                           initiators withdrew it (a moderator): what happened, the day and the source on lrs.lt,
                            where a vote-closed record shows the Seimas result. No vote, so no MPs' ballots. *@
                         <section class="sheet stack" aria-labelledby="h-result" id="seimas-result">
                             <h2 id="h-result">@A[a.ClosedReason == ClosingReasons.Withdrawn ? "Closed.Heading.withdrawn" : "Closed.Heading"]</h2>

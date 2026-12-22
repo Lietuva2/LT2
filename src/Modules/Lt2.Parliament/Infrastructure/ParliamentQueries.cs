@@ -951,7 +951,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
 
     /// <param name="bill">The bill the row is about (<see cref="VoteRef.Bill"/>); without one, the vote's main bill.</param>
     private static VoteSummary Summary(Vote v, IReadOnlyDictionary<long, IReadOnlyList<BillRef>> bills, BillRef? bill = null) =>
-        new(Ref(v, bills, bill), new VoteTotalsInfo(v.For, v.Against, v.Abstain, v.Voted, v.Seats), v.OfficialNote);
+        new(Ref(v, bills, bill), new VoteTotalsInfo(v.For, v.Against, v.Abstain, v.Voted, v.Seats), v.OfficialNote) { AdoptedByStatus = v.AdoptedByStatus };
 
     /// <param name="bill">The bill the row is about (<see cref="VoteRef.Bill"/>); without one, the vote's main bill.</param>
     private static VoteRef Ref(Vote v, IReadOnlyDictionary<long, IReadOnlyList<BillRef>> bills, BillRef? bill = null)

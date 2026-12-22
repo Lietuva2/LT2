@@ -113,6 +113,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "40 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
 
+        // Design 7.2, "How a bill ended": hourly at :45 from 07:00 to 22:00, the bills whose last vote may have ended them.
+        jobs.AddOrUpdate<BillStatusJob>(
+            "bill-statuses",
+            job => job.RunAsync(CancellationToken.None),
+            "45 7-22 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
+
         // Design 8.29.4, "Summaries from the stenogram": hourly at :50 from 10:00 to 22:00, the debates without summaries.
         jobs.AddOrUpdate<DebateSummaryJob>(
             "debate-summaries",

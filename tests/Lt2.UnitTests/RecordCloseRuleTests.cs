@@ -104,12 +104,12 @@ public sealed class RecordCloseRuleTests
         var record = new BillRecord { Status = BillRecordStatuses.Open };
         var now = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero);
         ClosingRules.Close(record, CountRules.Publish(1, 0, 0, 0), now, ClosingReasons.Rejected, null, Today, Source);
-        ClosingRules.Reopen(record, now.AddHours(1), 99199700);
-        record.LastAutomaticRejectionVoteId.ShouldBe(99199700);
+        ClosingRules.Reopen(record, now.AddHours(1), now.AddDays(-1));
+        record.LastAutomaticRejectionAt.ShouldBe(now.AddDays(-1));
 
         ClosingRules.Close(record, CountRules.Publish(1, 0, 0, 0), now, ClosingReasons.Withdrawn, null, Today, Source);
         ClosingRules.Reopen(record, now.AddHours(2));
-        record.LastAutomaticRejectionVoteId.ShouldBe(99199700, "no rejection known: the one handled stays");
+        record.LastAutomaticRejectionAt.ShouldBe(now.AddDays(-1), "no rejection known: the one handled stays");
     }
 
     [Fact]
@@ -118,8 +118,9 @@ public sealed class RecordCloseRuleTests
         var now = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero);
         var rejection = new BillRejection(99199700, now.AddMinutes(-5), Source);
         ClosingRules.IsPendingRejection(null, rejection, now).ShouldBeTrue();
-        ClosingRules.IsPendingRejection(99199700, rejection, now).ShouldBeFalse();
-        ClosingRules.IsPendingRejection(99199699, rejection, now).ShouldBeTrue("an older handled vote does not cover a new one");
+        ClosingRules.IsPendingRejection(rejection.HeldAt, rejection, now).ShouldBeFalse();
+        ClosingRules.IsPendingRejection(rejection.HeldAt.AddHours(-1), rejection, now).ShouldBeTrue("an earlier handled rejection does not cover a later one");
+        ClosingRules.IsPendingRejection(null, rejection with { VoteId = null }, now).ShouldBeTrue("one only the status tells of");
         ClosingRules.IsPendingRejection(null, rejection with { HeldAt = now.AddMinutes(5) }, now).ShouldBeFalse("not held yet");
         ClosingRules.IsPendingRejection(null, null, now).ShouldBeFalse();
     }

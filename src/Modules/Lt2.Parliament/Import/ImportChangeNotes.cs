@@ -125,6 +125,7 @@ internal static class ImportChangeNotes
         CommitteeSitting => ImportRecordKinds.CommitteeSitting,
         BillProposal => ImportRecordKinds.Proposal,
         LegalAct => ImportRecordKinds.LegalAct,
+        BillOutcome => ImportRecordKinds.BillOutcome,
         _ => ImportRecordKinds.Record,
     };
 

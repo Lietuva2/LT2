@@ -77,7 +77,7 @@
                         <p class="lead" id="vote-wording">@motion</p>
                         @if (adopted)
                         {
-                            <p class="small" id="vote-outcome-note">@F.T["Vote.AdoptedDespiteWording"]</p>
+                            <p class="small" id="vote-outcome-note">@(v.Summary.AdoptedByStatus ? F.T["Vote.AdoptedByStatus"] : F.T["Vote.AdoptedDespiteWording"])</p>
                         }
                     }
                     @if (_billDescription is { } about)
@@ -280,7 +280,8 @@
     /// <summary>Whether the vote is an adoption that the open data words as no decision (design 7.2), and is classified as one.</summary>
     internal static bool IsAdoption(VoteSummaryResponse summary) =>
         summary.Vote is { Kind: VoteKinds.StageResult, Stage: BillStages.Adoption }
-        && AnalyticsRules.IsAdoptionWordedAsNoDecision(summary.Vote.Wording, summary.Totals.For, summary.Totals.Against, summary.Totals.Abstain);
+        && (summary.AdoptedByStatus
+            || AnalyticsRules.IsAdoptionWordedAsNoDecision(summary.Vote.Wording, summary.Totals.For, summary.Totals.Against, summary.Totals.Abstain));
 
     private static bool SameText(string heading, string other) =>
         heading.Trim().StartsWith(other.Trim(), StringComparison.CurrentCultureIgnoreCase);

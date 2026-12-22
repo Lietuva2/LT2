@@ -134,20 +134,26 @@ internal static partial class VoteRules
         return w == "sprendimas nepriimtas" || w.StartsWith("sprendimas nepriimtas – ", StringComparison.Ordinal);
     }
 
+    /// <summary>"Sprendimas nepriimtas" on a motion to adopt: "Sprendimas nepriimtas – dėl šio įstatymo priėmimo".</summary>
+    public static bool IsNoDecisionOnAdoption(string? wording) =>
+        IsNoDecision(wording) && Normalise(wording).EndsWith(" priėmimo", StringComparison.Ordinal);
+
     /// <summary>
     /// Design 7.2: a rule set over the wording marks the stage results; what the rules cannot classify is "other" and has
     /// no stage. A plain approval ("Pritarti", "Pritarta bendru sutarimu") of an item at a known stage is that stage's
     /// result. "Sprendimas nepriimtas" is "other", unless the vote's <paramref name="totals"/> show the adoption
     /// (<see cref="AnalyticsRules.IsAdoptionWordedAsNoDecision"/>); without them, before the result is read, it is "other".
+    /// Or unless e-seimas's status says that the vote adopted the bill (<paramref name="adoptedByStatus"/>,
+    /// <see cref="BillOutcomeRules.AdoptingVote"/>), whatever the numbers.
     /// </summary>
-    public static (VoteKind Kind, BillStage? Stage) Classify(string? wording, BillStage? itemStage, VoteTotals? totals)
+    public static (VoteKind Kind, BillStage? Stage) Classify(string? wording, BillStage? itemStage, VoteTotals? totals, bool adoptedByStatus = false)
     {
         var w = Normalise(wording);
         var separator = w.IndexOf(" – ", StringComparison.Ordinal);
         var outcome = separator >= 0 ? w[..separator] : w;
         if (IsNoDecision(wording))
         {
-            return AnalyticsRules.IsAdoptionWordedAsNoDecision(wording, totals?.For, totals?.Against, totals?.Abstain)
+            return adoptedByStatus || AnalyticsRules.IsAdoptionWordedAsNoDecision(wording, totals?.For, totals?.Against, totals?.Abstain)
                 ? (VoteKind.StageResult, BillStage.Adoption)
                 : (VoteKind.Other, null);
         }

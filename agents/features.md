@@ -964,9 +964,19 @@ The line of what the approval changed, on the agenda page and the front page (de
   `validation` on `statement`. The modules' own `statement.required` already reads "Parašykite paaiškinimą."
   (`ProblemText`). Tests: `ModerationActionsTests`, `AppealContractTests` (unit),
   `ModerationApiTests.A_missing_statement_is_refused_naming_the_author_only_where_the_author_receives_it` (integration).
+- **How a bill ended (design 7.2, owner 2026-12-22).** `Domain/BillOutcomes.cs`: the row `BillOutcome` (`bill_outcome`) and
+  the pure `BillOutcomeRules` (`Of` a chronology, `MayHaveEnded`, `IsDue`, `AdoptingVote`). Two readers, one writer
+  (`BillOutcomeWrites.ApplyAsync`): `ParliamentImporter.ApplyProjects` and `Import/Outcomes/BillStatusReader` (`IBillStatuses`,
+  `BillStatusJob` `bill-statuses`, hourly at :45, 07–22; the page is parsed by `BillStatusPage`; problems go to
+  `reading_problem`, source `bill-status`). An adoption sets `vote.adopted_by_status`, which every caller of
+  `VoteRules.Classify` passes; `VoteSummaryResponse.AdoptedByStatus` picks the vote page's note (`#vote-outcome-note`,
+  `Vote.AdoptedByStatus`). `LegalActLookup` takes the act by its number first. Tests: `BillOutcomeRuleTests` (unit),
+  `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
+  `LegalActsTests` (integration).
 - **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit
-  approved rejection motion from the most recent vote on its bill. `CloseFinishedAsync` freezes the counts and records
-  the date, vote source and system audit. `last_automatic_rejection_vote_id` is the rejection vote last handled
+  approved rejection motion from the most recent vote on its bill, or e-seimas's status (`BillRejection`, whose `VoteId` is
+  null when no vote is of that day). `CloseFinishedAsync` freezes the counts and records
+  the date, vote source and system audit. `last_automatic_rejection_at` is when the rejection last handled was decided
   (`ClosingRules.IsPendingRejection`): set by that close, and by a moderator's reopen to the rejection known then
   (`BillRecords.RejectionAsync`, also when a moderator had closed the record by hand), and kept on reopening so that
   decision cannot close the record again. A moderator can close the open record with "Uždaryti: projektas atmestas ar atsiimtas"

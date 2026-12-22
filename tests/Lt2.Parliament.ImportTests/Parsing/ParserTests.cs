@@ -192,9 +192,9 @@ public sealed class ParserTests
 
         projects.ShouldBe(
         [
-            new ParsedProject("XVP-0745", "Vietos savivaldos įstatymo pakeitimo įstatymo projektas", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0745"),
-            new ParsedProject("XVP-0746", "Atliekų tvarkymo įstatymo 5 ir 7 straipsnių pakeitimo įstatymo projektas", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0746-2"),
-            new ParsedProject("XIVP-0412GR", null, null),
+            new ParsedProject("XVP-0745", "Vietos savivaldos įstatymo pakeitimo įstatymo projektas", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0745", null),
+            new ParsedProject("XVP-0746", "Atliekų tvarkymo įstatymo 5 ir 7 straipsnių pakeitimo įstatymo projektas", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0746-2", null),
+            new ParsedProject("XIVP-0412GR", null, null, null),
         ]);
     }
 

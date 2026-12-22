@@ -250,6 +250,12 @@ internal sealed class Vote
 
     public int? Seats { get; set; }
 
+    /// <summary>
+    /// e-seimas's status says that this vote adopted the bill though the open data words it "Sprendimas nepriimtas" (design
+    /// 7.2, "How a bill ended"); the classification rules read it, and only <see cref="Infrastructure.BillOutcomeWrites"/> sets it.
+    /// </summary>
+    public bool AdoptedByStatus { get; set; }
+
     /// <summary>The numbers together, as the classification rules read them; all null until the result is read.</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public VoteTotals Totals => new(For, Against, Abstain, Voted, Seats);

@@ -259,15 +259,15 @@ internal static class GroupRules
 internal static class ClosingRules
 {
     /// <summary>Only an open record closes automatically; a hidden one stays hidden.</summary>
-    public static bool ShouldClose(string status, long? finalVoteId, long? rejectionVoteId = null) =>
-        status == BillRecordStatuses.Open && (finalVoteId is not null || rejectionVoteId is not null);
+    public static bool ShouldClose(string status, long? finalVoteId, bool rejected = false) =>
+        status == BillRecordStatuses.Open && (finalVoteId is not null || rejected);
 
     /// <summary>
     /// A rejection held by <paramref name="now"/> that no close or reopen of the record has handled yet
-    /// (<paramref name="handledVoteId"/>, <see cref="BillRecord.LastAutomaticRejectionVoteId"/>).
+    /// (<paramref name="handledAt"/>, <see cref="BillRecord.LastAutomaticRejectionAt"/>).
     /// </summary>
-    public static bool IsPendingRejection(long? handledVoteId, BillRejection? decision, DateTimeOffset now) =>
-        decision is not null && decision.HeldAt <= now && handledVoteId != decision.VoteId;
+    public static bool IsPendingRejection(DateTimeOffset? handledAt, BillRejection? decision, DateTimeOffset now) =>
+        decision is not null && decision.HeldAt <= now && !(decision.HeldAt <= handledAt);
 
     /// <summary>
     /// Closes the record with its counts frozen as <paramref name="counts"/> (all four), why, and for rejection or withdrawal the day
@@ -289,13 +289,13 @@ internal static class ClosingRules
     }
 
     /// <summary>
-    /// Undoes a rejection or withdrawal (design 8.1 step 6). The positions are kept. The explicit rejection the open data holds
-    /// now (<paramref name="knownRejectionVoteId"/>), if any, counts as handled, so the closing job does not close the record again
-    /// on that vote, whoever closed it; without one, the rejection last handled stays.
+    /// Undoes a rejection or withdrawal (design 8.1 step 6). The positions are kept. The rejection the Seimas's data holds now,
+    /// if any (decided at <paramref name="knownRejectionAt"/>), counts as handled, so the closing job does not close the record
+    /// again on it, whoever closed it; without one, the rejection last handled stays.
     /// </summary>
-    public static void Reopen(BillRecord record, DateTimeOffset now, long? knownRejectionVoteId = null)
+    public static void Reopen(BillRecord record, DateTimeOffset now, DateTimeOffset? knownRejectionAt = null)
     {
-        record.LastAutomaticRejectionVoteId = knownRejectionVoteId ?? record.LastAutomaticRejectionVoteId;
+        record.LastAutomaticRejectionAt = knownRejectionAt ?? record.LastAutomaticRejectionAt;
         record.Status = BillRecordStatuses.Open;
         record.ClosedAt = null;
         record.ChangedAt = now;

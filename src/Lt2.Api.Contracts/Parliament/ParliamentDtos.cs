@@ -81,7 +81,14 @@ public sealed record BillListResponse(IReadOnlyList<BillListItem> Items, int Tot
 public sealed record VoteTotalsResponse(int? For, int? Against, int? Abstain, int? Voted, int? Seats);
 
 /// <param name="OfficialNote">The Seimas's own comment, for example that per-MP votes do not match the protocol totals.</param>
-public sealed record VoteSummaryResponse(VoteLink Vote, VoteTotalsResponse Totals, string? OfficialNote);
+public sealed record VoteSummaryResponse(VoteLink Vote, VoteTotalsResponse Totals, string? OfficialNote)
+{
+    /// <summary>
+    /// e-seimas's status says that this vote adopted the bill, though the open data words it "Sprendimas nepriimtas" and its
+    /// numbers alone do not tell (design 7.2, "How a bill ended").
+    /// </summary>
+    public bool AdoptedByStatus { get; init; }
+}
 
 /// <param name="Planned">The bill's current planned date (design 8.11.1: "Planuojama …"), from today on; null when none.</param>
 /// <param name="PlannedAgendaUrl">

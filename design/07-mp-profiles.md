@@ -106,7 +106,7 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **TAIS projects** (`p2b.tais_docs`, owner, 2026-11-25). One answer without parameters: the projects of every
   institution with an event in TAIS on the current day (registered, a document linked, a new revision), made anew during
   the day. The walk asks for it on every run, at most once an hour, after the sittings, and stores it like every
-  response. Each `Document` whose `projectRegistrationNo` is a Seimas bill's number (`BillNumbers`, its revision
+  response. Its status chronology says how a bill ended (below). Each `Document` whose `projectRegistrationNo` is a Seimas bill's number (`BillNumbers`, its revision
   dropped) creates the bill when the site does not know it, with its `title` and its `url` as the e-seimas link; a known
   bill takes the link and the title only where it has none (an agenda's title stands). Other institutions' projects are
   skipped. It holds only that day's events, so a day not read is not read later: the bills registered earlier come from
@@ -124,13 +124,44 @@ stands only on the profile, orders no list and is never added up per faction or 
   deleted; an answer with no rows changes nothing. The portal being unreachable is logged and leaves the run's outcome to
   the Seimas's own answers: it is a second source, read again at the next run; an answer it cannot read fails the run
   like any other.
+- **How a bill ended** (owner, 2026-12-22). The votes come first: they are in the open data within the hour. e-seimas's own
+  status of the bill comes hours or days later and confirms or corrects them. It is the last event of the bill's
+  chronology: "Priimtas teisės aktas", with the adopted act's number, or "Projektas atmestas"; any other last event
+  (registered, a new revision) says nothing and changes nothing. It is read in two places and kept as one `bill_outcome`
+  per bill, with the day e-seimas gives:
+  - the TAIS projects (above), for every bill whose status changed that day: in practice the adoptions, some days after
+    the vote. No rejected bill has been seen there yet;
+  - the bill's e-seimas page (`portal/legalAct/lt/TAP/{id}`, `ESeimas:BaseAddress`; empty: not read), by the worker hourly
+    from 07:00 to 22:00, at most 30 pages a run, the newest votes first, stopping after three failed fetches in a row. It
+    reads the pages of bills without an outcome whose last voting day may have ended them: an approved motion with the
+    word "atmesti", or an adoption worded "Sprendimas nepriimtas". Every six hours for a week after the vote, then daily
+    until the thirtieth day, and once however old the vote; after an adoption only from the seventh day, in case the open
+    data missed it. A page is not kept; one that could not be read is on the import log (below), and after five failures
+    in a row the bill is left.
+
+  What it changes:
+  - **A rejection** closes the bill's record (8.1 step 6) unless the bill was voted on after the day of the status. The
+    decision is that day's last vote on the bill; with no vote that day, the day itself, with the e-seimas page as the
+    source. Six wordings of an approved motion to reject close it at once, without waiting for the status
+    (`BillCatalogue.ApprovedRejections`); any other wording waits for it. An adoption named for the same day or a later one
+    outweighs the wording.
+  - **An adoption** makes the day's last vote worded "Sprendimas nepriimtas – dėl … priėmimo" the adoption, whatever its
+    numbers, when no vote of that day is classified as one (`vote.adopted_by_status`). A moderator's correction still wins.
+    The status never takes away an adoption the votes show. When no vote of the day is on adoption, the record stays open
+    and the worker logs a warning.
+  - **The act's number** is the bill's act in the Register of Legal Acts (below), before any matching by title.
+
+  Checked on 2026-12-22 on e-seimas: of 21 bills the Seimas rejected from September to December 2026, 18 read "Atmestas" and
+  3, all rejected on 2026-11-05, still "Registruotas"; six adopted bills whose votes were worded "Sprendimas nepriimtas" read
+  "Priimtas teisės aktas"; bills adopted that morning still read "Registruotas".
 - **Acts the Seimas adopted** (the Register of Legal Acts, owner, 2026-12-16). After the proposals, in the same way (at
   most every six hours, also when the Seimas's answers failed, `LegalActs:BaseAddress`; empty: not read), the walk asks
   for every act the Seimas adopted since the term began (about 1 300 at the end of 2026, one answer; one that holds fewer
   rows than its total, or gives no total, is unreadable, so a cut list never deletes). A row is kept when it has a number, a title, an
   adoption day and an https e-tar.lt address; each is one `legal_act`, keyed by TAR's document id, kept whether or not a
   bill matches it; an act the answer no longer holds is deleted. Which bill an act was adopted from is worked out when
-  the bill is read, since the register names no bill: of the acts adopted on a day the bill had an adoption-stage result
+  the bill is read, since the register names no bill. Where e-seimas names the act's number (above), it is that act, or none
+  while the register does not list it. Otherwise, of the acts adopted on a day the bill had an adoption-stage result
   (the latest such day first), the one whose title is the bill's, read as the act's (a draft's kind, quotation marks and
   "projektas" dropped, "… įstatymo" as "… įstatymas", "Lietuvos Respublikos" and "(nauja redakcija)" left out), when no
   other act or bill of that day has that title; failing that, the one that amends the same act ("… įstatymo Nr. I-1489",
@@ -154,7 +185,8 @@ stands only on the profile, orders no list and is never added up per faction or 
   Constitution, a constitutional law or a statute, which need more votes. It shows once the vote's result is read. Checked
   against the 24 such votes from March to December 2026: all 17 with fewer than 71 MPs voting were voted on again; of the 7
   others, TAR lists 5 as adopted that day, one was voted on again and adopted 7 minutes later, and the Seimas's press
-  release says the last (XVP-2135) was adopted.
+  release says the last (XVP-2135) was adopted. An adoption the numbers do not show is corrected by e-seimas's status
+  ("How a bill ended").
   The proceedings can supply an item absent from the agenda.
 - **A vote on a group of items is on every bill of the group** (owner, 2026-12-01). The Seimas often votes on several
   items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a
@@ -246,7 +278,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   pure, from the run's stored error): the open data gave no usable answer (with the request and what came back, such as
   "p2b.ad_seimo_nariai: HTTP 403"), an answer could not be read (with the parser's note), some answers could not be read
   (with their requests), or "vidinė klaida", a fault of the server itself, whose text is never shown. The e-seimas reads
-  that failed or were held that day (8.4, "Reading the draft agenda"; 8.32.3, "Reading the conclusions"; 8.13, "Reading the official texts"; 8.29.4, "Summaries from the stenogram") are listed under "Ko nepavyko perskaityti iš
+  that failed or were held that day (8.4, "Reading the draft agenda"; 8.32.3, "Reading the conclusions"; 8.13, "Reading the official texts"; 8.29.4, "Summaries from the stenogram"; a bill's status, "How a bill ended") are listed under "Ko nepavyko perskaityti iš
   e-seimo" (`reading_problem`): the time, how many times, the document linked, its sitting day, and why with the detail
   the server made (an HTTP status, the day the document names, the counts of a held day), never a fault's own text; the
   same problem of the same document is one line a day. A line says only what was not read; what was read before stays. The same day also shows what reached the site from e-seimas

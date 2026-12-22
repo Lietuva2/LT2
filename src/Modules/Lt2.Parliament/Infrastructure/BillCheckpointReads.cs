@@ -40,9 +40,27 @@ internal static class LegalActLookup
             .ToDictionary(g => g.Key, g => g.Select(r => (r.Number, r.Title)).Distinct().ToList());
         var actsOfDay = acts.GroupBy(a => a.AdoptedOn).ToDictionary(g => g.Key, g => g.ToList());
 
+        // Design 7.2, "How a bill ended": where e-seimas names the act adopted from the bill, that act or none; titles only decide
+        // for the others.
+        var numbers = adoptionDays.Keys.ToList();
+        var named = await (from o in db.BillOutcomes.AsNoTracking()
+                           join b in db.Bills.AsNoTracking() on o.BillId equals b.Id
+                           where o.ActNumber != null && numbers.Contains(b.Number)
+                           select new { b.Number, o.ActNumber }).ToDictionaryAsync(o => o.Number, o => o.ActNumber!, StringComparer.Ordinal, cancellationToken);
+
         var found = new Dictionary<string, LegalAct>(StringComparer.Ordinal);
         foreach (var (number, ofBill) in adoptionDays)
         {
+            if (named.TryGetValue(number, out var actNumber))
+            {
+                if (acts.Where(a => a.Number == actNumber).MaxBy(a => a.AdoptedOn) is { } act)
+                {
+                    found[number] = act;
+                }
+
+                continue;
+            }
+
             foreach (var day in ofBill.Distinct().OrderDescending())
             {
                 if (!actsOfDay.TryGetValue(day, out var ofDay) || !billsOfDay.TryGetValue(day, out var bills))

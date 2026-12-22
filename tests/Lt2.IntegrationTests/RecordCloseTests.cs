@@ -159,6 +159,87 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    [Theory]
+    [InlineData("Pritarta bendru sutarimu – pagrindinio komiteto siūlymui atmesti šį projektą")]
+    [InlineData("Pritarta bendru sutarimu – pagrindinio komiteto pasiūlymui atmesti šį projektą")]
+    [InlineData("Pritarta – už pasiūlymą jį atmesti")]
+    [InlineData("Pritarta – už pasiūlymą šį projektą atmesti")]
+    public async Task Each_wording_of_an_approved_motion_to_reject_closes_the_record(string wording)
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        await Database.PrepareBillAsync(author, moderator, Bill, "against");
+        try
+        {
+            await PutMotionAsync(RejectionVote, VilniusTime.StartOf(DecidedOn).AddMinutes(12), wording);
+            (await CloseFinishedAsync()).ShouldBe(1);
+            (await NewBrowser().RecordAsync(Bill)).ClosedReason.ShouldBe("rejected");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", RejectionVote));
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
+    [Fact]
+    public async Task A_rejection_only_the_e_seimas_status_tells_of_closes_the_record_and_a_later_vote_or_an_adoption_holds_it_open()
+    {
+        const string page = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000cccc11f1cccc000000000001";
+        const string unknownWording = "Pritarta bendru sutarimu – pagrindinio komiteto pasiūlymui atmesti projektą Nr. XVP-0412";
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var record = await Database.PrepareBillAsync(author, moderator, Bill, "against");
+        var held = VilniusTime.StartOf(DecidedOn).AddHours(14);
+        var address = await Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = @b", ("b", Bill));
+        Task PutOutcomeAsync(string outcome, DateOnly day) => Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, @o, @d, 0 FROM parliament.bill WHERE number = @b
+            ON CONFLICT (bill_id) DO UPDATE SET outcome = excluded.outcome, decided_on = excluded.decided_on
+            """, ("o", outcome), ("d", day), ("b", Bill));
+        try
+        {
+            await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @b", ("u", page), ("b", Bill));
+            await PutOutcomeAsync("rejected", DecidedOn.AddDays(-1));
+            await PutMotionAsync(RejectionVote, held, unknownWording);
+            (await CloseFinishedAsync()).ShouldBe(0, "the bill was voted on after the day the status names");
+
+            // The status names the day of the vote: the vote is the source, whatever its wording.
+            await PutOutcomeAsync("rejected", DecidedOn);
+            (await CloseFinishedAsync()).ShouldBe(1);
+            var closed = await NewBrowser().RecordAsync(Bill);
+            (closed.ClosedReason, closed.ClosedDecidedOn, closed.ClosedSourceUrl)
+                .ShouldBe(("rejected", (DateOnly?)DecidedOn, "https://www.lrs.lt/sip/portal.show?p_r=37067&p_bals_id=99199700"));
+            (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await CloseFinishedAsync()).ShouldBe(0, "the reopen overruled that rejection");
+
+            // No vote of that day: the bill's e-seimas page is the source.
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", RejectionVote));
+            await PutOutcomeAsync("rejected", DecidedOn.AddDays(1));
+            (await CloseFinishedAsync()).ShouldBe(1, "a later rejection");
+            closed = await NewBrowser().RecordAsync(Bill);
+            (closed.ClosedReason, closed.ClosedDecidedOn, closed.ClosedSourceUrl).ShouldBe(("rejected", (DateOnly?)DecidedOn.AddDays(1), page));
+            (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await CloseFinishedAsync()).ShouldBe(0);
+
+            // An adoption the status names outweighs a rejection the wording tells of, on the same day or an earlier one.
+            await PutOutcomeAsync("adopted", DecidedOn.AddDays(2));
+            await PutMotionAsync(LaterVote, held.AddDays(1).AddHours(1), ApprovedRejection);
+            (await CloseFinishedAsync()).ShouldBe(0);
+            await PutOutcomeAsync("adopted", DecidedOn);
+            (await CloseFinishedAsync()).ShouldBe(1, "a rejection after the adoption's day");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id IN (@first, @second)", ("first", RejectionVote), ("second", LaterVote));
+            await Database.ExecuteAsync("DELETE FROM parliament.bill_outcome WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = @b)", ("b", Bill));
+            await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @b", ("u", (object?)address ?? DBNull.Value), ("b", Bill));
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
     private async Task<int> CloseFinishedAsync()
     {
         await using var scope = Factory.Services.CreateAsyncScope();

@@ -325,7 +325,7 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
             // As AppealsMaintenance closes an open record: the final vote, or a rejection the open data holds.
             var final = await bills.FinalVoteAsync(bill.Number, ct);
             var rejection = final is null ? await PendingRejectionAsync(null, bill.Number, ct) : null;
-            record.LastAutomaticRejectionVoteId = rejection?.VoteId;
+            record.LastAutomaticRejectionAt = rejection?.HeldAt;
             ClosingRules.Close(
                 record, new SideCounts(0, 0, 0, 0), now, rejection is null ? ClosingReasons.Vote : ClosingReasons.Rejected, final?.VoteId ?? rejection?.VoteId,
                 rejection is null ? null : VilniusTime.DateOf(rejection.HeldAt), rejection?.SourceUrl);
@@ -465,5 +465,5 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
     }
 
     private static bool IsPendingRejection(BillRecord? record, BillRejection? decision, DateTimeOffset now) =>
-        ClosingRules.IsPendingRejection(record?.LastAutomaticRejectionVoteId, decision, now);
+        ClosingRules.IsPendingRejection(record?.LastAutomaticRejectionAt, decision, now);
 }

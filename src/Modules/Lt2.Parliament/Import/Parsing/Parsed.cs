@@ -1,3 +1,5 @@
+using Lt2.Parliament.Domain;
+
 namespace Lt2.Parliament.Import.Parsing;
 
 // What the parsers return: the Seimas data as read, with Seimas identifiers, before any of our own keys exist.
@@ -61,8 +63,11 @@ internal sealed record ParsedVoteResult(long VoteId, VoteTotals Totals, string? 
 /// <summary>Official totals; each may be missing.</summary>
 internal sealed record VoteTotals(int? For, int? Against, int? Abstain, int? Voted, int? Seats);
 
-/// <summary>A Seimas bill among the day's TAIS projects: its number without the revision, its title and e-seimas link as TAIS gives them.</summary>
-internal sealed record ParsedProject(string BillNumber, string? Title, string? Url);
+/// <summary>
+/// A Seimas bill among the day's TAIS projects: its number without the revision, its title and e-seimas link as TAIS gives them,
+/// and how it ended when its status says so.
+/// </summary>
+internal sealed record ParsedProject(string BillNumber, string? Title, string? Url, StatedOutcome? Outcome);
 
 /// <summary>A main committee's conclusion TAIS links to a Seimas bill (design 8.32.3): the e-seimas document id and the bill's number without the revision.</summary>
 internal sealed record ParsedConclusionLink(string DocumentId, string BillNumber);

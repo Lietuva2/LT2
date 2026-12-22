@@ -63,7 +63,7 @@ internal static class ParliamentMapping
     /// <summary>A vote's totals as the API writes them (the agenda's recent stage results use it too).</summary>
     public static VoteTotalsResponse ToResponse(this VoteTotalsInfo t) => new(t.For, t.Against, t.Abstain, t.Voted, t.Seats);
 
-    public static VoteSummaryResponse ToResponse(this VoteSummary v) => new(v.Vote.ToResponse(), v.Totals.ToResponse(), v.OfficialNote);
+    public static VoteSummaryResponse ToResponse(this VoteSummary v) => new(v.Vote.ToResponse(), v.Totals.ToResponse(), v.OfficialNote) { AdoptedByStatus = v.AdoptedByStatus };
 
     public static VoteListItem ToResponse(this VoteHistoryItem i) => new(i.Summary.ToResponse(), i.AgendaItemTitle);
 
