@@ -151,6 +151,29 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
         (await ProposalsAsync()).Count.ShouldBe(5);
     }
 
+    /// <summary>
+    /// A proposal can come before its bill (an outage of the Seimas, a bill not on any agenda yet): the same answer attaches it at
+    /// its next reading, once the bill is there. The bill's proposal is deleted here, as if its bill had not been known.
+    /// </summary>
+    [Fact]
+    public async Task A_proposal_that_came_before_its_bill_attaches_once_the_bill_is_known_though_the_answer_is_the_same()
+    {
+        await using var import = new ImportHarness(database, settings: On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        var all = await ProposalsAsync();
+        all.Count.ShouldBe(5);
+        (await database.ScalarAsync<long>(
+            "WITH gone AS (DELETE FROM parliament.bill_proposal WHERE revision = 'XVP-0618' RETURNING 1) SELECT count(*) FROM gone")).ShouldBe(1);
+
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        await import.RunAsync();
+        (await ProposalsAsync()).Count.ShouldBe(4, "not due within six hours");
+
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await ProposalsAsync()).ShouldBe(all);
+    }
+
     [Fact]
     public async Task Before_the_Seimas_has_ever_answered_there_is_nothing_to_attach_proposals_to()
     {

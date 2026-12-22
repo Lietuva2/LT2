@@ -12,8 +12,8 @@ internal sealed record ParsedLegalAct(
 /// <summary>
 /// Reads the data portal's answer for the Seimas's acts in the Register of Legal Acts (its table query, JSON):
 /// <c>{"data": [{"dokumento_id", "atv_dok_nr", "rusis", "pavadinimas", "priimtas", …}], "total": n}</c>. Keeps the rows with
-/// an id, a number, a title, an adoption day and an https e-tar.lt link; an answer that is not that shape, or that holds
-/// fewer rows than its <c>total</c>, is a <see cref="SeimasFormatException"/>. The fields read are listed in
+/// an id, a number, a title, an adoption day and an https e-tar.lt link; an answer that is not that shape, that gives no
+/// <c>total</c> as a number, or that holds fewer rows than it, is a <see cref="SeimasFormatException"/>. The fields read are listed in
 /// <c>tests/Lt2.Parliament.ImportTests/Seimas/ASSUMPTIONS.md</c>, "Legal acts".
 /// </summary>
 internal static class LegalActParser
@@ -52,9 +52,14 @@ internal static class LegalActParser
                 throw new SeimasFormatException($"The legal acts answer has no \"{Data}\" array.");
             }
 
-            // The query asks for every row at once; fewer rows than the total means some were left out, which would delete them.
-            if (root.TryGetProperty(Total, out var total) && total.ValueKind == JsonValueKind.Number
-                && total.TryGetInt64(out var count) && count > rows.GetArrayLength())
+            // The query asks for every row at once; fewer rows than the total means some were left out, which would delete them,
+            // and without a total nothing says the answer is whole.
+            if (!root.TryGetProperty(Total, out var total) || total.ValueKind != JsonValueKind.Number || !total.TryGetInt64(out var count))
+            {
+                throw new SeimasFormatException($"The legal acts answer has no number \"{Total}\".");
+            }
+
+            if (count > rows.GetArrayLength())
             {
                 throw new SeimasFormatException("The legal acts answer holds fewer rows than its total: raise the query's limit.");
             }

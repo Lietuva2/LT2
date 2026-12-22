@@ -3,6 +3,7 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
 using Lt2.Api.Contracts.Organisations;
 using Lt2.IntegrationTests.Infrastructure;
+using Npgsql;
 
 namespace Lt2.IntegrationTests;
 
@@ -163,6 +164,72 @@ public sealed class MpAccountTakesNoPartTests(DatabaseFixture database) : ApiTes
             await colleague.DeleteAccountAsync();
             await mp.DeleteAccountAsync();
             await Database.FreeBillAsync(StatementBill);
+        }
+    }
+
+    /// <summary>
+    /// The take-over and an accepted invitation change one account one at a time: an invitation accepted while the account is being
+    /// taken over waits for it and is then refused, so no role outlives the take-over that ended them. The take-over is held open
+    /// here as the service makes it: the person's lock taken, the MP's link written and not yet committed.
+    /// </summary>
+    [Fact]
+    public async Task An_invitation_accepted_while_the_profile_is_being_taken_over_waits_and_is_refused()
+    {
+        var (representative, _) = await Factory.MemberAsync("Laura Atstovė");
+        var (invited, email) = await Factory.MemberAsync("Rasa Pakviestoji");
+        using var _r = representative;
+        using var _i = invited;
+        try
+        {
+            var organisation = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName("Kviečianti organizacija"));
+            var invite = await representative.PostJsonAsync<InviteCreatedResponse>(OrganisationRoutes.InvitesOf(organisation.Slug), new { });
+            var userId = await Database.UserIdAsync(email);
+            var key = "lt2.participation:" + userId.ToString("N");
+
+            Task<HttpResponseMessage> accepting;
+            await using (var connection = new NpgsqlConnection(Database.AdminConnectionString))
+            {
+                await connection.OpenAsync();
+                await using var takeover = await connection.BeginTransactionAsync();
+                await using (var command = new NpgsqlCommand(
+                    """
+                    SELECT pg_advisory_xact_lock(hashtextextended(@k, 0));
+                    INSERT INTO identity.politician_link (id, user_id, seimas_person_id, part, verified_by, created_at)
+                    VALUES (gen_random_uuid(), @u, 98009999, 'mp', 'takeover-link', now());
+                    """,
+                    connection,
+                    takeover))
+                {
+                    command.Parameters.AddWithValue("k", key);
+                    command.Parameters.AddWithValue("u", userId);
+                    await command.ExecuteNonQueryAsync();
+                }
+
+                accepting = invited.PostAsync(OrganisationRoutes.AcceptInvite, new InviteTokenRequest { Token = invite.Token });
+                for (var waited = 0; waited < 100 && !accepting.IsCompleted; waited++)
+                {
+                    if (await Database.ScalarAsync<long>(
+                        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(@k, 0)",
+                        ("k", key)) > 0)
+                    {
+                        break;
+                    }
+
+                    await Task.Delay(100);
+                }
+
+                await takeover.CommitAsync();
+            }
+
+            await (await accepting).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.takes-no-part");
+            (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM appeals.organisation_representative WHERE user_id = @u AND ended_at IS NULL", ("u", userId))).ShouldBe(0);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM identity.politician_link WHERE seimas_person_id = 98009999");
+            await invited.DeleteAccountAsync();
+            await representative.DeleteAccountAsync();
         }
     }
 
