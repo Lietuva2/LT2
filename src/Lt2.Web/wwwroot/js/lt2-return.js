@@ -116,12 +116,15 @@
   }
 
   function remember() {
+    // The address is already the one Back went to, the page is not: its scrolling is no place of that address.
+    if (holding === null && pending !== null) return;
     if (holding === null) places.set(window.location.href, window.scrollY);
     else hold();
   }
 
   function hold() {
     if (holding === null) {
+      if (pending !== null) return;
       toAnchor();
       keep();
       return;
@@ -129,7 +132,7 @@
     if (Math.abs(window.scrollY - holding) > 1) window.scrollTo(0, holding);
   }
 
-  // The page Back went to has come (or will not come): its place is held from now on.
+  // The page Back went to has come: its place is held from now on.
   function arrived() {
     if (pending === null) return;
     holding = pending;
@@ -148,6 +151,17 @@
     toAnchor();
     document.documentElement.style.removeProperty('overflow-anchor');
     remember();
+  }
+
+  // The page Back went to has not come in time. The page that is there is let go where it stands, and the place still waits: a
+  // slow page that comes later is put there, unless the reader has scrolled or pressed something by then.
+  function letGo() {
+    if (pending === null) {
+      release();
+      return;
+    }
+    holding = null;
+    document.documentElement.style.removeProperty('overflow-anchor');
   }
 
   window.addEventListener('scroll', remember, { passive: true });
@@ -211,7 +225,7 @@
     // A patch that never reports its end (a failed request, a full load) does not hold the page for ever. One timer per hold:
     // the timer of an earlier Back must not end this one early.
     window.clearTimeout(holdTimer);
-    holdTimer = window.setTimeout(release, 4000);
+    holdTimer = window.setTimeout(letGo, 4000);
   });
 
   // The reader's own scrolling ends the hold at once.
