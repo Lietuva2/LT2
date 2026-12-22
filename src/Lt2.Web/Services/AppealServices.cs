@@ -51,6 +51,8 @@ internal static class AppealMapping
         p.NextCursor)
     {
         OtherTotal = p.OtherTotal,
+        AllTotal = p.AllTotal,
+        BroadInterestTotal = p.MarkedTotal,
     };
 
     public static MyBillRecordResponse Map(MyBillRecord m) =>

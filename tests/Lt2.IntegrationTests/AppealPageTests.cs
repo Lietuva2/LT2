@@ -475,7 +475,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldNotContain("id=\"bill-XVP-0618\"", customMessage: "an open bill is not on the closed tab");
 
         // Owner, 2026-11-23: the three views of "Projektai" each lead with their own paragraph, saying what the list is.
-        const string activeLead = "<p class=\"lead\">Visi projektai, kurių Seimas dar nebaigė svarstyti. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių, ir parašyti argumentų.</p>";
+        const string activeLead = "<p class=\"lead\">Projektai, kurių Seimas dar nebaigė svarstyti. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių, ir parašyti argumentų.</p>";
         const string closedLead = "<p class=\"lead\">Projektai, kuriuos Seimas jau baigė svarstyti: po galutinio balsavimo, atmesti ar atsiimti. Dalyvių skaičiai užfiksuoti ir nebesikeičia.</p>";
         const string agendaLead = "<p class=\"lead\">Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</p>";
         var (_, active) = await PageAsync(stranger, "/projektai");
@@ -500,7 +500,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
     {
         using var stranger = NewBrowser();
         const string closedLead = "Projektai, kuriuos Seimas jau baigė svarstyti";
-        const string activeLead = "Visi projektai, kurių Seimas dar nebaigė svarstyti";
+        const string activeLead = "Projektai, kurių Seimas dar nebaigė svarstyti";
 
         var (status, closed) = await PageAsync(stranger, "/projektai/uzdaryti");
         status.ShouldBe(HttpStatusCode.OK);

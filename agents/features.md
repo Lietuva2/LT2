@@ -949,7 +949,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   through `IAiAssistant.JudgeBroadInterestAsync` (`Ai/broad-interest.prompt.md`), at most `Ai:BroadInterestPerDay` a Vilnius day (200;
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
-  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`, box `#broad-interest`); the votes
+  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`; box `#broad-interest` on the closed view). `/projektai` opens with the marked
+  bills (`AppealList.OpensMarked`: no search, no filter; `aktualus=visi` is every bill, `BroadInterestOnly.All`) and has
+  `<BroadInterestSwitch>` (`#interest-marked`, `#interest-all`, `#to-all` after the last row) from `allTotal` and
+  `broadInterestTotal`; the votes
   and an MP's votes narrow by `IAppealsModule.BroadInterestBillsAsync` (`ParliamentReads.BillsOfAsync`), the agenda page by
   `AgendaItemResponse.BroadInterest`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
   `BroadInterest` of `BillListItemResponse`, `AgendaItemResponse`, `AgendaVoteResponse` and, in the lists of votes, `BillLink`

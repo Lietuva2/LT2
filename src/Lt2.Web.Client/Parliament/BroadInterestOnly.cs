@@ -6,4 +6,7 @@ public static class BroadInterestOnly
     public const string Parameter = "aktualus";
 
     public const string Value = "taip";
+
+    /// <summary>Every bill, on the one list that opens with the marked ones (<c>/projektai</c>, design 8.12.5).</summary>
+    public const string All = "visi";
 }

@@ -283,6 +283,12 @@ public sealed record BillListItemResponse(
 public sealed record BillListResponse(IReadOnlyList<BillListItemResponse> Items, int Total, string? NextCursor)
 {
     public int? OtherTotal { get; init; }
+
+    /// <summary>Active bills: how many the same request keeps without <c>broadInterest</c>; null in the closed tab.</summary>
+    public int? AllTotal { get; init; }
+
+    /// <summary>Active bills: how many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (design 8.13.4); null in the closed tab.</summary>
+    public int? BroadInterestTotal { get; init; }
 }
 
 /// <summary>The caller's own part on a bill. Never cached, never shown to anyone else.</summary>

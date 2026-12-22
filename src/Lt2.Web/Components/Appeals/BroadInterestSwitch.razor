@@ -1,0 +1,37 @@
+@inject IStringLocalizer<AppealText> T
+
+@* "Aktualūs daugeliui 34 · Visi 687" over the active bills (design 8.12.5; owner, 2026-12-22): which of the two the list is, how
+   many each holds, and the way to the other, always in sight. The look of the tab's views; plain links that keep the reader's
+   place (data-keep-place). The "i" says what the mark means and that a bill without a description has none. *@
+<div class="row check-line" id="interest-switch">
+    <nav class="views" aria-label="@T["Interest.Switch"]" data-keep-place>
+        @Part(MarkedOnly, MarkedHref, "interest-marked", T["List.BroadInterest"].Value, Marked)
+        @Part(!MarkedOnly, AllHref, "interest-all", T["Interest.All"].Value, All)
+    </nav>
+    <Lt2.Web.Client.Components.Hint Id="interest-what" Icon="true" Text="@T["List.BroadInterest.Hint"]" Answer="@T["List.BroadInterest.Answer"]" />
+</div>
+
+@code {
+    /// <summary>The list shows the marked bills only.</summary>
+    [Parameter, EditorRequired] public bool MarkedOnly { get; set; }
+
+    [Parameter, EditorRequired] public int Marked { get; set; }
+
+    [Parameter, EditorRequired] public int All { get; set; }
+
+    [Parameter, EditorRequired] public string MarkedHref { get; set; } = "";
+
+    [Parameter, EditorRequired] public string AllHref { get; set; } = "";
+
+    private static RenderFragment Part(bool current, string href, string id, string name, int count) => __builder =>
+    {
+        if (current)
+        {
+            <b aria-current="page" id="@id">@name <span class="num">@Display.Number(count)</span></b>
+        }
+        else
+        {
+            <a href="@href" id="@id">@name <span class="num">@Display.Number(count)</span></a>
+        }
+    };
+}

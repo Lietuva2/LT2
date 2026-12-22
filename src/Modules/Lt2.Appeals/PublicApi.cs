@@ -186,6 +186,12 @@ public sealed record BillListItem(
 public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
 {
     public int? OtherTotal { get; init; }
+
+    /// <summary>Active bills: how many the same query keeps without "Aktualūs daugeliui" (design 8.12.5, "Visi"); null in the closed tab.</summary>
+    public int? AllTotal { get; init; }
+
+    /// <summary>Active bills: how many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (8.13.4); null in the closed tab.</summary>
+    public int? MarkedTotal { get; init; }
 }
 
 /// <summary>

@@ -70,11 +70,11 @@ public sealed partial class ReasonsToComeTests : E2ETest
         await E2ESteps.NoSidewaysScrollAsync(page, "/darbotvarke grown at 390");
 
         // "/projektai": twenty, then "Rodyti daugiau" adding fifty by the address.
-        await page.GotoAsync(Base + "/projektai");
+        await page.GotoAsync(Base + "/projektai?aktualus=visi");
         var rows = page.Locator("#appeals > li");
         await Assertions.Expect(rows).ToHaveCountAsync(20, new() { Timeout = E2ESteps.Slow });
         var added = (await page.Locator("#more").GetAttributeAsync("href"))!;
-        added.ShouldBe("/projektai?rodyti=70");
+        added.ShouldBe("/projektai?aktualus=visi&rodyti=70");
         await page.Locator("#more").ClickAsync();
         await page.WaitForURLAsync(new Regex("rodyti=70$"), new() { Timeout = E2ESteps.Slow });
         (await rows.CountAsync()).ShouldBeGreaterThan(20);
