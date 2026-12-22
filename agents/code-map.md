@@ -182,7 +182,7 @@ tests/Shared/TestOrder.cs  the order tests run in, from LT2_TEST_ORDER (compiled
 tests/Lt2.Parliament.ImportTests  Seimas client, parsers, register of assumptions (Seimas/ASSUMPTIONS.md), import against
                            the stand-in and PostgreSQL; live contract suite only with LT2_SEIMAS_LIVE=1
 .github/                  workflows/ci.yml (build, test, audit, e2e; locked restore), workflows/deploy-trial.yml (by hand: build, SSH to the trial's deploy command), workflows/codeql.yml, dependabot.yml (design 6.7); actions pinned by commit SHA
-deploy/                    Dockerfile (restore layer first, from the csproj and packages.lock.json files, in locked mode; .dockerignore at the root), compose.yaml, Caddyfile, .env (local defaults), trial-deploy.sh (the trial server's forced-command deploy and rollback), postgres-upgrade.py (copies a PostgreSQL 17 volume into the 19 one), init-secrets.py (optional target
+deploy/                    Dockerfile (restore layer first, from the csproj and packages.lock.json files, in locked mode; .dockerignore at the root), compose.yaml, Caddyfile, .env (local defaults), trial-deploy.sh (the trial server's forced-command deploy and rollback), init-secrets.py (optional target
                            directory; as root on Linux gives each secret to the container user reading it), secrets/;
                            compose.shared-proxy.yaml and shared-proxy.Caddyfile: behind a server's existing Caddy, with
                            the Mailpit viewer on its own hostname behind Mailpit's password file (design 9.2,
@@ -190,8 +190,6 @@ deploy/                    Dockerfile (restore layer first, from the csproj and 
                            LT2_SECRETS_DIR and LT2_IMAGE_TAG move secrets and tag images
 tools/run_tests.py          runs a test project in a chosen order (or each class alone), keeps the TRX report and the order,
                             and for end-to-end runs prints what tests could leave on the stack before and after
-tools/split_design.py       splits a pre-split copy of the old design/system-design.md into the section files (for a
-                            branch made before 2026-11-17)
 tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open data, the lrs.lt agenda page (/darbotvarke) and
                            data.gov.lt's proposals to bills (/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas) and the data
                            portal's Register of Legal Acts (POST /v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query),

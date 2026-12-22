@@ -34,6 +34,13 @@ public sealed class StandInIsolationTests
     }
 
     [Fact]
+    public void The_deploy_does_not_send_the_stand_in_to_the_server()
+    {
+        StandInWord.IsMatch(File.ReadAllText(Path.Combine(Root, "deploy", "trial-deploy.sh"))).ShouldBeFalse();
+        StandInWord.IsMatch(File.ReadAllText(Path.Combine(Root, ".github", "workflows", "deploy-trial.yml"))).ShouldBeFalse();
+    }
+
+    [Fact]
     public void The_web_worker_and_migrator_do_not_load_the_stand_in_assembly()
     {
         foreach (var host in new[] { typeof(Lt2.Web.Components.App).Assembly, Assembly.Load("Lt2.Worker"), typeof(Lt2.Jobs.IdentityPurgeJob).Assembly, typeof(Lt2.Migrator.DatabaseRoles).Assembly })

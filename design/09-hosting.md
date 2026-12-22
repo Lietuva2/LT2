@@ -13,7 +13,7 @@ One EU VPS running Docker Compose (`deploy/compose.yaml`, project `lt2`). At lea
 | `migrator` | Creates roles, applies migrations and grants, then exits; `web` and `worker` start after it succeeds. |
 | `postgres` | PostgreSQL 19, reachable only on the internal network. |
 | `mailpit` | Profiles `local` and `mailpit`: catches every email. |
-| `seimas-standin` | Profile `local` only: the stand-in for the Seimas open data, with invented answers; never built by `deploy/Dockerfile`. |
+| `seimas-standin` | Profile `local` only: the stand-in for the Seimas open data, with invented answers; never built by `deploy/Dockerfile` nor sent to a server. |
 
 The .NET containers run with a read-only file system, all capabilities dropped and `no-new-privileges`. Secrets are files
 (`deploy/secrets/`, or `LT2_SECRETS_DIR`), made by `deploy/init-secrets.py`, mounted under `/run/secrets` and never

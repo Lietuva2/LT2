@@ -261,9 +261,7 @@ services:
     secrets:
       - postgres_password
     # postgres:18 and later keep the cluster in /var/lib/postgresql/<major>/docker and refuse a volume at the old
-    # /var/lib/postgresql/data. The volume is named apart from the PostgreSQL 17 one (postgres_data), so that one is
-    # never mounted by mistake and stays as it was; deploy/postgres-upgrade.py copies its database into this one
-    # (README.md, "Upgrading PostgreSQL").
+    # /var/lib/postgresql/data.
     volumes:
       - postgresql:/var/lib/postgresql
     healthcheck:
