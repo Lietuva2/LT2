@@ -51,6 +51,7 @@ public static class AppealsModule
         services.AddScoped<ReportNotices>();
         services.AddScoped<ModerationRecorder>();
         services.AddScoped<IAppealsModule, AppealsService>();
+        services.AddScoped<BillAttentionReads>();
         services.AddScoped<UndescribedBillReads>();
         services.AddScoped<DescriptionCheckReads>();
         services.AddScoped<IDescriptionAsks, DescriptionAsks>();

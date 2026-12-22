@@ -389,6 +389,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (only what is wrong; "Patikrinta, netikslumų nėra" when nothing is), not answered with a separate "what was adopted"
   note; moderators' list "Tikrintini aprašymai", worked by the PC's daily run (8.13.3, 2026-12-16). The check against the
   law counts from when the site first read the published act, not from its publication day alone (8.13.3, 2026-12-22).
+- "Projektai be aprašymo" holds only bills without any description and is the summary job's queue: a bill that comes onto it
+  is described within minutes, asked ones first, finished ones too, within the same daily number. AI texts nobody has read
+  are on "Tikrintini aprašymai", after the ones that may be out of date, each row with its reason (8.3, 8.13, 8.13.3,
+  2026-12-22).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,
   2026-11-25).

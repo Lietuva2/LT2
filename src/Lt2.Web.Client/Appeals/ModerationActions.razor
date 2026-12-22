@@ -344,8 +344,8 @@
     {
         (ReportTargets.Record, BillRecordStatuses.Open) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, "planned", "threshold", "close", IsHeld ? "release" : "hold", .. (IsHeld ? Array.Empty<string>() : ["urgent"]), "hide"],
         // A finished bill nobody took part in has no record: only its description can be written (owner, 2026-11-26).
-        (ReportTargets.Record, BillRecordStatuses.Closed) when Id is null => ClosedDescriptionActions,
-        (ReportTargets.Record, BillRecordStatuses.Closed) => [.. (HasOpenItems ? new[] { "keep" } : []), .. ClosedDescriptionActions, .. (ClosingReasons.ByModerator.Contains(ClosedReason ?? "") ? new[] { "reopen" } : []), "hide"],
+        (ReportTargets.Record, BillRecordStatuses.Closed) when Id is null => DescriptionActions,
+        (ReportTargets.Record, BillRecordStatuses.Closed) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, .. (ClosingReasons.ByModerator.Contains(ClosedReason ?? "") ? new[] { "reopen" } : []), "hide"],
         (ReportTargets.Reason, ReasonStatuses.Published) when RecordStatus == BillRecordStatuses.Closed => [.. KeepReason, "hide"],
         (ReportTargets.Reason, _) when RecordStatus == BillRecordStatuses.Closed => ["hide"],
         (ReportTargets.Reason, ReasonStatuses.Pending) => ["publish", .. (MergeCandidates is { Count: > 0 } ? new[] { "merge" } : []), "restrict", "hide"],
@@ -386,19 +386,12 @@
 
     /// <summary>
     /// The description's actions on a bill (design 8.13), by its number: confirm an AI summary nobody has read, write or
-    /// correct, mark one that exists checked against newer text (8.13.3), and remove one that exists.
+    /// correct, mark one that exists checked against newer text (8.13.3), and remove one that exists. The same on a closed
+    /// record (6.9).
     /// </summary>
     private string[] DescriptionActions => Number is null
         ? []
         : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", "undescribe"])];
-
-    /// <summary>
-    /// The description's actions on a closed record (design 6.9): correct it, mark one that exists checked against the
-    /// adopted law (8.13.3) or remove it. Confirming an AI summary is not among them.
-    /// </summary>
-    private string[] ClosedDescriptionActions => Number is null
-        ? []
-        : ["describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", "undescribe"])];
 
     /// <summary>The readable title (design 8.13.1) as it is after this control's own actions, which change it with the description.</summary>
     private string? PlainTitleNow => _descriptionNow is null ? CurrentPlainTitle : _plainNow;

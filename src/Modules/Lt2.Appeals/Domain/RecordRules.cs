@@ -215,11 +215,11 @@ internal static class RecordRules
         : DescriptionSources.Moderator;
 
     /// <summary>
-    /// A moderator confirms an AI summary nobody has read (design 8.13): only an <c>ai</c> description of an open record. It
-    /// then becomes <c>ai-draft</c> ("Sukurta DI · taisė žmonės"); the text stays as it is. The note is optional.
+    /// A moderator confirms an AI summary nobody has read (design 8.13): only an <c>ai</c> description, on an open or a
+    /// closed record (owner, 2026-12-22: the job describes finished bills members asked about too). It then becomes <c>ai-draft</c> ("Sukurta DI · taisė žmonės"); the text stays as it is. The note is optional.
     /// </summary>
     public static string? CheckConfirm(string recordStatus, string? descriptionSource) =>
-        recordStatus == BillRecordStatuses.Open && descriptionSource == DescriptionSources.Ai ? null : "moderation.wrong-state";
+        IsShown(recordStatus) && descriptionSource == DescriptionSources.Ai ? null : "moderation.wrong-state";
 
     /// <summary>
     /// A moderator removes a description (design 8.13), whatever made it, on an open or a closed record (6.9), with a

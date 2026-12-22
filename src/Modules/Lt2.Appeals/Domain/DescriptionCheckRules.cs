@@ -7,7 +7,8 @@ namespace Lt2.Appeals.Domain;
 /// function. A description of any source is due when it was last made or checked (the later of the two) before the bill's
 /// latest consideration-stage result, or before the site could show its adopted act: the start (Vilnius) of the day the act
 /// was published in the Teisės aktų registras, or the later moment the site first read it, since the register lists it some
-/// days after. The later point decides what the check is for; one check after it answers both.
+/// days after. The later point decides what the check is for; one check after it answers both. The list "Tikrintini aprašymai"
+/// holds the due ones and, after them, the AI texts nobody has read (<see cref="IsUnread"/>; owner, 2026-12-22).
 /// </summary>
 internal static class DescriptionCheckRules
 {
@@ -52,6 +53,10 @@ internal static class DescriptionCheckRules
         var looked = Later(describedAt, checkedAt);
         return looked is { } at && at >= latest.After ? null : latest.Due;
     }
+
+    /// <summary>Whether the description is an AI text no person has read (<c>ai</c>), on a record that is not hidden, open or closed alike.</summary>
+    public static bool IsUnread(string recordStatus, string description, string? source) =>
+        description.Length > 0 && source == DescriptionSources.Ai && RecordRules.IsShown(recordStatus);
 
     /// <summary>When the description was last looked at: the later of its day and its last check.</summary>
     public static DateTimeOffset? Later(DateTimeOffset? describedAt, DateTimeOffset? checkedAt) =>

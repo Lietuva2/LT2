@@ -536,8 +536,7 @@ public interface IAppealsModeration
     Task<ModerationItems> QueueAsync(bool records, bool reasons, CancellationToken cancellationToken);
 
     /// <summary>
-    /// "Projektai be aprašymo" (design 8.3, owner 2026-11-25): bills without a description or with an AI summary nobody has
-    /// read, that members asked a description for ("Prašau aprašymo", 8.13.2, open or finished bills alike) or, while active,
+    /// "Projektai be aprašymo" (design 8.3, owner 2026-11-25): bills without a description that members asked a description for ("Prašau aprašymo", 8.13.2, open or finished bills alike) or, while active,
     /// that at least one participant, published argument or follower pays attention to; the most asks first, then the most
     /// attention (<c>UndescribedRules</c>); at most a hundred, with the total. Only numbers the bill's page shows; nothing
     /// about who.
@@ -546,7 +545,8 @@ public interface IAppealsModeration
 
     /// <summary>
     /// "Tikrintini aprašymai" (design 8.13.3): bills whose description was made or last checked before their Svarstymas or
-    /// before their adopted law was published, the longest waiting first; at most a hundred, with the total.
+    /// before their adopted law was published, the longest waiting first; then the AI texts nobody has read, those people want
+    /// most first; at most a hundred, with the total.
     /// </summary>
     Task<DescriptionChecks> DescriptionChecksAsync(CancellationToken cancellationToken);
 
@@ -691,14 +691,12 @@ public sealed record HiddenItems(IReadOnlyList<HiddenRecord> Records, IReadOnlyL
 }
 
 /// <summary>
-/// A bill on the moderators' list "Projektai be aprašymo" (design 8.3): a bill without a description, or with an AI summary
-/// nobody has read (<paramref name="DescriptionSource"/> <c>ai</c>; null without a description), and the numbers its page
+/// A bill on the moderators' list "Projektai be aprašymo" (design 8.3): a bill without a description, and the numbers its page
 /// shows: members' asks for a description (8.13.2), participants, published arguments and followers.
-/// <paramref name="PlainTitle"/> is the readable title of an <c>ai</c> summary, null without one. <paramref name="Finished"/>:
-/// the Seimas has finished the bill (its record closed, or no record and the bill not active).
+/// <paramref name="Finished"/>: the Seimas has finished the bill (its record closed, or no record and the bill not active).
 /// </summary>
 public sealed record UndescribedBill(
-    BillFacts Bill, string? PlainTitle, string? DescriptionSource, int Participants, int Arguments, int Followers, PlannedDate? Planned, int Asks = 0, bool Finished = false);
+    BillFacts Bill, int Participants, int Arguments, int Followers, PlannedDate? Planned, int Asks = 0, bool Finished = false);
 
 /// <summary>
 /// "Prašau aprašymo" on one bill (design 8.13.2): how many members asked for its description, whether the caller did (null
@@ -730,14 +728,21 @@ public sealed record UndescribedBills(IReadOnlyList<UndescribedBill> Bills, int 
 
 /// <summary>
 /// A bill on "Tikrintini aprašymai" (design 8.13.3): the bill, its readable title and the description's source, when its text
-/// was made (<c>DescribedAt</c>) and last checked, what the check is for (<c>DescriptionCheckpoints</c>) and since when, the
-/// act for a check after publication ("{kind} Nr. {number}", its address in TAR), and whether the Seimas finished the bill.
+/// was made (<c>DescribedAt</c>) and last checked, why it is listed (<c>DescriptionCheckpoints</c>) and since when, the act for a
+/// check after publication ("{kind} Nr. {number}", its address in TAR), whether the Seimas finished the bill, and for an AI text
+/// nobody has read (<c>unread</c>, without a since) the numbers it is ordered by.
 /// </summary>
 public sealed record DescriptionCheck(
     BillFacts Bill, string? PlainTitle, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint,
-    DateTimeOffset Since, string? ActKind, string? ActNumber, string? ActUrl, bool Finished);
+    DateTimeOffset? Since, string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescription? Unread = null);
 
-/// <summary>"Tikrintini aprašymai": at most a hundred rows, the longest waiting first, with how many there are in all.</summary>
+/// <summary>
+/// What the AI texts nobody has read are ordered by on "Tikrintini aprašymai" (design 8.13.3): the numbers the bill's page
+/// shows, as on "Projektai be aprašymo", and its planned date.
+/// </summary>
+public sealed record UnreadDescription(int Asks, int Participants, int Arguments, int Followers, PlannedDate? Planned);
+
+/// <summary>"Tikrintini aprašymai": at most a hundred rows in the list's order, with how many there are in all.</summary>
 public sealed record DescriptionChecks(IReadOnlyList<DescriptionCheck> Bills, int Total);
 
 /// <summary>
@@ -774,8 +779,8 @@ public sealed record AuthorView(
 public sealed record SummaryRun(string Status, int Asked, int Made);
 
 /// <summary>
-/// The summary job (design 8.13), run by the worker: AI summaries for active bills without a description, from their
-/// official text, shown at once with "Sukurta DI · žmonių neperžiūrėta".
+/// The summary job (design 8.13), run by the worker: AI summaries for the bills on "Projektai be aprašymo", then for the other
+/// active bills without a description, from their official text, shown at once with "Sukurta DI · žmonių neperžiūrėta".
 /// </summary>
 public interface IDescriptionSummaries
 {

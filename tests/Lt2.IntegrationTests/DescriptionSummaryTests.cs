@@ -126,14 +126,19 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         }
     }
 
-    /// <summary>The three bills without records, plans or earlier tries; the job then sees only what the test sets up.</summary>
+    /// <summary>
+    /// The three bills without records, plans, followers, asks or earlier tries; the job then sees only what the test sets up
+    /// (other classes' followers would put a bill on "Projektai be aprašymo", its queue).
+    /// </summary>
     private async Task FreshAsync()
     {
         foreach (var bill in Bills)
         {
             await Database.FreeBillAsync(bill);
+            await Database.UnfollowBillAsync(bill);
         }
 
+        await Database.ExecuteAsync("DELETE FROM appeals.description_ask WHERE bill_number = ANY(@b)", ("b", Bills));
         await Database.ExecuteAsync("DELETE FROM appeals.summary_attempt");
         await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = ANY(@b)", ("b", Bills));
     }
@@ -203,7 +208,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     }
 
     [Fact]
-    public async Task With_a_provider_and_texts_the_job_fills_descriptions_planned_first_then_by_participants_within_the_daily_number()
+    public async Task With_a_provider_and_texts_the_job_fills_descriptions_those_people_want_first_then_planned_within_the_daily_number()
     {
         await FreshAsync();
         using var admin = await StaffMembers.SharedAsync(Summaries, Database, "administrator");
@@ -215,12 +220,12 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
                 Summaries.Texts[bill] = [FakeBillTexts.Note(bill)];
             }
 
-            // XVP-0533 is planned soonest, XVP-0618 later; XVP-0412 is not planned but has a participant.
-            await PlanAsync(AppealSteps.SecondBill, Today.AddDays(3));
-            await PlanAsync(AppealSteps.ThirdBill, Today.AddDays(10));
+            // XVP-0533 has a participant, so it is on "Projektai be aprašymo"; nobody touched the others: XVP-0618 is planned, XVP-0412
+            // is not.
+            await PlanAsync(AppealSteps.ThirdBill, Today.AddDays(3));
             var (member, _) = await Summaries.MemberAsync("Giedrė Slapta");
             using var _m = member;
-            (await member.TakeSideAsync(AppealSteps.TaxBill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.TakeSideAsync(AppealSteps.SecondBill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             using var visitor = Summaries.NewBrowser();
             (await visitor.GetJsonAsync<AppealRulesResponse>(AppealRoutes.Rules)).AiSummaries.ShouldBeTrue();
             WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("id=\"ai-summaries\"");
@@ -229,7 +234,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             var auditedBefore = await SummariesAuditedAsync(AppealSteps.SecondBill);
             var asked = Summaries.Assistant.Asked.Count;
             (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 2, 2));
-            Summaries.Assistant.Asked.Skip(asked).Select(a => a.BillNumber).ShouldBe([AppealSteps.SecondBill, AppealSteps.ThirdBill], "planned first, soonest first");
+            Summaries.Assistant.Asked.Skip(asked).Select(a => a.BillNumber).ShouldBe([AppealSteps.SecondBill, AppealSteps.ThirdBill], "the bill people want first, then the planned one");
 
             // Only the number, the title and the official text went to the provider, with the job's own prompt (decided
             // by the owner on 2026-11-14), not the moderator's draft prompt.
@@ -259,12 +264,12 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             (await Database.ScalarAsync<long>(
                 "SELECT count(*) FROM audit.event WHERE action = 'description.summary.made' AND coalesce(details::text, '') LIKE '%santraukos bandymas%'")).ShouldBe(0);
 
-            // The same day nothing more is asked; the next day the bill with the participant gets its summary.
+            // The same day nothing more is asked; the next day the last bill gets its summary.
             (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 0, 0));
             await AgeAttemptsAsync(1);
             (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 1, 1));
             (await visitor.RecordAsync(AppealSteps.TaxBill)).DescriptionSource.ShouldBe("ai");
-            (await visitor.RecordAsync(AppealSteps.TaxBill)).Counts.For.ShouldBe(1, "the side taken before stays on the record the summary joined");
+            (await visitor.RecordAsync(AppealSteps.SecondBill)).Counts.For.ShouldBe(1, "the side taken before stays on the record the summary joined");
 
             // 0 switches the job off.
             await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 0);
@@ -277,6 +282,79 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             await admin.Browser.ResetSettingAsync("Ai:SummariesPerDay");
             Summaries.Texts.Clear();
             await FreshAsync();
+        }
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-22: "Projektai be aprašymo" is the job's queue. The bill the most members asked about comes first, a
+    /// finished one too (its record is then closed, with the AI text), before one that is only planned; both leave the list for
+    /// "Tikrintini aprašymai", and the asks stay until a person confirms.
+    /// </summary>
+    [Fact]
+    public async Task Bills_members_asked_about_are_described_first_a_finished_one_too_and_go_to_the_list_of_texts_to_read()
+    {
+        const long finalVote = 99406001;
+        async Task CleanAsync()
+        {
+            await FreshAsync();
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", finalVote));
+        }
+
+        await CleanAsync();
+        using var moderator = await StaffMembers.SharedAsync(Summaries, Database, "moderator");
+        try
+        {
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
+                SELECT @id, agenda_item_id, bill_id, held_at + interval '7 days', 'Priėmimas', type, 'StageResult', 'Adoption', false, true, "for", against, abstain, voted, seats
+                FROM parliament.vote WHERE id = 99100102;
+                INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @id ON CONFLICT DO NOTHING;
+                """,
+                ("id", finalVote));
+            foreach (var bill in Bills)
+            {
+                Summaries.Texts[bill] = [FakeBillTexts.Note(bill)];
+            }
+
+            // A finished bill nobody asked about is left alone; the planned one nobody touched is taken.
+            await PlanAsync(AppealSteps.SecondBill, Today.AddDays(1));
+            Summaries.Texts[AppealSteps.TaxBill] = null;
+            var asked = Summaries.Assistant.Asked.Count;
+            (await RunAsync(Summaries)).Made.ShouldBe(1);
+            Summaries.Assistant.Asked.Skip(asked).Select(a => a.BillNumber).ShouldBe([AppealSteps.SecondBill]);
+            await Database.FreeBillAsync(AppealSteps.SecondBill);
+            await Database.ExecuteAsync("DELETE FROM appeals.summary_attempt");
+
+            var (member, _) = await Summaries.MemberAsync(consent: false);
+            using var _m = member;
+            using (var ask = await member.SendAsync(HttpMethod.Put, AppealRoutes.DescriptionAskOf(AppealSteps.ThirdBill)))
+            {
+                ask.StatusCode.ShouldBe(HttpStatusCode.NoContent, await ask.Content.ReadAsStringAsync());
+            }
+
+            asked = Summaries.Assistant.Asked.Count;
+            (await RunAsync(Summaries)).Made.ShouldBe(2);
+            Summaries.Assistant.Asked.Skip(asked).Select(a => a.BillNumber).ShouldBe([AppealSteps.ThirdBill, AppealSteps.SecondBill], "the asked one first, though finished and not planned");
+
+            var made = await moderator.Browser.RecordAsync(AppealSteps.ThirdBill);
+            (made.Status, made.DescriptionSource, made.Description).ShouldBe(("closed", "ai", SummaryAssistant.Summary(AppealSteps.ThirdBill)));
+            (await moderator.Browser.GetJsonAsync<UndescribedBillsResponse>(AppealRoutes.Undescribed)).Bills.ShouldNotContain(b => b.Bill.Number == AppealSteps.ThirdBill);
+            var unread = (await moderator.Browser.GetJsonAsync<DescriptionChecksResponse>(AppealRoutes.DescriptionChecks)).Bills
+                .Where(b => b.Checkpoint == DescriptionCheckpoints.Unread && Bills.Contains(b.Bill.Number)).ToList();
+            unread.Select(b => (b.Bill.Number, b.Finished, b.Unread!.Asks)).ShouldBe([(AppealSteps.ThirdBill, true, 1), (AppealSteps.SecondBill, false, 0)], "the asked one first");
+
+            using (var confirmed = await moderator.Browser.PostAsync(AppealRoutes.ConfirmDescriptionOf(AppealSteps.ThirdBill), new ModerationRequest()))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.description_ask WHERE bill_number = @b", ("b", AppealSteps.ThirdBill))).ShouldBe(0, "a person's word answers the asks");
+        }
+        finally
+        {
+            Summaries.Texts.Clear();
+            await CleanAsync();
         }
     }
 

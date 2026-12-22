@@ -104,6 +104,7 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : ApiTest(d
         var considered = list.Bills.Single(b => b.Bill.Number == Considered);
         (considered.Checkpoint, considered.Since, considered.ActNumber, considered.Finished)
             .ShouldBe((DescriptionCheckpoints.Consideration, DateTimeOffset.Parse("2026-09-15T09:41:00Z", System.Globalization.CultureInfo.InvariantCulture), (string?)null, false));
+        considered.Unread.ShouldBeNull("only an AI text nobody has read carries the numbers");
         var adopted = list.Bills.Single(b => b.Bill.Number == Adopted);
         (adopted.Checkpoint, adopted.Since, adopted.ActKind, adopted.ActNumber, adopted.ActUrl)
             .ShouldBe((DescriptionCheckpoints.Act, DateTimeOffset.Parse("2026-09-23T21:00:00Z", System.Globalization.CultureInfo.InvariantCulture), "Įstatymas", "XV-9892", "https://e-tar.lt/portal/lt/legalAct/lt2test9892"));
@@ -167,6 +168,35 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : ApiTest(d
         }
 
         (await RowAsync()).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-22: an AI text nobody has read is listed after the descriptions that may be out of date, a finished bill's
+    /// too, until a moderator confirms it. One that may be out of date is listed once, for that.
+    /// </summary>
+    [Fact]
+    public async Task An_AI_text_nobody_has_read_is_listed_after_the_outdated_ones_until_confirmed_on_a_closed_record_too()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        async Task<List<DescriptionCheckResponse>> ListAsync() => [.. (await moderator.GetJsonAsync<DescriptionChecksResponse>(AppealRoutes.DescriptionChecks)).Bills];
+        await DescribeAsync(moderator, Considered, "Projektas keičia bandomojo įstatymo 2 straipsnį.");
+        await DescribeAsync(moderator, Adopted, "Projektas keičia pavyzdinio įstatymo 4 straipsnį.");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET description_source = 'ai' WHERE bill_number = ANY(@b)", ("b", new[] { Considered, Adopted }));
+        await MadeEarlyAsync(Considered);
+
+        var list = await ListAsync();
+        list.Single(b => b.Bill.Number == Considered).Checkpoint.ShouldBe(DescriptionCheckpoints.Consideration, "once, for the newer text");
+        var unread = list.Single(b => b.Bill.Number == Adopted);
+        (unread.Checkpoint, unread.Since, unread.Finished).ShouldBe((DescriptionCheckpoints.Unread, (DateTimeOffset?)null, true));
+        list.FindIndex(b => b.Unread is not null).ShouldBeGreaterThan(list.FindLastIndex(b => b.Unread is null), "every outdated one before the unread");
+
+        using (var confirmed = await moderator.PostAsync(AppealRoutes.ConfirmDescriptionOf(Adopted), new ModerationRequest()))
+        {
+            confirmed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await confirmed.Content.ReadAsStringAsync());
+        }
+
+        (await ListAsync()).ShouldNotContain(b => b.Bill.Number == Adopted);
+        (await moderator.RecordAsync(Adopted)).DescriptionSource.ShouldBe(DescriptionSources.AiDraft);
     }
 
     [Fact]
