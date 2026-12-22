@@ -22,6 +22,17 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
     private const string Reason = "Keistųsi rinkliavos, kurias moka dauguma gyventojų.";
     private static readonly string[] Bills = [AppealSteps.TaxBill, AppealSteps.SecondBill, AppealSteps.ThirdBill];
 
+    /// <summary>The rows' tag; the filter's box and its hint say "Aktualūs daugeliui" and are not it.</summary>
+    private const string Tag = "data-broad-interest";
+
+    /// <summary>One row of a list of bills, from its id to the next row's: a row holds no list items of its own.</summary>
+    private static string RowOf(string page, string id)
+    {
+        var start = page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        start.ShouldBeGreaterThan(0, id);
+        return page[start..page.IndexOf("</li>", start, StringComparison.Ordinal)];
+    }
+
     private SummaryFactory Server => SummaryFactory.Shared(Database);
 
     public async ValueTask InitializeAsync()
@@ -100,7 +111,11 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         list.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
         list.ShouldContain("<input type=\"checkbox\" id=\"broad-interest\" name=\"aktualus\" value=\"taip\" checked />");
         list.ShouldContain("<a href=\"/projektai?aktualus=taip\" id=\"sort-aktyvumas\">", customMessage: "the orders keep the filter");
-        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai")).ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        var everything = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: 200));
+        everything.Items.Where(i => i.BroadInterest).Select(i => i.Bill.Number).ShouldBe([AppealSteps.SecondBill]);
+        var whole = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?rodyti=200"));
+        RowOf(whole, $"bill-{AppealSteps.SecondBill}").ShouldContain(Tag, customMessage: "the row says it without the filter too");
+        RowOf(whole, $"bill-{AppealSteps.TaxBill}").ShouldNotContain(Tag);
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("id=\"broad-interest\"");
         page.ShouldContain(Reason);
@@ -121,6 +136,9 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
 
         using var visitor = Server.NewBrowser();
         (await ListedAsync(visitor, closed: true)).ShouldBe([AppealSteps.SecondBill]);
+        var finished = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/uzdaryti?q=XVP-0"));
+        RowOf(finished, $"bill-{AppealSteps.SecondBill}").ShouldContain(Tag);
+        RowOf(finished, $"bill-{AppealSteps.ThirdBill}").ShouldNotContain(Tag);
         (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList("XVP-0", false, false, null, broadInterest: true))).OtherTotal.ShouldBe(1);
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?q=XVP-0&aktualus=taip")).ShouldContain("href=\"/projektai/uzdaryti?q=XVP-0&aktualus=taip\"");
     }
@@ -200,7 +218,9 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
             page.ShouldContain(Row(AppealSteps.SecondBill));
             page.ShouldNotContain(Row(AppealSteps.TaxBill));
             page.ShouldContain("<a href=\"/darbotvarke?aktualus=taip\" id=\"sort-aktyvumas\">", customMessage: "the orders keep the filter");
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke")).ShouldContain(Row(AppealSteps.TaxBill));
+            var whole = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
+            RowOf(whole, $"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}").ShouldContain(Tag);
+            RowOf(whole, $"agenda-{day:yyyy-MM-dd}-{AppealSteps.TaxBill}").ShouldNotContain(Tag);
 
             (await SetAsync(moderator.Browser, AppealSteps.SecondBill, false, "Pakeitimas techninis.")).ShouldBe(HttpStatusCode.NoContent);
             ForgetAgenda();
@@ -234,11 +254,18 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         theirs.Items.ShouldNotBeEmpty();
         theirs.Items.ShouldAllBe(v => v.Vote.Bill != null && v.Vote.Bill.Number == AppealSteps.TaxBill);
 
+        (await visitor.GetJsonAsync<VoteListResponse>(history)).Items.Where(i => i.Summary.Vote.Bill is { BroadInterest: true })
+            .ShouldAllBe(i => i.Summary.Vote.Bill!.Number == AppealSteps.TaxBill);
+        kept.Items.ShouldAllBe(i => i.Summary.Vote.Bill!.BroadInterest);
+        theirs.Items.ShouldAllBe(v => v.Vote.Bill!.BroadInterest);
+
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/balsavimai?aktualus=taip"));
+        page.ShouldContain(Tag);
         page.ShouldContain("id=\"votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
         page.ShouldContain("id=\"votes-filters-toggle\">Filtrai (1)</summary>");
         var mp = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/p/jonas-petraitis/balsavimai?aktualus=taip"));
         mp.ShouldContain("id=\"mp-votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
+        mp.ShouldContain(Tag);
         mp.ShouldContain("aktualus=taip\" id=\"mp-votes-", customMessage: "the ballot's links keep the filter");
     }
 

@@ -156,6 +156,7 @@
         new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Summary = item.Summary, Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
     {
         Committee = item.Committee,
+        BroadInterest = item.BroadInterest,
     };
 
     [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }

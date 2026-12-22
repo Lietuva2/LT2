@@ -26,7 +26,12 @@ public sealed record MpStatisticsResponse(
     int VotesHeld, int VotesTakenPart, decimal? Participation, int VotesWithFactionPosition, int VotedWithFaction, decimal? WithFaction, int FreeVotes);
 
 /// <summary>A bill in a list; <c>PlainTitle</c> is its readable title (design 8.13.1) when its record is open or closed and has one.</summary>
-public sealed record BillLink(string Number, string Title, string? PlainTitle = null);
+public sealed record BillLink(string Number, string Title, string? PlainTitle = null)
+{
+    /// <summary>Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), said in the lists of votes; left out when it is not and elsewhere.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
+}
 
 public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0);
 

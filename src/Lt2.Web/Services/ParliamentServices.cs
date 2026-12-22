@@ -58,7 +58,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         }
 
         var recent = p.RecentVotes.Select(v => v.ToResponse()).ToList();
-        var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
+        var words = await RowWordsAsync(recent.Select(v => v.Vote), ct);
 
         // The MP's Seimas identifier, read once for the two other modules' parts (the profile's own read does not carry it).
         var seimasPersonId = (await mps.FindMpAsync(slug, ct))?.SeimasPersonId;
@@ -69,17 +69,31 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 p.Memberships.Select(m => m.ToResponse()).ToList(),
                 p.Contacts.Select(c => c.ToResponse()).ToList(),
                 p.Statistics?.ToResponse(),
-                recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList(),
+                recent.Select(v => v with { Vote = Worded(v.Vote, words) }).ToList(),
                 await ManagedSinceAsync(seimasPersonId, ct),
                 await FollowersAsync(seimasPersonId, ct));
     }
 
+    /// <summary>What the rows of a list of votes say of their bills: the readable titles and which are marked "Aktualus daugeliui".</summary>
+    private sealed record RowWords(IReadOnlyDictionary<string, string> Titles, IReadOnlySet<string> Marked);
+
     /// <summary>
-    /// Design 8.13.1: the readable titles of the bills a list of votes names, one read for the answer (open and closed records
-    /// only; a bill without one is not in the answer).
+    /// Design 8.13.1, 8.13.4: the readable titles and the marks of the bills a list of votes names, each read once for the answer
+    /// (open and closed records only).
     /// </summary>
-    private Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<VoteLink> votes, CancellationToken ct) =>
-        PlainTitlesAsync(votes.Where(v => v.Bill is not null).Select(v => v.Bill!.Number), ct);
+    private async Task<RowWords> RowWordsAsync(IEnumerable<VoteLink> votes, CancellationToken ct)
+    {
+        var numbers = votes.Where(v => v.Bill is not null).Select(v => v.Bill!.Number).Distinct().ToList();
+        return numbers.Count == 0
+            ? new RowWords(new Dictionary<string, string>(), new HashSet<string>())
+            : new RowWords(await PlainTitlesAsync(numbers, ct), await appeals.BroadInterestBillsAsync(ct));
+    }
+
+    private static VoteLink Worded(VoteLink v, RowWords words)
+    {
+        var titled = Titled(v, words.Titles);
+        return titled.Bill is { } b && words.Marked.Contains(b.Number) ? titled with { Bill = b with { BroadInterest = true } } : titled;
+    }
 
     private async Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<string> bills, CancellationToken ct)
     {
@@ -132,10 +146,10 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         }
 
         var items = page.Items.Select(v => v.ToResponse()).ToList();
-        var titles = await PlainTitlesAsync(items.Select(i => i.Vote), ct);
+        var words = await RowWordsAsync(items.Select(i => i.Vote), ct);
         var c = page.Counts;
         return new MpVotesResponse(
-            items.Select(i => i with { Vote = Titled(i.Vote, titles) }).ToList(), page.Total,
+            items.Select(i => i with { Vote = Worded(i.Vote, words) }).ToList(), page.Total,
             new MpVoteCounts(c.All, c.For, c.Against, c.Abstain, c.DidNotVote), page.NextCursor);
     }
 
@@ -150,12 +164,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         }
 
         var recent = b.RecentVotes.Select(v => v.ToResponse()).ToList();
-        var titles = await PlainTitlesAsync(recent.Select(v => v.Vote), ct);
+        var words = await RowWordsAsync(recent.Select(v => v.Vote), ct);
         var response = new BodyResponse(
             b.Body.ToResponse(),
             b.Term.ToResponse(),
             b.Members.Select(m => m.ToResponse()).ToList(),
-            recent.Select(v => v with { Vote = Titled(v.Vote, titles) }).ToList());
+            recent.Select(v => v with { Vote = Worded(v.Vote, words) }).ToList());
         if (kind != BodyKinds.Committee)
         {
             return response;
@@ -285,8 +299,8 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         var page = await queries.VoteHistoryAsync(
             new VoteHistoryFilter(bills.Value, historyKind, until, cursor, VoteListQuery.Limit(limit)), ct);
         var items = page.Items.Select(i => i.ToResponse()).ToList();
-        var titles = await PlainTitlesAsync(items.Select(i => i.Summary.Vote), ct);
-        return new VoteListResponse(items.Select(i => i with { Summary = Titled(i.Summary, titles) }).ToList(), page.Total, page.NextCursor);
+        var words = await RowWordsAsync(items.Select(i => i.Summary.Vote), ct);
+        return new VoteListResponse(items.Select(i => i with { Summary = i.Summary with { Vote = Worded(i.Summary.Vote, words) } }).ToList(), page.Total, page.NextCursor);
     }
 
     /// <summary>Design 8.18, 8.13.1: a vote with its ballots; its bill carries the readable title, as in every list of votes.</summary>

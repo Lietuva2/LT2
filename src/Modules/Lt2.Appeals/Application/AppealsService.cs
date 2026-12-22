@@ -71,7 +71,7 @@ internal sealed class AppealsService(
             {
                 var state = closedStates.Of(a);
                 return new BillListItem(a.Id, closedFacts.GetValueOrDefault(a.BillNumber) ?? new BillFacts(a.BillNumber, a.BillNumber), a.Status, state.Counts,
-                    state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle);
+                    state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle, BroadInterest: AppealReads.BroadInterestOf(a) is not null);
             }).ToList();
 
             // The same search's count in the active tab: only which bills are open, none of their numbers.
@@ -106,7 +106,7 @@ internal sealed class AppealsService(
         var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size)
             .Select(r => new BillListItem(
                 r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.State.Counts, r.State.Threshold, r.Planned, r.State.Arguments,
-                r.Record?.LastActivityAt, r.Record?.PlainTitle))
+                r.Record?.LastActivityAt, r.Record?.PlainTitle, r.Record is { } marks && AppealReads.BroadInterestOf(marks) is not null))
             .ToList();
 
         // The same search's count in the closed tab, counted in the database.

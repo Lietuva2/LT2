@@ -146,7 +146,7 @@
                             {
                                 @* Design 8.13.4: the mark the list's filter keeps, why, and who judged so. *@
                                 <p class="fine" id="broad-interest">
-                                    <span class="tag">@A["Interest.Tag"]</span> @interest.Reason@(" · ")<a href="/metodika#broad-interest" id="broad-interest-by">@A["Interest.By." + interest.By]</a>
+                                    <BroadInterestTag /> @interest.Reason@(" · ")<a href="/metodika#broad-interest" id="broad-interest-by">@A["Interest.By." + interest.By]</a>
                                 </p>
                             }
                             @if (a.Id is { } describedRecord)

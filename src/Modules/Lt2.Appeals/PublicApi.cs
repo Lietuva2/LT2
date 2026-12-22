@@ -176,7 +176,7 @@ public sealed record SurgeInfo(int SharePercent, int WindowHours, int RecentPosi
 /// </summary>
 public sealed record BillListItem(
     Guid? Id, BillFacts Bill, string Status, SideCounts Counts, ThresholdInfo Threshold, PlannedDate? Planned, int Arguments, DateTimeOffset? LastActivityAt = null,
-    string? PlainTitle = null);
+    string? PlainTitle = null, bool BroadInterest = false);
 
 /// <summary>
 /// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search or

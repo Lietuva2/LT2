@@ -270,6 +270,10 @@ public sealed record BillListItemResponse(
 
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
+
+    /// <summary>Whether the bill is marked "Aktualus daugeliui", which its row shows (design 8.13.4); left out when it is not.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
 }
 
 /// <summary>
