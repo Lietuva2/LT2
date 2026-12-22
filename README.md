@@ -250,7 +250,7 @@ separate secret. Nothing secret is committed; `deploy/secrets/README.md` lists e
 | `RateLimits:*` | Per-IP limits for code requests, registration and sign-in attempts |
 | `Seimas:*` | Worker: open-data base address (`https://apps.lrs.lt/sip/`), term, retries, time-outs, request spacing |
 | `Outbound:AllowedHosts` | Hosts any outbound HTTP request may go to (`apps.lrs.lt` in the worker; the AI provider's host joins when it is configured); others are refused, a redirect to them included |
-| `ESeimas:BaseAddress` | Worker and web: e-seimas (`https://e-seimas.lrs.lt/`, `LT2_ESEIMAS_BASE_ADDRESS`): the worker reads the sitting days' draft agenda documents (design 8.4) and the main committees' conclusions (8.32.3); both read a bill's text and explanatory note for its AI description (8.13: the summary job, a moderator's draft); empty (the default) reads nothing |
+| `ESeimas:BaseAddress` | Worker and web: e-seimas (`https://e-seimas.lrs.lt/`, `LT2_ESEIMAS_BASE_ADDRESS`): the worker reads the sitting days' draft agenda documents (design 8.4) the main committees' conclusions (8.32.3) and how the bills just voted on ended (7.2); both read a bill's text and explanatory note for its AI description (8.13: the summary job, a moderator's draft); empty (the default) reads nothing |
 | `Outbound:IPv4Only` | Every outbound connection over IPv4 only (`LT2_OUTBOUND_IPV4_ONLY` in the worker and web; off by default): for a server that a source such as lrs.lt admits by its IPv4 address alone |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Turns on the OpenTelemetry exporter (traces, metrics, logs); off when empty |
 

@@ -83,6 +83,20 @@ public sealed class LegalActsTests(DatabaseFixture database) : ApiTest(database)
     }
 
     [Fact]
+    public async Task The_act_e_seimas_names_is_the_bills_whatever_the_titles_and_one_not_in_the_register_leaves_none()
+    {
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, act_number, attempts)
+            SELECT id, 'adopted', date '2026-09-17', CASE number WHEN 'XVP-9882' THEN 'XV-9882' ELSE 'XV-9899' END, 0
+            FROM parliament.bill WHERE number IN ('XVP-9881', 'XVP-9882')
+            """);
+
+        (await BillAsync("XVP-9882")).Act.ShouldNotBeNull().Number.ShouldBe("XV-9882", "two bills of the day share its title");
+        (await BillAsync("XVP-9881")).Act.ShouldBeNull("the title matches XV-9881, but e-seimas names another act");
+    }
+
+    [Fact]
     public async Task The_bills_page_shows_the_act_under_its_stages()
     {
         using var browser = NewBrowser();

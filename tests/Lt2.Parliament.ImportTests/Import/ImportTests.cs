@@ -847,6 +847,59 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_status_in_the_tais_projects_is_stored_with_its_day_and_act_and_makes_a_no_decision_on_adoption_the_adoption()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        // One vote on the bill, the open data's own wording and numbers that alone do not make it the adoption.
+        var vote = await database.ScalarAsync<long>("SELECT max(v.id) FROM parliament.vote v JOIN parliament.vote_bill l ON l.vote_id = v.id JOIN parliament.bill b ON b.id = l.bill_id WHERE b.number = 'XVP-0618'");
+        await database.RowsAsync($"DELETE FROM parliament.vote_bill WHERE vote_id <> {vote} AND bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-0618')");
+        await database.RowsAsync($"""
+            UPDATE parliament.vote SET wording = 'Sprendimas nepriimtas – dėl šio įstatymo priėmimo', kind = 'Other', stage = NULL, "for" = 40, against = 1, abstain = 2,
+                held_at = '2026-11-10 10:00:00+00' WHERE id = {vote}
+            """);
+        const string Tais = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TAISProjEvents eventsDate="2026-11-12" creationDate="2026-11-12 16:00:00"><Events/><Documents>
+              <Document title="Atliekų tvarkymo įstatymo pataisa" projectRegistrationNo="XVP-0618(2)" currentStatus="preparedLA">
+                <chronology><statusChronology>
+                  <entry><dateFrom>2026-09-04 00:00:00</dateFrom><operation clsValue="Projektas užregistruotas registre"/><notes>XVP-0618</notes></entry>
+                  <entry><dateFrom>2026-11-10 00:00:00</dateFrom><operation clsValue="Priimtas teisės aktas"/><notes>XV-9901</notes></entry>
+                </statusChronology></chronology>
+              </Document>
+              <Document title="Gyventojų pajamų mokesčio įstatymo pataisa" projectRegistrationNo="XVP-0412">
+                <chronology><statusChronology>
+                  <entry><dateFrom>2026-11-11 00:00:00</dateFrom><operation clsValue="Projektas atmestas"/><notes>XVP-0412</notes></entry>
+                </statusChronology></chronology>
+              </Document>
+              <Document title="Vietos savivaldos įstatymo pakeitimo įstatymo projektas" projectRegistrationNo="XVP-0745">
+                <chronology><statusChronology>
+                  <entry><dateFrom>2026-11-12 00:00:00</dateFrom><operation clsValue="Projektas užregistruotas registre"/><notes>XVP-0745</notes></entry>
+                </statusChronology></chronology>
+              </Document>
+            </Documents></TAISProjEvents>
+            """;
+        responses.Replace("p2b.tais_docs", Tais);
+        import.Clock.Advance(TimeSpan.FromHours(1));
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        const string Outcomes = "SELECT b.number, o.outcome, o.decided_on::text, coalesce(o.act_number, '-') FROM parliament.bill_outcome o JOIN parliament.bill b ON b.id = o.bill_id ORDER BY b.number";
+        // The registered XVP-0745 has none.
+        List<string> stored = ["XVP-0412 | rejected | 2026-11-11 | -", "XVP-0618 | adopted | 2026-11-10 | XV-9901"];
+        (await database.RowsAsync(Outcomes)).ShouldBe(stored);
+        (await database.RowsAsync($"SELECT kind, stage, adopted_by_status FROM parliament.vote WHERE id = {vote}")).ShouldBe(["StageResult | Adoption | True"]);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.import_change WHERE kind = 'other' AND subject = 'bill-outcome'")).ShouldBe(1);
+
+        // The same statuses in a later answer of the day change nothing.
+        responses.Replace("p2b.tais_docs", Tais.Replace("16:00:00", "17:00:00", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync()).Changes.ShouldBe(0);
+        (await database.RowsAsync(Outcomes)).ShouldBe(stored);
+    }
+
+    [Fact]
     public async Task The_tais_projects_are_asked_for_last_at_most_hourly_and_no_manual_job_forces_them()
     {
         await using var import = new ImportHarness(database);

@@ -1,0 +1,167 @@
+using System.Net;
+using System.Text;
+using Lt2.Audit;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Parliament;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 7.2, "How a bill ended": the worker reads the e-seimas page of a bill whose last vote may have ended it (a stand-in
+/// handler here: nothing calls e-seimas) and stores the outcome its status names; a page it cannot read is noted for
+/// /seimo-duomenys. Invented XVP-94xx only, removed after each test.
+/// </summary>
+public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    private const string Id = "00000000dddd11f1dddd000000009401";
+    private const string Portal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + Id;
+    private const long Vote = 99199800;
+
+    private static DateOnly Day => ReasonsToComeSteps.VilniusToday().AddDays(-1);
+
+    private readonly Page _page = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        await ForgetAsync();
+        await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title, e_seimas_url) VALUES (gen_random_uuid(), 'XVP-9401', 'Išgalvoto įstatymo projektas', @u)", ("u", Portal));
+    }
+
+    public async ValueTask DisposeAsync() => await ForgetAsync();
+
+    private static string Status(string status, string lastEvent, string note) =>
+        "<html><body><table><tr><td class=\"ui-panelgrid-cell\">Būsena:</td><td class=\"ui-panelgrid-cell\">" + status + "<img id=\"mainForm:chronologyOverlayLink\" />"
+        + "<div id=\"mainForm:chronologyOverlay\"><div class=\"ui-overlaypanel-content\"><div>2026-09-04<span>Projektas užregistruotas registre</span><span>(XVP-9401)</span><br />"
+        + $"{Day:yyyy-MM-dd}<span>{lastEvent}</span><span>({note})</span><br /></div></div></div></td></tr></table></body></html>";
+
+    private Task PutVoteAsync(string wording) => Database.ExecuteAsync(
+        """
+        INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, kind, is_consensus, has_result)
+        SELECT @id, v.agenda_item_id, b.id, @held, @w, 'Other', false, false FROM parliament.vote v, parliament.bill b WHERE v.id = 99100102 AND b.number = 'XVP-9401';
+        INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @id;
+        """, ("id", Vote), ("held", Lt2.SharedKernel.VilniusTime.StartOf(Day).AddHours(1)), ("w", wording));
+
+    private Task<string?> StoredAsync() => Database.ScalarAsync<string>(
+        "SELECT coalesce(o.outcome, '-') || ' ' || coalesce(o.decided_on::text, '-') || ' ' || coalesce(o.act_number, '-') || ' ' || (o.checked_at IS NOT NULL) || ' ' || o.attempts FROM parliament.bill_outcome o JOIN parliament.bill b ON b.id = o.bill_id WHERE b.number = 'XVP-9401'");
+
+    [Fact]
+    public async Task A_rejected_bills_page_is_read_until_it_names_the_outcome()
+    {
+        await PutVoteAsync("Pritarta bendru sutarimu – pagrindinio komiteto pasiūlymui atmesti projektą Nr. XVP-9401");
+        _page.Html = Status("Registruotas", "Projektas užregistruotas registre", "XVP-9401(2)");
+
+        (await RunAsync()).ShouldBe([new BillStatusOutcome("XVP-9401", "Registruotas", null, null, null)]);
+        (await StoredAsync()).ShouldBe("- - - true 0");
+        (await RunAsync()).ShouldBeEmpty("not again within six hours");
+
+        await Database.ExecuteAsync("UPDATE parliament.bill_outcome SET checked_at = now() - interval '6 hours' WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')");
+        _page.Html = Status("Atmestas", "Projektas atmestas", "XVP-9401(2)");
+        (await RunAsync()).ShouldBe([new BillStatusOutcome("XVP-9401", "Atmestas", "rejected", null, null)]);
+        (await StoredAsync()).ShouldBe($"rejected {Day:yyyy-MM-dd} - true 0");
+
+        await Database.ExecuteAsync("UPDATE parliament.bill_outcome SET checked_at = now() - interval '2 days' WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')");
+        (await RunAsync()).ShouldBeEmpty("the outcome is known");
+        _page.Asked.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task An_adoption_worded_as_no_decision_becomes_the_adoption_and_the_vote_page_says_why()
+    {
+        await PutVoteAsync("Sprendimas nepriimtas – dėl šio įstatymo priėmimo");
+        _page.Html = Status("Priimtas teisės aktas", "Priimtas teisės aktas", "XV-9941");
+
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBe("adopted");
+
+        (await StoredAsync()).ShouldBe($"adopted {Day:yyyy-MM-dd} XV-9941 true 0");
+        (await Database.ScalarAsync<string>("SELECT kind || ' ' || stage || ' ' || adopted_by_status FROM parliament.vote WHERE id = @id", ("id", Vote)))
+            .ShouldBe("StageResult Adoption true");
+        using var visitor = NewBrowser();
+        var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/seimas/balsavimai/{Vote}"));
+        page.ShouldContain("id=\"vote-outcome-note\"");
+        page.ShouldContain("„e-seimas“ skelbia, kad tą dieną teisės aktas priimtas");
+        page.ShouldNotContain("id=\"vote-outcome\"");
+    }
+
+    [Fact]
+    public async Task A_bill_whose_last_vote_ended_nothing_is_not_asked_for()
+    {
+        await PutVoteAsync("Pritarta – dėl pritarimo po svarstymo");
+        (await RunAsync()).ShouldBeEmpty();
+        _page.Asked.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_page_that_cannot_be_read_is_noted_and_after_five_failures_in_a_row_left()
+    {
+        await PutVoteAsync("Pritarta – už pasiūlymą jį atmesti");
+        _page.Html = "<html><body>Paslauga laikinai neveikia</body></html>";
+        (await RunAsync()).ShouldHaveSingleItem().Problem.ShouldBe("no-status");
+        (await Database.ScalarAsync<string>("SELECT source || ' ' || code FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe("bill-status no-status");
+        using (var visitor = NewBrowser())
+        {
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimo-duomenys")).ShouldContain("Projekto būsena");
+        }
+
+        await Database.ExecuteAsync("DELETE FROM parliament.bill_outcome WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')");
+        _page.Status = HttpStatusCode.NotFound;
+        for (var i = 0; i < 5; i++)
+        {
+            var outcome = (await RunAsync()).ShouldHaveSingleItem();
+            (outcome.Problem, outcome.Detail).ShouldBe(("fetch-failed", "HTTP 404"));
+        }
+
+        (await RunAsync()).ShouldBeEmpty();
+        (await StoredAsync()).ShouldBe("- - - false 5");
+    }
+
+    private async Task<IReadOnlyList<BillStatusOutcome>> RunAsync()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Seimas:BaseAddress"] = "http://seimas-standin.test/sip/",
+            ["ESeimas:BaseAddress"] = "https://e-seimas.lrs.lt/",
+            ["ESeimas:TimeoutSeconds"] = "2",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Critical));
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(Database.WorkerConnectionString).Build());
+        services.AddAuditModule();
+        services.AddParliamentModule();
+        services.AddParliamentImport(configuration);
+        services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => _page)
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IBillStatuses>().RunAsync(CancellationToken.None);
+    }
+
+    private async Task ForgetAsync()
+    {
+        await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", Vote));
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Portal));
+        await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-94%'");
+        await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-94%'");
+    }
+
+    /// <summary>The bill's e-seimas page, or the status it answers with.</summary>
+    private sealed class Page : HttpMessageHandler
+    {
+        public string Html { get; set; } = "";
+
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
+        public int Asked { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Asked++;
+            request.RequestUri!.ToString().ShouldBe(Portal);
+            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+        }
+    }
+}

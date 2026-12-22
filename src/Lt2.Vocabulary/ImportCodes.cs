@@ -104,6 +104,9 @@ public static class ImportRecordKinds
     /// <summary>An act the Seimas adopted, from the Register of Legal Acts (design 7.2).</summary>
     public const string LegalAct = "legal-act";
 
+    /// <summary>How a bill ended, as e-seimas's status says (design 7.2).</summary>
+    public const string BillOutcome = "bill-outcome";
+
     /// <summary>Any record not named above.</summary>
     public const string Record = "record";
 }
@@ -188,6 +191,9 @@ public static class ReadingSources
 
     /// <summary>A sitting's stenogram, for its debates' summaries (design 8.29.4).</summary>
     public const string Stenogram = "stenogram";
+
+    /// <summary>A bill's e-seimas page, for its status (design 7.2, "How a bill ended").</summary>
+    public const string BillStatus = "bill-status";
 }
 
 /// <summary>
@@ -201,6 +207,9 @@ public static class ReadingProblems
 
     /// <summary>The document could not be fetched; the detail says how.</summary>
     public const string FetchFailed = "fetch-failed";
+
+    /// <summary>A bill's page has no status or no chronology where they were; the detail is the status, when there is one.</summary>
+    public const string NoStatus = "no-status";
 
     /// <summary>No heading with the sitting day: not a sitting agenda, or the layout changed.</summary>
     public const string NoHeading = "no-heading";

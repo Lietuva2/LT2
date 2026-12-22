@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Lt2.Parliament.Domain;
 
 namespace Lt2.Parliament.Import.Parsing;
 
@@ -94,6 +96,12 @@ internal static class N
     public const string ProjectNumber = "projectRegistrationNo";
     public const string ProjectTitle = "title";
     public const string ProjectUrl = "url";
+    public const string StatusChronology = "statusChronology";
+    public const string ChronologyEntry = "entry";
+    public const string ChronologyFrom = "dateFrom";
+    public const string ChronologyEvent = "operation";
+    public const string ChronologyEventName = "clsValue";
+    public const string ChronologyNote = "notes";
     public const string RelatedDoc = "relatedDoc";
     public const string RelatedSort = "sort";
     public const string RelatedNumber = "registrationNo";
@@ -458,8 +466,21 @@ internal static partial class SeimasParsers
             .GroupBy(d => d.Bill!.Value.Number, StringComparer.Ordinal)
             .Select(g => g.OrderByDescending(d => d.Bill!.Value.Revision).ThenBy(d => d.Order).First())
             .OrderBy(d => d.Order)
-            .Select(d => new ParsedProject(d.Bill!.Value.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl))))
+            .Select(d => new ParsedProject(d.Bill!.Value.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(Chronology(d.Row))))
             .ToList();
+
+    /// <summary>The status chronology of a TAIS project, oldest first as the answer lists it; a line without a day or an event is left out.</summary>
+    private static List<ChronologyEntry> Chronology(XElement project) =>
+        project.All(N.StatusChronology)
+            .SelectMany(c => c.Children(N.ChronologyEntry))
+            .Select(e => (Day: ChronologyDay(e.TextOf(N.ChronologyFrom)), Event: e.Children(N.ChronologyEvent).FirstOrDefault()?.Optional(N.ChronologyEventName), Note: e.TextOf(N.ChronologyNote)))
+            .Where(e => e.Day is not null && e.Event is not null)
+            .Select(e => new ChronologyEntry(e.Day!.Value, e.Event!, e.Note))
+            .ToList();
+
+    /// <summary>The day of "2026-12-17 00:00:00", or null.</summary>
+    private static DateOnly? ChronologyDay(string? text) =>
+        text is { Length: >= 10 } && DateOnly.TryParseExact(text[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     /// <summary>The kinds of TAIS's related documents that are a main committee's conclusion (design 8.32.3).</summary>
     public static readonly IReadOnlySet<string> ConclusionSorts =

@@ -38,7 +38,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 14;
+    internal const int ParserVersion = 15;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -918,7 +918,7 @@ internal sealed class ParliamentImporter(
 
             // Design 7.2: a moderator's correction wins over the rules on every re-parse; the import never touches it.
             // The numbers are the stored result's: none for a new vote, whose result is read next (ApplyVoteResult).
-            var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage), vote.Totals);
+            var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage), vote.Totals, vote.AdoptedByStatus);
             var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
             vote.AgendaItemId = item.Id;
             vote.BillId = bills.Count > 0 ? bills[0] : null;
@@ -1042,7 +1042,7 @@ internal sealed class ParliamentImporter(
         // classification does not depend on them and stays as the proceedings made it.
         if (VoteRules.IsNoDecision(vote.Wording))
         {
-            var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage: null, vote.Totals);
+            var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage: null, vote.Totals, vote.AdoptedByStatus);
             var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
             vote.Kind = effective.Kind;
             vote.Stage = effective.Stage;
@@ -1158,6 +1158,14 @@ internal sealed class ParliamentImporter(
                 bill.ESeimasUrl = p.Url;
             }
         }
+
+        // Design 7.2, "How a bill ended": the outcomes the projects' status names.
+        await BillOutcomeWrites.ApplyAsync(
+            db,
+            parsed.Where(p => p.Outcome is not null && bills.ContainsKey(p.BillNumber)).ToDictionary(p => bills[p.BillNumber].Id, p => p.Outcome!),
+            clock.GetUtcNow(),
+            logger,
+            ct);
 
         // Design 8.32.3: the main committees' conclusions linked to the bills, noted once for the conclusions reader.
         var links = SeimasParsers.ConclusionLinks(body).Where(l => bills.ContainsKey(l.BillNumber)).ToList();

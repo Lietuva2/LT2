@@ -71,10 +71,11 @@ internal sealed class BillRecord
     public string? ClosedSourceUrl { get; set; }
 
     /// <summary>
-    /// The last explicit rejection vote handled: applied by the closing job, or overruled by a moderator's reopen (whoever had
-    /// closed the record). Kept on reopening so the same vote cannot close the record again.
+    /// When the last rejection handled was decided (<see cref="Lt2.SharedKernel.BillRejection.HeldAt"/>): applied by the closing
+    /// job, or overruled by a moderator's reopen (whoever had closed the record). Kept on reopening so the same rejection
+    /// cannot close the record again; only a later one can.
     /// </summary>
-    public long? LastAutomaticRejectionVoteId { get; set; }
+    public DateTimeOffset? LastAutomaticRejectionAt { get; set; }
 
     /// <summary>The counts frozen when the record closed (design 8.1); null while open.</summary>
     public int? ClosedFor { get; set; }

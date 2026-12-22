@@ -289,7 +289,7 @@ internal sealed class ModerationService(
 
             undone = record.ClosedReason;
             var known = await records.RejectionAsync(record.BillNumber, cancellationToken);
-            ClosingRules.Reopen(record, now, known?.VoteId);
+            ClosingRules.Reopen(record, now, known?.HeldAt);
             return Result.Ok();
         }, () => new { reason = undone }, cancellationToken, auditAction: "record.reopened");
     }

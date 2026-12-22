@@ -173,7 +173,10 @@ public interface IBillCatalogue
     /// <summary><see cref="FinalVoteAsync"/> for many bills in one query, by bill number; a bill without a final vote is missing.</summary>
     Task<IReadOnlyDictionary<string, BillFinalVote>> FinalVotesAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
-    /// <summary>Explicit rejections in the full sitting proceedings, keyed by bill number.</summary>
+    /// <summary>
+    /// The given bills the Seimas rejected before their adoption, keyed by bill number: an approved motion to reject in the full
+    /// sitting proceedings, or e-seimas's status, with no later vote on the bill.
+    /// </summary>
     Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
     /// <summary>The stage-result votes on the given bills held at or after <paramref name="since"/>, oldest first (design 8.11.2).</summary>
@@ -209,7 +212,11 @@ public sealed record MpFacts(long SeimasPersonId, string Slug, string FirstName,
 /// <summary>The vote that closes a record (design 8.1).</summary>
 public sealed record BillFinalVote(long VoteId, DateTimeOffset HeldAt);
 
-public sealed record BillRejection(long VoteId, DateTimeOffset HeldAt, string SourceUrl);
+/// <summary>
+/// The Seimas rejected the bill (design 7.2, "How a bill ended"): the vote, when it was held and its page on lrs.lt; for a
+/// rejection only e-seimas's status tells of, no vote, the start of the day it names and the bill's e-seimas page.
+/// </summary>
+public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string SourceUrl);
 
 /// <summary>
 /// A bill's planned date on the Seimas agenda (design 5.1 planned_item, 8.4): from the lrs.lt agenda pages, entered by staff

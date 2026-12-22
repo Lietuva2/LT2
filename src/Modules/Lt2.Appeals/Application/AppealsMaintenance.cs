@@ -101,7 +101,7 @@ internal sealed class AppealsMaintenance(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var open = await db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Open)
-            .Select(a => new { a.Id, a.BillNumber, a.LastAutomaticRejectionVoteId }).ToListAsync(cancellationToken);
+            .Select(a => new { a.Id, a.BillNumber, a.LastAutomaticRejectionAt }).ToListAsync(cancellationToken);
         var rejections = await bills.RejectionsAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
         var finals = await bills.FinalVotesAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
         var startedAt = clock.GetUtcNow();
@@ -109,7 +109,7 @@ internal sealed class AppealsMaintenance(
         foreach (var candidate in open)
         {
             // A rejection already handled (closed on, or overruled by a reopen) takes no lock; only a final vote can close it now.
-            var pending = ClosingRules.IsPendingRejection(candidate.LastAutomaticRejectionVoteId, rejections.GetValueOrDefault(candidate.BillNumber), startedAt);
+            var pending = ClosingRules.IsPendingRejection(candidate.LastAutomaticRejectionAt, rejections.GetValueOrDefault(candidate.BillNumber), startedAt);
             if (!pending && !finals.ContainsKey(candidate.BillNumber))
             {
                 continue;
@@ -126,7 +126,7 @@ internal sealed class AppealsMaintenance(
 
             var final = await bills.FinalVoteAsync(record.BillNumber, cancellationToken);
             var rejection = final is null ? await records.PendingRejectionAsync(record, record.BillNumber, cancellationToken) : null;
-            if (!ClosingRules.ShouldClose(record.Status, final?.VoteId, rejection?.VoteId))
+            if (!ClosingRules.ShouldClose(record.Status, final?.VoteId, rejection is not null))
             {
                 continue;
             }
@@ -140,7 +140,7 @@ internal sealed class AppealsMaintenance(
             {
                 reason = ClosingReasons.Rejected;
                 decidedOn = VilniusTime.DateOf(rejection.HeldAt);
-                record.LastAutomaticRejectionVoteId = rejection.VoteId;
+                record.LastAutomaticRejectionAt = rejection.HeldAt;
             }
 
             ClosingRules.Close(record, counts, now, reason, final?.VoteId, decidedOn, rejection?.SourceUrl);

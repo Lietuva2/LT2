@@ -1,0 +1,70 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using Lt2.Parliament.Domain;
+
+namespace Lt2.Parliament.Import.Outcomes;
+
+/// <summary>What a bill's e-seimas page says of its status: the word, the outcome it names, or why it could not be read.</summary>
+internal sealed record BillStatusRead(string? Status, StatedOutcome? Outcome, string? Problem);
+
+/// <summary>
+/// Design 7.2, "How a bill ended": the status of a bill on its e-seimas page (<c>portal/legalAct/lt/TAP/{id}</c>). The table row
+/// "Būsena:" holds the word ("Registruotas", "Atmestas", "Priimtas teisės aktas", "Senas variantas (…)"), and the hidden box
+/// beside it the chronology, a line for each event: its day, its name and a number in brackets. Pure.
+/// </summary>
+internal static partial class BillStatusPage
+{
+    private const string AdoptedStatus = "Priimtas teisės aktas";
+    private const string RejectedStatus = "Atmestas";
+
+    [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Būsena:\s*</td>\s*<td\b[^>]*>(?<status>[^<]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex StatusCell();
+
+    [GeneratedRegex(@"(?is)<div\b[^>]*\bid=""mainForm:chronologyOverlay""[^>]*>(?<lines>.*?)</div>\s*</div>", RegexOptions.CultureInvariant)]
+    private static partial Regex ChronologyBox();
+
+    [GeneratedRegex(@"(?i)(?<day>\d{4}-\d{2}-\d{2})\s*<span\b[^>]*>(?<event>[^<]*)</span>(?:\s*<span\b[^>]*>\s*\((?<note>[^<]*)\)\s*</span>)?", RegexOptions.CultureInvariant)]
+    private static partial Regex ChronologyLine();
+
+    /// <summary>
+    /// Reads the page. The outcome is the chronology's (<see cref="BillOutcomeRules.Of"/>) and counts only under a status that
+    /// says the bill ended; such a status without its event in the chronology, or a page without a status, is
+    /// <see cref="ReadingProblems.NoStatus"/>.
+    /// </summary>
+    public static BillStatusRead Parse(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        var status = StatusCell().Match(html) is { Success: true } cell ? WebUtility.HtmlDecode(cell.Groups["status"].Value).Trim() : "";
+        if (status.Length == 0)
+        {
+            return new BillStatusRead(null, null, ReadingProblems.NoStatus);
+        }
+
+        var kind = status switch
+        {
+            AdoptedStatus => BillOutcomeKinds.Adopted,
+            RejectedStatus => BillOutcomeKinds.Rejected,
+            _ => null,
+        };
+        if (kind is null)
+        {
+            return new BillStatusRead(status, null, null);
+        }
+
+        var outcome = BillOutcomeRules.Of(Chronology(html));
+        return outcome?.Outcome == kind ? new BillStatusRead(status, outcome, null) : new BillStatusRead(status, null, ReadingProblems.NoStatus);
+    }
+
+    private static List<ChronologyEntry> Chronology(string html) =>
+        ChronologyBox().Match(html) is { Success: true } box
+            ? ChronologyLine().Matches(box.Groups["lines"].Value)
+                .Select(m => (Read: DateOnly.TryParseExact(m.Groups["day"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day), Day: day, Line: m))
+                .Where(e => e.Read)
+                .Select(e => new ChronologyEntry(
+                    e.Day,
+                    WebUtility.HtmlDecode(e.Line.Groups["event"].Value).Trim(),
+                    e.Line.Groups["note"] is { Success: true } note ? WebUtility.HtmlDecode(note.Value).Trim() : null))
+                .ToList()
+            : [];
+}

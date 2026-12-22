@@ -1,4 +1,6 @@
 using System.Globalization;
+using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +13,18 @@ namespace Lt2.Parliament.Infrastructure;
 /// </summary>
 internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : IBillCatalogue
 {
-    // Official wordings confirmed in the full proceedings: "siūlymo" in vote -60862, "pasiūlymo" in votes -61008 and -61009
-    // (2026-12-03). The outcome and the motion both matter.
-    private const string ApprovedRejection = "Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą";
-    private const string ApprovedRejectionProposal = "Pritarta – dėl pagrindinio komiteto pasiūlymo atmesti šį projektą";
+    // Official wordings of an approved motion to reject the bill itself, each seen in the full proceedings of autumn 2026 on
+    // bills whose e-seimas status became "Atmestas". The outcome and the motion both matter, so the whole wording is compared;
+    // any other wording waits for that status (design 7.2, "How a bill ended").
+    private static readonly string[] ApprovedRejections =
+    [
+        "Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą",
+        "Pritarta – dėl pagrindinio komiteto pasiūlymo atmesti šį projektą",
+        "Pritarta bendru sutarimu – pagrindinio komiteto siūlymui atmesti šį projektą",
+        "Pritarta bendru sutarimu – pagrindinio komiteto pasiūlymui atmesti šį projektą",
+        "Pritarta – už pasiūlymą jį atmesti",
+        "Pritarta – už pasiūlymą šį projektą atmesti",
+    ];
 
     public async Task<BillFacts?> FindAsync(string number, CancellationToken cancellationToken)
     {
@@ -109,20 +119,69 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         var votes = from l in db.VoteBills.AsNoTracking()
                     join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
                     select new { l.BillId, v.Id, v.HeldAt, v.Wording };
-        var decisions = await (from bill in db.Bills.AsNoTracking()
-                               join vote in votes on bill.Id equals vote.BillId
-                               where list.Contains(bill.Number) && (vote.Wording == ApprovedRejection || vote.Wording == ApprovedRejectionProposal)
-                                   && !votes.Any(later => later.BillId == bill.Id && later.Id != vote.Id
-                                       && (later.HeldAt > vote.HeldAt || (later.HeldAt == vote.HeldAt
-                                           && later.Wording != ApprovedRejection && later.Wording != ApprovedRejectionProposal)))
-                               select new { bill.Number, vote.Id, vote.HeldAt }).ToListAsync(cancellationToken);
+        var worded = from bill in db.Bills.AsNoTracking()
+                     join vote in votes on bill.Id equals vote.BillId
+                     where list.Contains(bill.Number) && EF.Constant(ApprovedRejections).Contains(vote.Wording)
+                         && !votes.Any(later => later.BillId == bill.Id && later.Id != vote.Id
+                             && (later.HeldAt > vote.HeldAt
+                                 || (later.HeldAt == vote.HeldAt && !EF.Constant(ApprovedRejections).Contains(later.Wording))))
+                     select new
+                     {
+                         bill.Number,
+                         bill.ESeimasUrl,
+                         VoteId = (long?)vote.Id,
+                         HeldAt = (DateTimeOffset?)vote.HeldAt,
+                         RejectedOn = (DateOnly?)null,
+                         AdoptedOn = db.BillOutcomes.Where(o => o.BillId == bill.Id && o.Outcome == BillOutcomeKinds.Adopted).Select(o => o.DecidedOn).FirstOrDefault(),
+                     };
 
-        return decisions.OrderBy(v => v.Id).DistinctBy(v => v.Number, StringComparer.Ordinal)
-            .ToDictionary(v => v.Number,
-                v => new BillRejection(v.Id, v.HeldAt, string.Create(CultureInfo.InvariantCulture,
-                    $"https://www.lrs.lt/sip/portal.show?p_r=37067&p_bals_id={v.Id}")),
-                StringComparer.Ordinal);
+        // Design 7.2, "How a bill ended": and the bills e-seimas's status says were rejected, each with its last vote.
+        var stated = from outcome in db.BillOutcomes.AsNoTracking()
+                     join bill in db.Bills.AsNoTracking() on outcome.BillId equals bill.Id
+                     where outcome.Outcome == BillOutcomeKinds.Rejected && list.Contains(bill.Number)
+                     from last in votes.Where(v => v.BillId == bill.Id).OrderByDescending(v => v.HeldAt).ThenBy(v => v.Id).Take(1).DefaultIfEmpty()
+                     select new
+                     {
+                         bill.Number,
+                         bill.ESeimasUrl,
+                         VoteId = (long?)last.Id,
+                         HeldAt = (DateTimeOffset?)last.HeldAt,
+                         RejectedOn = outcome.DecidedOn,
+                         AdoptedOn = (DateOnly?)null,
+                     };
+
+        // One command: a page asks this for every bill it lists.
+        var rejections = new Dictionary<string, BillRejection>(StringComparer.Ordinal);
+        foreach (var row in (await worded.Concat(stated).ToListAsync(cancellationToken)).OrderBy(r => r.RejectedOn is null ? 0 : 1).ThenBy(r => r.VoteId))
+        {
+            var votedOn = row.HeldAt is { } heldAt ? VilniusTime.DateOf(heldAt) : (DateOnly?)null;
+            BillRejection? rejection = null;
+            if (row.RejectedOn is not { } day)
+            {
+                // The wording, unless the bill was adopted that day or later.
+                rejection = row.AdoptedOn >= votedOn ? null : new BillRejection(row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
+            }
+            else if (votedOn == day)
+            {
+                rejection = new BillRejection(row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
+            }
+            else if (!(votedOn > day) && BillTextPages.BillDocumentId(row.ESeimasUrl) is { } document)
+            {
+                rejection = new BillRejection(null, VilniusTime.StartOf(day), BillTextReader.PortalAddress(document));
+            }
+
+            if (rejection is not null)
+            {
+                rejections.TryAdd(row.Number, rejection);
+            }
+        }
+
+        return rejections;
     }
+
+    /// <summary>A vote's page on lrs.lt.</summary>
+    private static string VoteAddress(long voteId) =>
+        string.Create(CultureInfo.InvariantCulture, $"https://www.lrs.lt/sip/portal.show?p_r=37067&p_bals_id={voteId}");
 
     public async Task<IReadOnlyList<StageVoteFacts>> StageResultsAsync(IReadOnlyCollection<string> numbers, DateTimeOffset since, CancellationToken cancellationToken)
     {

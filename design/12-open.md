@@ -18,8 +18,10 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 - 7.3: "appeals in progress" on an MP's profile (the profile shows only the MP's responses); the line was taken out of
   7.3, so whether it stays designed is for the owner.
 - 8.1, 8.6, 8.20.1: telling participants and followers that a bill changed between stages (for example in a committee).
-- 8.1: automatic closure for withdrawals, group motions and rejection wording beyond the confirmed main committee motion.
-  `p2b.tais_docs` has project events. Confirm which events establish terminal bill status and how to link versions.
+- 8.1: automatic closure for withdrawals. No withdrawn bill has been checked on e-seimas: find one and see what its status and
+  chronology say.
+- 7.2: a bill e-seimas says was adopted, with no vote on its adoption in the open data, stays open with a warning in the
+  worker's log. Decide what closes it if one appears.
 - 8.4, 8.19.6: a sending subdomain with SPF, DKIM and DMARC; complaint and bounce reports from an email provider.
 - 9.1: a second web instance, the backup container (pgBackRest), the telemetry collector, host hardening, CDN and DDoS
   protection, a rehearsed recovery. 9.2: separate staging and production. 9.3: an image per commit in a registry, an
@@ -283,6 +285,10 @@ for the lawyer).
   "Komitete planuojama …", the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
   import log's group "Įvestos komitetų darbotvarkės" (`ParliamentText` `ImportLog.Entry.committee-agenda-entered`).
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", and the readable-title rules in both prompts.
+- 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
+  „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`
+  `Vote.AdoptedByStatus`) and the import log's "Projekto būsena", "puslapyje nerasta projekto būsena arba jos data",
+  "projektų baigtys" (`ImportLog.Source.bill-status`, `ImportLog.Reading.no-status`, `ImportLog.Record.bill-outcome`).
 - 7.2: a moderator's correction of a vote's classification: the public hint "Klasifikaciją pataisė moderatoriai" and its
   answer, the methodology's paragraph (`ParliamentText` `Vote.Corrected`, `Vote.Corrected.Answer`,
   `Method.Classification.2`); the moderators' part on the vote's page (`AppealUi` `VoteMod.*`: "Klasifikacija: {0}.",
@@ -497,6 +503,6 @@ them all once, before going live.
 | A followed member watched and pressed (8.25.5) | The profile switch is the consent to being followed and ends every follow at once; only the number of followers shows, nobody (the person included) is told who follows; harassment in comments answered by reports, hiding and the writing restriction. What stays: one particular follower cannot be blocked without showing followers. |
 | The product drifts from "people tell MPs" towards a social network (8.25, 8.11.2) | A number of followers on every thing that can be followed, members included, stands only on the thing's own page and no person or organisation is ranked, sorted or listed by it (bills may be ordered by it); who follows is invisible to all but the follower; summaries carry no follower number. What stays: a visible count invites collecting followers, which is what a social network rewards. |
 | MPs' follower numbers read as a popularity score or a scorecard (7.1, 8.11.2) | No ordering (no list sorted by it, no "most followed", no number in list rows), no comparison (no total per faction or party, nothing set beside another MP's number), and the note that these are self-selected users who asked for emails, not supporters and not a representative poll. What stays: anyone can open profiles one by one and build the table elsewhere; the site does not make it. |
-| A withdrawal or a rejection outside the confirmed motion stays open until a moderator records it (8.1 step 6). | Verify other terminal events and their bill links before using them for automatic closure. Analytics covers bills closed by an adoption-stage vote (8.26.2). |
+| A withdrawal stays open until a moderator records it, and a rejection in an unknown wording until its e-seimas status says so, which some never do (3 of 21 checked; 8.1 step 6, 7.2). | A moderator can close the record by hand. Look at the wordings of new rejections now and then and add those that repeat. Analytics covers bills closed by an adoption-stage vote (8.26.2). |
 | A member's comparison kept in server memory (8.26.6) reveals their sides to anyone who can read the web process's memory | Kept only in memory, never in a table, a log or the browser, bounded to 10 000 members and dropped after 12 idle hours, at sign-out, account deletion and withdrawal of the positions consent; the same exposure as the sides themselves in the database. |
 | Running costs outlive enthusiasm (the old platform's fate) | One VPS, no paid infrastructure beyond email and backup storage. |
