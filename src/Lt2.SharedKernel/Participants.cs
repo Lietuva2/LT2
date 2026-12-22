@@ -291,10 +291,11 @@ public interface IPlannedAgenda
 /// <summary>
 /// The points after which a bill's description is checked again (design 8.13.3): when the Seimas last recorded its
 /// consideration-stage result, and the act adopted from it that the bill's page shows (7.2), with the day it was published in
-/// the Teisės aktų registras, its name ("{kind} Nr. {number}" parts) and its address. Each part is null when there is none.
+/// the Teisės aktų registras, when the site first read it published there, its name ("{kind} Nr. {number}" parts) and its
+/// address. Each part is null when there is none.
 /// </summary>
 public sealed record BillCheckpoints(
-    string BillNumber, DateTimeOffset? ConsideredAt, DateOnly? ActPublishedOn, string? ActKind, string? ActNumber, string? ActUrl);
+    string BillNumber, DateTimeOffset? ConsideredAt, DateOnly? ActPublishedOn, DateTimeOffset? ActReadAt, string? ActKind, string? ActNumber, string? ActUrl);
 
 /// <summary>The Seimas's points in a bill's way that make its description due a check (design 8.13.3). Implemented by the Parliament module.</summary>
 public interface IBillCheckpoints

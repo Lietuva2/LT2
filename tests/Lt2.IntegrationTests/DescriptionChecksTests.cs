@@ -143,6 +143,32 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : ApiTest(d
         (await moderator.GetJsonAsync<ModerationCountsResponse>(AppealRoutes.ModerationCounts)).DescriptionChecks.ShouldBe(countedBefore);
     }
 
+    /// <summary>
+    /// The register lists an act some days after its publication: a description looked at in between was not compared with the
+    /// act, so it is due once the site has read the act, and the row still names the publication day.
+    /// </summary>
+    [Fact]
+    public async Task A_description_checked_after_publication_but_before_the_site_read_the_act_is_listed()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        await DescribeAsync(moderator, Adopted, "Projektas keičia pavyzdinio įstatymo 4 straipsnį.");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET description_at = timestamptz '2026-09-25 08:00:00+00' WHERE bill_number = @n", ("n", Adopted));
+        async Task<DescriptionCheckResponse?> RowAsync() =>
+            (await moderator.GetJsonAsync<DescriptionChecksResponse>(AppealRoutes.DescriptionChecks)).Bills.SingleOrDefault(b => b.Bill.Number == Adopted);
+
+        await Database.ExecuteAsync("UPDATE parliament.legal_act SET published_read_at = timestamptz '2026-09-26 10:00:00+00' WHERE id = 'lt2test9892'");
+        var row = (await RowAsync()).ShouldNotBeNull();
+        (row.Checkpoint, row.Since).ShouldBe((DescriptionCheckpoints.Act, DateTimeOffset.Parse("2026-09-23T21:00:00Z", System.Globalization.CultureInfo.InvariantCulture)));
+
+        using (var checkedOk = await moderator.SendAsync(
+            HttpMethod.Post, AppealRoutes.CheckDescriptionOf(Adopted), new DescriptionCheckRequest { Statement = "Palyginta su TAR paskelbtu įstatymu Nr. XV-9892." }))
+        {
+            checkedOk.StatusCode.ShouldBe(HttpStatusCode.NoContent, await checkedOk.Content.ReadAsStringAsync());
+        }
+
+        (await RowAsync()).ShouldBeNull();
+    }
+
     [Fact]
     public async Task A_bill_without_a_description_cannot_be_marked_checked()
     {

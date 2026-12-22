@@ -909,7 +909,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `IModerationApi.GetDescriptionChecksAsync`, `IAppealsModeration.DescriptionChecksAsync`, handler
   `Application/DescriptionCheckReads`). Shown records with a description, due by `Domain/DescriptionCheckRules.Of`
   (the later of `description_at` and `description_checked_at` before the latest consideration-stage result, or before the
-  Vilnius start of the adopted act's publication day; the later point is the `Checkpoint`, `DescriptionCheckpoints`);
+  Vilnius start of the adopted act's publication day or the later `legal_act.published_read_at`; the later point is the
+  `Checkpoint`, `DescriptionCheckpoints`; the row's `Since` stays the publication day);
   order `DescriptionCheckRules.Order` (oldest point first, then number); `DescriptionCheckRuleTests`. The points come from
   the Parliament module through `IBillCheckpoints` (`Infrastructure/BillCheckpointReads`, which finds acts with
   `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows

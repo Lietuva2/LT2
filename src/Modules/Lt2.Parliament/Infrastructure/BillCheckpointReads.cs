@@ -64,7 +64,7 @@ internal static class LegalActLookup
 
 /// <summary>
 /// Design 8.13.3 (owner, 2026-12-16): the points after which a bill's description is checked again: its latest
-/// consideration-stage result and the act adopted from it, with the day the act was published.
+/// consideration-stage result and the act adopted from it, with the day the act was published and when the site first read it.
 /// </summary>
 internal sealed class BillCheckpointReads(IDbContextFactory<ParliamentDb> contexts) : IBillCheckpoints
 {
@@ -101,7 +101,7 @@ internal sealed class BillCheckpointReads(IDbContextFactory<ParliamentDb> contex
                 continue;
             }
 
-            found[number] = new BillCheckpoints(number, at, act?.PublishedOn, act?.Kind, act?.Number, act?.Url);
+            found[number] = new BillCheckpoints(number, at, act?.PublishedOn, act?.PublishedReadAt, act?.Kind, act?.Number, act?.Url);
         }
 
         return found;

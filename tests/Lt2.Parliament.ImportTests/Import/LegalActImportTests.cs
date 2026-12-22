@@ -85,6 +85,35 @@ public sealed class LegalActImportTests(ImportDatabase database) : IAsyncLifetim
         (await CountAsync()).ShouldBe(2);
     }
 
+    /// <summary>Design 8.13.3: a description's check against the act counts from here, not from the publication day alone.</summary>
+    [Fact]
+    public async Task An_act_keeps_when_it_was_first_read_with_a_publication_day()
+    {
+        var responses = StandInFixture.Responses();
+        var published = Encoding.UTF8.GetString(responses.LegalActs!);
+        const string Day = "\"paskelbta_tar\": \"2026-09-24\"";
+        published.ShouldContain(Day);
+        responses.LegalActs = Encoding.UTF8.GetBytes(published.Replace(Day, "\"paskelbta_tar\": null", StringComparison.Ordinal));
+        await using var import = new ImportHarness(database, responses, On);
+        Task<List<string>> ReadAsync() => database.RowsAsync(
+            "SELECT number, published_read_at IS NOT NULL FROM parliament.legal_act ORDER BY number");
+        Task<DateTime> ReadAtAsync() => database.ScalarAsync<DateTime>("SELECT published_read_at FROM parliament.legal_act WHERE number = 'XV-9901'");
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await ReadAsync()).ShouldBe(["XV-9901 | False", "XV-9902 | True"], "not yet published, so not yet read as published");
+
+        responses.LegalActs = Encoding.UTF8.GetBytes(published);
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        var first = await ReadAtAsync();
+        first.ShouldBe(import.Clock.GetUtcNow().UtcDateTime, TimeSpan.FromMinutes(1));
+
+        responses.LegalActs = Encoding.UTF8.GetBytes(published.Replace("\"isigalioja\": \"2027-01-01\"", "\"isigalioja\": \"2027-02-01\"", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await ReadAtAsync()).ShouldBe(first, "a later change of the act does not move it");
+    }
+
     [Fact]
     public async Task An_answer_holding_fewer_rows_than_its_total_is_not_applied_and_fails_the_run()
     {
