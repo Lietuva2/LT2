@@ -761,6 +761,16 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("motive");
 
+                    b.Property<string>("RepliedBy")
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)")
+                        .HasColumnName("replied_by");
+
+                    b.Property<string>("Reply")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("reply");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(600)

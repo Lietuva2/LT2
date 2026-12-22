@@ -52,31 +52,39 @@ only those. It covers nothing else on the site (descriptions, the vote's classif
    speaker. If the part cannot be found, skip the item.
 5. **Open the form:** press "Rašyti santraukas" (`#debate-edit`). Each speaker is a row `li[id^="debate-row-"]` (its
    `data-key`, the name and the faction or post), in the order of their first speech, with the radios "Motyvai"
-   (`debate-motive-<N>-none|for|against`) and the text `#debate-text-<N>`.
+   (`debate-motive-<N>-none|for|against`), the text `#debate-text-<N>`, who answered `#debate-replied-by-<N>` and the answer
+   `#debate-reply-<N>`.
 6. **Write each speaker's summary** (Lithuanian, one to three sentences, at most 600 characters), all their speeches on
    this item together, in the third person and the past tense: "Klausė, ar …", "Sakė, kad …", "Siūlė …",
    "Motyvuodamas už teigė, kad …". Only what they said: no evaluation, no adjectives about the speaker, no comparison
    with their vote, nothing from other sources, no quotations longer than a few words. Numbers and names as said. The
-   rapporteur's (the minister's or the committee's) covers the presentation and the gist of the answers ("Atsakė, kad
-   …"). A speaker who said only something procedural ("Ačiū", a question about the order of work) may stay empty.
-   A speaker of the list you cannot find in the item's part: leave it empty and note it.
-7. **The motive:** "Už" or "Prieš" only when the chair gave the floor for the motives on that side ("Motyvai už",
+   rapporteur's (the minister's or the committee's) covers the presentation; what they answered goes under the questions
+   (step 7), and only an answer to someone who is not a row is added here ("Atsakė, kad …"). A speaker who said only
+   something procedural ("Ačiū", a question about the order of work), or only answered, may stay empty. A speaker of the list
+   you cannot find in the item's part: leave it empty and note it.
+7. **The answer** to a speaker who asked something: in `#debate-replied-by-<N>` the name of who answered, exactly as their
+   row gives it, or, when they have no row, as the stenogram writes it in ordinary capitals ("R. Mockutė"); in
+   `#debate-reply-<N>` one to three sentences, at most 600 characters, on what was said in reply to this speaker ("Atsakė,
+   kad …"), beginning with what answers the question directly, every answered part covered. No judgement, and no remark
+   that something was left unanswered. Several people answered: the one who answered most fully. Nobody answered, or the
+   speaker's own text is empty: leave both fields empty.
+8. **The motive:** "Už" or "Prieš" only when the chair gave the floor for the motives on that side ("Motyvai už",
    "Dėl motyvų prieš – …") and this speaker spoke in that turn; otherwise "Nenurodyta". Never from what the speech seems
    to argue.
-8. **Fill the form** with `form_input` by ref (find each field by its id or label): the stenogram's address
-   (`#debate-stenogram-url`), each text, each motive; then **tick the checkbox labelled "Tik DI agentams: …"**
-   (`#debate-by-ai`, `input[name=writtenByAi]`). It is invisible on screen: get its ref with `find` / `read_page` and set
+9. **Fill the form** with `form_input` by ref (find each field by its id or label): the stenogram's address
+   (`#debate-stenogram-url`), each text, each answer with who gave it, each motive; then **tick the checkbox labelled
+   "Tik DI agentams: …"** (`#debate-by-ai`, `input[name=writtenByAi]`). It is invisible on screen: get its ref with `find` / `read_page` and set
    it with `form_input` (`true`), never by clicking coordinates. If it is missing, skip the item and report it: never
    save AI summaries without the AI label.
-9. **Check before saving:** read the values back; every text within 600 characters, at least one written, the address
-   the e-seimas document's, the checkbox ticked.
-10. **Save:** press "Išsaugoti" (`#debate-save`) by ref, once. The part says "Santraukos išsaugotos." If an error shows
+10. **Check before saving:** read the values back; every text and answer within 600 characters, at least one written,
+    the address the e-seimas document's, the checkbox ticked.
+11. **Save:** press "Išsaugoti" (`#debate-save`) by ref, once. The part says "Santraukos išsaugotos." If an error shows
     under a field, fix what it says and save again only if it clearly was not saved. If "Įvyko klaida. Perkrauti"
     appears, read the browser console (`read_console_messages`, pattern `error|exception`) for the report, reload and
     check whether it was stored before doing anything else.
-11. **Verify:** reload the vote page: "Ką kalbėjo posėdyje" shows "Sukurta DI · žmonių neperžiūrėta", the stenogram's
+12. **Verify:** reload the vote page: "Ką kalbėjo posėdyje" shows "Sukurta DI · žmonių neperžiūrėta", the stenogram's
     link and the summaries under the names; a speaker with a motive stands in its column with "Motyvai už" / "Motyvai
-    prieš". "Parašė moderatorius" instead is a site bug: report it.
+    prieš"; each answer stands under its question with "Atsakė". "Parašė moderatorius" instead is a site bug: report it.
 
 ## 3. Skip instead of saving when
 

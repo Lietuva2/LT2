@@ -3,7 +3,8 @@
 
 @* One speaker's card in "Ką kalbėjo posėdyje" (design 8.29.3): the line above the name says where its column came from (the
    motive the stenogram records, the MP's ballot, or the post of someone who is not an MP), so the bubble's tail points at the
-   name; then the summary, when there is one. *@
+   name; then the summary, when there is one; and under a question its answer, with who gave it. The card of the one who
+   answered says that the answers stand there. *@
 <article class="said" id="debate-speaker-@Anchor">
     @if (Line() is { } line)
     {
@@ -27,10 +28,34 @@
     {
         <p class="bubble voice debate__text">@text</p>
     }
+    @if (RepliedToOthers)
+    {
+        <p class="small debate__elsewhere">@F.T["Debate.RepliesElsewhere"]</p>
+    }
+    @if (Speaker.Reply is { } reply)
+    {
+        <div class="said debate__reply">
+            <p class="said__side debate__replied">@(reply.Role is { } role ? F.T["Debate.RepliedBy"] + " · " + role : F.T["Debate.RepliedBy"])</p>
+            <p class="row statement__who">
+                @if (reply.Mp is { } who && who.Slug.Length > 0)
+                {
+                    <a class="statement__name" href="/p/@who.Slug">@reply.Name</a>
+                }
+                else
+                {
+                    <b class="statement__name">@reply.Name</b>
+                }
+            </p>
+            <p class="bubble voice debate__text">@reply.Text</p>
+        </div>
+    }
 </article>
 
 @code {
     [Parameter, EditorRequired] public DebateSpeakerResponse Speaker { get; set; } = default!;
+
+    /// <summary>This speaker's answers stand under others' questions (design 8.29.3).</summary>
+    [Parameter] public bool RepliedToOthers { get; set; }
 
     /// <summary>The speaker's key as an element id: letters and digits only.</summary>
     private string Anchor => new(Speaker.Key.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray());

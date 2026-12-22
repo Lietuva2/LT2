@@ -109,6 +109,19 @@ public static class DebateMotives
     public static readonly IReadOnlyList<string> All = [For, Against];
 }
 
+/// <summary>
+/// Design 8.29.1 and 8.29.2: the key of a speaker in a debate. An MP's is <c>mp:{asm_id}</c>; anyone else's, and that of someone who
+/// answered but whom the open data does not list, is this prefix and the name.
+/// </summary>
+public static class DebateSpeakerKeys
+{
+    public const string NamePrefix = "name:";
+
+    /// <summary>The key of someone known by name only: trimmed, inner spaces single.</summary>
+    public static string OfName(string? name) =>
+        NamePrefix + string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+}
+
 /// <summary>Design 8.29.3: the column a speaker's card stands in on the vote's page.</summary>
 public static class DebateColumns
 {

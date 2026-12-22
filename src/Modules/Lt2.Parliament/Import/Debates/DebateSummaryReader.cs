@@ -38,7 +38,7 @@ internal static class DebateSummaryRules
 /// <summary>
 /// Design 8.29.4, "Summaries from the stenogram", run by the worker: for the debates "Kalbos be santraukų" lists, reads each
 /// sitting's stenogram from e-seimas once a run (its address from the open data, <c>sitting.stenogram_url</c>), finds the
-/// item's part by its bill's number and stage, asks the AI provider for each speaker's summary and motive with the public
+/// item's part by its bill's number and stage, asks the AI provider for each speaker's summary, motive and answer with the public
 /// prompt <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
 /// · žmonių neperžiūrėta"), never over summaries someone saved. Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
 /// configured or <c>Ai:SummariesPerDay</c> is 0; at most that many asks a Vilnius day, counted with nothing else.
@@ -164,10 +164,11 @@ internal sealed class DebateSummaryReader(
                 continue;
             }
 
+            var keys = speakers.Select(s => s.Key).ToList();
             var saved = await debates.SaveAsync(
                 item.VoteId,
                 portal,
-                speakers.Select((s, i) => new DebateSpeakerSummary(s.Key, read.Lines[i].Motive, read.Lines[i].Text)).ToList(),
+                keys.Select((key, i) => new DebateSpeakerSummary(key, read.Lines[i].Motive, read.Lines[i].Text, read.Lines[i].Reply?.Text, read.Lines[i].Reply?.KeyIn(keys))).ToList(),
                 writtenByAi: true,
                 moderator: null,
                 cancellationToken);

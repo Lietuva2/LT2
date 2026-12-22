@@ -1123,6 +1123,10 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
    stenogram link and hint on one line that wraps. */
 .statement__role { color: var(--ink-2); }
 .debate__source { gap: var(--sp-2) var(--sp-4); }
+/* The answer to a speaker's question, in the asker's card: set in with a rule, as a comment under an argument. */
+.debate__reply { margin-block-start: var(--sp-1); padding-inline-start: var(--sp-4); border-inline-start: 2px solid var(--rule); }
+.debate__replied { color: var(--ink-2); }
+.debate__elsewhere { margin: 0; color: var(--ink-2); }
 .statement__link, .statement__link a, #invite-url, .facts dd a { overflow-wrap: anywhere; }
 .statement__meta { flex-wrap: wrap; }
 

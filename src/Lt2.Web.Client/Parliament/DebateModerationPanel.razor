@@ -6,8 +6,8 @@
 
 @* "Kalbų santraukos" on a vote's page (design 8.29.4), rendered only when the server found a moderator or an administrator in
    a staff-passkey session and the vote's item has speeches: the summaries' state, the sitting's page on lrs.lt (where its
-   "Stenograma" is), and the form with the stenogram's address and, for each speaker, the motive and the summary, saved all at
-   once; "Pašalinti santraukas" removes them. An AI agent filling the form ticks the hidden "Tik DI agentams" box (as in 8.13,
+   "Stenograma" is), and the form with the stenogram's address and, for each speaker, the motive, the summary and the answer to
+   their question with who gave it, saved all at once; "Pašalinti santraukas" removes them. An AI agent filling the form ticks the hidden "Tik DI agentams" box (as in 8.13,
    .claude/skills/seimas-debate-summaries). The state is asked for once while the server prerenders the page. After a save
    the server's part of the page is read again in place, so "Ką kalbėjo posėdyje" shows the result. *@
 @if (State is { } state)
@@ -38,6 +38,12 @@
                     <FieldError Errors="Errors" Field="stenogramUrl" For="debate-stenogram-url" />
                 </div>
                 <FieldError Errors="Errors" Field="speakers" For="debate-speakers" />
+                <datalist id="debate-names">
+                    @foreach (var row in _rows)
+                    {
+                        <option value="@row.Name"></option>
+                    }
+                </datalist>
                 <ol class="stack" id="debate-speakers">
                     @for (var i = 0; i < _rows.Count; i++)
                     {
@@ -61,6 +67,14 @@
                             <div class="field">
                                 <label for="debate-text-@index">@L.Format("DebateMod.Text", row.Name)</label>
                                 <textarea class="textarea" id="debate-text-@index" rows="3" maxlength="@DebateLimits.TextMaxLength" @bind="row.Text" @bind:event="oninput" disabled="@Locked"></textarea>
+                            </div>
+                            <div class="field">
+                                <label for="debate-replied-by-@index">@L.Format("DebateMod.RepliedBy", row.Name)</label>
+                                <input class="input" id="debate-replied-by-@index" type="text" maxlength="200" list="debate-names" autocomplete="off" @bind="row.RepliedBy" @bind:event="oninput" disabled="@Locked" />
+                            </div>
+                            <div class="field">
+                                <label for="debate-reply-@index">@L.Format("DebateMod.Reply", row.Name)</label>
+                                <textarea class="textarea" id="debate-reply-@index" rows="3" maxlength="@DebateLimits.TextMaxLength" @bind="row.Reply" @bind:event="oninput" disabled="@Locked"></textarea>
                             </div>
                         </li>
                     }
@@ -146,7 +160,7 @@
         _writtenByAi = false;
         _stenogramUrl = state.Debate.StenogramUrl ?? "";
         _rows = state.Debate.Speakers
-            .Select(s => new Row(s.Key, s.Name, s.FactionLabel ?? s.Role) { Motive = s.Motive, Text = s.Text ?? "" })
+            .Select(s => new Row(s.Key, s.Name, s.FactionLabel ?? s.Role) { Motive = s.Motive, Text = s.Text ?? "", RepliedBy = s.Reply?.Name ?? "", Reply = s.Reply?.Text ?? "" })
             .ToList();
     }
 
@@ -162,8 +176,21 @@
     {
         StenogramUrl = OfficialTextAddress.Normalise(_stenogramUrl),
         WrittenByAi = _writtenByAi,
-        Speakers = _rows.Select(r => new DebateSpeakerSave { Key = r.Key, Motive = r.Motive, Text = string.IsNullOrWhiteSpace(r.Text) ? null : r.Text.Trim() }).ToList(),
+        Speakers = _rows.Select(r => new DebateSpeakerSave
+        {
+            Key = r.Key,
+            Motive = r.Motive,
+            Text = Typed(r.Text),
+            Reply = Typed(r.Reply),
+            RepliedBy = Typed(r.RepliedBy) is { } name ? KeyOf(name) : null,
+        }).ToList(),
     };
+
+    private static string? Typed(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    /// <summary>The speaker of that name, otherwise someone the open data does not list, by name (design 8.29.2, "The answer").</summary>
+    private string KeyOf(string name) =>
+        _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))?.Key ?? DebateSpeakerKeys.OfName(name);
 
     private Task SaveAsync() => RunAsync(async () =>
     {
@@ -211,5 +238,9 @@
         public string? Motive { get; set; }
 
         public string Text { get; set; } = "";
+
+        public string RepliedBy { get; set; } = "";
+
+        public string Reply { get; set; } = "";
     }
 }

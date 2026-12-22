@@ -68,9 +68,9 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
                 "SELECT source || ' ' || stenogram_url || ' ' || coalesce(written_by::text, 'system') FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item)))
             .ShouldBe($"ai {Portal} system");
         (await Database.ScalarAsync<string>(
-                "SELECT string_agg(speaker_key || '=' || coalesce(motive, '-') || ':' || text, ' | ' ORDER BY speaker_key) FROM parliament.debate_speaker WHERE agenda_item_id = @i",
+                "SELECT string_agg(speaker_key || '=' || coalesce(motive, '-') || ':' || text || coalesce(' > ' || replied_by || ':' || reply, ''), ' | ' ORDER BY speaker_key) FROM parliament.debate_speaker WHERE agenda_item_id = @i",
                 ("i", Item)))
-            .ShouldBe("mp:99000001=-:Klausė apie tarifą. | mp:99000002=for:Motyvuodamas už sakė, kad pataisa reikalinga. | name:Laura Žukienė=-:Pristatė pataisą.");
+            .ShouldBe("mp:99000001=-:Klausė apie tarifą. > name:Laura Žukienė:Atsakė, kad tarifas nesikeičia. | mp:99000002=for:Motyvuodamas už sakė, kad pataisa reikalinga. | name:Laura Žukienė=-:Pristatė pataisą.");
         (await Database.ScalarAsync<long>(
                 "SELECT count(*) FROM audit.event WHERE action = 'debate.summary.written' AND target = @t AND actor_user_id IS NULL AND occurred_at >= @since",
                 ("t", "vote:" + Vote), ("since", since)))
@@ -195,9 +195,9 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
 
             return Answer ?? string.Join("\n\n", request.Speakers.Select((s, i) => $"[{i + 1}]\n" + s.Name switch
             {
-                "Laura Žukienė" => "Motyvai: nenurodyta\nSantrauka: Pristatė pataisą.",
+                "Laura Žukienė" => "Motyvai: nenurodyta\nSantrauka: Pristatė pataisą.\nAtsakė:\nAtsakymas:",
                 "Marius Ąžuolaitis" => "Motyvai: už\nSantrauka: Motyvuodamas už sakė, kad pataisa reikalinga.",
-                "Jonas Petraitis" => "Motyvai: nenurodyta\nSantrauka: Klausė apie tarifą.",
+                "Jonas Petraitis" => "Motyvai: nenurodyta\nSantrauka: Klausė apie tarifą.\nAtsakė: 1\nAtsakymas: Atsakė, kad tarifas nesikeičia.",
                 _ => "Motyvai: nenurodyta\nSantrauka:",
             }));
         }

@@ -101,4 +101,17 @@ public sealed class DebateRulesTests
         DebateRules.NormaliseUrl("  ").ShouldBeNull();
         DebateRules.NormaliseUrl(" https://lrs.lt/a ").ShouldBe("https://lrs.lt/a");
     }
+
+    [Theory]
+    [InlineData("Klausė.", null, null, true, "nobody answered")]
+    [InlineData("Klausė.", "Atsakė.", "name:Laura Žukienė", true, "another speaker of the debate")]
+    [InlineData("Klausė.", "Atsakė.", "name:R. Mockutė", true, "someone the open data does not list, by name")]
+    [InlineData("Klausė.", "Atsakė.", "mp:9", false, "an MP who did not speak")]
+    [InlineData("Klausė.", "Atsakė.", "name:", false, "a name left empty")]
+    [InlineData("Klausė.", "Atsakė.", "mp:1", false, "the one who asked")]
+    [InlineData("Klausė.", "Atsakė.", null, false, "no one named")]
+    [InlineData("Klausė.", null, "name:Laura Žukienė", false, "no answer written")]
+    [InlineData(" ", "Atsakė.", "name:Laura Žukienė", false, "nothing it answers")]
+    public void An_answer_is_given_by_someone_else_under_a_summarised_question(string text, string? reply, string? repliedBy, bool valid, string why) =>
+        DebateRules.IsReply("mp:1", text, reply, repliedBy, new HashSet<string>(StringComparer.Ordinal) { "mp:1", "name:Laura Žukienė" }).ShouldBe(valid, why);
 }

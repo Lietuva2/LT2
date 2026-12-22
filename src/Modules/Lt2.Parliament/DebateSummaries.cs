@@ -8,8 +8,12 @@ namespace Lt2.Parliament;
 /// </summary>
 public sealed record DebateModerationState(long VoteId, long AgendaItemId, string SittingPageUrl, DebateInfo Debate);
 
-/// <summary>One speaker's summary as saved: the speaker's key, the motive (<c>DebateMotives</c>, or none) and the text (may be empty).</summary>
-public sealed record DebateSpeakerSummary(string Key, string? Motive, string? Text);
+/// <summary>
+/// One speaker's summary as saved: the speaker's key, the motive (<c>DebateMotives</c>, or none), the text (may be empty) and,
+/// when someone answered them, the answer with who gave it: another speaker's key, or "name:" and the name of someone the open
+/// data does not list (design 8.29.2, "The answer").
+/// </summary>
+public sealed record DebateSpeakerSummary(string Key, string? Motive, string? Text, string? Reply = null, string? RepliedBy = null);
 
 /// <summary>A debate without summaries for "Kalbos be santraukų" (design 8.29.4), with the vote that leads to it.</summary>
 /// <param name="Stage">The vote's stage (<c>BillStages</c>), when it has one.</param>
@@ -27,7 +31,8 @@ public interface IDebateSummaries
 
     /// <summary>
     /// Saves every speaker's summary at once: the speakers are the debate's own (<c>debate.speaker-unknown</c>), each text at
-    /// most 600 characters, at least one written (<c>debate.empty</c>), the stenogram's address by the rule of 8.13
+    /// most 600 characters, at least one written (<c>debate.empty</c>), an answer only with who gave it and under a written
+    /// summary (<c>debate.reply-invalid</c>, <see cref="Domain.DebateRules.IsReply"/>), the stenogram's address by the rule of 8.13
     /// (<c>stenogram-url.invalid</c>). The source follows <see cref="Domain.DebateRules.SourceAfterSave"/>. With no
     /// <paramref name="moderator"/> the server's reader saves (design 8.29.4, "Summaries from the stenogram"): only a debate
     /// with no summaries yet (<c>debate.exists</c>), written by nobody, audited with the system as the actor.

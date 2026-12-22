@@ -549,6 +549,15 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                     string.IsNullOrWhiteSpace(summary?.Text) ? null : summary.Text, line.Speeches);
             })
             .ToList();
+
+        // Design 8.29.2, "The answer": who answered is another speaker, or someone the open data does not list, by name.
+        var byKey = speakers.ToDictionary(s => s.Key, StringComparer.Ordinal);
+        DebateReplyInfo? Reply(string key) =>
+            written.GetValueOrDefault(key) is not { Reply: { } text, RepliedBy: { } by } ? null
+            : byKey.TryGetValue(by, out var who) ? new DebateReplyInfo(by, who.Mp, who.Name, who.Role, text)
+            : DebateRules.NameOf(by) is { } name ? new DebateReplyInfo(by, null, name, null, text)
+            : null;
+        speakers = speakers.Select(s => s with { Reply = Reply(s.Key) }).ToList();
         return new DebateInfo(
             speeches.Min(s => s.StartsAt), speeches.Max(s => s.EndsAt), debate?.StenogramUrl, debate?.Source, debate?.WrittenAt, speakers);
     }

@@ -271,13 +271,15 @@
 <data name="DebateMod.Write" xml:space="preserve"><value>Rašyti santraukas</value></data>
 <data name="DebateMod.Correct" xml:space="preserve"><value>Taisyti santraukas</value></data>
 <data name="DebateMod.Edit" xml:space="preserve"><value>Kalbų santraukos pagal kalbėtoją</value></data>
-<data name="DebateMod.Edit.Sentence" xml:space="preserve"><value>Kiekvieno kalbėtojo pasisakymus šiuo klausimu apibendrinkite vienu–trimis sakiniais. Venkite vertinimų. Motyvus nurodykite tik jei posėdžio pirmininkas suteikė žodį dėl motyvų už arba prieš.</value></data>
+<data name="DebateMod.Edit.Sentence" xml:space="preserve"><value>Kiekvieno kalbėtojo pasisakymus šiuo klausimu apibendrinkite vienu–trimis sakiniais. Venkite vertinimų. Jei kalbėtojas klausė, atsakymą rašykite prie jo klausimo, o ne prie atsakiusiojo. Motyvus nurodykite tik jei posėdžio pirmininkas suteikė žodį dėl motyvų už arba prieš.</value></data>
 <data name="DebateMod.StenogramUrl" xml:space="preserve"><value>Stenogramos adresas</value></data>
 <data name="DebateMod.Motive" xml:space="preserve"><value>Motyvai</value></data>
 <data name="DebateMod.Motive.none" xml:space="preserve"><value>Nenurodyta</value></data>
 <data name="DebateMod.Motive.for" xml:space="preserve"><value>Už</value></data>
 <data name="DebateMod.Motive.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="DebateMod.Text" xml:space="preserve"><value>Ką pasakė: {0}</value></data>
+<data name="DebateMod.RepliedBy" xml:space="preserve"><value>Kas atsakė (klausė: {0})</value></data>
+<data name="DebateMod.Reply" xml:space="preserve"><value>Ką atsakė (klausė: {0})</value></data>
 <data name="DebateMod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šias santraukas parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jos bus rodomos su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jų nepataisys.</value></data>
 <data name="DebateMod.Save" xml:space="preserve"><value>Išsaugoti</value></data>
 <data name="DebateMod.Remove" xml:space="preserve"><value>Pašalinti santraukas</value></data>

@@ -6,7 +6,8 @@
    spoke; with summaries their label, the stenogram and "Kaip tai parengta?"; the speakers in the columns "Už" and "Prieš" as
    the bill's arguments, then "Pranešėjai ir kiti". Each card is the line saying where its column came from (DebateRules.Place),
    the name (an MP's linked to the profile) with the faction of their ballot, and the summary in a grey bubble: an AI's
-   summary of a speech, never the MP's own words (that is the dark bubble of a response, 8.5.6). *@
+   summary of a speech, never the MP's own words (that is the dark bubble of a response, 8.5.6); a question's answer stands
+   under it, in the asker's card. *@
 <section class="sheet stack" id="debate" aria-labelledby="h-debate">
     <div class="stack stack--tight">
         <h2 id="h-debate">@F.T["Debate.Title"]</h2>
@@ -36,7 +37,7 @@
                     <h3><span class="choice choice--@column">@label</span></h3>
                     @foreach (var s in Column(column))
                     {
-                        <VoteDebateCard Speaker="s" />
+                        <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
                     }
                 </div>
             }
@@ -49,7 +50,7 @@
             <div class="pair pair--reasons">
                 @foreach (var s in others)
                 {
-                    <VoteDebateCard Speaker="s" />
+                    <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
                 }
             </div>
         </div>
@@ -67,6 +68,9 @@
     [Parameter] public string? Stage { get; set; }
 
     private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
+
+    /// <summary>The keys of those whose answers stand under others' questions.</summary>
+    private HashSet<string> Repliers => Debate.Speakers.Select(s => s.Reply?.Key).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     private IEnumerable<string> When()
     {

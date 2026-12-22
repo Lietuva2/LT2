@@ -50,7 +50,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             return Error.Validation("debate.motive-invalid", "speakers");
         }
 
-        if (speakers.Any(s => (s.Text?.Trim().Length ?? 0) > DebateRules.TextMaxLength))
+        if (speakers.Any(s => (s.Text?.Trim().Length ?? 0) > DebateRules.TextMaxLength || (s.Reply?.Trim().Length ?? 0) > DebateRules.TextMaxLength))
         {
             return Error.Validation("debate.text-too-long", "speakers");
         }
@@ -78,6 +78,11 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
                 return Error.Validation("debate.speaker-unknown", "speakers");
             }
 
+            if (speakers.Any(s => !DebateRules.IsReply(s.Key, s.Text, s.Reply, s.RepliedBy, keys)))
+            {
+                return Error.Validation("debate.reply-invalid", "speakers");
+            }
+
             // The server's reader never writes over summaries someone saved while it was reading (design 8.29.4).
             if (moderator is null && debate is not null)
             {
@@ -101,7 +106,15 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             debate.WrittenBy = moderator?.UserId;
             db.DebateSpeakers.AddRange(speakers
                 .Where(s => !string.IsNullOrWhiteSpace(s.Text) || s.Motive is not null)
-                .Select(s => new DebateSpeaker { AgendaItemId = itemId, SpeakerKey = s.Key, Motive = s.Motive, Text = s.Text?.Trim() ?? "" }));
+                .Select(s => new DebateSpeaker
+                {
+                    AgendaItemId = itemId,
+                    SpeakerKey = s.Key,
+                    Motive = s.Motive,
+                    Text = s.Text?.Trim() ?? "",
+                    Reply = string.IsNullOrWhiteSpace(s.Reply) ? null : s.Reply.Trim(),
+                    RepliedBy = string.IsNullOrWhiteSpace(s.Reply) ? null : s.RepliedBy,
+                }));
             return ("debate.summary.written", source);
         }, cancellationToken);
     }

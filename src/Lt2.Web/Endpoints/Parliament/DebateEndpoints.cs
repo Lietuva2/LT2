@@ -53,7 +53,7 @@ internal static class DebateEndpoints
 
     private static Task<IResult> SaveAsync(long id, DebateSaveRequest request, HttpContext context, IDebateSummaries debates, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => debates.SaveAsync(
-            id, request.StenogramUrl, request.Speakers.Select(s => new DebateSpeakerSummary(s.Key, s.Motive, s.Text)).ToList(), request.WrittenByAi, m, cancellationToken));
+            id, request.StenogramUrl, request.Speakers.Select(s => new DebateSpeakerSummary(s.Key, s.Motive, s.Text, s.Reply, s.RepliedBy)).ToList(), request.WrittenByAi, m, cancellationToken));
 
     private static Task<IResult> RemoveAsync(long id, HttpContext context, IDebateSummaries debates, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => debates.RemoveAsync(id, m, cancellationToken));

@@ -16,11 +16,17 @@ public sealed record DebateResponse(
 /// One speaker's card (design 8.29.3): the MP (null for anyone else), the name and the post as given, the faction of their
 /// ballot at this vote; the column (<c>DebateColumns</c>), what the line above the name says (<c>DebatePlaceBases</c>, with
 /// the ballot (<c>BallotChoices</c>) for <c>ballot</c>); the motive (<c>DebateMotives</c>) and the summary when written; how
-/// many speeches the person made.
+/// many speeches the person made; and what they were answered, when they were (design 8.29.2, "The answer").
 /// </summary>
 public sealed record DebateSpeakerResponse(
     string Key, MpLink? Mp, string Name, string? Role, string? FactionLabel, string Column, string Basis, string? Choice, string? Motive, string? Text,
-    int Speeches);
+    int Speeches, DebateReplyResponse? Reply = null);
+
+/// <summary>
+/// The answer under a speaker's summary: who gave it (another speaker's key, or "name:" and the name of someone the open data
+/// does not list), the MP when it is one, the name, the post of a listed speaker who is not an MP, and what they said.
+/// </summary>
+public sealed record DebateReplyResponse(string Key, MpLink? Mp, string Name, string? Role, string Text);
 
 /// <summary>The moderators' part "Kalbų santraukos" (design 8.29.4): the sitting's page on lrs.lt and the debate.</summary>
 public sealed record DebateModerationResponse(long VoteId, string SittingPageUrl, DebateResponse Debate);
@@ -38,7 +44,10 @@ public sealed record DebateSaveRequest
     public IReadOnlyList<DebateSpeakerSave> Speakers { get; init; } = [];
 }
 
-/// <summary>One speaker's summary: the speaker's key from the debate, the motive (<c>DebateMotives</c>, or none) and the text.</summary>
+/// <summary>
+/// One speaker's summary: the speaker's key from the debate, the motive (<c>DebateMotives</c>, or none), the text and, when
+/// someone answered them, the answer with who gave it: another speaker's key, or "name:" and the name of someone not listed.
+/// </summary>
 public sealed record DebateSpeakerSave
 {
     public string Key { get; init; } = "";
@@ -46,6 +55,10 @@ public sealed record DebateSpeakerSave
     public string? Motive { get; init; }
 
     public string? Text { get; init; }
+
+    public string? Reply { get; init; }
+
+    public string? RepliedBy { get; init; }
 }
 
 /// <summary>A row of "Kalbos be santraukų" (design 8.29.4): the vote leading to the debate, its day, item, stage and how many spoke.</summary>
@@ -53,7 +66,7 @@ public sealed record DebateQueueItemResponse(long VoteId, DateTimeOffset HeldAt,
 
 public sealed record DebateQueueResponse(IReadOnlyList<DebateQueueItemResponse> Items);
 
-/// <summary>A summary's length (design 8.29.2).</summary>
+/// <summary>The length of a summary, and of an answer (design 8.29.2).</summary>
 public static class DebateLimits
 {
     public const int TextMaxLength = 600;
@@ -70,7 +83,10 @@ public sealed class DebateSaveRequestValidator : AbstractValidator<DebateSaveReq
             .Must(s => s.Select(x => x.Key).Distinct(StringComparer.Ordinal).Count() == s.Count && s.All(x => !string.IsNullOrWhiteSpace(x.Key)))
             .WithMessage(l["Debate.Speakers"])
             .Must(s => s.All(x => x.Motive is null || DebateMotives.All.Contains(x.Motive))).WithMessage(l["Debate.Motive"])
-            .Must(s => s.All(x => (x.Text?.Trim().Length ?? 0) <= DebateLimits.TextMaxLength)).WithMessage(l["Debate.TextTooLong"])
+            .Must(s => s.All(x => (x.Text?.Trim().Length ?? 0) <= DebateLimits.TextMaxLength && (x.Reply?.Trim().Length ?? 0) <= DebateLimits.TextMaxLength))
+            .WithMessage(l["Debate.TextTooLong"])
+            .Must(s => s.All(x => string.IsNullOrWhiteSpace(x.Reply) == string.IsNullOrWhiteSpace(x.RepliedBy)
+                && (string.IsNullOrWhiteSpace(x.Reply) || !string.IsNullOrWhiteSpace(x.Text)))).WithMessage(l["Debate.Reply"])
             .OverridePropertyName("speakers");
     }
 }
