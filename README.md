@@ -405,6 +405,12 @@ site and that the worker is still running, unrestarted, 20 seconds on; if the mi
 put back and nothing restarts. The same workflow with `rollback`
 puts back the version before (the database stays as migrated). Images older than the two last commits are removed.
 
+The build and the deploy are separate jobs. When the deploy fails, "Re-run failed jobs" on the run's page deploys the
+same built files without building; the run keeps them for 7 days (after that, start a new run). Some of GitHub's
+machines cannot open a connection to the server, so a deploy job that cannot connect leaves the deploy to the next one,
+on another machine, up to four; the run's warnings give the address of each machine that could not. Only the
+connection is tried again by itself: a deploy that fails on the server stops the run.
+
 The deploy key can run only that command. Set it up once, as root on the server, from a checkout of the commit:
 
 ```sh
@@ -413,7 +419,8 @@ ssh-keygen -t ed25519 -N '' -C lt2-deploy-github -f /root/lt2-deploy-github     
 printf 'command="/usr/local/sbin/lt2-deploy",restrict %s\n' "$(cat /root/lt2-deploy-github.pub)" >> /root/.ssh/authorized_keys
 ```
 
-In the repository's settings, an environment `trial` with the owner as required reviewer and three secrets:
+In the repository's settings, an environment `trial` with the owner as required reviewer (asked again for each further
+machine) and three secrets:
 `TRIAL_SSH_HOST` (the server's address), `TRIAL_SSH_KNOWN_HOSTS` (its `known_hosts` line, from `ssh-keyscan -t ed25519`
 checked against the server's own `/etc/ssh/ssh_host_ed25519_key.pub`) and `TRIAL_SSH_KEY` (the private key); then delete
 `/root/lt2-deploy-github`. A changed `trial-deploy.sh` in a deployed commit changes nothing on the server until root
