@@ -56,8 +56,8 @@ jobs:
           git archive -o "$out/lt2-app.tar.gz" "$commit"
           tar -x -z -f "$out/lt2-app.tar.gz" -C "$RUNNER_TEMP/tree"
           cd "$RUNNER_TEMP/tree"
-          LT2_IMAGE_TAG="$commit" docker compose -f deploy/compose.yaml --progress plain build web worker migrator seimas-standin
-          docker save "lt2/web:$commit" "lt2/worker:$commit" "lt2/migrator:$commit" "lt2/seimas-standin:$commit" \
+          LT2_IMAGE_TAG="$commit" docker compose -f deploy/compose.yaml --progress plain build web worker migrator
+          docker save "lt2/web:$commit" "lt2/worker:$commit" "lt2/migrator:$commit" \
             | gzip -1 > "$out/lt2-images.tar.gz"
           ls -l "$out"
 

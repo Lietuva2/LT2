@@ -332,8 +332,8 @@ owned by root):
 | `$LT2_HOME/deployed-commit` | The commit that runs |
 | `$LT2_HOME/mailpit-password` | The Mailpit viewer's password (mode 600; its hash is `secrets/mailpit_ui_auth`; the owner keeps the one other copy), see "The caught emails" below |
 
-`lt2.env` for a trial with invented data (the request limits and sign-in code limits stay the code's defaults; never
-`LT2_RATE_*`, `--local-code-limits` or `BANDYMAS-2026` on a server):
+`lt2.env` for a trial on the real Seimas data (the stand-in is never sent to a server; the request limits and sign-in code
+limits stay the code's defaults; never `LT2_RATE_*`, `--local-code-limits` or `BANDYMAS-2026` on a server):
 
 ```sh
 LT2_IMAGE_TAG=<deployed commit>
@@ -342,18 +342,19 @@ LT2_PROXY_NETWORK=<network of the server's Caddy>
 LT2_PROXY_HOST=<the server Caddy's container name or alias on that network>
 LT2_SITE_ADDRESS=lt2.example.org
 LT2_HTTPS_PORT=443
-COMPOSE_PROFILES=local
+COMPOSE_PROFILES=mailpit
 LT2_MAILPIT_PORT=8025
 LT2_SMTP_HOST=mailpit
 LT2_SMTP_PORT=1025
 LT2_SMTP_SECURITY=None
 LT2_MAIL_FROM=prisijungimas@lt2.example.org
 LT2_MIGRATOR_ARGS=
-LT2_SEIMAS_BASE_ADDRESS=http://seimas-standin:8080/sip/
-LT2_OUTBOUND_EXTRA_HOST=seimas-standin
-LT2_AGENDA_BASE_ADDRESS=http://seimas-standin:8080/
-LT2_PROPOSALS_BASE_ADDRESS=http://seimas-standin:8080/
-LT2_LEGAL_ACTS_BASE_ADDRESS=http://seimas-standin:8080/
+LT2_SEIMAS_BASE_ADDRESS=
+LT2_OUTBOUND_EXTRA_HOST=
+LT2_AGENDA_BASE_ADDRESS=
+LT2_PROPOSALS_BASE_ADDRESS=https://get.data.gov.lt/
+LT2_LEGAL_ACTS_BASE_ADDRESS=https://api.dataportal.gov.lt/
+LT2_ESEIMAS_BASE_ADDRESS=https://e-seimas.lrs.lt/
 LT2_DEMO_DATA=true
 LT2_MAIL_CAUGHT=true
 LT2_MAIL_FROM_NOTICES=pranesimai@lt2.example.org
@@ -381,14 +382,14 @@ copied over SSH; nothing goes to a registry):
 
 1. On the developer's machine, with `C` the full commit hash: `git archive -o lt2-app.tar.gz C`, unpack it into an
    empty directory (a working tree would add its ignored `bin/` and `obj/` to the build context) and there run
-   `LT2_IMAGE_TAG=C docker compose -f deploy/compose.yaml build web worker migrator seimas-standin`, then
-   `docker save --platform linux/amd64 -o lt2-images.tar lt2/web:C lt2/worker:C lt2/migrator:C lt2/seimas-standin:C`;
+   `LT2_IMAGE_TAG=C docker compose -f deploy/compose.yaml build web worker migrator`, then
+   `docker save --platform linux/amd64 -o lt2-images.tar lt2/web:C lt2/worker:C lt2/migrator:C`;
    copy both files to the server with `scp`.
 2. On the server: `docker load -i lt2-images.tar`; unpack `lt2-app.tar.gz` into a new directory and swap it with
    `$LT2_HOME/app` (keep the old one until the new one runs); write `C` to `$LT2_HOME/deployed-commit` and set
    `LT2_IMAGE_TAG=C` in `lt2.env`.
 3. `run --rm --no-deps migrator` (the new migrations, while the old `web` still answers), then
-   `up -d --no-build --no-deps web worker mailpit seimas-standin`: `web` is down only while it is replaced, which is
+   `up -d --no-build --no-deps web worker mailpit`: `web` is down only while it is replaced, which is
    when the server's Caddy logs 502s with visitors' addresses. (A plain `up -d --no-build` also works; it runs the
    migrator while `web` waits.) Check `/health/ready` through the site. The first deploy then appends the site block to
    the server Caddy's Caddyfile (append only: the file is often bind-mounted as a single file, so it must keep its
@@ -418,11 +419,9 @@ checked against the server's own `/etc/ssh/ssh_host_ed25519_key.pub`) and `TRIAL
 `/root/lt2-deploy-github`. A changed `trial-deploy.sh` in a deployed commit changes nothing on the server until root
 installs it again. To stop deploys from GitHub, remove the key's line from `authorized_keys`.
 
-Invitations and the demonstration data are made once with `run --rm migrator --seed-invitation CODE:USES` and, after
-the worker's first import from the stand-in, `run --rm --no-deps migrator --demo-appeal`. A trial on the real Seimas data
-(`LT2_SEIMAS_BASE_ADDRESS`, `LT2_OUTBOUND_EXTRA_HOST` and `LT2_AGENDA_BASE_ADDRESS` empty, `COMPOSE_PROFILES=mailpit`,
-no stand-in) gets invented members' activity instead (design 8.26.5), with `LT2_DEMO_DATA=true` and `LT2_MAIL_CAUGHT=true`,
-after the first import: `run --rm --no-deps migrator --demo-activity`.
+Invitations are made once with `run --rm migrator --seed-invitation CODE:USES`, and invented members' activity on the real
+bills (design 8.26.5) after the worker's first import, with `LT2_DEMO_DATA=true` and `LT2_MAIL_CAUGHT=true`:
+`run --rm --no-deps migrator --demo-activity`.
 
 **The caught emails** (design 9.2). Whoever reads Mailpit reads every sign-in code, so on a server Mailpit asks for a
 name and password itself: `compose.shared-proxy.yaml` gives it the password file `mailpit_ui_auth` from the secrets
@@ -451,35 +450,6 @@ The viewer gets its own hostname, never a path of the site, from the second bloc
 over SSH once (`cat $LT2_HOME/mailpit-password`) into their own private storage. To change it, write a new password
 file and hash as above, run `up -d --no-build --no-deps --force-recreate mailpit` (Mailpit keeps no messages over a
 restart), and replace the owner's copy with the new password.
-
-### Upgrading PostgreSQL
-
-The database runs `postgres:19` in the volume `postgresql`, mounted at `/var/lib/postgresql` (postgres:18 and later keep
-the cluster in `/var/lib/postgresql/<major>/docker` and refuse a volume at the old `/var/lib/postgresql/data`). A stack
-made before that has its PostgreSQL 17 cluster in the volume `postgres_data`, which the compose file no longer mounts:
-started as it is, the new compose file gives an empty database (the old one untouched). `deploy/postgres-upgrade.py`
-copies it across by dump and restore: it stops `web`, `worker` and `seimas-standin`, reads the old volume through a
-throwaway `postgres:17` container with no network, writes the roles, the dump and the row counts to `--backup-dir`,
-restores them into the compose `postgres` (19), compares the row counts and starts the services again. It never writes
-to the old volume; it refuses when the new database already holds tables, unless `--replace-new` (for a stack that was
-started on the new compose file first, so the migrator made an empty schema there).
-
-Locally, from the checkout of the new version, before `up` (PowerShell or a shell):
-
-```sh
-python deploy/postgres-upgrade.py --backup-dir ../lt2-pg-upgrade -- -f deploy/compose.yaml
-```
-
-(the stand-in stack: `-- --env-file deploy/.env --env-file deploy/standin.env -p lt2-standin -f deploy/compose.yaml`).
-On the server, as root, after the version is deployed (the deploy leaves the running PostgreSQL 17 container alone):
-
-```sh
-cd $LT2_HOME/app && python3 deploy/postgres-upgrade.py --backup-dir $LT2_HOME/db-dumps -- \
-  --env-file $LT2_HOME/lt2.env -f deploy/compose.yaml -f deploy/compose.shared-proxy.yaml
-```
-
-To go back, stop the new `postgres` and start the previous compose file's (`$LT2_HOME/app.previous`) on the old volume.
-Once the new one has run for a while, remove the old volume by hand: `docker volume rm lt2_postgres_data`.
 
 ## Conventions
 

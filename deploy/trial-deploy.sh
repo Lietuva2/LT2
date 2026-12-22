@@ -9,7 +9,7 @@
 # The client's words arrive in SSH_ORIGINAL_COMMAND (or as arguments when root runs it by hand):
 #
 #   deploy <commit>   read a tar from standard input holding lt2-app.tar.gz (git archive of the commit) and
-#                     lt2-images.tar.gz (docker save of lt2/web, worker, migrator and seimas-standin tagged with it),
+#                     lt2-images.tar.gz (docker save of lt2/web, worker and migrator tagged with it),
 #                     then the README's steps 2 and 3: load, copy the database (pg_dump, the last five kept in
 #                     $LT2_HOME/db-dumps, root only), swap the app, migrate, restart, check health and the worker
 #   rollback          put back app.previous and its image tag, and restart (the database stays as migrated)
@@ -22,9 +22,9 @@ umask 077
 LT2_HOME="${LT2_HOME:-/opt/lt2}"
 ENV_FILE="$LT2_HOME/lt2.env"
 APP="$LT2_HOME/app"
-IMAGES=(web worker migrator seimas-standin)
+IMAGES=(web worker migrator)
 # The services the README's step 3 restarts; those whose profile the server does not run are left out.
-SERVICES=(web worker mailpit seimas-standin)
+SERVICES=(web worker mailpit)
 # The database's copies taken before each migration (pg_restore's custom format), root only; the newest KEEP_DUMPS stay.
 DUMPS="$LT2_HOME/db-dumps"
 KEEP_DUMPS=5
