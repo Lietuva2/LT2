@@ -17,8 +17,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// A configured AI provider for the summary job that never leaves the process: it records what it was given and answers
-/// a fixed summary per bill (or the answer a test sets).
+/// A configured AI provider for the summary and check jobs that never leaves the process: it records what it was given and
+/// answers a fixed summary per bill, or "accurate" for a check (or the answer a test sets).
 /// </summary>
 public sealed class SummaryAssistant : IAiAssistant
 {
@@ -50,6 +50,32 @@ public sealed class SummaryAssistant : IAiAssistant
             ? answer
             : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber));
     }
+
+    /// <summary>The descriptions given for a check (design 8.13.3).</summary>
+    public ConcurrentQueue<DescriptionCheckSource> Checked { get; } = new();
+
+    /// <summary>The answer to a check, by bill: what the test makes of the question; without one, "accurate".</summary>
+    public ConcurrentDictionary<string, Func<Task<Result<string>>>> CheckAnswers { get; } = new(StringComparer.Ordinal);
+
+    public Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
+    {
+        Checked.Enqueue(request);
+        return CheckAnswers.TryGetValue(request.BillNumber, out var answer) ? answer() : Task.FromResult<Result<string>>("<verdict>accurate</verdict>");
+    }
+}
+
+/// <summary>The newest official texts a test gives (design 8.13.3): by bill after Svarstymas, by act id after publication; none means "unavailable".</summary>
+public sealed class FakeNewestTexts : INewestBillTexts
+{
+    public ConcurrentDictionary<string, NewestBillText> Texts { get; } = new(StringComparer.Ordinal);
+
+    public bool CanReadConsidered => true;
+
+    public bool CanReadActs => true;
+
+    public Task<NewestBillText?> ReadConsideredAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(Texts.GetValueOrDefault(billNumber));
+
+    public Task<NewestBillText?> ReadActAsync(string actId, CancellationToken cancellationToken) => Task.FromResult(Texts.GetValueOrDefault(actId));
 }
 
 /// <summary>A reader of the bills' official documents that serves what a test gives it: null for a bill means "unavailable".</summary>
@@ -74,12 +100,27 @@ public sealed class FakeBillTexts : IBillTextSource
             $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/pavyzdys-{bill}");
 }
 
-/// <summary>The web application with a fake provider and a fake text source in place of the "not configured" and "unavailable" ones.</summary>
+/// <summary>The web application with a fake provider and fake text sources in place of the "not configured" and "unavailable" ones.</summary>
 public sealed class SummaryFactory(DatabaseFixture database) : Lt2Factory(database)
 {
+    private static readonly Lock Gate = new();
+    private static SummaryFactory? _shared;
+
+    /// <summary>One for the whole run, like <see cref="ApiTest.Factory"/>: a host per test was slow. The tests count what the
+    /// fakes were asked from where they started and clear what they set.</summary>
+    public static SummaryFactory Shared(DatabaseFixture database)
+    {
+        lock (Gate)
+        {
+            return _shared ??= new SummaryFactory(database);
+        }
+    }
+
     public SummaryAssistant Assistant { get; } = new();
 
     public FakeBillTexts TextSource { get; } = new();
+
+    public FakeNewestTexts Newest { get; } = new();
 
     /// <summary>The documents the fake source serves, by bill.</summary>
     public ConcurrentDictionary<string, IReadOnlyList<BillDocument>?> Texts => TextSource.Texts;
@@ -93,6 +134,8 @@ public sealed class SummaryFactory(DatabaseFixture database) : Lt2Factory(databa
             services.AddSingleton<IAiAssistant>(Assistant);
             services.RemoveAll<IBillTextSource>();
             services.AddSingleton<IBillTextSource>(TextSource);
+            services.RemoveAll<INewestBillTexts>();
+            services.AddSingleton<INewestBillTexts>(Newest);
         });
     }
 }
@@ -110,21 +153,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     private static readonly string[] Bills = [AppealSteps.TaxBill, AppealSteps.SecondBill, AppealSteps.ThirdBill];
     private static readonly TimeZoneInfo Vilnius = Lt2.SharedKernel.VilniusTime.Zone;
 
-    private static readonly Lock FactoryGate = new();
-    private static SummaryFactory? _summaries;
-
-    /// <summary>One for the whole run, like <see cref="ApiTest.Factory"/>: a host per test was slow. The tests count what the
-    /// fakes were asked from where they started and clear what they set.</summary>
-    private SummaryFactory Summaries
-    {
-        get
-        {
-            lock (FactoryGate)
-            {
-                return _summaries ??= new SummaryFactory(Database);
-            }
-        }
-    }
+    private SummaryFactory Summaries => SummaryFactory.Shared(Database);
 
     /// <summary>
     /// The three bills without records, plans, followers, asks or earlier tries; the job then sees only what the test sets up
@@ -192,8 +221,9 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         method.ShouldContain("id=\"descriptions\"");
         method.ShouldContain("Sukurta DI · žmonių neperžiūrėta", customMessage: "the labels are explained");
         method.ShouldNotContain("id=\"ai-summaries\"", customMessage: "nothing promises a summary");
-        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md", customMessage: "the page names both public prompts (8.13)");
-        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md", customMessage: "the page names both public prompts (8.13)");
+        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md", customMessage: "the page names every public prompt (8.13)");
+        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md", customMessage: "the page names every public prompt (8.13)");
+        method.ShouldContain("src/Modules/Lt2.Appeals/Ai/description-check.prompt.md", customMessage: "the page names every public prompt (8.13)");
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("Šio projekto aprašymo dar nėra.");
         page.ShouldNotContain("santrauk", Case.Insensitive);

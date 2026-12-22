@@ -281,6 +281,7 @@
   <data name="ImportLog.Source.committee-conclusion" xml:space="preserve"><value>Komiteto išvada</value></data>
   <data name="ImportLog.Reading.no-committee" xml:space="preserve"><value>išvadoje nurodytas komitetas nerastas tarp dabartinių komitetų</value></data>
   <data name="ImportLog.Reading.other-bill" xml:space="preserve"><value>išvadoje nurodytas kitas projektas</value></data>
+  <data name="ImportLog.Reading.no-bill-number" xml:space="preserve"><value>e-seimo puslapyje nerasta šio projekto numerio</value></data>
   <data name="ImportLog.Reading.no-date" xml:space="preserve"><value>išvadoje nerasta jos datos</value></data>
   <data name="ImportLog.Reading.no-decision" xml:space="preserve"><value>išvadoje nerastas sprendimas (pritarti, grąžinti tobulinti ar atmesti)</value></data>
   <data name="ImportLog.Reading.no-result" xml:space="preserve"><value>išvadoje nerasti balsavimo rezultatai</value></data>

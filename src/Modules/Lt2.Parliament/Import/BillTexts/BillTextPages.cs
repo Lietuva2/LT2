@@ -51,6 +51,12 @@ internal static partial class BillTextPages
     [GeneratedRegex(@"(?<date>\d{4}-\d{2}-\d{2})\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex TrailingDate();
 
+    [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Reg\. Nr\.:\s*</td>\s*<td\b[^>]*>(?<number>[^<]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex RegistrationNumber();
+
+    [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Reg\. data:\s*</td>\s*<td\b[^>]*>\s*(?<day>\d{4}-\d{2}-\d{2})", RegexOptions.CultureInvariant)]
+    private static partial Regex RegistrationDay();
+
     [GeneratedRegex(@"(?is)<(script|style|head)\b.*?</\1\s*>|<!--.*?-->", RegexOptions.CultureInvariant)]
     private static partial Regex Hidden();
 
@@ -69,6 +75,18 @@ internal static partial class BillTextPages
     /// <summary>The id of the bill's text in its e-seimas address (<c>…/portal/legalAct/lt/TAP/{id}</c>), or null.</summary>
     public static string? BillDocumentId(string? address) =>
         address is not null && BillAddress().Match(address) is { Success: true } m ? m.Groups["id"].Value.ToLowerInvariant() : null;
+
+    /// <summary>The registration number as a bill's portal page gives it, with its revision ("XVP-2135(2)"), and its day; null for what the page does not say.</summary>
+    public static (string? Number, DateOnly? Day) Registration(string page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var number = RegistrationNumber().Match(page) is { Success: true } n ? WebUtility.HtmlDecode(n.Groups["number"].Value).Trim() : "";
+        DateOnly? day = RegistrationDay().Match(page) is { Success: true } d
+            && DateOnly.TryParseExact(d.Groups["day"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+                ? parsed
+                : null;
+        return (number.Length == 0 ? null : number, day);
+    }
 
     /// <summary>
     /// A document's text as plain paragraphs, one a line: what is shown, without scripts, styles or comments, table cells

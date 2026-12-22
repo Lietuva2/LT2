@@ -36,3 +36,30 @@ public interface IBillTextSource
     /// </summary>
     Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The Seimas's newest text on a bill, whole, for checking its description (design 8.13.3): the text itself, the number it is
+/// known by ("XVP-2135(2)", "XV-1313") and its day (registered, or published in the Teisės aktų registras).
+/// </summary>
+public sealed record NewestBillText(string Text, string Number, DateOnly? Day);
+
+/// <summary>
+/// The one way to read what a bill's description is checked against (design 8.13.3): after Svarstymas the bill's text on
+/// e-seimas, after publication the adopted act's from the register. Worker only: the Parliament module reads them when
+/// <c>ESeimas:BaseAddress</c> and <c>LegalActs:BaseAddress</c> are set; elsewhere the Appeals module's "unavailable" source
+/// stands.
+/// </summary>
+public interface INewestBillTexts
+{
+    /// <summary>Whether the bills' texts after Svarstymas can be read here.</summary>
+    bool CanReadConsidered { get; }
+
+    /// <summary>Whether the published acts' texts can be read here.</summary>
+    bool CanReadActs { get; }
+
+    /// <summary>The bill's text as the Seimas last linked it; null when it could not be read now.</summary>
+    Task<NewestBillText?> ReadConsideredAsync(string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>The text of a published act by its id in the register (<see cref="BillCheckpoints.ActId"/>); null when it could not be read now.</summary>
+    Task<NewestBillText?> ReadActAsync(string actId, CancellationToken cancellationToken);
+}

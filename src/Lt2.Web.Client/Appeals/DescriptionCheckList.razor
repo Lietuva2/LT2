@@ -5,7 +5,8 @@
    why: first those made or last checked before their Svarstymas or before their adopted law was published, the longest
    waiting first; then the AI texts nobody has read, those people want most first (owner, 2026-12-22); at most a hundred, with
    the total. Each row leads to the bill's page, where the "Moderavimas" panel corrects the description, marks it
-   "Patikrinta, netikslumų nėra" or confirms an AI text; nothing is moderated here. *@
+   "Patikrinta, netikslumų nėra" or confirms an AI text; nothing is moderated here. The server's AI takes the first kind; what
+   it found in a text a person wrote, or that it could not compare it, stands on the row (CheckNote). *@
 <Messages Message="@Message" Info="@Info" />
 
 <h2 id="h-description-checks">@L["Checks.Title"]</h2>
@@ -49,6 +50,7 @@ else
                             }
                             <span class="small num" id="description-check-counts-@row.Bill.Number">@L.Format("Undescribed.Counts", Display.Number(unread.Participants), Display.Number(unread.Arguments), Display.Number(unread.Followers))</span>
                         }
+                        <CheckNote Note="@row.Note" Findings="@row.Findings" Id="@($"description-check-note-{row.Bill.Number}")" />
                     </div>
                     <div class="rows__side">
                         @if (row.Since is not { } since)

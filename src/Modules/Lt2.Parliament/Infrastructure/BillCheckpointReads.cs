@@ -119,7 +119,7 @@ internal sealed class BillCheckpointReads(IDbContextFactory<ParliamentDb> contex
                 continue;
             }
 
-            found[number] = new BillCheckpoints(number, at, act?.PublishedOn, act?.PublishedReadAt, act?.Kind, act?.Number, act?.Url);
+            found[number] = new BillCheckpoints(number, at, act?.PublishedOn, act?.PublishedReadAt, act?.Kind, act?.Number, act?.Url, act?.Id);
         }
 
         return found;

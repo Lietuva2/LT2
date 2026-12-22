@@ -125,7 +125,8 @@ floor; 8.4).
   repository, mounted as files at deploy, rotated on a schedule and after any staff change.
 - **Before launch:** a data protection impact assessment (required for large-scale processing of special-category data), a
   privacy notice, a processing record, processor agreements with the email, AI (Anthropic, for the description draft and
-  the AI summaries only: the bill's number, title and official text, no personal data; 8.11.4, 8.13) and storage
+  the AI summaries only: the bill's number, title and official text, and the site's description of it when that is checked
+  (8.13.3), no personal data; 8.11.4, 8.13) and storage
   providers, and a lawyer's check of whether a permit from the State Data Protection Inspectorate is needed.
 
 ## 6.6 Integrity of the numbers
@@ -183,7 +184,8 @@ summary is sent.
   (a side, an argument, "Man svarbu", a withdrawal) is refused, as an organisation's statement is, whether or not the
   hourly job has closed the record yet.
 - **Writes to one bill's record are serialised.** A moderator's description and the summary job's text cannot
-  overwrite each other, and a description a person wrote is never written over by the job (8.13).
+  overwrite each other, and a description a person wrote is never written over by the job (8.13), nor by the check job
+  (8.13.3).
 - **A reset ends sessions.** When an administrator resets a staff account or a role is activated, the sessions that
   were signed in with the removed passkeys end in the same step (6.2).
 - **One current code.** A member has at most one personal invitation code that works, enforced by the database, as

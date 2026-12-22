@@ -294,12 +294,13 @@ public sealed record QueueRecord(
 /// moderated on the bill's page too). <paramref name="Id"/> is null while the bill has no record; an action creates it.
 /// <paramref name="DescriptionUrl"/> is the address the description form starts from, and
 /// <paramref name="DescriptionReports"/> the open reports about the description as the queue shows them (decided by the
-/// owner on 2026-11-14). Holds no position and nothing about who reported.
+/// owner on 2026-11-14). <paramref name="CheckNote"/> and <paramref name="CheckFindings"/> are what the server's AI said of a
+/// description due a check (design 8.13.3). Holds no position and nothing about who reported.
 /// </summary>
 public sealed record ModerationBillState(
     Guid? Id, string BillNumber, string Status, string Description, string? DescriptionSource, int Threshold, string ThresholdSetBy, bool Held,
     PlannedDate? Planned, bool HasOpenItems, IReadOnlyList<QueueReason> Reasons, string? DescriptionUrl, IReadOnlyList<QueueReport> DescriptionReports,
-    string? ClosedReason = null, string? PlainTitle = null);
+    string? ClosedReason = null, string? PlainTitle = null, string? CheckNote = null, string? CheckFindings = null);
 
 /// <summary>
 /// A participant's flag about the planned date (design 8.4), with the date they say is right when they gave one (owner,
@@ -730,11 +731,13 @@ public sealed record UndescribedBills(IReadOnlyList<UndescribedBill> Bills, int 
 /// A bill on "Tikrintini aprašymai" (design 8.13.3): the bill, its readable title and the description's source, when its text
 /// was made (<c>DescribedAt</c>) and last checked, why it is listed (<c>DescriptionCheckpoints</c>) and since when, the act for a
 /// check after publication ("{kind} Nr. {number}", its address in TAR), whether the Seimas finished the bill, and for an AI text
-/// nobody has read (<c>unread</c>, without a since) the numbers it is ordered by.
+/// nobody has read (<c>unread</c>, without a since) the numbers it is ordered by. <c>Note</c> is what the server's AI said of it
+/// (<c>DescriptionCheckNotes</c>), with what it found.
 /// </summary>
 public sealed record DescriptionCheck(
     BillFacts Bill, string? PlainTitle, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint,
-    DateTimeOffset? Since, string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescription? Unread = null);
+    DateTimeOffset? Since, string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescription? Unread = null,
+    string? Note = null, string? Findings = null);
 
 /// <summary>
 /// What the AI texts nobody has read are ordered by on "Tikrintini aprašymai" (design 8.13.3): the numbers the bill's page
@@ -785,6 +788,23 @@ public sealed record SummaryRun(string Status, int Asked, int Made);
 public interface IDescriptionSummaries
 {
     Task<SummaryRun> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// What one run of the check job did (design 8.13.3). <paramref name="Status"/>: <c>off</c> (<c>Ai:DescriptionChecksPerDay</c>
+/// is 0), <c>no-reader</c> (none of the newest texts can be read), <c>no-provider</c>, <c>done</c>; then how many descriptions
+/// the provider was asked about, and of them found accurate, corrected, or shown to moderators as looking wrong.
+/// </summary>
+public sealed record DescriptionCheckRunResult(string Status, int Asked = 0, int Accurate = 0, int Corrected = 0, int Found = 0);
+
+/// <summary>
+/// The check job (design 8.13.3; owner, 2026-12-22), run by the worker: descriptions that may be out of date are compared
+/// with the bill's newest text or the published act. Accurate ones are marked checked, an AI text's wrong places corrected,
+/// and what looks wrong in a text a person wrote is shown to moderators.
+/// </summary>
+public interface IDescriptionCheckRun
+{
+    Task<DescriptionCheckRunResult> RunAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Scheduled work of the Appeals module, run by the worker.</summary>

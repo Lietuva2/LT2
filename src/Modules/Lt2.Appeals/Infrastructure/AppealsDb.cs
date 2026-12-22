@@ -38,6 +38,8 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
 
     public DbSet<SummaryAttempt> SummaryAttempts => Set<SummaryAttempt>();
 
+    public DbSet<DescriptionCheckAttempt> DescriptionCheckAttempts => Set<DescriptionCheckAttempt>();
+
     public DbSet<Organisation> Organisations => Set<Organisation>();
 
     public DbSet<OrganisationRepresentative> OrganisationRepresentatives => Set<OrganisationRepresentative>();
@@ -223,6 +225,16 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.HasKey(s => s.BillNumber);
             e.Property(s => s.BillNumber).HasMaxLength(40);
             e.Property(s => s.Outcome).HasMaxLength(20);
+            e.HasIndex(s => s.TriedAt);
+        });
+
+        modelBuilder.Entity<DescriptionCheckAttempt>(e =>
+        {
+            e.ToTable("description_check_attempt");
+            e.HasKey(s => s.BillNumber);
+            e.Property(s => s.BillNumber).HasMaxLength(40);
+            e.Property(s => s.Outcome).HasMaxLength(20);
+            e.Property(s => s.Findings).HasMaxLength(DescriptionCheckTexts.FindingsMaxLength);
             e.HasIndex(s => s.TriedAt);
         });
 

@@ -4,13 +4,14 @@ using Lt2.Appeals.Infrastructure;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Lt2.Appeals.Application;
 
 /// <summary>
 /// What the summary job last said about why it makes nothing, so each reason is logged once and not on every run (design
-/// 8.13). One per process.
+/// 8.13, 8.13.3). One per job and process.
 /// </summary>
 internal sealed class SummaryJobNotices
 {
@@ -52,7 +53,7 @@ internal sealed class DescriptionSummaries(
     IBillTextSource texts,
     ISettings settings,
     IAuditLog audit,
-    SummaryJobNotices notices,
+    [FromKeyedServices(nameof(DescriptionSummaries))] SummaryJobNotices notices,
     TimeProvider clock,
     ILogger<DescriptionSummaries> logger) : IDescriptionSummaries
 {

@@ -146,9 +146,10 @@
         @if (_limits is { AiSummaries: true })
         {
             <p id="ai-summaries">@A["Method.Descriptions.Job"]</p>
+            <p id="ai-checks">@A["Method.Descriptions.Checks"]</p>
         }
-        @* Design 8.13 (decided 2026-11-14): the page names both public prompts, the moderator's draft's and the job's. *@
-        <p id="ai-prompts">@A.Format("Method.Descriptions.Prompts", DraftPrompt, SummaryPrompt)</p>
+        @* Design 8.13 (decided 2026-11-14), 8.13.3: the page names the public prompts, the moderator's draft's, the job's and the check's. *@
+        <p id="ai-prompts">@A.Format("Method.Descriptions.Prompts", DraftPrompt, SummaryPrompt, CheckPrompt)</p>
         <p id="report-description">@A["Method.Descriptions.Report"]</p>
         @* Design 8.13.2: "Prašau aprašymo", what it does and that only the count is shown. *@
         <p id="description-asks">@A["Method.Descriptions.Asks"]</p>
@@ -198,6 +199,7 @@
     /// <summary>The public prompts in the repository (design 8.11.4, 8.13), as the Appeals module embeds them.</summary>
     private const string DraftPrompt = "src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md";
     private const string SummaryPrompt = "src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md";
+    private const string CheckPrompt = "src/Modules/Lt2.Appeals/Ai/description-check.prompt.md";
 
     private DateTimeOffset? _lastSuccess;
     private Lt2.Api.Contracts.Digests.DigestRulesResponse? _rules;

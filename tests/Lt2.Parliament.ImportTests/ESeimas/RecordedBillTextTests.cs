@@ -32,6 +32,13 @@ public sealed class RecordedBillTextTests
     }
 
     [Fact]
+    public void The_portal_page_gives_the_bill_s_registration_number_and_day()
+    {
+        BillTextPages.Registration(RecordedAgendaTests.Recorded("related-docs-1-portal.html.gz")).ShouldBe(("XVP-1375", new DateOnly(2026, 4, 3)));
+        BillTextPages.Registration("<html><body>Just a moment...</body></html>").ShouldBe((null, null));
+    }
+
+    [Fact]
     public void The_related_documents_tab_lists_each_document_and_gives_the_explanatory_note()
     {
         var related = BillTextPages.Related(RecordedAgendaTests.Recorded("related-docs-2-response.xml.gz"));

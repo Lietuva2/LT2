@@ -40,8 +40,13 @@ public static class AppealsModule
 
         // Design 8.13: nothing reads the bills' official texts unless the host adds the Parliament module's e-seimas reader.
         services.TryAddSingleton<IBillTextSource, Ai.UnavailableBillTextSource>();
-        services.AddSingleton<SummaryJobNotices>();
+        services.AddKeyedSingleton<SummaryJobNotices>(nameof(DescriptionSummaries));
         services.AddScoped<IDescriptionSummaries, DescriptionSummaries>();
+
+        // Design 8.13.3: nor the newest texts a description is checked against, outside the worker.
+        services.TryAddSingleton<INewestBillTexts, Ai.UnavailableNewestBillTexts>();
+        services.AddKeyedSingleton<SummaryJobNotices>(nameof(DescriptionCheckRun));
+        services.AddScoped<IDescriptionCheckRun, DescriptionCheckRun>();
         services.AddScoped<AppealReads>();
         services.AddScoped(sp => new RecordsOfRequest(sp.GetRequiredService<IDbContextFactory<AppealsDb>>(), sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
 

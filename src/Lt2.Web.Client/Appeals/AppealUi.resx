@@ -189,13 +189,15 @@
 <data name="Undescribed.None" xml:space="preserve"><value>Projektų be aprašymo, kuriais žmonės domisi, nėra.</value></data>
 <data name="Undescribed.Finished" xml:space="preserve"><value>Baigtas</value></data>
 <data name="Checks.Title" xml:space="preserve"><value>Tikrintini aprašymai</value></data>
-<data name="Checks.Lead" xml:space="preserve"><value>Pirmiausia rodomi aprašymai, kurie galėjo pasenti: jie parengti ar paskutinį kartą patikrinti prieš svarstymą Seime arba prieš priimto įstatymo paskelbimą TAR. Juos palyginkite su naujausiu tekstu: pataisykite tik netikslias vietas arba pažymėkite „Patikrinta, netikslumų nėra“. Toliau rodomi DI tekstai, kurių žmogus dar neperžiūrėjo: juos patvirtinkite arba pataisykite. Tai padarysite projekto puslapio skiltyje „Moderavimas“.</value></data>
+<data name="Checks.Lead" xml:space="preserve"><value>Pirmiausia rodomi aprašymai, kurie galėjo pasenti: jie parengti ar paskutinį kartą patikrinti prieš svarstymą Seime arba prieš priimto įstatymo paskelbimą TAR. Kai DI įjungtas, jis juos palygina su naujausiu tekstu: savo parengtą tekstą pataiso, o žmogaus rašytame tik parodo, kas atrodo netikslu. Likusius palyginkite patys: pataisykite tik netikslias vietas arba pažymėkite „Patikrinta, netikslumų nėra“. Toliau rodomi DI tekstai, kurių žmogus dar neperžiūrėjo: juos patvirtinkite arba pataisykite. Tai padarysite projekto puslapio skiltyje „Moderavimas“.</value></data>
 <data name="Checks.None" xml:space="preserve"><value>Tikrintinų aprašymų nėra.</value></data>
 <data name="Checks.Made" xml:space="preserve"><value>Parengta {0}</value></data>
 <data name="Checks.Checked" xml:space="preserve"><value>Patikrinta {0}</value></data>
 <data name="Checks.Consideration" xml:space="preserve"><value>Po svarstymo {0}</value></data>
 <data name="Checks.Act" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>
 <data name="Checks.Unread" xml:space="preserve"><value>DI tekstas neperžiūrėtas</value></data>
+<data name="Checks.Note.found" xml:space="preserve"><value>DI rado galimų netikslumų:</value></data>
+<data name="Checks.Note.undecided" xml:space="preserve"><value>DI nepavyko palyginti, patikrinkite patys.</value></data>
 <data name="Checks.ActName" xml:space="preserve"><value>{0} Nr. {1}</value></data>
 <data name="DescriptionAsk.Ask" xml:space="preserve"><value>Prašau aprašymo</value></data>
 <data name="DescriptionAsk.Withdraw" xml:space="preserve"><value>Atšaukti prašymą</value></data>
@@ -562,12 +564,15 @@
 <data name="ModOpen.DraftReady" xml:space="preserve"><value>Pavadinimo, aprašymo ir viešo paaiškinimo laukeliai užpildyti. Prieš išsaugodami perskaitykite juodraštį ir prireikus pataisykite.</value></data>
 <data name="ModOpen.FromDraft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
 <data name="Admin.Group.ai" xml:space="preserve"><value>Dirbtinis intelektas</value></data>
-<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas tik projektų aprašymams: moderatoriaus juodraščiui ir automatinėms santraukoms. Abu veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms dar reikia, kad būtų galima perskaityti oficialų projekto tekstą.</value></data>
+<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas projektų aprašymams (moderatoriaus juodraščiui, automatinėms santraukoms ir aprašymų tikrinimui) bei Seimo kalbų santraukoms. Jis veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms ir tikrinimui dar reikia, kad būtų galima perskaityti oficialius tekstus.</value></data>
 <data name="Admin.Setting.Ai:SummariesPerDay" xml:space="preserve"><value>DI santraukų per dieną</value></data>
 <data name="Admin.Help.Ai:SummariesPerDay" xml:space="preserve"><value>Daugiausia tiek projektų be aprašymo per dieną DI gali apibendrinti iš oficialaus teksto, ir atskirai tiek posėdžio klausimų kalbų iš stenogramos; santrauka rodoma iš karto su žyma „Sukurta DI · žmonių neperžiūrėta“. 0 išjungia abi. Trečdalis projektų skaičiaus paliekamas tiems, kurių aprašymo paprašė nariai arba kuriais jie jau domisi. Mažinkite, jei moderatoriai nespėja perskaityti pranešimų apie klaidas.</value></data>
 <data name="Admin.Unit.Ai:SummariesPerDay" xml:space="preserve"><value>santraukos per dieną</value></data>
-<data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>Juodraščio modelis</value></data>
-<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiamas aprašymo juodraštis, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
+<data name="Admin.Setting.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>DI tikrinamų aprašymų per dieną</value></data>
+<data name="Admin.Help.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>Daugiausia tiek aprašymų per dieną DI palygina su naujausiu projekto tekstu po svarstymo arba su paskelbtu įstatymu. Netikslias savo parengto teksto vietas DI pataiso, o žmogaus rašyto ar peržiūrėto teksto nekeičia: ką rado, parodo sąraše „Tikrintini aprašymai“. 0 išjungia. Skaičiuojama atskirai nuo DI santraukų.</value></data>
+<data name="Admin.Unit.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>aprašymai per dieną</value></data>
+<data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>DI modelis</value></data>
+<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiami juodraščiai bei santraukos ir tikrinami aprašymai, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
 <data name="Mod.Action.write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Mod.PlainTitle" xml:space="preserve"><value>Trumpas pavadinimas</value></data>

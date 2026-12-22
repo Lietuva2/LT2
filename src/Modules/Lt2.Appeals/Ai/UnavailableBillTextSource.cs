@@ -14,3 +14,18 @@ internal sealed class UnavailableBillTextSource : IBillTextSource
     public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<BillDocument>?>(null);
 }
+
+/// <summary>
+/// The <see cref="INewestBillTexts"/> of a host that reads neither e-seimas nor the register's texts (design 8.13.3): the
+/// Parliament module's reader takes its place in the worker. The check job then checks nothing.
+/// </summary>
+internal sealed class UnavailableNewestBillTexts : INewestBillTexts
+{
+    public bool CanReadConsidered => false;
+
+    public bool CanReadActs => false;
+
+    public Task<NewestBillText?> ReadConsideredAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<NewestBillText?>(null);
+
+    public Task<NewestBillText?> ReadActAsync(string actId, CancellationToken cancellationToken) => Task.FromResult<NewestBillText?>(null);
+}

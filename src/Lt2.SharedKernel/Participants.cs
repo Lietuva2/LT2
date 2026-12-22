@@ -302,7 +302,8 @@ public interface IPlannedAgenda
 /// address. Each part is null when there is none.
 /// </summary>
 public sealed record BillCheckpoints(
-    string BillNumber, DateTimeOffset? ConsideredAt, DateOnly? ActPublishedOn, DateTimeOffset? ActReadAt, string? ActKind, string? ActNumber, string? ActUrl);
+    string BillNumber, DateTimeOffset? ConsideredAt, DateOnly? ActPublishedOn, DateTimeOffset? ActReadAt, string? ActKind, string? ActNumber, string? ActUrl,
+    string? ActId = null);
 
 /// <summary>The Seimas's points in a bill's way that make its description due a check (design 8.13.3). Implemented by the Parliament module.</summary>
 public interface IBillCheckpoints

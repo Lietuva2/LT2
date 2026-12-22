@@ -58,7 +58,8 @@ internal static class AppealMapping
 
     public static ModerationBillResponse Map(ModerationBillState s) =>
         new(s.Id, s.BillNumber, s.Status, s.Description, s.DescriptionSource, s.Threshold, s.ThresholdSetBy, s.Held, Map(s.Planned), s.HasOpenItems,
-            s.Reasons.Select(Map).ToList(), s.DescriptionUrl, s.DescriptionReports.Select(Map).ToList(), s.ClosedReason, s.PlainTitle);
+            s.Reasons.Select(Map).ToList(), s.DescriptionUrl, s.DescriptionReports.Select(Map).ToList(), s.ClosedReason, s.PlainTitle,
+            s.CheckNote, s.CheckFindings);
 
     public static QueueReasonResponse Map(QueueReason r) => new(
         r.Id, r.RecordId, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.Status, r.Seen, r.Flags, r.Reports.Select(Map).ToList(),
@@ -84,7 +85,8 @@ internal static class AppealMapping
         c.Bills.Select(b => new DescriptionCheckResponse(
             new BillRefResponse(b.Bill.Number, b.Bill.Title, b.PlainTitle), b.DescriptionSource, b.DescribedAt, b.CheckedAt, b.Checkpoint, b.Since,
             b.ActKind, b.ActNumber, b.ActUrl, b.Finished,
-            b.Unread is { } u ? new UnreadDescriptionResponse(u.Asks, u.Participants, u.Arguments, u.Followers, Map(u.Planned)) : null)).ToList(),
+            b.Unread is { } u ? new UnreadDescriptionResponse(u.Asks, u.Participants, u.Arguments, u.Followers, Map(u.Planned)) : null,
+            b.Note, b.Findings)).ToList(),
         c.Total);
 
     public static HiddenItemsResponse Map(HiddenItems h) => new(

@@ -41,6 +41,13 @@ public interface IAiAssistant
     Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The provider's answer in the check prompt's fixed form (design 8.13.3): whether a description is accurate against the
+    /// Seimas's newer text, or the exact places to change, read by the module; <c>draft.not-configured</c> without a provider.
+    /// </summary>
+    Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+
+    /// <summary>
     /// The provider's answer in the debate prompt's fixed form (design 8.29.4): for each speaker by number, the motive and a
     /// summary of what they said in the stenogram's part, read by the Parliament module; <c>draft.not-configured</c> without
     /// a provider.
@@ -48,6 +55,14 @@ public interface IAiAssistant
     Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken) =>
         Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
 }
+
+/// <summary>
+/// What a description's check is made from (design 8.13.3): the bill's number and official title, the readable title and the
+/// description as the site shows them, whether a person wrote or read them, and the one official text they are compared with
+/// (its number, and whether it is the published act or the bill's text after Svarstymas). No personal data.
+/// </summary>
+public sealed record DescriptionCheckSource(
+    string BillNumber, string BillTitle, string? PlainTitle, string Description, bool ByPerson, bool IsAct, string DocumentNumber, string Text);
 
 /// <summary>One speaker of a debate as the provider is told: the name and post as the open data gives them.</summary>
 public sealed record DebateSourceSpeaker(string Name, string? Role);
