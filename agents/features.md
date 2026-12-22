@@ -854,8 +854,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   the link preview carries it unless `RecordDescriptionResponse.DescriptionReported` (read with `IAppealsApi.GetRecordDescriptionAsync`, `GET /record/description`: the record's description only, no counts or arguments; the vote's and the bill's preview images read the same, the bill's page passes `RecordDescriptionResponse.Of` its whole record; `BillPageReadTests`). The history page (`RecordHistory`) leads with it and shows a title change under "Trumpas
   pavadinimas" (and the description under "Aprašymas" when both changed). Tests: `ReadableTitleTests`, `LinkPreviewTests`,
   `AnalyticsTests` (integration); `BillTitleLinkTests`, `ModerationActionsTests` (unit).
-- **The summary job** (worker, hourly): active bills without a description, planned first (soonest first), then the most
-  participants; at most `Ai:SummariesPerDay` a Vilnius day (30; 0 = off); the text comes only through `IBillTextSource`
+- **The summary job** (worker, every five minutes, 07–22; `DescriptionSummaries`): the bills on "Projektai be aprašymo" are its
+  queue (`UndescribedBillReads.OrderedAsync`, the list's order, a finished bill members asked about too; owner, 2026-12-22),
+  then the other active bills without a description, planned first (soonest first); at most `Ai:SummariesPerDay` a Vilnius
+  day (30; 0 = off), a third of it kept for the list (`SummaryRules.LeftForUnlisted`); the text comes only through `IBillTextSource`
   (e-seimas, when `ESeimas:BaseAddress` is set; otherwise nothing is read and it says so once in the log). An unavailable or insufficient text waits seven days. Audited per summary with the system as
   the actor, never the text. Only the bill's number, title and official text go to the provider.
 - **Moderation after the fact:** nothing waits for approval except arguments flagged by pre-screening or reports. Hiding
@@ -894,14 +896,15 @@ The line of what the approval changed, on the agenda page and the front page (de
 - **"Projektai be aprašymo" (design 8.3, owner 2026-11-25).** The tab `be-aprasymo` (`Appeals/UndescribedList.razor`), from
   `GET /moderation/undescribed` (`GetUndescribedEndpoint`,
   moderators only; `IModerationApi.GetUndescribedAsync`, `IAppealsModeration.UndescribedAsync`, handler
-  `Application/UndescribedBillReads`). Bills without a description or with an `ai` one, whose record (if any) is not
+  `Application/UndescribedBillReads`). Bills without a description, whose record (if any) is not
   hidden, that members asked a description for (any bill, finished too) or, while active, that have some activity (a
-  participant, a published argument or a follower); the rule is `Domain/UndescribedRules` (`WantsDescription`;
+  participant, a published argument or a follower); the rule is `Domain/UndescribedRules` (`WantsDescription`, whether the asks stay;
   `IsListed(asks, active, …)`: an ask, or active with `BillListRules.Activity` above 0; `Order`: the most asks first, then
   `BillListRules.Order` by activity, the most first, then the soonest planned date, then the number; `UndescribedRuleTests`).
-  Followers come through `IFollowerCounts.BillsAsync` (Notifications, numbers only), planned dates through `IPlannedAgenda`,
+  The numbers come from `BillAttentionReads` (shared with "Tikrintini aprašymai"; followers through
+  `IFollowerCounts.BillsAsync`, Notifications, numbers only), planned dates through `IPlannedAgenda`,
   the asked finished bills' facts through `IBillCatalogue.FindManyAsync`. At most 100 rows with the total (`<QueueCut>`);
-  each row `#undescribed-{number}`: the number, the `ai` label, "Baigtas" (`#undescribed-finished-{number}`),
+  each row `#undescribed-{number}`: the number, "Baigtas" (`#undescribed-finished-{number}`),
   `<BillTitleLink>`, "Aprašymo paprašė: n" (`#undescribed-asks-{number}`, when any), "Dalyviai: n · Argumentai: n ·
   Sekėjai: n", the planned date; the links lead to the bill's page, whose "Moderavimas" panel writes the description.
   Tests: `UndescribedBillsTests`, `DescriptionAskTests` (integration).
@@ -912,12 +915,16 @@ The line of what the approval changed, on the agenda page and the front page (de
   (the later of `description_at` and `description_checked_at` before the latest consideration-stage result, or before the
   Vilnius start of the adopted act's publication day or the later `legal_act.published_read_at`; the later point is the
   `Checkpoint`, `DescriptionCheckpoints`; the row's `Since` stays the publication day);
-  order `DescriptionCheckRules.Order` (oldest point first, then number); `DescriptionCheckRuleTests`. The points come from
+  order `DescriptionCheckRules.Order` (oldest point first, then number). After them every other `ai` text on a shown record,
+  which nobody has read (`DescriptionCheckRules.IsUnread`, checkpoint `unread` without a `Since`; owner, 2026-12-22), in the
+  order of "Projektai be aprašymo" (`UndescribedRules.Order` over `BillAttentionReads`; the numbers in
+  `DescriptionCheckResponse.Unread`); `DescriptionCheckRuleTests`. The points come from
   the Parliament module through `IBillCheckpoints` (`Infrastructure/BillCheckpointReads`, which finds acts with
   `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows
-  `#description-check-{number}`: number, `ai` label, "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
-  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}" or "Paskelbta TAR
-  {date} · {kind} Nr. {number}" linking the act). The panel's action `check` ("Patikrinta, netikslumų nėra",
+  `#description-check-{number}`: number, `ai` label (not on an unread row, whose reason says it), "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
+  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}", "Paskelbta TAR
+  {date} · {kind} Nr. {number}" linking the act, or "DI tekstas neperžiūrėtas", with `#description-check-asks-{number}` and
+  `#description-check-counts-{number}`). The panel's action `check` ("Patikrinta, netikslumų nėra",
   `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
   `ModerationService.CheckDescriptionAsync`) sets `bill_record.description_checked_at` and adds the revisions
   `description_check` (`DescriptionCheckers`: `person`/`ai`) and `statement`; audited `moderation.record.check`, answers no

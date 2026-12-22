@@ -77,13 +77,14 @@ internal static class AppealMapping
 
     public static UndescribedBillsResponse Map(UndescribedBills u) => new(
         u.Bills.Select(b => new UndescribedBillResponse(
-            new BillRefResponse(b.Bill.Number, b.Bill.Title, b.PlainTitle), b.DescriptionSource, b.Participants, b.Arguments, b.Followers, Map(b.Planned), b.Asks, b.Finished)).ToList(),
+            new BillRefResponse(b.Bill.Number, b.Bill.Title), b.Participants, b.Arguments, b.Followers, Map(b.Planned), b.Asks, b.Finished)).ToList(),
         u.Total);
 
     public static DescriptionChecksResponse Map(DescriptionChecks c) => new(
         c.Bills.Select(b => new DescriptionCheckResponse(
             new BillRefResponse(b.Bill.Number, b.Bill.Title, b.PlainTitle), b.DescriptionSource, b.DescribedAt, b.CheckedAt, b.Checkpoint, b.Since,
-            b.ActKind, b.ActNumber, b.ActUrl, b.Finished)).ToList(),
+            b.ActKind, b.ActNumber, b.ActUrl, b.Finished,
+            b.Unread is { } u ? new UnreadDescriptionResponse(u.Asks, u.Participants, u.Arguments, u.Followers, Map(u.Planned)) : null)).ToList(),
         c.Total);
 
     public static HiddenItemsResponse Map(HiddenItems h) => new(

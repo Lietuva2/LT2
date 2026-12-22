@@ -3,8 +3,8 @@ using Lt2.Appeals.Domain;
 namespace Lt2.UnitTests;
 
 /// <summary>
-/// Design 8.13: the summary job takes active bills without a description, planned ones first (soonest first), then the
-/// most participants; at most <c>Ai:SummariesPerDay</c> a day; a bill without usable text waits seven days; a description
+/// Design 8.13: the summary job takes the bills on "Projektai be aprašymo" first, in that list's order (a finished one members
+/// asked about too), then the other active bills without a description, planned ones first (soonest first); at most <c>Ai:SummariesPerDay</c> a day; a bill without usable text waits seven days; a description
 /// a person ever wrote, corrected or removed is never written over. A moderator confirms an AI summary or removes any
 /// description.
 /// </summary>
@@ -12,23 +12,22 @@ public sealed class SummaryRuleTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 14, 10, 0, 0, TimeSpan.Zero);
 
-    private sealed record Bill(string Number, DateOnly? Planned, int Participants);
+    private sealed record Bill(string Number, DateOnly? Planned);
 
     [Fact]
-    public void Bills_with_a_planned_date_come_first_soonest_first_then_the_most_participants_then_by_number()
+    public void Among_bills_nobody_touched_those_with_a_planned_date_come_first_soonest_first_then_by_number()
     {
         var bills = new[]
         {
-            new Bill("XVP-0001", null, 5),
-            new Bill("XVP-0002", new DateOnly(2026, 11, 20), 0),
-            new Bill("XVP-0003", null, 40),
-            new Bill("XVP-0004", new DateOnly(2026, 11, 17), 1),
-            new Bill("XVP-0005", new DateOnly(2026, 11, 17), 9),
-            new Bill("XVP-0006", null, 5),
+            new Bill("XVP-0006", null),
+            new Bill("XVP-0002", new DateOnly(2026, 11, 20)),
+            new Bill("XVP-0001", null),
+            new Bill("XVP-0005", new DateOnly(2026, 11, 17)),
+            new Bill("XVP-0004", new DateOnly(2026, 11, 17)),
         };
 
-        SummaryRules.Order(bills, b => b.Planned, b => b.Participants, b => b.Number).Select(b => b.Number)
-            .ShouldBe(["XVP-0005", "XVP-0004", "XVP-0002", "XVP-0003", "XVP-0001", "XVP-0006"]);
+        SummaryRules.Order(bills, b => b.Planned, b => b.Number).Select(b => b.Number)
+            .ShouldBe(["XVP-0004", "XVP-0005", "XVP-0002", "XVP-0001", "XVP-0006"]);
     }
 
     [Fact]
@@ -52,8 +51,27 @@ public sealed class SummaryRuleTests
     [Theory]
     [InlineData(BillRecordStatuses.Closed)]
     [InlineData(BillRecordStatuses.Rejected)]
-    public void A_closed_or_hidden_record_gets_no_summary(string status) =>
+    public void A_closed_or_hidden_record_nobody_asked_about_gets_no_summary(string status) =>
         SummaryRules.IsDue(status, "", touchedByPerson: false, retryAfter: null, Now).ShouldBeFalse();
+
+    [Fact]
+    public void A_closed_record_members_asked_about_gets_a_summary_a_hidden_one_never()
+    {
+        SummaryRules.IsDue(BillRecordStatuses.Closed, "", touchedByPerson: false, retryAfter: null, Now, asked: true).ShouldBeTrue();
+        SummaryRules.IsDue(BillRecordStatuses.Rejected, "", touchedByPerson: false, retryAfter: null, Now, asked: true).ShouldBeFalse();
+        SummaryRules.IsDue(BillRecordStatuses.Closed, "", touchedByPerson: true, retryAfter: null, Now, asked: true).ShouldBeFalse("a person removed it");
+        SummaryRules.IsDue(BillRecordStatuses.Closed, "", touchedByPerson: false, retryAfter: Now.AddDays(1), Now, asked: true).ShouldBeFalse("an ask does not shorten the wait");
+    }
+
+    [Theory]
+    [InlineData(30, 0, 20)]
+    [InlineData(30, 19, 1)]
+    [InlineData(30, 20, 0)]
+    [InlineData(30, 30, 0)]
+    [InlineData(2, 0, 2)]
+    [InlineData(0, 0, 0)]
+    public void A_third_of_the_daily_number_is_kept_for_the_bills_on_the_list(int perDay, int asked, int left) =>
+        SummaryRules.LeftForUnlisted(perDay, asked).ShouldBe(left);
 
     [Theory]
     [InlineData(SummaryOutcomes.Unavailable)]
@@ -98,13 +116,15 @@ public sealed class SummaryRuleTests
     }
 
     [Fact]
-    public void A_moderator_confirms_only_an_AI_summary_nobody_has_read_on_an_open_record()
+    public void A_moderator_confirms_only_an_AI_summary_nobody_has_read_on_an_open_or_closed_record()
     {
         RecordRules.CheckConfirm(BillRecordStatuses.Open, DescriptionSources.Ai).ShouldBeNull();
         RecordRules.CheckConfirm(BillRecordStatuses.Open, DescriptionSources.AiDraft).ShouldBe("moderation.wrong-state");
         RecordRules.CheckConfirm(BillRecordStatuses.Open, DescriptionSources.Moderator).ShouldBe("moderation.wrong-state");
         RecordRules.CheckConfirm(BillRecordStatuses.Open, null).ShouldBe("moderation.wrong-state");
-        RecordRules.CheckConfirm(BillRecordStatuses.Closed, DescriptionSources.Ai).ShouldBe("moderation.wrong-state");
+        RecordRules.CheckConfirm(BillRecordStatuses.Closed, DescriptionSources.Ai).ShouldBeNull();
+        RecordRules.CheckConfirm(BillRecordStatuses.Closed, DescriptionSources.AiDraft).ShouldBe("moderation.wrong-state");
+        RecordRules.CheckConfirm(BillRecordStatuses.Rejected, DescriptionSources.Ai).ShouldBe("moderation.wrong-state");
     }
 
     [Fact]

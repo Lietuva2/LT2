@@ -1,10 +1,11 @@
 @inherits InteractiveBase<AppealUi>
 @inject IModerationApi ModerationApi
 
-@* The moderators' tab "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): bills whose description was made or last
-   checked before their Svarstymas or before their adopted law was published, the longest waiting first; at most a hundred,
-   with the total. Each row leads to the bill's page, where the "Moderavimas" panel corrects the description or marks it
-   "Patikrinta, netikslumų nėra"; nothing is moderated here. *@
+@* The moderators' tab "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): descriptions a person should read, each with
+   why: first those made or last checked before their Svarstymas or before their adopted law was published, the longest
+   waiting first; then the AI texts nobody has read, those people want most first (owner, 2026-12-22); at most a hundred, with
+   the total. Each row leads to the bill's page, where the "Moderavimas" panel corrects the description, marks it
+   "Patikrinta, netikslumų nėra" or confirms an AI text; nothing is moderated here. *@
 <Messages Message="@Message" Info="@Info" />
 
 <h2 id="h-description-checks">@L["Checks.Title"]</h2>
@@ -29,7 +30,7 @@ else
                     <div class="rows__main">
                         <span class="row">
                             <a class="tag tag--ink num" href="@BillPath(row.Bill.Number)">@row.Bill.Number</a>
-                            @if (row.DescriptionSource == DescriptionSources.Ai)
+                            @if (row.DescriptionSource == DescriptionSources.Ai && row.Unread is null)
                             {
                                 <span class="tag">@L["Mod.Source.ai"]</span>
                             }
@@ -40,18 +41,34 @@ else
                         </span>
                         <BillTitleLink Href="@BillPath(row.Bill.Number)" Title="@row.Bill.Title" PlainTitle="@row.Bill.PlainTitle" />
                         <span class="small num" id="description-check-made-@row.Bill.Number">@Made(row)</span>
+                        @if (row.Unread is { } unread)
+                        {
+                            @if (unread.Asks > 0)
+                            {
+                                <span class="small num" id="description-check-asks-@row.Bill.Number">@L.Format("DescriptionAsk.Count", Display.Number(unread.Asks))</span>
+                            }
+                            <span class="small num" id="description-check-counts-@row.Bill.Number">@L.Format("Undescribed.Counts", Display.Number(unread.Participants), Display.Number(unread.Arguments), Display.Number(unread.Followers))</span>
+                        }
                     </div>
                     <div class="rows__side">
-                        @if (row.Checkpoint == DescriptionCheckpoints.Act)
+                        @if (row.Since is not { } since)
                         {
-                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Act", Display.Day(row.Since))@if (row.ActUrl is { } url)
+                            <span class="small" id="description-check-why-@row.Bill.Number">@L["Checks.Unread"]</span>
+                            @if (row.Unread?.Planned is { } plan)
+                            {
+                                <span class="small num">@L.Format("Mod.Planned", Display.Day(plan.Date), plan.Stage is { } s ? " · " + L["Mod.Stage." + s] : "")</span>
+                            }
+                        }
+                        else if (row.Checkpoint == DescriptionCheckpoints.Act)
+                        {
+                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Act", Display.Day(since))@if (row.ActUrl is { } url)
                             {
                                 @(" · ")<OfficialLink Href="@url">@L.Format("Checks.ActName", row.ActKind ?? "", row.ActNumber ?? "")</OfficialLink>
                             }</span>
                         }
                         else
                         {
-                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Consideration", Display.Day(row.Since))</span>
+                            <span class="small num" id="description-check-why-@row.Bill.Number">@L.Format("Checks.Consideration", Display.Day(since))</span>
                         }
                     </div>
                 </li>

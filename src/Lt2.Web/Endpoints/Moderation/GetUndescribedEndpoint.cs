@@ -7,8 +7,8 @@ using Lt2.Web.Services;
 namespace Lt2.Web.Endpoints.Moderation;
 
 /// <summary>
-/// <c>GET /api/v1/moderation/undescribed</c>: "Projektai be aprašymo", active bills people pay attention to that still want a
-/// description, the most attention first (design 8.3). Only the counts the bills' pages show; nobody's position.
+/// <c>GET /api/v1/moderation/undescribed</c>: "Projektai be aprašymo", bills without a description that members asked one for or
+/// people pay attention to, the most asks first (design 8.3). Only the counts the bills' pages show; nobody's position.
 /// </summary>
 internal static class GetUndescribedEndpoint
 {

@@ -64,6 +64,13 @@ internal sealed class DescriptionAsks(IDbContextFactory<AppealsDb> contexts, IBi
         return Result.Ok();
     }
 
+    /// <summary>How many members ask for each bill's description, by the bill's number; a bill nobody asked about is not in it.</summary>
+    public static Task<Dictionary<string, int>> CountsAsync(AppealsDb db, CancellationToken cancellationToken) =>
+        db.DescriptionAsks.AsNoTracking()
+            .GroupBy(a => a.BillNumber)
+            .Select(g => new { Bill = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(a => a.Bill, a => a.Count, StringComparer.Ordinal, cancellationToken);
+
     /// <summary>
     /// A person's description was saved, or an AI summary confirmed: the bill no longer wants one, so its asks have done their
     /// work and go (nothing kept that is no longer needed). In the caller's transaction, under the bill's lock.

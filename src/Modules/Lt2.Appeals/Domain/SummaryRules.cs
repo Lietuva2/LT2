@@ -25,31 +25,39 @@ internal static class SummaryRules
 
     /// <summary>
     /// Whether the job may make a summary for a bill now: it has no record, or an open one without a description that no
-    /// person ever wrote or removed, and its last try allows another.
+    /// person ever wrote or removed, and its last try allows another. A closed record gets one only when members asked for it
+    /// (8.13.2; owner, 2026-12-22).
     /// </summary>
     /// <param name="recordStatus">The record's status, or null when the bill has none.</param>
     /// <param name="currentText">The description now (empty or null for none).</param>
     /// <param name="touchedByPerson">A person wrote, corrected or removed the description at some time.</param>
     /// <param name="retryAfter">The earliest next try after the last one, or null when never tried.</param>
-    public static bool IsDue(string? recordStatus, string? currentText, bool touchedByPerson, DateTimeOffset? retryAfter, DateTimeOffset now) =>
-        recordStatus is null or BillRecordStatuses.Open
+    /// <param name="now">The time of this run.</param>
+    /// <param name="asked">Members asked for the bill's description.</param>
+    public static bool IsDue(string? recordStatus, string? currentText, bool touchedByPerson, DateTimeOffset? retryAfter, DateTimeOffset now, bool asked = false) =>
+        (recordStatus is null or BillRecordStatuses.Open || (asked && recordStatus == BillRecordStatuses.Closed))
         && string.IsNullOrEmpty(currentText)
         && !touchedByPerson
         && (retryAfter is null || retryAfter <= now);
 
     /// <summary>
-    /// The order bills are taken in (design 8.13): those with a planned date first, soonest first; then the most
-    /// participants; then by number, so the order is the same on every run.
+    /// The order the bills nobody asked about or took part in are taken in, after those on "Projektai be aprašymo" (design
+    /// 8.13): those with a planned date first, soonest first; then by number, so the order is the same on every run.
     /// </summary>
-    public static IReadOnlyList<T> Order<T>(IEnumerable<T> items, Func<T, DateOnly?> planned, Func<T, int> participants, Func<T, string> number) =>
+    public static IReadOnlyList<T> Order<T>(IEnumerable<T> items, Func<T, DateOnly?> planned, Func<T, string> number) =>
         items.OrderBy(i => planned(i) is null ? 1 : 0)
             .ThenBy(i => planned(i) ?? DateOnly.MaxValue)
-            .ThenByDescending(participants)
             .ThenBy(number, StringComparer.Ordinal)
             .ToList();
 
     /// <summary>How many more the provider may be asked for today: <c>Ai:SummariesPerDay</c> less those asked already; 0 = off.</summary>
     public static int LeftToday(int perDay, int askedToday) => Math.Max(0, perDay - askedToday);
+
+    /// <summary>
+    /// How many of those may go to bills that are not on "Projektai be aprašymo": a third of the day's number is kept for the
+    /// list, so a bill members ask about in the evening does not wait for the next day (owner, 2026-12-22).
+    /// </summary>
+    public static int LeftForUnlisted(int perDay, int askedToday) => Math.Max(0, LeftToday(perDay, askedToday) - (perDay / 3));
 
     /// <summary>When a bill may be tried again after a try that ended so.</summary>
     public static DateTimeOffset RetryAfter(string outcome, DateTimeOffset triedAt) =>

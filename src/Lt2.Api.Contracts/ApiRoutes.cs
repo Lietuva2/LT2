@@ -313,7 +313,7 @@ public static class AppealRoutes
     /// <summary><c>GET</c>: "Projektai be aprašymo", where a description is most wanted (design 8.3); moderators only.</summary>
     public const string Undescribed = ApiRoutes.Prefix + "/moderation/undescribed";
 
-    /// <summary><c>GET</c>: "Tikrintini aprašymai", descriptions due a check against newer text (design 8.13.3); moderators only.</summary>
+    /// <summary><c>GET</c>: "Tikrintini aprašymai", descriptions due a check against newer text, and AI texts nobody has read (design 8.13.3); moderators only.</summary>
     public const string DescriptionChecks = ApiRoutes.Prefix + "/moderation/description-checks";
     public const string MyRestriction = ApiRoutes.Prefix + "/me/writing-restriction";
     public const string ReasonAuthor = ApiRoutes.Prefix + "/moderation/reasons/{id:guid}/author";

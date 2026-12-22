@@ -34,8 +34,9 @@ internal sealed class SummaryJobNotices
 }
 
 /// <summary>
-/// The summary job (design 8.13): for active bills without a description, those with a planned date first (soonest first),
-/// then the most participants, it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
+/// The summary job (design 8.13): the bills on "Projektai be aprašymo" are its queue (<see cref="UndescribedBillReads"/>, in the
+/// list's order, a finished bill members asked about too; owner, 2026-12-22), then the other active bills without a
+/// description, those with a planned date first (soonest first). For each it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
 /// for two to four sentences with its own public prompt (<c>Ai/description-summary.prompt.md</c>); at most <c>Ai:SummariesPerDay</c> asked a Vilnius day. A summary is
 /// stored as the bill's description with the source <c>ai</c>, shown at once, in the public history, audited with the
 /// system as the actor and never with its text. A bill whose text is unavailable or not enough is tried again after seven
@@ -43,7 +44,7 @@ internal sealed class SummaryJobNotices
 /// </summary>
 internal sealed class DescriptionSummaries(
     IDbContextFactory<AppealsDb> contexts,
-    AppealReads reads,
+    UndescribedBillReads undescribed,
     BillRecords records,
     IPlannedAgenda agenda,
     IBillCatalogue bills,
@@ -84,11 +85,13 @@ internal sealed class DescriptionSummaries(
             return new SummaryRun("done", 0, 0);
         }
 
+        // The unlisted come after the listed and may use less of the day's number, so the first bill over its limit ends the run.
+        var leftForUnlisted = SummaryRules.LeftForUnlisted(perDay, askedToday);
         var asked = 0;
         var made = 0;
-        foreach (var bill in await DueAsync(db, now, cancellationToken))
+        foreach (var (bill, listed, wanted) in await DueAsync(db, now, cancellationToken))
         {
-            if (asked >= left)
+            if (asked >= (listed ? left : leftForUnlisted))
             {
                 break;
             }
@@ -118,13 +121,17 @@ internal sealed class DescriptionSummaries(
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, documents[read.Source - 1].Address, cancellationToken))
+            if (await StoreAsync(bill.Number, read, documents[read.Source - 1].Address, wanted, cancellationToken))
             {
                 made++;
             }
         }
 
-        logger.LogInformation("AI summaries: {Asked} asked of the provider, {Made} made", asked, made);
+        if (asked > 0)
+        {
+            logger.LogInformation("AI summaries: {Asked} asked of the provider, {Made} made", asked, made);
+        }
+
         return new SummaryRun("done", asked, made);
     }
 
@@ -141,11 +148,16 @@ internal sealed class DescriptionSummaries(
         return new SummaryRun(status, 0, 0);
     }
 
-    /// <summary>Active bills the job may take now, in the order of design 8.13.</summary>
-    private async Task<IReadOnlyList<BillFacts>> DueAsync(AppealsDb db, DateTimeOffset now, CancellationToken ct)
+    /// <summary>A bill the job may take: on "Projektai be aprašymo" or not, and whether members asked for its description.</summary>
+    private sealed record DueBill(BillFacts Bill, bool Listed, bool Asked);
+
+    /// <summary>The bills the job may take now, in the order of design 8.13: the listed ones, then the other active ones.</summary>
+    private async Task<IReadOnlyList<DueBill>> DueAsync(AppealsDb db, DateTimeOffset now, CancellationToken ct)
     {
-        var active = await records.ActiveAsync(db, ct);
-        var numbers = active.Select(b => b.Number).ToList();
+        var listed = (await undescribed.OrderedAsync(db, ct)).Select(b => new DueBill(b.Bill, true, b.Asks > 0)).ToList();
+        var listedNumbers = listed.Select(b => b.Bill.Number).ToHashSet(StringComparer.Ordinal);
+        var others = (await records.ActiveAsync(db, ct)).Where(b => !listedNumbers.Contains(b.Number)).Select(b => new DueBill(b, false, false)).ToList();
+        var numbers = listed.Concat(others).Select(b => b.Bill.Number).ToList();
         var onBills = await db.BillRecords.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, ct);
@@ -159,30 +171,28 @@ internal sealed class DescriptionSummaries(
         var attempts = await db.SummaryAttempts.AsNoTracking()
             .Where(a => numbers.Contains(a.BillNumber))
             .ToDictionaryAsync(a => a.BillNumber, a => a.RetryAfter, StringComparer.Ordinal, ct);
-        var counts = await reads.CountsAsync(db, onBills.Values.Where(a => a.Status == BillRecordStatuses.Open).Select(a => a.Id).ToList(), ct);
-        var planned = await agenda.ForBillsAsync(numbers, ct);
-
-        var due = active.Where(b =>
+        bool IsDue(DueBill b)
         {
-            var record = onBills.GetValueOrDefault(b.Number);
+            var record = onBills.GetValueOrDefault(b.Bill.Number);
             return SummaryRules.IsDue(
-                record?.Status, record?.Description, record is not null && touched.Contains(record.Id), attempts.TryGetValue(b.Number, out var retry) ? retry : null, now);
-        });
-        return SummaryRules.Order(
-            due,
-            b => planned.GetValueOrDefault(b.Number)?.Date,
-            b => onBills.GetValueOrDefault(b.Number) is { } r && counts.TryGetValue(r.Id, out var c) ? c.Total : 0,
-            b => b.Number);
+                record?.Status, record?.Description, record is not null && touched.Contains(record.Id), attempts.TryGetValue(b.Bill.Number, out var retry) ? retry : null, now,
+                b.Asked);
+        }
+
+        var dueOthers = others.Where(IsDue).ToList();
+        var planned = await agenda.ForBillsAsync(dueOthers.Select(b => b.Bill.Number).ToList(), ct);
+        return [.. listed.Where(IsDue), .. SummaryRules.Order(dueOthers, b => planned.GetValueOrDefault(b.Bill.Number)?.Date, b => b.Bill.Number)];
     }
 
     /// <summary>
-    /// Stores the summary as the bill's description, creating the record if needed, unless a person wrote or removed one
+    /// Stores the summary as the bill's description, creating the record if needed (closed for a finished bill members asked
+    /// about, as a moderator's description does), unless a person wrote or removed one
     /// meanwhile. Under the bill's lock, so a moderator's description cannot be written over (design 6.8). The address is
     /// the one of the document the answer named, when the description's address rule accepts it; the answer's statement is
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
-    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, string? documentAddress, CancellationToken ct)
+    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, string? documentAddress, bool asked, CancellationToken ct)
     {
         var title = answer.Title!;
         var summary = answer.Description!;
@@ -191,11 +201,11 @@ internal sealed class DescriptionSummaries(
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = clock.GetUtcNow();
-        var ensured = await records.EnsureAsync(db, billNumber, ct, forWrite: true);
+        var ensured = await records.EnsureAsync(db, billNumber, ct, forWrite: true, finishedClosed: asked);
         var record = ensured.IsSuccess ? ensured.Value : null;
         var touched = record is not null && await db.Revisions.AnyAsync(
             r => r.EntityKind == "record" && r.EntityId == record.Id && r.Field == "description" && r.ChangedByUserId != null, ct);
-        if (record is null || !SummaryRules.IsDue(record.Status, record.Description, touched, null, now))
+        if (record is null || !SummaryRules.IsDue(record.Status, record.Description, touched, null, now, asked))
         {
             await transaction.RollbackAsync(ct);
             await AttemptAsync(billNumber, SummaryOutcomes.Overtaken, askedProvider: true, ct);

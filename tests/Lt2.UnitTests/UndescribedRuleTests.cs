@@ -4,7 +4,7 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// Design 8.3, "Projektai be aprašymo" (owner, 2026-11-25), and 8.13.2, "Prašau aprašymo" (owner, 2026-11-27): bills without a
-/// description, or with an AI summary nobody has read, that members asked one for (open or finished) or, while active, that
+/// description (owner, 2026-12-22: none at all) that members asked one for (open or finished) or, while active, that
 /// people already pay attention to; the most asks first, then the most attention, then the soonest planned date, then the
 /// number. A member may ask on any bill that shows no description, unless its record is hidden.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class UndescribedRuleTests
     [InlineData("Santrauka.", DescriptionSources.Ai, true)]
     [InlineData("Aprašymas.", DescriptionSources.AiDraft, false)]
     [InlineData("Aprašymas.", DescriptionSources.Moderator, false)]
-    public void A_bill_wants_a_description_without_one_or_with_an_AI_summary_nobody_has_read(string description, string? source, bool wanted) =>
+    public void Members_asks_wait_for_a_person_while_a_bill_has_no_description_or_an_AI_one_nobody_has_read(string description, string? source, bool wanted) =>
         UndescribedRules.WantsDescription(description, source).ShouldBe(wanted);
 
     [Theory]

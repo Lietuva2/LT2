@@ -90,4 +90,14 @@ public sealed class DescriptionCheckRuleTests
     [InlineData(BillRecordStatuses.Rejected, "Aprašymas.", "Palyginta.", "moderation.wrong-state")]
     public void A_description_can_be_marked_checked_on_an_open_or_closed_record_with_a_statement(string status, string description, string statement, string? refused) =>
         DescriptionCheckRules.CheckMark(status, description, statement).ShouldBe(refused);
+
+    [Theory]
+    [InlineData(BillRecordStatuses.Open, "Santrauka.", DescriptionSources.Ai, true)]
+    [InlineData(BillRecordStatuses.Closed, "Santrauka.", DescriptionSources.Ai, true)]
+    [InlineData(BillRecordStatuses.Rejected, "Santrauka.", DescriptionSources.Ai, false)]
+    [InlineData(BillRecordStatuses.Open, "", null, false)]
+    [InlineData(BillRecordStatuses.Open, "Aprašymas.", DescriptionSources.AiDraft, false)]
+    [InlineData(BillRecordStatuses.Open, "Aprašymas.", DescriptionSources.Moderator, false)]
+    public void An_AI_text_nobody_has_read_is_on_the_list_open_or_finished_unless_hidden(string status, string description, string? source, bool unread) =>
+        DescriptionCheckRules.IsUnread(status, description, source).ShouldBe(unread);
 }

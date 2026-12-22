@@ -73,11 +73,15 @@ public static class ThresholdSetters
 /// alone. An <see cref="AiDraft"/> description keeps its label "Sukurta DI · taisė žmonės" when a moderator corrects it
 /// later; an <see cref="Ai"/> one becomes <see cref="AiDraft"/> once a moderator confirms or corrects it.
 /// </summary>
-/// <summary>What a check of a description is for (design 8.13.3): after the Svarstymas, or after the adopted law was published.</summary>
+/// <summary>
+/// Why a description is on "Tikrintini aprašymai" (design 8.13.3): it is due a check after the Svarstymas or after the adopted
+/// law was published, or it is an AI text nobody has read.
+/// </summary>
 public static class DescriptionCheckpoints
 {
     public const string Consideration = "consideration";
     public const string Act = "act";
+    public const string Unread = "unread";
 }
 
 /// <summary>Who checked a description in a history entry (design 8.13.3): a person, or an AI agent in a moderator's session.</summary>

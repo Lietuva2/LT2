@@ -8,7 +8,7 @@ namespace Lt2.Web.Endpoints.Moderation;
 
 /// <summary>
 /// <c>GET /api/v1/moderation/description-checks</c>: "Tikrintini aprašymai", bills whose description was made or last checked
-/// before their Svarstymas or before their adopted law was published, the longest waiting first (design 8.13.3).
+/// before their Svarstymas or before their adopted law was published, the longest waiting first, then the AI texts nobody has read (design 8.13.3).
 /// </summary>
 internal static class GetDescriptionChecksEndpoint
 {

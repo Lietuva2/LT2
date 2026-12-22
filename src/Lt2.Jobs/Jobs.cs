@@ -348,8 +348,9 @@ public sealed class FollowJob(IFollows follows, TimeProvider clock)
 }
 
 /// <summary>
-/// The summary job (design 8.13): AI summaries for active bills without a description, at most <c>Ai:SummariesPerDay</c> a
-/// Vilnius day. Hourly, so bills new in the catalogue are taken the same day; asked once at start-up too. While no official
+/// The summary job (design 8.13): AI summaries for bills without a description, those on "Projektai be aprašymo" first, at most
+/// <c>Ai:SummariesPerDay</c> a Vilnius day. Every five minutes while e-seimas answers, so a bill that comes onto the list is
+/// described within minutes (owner, 2026-12-22). While no official
 /// text can be read, no provider is configured or the setting is 0, it makes nothing and says why once, not on every run.
 /// </summary>
 public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries)

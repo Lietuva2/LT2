@@ -86,12 +86,12 @@ public sealed class RecordRuleTests
     }
 
     [Fact]
-    public void After_the_final_vote_a_moderator_still_corrects_or_removes_the_description_but_does_not_confirm_it()
+    public void After_the_final_vote_a_moderator_still_corrects_removes_or_confirms_the_description()
     {
         RecordRules.CheckDescriptionWrite(BillRecordStatuses.Closed, "Senas.", "Pataisytas.", "Taisau klaidą.").ShouldBeNull();
         RecordRules.CheckRemove(BillRecordStatuses.Closed, "Senas.", "Klaidingas.").ShouldBeNull();
         RecordRules.CheckRemove(BillRecordStatuses.Rejected, "Senas.", "Klaidingas.").ShouldBe("moderation.wrong-state");
-        RecordRules.CheckConfirm(BillRecordStatuses.Closed, DescriptionSources.Ai).ShouldBe("moderation.wrong-state");
+        RecordRules.CheckConfirm(BillRecordStatuses.Closed, DescriptionSources.Ai).ShouldBeNull();
     }
 
     [Theory]

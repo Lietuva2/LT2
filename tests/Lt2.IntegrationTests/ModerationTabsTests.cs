@@ -170,6 +170,7 @@ public sealed class ModerationTabsTests(DatabaseFixture database) : ApiTest(data
         var comments = await moderator.GetJsonAsync<CommentModerationResponse>(CommentRoutes.Moderation);
         var profiles = await moderator.GetJsonAsync<List<ProfileModerationResponse>>(ProfileRoutes.Moderation);
         var undescribed = await moderator.GetJsonAsync<UndescribedBillsResponse>(AppealRoutes.Undescribed);
+        var checks = await moderator.GetJsonAsync<DescriptionChecksResponse>(AppealRoutes.DescriptionChecks);
         var hidden = await moderator.GetJsonAsync<HiddenItemsResponse>(AppealRoutes.Hidden);
         var hiddenOrganisations = await moderator.GetJsonAsync<HiddenOrganisationsResponse>(OrganisationRoutes.ModerationHidden);
         var restrictions = await moderator.GetJsonAsync<List<RestrictionResponse>>(AppealRoutes.Restrictions);
@@ -185,6 +186,7 @@ public sealed class ModerationTabsTests(DatabaseFixture database) : ApiTest(data
             undescribed.Total,
             hidden.Records.Count + hidden.Reasons.Count + hiddenOrganisations.Organisations.Count + hiddenOrganisations.Statements.Count
                 + (hiddenOrganisations.KeptOut?.Count ?? 0) + responses.HiddenTotal + profiles.Count(p => p.HiddenAt is not null) + comments.HiddenTotal,
-            restrictions.Count));
+            restrictions.Count,
+            DescriptionChecks: checks.Total));
     }
 }

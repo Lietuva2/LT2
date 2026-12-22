@@ -191,6 +191,7 @@ public sealed class ModerationActionsTests : BunitContext
         Offered(Render("record", "open", description: "Moderatoriaus tekstas.", source: "moderator"))
             .ShouldBe(["describe", "check", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
         Offered(Render("record", "open", description: "Patvirtinta santrauka.", source: "ai-draft")).ShouldNotContain("confirm");
+        Offered(Render("record", "closed", description: "DI santrauka.", source: "ai")).ShouldBe(["confirm", "describe", "check", "undescribe", "hide"], "a finished bill's too");
     }
 
     [Fact]

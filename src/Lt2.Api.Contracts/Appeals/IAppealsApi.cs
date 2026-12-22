@@ -118,7 +118,7 @@ public interface IModerationApi
     /// <summary>"Projektai be aprašymo": where a description is most wanted (design 8.3); forbidden for anyone else.</summary>
     Task<ApiResult<UndescribedBillsResponse>> GetUndescribedAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>"Tikrintini aprašymai": descriptions due a check against newer text (design 8.13.3); forbidden for anyone else.</summary>
+    /// <summary>"Tikrintini aprašymai": descriptions due a check against newer text, and AI texts nobody has read (design 8.13.3); forbidden for anyone else.</summary>
     Task<ApiResult<DescriptionChecksResponse>> GetDescriptionChecksAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The author of an argument, as a moderator sees them before restricting (design 8.3).</summary>

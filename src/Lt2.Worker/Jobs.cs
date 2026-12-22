@@ -145,13 +145,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             configuration["Jobs:FollowsCron"] is { Length: > 0 } followsCron ? followsCron : FollowsCron,
             new RecurringJobOptions { TimeZone = vilnius });
 
-        // Design 8.13: hourly at :40, after the import and the agenda watcher; once at start-up too.
+        // Design 8.13: every five minutes from 07:00 to 22:55 (e-seimas answers from about 07:00), so a bill that comes onto
+        // "Projektai be aprašymo" is described within minutes. Not at start-up: a text not read at night would wait seven days.
         jobs.AddOrUpdate<DescriptionSummaryJob>(
             DescriptionSummaries,
             job => job.RunAsync(CancellationToken.None),
-            "40 * * * *",
+            "*/5 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
-        jobs.Trigger(DescriptionSummaries);
 
         // Design 8.12.5: the search copy of the bills, made current once at start-up; never on a schedule, "Trigger now" by hand.
         jobs.AddOrUpdate<BillCardsJob>(BillCardsJob.Id, job => job.RunAsync(CancellationToken.None), Cron.Never(), new RecurringJobOptions { TimeZone = vilnius });

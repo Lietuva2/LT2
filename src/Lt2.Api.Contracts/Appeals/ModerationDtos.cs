@@ -81,16 +81,14 @@ public sealed record ModerationQueueResponse(
     IReadOnlyList<QueueRecordResponse> Records, IReadOnlyList<QueueReasonResponse> Reasons, int RecordsTotal = 0, int ReasonsTotal = 0);
 
 /// <summary>
-/// A bill on "Projektai be aprašymo" (design 8.3): no description, or an AI summary nobody has read
-/// (<c>DescriptionSource</c> <c>ai</c>; null without a description), with the numbers its page shows: <c>Asks</c>, the members'
-/// "Prašau aprašymo" (8.13.2), first. <c>Bill.PlainTitle</c> is the readable title of such a summary, if it has one;
-/// <c>Finished</c>, the Seimas has finished the bill.
+/// A bill on "Projektai be aprašymo" (design 8.3): no description, with the numbers its page shows: <c>Asks</c>, the members'
+/// "Prašau aprašymo" (8.13.2), first. <c>Finished</c>, the Seimas has finished the bill.
 /// </summary>
 public sealed record UndescribedBillResponse(
-    BillRefResponse Bill, string? DescriptionSource, int Participants, int Arguments, int Followers, PlannedDateResponse? Planned, int Asks = 0, bool Finished = false);
+    BillRefResponse Bill, int Participants, int Arguments, int Followers, PlannedDateResponse? Planned, int Asks = 0, bool Finished = false);
 
 /// <summary>
-/// "Projektai be aprašymo" (design 8.3, owner 2026-11-25): bills that still want a description and that members asked one
+/// "Projektai be aprašymo" (design 8.3, owner 2026-11-25): bills without a description that members asked one
 /// for (open or finished) or, while active, people pay attention to; the most asks first, then the most attention; at most a
 /// hundred, with how many there are in all. Holds nothing about who.
 /// </summary>
@@ -98,17 +96,21 @@ public sealed record UndescribedBillsResponse(IReadOnlyList<UndescribedBillRespo
 
 /// <summary>
 /// A bill on "Tikrintini aprašymai" (design 8.13.3): the bill (with its readable title), the description's source, when its
-/// text was made (<c>DescribedAt</c>) and last checked, what the check is for (<c>Checkpoint</c>, <c>DescriptionCheckpoints</c>)
-/// and since when, the act for a check after publication (<c>ActKind</c>, <c>ActNumber</c>, <c>ActUrl</c> in TAR), and whether
-/// the Seimas finished the bill.
+/// text was made (<c>DescribedAt</c>) and last checked, why it is listed (<c>Checkpoint</c>, <c>DescriptionCheckpoints</c>)
+/// and since when, the act for a check after publication (<c>ActKind</c>, <c>ActNumber</c>, <c>ActUrl</c> in TAR), whether the
+/// Seimas finished the bill, and for an AI text nobody has read (<c>unread</c>, without a since) the numbers it is ordered by.
 /// </summary>
 public sealed record DescriptionCheckResponse(
-    BillRefResponse Bill, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint, DateTimeOffset Since,
-    string? ActKind, string? ActNumber, string? ActUrl, bool Finished);
+    BillRefResponse Bill, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint, DateTimeOffset? Since,
+    string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescriptionResponse? Unread = null);
+
+/// <summary>What the AI texts nobody has read are ordered by (design 8.13.3): the numbers the bill's page shows, and its planned date.</summary>
+public sealed record UnreadDescriptionResponse(int Asks, int Participants, int Arguments, int Followers, PlannedDateResponse? Planned);
 
 /// <summary>
 /// "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): bills whose description was made or last checked before their
-/// Svarstymas or before their adopted law was published; the longest waiting first; at most a hundred, with the total.
+/// Svarstymas or before their adopted law was published, the longest waiting first; then the AI texts nobody has read, those
+/// people want most first (owner, 2026-12-22); at most a hundred, with the total.
 /// </summary>
 public sealed record DescriptionChecksResponse(IReadOnlyList<DescriptionCheckResponse> Bills, int Total);
 
@@ -129,7 +131,7 @@ public sealed record DescriptionCheckRequest
 /// organisations, organisations' statements, MPs' responses, reported profiles, reported comments. The reference lists:
 /// "Projektai be aprašymo", every hidden item (records, arguments, blocked organisations, hidden statements, organisations
 /// kept out of summaries, responses, "Apie mane" texts, comments) and the writing restrictions; and "Kalbos be santraukų", the
-/// recent debates without summaries (design 8.29.4); and "Tikrintini aprašymai", the descriptions due a check (8.13.3).
+/// recent debates without summaries (design 8.29.4); and "Tikrintini aprašymai", the descriptions due a check or not read by anyone (8.13.3).
 /// </summary>
 public sealed record ModerationCountsResponse(
     int Records, int Reasons, int Organisations, int Statements, int Responses, int Profiles, int Comments,
