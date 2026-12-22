@@ -256,6 +256,9 @@ public static class ReadingProblems
     /// </summary>
     public const string NoRelated = "no-related";
 
+    /// <summary>A bill's e-seimas page gives no registration number, or another bill's; the detail is the number it gives.</summary>
+    public const string NoBillNumber = "no-bill-number";
+
     /// <summary>The stenogram holds no part for an agenda item's bill and stage; the detail is the bill's number.</summary>
     public const string NoPart = "no-part";
 }

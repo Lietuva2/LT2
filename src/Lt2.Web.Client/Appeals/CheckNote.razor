@@ -1,0 +1,24 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* What the server's AI said of a description that may be out of date (design 8.13.3; owner, 2026-12-22), on "Tikrintini
+   aprašymai" and in the bill's "Moderavimas" panel: the places that look wrong in a text a person wrote, each with what the
+   official text says, or that it could not compare it. Nothing while it said nothing. *@
+@if (Note is not null)
+{
+    <div class="stack stack--tight" id="@Id">
+        <p class="small"><b>@L["Checks.Note." + Note]</b></p>
+        @if (Findings is { Length: > 0 })
+        {
+            <TypedText Text="@Findings" Class="small typed" />
+        }
+    </div>
+}
+
+@code {
+    /// <summary><c>DescriptionCheckNotes</c>; null for none.</summary>
+    [Parameter, EditorRequired] public string? Note { get; set; }
+
+    [Parameter, EditorRequired] public string? Findings { get; set; }
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+}

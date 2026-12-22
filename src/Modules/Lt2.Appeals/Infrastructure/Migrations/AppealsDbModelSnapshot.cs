@@ -465,6 +465,45 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.ToTable("description_ask", "appeals");
                 });
 
+            modelBuilder.Entity("Lt2.Appeals.Domain.DescriptionCheckAttempt", b =>
+                {
+                    b.Property<string>("BillNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bill_number");
+
+                    b.Property<bool>("AskedProvider")
+                        .HasColumnType("boolean")
+                        .HasColumnName("asked_provider");
+
+                    b.Property<string>("Findings")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("findings");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset?>("RetryAfter")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retry_after");
+
+                    b.Property<DateTimeOffset>("TriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tried_at");
+
+                    b.HasKey("BillNumber")
+                        .HasName("pk_description_check_attempt");
+
+                    b.HasIndex("TriedAt")
+                        .HasDatabaseName("ix_description_check_attempt_tried_at");
+
+                    b.ToTable("description_check_attempt", "appeals");
+                });
+
             modelBuilder.Entity("Lt2.Appeals.Domain.Endorsement", b =>
                 {
                     b.Property<Guid>("ReasonId")

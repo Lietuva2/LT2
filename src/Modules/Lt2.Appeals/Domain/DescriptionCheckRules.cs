@@ -14,9 +14,10 @@ internal static class DescriptionCheckRules
 {
     /// <summary>
     /// A due check: what it is for (<see cref="DescriptionCheckpoints"/>) and the day the list shows and orders by, the
-    /// result's time or the start of the act's publication day.
+    /// result's time or the start of the act's publication day; <c>After</c> is the moment a look at the description has to be
+    /// after to answer it, later than <c>Since</c> when the site read the act some days after its publication.
     /// </summary>
-    internal sealed record Due(string Checkpoint, DateTimeOffset Since);
+    internal sealed record Due(string Checkpoint, DateTimeOffset Since, DateTimeOffset After);
 
     /// <summary>
     /// The check <paramref name="description"/> is due, or null: none without a description, nor on a hidden record, nor when
@@ -31,17 +32,16 @@ internal static class DescriptionCheckRules
             return null;
         }
 
-        // Each point with the moment a look at the description has to be after to answer it.
-        var points = new List<(Due Due, DateTimeOffset After)>(2);
+        var points = new List<Due>(2);
         if (consideredAt is { } considered)
         {
-            points.Add((new Due(DescriptionCheckpoints.Consideration, considered), considered));
+            points.Add(new Due(DescriptionCheckpoints.Consideration, considered, considered));
         }
 
         if (actPublishedOn is { } published)
         {
             var start = VilniusTime.StartOf(published);
-            points.Add((new Due(DescriptionCheckpoints.Act, start), actReadAt is { } read && read > start ? read : start));
+            points.Add(new Due(DescriptionCheckpoints.Act, start, actReadAt is { } read && read > start ? read : start));
         }
 
         if (points.Count == 0)
@@ -49,10 +49,51 @@ internal static class DescriptionCheckRules
             return null;
         }
 
-        var latest = points.MaxBy(p => p.After);
+        var latest = points.MaxBy(p => p.After)!;
         var looked = Later(describedAt, checkedAt);
-        return looked is { } at && at >= latest.After ? null : latest.Due;
+        return looked is { } at && at >= latest.After ? null : latest;
     }
+
+    /// <summary>The longest official text sent whole to the provider for a check; a longer one is left to a moderator, never cut.</summary>
+    public const int TextMaxLength = 100_000;
+
+    /// <summary>A bill whose text could not be read, or on which the provider failed, is tried again after this.</summary>
+    public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Whether the check job may take a due bill now: it was never tried, or last before this point (a law published after
+    /// Svarstymas), or its last try may be repeated by now.
+    /// </summary>
+    public static bool MayTry(Due due, DateTimeOffset? triedAt, DateTimeOffset? retryAfter, DateTimeOffset now) =>
+        triedAt is not { } tried || tried < due.After || retryAfter <= now;
+
+    /// <summary>
+    /// When a bill may be tried again after a try that ended so, short of a later point; null when only a later point may: the
+    /// answer stands, or the text will not get shorter.
+    /// </summary>
+    public static DateTimeOffset? RetryAfter(string outcome, DateTimeOffset triedAt) => outcome switch
+    {
+        DescriptionCheckOutcomes.Unavailable or DescriptionCheckOutcomes.Failed => triedAt + RetryAfterFailure,
+        DescriptionCheckOutcomes.Overtaken => triedAt,
+        _ => null,
+    };
+
+    /// <summary>What moderators are told of the last try while the bill is still due (<see cref="DescriptionCheckNotes"/>), or null: none, or one before this point.</summary>
+    public static string? Note(Due due, string? outcome, DateTimeOffset? triedAt) =>
+        triedAt is not { } tried || tried < due.After
+            ? null
+            : outcome switch
+            {
+                DescriptionCheckOutcomes.Found => DescriptionCheckNotes.Found,
+                DescriptionCheckOutcomes.Unsure or DescriptionCheckOutcomes.TooLong => DescriptionCheckNotes.Undecided,
+                _ => null,
+            };
+
+    /// <summary>
+    /// Whether the job may correct the text itself: only one no person wrote, corrected or confirmed (<c>ai</c>). In any other
+    /// it only shows moderators what looks wrong.
+    /// </summary>
+    public static bool MayCorrect(string? source) => source == DescriptionSources.Ai;
 
     /// <summary>Whether the description is an AI text no person has read (<c>ai</c>), on a record that is not hidden, open or closed alike.</summary>
     public static bool IsUnread(string recordStatus, string description, string? source) =>

@@ -205,6 +205,12 @@ public static class SettingKeys
     public static readonly SettingKey<int> AiSummariesPerDay = new("Ai:SummariesPerDay", 30, v => v is >= 0 and <= 1000);
 
     /// <summary>
+    /// Descriptions the check job may ask the provider about in one Vilnius day (design 8.13.3), counted apart from the
+    /// summaries; 0 switches it off. Used only when a provider is configured and the Seimas's texts can be read.
+    /// </summary>
+    public static readonly SettingKey<int> AiDescriptionChecksPerDay = new("Ai:DescriptionChecksPerDay", 30, v => v is >= 0 and <= 1000);
+
+    /// <summary>
     /// Organisations one account may register (design 8.14.14, stage A): keeps one person from flooding the list. Counts
     /// the organisations the account registered that are not closed (a blocked one counts).
     /// </summary>
@@ -290,6 +296,7 @@ public static class SettingKeys
         EmailCeilingMpPerDay,
         AiDraftModel,
         AiSummariesPerDay,
+        AiDescriptionChecksPerDay,
         SurgeMinimumShare,
         SurgeMinimumAccounts,
         SurgeWindowHours,

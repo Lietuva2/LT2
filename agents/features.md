@@ -930,7 +930,20 @@ The line of what the approval changed, on the agenda page and the front page (de
   `description_check` (`DescriptionCheckers`: `person`/`ai`) and `statement`; audited `moderation.record.check`, answers no
   report. The history shows "aprašymas patikrintas, netikslumų nerasta" (`History.Checked`/`History.CheckedByAi`), the bill
   page "Patikrinta {date}" (`#description-checked`) when later than the text's day. `.claude/skills/seimas-describe-queue`
-  section 5 works the list. Tests: `DescriptionChecksTests` (integration), `ModerationActionsTests` (unit).
+  section 5 works the list by hand. Tests: `DescriptionChecksTests` (integration), `ModerationActionsTests` (unit).
+- **The server's checks of that list (design 8.13.3 "The check job", owner 2026-12-22).** `DescriptionCheckJob`
+  `description-checks` (worker, hourly at :10, 07–22 Vilnius) calls `IDescriptionCheckRun` (`Application/DescriptionCheckRun`):
+  the due rows (`DescriptionCheckReads.DueAsync`, never the unread ones), at most `Ai:DescriptionChecksPerDay` asked of the
+  provider a Vilnius day (30; 0 = off), apart from the summaries. The text comes through `INewestBillTexts`
+  (`NewestBillTextReader`: e-seimas after Svarstymas, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
+  The provider answers `Ai/description-check.prompt.md` through `IAiAssistant.CheckDescriptionAsync`;
+  `DescriptionCheckAnswers.Read` applies the named places exactly or refuses the whole answer, `DescriptionCheckTexts` writes
+  the statement and the findings. `DescriptionCheckRules.MayCorrect` (`ai` only) decides between correcting and telling
+  moderators; `MayTry`/`RetryAfter` when a bill is taken again. The last try per bill is `appeals.description_check_attempt`
+  (`DescriptionCheckOutcomes`); its word (`DescriptionCheckNotes`) and findings show through `Appeals/CheckNote.razor` on the row
+  (`#description-check-note-{number}`) and in the panel (`#panel-description-check-note`). Audited `description.check.made`.
+  Tests: `DescriptionCheckRuleTests`, `DescriptionCheckAnswerTests` (unit), `DescriptionCheckRunTests`,
+  `NewestBillTextTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint

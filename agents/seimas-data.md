@@ -58,7 +58,10 @@ Read before touching the Parliament module's client or import. The design is [07
   and gets `{"data": [...], "total": n}`; fewer rows than `total` is a format error. `ImportLegalActsAsync` runs after the
   proposals, at most every six hours (`ImportSchedule.IsLegalActsDue`), stored raw under `data.gov.lt/teises_aktai?nuo=…`;
   an outage only logs a warning. `ApplyLegalActs` upserts by `dokumento_id` and deletes the rest. Bills are matched when
-  read (`LegalActMatch`), never stored. Register: `Seimas/ASSUMPTIONS.md`, "Legal acts".
+  read (`LegalActMatch`), never stored. Register: `Seimas/ASSUMPTIONS.md`, "Legal acts". One act's whole text is the row's
+  `tekstas_lt` (`NewestBillTextReader.ReadActAsync`, filter `dokumento_id=<id>`, about 10 s; never stored). It loses
+  superscripts ("7¹ straipsnis" reads "71 straipsnis"). Of 107 Seimas acts other than resolutions since 2026-09-10, none
+  was empty and two were longer than 100 000 characters (read 2026-12-22).
 - The upcoming agenda is in the open data only shortly before a sitting (register A11: the proposed agenda on the
   morning of the day, nothing two days ahead). Once a sitting of a day has started, the latest agendas of all the day's
   sittings (`agenda_item.listed`), an unstarted evening's included, replace that day's entered draft in `planned_item`

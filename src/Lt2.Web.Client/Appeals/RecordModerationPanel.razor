@@ -23,6 +23,8 @@
         <p class="small">@L["ModPanel.Lead"] <a href="/moderavimas">@L["ModPanel.Queue"]</a></p>
         @* The open reports about the description, as the queue shows them, beside its actions (decided 2026-11-14). *@
         <Reports Items="state.DescriptionReports" Description="true" Id="panel-description-reports" />
+        @* Design 8.13.3: what the server's AI said of a description that may be out of date. *@
+        <CheckNote Note="@state.CheckNote" Findings="@state.CheckFindings" Id="panel-description-check-note" />
         <ModerationActions Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status" Held="state.Held" Threshold="state.Threshold" Planned="state.Planned"
                            Description="@state.Description" CurrentPlainTitle="@state.PlainTitle" DescriptionSource="@state.DescriptionSource" DescriptionUrl="@state.DescriptionUrl" ESeimasUrl="@ESeimasUrl"
                            HasOpenItems="state.HasOpenItems" ClosedReason="@state.ClosedReason" IdPrefix="panel-" OnDone="Reload" />

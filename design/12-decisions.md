@@ -393,6 +393,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   is described within minutes, asked ones first, finished ones too, within the same daily number. AI texts nobody has read
   are on "Tikrintini aprašymai", after the ones that may be out of date, each row with its reason (8.3, 8.13, 8.13.3,
   2026-12-22).
+- The server's AI checks the descriptions that may be out of date against the newest bill text or the published law: it
+  marks an accurate one checked and corrects only the wrong places of an AI text. In a text a person wrote or edited it
+  shows moderators what looks wrong and changes nothing. It has a daily limit of its own. Reading an AI text nobody has
+  read stays a person's work (8.13.3, 2026-12-22).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,
   2026-11-25).

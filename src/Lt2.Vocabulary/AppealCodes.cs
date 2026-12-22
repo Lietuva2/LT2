@@ -84,7 +84,17 @@ public static class DescriptionCheckpoints
     public const string Unread = "unread";
 }
 
-/// <summary>Who checked a description in a history entry (design 8.13.3): a person, or an AI agent in a moderator's session.</summary>
+/// <summary>
+/// What the server's AI said of a description that may be out of date (design 8.13.3), on "Tikrintini aprašymai" and in the
+/// bill's "Moderavimas" panel: it found places that look wrong in a text a person wrote, or it could not compare it.
+/// </summary>
+public static class DescriptionCheckNotes
+{
+    public const string Found = "found";
+    public const string Undecided = "undecided";
+}
+
+/// <summary>Who checked a description in a history entry (design 8.13.3): a person, or AI (the server's check job, or an agent in a moderator's session).</summary>
 public static class DescriptionCheckers
 {
     public const string Person = "person";

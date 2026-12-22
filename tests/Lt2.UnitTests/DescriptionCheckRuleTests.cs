@@ -22,7 +22,7 @@ public sealed class DescriptionCheckRuleTests
 
     [Fact]
     public void A_description_made_before_the_svarstymas_is_due_a_check_after_it() =>
-        Due(Considered.AddDays(-30), considered: Considered).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Consideration, Considered));
+        Due(Considered.AddDays(-30), considered: Considered).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Consideration, Considered, Considered));
 
     [Fact]
     public void A_description_made_after_the_svarstymas_is_not_due() =>
@@ -30,7 +30,7 @@ public sealed class DescriptionCheckRuleTests
 
     [Fact]
     public void The_published_law_waits_from_the_start_of_its_publication_day_in_vilnius() =>
-        Due(Considered.AddDays(1), considered: Considered, published: Published).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart));
+        Due(Considered.AddDays(1), considered: Considered, published: Published).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart, PublishedStart));
 
     [Fact]
     public void A_description_older_than_both_points_waits_for_the_later_one() =>
@@ -48,7 +48,7 @@ public sealed class DescriptionCheckRuleTests
     public void A_description_made_or_checked_after_the_publication_day_but_before_the_site_read_the_act_is_due_and_shows_the_publication_day()
     {
         var read = PublishedStart.AddDays(2);
-        var due = new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart);
+        var due = new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart, read);
         Due(read.AddHours(-1), considered: Considered, published: Published, read: read).ShouldBe(due);
         Due(Considered.AddDays(-30), checkedAt: read.AddHours(-1), considered: Considered, published: Published, read: read).ShouldBe(due);
     }
@@ -100,4 +100,49 @@ public sealed class DescriptionCheckRuleTests
     [InlineData(BillRecordStatuses.Open, "Aprašymas.", DescriptionSources.Moderator, false)]
     public void An_AI_text_nobody_has_read_is_on_the_list_open_or_finished_unless_hidden(string status, string description, string? source, bool unread) =>
         DescriptionCheckRules.IsUnread(status, description, source).ShouldBe(unread);
+
+    private static readonly DescriptionCheckRules.Due Act = new(DescriptionCheckpoints.Act, PublishedStart, PublishedStart.AddDays(2));
+
+    [Fact]
+    public void The_check_job_takes_a_bill_never_tried_or_last_tried_before_this_point()
+    {
+        DescriptionCheckRules.MayTry(Act, null, null, Act.After).ShouldBeTrue();
+        DescriptionCheckRules.MayTry(Act, Act.After.AddDays(-1), null, Act.After).ShouldBeTrue("its answer after the svarstymas says nothing of the law");
+        DescriptionCheckRules.MayTry(Act, Act.After.AddHours(1), null, Act.After.AddYears(1)).ShouldBeFalse("answered at this point");
+    }
+
+    [Theory]
+    [InlineData(DescriptionCheckOutcomes.Unavailable, true)]
+    [InlineData(DescriptionCheckOutcomes.Failed, true)]
+    [InlineData(DescriptionCheckOutcomes.Found, false)]
+    [InlineData(DescriptionCheckOutcomes.Unsure, false)]
+    [InlineData(DescriptionCheckOutcomes.TooLong, false)]
+    public void Only_a_failed_try_is_repeated_after_a_day(string outcome, bool repeated)
+    {
+        var tried = Act.After.AddHours(1);
+        var retry = DescriptionCheckRules.RetryAfter(outcome, tried);
+        DescriptionCheckRules.MayTry(Act, tried, retry, tried.AddDays(1).AddMinutes(-1)).ShouldBeFalse();
+        DescriptionCheckRules.MayTry(Act, tried, retry, tried.AddDays(1)).ShouldBe(repeated);
+    }
+
+    [Theory]
+    [InlineData(DescriptionCheckOutcomes.Found, DescriptionCheckNotes.Found)]
+    [InlineData(DescriptionCheckOutcomes.Unsure, DescriptionCheckNotes.Undecided)]
+    [InlineData(DescriptionCheckOutcomes.TooLong, DescriptionCheckNotes.Undecided)]
+    [InlineData(DescriptionCheckOutcomes.Failed, null)]
+    [InlineData(DescriptionCheckOutcomes.Unavailable, null)]
+    public void Moderators_are_told_what_waits_for_them_until_a_later_point(string outcome, string? note)
+    {
+        DescriptionCheckRules.Note(Act, outcome, Act.After.AddHours(1)).ShouldBe(note);
+        DescriptionCheckRules.Note(Act, outcome, Act.After.AddHours(-1)).ShouldBeNull();
+        DescriptionCheckRules.Note(Act, null, null).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(DescriptionSources.Ai, true)]
+    [InlineData(DescriptionSources.AiDraft, false)]
+    [InlineData(DescriptionSources.Moderator, false)]
+    [InlineData(null, false)]
+    public void Only_a_text_no_person_wrote_or_read_is_corrected_by_the_job(string? source, bool corrected) =>
+        DescriptionCheckRules.MayCorrect(source).ShouldBe(corrected);
 }

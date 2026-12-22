@@ -171,6 +171,58 @@ internal static class SummaryOutcomes
     /// <summary>A person wrote or removed the description meanwhile; nothing was stored.</summary>
     public const string Overtaken = "overtaken";
 }
+
+/// <summary>
+/// <c>appeals.description_check_attempt</c>: the check job's last try on a bill's description (design 8.13.3), one row per
+/// bill. No person.
+/// </summary>
+internal sealed class DescriptionCheckAttempt
+{
+    public string BillNumber { get; set; } = "";
+
+    public DateTimeOffset TriedAt { get; set; }
+
+    /// <summary>See <see cref="DescriptionCheckOutcomes"/>.</summary>
+    public string Outcome { get; set; } = "";
+
+    /// <summary>Whether the provider was asked: only those tries count towards <c>Ai:DescriptionChecksPerDay</c>.</summary>
+    public bool AskedProvider { get; set; }
+
+    /// <summary>When it may be tried again short of a later point; null: only after one.</summary>
+    public DateTimeOffset? RetryAfter { get; set; }
+
+    /// <summary>What it found wrong in a text a person wrote, for moderators; null otherwise.</summary>
+    public string? Findings { get; set; }
+}
+
+/// <summary>How the check job's try on a description ended (design 8.13.3).</summary>
+internal static class DescriptionCheckOutcomes
+{
+    /// <summary>Nothing is wrong: the description was marked checked.</summary>
+    public const string Accurate = "accurate";
+
+    /// <summary>The wrong places of an AI text were changed.</summary>
+    public const string Corrected = "corrected";
+
+    /// <summary>Something looks wrong in a text a person wrote: kept in <c>findings</c>, the text unchanged.</summary>
+    public const string Found = "found";
+
+    /// <summary>The provider could not compare them.</summary>
+    public const string Unsure = "unsure";
+
+    /// <summary>The official text is longer than the provider is given.</summary>
+    public const string TooLong = "too-long";
+
+    /// <summary>The official text could not be read.</summary>
+    public const string Unavailable = "unavailable";
+
+    /// <summary>The provider refused, cut off or failed, or its answer could not be used.</summary>
+    public const string Failed = "failed";
+
+    /// <summary>The description changed while the provider was answering; nothing was stored.</summary>
+    public const string Overtaken = "overtaken";
+}
+
 /// <summary>
 /// <c>appeals.ai_draft_request</c>: that a moderator asked for an AI draft of a description (design 8.11.4): who, which
 /// bill, when; never the texts. For the hourly limit and for accepting a description as started from a draft.

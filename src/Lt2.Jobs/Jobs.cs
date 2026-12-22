@@ -359,3 +359,14 @@ public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries)
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public Task RunAsync(CancellationToken cancellationToken) => summaries.RunAsync(cancellationToken);
 }
+
+/// <summary>
+/// The check job (design 8.13.3; owner, 2026-12-22): descriptions that may be out of date compared by AI with the bill's newest
+/// text or the published act, at most <c>Ai:DescriptionChecksPerDay</c> a Vilnius day, hourly. Off and silent as the summary job is.
+/// </summary>
+public sealed class DescriptionCheckJob(IDescriptionCheckRun checks)
+{
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public Task RunAsync(CancellationToken cancellationToken) => checks.RunAsync(cancellationToken);
+}

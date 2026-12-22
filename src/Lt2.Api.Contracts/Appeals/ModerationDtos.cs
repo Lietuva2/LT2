@@ -99,10 +99,13 @@ public sealed record UndescribedBillsResponse(IReadOnlyList<UndescribedBillRespo
 /// text was made (<c>DescribedAt</c>) and last checked, why it is listed (<c>Checkpoint</c>, <c>DescriptionCheckpoints</c>)
 /// and since when, the act for a check after publication (<c>ActKind</c>, <c>ActNumber</c>, <c>ActUrl</c> in TAR), whether the
 /// Seimas finished the bill, and for an AI text nobody has read (<c>unread</c>, without a since) the numbers it is ordered by.
+/// <c>Note</c> (<c>DescriptionCheckNotes</c>) is what the server's AI said of a description still due a check: it found places
+/// that look wrong in a text a person wrote (<c>Findings</c>, a list), or it could not compare it.
 /// </summary>
 public sealed record DescriptionCheckResponse(
     BillRefResponse Bill, string DescriptionSource, DateTimeOffset? DescribedAt, DateTimeOffset? CheckedAt, string Checkpoint, DateTimeOffset? Since,
-    string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescriptionResponse? Unread = null);
+    string? ActKind, string? ActNumber, string? ActUrl, bool Finished, UnreadDescriptionResponse? Unread = null,
+    string? Note = null, string? Findings = null);
 
 /// <summary>What the AI texts nobody has read are ordered by (design 8.13.3): the numbers the bill's page shows, and its planned date.</summary>
 public sealed record UnreadDescriptionResponse(int Asks, int Participants, int Arguments, int Followers, PlannedDateResponse? Planned);
@@ -208,14 +211,15 @@ public sealed record ModeratorDescriptionRequest
 /// <c>Id</c> is the bill's record, null while it has none (an action creates it). <c>DescriptionUrl</c> is the address the
 /// description form starts from; <c>DescriptionReports</c> the open reports about the description, as the queue shows them
 /// (decided by the owner on 2026-11-14). <c>ClosedReason</c> says why a closed record closed (<c>vote</c>, <c>rejected</c>,
-/// <c>withdrawn</c>): only a moderator's close can be undone (design 8.1 step 6). Moderators only; holds no position and nothing
+/// <c>withdrawn</c>): only a moderator's close can be undone (design 8.1 step 6). <c>CheckNote</c> and <c>CheckFindings</c>: what
+/// the server's AI said of a description due a check (8.13.3). Moderators only; holds no position and nothing
 /// about who reported.
 /// </summary>
 public sealed record ModerationBillResponse(
     Guid? Id, string Number, string Status, string Description, string? DescriptionSource, int Threshold, string ThresholdSetBy, bool Held,
     PlannedDateResponse? Planned, bool HasOpenItems, IReadOnlyList<QueueReasonResponse> Reasons,
     string? DescriptionUrl, IReadOnlyList<QueueReportResponse> DescriptionReports, string? ClosedReason = null,
-    string? PlainTitle = null);
+    string? PlainTitle = null, string? CheckNote = null, string? CheckFindings = null);
 
 /// <summary>The bill's record a moderator acts on (design 8.12.1: found, or created on an active bill).</summary>
 public sealed record BillRecordIdResponse(Guid Id);

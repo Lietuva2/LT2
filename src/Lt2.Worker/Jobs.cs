@@ -153,6 +153,13 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "*/5 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
 
+        // Design 8.13.3: hourly at :10 from 07:00 to 22:00, the descriptions made before their Svarstymas or published law.
+        jobs.AddOrUpdate<DescriptionCheckJob>(
+            "description-checks",
+            job => job.RunAsync(CancellationToken.None),
+            "10 7-22 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
+
         // Design 8.12.5: the search copy of the bills, made current once at start-up; never on a schedule, "Trigger now" by hand.
         jobs.AddOrUpdate<BillCardsJob>(BillCardsJob.Id, job => job.RunAsync(CancellationToken.None), Cron.Never(), new RecurringJobOptions { TimeZone = vilnius });
         jobs.Trigger(BillCardsJob.Id);

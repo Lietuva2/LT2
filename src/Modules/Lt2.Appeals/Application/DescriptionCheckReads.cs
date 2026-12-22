@@ -10,7 +10,8 @@ namespace Lt2.Appeals.Application;
 /// may be out of date, made or last checked before their Svarstymas or before their adopted law reached the site; then the AI
 /// texts nobody has read. The descriptions are this module's, the points the Parliament module's
 /// (<see cref="IBillCheckpoints"/>); which bills are listed and why is <see cref="DescriptionCheckRules"/>, the order of the AI
-/// texts that of "Projektai be aprašymo" (<see cref="UndescribedRules.Order"/>).
+/// texts that of "Projektai be aprašymo" (<see cref="UndescribedRules.Order"/>). The first kind is also the queue of the check
+/// job (<see cref="DescriptionCheckRun"/>), whose word on a bill still due is shown with it.
 /// </summary>
 internal sealed class DescriptionCheckReads(
     IDbContextFactory<AppealsDb> contexts, AppealReads reads, IBillCheckpoints checkpoints, IPlannedAgenda agenda, BillAttentionReads attention)
@@ -22,13 +23,15 @@ internal sealed class DescriptionCheckReads(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var listed = await ListedAsync(db, cancellationToken);
-        var outdated = DescriptionCheckRules.Order(listed.Where(l => l.Due is not null), l => l.Due!.Since, l => l.Record.BillNumber);
+        var outdated = Outdated(listed);
         var unread = await UnreadAsync(db, listed.Where(l => l.Due is null).ToList(), cancellationToken);
         var shown = outdated.Select(l => (Listed: l, Numbers: (Unread?)null)).Concat(unread.Select(u => (u.Listed, Numbers: (Unread?)u))).Take(Limit).ToList();
         var facts = await reads.BillsAsync(shown.Select(s => s.Listed.Record.BillNumber).ToList(), cancellationToken);
+        var attempts = await AttemptsAsync(db, shown.Where(s => s.Listed.Due is not null).Select(s => s.Listed.Record.BillNumber).ToList(), cancellationToken);
         var rows = shown.Select(s =>
         {
             var (record, points, due) = s.Listed;
+            var note = Note(due, attempts.GetValueOrDefault(record.BillNumber));
             return new DescriptionCheck(
                 facts.GetValueOrDefault(record.BillNumber) ?? new BillFacts(record.BillNumber, record.BillNumber),
                 record.PlainTitle,
@@ -41,7 +44,9 @@ internal sealed class DescriptionCheckReads(
                 points?.ActNumber,
                 points?.ActUrl,
                 record.Status == BillRecordStatuses.Closed,
-                s.Numbers is { } n ? new UnreadDescription(n.Attention.Asks, n.Attention.Participants, n.Attention.Arguments, n.Attention.Followers, n.Planned) : null);
+                s.Numbers is { } n ? new UnreadDescription(n.Attention.Asks, n.Attention.Participants, n.Attention.Arguments, n.Attention.Followers, n.Planned) : null,
+                note?.Note,
+                note?.Findings);
         }).ToList();
         return new DescriptionChecks(rows, listed.Count);
     }
@@ -52,6 +57,50 @@ internal sealed class DescriptionCheckReads(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return (await ListedAsync(db, cancellationToken)).Count;
     }
+
+    /// <summary>A description due a check, for the check job: the record, the bill's points and why it is due.</summary>
+    internal sealed record DueCheck(BillRecord Record, BillCheckpoints Points, DescriptionCheckRules.Due Due, DescriptionCheckAttempt? Attempt);
+
+    /// <summary>The descriptions that may be out of date, in the list's order, each with the job's last try.</summary>
+    public async Task<IReadOnlyList<DueCheck>> DueAsync(AppealsDb db, CancellationToken cancellationToken)
+    {
+        var due = Outdated(await ListedAsync(db, cancellationToken));
+        var attempts = await AttemptsAsync(db, due.Select(l => l.Record.BillNumber).ToList(), cancellationToken);
+        return due.Select(l => new DueCheck(l.Record, l.Points!, l.Due!, attempts.GetValueOrDefault(l.Record.BillNumber))).ToList();
+    }
+
+    /// <summary>Why the description of a record is due a check now, or null: the rule of the list, for one record.</summary>
+    public async Task<DescriptionCheckRules.Due?> DueAsync(BillRecord record, CancellationToken cancellationToken)
+    {
+        if (record.Description.Length == 0)
+        {
+            return null;
+        }
+
+        var points = await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken);
+        return Due(record, points.GetValueOrDefault(record.BillNumber));
+    }
+
+    /// <summary>What the check job said of a description still due a check, for the bill's "Moderavimas" panel; null when nothing.</summary>
+    public async Task<(string Note, string? Findings)?> NoteAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
+    {
+        var attempt = await db.DescriptionCheckAttempts.AsNoTracking().FirstOrDefaultAsync(a => a.BillNumber == record.BillNumber, cancellationToken);
+        return attempt is null ? null : Note(await DueAsync(record, cancellationToken), attempt);
+    }
+
+    private static (string Note, string? Findings)? Note(DescriptionCheckRules.Due? due, DescriptionCheckAttempt? attempt) =>
+        due is not null && DescriptionCheckRules.Note(due, attempt?.Outcome, attempt?.TriedAt) is { } note ? (note, attempt!.Findings) : null;
+
+    private static async Task<Dictionary<string, DescriptionCheckAttempt>> AttemptsAsync(AppealsDb db, List<string> numbers, CancellationToken cancellationToken) =>
+        await db.DescriptionCheckAttempts.AsNoTracking()
+            .Where(a => numbers.Contains(a.BillNumber))
+            .ToDictionaryAsync(a => a.BillNumber, StringComparer.Ordinal, cancellationToken);
+
+    private static IReadOnlyList<Listed> Outdated(IEnumerable<Listed> listed) =>
+        DescriptionCheckRules.Order(listed.Where(l => l.Due is not null), l => l.Due!.Since, l => l.Record.BillNumber);
+
+    private static DescriptionCheckRules.Due? Due(BillRecord r, BillCheckpoints? p) =>
+        p is null ? null : DescriptionCheckRules.Of(r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt);
 
     /// <summary>A description on the list: due a check against newer text, or (without <c>Due</c>) an AI text nobody has read.</summary>
     private sealed record Listed(BillRecord Record, BillCheckpoints? Points, DescriptionCheckRules.Due? Due);
@@ -69,10 +118,7 @@ internal sealed class DescriptionCheckReads(
             .Select(r =>
             {
                 var p = points.GetValueOrDefault(r.BillNumber);
-                return new Listed(
-                    r,
-                    p,
-                    p is null ? null : DescriptionCheckRules.Of(r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt));
+                return new Listed(r, p, Due(r, p));
             })
             .Where(l => l.Due is not null || DescriptionCheckRules.IsUnread(l.Record.Status, l.Record.Description, l.Record.DescriptionSource))
             .ToList();

@@ -191,6 +191,10 @@ in a row and report.
 Design 8.13.3 (owner, 2026-12-16): a description is checked again after the bill's Svarstymas and after its adopted law
 is published, and corrected **in place**: only what is no longer accurate changes; the rest stays word for word.
 
+The server's own job does this every hour (owner, 2026-12-22). Work the list by hand only when the user asks: it is for the
+rows the job has not taken, and for those with a note (`#description-check-note-<NUMBER>`): "DI nepavyko palyginti,
+patikrinkite patys." (compare it yourself), or the places that look wrong in a text a person wrote (a moderator's to decide: report them).
+
 1. **Collect:** the rows of `#description-checks` in page order (`#description-checks-none`: nothing to do;
    `#description-checks-cut`: only the first hundred are shown). For each `li[id^="description-check-"]`: the number (its
    `a[href^="/seimas/"]` tag), the label tag, and what the check is for, from `#description-check-why-<NUMBER>`:

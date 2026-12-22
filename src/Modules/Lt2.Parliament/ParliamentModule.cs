@@ -93,6 +93,11 @@ public static class ParliamentModule
         services.AddParliamentBillTexts(configuration);
         services.AddParliamentProposals(configuration);
         services.AddParliamentLegalActs(configuration);
+
+        // Design 8.13.3, "The check job": from e-seimas and the register, both added above; in place of the Appeals module's
+        // "unavailable" source, whichever is registered first.
+        services.RemoveAll<INewestBillTexts>();
+        services.AddSingleton<INewestBillTexts, Import.BillTexts.NewestBillTextReader>();
         return services;
     }
 

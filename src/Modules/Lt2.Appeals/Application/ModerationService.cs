@@ -651,12 +651,13 @@ internal sealed class ModerationService(
         var reasonIds = reasons.Select(r => r.Id).ToList();
         var reports = await db.Reports.AsNoTracking().Where(r => r.Status == "open" && reasonIds.Contains(r.TargetId)).OrderBy(r => r.CreatedAt).ToListAsync(cancellationToken);
         var described = record.Description.Length > 0;
+        var note = await descriptionChecks.NoteAsync(db, record, cancellationToken);
         return new ModerationBillState(
             record.Id, record.BillNumber, record.Status, record.Description, described ? record.DescriptionSource : null,
             ThresholdRules.Effective(record.Threshold, threshold.Default, threshold.Minimum), record.ThresholdSetBy, record.Sending == "held",
             planned.GetValueOrDefault(record.BillNumber), hasOpenItems, await QueueReasonsAsync(db, reasons, reports, cancellationToken),
             described ? record.DescriptionUrl : null, descriptionReports, record.Status == BillRecordStatuses.Closed ? record.ClosedReason : null,
-            described ? record.PlainTitle : null);
+            described ? record.PlainTitle : null, note?.Note, note?.Findings);
     }
 
     public async Task<Result<Guid>> EnsureRecordAsync(string billNumber, CancellationToken cancellationToken)

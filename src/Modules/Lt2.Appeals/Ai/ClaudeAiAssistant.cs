@@ -109,6 +109,42 @@ internal static class ClaudeDraftMapping
 }
 
 /// <summary>
+/// The request for a description's check (design 8.13.3), as pure functions: the system prompt is
+/// <c>description-check.prompt.md</c> with the bill, the official text and who wrote the description filled in; the user
+/// message holds the title, the description and the official text whole. A closing tag inside one is broken so it cannot end
+/// its element.
+/// </summary>
+internal static class ClaudeCheckMapping
+{
+    public static string SystemPrompt(DescriptionCheckSource source) =>
+        ClaudeDraftMapping.WithoutComment(AiPrompts.DescriptionCheck)
+            .Replace("{{number}}", source.BillNumber, StringComparison.Ordinal)
+            .Replace("{{document}}", source.IsAct
+                ? $"the adopted act Nr. {source.DocumentNumber}, as published in the Register of Legal Acts"
+                : $"the bill's text {source.DocumentNumber}, as the Seimas considered it (Svarstymas)", StringComparison.Ordinal)
+            .Replace("{{tense}}", Tense(source), StringComparison.Ordinal)
+            .Replace("{{title}}", source.BillTitle, StringComparison.Ordinal)
+            .Trim();
+
+    public static string UserMessage(DescriptionCheckSource source) =>
+        "<title>" + Safe(source.PlainTitle ?? "") + "</title>\n\n<description>\n" + Safe(source.Description)
+        + "\n</description>\n\n<official_text>\n" + Safe(source.Text) + "\n</official_text>";
+
+    /// <summary>The published act is described in the present tense (design 8.13.3), but a person's text is not reported for its tense alone.</summary>
+    private static string Tense(DescriptionCheckSource source) => (source.IsAct, source.ByPerson) switch
+    {
+        (true, false) => "The act is adopted, so the description says what it does in the present or future tense: change each „būtų“, „įsigaliotų“, „galėtų“ and similar form, and „projektas“ where it means this act, even where the facts are right.",
+        (true, true) => "The act is adopted, but do not report the tense („būtų“, „įsigaliotų“) or the word „projektas“: only facts.",
+        _ => "The bill is not adopted yet, so forms such as „būtų“ and „įsigaliotų“ are right.",
+    };
+
+    private static string Safe(string text) =>
+        text.Replace("</title", "< /title", StringComparison.OrdinalIgnoreCase)
+            .Replace("</description", "< /description", StringComparison.OrdinalIgnoreCase)
+            .Replace("</official_text", "< /official_text", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
 /// The request for a debate's summaries (design 8.29.4), as pure functions: the system prompt is
 /// <c>debate-summary.prompt.md</c> with the item's title and stage filled in; the user message lists the speakers by number
 /// and holds the stenogram's part whole. A closing tag inside the text is broken so it cannot end its element.
@@ -145,6 +181,15 @@ internal sealed class ClaudeAiAssistant(
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(model => ClaudeDraftMapping.Request(request, model), "AI draft for bill " + request.BillNumber, cancellationToken);
+    }
+
+    public Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(
+            model => ClaudeDraftMapping.Request(ClaudeCheckMapping.SystemPrompt(request), ClaudeCheckMapping.UserMessage(request), model),
+            "AI check of the description of bill " + request.BillNumber,
+            cancellationToken);
     }
 
     public Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
