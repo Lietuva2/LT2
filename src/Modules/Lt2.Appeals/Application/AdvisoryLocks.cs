@@ -16,7 +16,8 @@ internal static class AdvisoryLocks
 
     /// <summary>
     /// One person's participation (positions, arguments, endorsements, consent withdrawal, organisations registered,
-    /// statements written): per-person limits and the consent check hold under concurrent requests.
+    /// statements written, invitations to represent one accepted, an MP's take-over ending all of it): per-person limits, the
+    /// consent check and "the MP's own account takes no part" hold under concurrent requests.
     /// </summary>
     public static string PersonKey(Guid userId) => "lt2.participation:" + userId.ToString("N");
 

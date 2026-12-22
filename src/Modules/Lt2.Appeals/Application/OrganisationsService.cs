@@ -550,6 +550,9 @@ internal sealed class OrganisationsService(
             return Error.NotFound("invite.not-found");
         }
 
+        // The person's lock first (the order of AdvisoryLocks), which an MP's take-over holds until it commits: whether the account
+        // is the MP's own is read below once no take-over of it is under way, so no role outlives the one that ended them (design 8.5.4).
+        await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
         await AdvisoryLocks.OrganisationAsync(db, invite.OrganisationId, cancellationToken);
         await db.Entry(invite).ReloadAsync(cancellationToken);
 
