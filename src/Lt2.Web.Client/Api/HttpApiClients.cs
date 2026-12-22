@@ -404,8 +404,11 @@ internal sealed class HttpPledgeApi(ApiHttp http) : Lt2.Api.Contracts.Pledges.IP
     public Task<ApiResult<Lt2.Api.Contracts.Pledges.PledgeConfirmedResponse>> ConfirmAsync(Lt2.Api.Contracts.Pledges.PledgeConfirmRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Pledges.PledgeConfirmedResponse>(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Confirm, request, cancellationToken);
 
-    public Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Withdraw, new { }, cancellationToken);
+    public Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Pledges.EarlierPledgeResponse>>> EarlierAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<IReadOnlyList<Lt2.Api.Contracts.Pledges.EarlierPledgeResponse>>(HttpMethod.Get, Lt2.Api.Contracts.Pledges.PledgeRoutes.Earlier, null, cancellationToken);
+
+    public Task<ApiResult> WithdrawAsync(Lt2.Api.Contracts.Pledges.PledgeWithdrawRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Withdraw, request, cancellationToken);
 
     public Task<ApiResult> SetSupporterAsync(Lt2.Api.Contracts.Pledges.PledgeSupporterRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, Lt2.Api.Contracts.Pledges.PledgeRoutes.Supporter, request, cancellationToken);

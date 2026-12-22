@@ -10,7 +10,7 @@ namespace Lt2.Web.Endpoints.Pledges;
 /// <summary>
 /// Design 8.30: <c>GET /api/v1/pledges/campaign</c> (anyone), <c>POST /api/v1/pledges</c> (a member: 204, applied; a visitor:
 /// 202, a code is on its way or would be, with the bot check), <c>POST …/confirm</c> (the code), <c>POST …/withdraw</c> (a
-/// member); for administrators in a staff-passkey session <c>GET|POST /api/v1/admin/pledges/campaigns</c>, <c>PUT …/{id}</c>,
+/// member), <c>GET …/earlier</c> (anyone: earlier campaigns a pledge can still be withdrawn from); for administrators in a staff-passkey session <c>GET|POST /api/v1/admin/pledges/campaigns</c>, <c>PUT …/{id}</c>,
 /// <c>POST …/{id}/close</c> and <c>PUT …/{id}/received</c>. No address is ever answered or logged.
 /// </summary>
 internal static class PledgeEndpoints
@@ -52,8 +52,15 @@ internal static class PledgeEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Withdraw), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
-                AccountAnswers.NoContent(errors, await reads.WithdrawAsync(user, ct)))
+        api.MapGet(ApiEndpoints.Relative(PledgeRoutes.Earlier), async (ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                errors.ToResult(await reads.EarlierAsync(user, ct)))
+            .WithName("ListEarlierPledges")
+            .WithTags("Pledges")
+            .AllowAnonymous()
+            .Produces<IReadOnlyList<EarlierPledgeResponse>>();
+
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Withdraw), async (PledgeWithdrawRequest? request, ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+                AccountAnswers.NoContent(errors, await reads.WithdrawAsync(user, request, ct)))
             .WithName("WithdrawPledge")
             .WithTags("Pledges")
             .RequireAuthorization(Policies.Member)

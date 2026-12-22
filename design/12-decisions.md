@@ -640,7 +640,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   full, while open and after a reached closing until the address goes (2026-12-05).
 - A pledger can withdraw their pledge until it is paid in full, also while the campaign awaits its outcome and after it
   closed reached; withdrawn after a reached closing, the pledge and its address go and the asks stop; every ask to pay and
-  monthly email says in one line how to withdraw, linking to `/parama` (8.30.2, 8.30.4, owner, 2026-12-14).
+  monthly email says in one line how to withdraw, linking to `/parama` (8.30.2, 8.30.4, owner, 2026-12-14). That holds for
+  an earlier campaign's pledge while another campaign is open (8.30.2, owner, 2026-12-22).
 - A signed-in member's support without a pledge is linked to the account for that campaign: once paid it hides the strip
   and counts for "Rėmėjas"; a new campaign shows the strip again (2026-12-05).
 - Payments go through Paysera only: no bank details on the page or in the emails, no "Paremti banko pavedimu"; the

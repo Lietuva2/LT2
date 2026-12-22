@@ -52,6 +52,12 @@
   <data name="Form.WithdrawOpen" xml:space="preserve"><value>Norite atšaukti pažadą?</value></data>
   <data name="Form.WithdrawText" xml:space="preserve"><value>Atšauktas pažadas nebus skaičiuojamas į tikslą. Jau sumokėta parama lieka VšĮ LT2.0.</value></data>
   <data name="Form.WithdrawTextClosed" xml:space="preserve"><value>Atšaukus pažadą, prašymų jį sumokėti nebesiųsime, o jūsų el. pašto adresą ištrinsime. Jau sumokėta parama lieka VšĮ LT2.0.</value></data>
+  <data name="Earlier.Title" xml:space="preserve"><value>Ankstesnių kampanijų pažadai</value></data>
+  <data name="Earlier.Campaign" xml:space="preserve"><value>Kampanija „{0}“ baigėsi {1}, tikslą pasiekėme.</value></data>
+  <data name="Earlier.OthersStay" xml:space="preserve"><value>Kitoms kampanijoms duoti pažadai lieka galioti.</value></data>
+  <data name="Earlier.Choose" xml:space="preserve"><value>Kuriai kampanijai pažadėjote?</value></data>
+  <data name="Earlier.Option" xml:space="preserve"><value>{0} (baigėsi {1})</value></data>
+  <data name="Earlier.Missing" xml:space="preserve"><value>Pasirinkite kampaniją.</value></data>
   <data name="Visitor.WithdrawText" xml:space="preserve"><value>Įrašykite el. pašto adresą, kuriuo pažadėjote. Atsiųsime atšaukimo kodą.</value></data>
   <data name="Form.WithdrawConfirm" xml:space="preserve"><value>Taip, atšaukti pažadą</value></data>
   <data name="Form.OpenChange" xml:space="preserve"><value>Keisti pažadą</value></data>
