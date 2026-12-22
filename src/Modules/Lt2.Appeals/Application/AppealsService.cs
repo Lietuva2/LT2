@@ -53,16 +53,17 @@ internal sealed class AppealsService(
         // Design 8.32.4: the committee filters narrow the list as the search does.
         var found = Narrowed(searched, query.Only);
 
-        // Design 8.13.4: the marked bills, narrowing both tabs; the active one after its bills are counted.
-        var marked = query.BroadInterestOnly ? await MarkedAsync(db, cancellationToken) : null;
+        // Design 8.13.4: the marked bills; each tab counts both them and every bill, whichever it shows.
+        var marked = await MarkedAsync(db, cancellationToken);
         // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
         var otherCounted = searched is not null || query.CountOther;
-        var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), marked) : null;
+        var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), query.BroadInterestOnly ? marked : null) : null;
 
         if (query.Closed)
         {
             // The closed tab (design 8.12.5): records the Seimas finished, newest first, with their frozen counts.
-            var (closedPage, total) = await ClosedPageAsync(db, Narrowed(found, marked), offset, size, cancellationToken);
+            var (closedPage, total) = await ClosedPageAsync(db, query.BroadInterestOnly ? Narrowed(found, marked) : found, offset, size, cancellationToken);
+            var beside = await ClosedRecords(db, query.BroadInterestOnly ? found : Narrowed(found, marked)).CountAsync(cancellationToken);
             var closedFacts = await reads.BillsAsync(closedPage.Select(a => a.BillNumber).ToList(), cancellationToken);
             var closedStates = await reads.RowStatesAsync(db, closedPage, cancellationToken);
             var closedItems = closedPage.Select(a =>
@@ -74,7 +75,12 @@ internal sealed class AppealsService(
 
             // The same search's count in the active tab: only which bills are open, none of their numbers.
             var activeTotal = otherCounted ? (await OpenActiveAsync(db, other, cancellationToken)).Bills.Count : (int?)null;
-            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total)) { OtherTotal = activeTotal };
+            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total))
+            {
+                OtherTotal = activeTotal,
+                AllTotal = query.BroadInterestOnly ? beside : total,
+                MarkedTotal = query.BroadInterestOnly ? total : beside,
+            };
         }
 
         // Active bills (design 8.12.1): in the catalogue and not finished; a bill whose record is hidden or closed is not

@@ -52,11 +52,6 @@
                 @* Design 8.32.4: a committee day within 14 days from today. *@
                 <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
             }
-            @if (Closed)
-            {
-                @* "Aktualūs daugeliui" (design 8.13.4): a box here; the active view has the switch over its list instead. *@
-                <BroadInterestBox Id="broad-interest" Checked="BroadInterest" />
-            }
             @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
                the same list; a visitor has no box. *@
             <MineOnlyBox Id="mine-only" Checked="Mine" />
@@ -67,9 +62,9 @@
 @if (_page is { } page)
 {
     <div class="sheet stack" id="appeal-results">
-        @if (page is { AllTotal: { } all, BroadInterestTotal: { } marked } && (marked > 0 || BroadInterest))
+        @if (page.BroadInterestTotal > 0 || BroadInterest)
         {
-            <BroadInterestSwitch MarkedOnly="BroadInterest" Marked="marked" All="all" MarkedHref="@Link(null, Sort, Planned, broadInterest: true)" AllHref="@Link(null, Sort, Planned, broadInterest: false)" />
+            <BroadInterestSwitch Label="@T["Interest.Switch"]" MarkedOnly="BroadInterest" Marked="page.BroadInterestTotal" All="page.AllTotal" MarkedHref="@Link(null, Sort, Planned, broadInterest: true)" AllHref="@Link(null, Sort, Planned, broadInterest: false)" />
         }
         <p class="small num" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
         @if (_other > 0)
@@ -80,7 +75,7 @@
         }
         @if (page.Items.Count == 0)
         {
-            <p id="no-appeals">@T[Closed ? "List.EmptyClosed" : "List.Empty"]</p>
+            <p id="no-appeals">@T[Closed && !BroadInterest ? "List.EmptyClosed" : "List.Empty"]</p>
         }
         else
         {
@@ -103,10 +98,10 @@
                     <a href="@Link(further.ToString(System.Globalization.CultureInfo.InvariantCulture), Sort, Planned)" id="further">@T["List.Further"]</a>
                 }
             </Lt2.Web.Client.Components.ShowMore>
-            @if (BroadInterest && page.AllTotal is { } every && every > page.Total)
+            @if (BroadInterest && page.AllTotal > page.Total)
             {
                 @* The end of the marked bills is not the end of the list (owner, 2026-12-22: "a clear way to see all"). *@
-                <p class="num"><a href="@Link(null, Sort, Planned, broadInterest: false)" id="to-all">@T.Format("Interest.ToAll", Display.Number(every))</a></p>
+                <p class="num"><a href="@Link(null, Sort, Planned, broadInterest: false)" id="to-all">@T.Format(Closed ? "Interest.ToAll.Closed" : "Interest.ToAll", Display.Number(page.AllTotal))</a></p>
             }
         }
     </div>
@@ -215,7 +210,7 @@
     private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
 
     /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
-    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (Closed && BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
+    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (Mine ? 1 : 0);
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
@@ -242,16 +237,16 @@
     [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
 
     /// <summary>
-    /// "Aktualūs daugeliui" (design 8.13.4). The closed view keeps the marked bills only when asked. The active view opens with
-    /// them (owner, 2026-12-22) while nothing is searched or filtered (<see cref="OpensMarked"/>); <c>aktualus</c> says otherwise.
+    /// "Aktualūs daugeliui" (design 8.13.4). Both views open with the marked bills (owner, 2026-12-22) while nothing is searched or
+    /// filtered (<see cref="OpensMarked"/>); <c>aktualus</c> says otherwise.
     /// </summary>
     private bool BroadInterest { get; set; }
 
     /// <summary>
-    /// What the active view shows without <c>aktualus</c> in its address: the marked bills, or every bill once there is a search
+    /// What the view shows without <c>aktualus</c> in its address: the marked bills, or every bill once there is a search
     /// or a filter, which look in all of them.
     /// </summary>
-    private bool OpensMarked => !Closed && !Filtered;
+    private bool OpensMarked => !Filtered;
 
 
     protected override async Task OnParametersSetAsync()
@@ -262,20 +257,16 @@
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
         Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
         var sort = Closed ? null : ApiSorts[Sort];
-        BroadInterest = BroadInterestFlag switch
-        {
-            Lt2.Web.Client.Parliament.BroadInterestOnly.Value => true,
-            Lt2.Web.Client.Parliament.BroadInterestOnly.All => false,
-            _ => OpensMarked,
-        };
+        BroadInterest = Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked;
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine, BroadInterest)).Value;
         if (_page is null && Mine)
         {
             Mine = false;
+            BroadInterest = Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked;
             _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, broadInterest: BroadInterest)).Value;
         }
 
-        if (_page is { BroadInterestTotal: 0 } && BroadInterest && BroadInterestFlag is null)
+        if (_page is { BroadInterestTotal: 0 } && BroadInterest && Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) is null)
         {
             // No bill is marked (none described yet, or the judging is off): the list opens with every bill.
             BroadInterest = false;
@@ -304,7 +295,7 @@
 
         if (BroadInterest)
         {
-            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "=" + Lt2.Web.Client.Parliament.BroadInterestOnly.Value);
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Part(true));
         }
 
         if (Mine)
@@ -347,10 +338,9 @@
         }
 
         // Only what the view does not show by itself is in the address; a list with no marked bill at all needs nothing either.
-        if (marked != OpensMarked && (marked || _page?.BroadInterestTotal is > 0))
+        if (marked != OpensMarked && (marked || _page is { BroadInterestTotal: > 0 }))
         {
-            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "="
-                + (marked ? Lt2.Web.Client.Parliament.BroadInterestOnly.Value : Lt2.Web.Client.Parliament.BroadInterestOnly.All));
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Part(marked));
         }
 
         if (Mine)

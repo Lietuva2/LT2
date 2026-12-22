@@ -1,10 +1,10 @@
 @inject IStringLocalizer<AppealText> T
 
-@* "Aktualūs daugeliui 34 · Visi 687" over the active bills (design 8.12.5; owner, 2026-12-22): which of the two the list is, how
+@* "Aktualūs daugeliui 34 · Visi 687" over a list of bills or votes (design 8.12.5; owner, 2026-12-22): which of the two the list is, how
    many each holds, and the way to the other, always in sight. The look of the tab's views; plain links that keep the reader's
    place (data-keep-place). The "i" says what the mark means and that a bill without a description has none. *@
 <div class="row check-line" id="interest-switch">
-    <nav class="views" aria-label="@T["Interest.Switch"]" data-keep-place>
+    <nav class="views" aria-label="@Label" data-keep-place>
         @Part(MarkedOnly, MarkedHref, "interest-marked", T["List.BroadInterest"].Value, Marked)
         @Part(!MarkedOnly, AllHref, "interest-all", T["Interest.All"].Value, All)
     </nav>
@@ -12,6 +12,9 @@
 </div>
 
 @code {
+    /// <summary>What the switch chooses, for a screen reader ("Kurie projektai rodomi").</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
     /// <summary>The list shows the marked bills only.</summary>
     [Parameter, EditorRequired] public bool MarkedOnly { get; set; }
 

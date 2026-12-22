@@ -176,7 +176,12 @@
 <data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. Iš projekto aprašymo tai įvertina DI, o moderatorius gali pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
 <data name="Interest.Switch" xml:space="preserve"><value>Kurie projektai rodomi</value></data>
 <data name="Interest.All" xml:space="preserve"><value>Visi</value></data>
+<data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>
 <data name="Interest.ToAll" xml:space="preserve"><value>Visi aktyvūs projektai: {0} →</value></data>
+<data name="Interest.ToAll.Closed" xml:space="preserve"><value>Visi uždaryti projektai: {0} →</value></data>
+<data name="Interest.ToAll.Votes" xml:space="preserve"><value>Visi balsavimai: {0} →</value></data>
+<data name="Interest.ToAll.Planned" xml:space="preserve"><value>Visi Seimo posėdžių projektai: {0} →</value></data>
+<data name="Interest.ToAll.Committees" xml:space="preserve"><value>Visi komitetų posėdžių projektai: {0} →</value></data>
 <data name="Interest.Tag" xml:space="preserve"><value>Aktualus daugeliui</value></data>
 <data name="Interest.By.ai" xml:space="preserve"><value>Įvertino DI</value></data>
 <data name="Interest.By.moderator" xml:space="preserve"><value>Pažymėjo moderatorius</value></data>

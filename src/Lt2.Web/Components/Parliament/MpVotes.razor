@@ -55,16 +55,20 @@
                 </div>
                 @* Design 8.18 (owner, 2026-12-04): a member's "Tik mano", only votes on the bills they follow. *@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
-                <Lt2.Web.Components.Appeals.BroadInterestBox Id="mp-votes-broad-interest" Checked="_state.BroadInterest" />
                 <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
             </FilterBox>
         </form>
     </div>
 
     <div class="sheet stack" id="@MpVotePaging.ListId">
+        @if (votes.BroadInterestTotal > 0 || Marked)
+        {
+            <Lt2.Web.Components.Appeals.BroadInterestSwitch Label="@A["Interest.Switch.Votes"]" MarkedOnly="Marked" Marked="votes.BroadInterestTotal" All="votes.AllTotal"
+                MarkedHref="@List(true)" AllHref="@List(false)" />
+        }
         @if (votes.Items.Count == 0)
         {
-            @if (_state.Filtered)
+            @if (_state.Filtered || Marked)
             {
                 <p id="mp-votes-none">@F.T["Votes.None"] <a href="@MpVotePaging.Path(Slug)">@F.T["Ballots.Clear"]</a></p>
             }
@@ -92,6 +96,10 @@
                     <a href="@older" id="mp-votes-older">@F.T["Mp.Votes.Older"]</a>
                 }
             </Lt2.Web.Client.Components.ShowMore>
+            @if (Marked && votes.AllTotal > votes.Total)
+            {
+                <p class="num"><a href="@List(false)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(votes.AllTotal))</a></p>
+            }
         }
     </div>
 
@@ -140,6 +148,12 @@
     private IReadOnlyList<(string? Choice, int Count)> _choices = [];
     private DateTimeOffset? _updatedAt;
 
+    /// <summary>The list shows the votes on the marked bills only (design 8.13.4).</summary>
+    private bool Marked => _state.BroadInterest == true;
+
+    /// <summary>The same list with the marked bills only, or with every vote, from its first rows.</summary>
+    private string List(bool marked) => MpVotePaging.Address(Slug, _state with { BroadInterest = marked, Shown = MpVotePaging.First });
+
     [Parameter] public string Slug { get; set; } = "";
 
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
@@ -180,12 +194,21 @@
         }
 
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: _state.BroadInterest)).Value;
+        _state = _state.Opened;
+        _votes = await ReadAsync();
         if (_votes is null && _state.Mine)
         {
             // Refused (no member's session): the list without the filter.
             _state = _state with { Mine = false };
-            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, broadInterest: _state.BroadInterest)).Value;
+            _state = _state.Opened;
+            _votes = await ReadAsync();
+        }
+
+        if (_votes is { BroadInterestTotal: 0 } && Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        {
+            // No vote is on a marked bill: the list opens with every vote.
+            _state = _state with { BroadInterest = null };
+            _votes = await ReadAsync();
         }
 
         if (_mp is null || _votes is null)
@@ -198,6 +221,10 @@
         _choices = [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
+
+    private async Task<MpVotesResponse?> ReadAsync() =>
+        (await Api.GetMpVotesAsync(
+            Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: Marked)).Value;
 
     private string ChoiceName(string? choice) => choice is null ? F.T["Ballots.All"] : F.Choice(choice);
 }

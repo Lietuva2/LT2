@@ -215,13 +215,22 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             votes = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && numbers.Contains(b.Number))));
         }
 
+        // "Aktualūs daugeliui (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen.
+        var marked = filter.Marked;
+        var ofInterest = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))));
+        var beside = filter.MarkedOnly ? votes : ofInterest;
+        if (filter.MarkedOnly)
+        {
+            votes = ofInterest;
+        }
+
         // The MP's ballot: only a vote with a result, not by consensus, has one; no row of the MP's counts as not voting.
         var personId = person.Id;
-        var voted = votes.Where(v => v.HasResult && !v.IsConsensus);
-        IQueryable<Vote> With(BallotChoice choice) => choice == BallotChoice.DidNotVote
-            ? voted.Where(v => !db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId
+        IQueryable<Vote> With(BallotChoice choice) => Cast(votes, choice);
+        IQueryable<Vote> Cast(IQueryable<Vote> of, BallotChoice choice) => choice == BallotChoice.DidNotVote
+            ? of.Where(v => v.HasResult && !v.IsConsensus).Where(v => !db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId
                 && (b.Choice == BallotChoice.For || b.Choice == BallotChoice.Against || b.Choice == BallotChoice.Abstain)))
-            : voted.Where(v => db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice == choice));
+            : of.Where(v => v.HasResult && !v.IsConsensus).Where(v => db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice == choice));
 
         var counts = new MpVoteTally(
             await votes.CountAsync(cancellationToken),
@@ -237,12 +246,21 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             BallotChoices.DidNotVote => (With(BallotChoice.DidNotVote), counts.DidNotVote),
             _ => (votes, counts.All),
         };
+        var besideTotal = await (filter.Choice switch
+        {
+            BallotChoices.For => Cast(beside, BallotChoice.For),
+            BallotChoices.Against => Cast(beside, BallotChoice.Against),
+            BallotChoices.Abstain => Cast(beside, BallotChoice.Abstain),
+            BallotChoices.DidNotVote => Cast(beside, BallotChoice.DidNotVote),
+            _ => beside,
+        }).CountAsync(cancellationToken);
+        var lists = filter.MarkedOnly ? new MarkedVotes(besideTotal, total) : new MarkedVotes(total, besideTotal);
 
         var offset = Offset(filter.Cursor);
         var limit = Math.Clamp(filter.Limit, 1, 300);
         var page = await chosen.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).Skip(offset).Take(limit).ToListAsync(cancellationToken);
         var next = offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null;
-        return new MpVotePage(await RowsOfAsync(db, person, page, cancellationToken), total, counts, next);
+        return new MpVotePage(await RowsOfAsync(db, person, page, cancellationToken), total, counts, next, lists);
     }
 
     public async Task<IReadOnlyList<BodySummary>> BodiesAsync(string kind, CancellationToken cancellationToken)
@@ -600,17 +618,21 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             rows = rows.Where(r => r.b != null && numbers.Contains(r.b.Number));
         }
 
-        var total = await rows.CountAsync(cancellationToken);
+        // "Aktualūs daugeliui (n) · Visi (m)" (design 8.18): both counted, whichever is shown.
+        var marked = filter.Marked;
+        var ofInterest = rows.Where(r => r.b != null && marked.Contains(r.b.Number));
+        var lists = new MarkedVotes(await rows.CountAsync(cancellationToken), marked.Count == 0 ? 0 : await ofInterest.CountAsync(cancellationToken));
+        var (kept, total) = filter.MarkedOnly ? (ofInterest, lists.Marked) : (rows, lists.All);
         var offset = Offset(filter.Cursor);
         var limit = Math.Clamp(filter.Limit, 1, 300);
-        var page = await (from r in rows
+        var page = await (from r in kept
                           join i in db.AgendaItems on r.v.AgendaItemId equals i.Id
                           orderby r.v.HeldAt descending, r.v.Id descending, r.b!.Number
                           select new { r.v, r.b, i.Title }).Skip(offset).Take(limit).ToListAsync(cancellationToken);
         var bills = await BillsOfVotesAsync(db, page.Select(r => r.v), cancellationToken);
         var next = offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null;
         return new VoteHistoryPage(
-            page.Select(r => new VoteHistoryItem(Summary(r.v, bills, r.b is null ? null : new BillRef(r.b.Number, r.b.Title)), r.Title)).ToList(), total, next);
+            page.Select(r => new VoteHistoryItem(Summary(r.v, bills, r.b is null ? null : new BillRef(r.b.Number, r.b.Title)), r.Title)).ToList(), total, next, lists);
     }
 
     public async Task<ImportsInfo> ImportsAsync(CancellationToken cancellationToken) =>

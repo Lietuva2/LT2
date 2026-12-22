@@ -46,16 +46,20 @@
                 </div>
             </div>
             <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
-            <Lt2.Web.Components.Appeals.BroadInterestBox Id="votes-broad-interest" Checked="_state.BroadInterest" />
             <Lt2.Web.Components.Appeals.MineOnlyBox Id="votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
         </FilterBox>
     </form>
 </div>
 
 <div class="sheet stack" id="@VoteHistory.ListId">
+    @if (_marked > 0 || Marked)
+    {
+        <Lt2.Web.Components.Appeals.BroadInterestSwitch Label="@A["Interest.Switch.Votes"]" MarkedOnly="Marked" Marked="_marked" All="_all"
+            MarkedHref="@List(true)" AllHref="@List(false)" />
+    }
     @if (_items.Count == 0)
     {
-        @if (_state.Filtered)
+        @if (_state.Filtered || Marked)
         {
             <p id="votes-none">@F.T["Votes.None"] <a href="@VoteHistory.Path">@F.T["Ballots.Clear"]</a></p>
         }
@@ -74,6 +78,10 @@
                 <a href="@older" id="votes-older">@F.T["Votes.Older"]</a>
             }
         </Lt2.Web.Client.Components.ShowMore>
+        @if (Marked && _all > _total)
+        {
+            <p class="num"><a href="@List(false)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
+        }
         @* Design 8.15, 8.18 "The majority": what the rows' chip means, once beside the list. *@
         <p class="small"><MajorityHint /></p>
     }
@@ -85,6 +93,16 @@
     private VoteHistoryState _state = VoteHistory.Read(null, null, null, null);
     private IReadOnlyList<VoteListItem> _items = [];
     private int _total;
+
+    /// <summary>What the same search and filters find in all, and on the marked bills (design 8.18).</summary>
+    private int _all;
+    private int _marked;
+
+    /// <summary>The list shows the votes on the marked bills only (design 8.13.4).</summary>
+    private bool Marked => _state.BroadInterest == true;
+
+    /// <summary>The same list with the marked bills only, or with every vote, from its first rows.</summary>
+    private string List(bool marked) => VoteHistory.Address(_state with { BroadInterest = marked, Shown = VoteHistory.First });
     private DateTimeOffset? _updatedAt;
 
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
@@ -122,16 +140,31 @@
             _state = _state with { Mine = false };
         }
 
-        var page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: _state.BroadInterest)).Value;
+        _state = _state.Opened;
+        var page = await ReadAsync();
         if (page is null && _state.Mine)
         {
             // Refused (no member's session): the list without the filter.
             _state = _state with { Mine = false };
-            page = (await Api.GetVotesAsync(_state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, broadInterest: _state.BroadInterest)).Value;
+            _state = _state.Opened;
+            page = await ReadAsync();
+        }
+
+        if (page is { BroadInterestTotal: 0 } && Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        {
+            // No vote is on a marked bill: the list opens with every vote.
+            _state = _state with { BroadInterest = null };
+            page = await ReadAsync();
         }
 
         _items = page?.Items ?? [];
         _total = page?.Total ?? 0;
+        _all = page?.AllTotal ?? 0;
+        _marked = page?.BroadInterestTotal ?? 0;
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
+
+    private async Task<VoteListResponse?> ReadAsync() =>
+        (await Api.GetVotesAsync(
+            _state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: Marked)).Value;
 }

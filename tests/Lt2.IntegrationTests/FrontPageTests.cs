@@ -247,7 +247,7 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         html.ShouldContain("<section class=\"sheet stack\" aria-labelledby=\"h-home-recent\" id=\"home-recent\">");
         var coming = ReasonsToComeSteps.HeadRow(html, "h-home-coming");
         coming.ShouldContain("<h2 id=\"h-home-coming\">Artimiausiu metu Seime</h2>");
-        coming.ShouldContain("<a href=\"/darbotvarke\" id=\"home-agenda-all\">Visa darbotvarkė →</a>");
+        coming.ShouldContain("<a href=\"/darbotvarke?aktualus=visi\" id=\"home-agenda-all\">Visa darbotvarkė →</a>");
         var recent = ReasonsToComeSteps.HeadRow(html, "h-home-recent");
         recent.ShouldContain("<h2 id=\"h-home-recent\">Paskutiniai balsavimai</h2>");
         recent.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"home-votes-older\">Ankstesni balsavimai →</a>");

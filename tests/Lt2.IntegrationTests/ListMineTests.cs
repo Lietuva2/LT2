@@ -120,7 +120,7 @@ public sealed class ListMineTests(DatabaseFixture database) : ApiTest(database)
             using var visitor = NewBrowser();
             var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?mano=taip", ct));
             theirs.ShouldNotContain("id=\"agenda-mine\"", customMessage: "a visitor has no box");
-            theirs.ShouldContain("id=\"agenda-filters-toggle\">Filtrai</summary>", customMessage: "nothing of theirs applies");
+            theirs.ShouldNotContain("id=\"agenda-filters-toggle\"", customMessage: "nor any other filter");
             theirs.ShouldContain("id=\"sort-seimo\"");
             theirs.ShouldContain(Row(AppealSteps.SecondBill), customMessage: "a visitor's mano=taip is ignored");
         }

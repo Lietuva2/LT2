@@ -949,12 +949,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   through `IAiAssistant.JudgeBroadInterestAsync` (`Ai/broad-interest.prompt.md`), at most `Ai:BroadInterestPerDay` a Vilnius day (200;
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
-  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`; box `#broad-interest` on the closed view). `/projektai` opens with the marked
-  bills (`AppealList.OpensMarked`: no search, no filter; `aktualus=visi` is every bill, `BroadInterestOnly.All`) and has
-  `<BroadInterestSwitch>` (`#interest-marked`, `#interest-all`, `#to-all` after the last row) from `allTotal` and
-  `broadInterestTotal`; the votes
-  and an MP's votes narrow by `IAppealsModule.BroadInterestBillsAsync` (`ParliamentReads.BillsOfAsync`), the agenda page by
-  `AgendaItemResponse.BroadInterest`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
+  `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
+  `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteHistoryState`,
+  `MpVoteState`: no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<BroadInterestSwitch>`
+  (`#interest-marked`, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
+  `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
+  `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
+  `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that
+  promises everything uses `AgendaPaging.Whole` or `MpVotePaging.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
   `BroadInterest` of `BillListItemResponse`, `AgendaItemResponse`, `AgendaVoteResponse` and, in the lists of votes, `BillLink`
   (`ParliamentReads.RowWordsAsync`); the bill page's line
   `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`

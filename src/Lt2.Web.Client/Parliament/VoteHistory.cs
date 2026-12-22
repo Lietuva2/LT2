@@ -9,17 +9,29 @@ namespace Lt2.Web.Client.Parliament;
 /// <param name="Shown">How many votes to show.</param>
 /// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
 /// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
-/// <param name="BroadInterest">"Aktualūs daugeliui" (<c>aktualus=taip</c>, design 8.13.4): only votes on the bills so marked.</param>
-public sealed record VoteHistoryState(string? Query, string Kind, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool BroadInterest = false)
+/// <param name="BroadInterest">
+/// "Aktualūs daugeliui" (<c>aktualus</c>, design 8.13.4): only votes on the bills so marked, or every vote; null while the address
+/// does not say (<see cref="OpensMarked"/>).
+/// </param>
+public sealed record VoteHistoryState(string? Query, string Kind, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool? BroadInterest = null)
 {
     /// <summary>The kind as the API names it.</summary>
     public string ApiKind => VoteHistory.Kinds.First(k => k.Slug == Kind).ApiKind;
 
     /// <summary>Anything chosen in the form (a search, a kind other than the default, a day, "Tik mano").</summary>
-    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Aktualūs daugeliui", "Tik mano".</summary>
-    public int Active => (Kind != VoteHistory.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
+    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Tik mano".</summary>
+    public int Active => (Kind != VoteHistory.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (Mine ? 1 : 0);
 
-    public bool Filtered => Query is not null || Kind != VoteHistory.DefaultKind || Until is not null || Mine || Committee is not null || BroadInterest;
+    public bool Filtered => Query is not null || Kind != VoteHistory.DefaultKind || Until is not null || Mine || Committee is not null;
+
+    /// <summary>
+    /// What the list shows when the address does not say: the votes on the marked bills (owner, 2026-12-22), or every vote once
+    /// there is a search or a filter, which look in all of them.
+    /// </summary>
+    public bool OpensMarked => Query is null && Active == 0;
+
+    /// <summary>The state with what the list opens with said in it, for the request and the links.</summary>
+    public VoteHistoryState Opened => BroadInterest is null && OpensMarked ? this with { BroadInterest = true } : this;
 }
 
 /// <summary>One row of the list: its place (1 for the first) and the vote.</summary>
@@ -62,7 +74,7 @@ public static class VoteHistory
         var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
         var shown = int.TryParse(show, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= First && n <= Cap ? n : First;
         return new VoteHistoryState(VoteListQuery.Query(q), kind, VoteListQuery.Until(until), shown, mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim(),
-            broadInterest == BroadInterestOnly.Value);
+            BroadInterestOnly.Read(broadInterest));
     }
 
     /// <summary>The page's address with this state, landing on <paramref name="fragment"/>; defaults are left out.</summary>
@@ -90,9 +102,9 @@ public static class VoteHistory
             parts.Add("komitetas=" + Uri.EscapeDataString(committee));
         }
 
-        if (state.BroadInterest)
+        if (state.BroadInterest is { } marked && marked != state.OpensMarked)
         {
-            parts.Add(BroadInterestOnly.Parameter + "=" + BroadInterestOnly.Value);
+            parts.Add(BroadInterestOnly.Part(marked));
         }
 
         if (state.Mine)

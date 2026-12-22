@@ -126,7 +126,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     public async Task<Result<MpVotesResponse>> MpVotesAsync(
         string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
-        var bills = await BillsOfAsync(q, committee, mine, broadInterest, ct);
+        var bills = await BillsOfAsync(q, committee, mine, ct);
         if (!bills.IsSuccess)
         {
             return bills.Error!;
@@ -139,7 +139,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             _ => VoteHistoryKind.All,
         };
         var filter = new MpVoteFilter(
-            bills.Value, votesKind, until, MpVoteLimits.Choice(choice), cursor, MpVoteLimits.Of(limit));
+            bills.Value, votesKind, until, MpVoteLimits.Choice(choice), cursor, MpVoteLimits.Of(limit), await appeals.BroadInterestBillsAsync(ct), broadInterest);
         if (await queries.MpVotesAsync(slug, filter, ct) is not { } page)
         {
             return NotFound;
@@ -150,7 +150,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         var c = page.Counts;
         return new MpVotesResponse(
             items.Select(i => i with { Vote = Worded(i.Vote, words) }).ToList(), page.Total,
-            new MpVoteCounts(c.All, c.For, c.Against, c.Abstain, c.DidNotVote), page.NextCursor);
+            new MpVoteCounts(c.All, c.For, c.Against, c.Abstain, c.DidNotVote), page.NextCursor, page.Lists.All, page.Lists.Marked);
     }
 
     public async Task<Result<IReadOnlyList<BodyListItem>>> BodiesAsync(string kind, CancellationToken ct) =>
@@ -253,20 +253,14 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// </summary>
     /// <summary>
     /// The bills a list of votes keeps (design 8.18): the search's (null for every bill), those <paramref name="committee"/> leads
-    /// as the main committee (8.32.4), those marked "Aktualus daugeliui" with <paramref name="broadInterest"/> (8.13.4) and, with
-    /// <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused without a member's session.
+    /// as the main committee (8.32.4) and, with <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused without a member's session.
     /// </summary>
-    private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, bool broadInterest, CancellationToken ct)
+    private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, CancellationToken ct)
     {
         var found = await billCards.SearchAsync(VoteListQuery.Query(q), ct);
         if (!string.IsNullOrWhiteSpace(committee))
         {
             found = FollowsOfRequest.Narrowed(found, await committees.LedByAsync(committee.Trim(), ct));
-        }
-
-        if (broadInterest)
-        {
-            found = FollowsOfRequest.Narrowed(found, await appeals.BroadInterestBillsAsync(ct));
         }
 
         if (!mine)
@@ -284,7 +278,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     public async Task<Result<VoteListResponse>> VotesAsync(
         string? q, string? kind, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
-        var bills = await BillsOfAsync(q, committee, mine, broadInterest, ct);
+        var bills = await BillsOfAsync(q, committee, mine, ct);
         if (!bills.IsSuccess)
         {
             return bills.Error!;
@@ -297,10 +291,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             _ => VoteHistoryKind.StageResults,
         };
         var page = await queries.VoteHistoryAsync(
-            new VoteHistoryFilter(bills.Value, historyKind, until, cursor, VoteListQuery.Limit(limit)), ct);
+            new VoteHistoryFilter(
+                bills.Value, historyKind, until, cursor, VoteListQuery.Limit(limit), await appeals.BroadInterestBillsAsync(ct), broadInterest), ct);
         var items = page.Items.Select(i => i.ToResponse()).ToList();
         var words = await RowWordsAsync(items.Select(i => i.Summary.Vote), ct);
-        return new VoteListResponse(items.Select(i => i with { Summary = i.Summary with { Vote = Worded(i.Summary.Vote, words) } }).ToList(), page.Total, page.NextCursor);
+        return new VoteListResponse(items.Select(i => i with { Summary = i.Summary with { Vote = Worded(i.Summary.Vote, words) } }).ToList(), page.Total, page.NextCursor,
+            page.Lists.All, page.Lists.Marked);
     }
 
     /// <summary>Design 8.18, 8.13.1: a vote with its ballots; its bill carries the readable title, as in every list of votes.</summary>

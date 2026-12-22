@@ -51,7 +51,8 @@ public sealed record MpVote(VoteRef Vote, string? Choice, FactionSplit? Faction)
 
 /// <param name="Total">The votes the filter finds, its ballot included.</param>
 /// <param name="Counts">The votes the filter finds before its ballot: all, and each ballot's.</param>
-public sealed record MpVotePage(IReadOnlyList<MpVote> Items, int Total, MpVoteTally Counts, string? NextCursor);
+/// <param name="Lists">How many votes the same filter finds in all and on the marked bills.</param>
+public sealed record MpVotePage(IReadOnlyList<MpVote> Items, int Total, MpVoteTally Counts, string? NextCursor, MarkedVotes Lists);
 
 /// <param name="DidNotVote">Votes with a result, not by consensus, where the MP did not vote for, against or abstain.</param>
 public sealed record MpVoteTally(int All, int For, int Against, int Abstain, int DidNotVote);
@@ -60,7 +61,13 @@ public sealed record MpVoteTally(int All, int For, int Against, int Abstain, int
 /// <param name="BillNumbers">The bills a search of bills kept (design 8.12.5); a vote is found by any of its bills. Null: no search.</param>
 /// <param name="Until">The last Vilnius day included.</param>
 /// <param name="Choice">The MP's ballot (<c>BallotChoices</c>); null for every vote.</param>
-public sealed record MpVoteFilter(IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Choice, string? Cursor, int Limit);
+/// <param name="Marked">The bills marked "Aktualus daugeliui" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
+public sealed record MpVoteFilter(
+    IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Choice, string? Cursor, int Limit,
+    IReadOnlyCollection<string> Marked, bool MarkedOnly);
+
+/// <summary>"Aktualūs daugeliui (n) · Visi (m)" over a list of votes (design 8.18): what the same filter finds in all, and on the marked bills.</summary>
+public sealed record MarkedVotes(int All, int Marked);
 
 public sealed record MpProfile(
     MpSummary Mp,
@@ -178,12 +185,14 @@ public enum VoteHistoryKind
 
 /// <param name="BillNumbers">The bills a search of bills kept (design 8.12.5, found by the Appeals module); a vote without a bill never matches. Null: no search.</param>
 /// <param name="Until">The last Vilnius day included.</param>
-public sealed record VoteHistoryFilter(IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Cursor, int Limit);
+/// <param name="Marked">The bills marked "Aktualus daugeliui" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
+public sealed record VoteHistoryFilter(
+    IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Cursor, int Limit, IReadOnlyCollection<string> Marked, bool MarkedOnly);
 
 /// <summary>One row of the history: a vote on several bills (a group of items) is one row for each of them, a vote without a bill one row.</summary>
 public sealed record VoteHistoryItem(VoteSummary Summary, string AgendaItemTitle);
 
-public sealed record VoteHistoryPage(IReadOnlyList<VoteHistoryItem> Items, int Total, string? NextCursor);
+public sealed record VoteHistoryPage(IReadOnlyList<VoteHistoryItem> Items, int Total, string? NextCursor, MarkedVotes Lists);
 
 /// <param name="LastSuccessAt">When the last successful import finished.</param>
 /// <param name="ParliamentDataInvented">The data came from the stand-in.</param>
