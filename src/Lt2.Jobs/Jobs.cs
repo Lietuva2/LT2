@@ -352,12 +352,18 @@ public sealed class FollowJob(IFollows follows, TimeProvider clock)
 /// <c>Ai:SummariesPerDay</c> a Vilnius day. Every five minutes while e-seimas answers, so a bill that comes onto the list is
 /// described within minutes (owner, 2026-12-22). While no official
 /// text can be read, no provider is configured or the setting is 0, it makes nothing and says why once, not on every run.
+/// Then the described bills nobody has judged yet are judged for "Aktualus daugeliui" (design 8.13.4), at most
+/// <c>Ai:BroadInterestPerDay</c> a day, so a bill just described is judged in the same run.
 /// </summary>
-public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries)
+public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries, IBroadInterestRun interest)
 {
     [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
-    public Task RunAsync(CancellationToken cancellationToken) => summaries.RunAsync(cancellationToken);
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        await summaries.RunAsync(cancellationToken);
+        await interest.RunAsync(cancellationToken);
+    }
 }
 
 /// <summary>

@@ -153,6 +153,10 @@ internal sealed class AppealReads(
     public async Task<SurgeInfo?> SurgeAsync(AppealsDb db, Guid recordId, CancellationToken ct) =>
         (await SurgesAsync(db, [recordId], ct)).GetValueOrDefault(recordId);
 
+    /// <summary>The bill's mark "Aktualus daugeliui" (design 8.13.4), beside its description; null without one.</summary>
+    public static BroadInterestInfo? BroadInterestOf(BillRecord record) =>
+        record is { BroadInterest: true, BroadInterestReason: { } reason, BroadInterestBy: { } by, Description.Length: > 0 } ? new(reason, by) : null;
+
     /// <summary>The threshold of a bill as everyone sees it; <paramref name="record"/> null for a bill without a record.</summary>
     public static ThresholdInfo Threshold(BillRecord? record, SideCounts counts, ThresholdSettings threshold)
     {

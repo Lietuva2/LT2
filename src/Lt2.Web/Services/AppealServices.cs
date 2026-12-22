@@ -26,7 +26,9 @@ internal static class AppealMapping
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
         a.Reasons.Select(Map).ToList(), Map(a.Surge), a.ClosingVoteId, a.ClosedAt, Map(a.Planned), a.HiddenStatement, a.DescriptionUrl, a.DescriptionAt,
         a.Cards?.Select(Map).ToList(), Map(a.ReasonTotals ?? ReasonTotals.None), a.ClosedReason, a.ClosedDecidedOn, a.ClosedSourceUrl, a.PlainTitle,
-        a.DescriptionReported, a.DescriptionCheckedAt);
+        a.DescriptionReported, a.DescriptionCheckedAt, Map(a.BroadInterest));
+
+    public static BroadInterestResponse? Map(BroadInterestInfo? i) => i is null ? null : new(i.Reason, i.By);
 
     public static AuthorCardResponse Map(AuthorCard c) => new(c.ProfileId, c.Name, c.About);
 
@@ -59,7 +61,7 @@ internal static class AppealMapping
     public static ModerationBillResponse Map(ModerationBillState s) =>
         new(s.Id, s.BillNumber, s.Status, s.Description, s.DescriptionSource, s.Threshold, s.ThresholdSetBy, s.Held, Map(s.Planned), s.HasOpenItems,
             s.Reasons.Select(Map).ToList(), s.DescriptionUrl, s.DescriptionReports.Select(Map).ToList(), s.ClosedReason, s.PlainTitle,
-            s.CheckNote, s.CheckFindings);
+            s.CheckNote, s.CheckFindings, Map(s.BroadInterest));
 
     public static QueueReasonResponse Map(QueueReason r) => new(
         r.Id, r.RecordId, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.Status, r.Seen, r.Flags, r.Reports.Select(Map).ToList(),
@@ -150,7 +152,7 @@ internal sealed class AppealsReads(
     /// read from the Notifications module and handed to the list as one more set of bills to keep; anyone else is refused.
     /// </summary>
     public async Task<Result<BillListResponse>> AppealsAsync(
-        string? search, bool planned, bool closed, string? cursor, string? sort, int limit, string? committee, bool inCommittee, bool mine, CancellationToken ct)
+        string? search, bool planned, bool closed, string? cursor, string? sort, int limit, string? committee, bool inCommittee, bool mine, bool broadInterest, CancellationToken ct)
     {
         IReadOnlySet<string>? followed = null;
         if (mine)
@@ -164,7 +166,7 @@ internal sealed class AppealsReads(
             followed = read.Value;
         }
 
-        return await list.ListAsync(new BillListQuery(search, planned, closed, cursor, sort, limit), committee, inCommittee, followed, ct);
+        return await list.ListAsync(new BillListQuery(search, planned, closed, cursor, sort, limit) { BroadInterestOnly = broadInterest }, committee, inCommittee, followed, ct);
     }
 
     public async Task<Result<BillRecordResponse>> RecordAsync(string number, CancellationToken ct) =>
@@ -235,8 +237,8 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
 
     public async Task<ApiResult<BillListResponse>> GetAppealsAsync(
         string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
-        bool inCommittee = false, bool mine = false, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.AppealsAsync(search, planned, closed, cursor, sort, BillListLimits.Of(limit), committee, inCommittee, mine, cancellationToken));
+        bool inCommittee = false, bool mine = false, bool broadInterest = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.AppealsAsync(search, planned, closed, cursor, sort, BillListLimits.Of(limit), committee, inCommittee, mine, broadInterest, cancellationToken));
 
     public async Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RecordAsync(number, cancellationToken));
@@ -431,6 +433,9 @@ internal sealed class ServerModerationApi(ModerationReads reads, ErrorMapper err
         throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IModerationApi>();
+
+    public Task<ApiResult> SetBroadInterestAsync(string number, BroadInterestRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default) =>

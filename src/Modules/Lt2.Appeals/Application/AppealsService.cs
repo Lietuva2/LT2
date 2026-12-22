@@ -53,9 +53,15 @@ internal sealed class AppealsService(
         // Design 8.32.4: the committee filters narrow the list as the search does.
         var found = Narrowed(searched, query.Only);
 
+        // Design 8.13.4: the marked bills, narrowing both tabs.
+        var marked = query.BroadInterestOnly
+            ? (await db.BillRecords.Where(r => r.BroadInterest == true && r.Description != "").Select(r => r.BillNumber).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal)
+            : null;
+        found = Narrowed(found, marked);
+
         // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
         var otherCounted = searched is not null || query.CountOther;
-        var other = otherCounted ? Narrowed(searched, query.OtherOnly) : null;
+        var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), marked) : null;
 
         if (query.Closed)
         {
@@ -1134,7 +1140,8 @@ internal sealed class AppealsService(
             record.Status == BillRecordStatuses.Closed ? record.ClosedSourceUrl : null,
             record.Description.Length == 0 ? null : record.PlainTitle,
             reported,
-            record.Description.Length == 0 ? null : record.DescriptionCheckedAt);
+            record.Description.Length == 0 ? null : record.DescriptionCheckedAt,
+            AppealReads.BroadInterestOf(record));
     }
 
     public async Task<Result<ReasonPage>> ReasonsAsync(string billNumber, string side, string? cursor, int? limit, CancellationToken cancellationToken)

@@ -170,7 +170,7 @@ public static class ReasonLimits
 /// as <c>ClosedSourceUrl</c> on lrs.lt says. <c>DescriptionReported</c> is true while a report about the description is open
 /// (design 8.13.1, "Off the site": the link preview then carries neither the description nor the readable title); it says
 /// nothing of the report or who made it. <c>DescriptionCheckedAt</c> is when the description was last found accurate against
-/// the Seimas's newer text without a change (design 8.13.3).
+/// the Seimas's newer text without a change (design 8.13.3). <c>BroadInterest</c> is the mark "Aktualus daugeliui" (8.13.4).
 /// </summary>
 public sealed record BillRecordResponse(
     Guid? Id,
@@ -195,7 +195,14 @@ public sealed record BillRecordResponse(
     string? ClosedSourceUrl = null,
     string? PlainTitle = null,
     bool DescriptionReported = false,
-    DateTimeOffset? DescriptionCheckedAt = null);
+    DateTimeOffset? DescriptionCheckedAt = null,
+    BroadInterestResponse? BroadInterest = null);
+
+/// <summary>
+/// The bill is marked "Aktualus daugeliui" (design 8.13.4): many people are likely to care about it. <c>Reason</c> says why, in
+/// one sentence; <c>By</c> who judged so (<c>ai</c>, from the description, or <c>moderator</c>). Null on a bill not marked.
+/// </summary>
+public sealed record BroadInterestResponse(string Reason, string By);
 
 /// <summary>
 /// What a bill's link previews take from its record (design 8.13.1, "Off the site"; <c>GET /bills/{number}/record/description</c>):

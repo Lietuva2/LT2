@@ -107,6 +107,9 @@
 <data name="Method.Descriptions.moderator" xml:space="preserve"><value>Aprašymą parašė Lietuva 2.0 moderatorius.</value></data>
 <data name="Method.Descriptions.Job" xml:space="preserve"><value>Projektams, kurie dar neturi aprašymo, DI kasdien parengia santraukas iš oficialaus teksto: pirmiausia projektams, kurių aprašymo paprašė nariai arba kuriais jie jau domisi, paskui tiems, kuriuos Seimas planuoja svarstyti greičiausiai. DI gauna tik projekto numerį, pavadinimą ir oficialų tekstą: nieko, ką parašė naudotojai, ir jokių asmens duomenų. Kai iš teksto neaišku, ką projektas keičia, santrauka neskelbiama. Aprašymo, kurį rašė, taisė ar pašalino žmogus, DI niekada nepakeičia.</value></data>
 <data name="Method.Descriptions.Checks" xml:space="preserve"><value>Seimas projekto tekstą svarstydamas gali pakeisti, todėl po svarstymo ir paskelbus priimtą įstatymą DI aprašymą palygina su naujausiu oficialiu tekstu. Tam jis papildomai gauna patį aprašymą. DI parengtame aprašyme pataisomos tik netikslios vietos. Žmogaus parašyto ar peržiūrėto aprašymo DI nekeičia: ką radęs, parodo moderatoriams. Kai netikslumų nerasta arba tekstas pataisytas, tai matyti keitimų istorijoje.</value></data>
+<data name="Method.Interest" xml:space="preserve"><value>Aktualūs daugeliui</value></data>
+<data name="Method.Interest.1" xml:space="preserve"><value>Žyma „Aktualus daugeliui“ padeda ilgame sąraše rasti projektus, kurie tikriausiai rūpės daugeliui žmonių. Ji reiškia, kad projektas keičia daugelio gyventojų išlaidas, pajamas, pareigas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. Tai spėjimas, o ne projekto vertinimas: žyma nesako, ar projektas geras, ir nepriklauso nuo to, kas jį pateikė ar kiek naudotojų dėl jo pasisakė.</value></data>
+<data name="Method.Interest.2" xml:space="preserve"><value>Žymą pagal projekto pavadinimą ir aprašymą suteikia DI. Priežastis nurodyta projekto puslapyje. DI gali suklysti, todėl moderatorius gali žymą nuimti arba suteikti pats; po to DI jos nebekeičia. Projektai be aprašymo nevertinami. Nurodymai, kuriuos DI gauna, vieši: {0}.</value></data>
 <data name="Method.Descriptions.Prompts" xml:space="preserve"><value>Nurodymai, kuriuos DI gauna, yra vieši ir laikomi Lietuva 2.0 programos kode. Juodraščiui, kurį moderatorius dar taiso: {0}. Santraukai, kuri skelbiama žmogaus neperžiūrėta: {1}. Aprašymui palyginti su naujausiu tekstu: {2}.</value></data>
 <data name="Method.Descriptions.Report" xml:space="preserve"><value>Pastebėjote klaidą? Po aprašymu spauskite „Pranešti apie klaidą“ ir trumpai parašykite, kas negerai. Pranešimą gauna moderatoriai: jie aprašymą patvirtina, pataiso arba pašalina. Visi pakeitimai matomi keitimų istorijoje.</value></data>
 <data name="Method.Descriptions.Asks" xml:space="preserve"><value>Prisijungę nariai gali paprašyti tiek svarstomo, tiek jau baigto svarstyti projekto aprašymo. Projekto puslapyje pasirinkite „Prašau aprašymo“. Pirmiausia aprašomi projektai, dėl kurių gauta daugiausia prašymų. Rodomas tik prašiusiųjų skaičius. Jų tapatybės nemato net administratoriai. Moderatoriui parašius ar patvirtinus aprašymą, prašymai ištrinami.</value></data>
@@ -168,6 +171,12 @@
 <data name="List.EmptyClosed" xml:space="preserve"><value>Uždarytų projektų dar nėra.</value></data>
 <data name="List.Found" xml:space="preserve"><value>Rasta projektų: {0}</value></data>
 <data name="List.Planned" xml:space="preserve"><value>Planuojami per 14 dienų</value></data>
+<data name="List.BroadInterest" xml:space="preserve"><value>Aktualūs daugeliui</value></data>
+<data name="List.BroadInterest.Hint" xml:space="preserve"><value>Kas yra aktualūs daugeliui?</value></data>
+<data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. Iš projekto aprašymo tai įvertina DI, o moderatorius gali pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
+<data name="Interest.Tag" xml:space="preserve"><value>Aktualus daugeliui</value></data>
+<data name="Interest.By.ai" xml:space="preserve"><value>Įvertino DI</value></data>
+<data name="Interest.By.moderator" xml:space="preserve"><value>Pažymėjo moderatorius</value></data>
 <data name="List.InCommittee" xml:space="preserve"><value>Svarstomi komitete per 14 dienų</value></data>
 <data name="List.Committee" xml:space="preserve"><value>Komitetas</value></data>
 <data name="List.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>

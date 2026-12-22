@@ -35,7 +35,7 @@ public interface IAppealsApi
     /// </summary>
     Task<ApiResult<BillListResponse>> GetAppealsAsync(
         string? search = null, bool planned = false, bool closed = false, string? cursor = null, string? sort = null, int? limit = null, string? committee = null,
-        bool inCommittee = false, bool mine = false, CancellationToken cancellationToken = default);
+        bool inCommittee = false, bool mine = false, bool broadInterest = false, CancellationToken cancellationToken = default);
 
     /// <summary>The bill as people take part on it; an active bill nobody took part in answers the empty open state.</summary>
     Task<ApiResult<BillRecordResponse>> GetRecordAsync(string number, CancellationToken cancellationToken = default);
@@ -179,6 +179,9 @@ public interface IModerationApi
     /// required; text, label and day stay.
     /// </summary>
     Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks the bill "Aktualus daugeliui" or takes the mark off (design 8.13.4); the statement is required.</summary>
+    Task<ApiResult> SetBroadInterestAsync(string number, BroadInterestRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult> PublishReasonAsync(Guid reasonId, ModerationRequest request, CancellationToken cancellationToken = default);
 

@@ -72,6 +72,8 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(a => a.PlainTitle).HasMaxLength(AppealRules.PlainTitleMaxLength);
             e.Property(a => a.DescriptionSource).HasMaxLength(20);
             e.Property(a => a.DescriptionUrl).HasMaxLength(500);
+            e.Property(a => a.BroadInterestReason).HasMaxLength(1000);
+            e.Property(a => a.BroadInterestBy).HasMaxLength(20);
             e.Property(a => a.Status).HasMaxLength(20);
             e.Property(a => a.Sending).HasMaxLength(20);
             e.Property(a => a.ThresholdSetBy).HasMaxLength(20);

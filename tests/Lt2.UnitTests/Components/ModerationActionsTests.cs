@@ -54,8 +54,9 @@ public sealed class ModerationActionsTests : BunitContext
 
     private IRenderedComponent<ModerationActions> Render(
         string kind, string status, bool held = false, bool openItems = false, int candidates = 0, string? description = "", bool noRecord = false, string? source = null,
-        string recordStatus = "open") =>
+        string recordStatus = "open", bool? broadInterest = null) =>
         Render<ModerationActions>(p => p
+            .Add(c => c.BroadInterest, broadInterest)
             .Add(c => c.DescriptionSource, source)
             .Add(c => c.RecordStatus, recordStatus)
             .Add(c => c.Id, noRecord ? null : Item)
@@ -227,6 +228,28 @@ public sealed class ModerationActionsTests : BunitContext
 
         _api.Calls.ShouldContain("CheckDescriptionAsync");
         actions.Markup.ShouldContain(Text("Mod.Done.check"));
+    }
+
+    [Fact]
+    public void A_described_bill_can_be_marked_for_broad_interest_with_a_public_reason_and_the_mark_taken_off_with_a_staff_one()
+    {
+        _api.On("SetBroadInterestAsync", ApiResult.Ok());
+        Offered(Render("record", "open", description: "Tekstas.")).ShouldNotContain("interest", "the queue does not know the mark");
+        var actions = Render("record", "open", description: "Tekstas.", broadInterest: false);
+        Offered(actions).ShouldBe(["describe", "check", "interest", "undescribe", "planned", "threshold", "close", "hold", "urgent", "hide"]);
+        actions.Find($"#action-interest-{Item}").Click();
+        actions.Find($"#action-sentence-{Item}").TextContent.ShouldBe(Text("Mod.Sentence.appeal.interest"));
+        actions.Find($"label[for=statement-{Item}]").TextContent.ShouldBe(Text("Mod.Statement.Public"));
+        actions.Find($"#statement-hint-{Item}").TextContent.ShouldBe(Text("Mod.Statement.Public.Hint.interest"));
+        actions.Find($"#statement-{Item}").Input("Keistųsi daugumos gyventojų mokesčiai.");
+        actions.Find("form").Submit();
+
+        _api.Calls.ShouldContain("SetBroadInterestAsync");
+        actions.Markup.ShouldContain(Text("Mod.Done.interest"));
+        Offered(actions).ShouldContain("uninterest");
+        Offered(actions).ShouldNotContain("interest");
+        actions.Find($"#action-uninterest-{Item}").Click();
+        actions.Find($"label[for=statement-{Item}]").TextContent.ShouldBe(Text("Mod.Statement.Staff"));
     }
 
     [Fact]

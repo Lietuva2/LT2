@@ -89,8 +89,9 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            (Application/DescriptionSummaries.cs), the moderators' "Projektai be aprašymo", its queue
                            (Application/UndescribedBillReads.cs, Domain/UndescribedRules.cs; the numbers both lists of
                            descriptions order by: BillAttentionReads.cs, followers through IFollowerCounts.BillsAsync,
-                           design 8.3), the server's checks of descriptions, design 8.13.3 (Application/DescriptionCheckRun.cs,
-                           Domain/DescriptionCheckRules.cs, DescriptionCheckAnswers.cs), the "unavailable" IBillTextSource
+                           design 8.3), which bills many are likely to care about, design 8.13.4 (Application/BroadInterestRun.cs,
+                           Domain/BroadInterestRules.cs), the server's checks of descriptions, design 8.13.3
+                           (Application/DescriptionCheckRun.cs, Domain/DescriptionCheckRules.cs, DescriptionCheckAnswers.cs), the "unavailable" IBillTextSource
                            and INewestBillTexts (for a host without e-seimas), and organisations
                            with their statements on bills, design 8.14.14; MPs' responses, 8.5.5; the one search of bills: `IBillCards`,
                            Application/BillCards.cs, over its copy of the catalogue, table `appeals.bill_card`

@@ -292,7 +292,10 @@ public static class DemoAppeal
         };
 
         var opened = now.AddDays(-75);
-        return (members, new InventedRecordSpec(Bill, Description, opened, positions, reasons));
+        return (members, new InventedRecordSpec(Bill, Description, opened, positions, reasons)
+        {
+            BroadInterestReason = "Keistųsi mokestis, kurį moka dauguma dirbančių gyventojų.",
+        });
     }
 
     /// <summary>

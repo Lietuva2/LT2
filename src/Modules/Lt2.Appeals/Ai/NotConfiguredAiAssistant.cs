@@ -19,7 +19,8 @@ internal sealed class NotConfiguredAiAssistant : IAiAssistant
 /// The prompts sent to an AI provider, kept as files in the repository so they can be published (design 3, 8.11.4, 8.13):
 /// <c>src/Modules/Lt2.Appeals/Ai/description-draft.prompt.md</c> for the moderator's draft and
 /// <c>src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md</c> for the summary job,
-/// <c>src/Modules/Lt2.Appeals/Ai/description-check.prompt.md</c> for the check of a description (8.13.3), and
+/// <c>src/Modules/Lt2.Appeals/Ai/description-check.prompt.md</c> for the check of a description (8.13.3),
+/// <c>src/Modules/Lt2.Appeals/Ai/broad-interest.prompt.md</c> for whether many are likely to care about a bill (8.13.4), and
 /// <c>src/Modules/Lt2.Appeals/Ai/debate-summary.prompt.md</c> for a debate's summaries (8.29.4). The Claude adapter sends
 /// exactly one of them as its system prompt.
 /// </summary>
@@ -33,6 +34,9 @@ internal static class AiPrompts
 
     /// <summary>The prompt for checking a description against the Seimas's newer text (8.13.3).</summary>
     public static string DescriptionCheck { get; } = Read("description-check.prompt.md");
+
+    /// <summary>The prompt for judging which described bills many people are likely to care about (8.13.4).</summary>
+    public static string BroadInterest { get; } = Read("broad-interest.prompt.md");
 
     /// <summary>The prompt for the summaries of a debate made from the sitting's stenogram (8.29.4).</summary>
     public static string DebateSummary { get; } = Read("debate-summary.prompt.md");

@@ -262,6 +262,9 @@ public static class AppealRoutes
 
     /// <summary>Design 8.13.3: a moderator marks a description checked against newer text, with nothing wrong.</summary>
     public const string CheckDescription = BillDescription + "/check";
+
+    /// <summary>Design 8.13.4: a moderator marks a bill "Aktualus daugeliui" or takes the mark off.</summary>
+    public const string BroadInterest = ModerationBill + "/broad-interest";
     public const string Ai = ApiRoutes.Prefix + "/moderation/ai";
     public const string DescriptionDraft = ModerationBill + "/description-draft";
 
@@ -276,6 +279,8 @@ public static class AppealRoutes
     public static string RemoveDescriptionOf(string number) => BillDescriptionOf(number) + "/remove";
 
     public static string CheckDescriptionOf(string number) => BillDescriptionOf(number) + "/check";
+
+    public static string BroadInterestOf(string number) => ModerationBillOf(number) + "/broad-interest";
 
     public static string DescriptionDraftOf(string number) => ModerationBillOf(number) + "/description-draft";
 
@@ -368,16 +373,21 @@ public static class AppealRoutes
     /// <c>tab=closed</c> lists the closed ones, <c>sort</c> is <c>activity</c> (the default), <c>participants</c>,
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
     /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start; <c>mine=true</c> keeps only the bills the signed-in
-    /// caller follows ("Tik mano").
+    /// caller follows ("Tik mano"); <c>broadInterest=true</c> only those marked "Aktualus daugeliui" (design 8.13.4).
     /// </summary>
     public static string AppealsList(
         string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false,
-        bool mine = false)
+        bool mine = false, bool broadInterest = false)
     {
         var query = new List<string>();
         if (mine)
         {
             query.Add("mine=true");
+        }
+
+        if (broadInterest)
+        {
+            query.Add("broadInterest=true");
         }
 
         if (!string.IsNullOrWhiteSpace(committee))

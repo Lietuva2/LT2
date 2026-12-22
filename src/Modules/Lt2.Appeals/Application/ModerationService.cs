@@ -555,6 +555,33 @@ internal sealed class ModerationService(
         }, () => new { writtenByAi }, cancellationToken);
     }
 
+    public async Task<Result<Unit>> SetBroadInterestAsync(string billNumber, bool marked, string statement, StaffActor moderator, CancellationToken cancellationToken)
+    {
+        if (StatementRules.Check(statement, required: true) is { } broken)
+        {
+            return RuleErrors.Of(broken);
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken) is not { } record)
+        {
+            return await records.ActiveBillAsync(billNumber, cancellationToken) is { IsSuccess: false } unknown ? unknown.Error! : Error.Conflict("moderation.wrong-state");
+        }
+
+        return await OnRecordAsync(record.Id, moderator, marked ? "interest" : "uninterest", statement, answersReports: false, (_, record, _) =>
+        {
+            if (BroadInterestRules.CheckSet(record.Status, record.Description, marked, record.BroadInterest) is { } refused)
+            {
+                return Task.FromResult<Result<Unit>>(RuleErrors.Of(refused));
+            }
+
+            record.BroadInterest = marked;
+            record.BroadInterestReason = marked ? statement.Trim() : null;
+            record.BroadInterestBy = InterestJudges.Moderator;
+            return Task.FromResult(Result.Ok());
+        }, cancellationToken);
+    }
+
     public async Task<Result<Unit>> RemoveDescriptionAsync(string billNumber, string statement, StaffActor moderator, CancellationToken cancellationToken)
     {
         if (StatementRules.Check(statement, required: true) is { } broken)
@@ -591,6 +618,15 @@ internal sealed class ModerationService(
             record.DescriptionSource = null;
             record.DescriptionUrl = null;
             record.DescriptionAt = null;
+
+            // The AI judged the bill from the text now gone (design 8.13.4), so its judgement goes too; a moderator's stays.
+            if (record.BroadInterestBy == InterestJudges.Ai)
+            {
+                record.BroadInterest = null;
+                record.BroadInterestReason = null;
+                record.BroadInterestBy = null;
+            }
+
             await BillCards.WriteAsync(inner, bills, record.BillNumber, null, cancellationToken);
             return Result.Ok();
         }, () => new { removedSource }, cancellationToken);
@@ -657,7 +693,7 @@ internal sealed class ModerationService(
             ThresholdRules.Effective(record.Threshold, threshold.Default, threshold.Minimum), record.ThresholdSetBy, record.Sending == "held",
             planned.GetValueOrDefault(record.BillNumber), hasOpenItems, await QueueReasonsAsync(db, reasons, reports, cancellationToken),
             described ? record.DescriptionUrl : null, descriptionReports, record.Status == BillRecordStatuses.Closed ? record.ClosedReason : null,
-            described ? record.PlainTitle : null, note?.Note, note?.Findings);
+            described ? record.PlainTitle : null, note?.Note, note?.Findings, AppealReads.BroadInterestOf(record));
     }
 
     public async Task<Result<Guid>> EnsureRecordAsync(string billNumber, CancellationToken cancellationToken)

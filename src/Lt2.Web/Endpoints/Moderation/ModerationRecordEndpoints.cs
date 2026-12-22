@@ -13,7 +13,7 @@ namespace Lt2.Web.Endpoints.Moderation;
 /// …/description</c> writes or corrects the description of any active bill, with a required statement that is audited;
 /// <c>POST …/description/confirm</c> confirms an AI summary nobody has read and <c>POST …/description/remove</c> removes a
 /// description (design 8.13); <c>POST …/description/check</c> marks a description checked against newer text with nothing
-/// wrong (design 8.13.3);
+/// wrong (design 8.13.3); <c>PUT …/broad-interest</c> marks the bill "Aktualus daugeliui" or takes the mark off (8.13.4);
 /// <c>GET /moderation/ai</c> says whether an AI draft can be asked for and <c>POST …/description-draft</c> asks for one
 /// from pasted official text (design 8.11.4; refused while no provider is configured).
 /// </summary>
@@ -73,6 +73,15 @@ internal static class ModerationRecordEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        api.MapPut(ApiEndpoints.Relative(AppealRoutes.BroadInterest), InterestAsync)
+            .WithName("SetBroadInterest")
+            .WithTags("Moderation")
+            .RequireAuthorization(Policies.Moderator)
+            .WithValidation<BroadInterestRequest>()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         api.MapGet(ApiEndpoints.Relative(AppealRoutes.Ai), async (ModerationReads reads, ErrorMapper errors) => errors.ToResult(await reads.AiAsync()))
             .WithName("GetAiStatus")
             .WithTags("Moderation")
@@ -109,6 +118,9 @@ internal static class ModerationRecordEndpoints
 
     private static Task<IResult> CheckAsync(string number, DescriptionCheckRequest request, HttpContext context, IAppealsModeration moderation, CancellationToken cancellationToken) =>
         ModeratorEndpoint.ActAsync(context, m => moderation.CheckDescriptionAsync(number, request.Statement, request.WrittenByAi, m, cancellationToken));
+
+    private static Task<IResult> InterestAsync(string number, BroadInterestRequest request, HttpContext context, IAppealsModeration moderation, CancellationToken cancellationToken) =>
+        ModeratorEndpoint.ActAsync(context, m => moderation.SetBroadInterestAsync(number, request.Marked, request.Statement, m, cancellationToken));
 
     private static async Task<IResult> DraftAsync(
         string number, DescriptionDraftRequest request, HttpContext context, IAppealsModeration moderation, ErrorMapper errors, CancellationToken ct)

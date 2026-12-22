@@ -52,6 +52,11 @@
                 @* Design 8.32.4: a committee day within 14 days from today. *@
                 <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
             }
+            @* "Aktualūs daugeliui" (design 8.13.4), in both views: the bills marked from their descriptions by AI or a moderator. *@
+            <div class="row check-line">
+                <label class="check small"><input type="checkbox" id="broad-interest" name="aktualus" value="taip" checked="@BroadInterest" /><span>@T["List.BroadInterest"]</span></label>
+                <Lt2.Web.Client.Components.Hint Id="broad-interest-what" Icon="true" Text="@T["List.BroadInterest.Hint"]" Answer="@T["List.BroadInterest.Answer"]" />
+            </div>
             @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
                the same list; a visitor has no box. *@
             <MineOnlyBox Id="mine-only" Checked="Mine" />
@@ -66,7 +71,7 @@
         @if (_other > 0)
         {
             @* A search says what it found in the other view too (owner, 2026-11-23): one line, shown only when the other view
-               has a match; the committee and "Tik mano" are carried over, the order and the active view's own boxes are not. *@
+               has a match; the committee, "Aktualūs daugeliui" and "Tik mano" are carried over, the order and the active view's own boxes are not. *@
             <p class="small num" id="@(Closed ? "other-active" : "other-closed")"><a href="@OtherLink()">@T.Format(Closed ? "List.OtherActive" : "List.OtherClosed", Display.Number(_other))</a></p>
         }
         @if (page.Items.Count == 0)
@@ -200,7 +205,7 @@
     private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
 
     /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
-    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (Mine ? 1 : 0);
+    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
@@ -224,6 +229,11 @@
 
     private bool InCommittee => !Closed && InCommitteeFlag == "taip";
 
+    [SupplyParameterFromQuery(Name = "aktualus")] public string? BroadInterestFlag { get; set; }
+
+    /// <summary>"Aktualūs daugeliui" (design 8.13.4), in both views.</summary>
+    private bool BroadInterest => BroadInterestFlag == "taip";
+
 
     protected override async Task OnParametersSetAsync()
     {
@@ -233,18 +243,18 @@
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
         Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
         var sort = Closed ? null : ApiSorts[Sort];
-        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine)).Value;
+        _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine, BroadInterest)).Value;
         if (_page is null && Mine)
         {
             Mine = false;
-            _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee)).Value;
+            _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, broadInterest: BroadInterest)).Value;
         }
 
         _other = _page?.OtherTotal ?? 0;
     }
 
     /// <summary>
-    /// The same search in the other view: the search, the committee and "Tik mano" are carried, the filters its count keeps;
+    /// The same search in the other view: the search, the committee, "Aktualūs daugeliui" and "Tik mano" are carried, the filters its count keeps;
     /// not the order or the active view's own filters.
     /// </summary>
     private string OtherLink()
@@ -258,6 +268,11 @@
         if (Committee is { } committee)
         {
             query.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        if (BroadInterest)
+        {
+            query.Add("aktualus=taip");
         }
 
         if (Mine)
@@ -296,6 +311,11 @@
         if (InCommittee)
         {
             query.Add("komitete=taip");
+        }
+
+        if (BroadInterest)
+        {
+            query.Add("aktualus=taip");
         }
 
         if (Mine)

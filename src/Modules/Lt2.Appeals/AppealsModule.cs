@@ -47,6 +47,10 @@ public static class AppealsModule
         services.TryAddSingleton<INewestBillTexts, Ai.UnavailableNewestBillTexts>();
         services.AddKeyedSingleton<SummaryJobNotices>(nameof(DescriptionCheckRun));
         services.AddScoped<IDescriptionCheckRun, DescriptionCheckRun>();
+
+        // Design 8.13.4: which bills many are likely to care about, judged from their descriptions after the summary job.
+        services.AddKeyedSingleton<SummaryJobNotices>(nameof(BroadInterestRun));
+        services.AddScoped<IBroadInterestRun, BroadInterestRun>();
         services.AddScoped<AppealReads>();
         services.AddScoped(sp => new RecordsOfRequest(sp.GetRequiredService<IDbContextFactory<AppealsDb>>(), sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
 

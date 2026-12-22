@@ -148,6 +148,24 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("bill_number");
 
+                    b.Property<bool?>("BroadInterest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("broad_interest");
+
+                    b.Property<string>("BroadInterestBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("broad_interest_by");
+
+                    b.Property<string>("BroadInterestReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("broad_interest_reason");
+
+                    b.Property<DateTimeOffset?>("BroadInterestTriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("broad_interest_tried_at");
+
                     b.Property<DateTimeOffset>("ChangedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("changed_at");

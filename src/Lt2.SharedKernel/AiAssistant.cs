@@ -48,6 +48,14 @@ public interface IAiAssistant
         Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
+    /// The provider's answer in the interest prompt's fixed form (design 8.13.4): for each bill by number, whether many people
+    /// are likely to care about it, with a short reason when so, read by the module; <c>draft.not-configured</c> without a
+    /// provider.
+    /// </summary>
+    Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+
+    /// <summary>
     /// The provider's answer in the debate prompt's fixed form (design 8.29.4): for each speaker by number, the motive and a
     /// summary of what they said in the stenogram's part, read by the Parliament module; <c>draft.not-configured</c> without
     /// a provider.
@@ -63,6 +71,12 @@ public interface IAiAssistant
 /// </summary>
 public sealed record DescriptionCheckSource(
     string BillNumber, string BillTitle, string? PlainTitle, string Description, bool ByPerson, bool IsAct, string DocumentNumber, string Text);
+
+/// <summary>A bill whose likely broad interest is judged (design 8.13.4): its number, official title, readable title and description as the site shows them.</summary>
+public sealed record BroadInterestBill(string BillNumber, string BillTitle, string? PlainTitle, string Description);
+
+/// <summary>The bills one request judges, numbered from 1 in this order. Nothing about what members did on them, and no personal data.</summary>
+public sealed record BroadInterestSource(IReadOnlyList<BroadInterestBill> Bills);
 
 /// <summary>One speaker of a debate as the provider is told: the name and post as the open data gives them.</summary>
 public sealed record DebateSourceSpeaker(string Name, string? Role);

@@ -211,6 +211,12 @@ public static class SettingKeys
     public static readonly SettingKey<int> AiDescriptionChecksPerDay = new("Ai:DescriptionChecksPerDay", 30, v => v is >= 0 and <= 1000);
 
     /// <summary>
+    /// Bills whose likely broad interest the AI may judge from their descriptions in one Vilnius day (design 8.13.4), twenty a
+    /// request; 0 switches it off, the marks given stay. Used only when a provider is configured.
+    /// </summary>
+    public static readonly SettingKey<int> AiBroadInterestPerDay = new("Ai:BroadInterestPerDay", 200, v => v is >= 0 and <= 1000);
+
+    /// <summary>
     /// Organisations one account may register (design 8.14.14, stage A): keeps one person from flooding the list. Counts
     /// the organisations the account registered that are not closed (a blocked one counts).
     /// </summary>
@@ -297,6 +303,7 @@ public static class SettingKeys
         AiDraftModel,
         AiSummariesPerDay,
         AiDescriptionChecksPerDay,
+        AiBroadInterestPerDay,
         SurgeMinimumShare,
         SurgeMinimumAccounts,
         SurgeWindowHours,

@@ -105,7 +105,14 @@ public sealed record BillRecordInfo(
     string? ClosedSourceUrl = null,
     string? PlainTitle = null,
     bool DescriptionReported = false,
-    DateTimeOffset? DescriptionCheckedAt = null);
+    DateTimeOffset? DescriptionCheckedAt = null,
+    BroadInterestInfo? BroadInterest = null);
+
+/// <summary>
+/// The bill is marked "Aktualus daugeliui" (design 8.13.4): why, and who judged so (<see cref="InterestJudges"/>). A bill not
+/// marked, or not judged, has none.
+/// </summary>
+public sealed record BroadInterestInfo(string Reason, string By);
 
 /// <summary>
 /// What a bill's link previews take from its record (design 8.13.1, "Off the site"), read without its counts or arguments:
@@ -197,6 +204,12 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
     /// other tab carries ("Komitetas", "Tik mano"); null for none.
     /// </summary>
     public IReadOnlySet<string>? OtherOnly { get; init; }
+
+    /// <summary>
+    /// Only the bills marked "Aktualus daugeliui" (design 8.13.4), in either tab; the other tab's count keeps it too, as the
+    /// link to it carries the filter.
+    /// </summary>
+    public bool BroadInterestOnly { get; init; }
 
     /// <summary>"Tik mano" is chosen: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
     public bool CountOther { get; init; }
@@ -295,12 +308,12 @@ public sealed record QueueRecord(
 /// <paramref name="DescriptionUrl"/> is the address the description form starts from, and
 /// <paramref name="DescriptionReports"/> the open reports about the description as the queue shows them (decided by the
 /// owner on 2026-11-14). <paramref name="CheckNote"/> and <paramref name="CheckFindings"/> are what the server's AI said of a
-/// description due a check (design 8.13.3). Holds no position and nothing about who reported.
+/// description due a check (design 8.13.3); <paramref name="BroadInterest"/> the bill's mark "Aktualus daugeliui" (8.13.4). Holds no position and nothing about who reported.
 /// </summary>
 public sealed record ModerationBillState(
     Guid? Id, string BillNumber, string Status, string Description, string? DescriptionSource, int Threshold, string ThresholdSetBy, bool Held,
     PlannedDate? Planned, bool HasOpenItems, IReadOnlyList<QueueReason> Reasons, string? DescriptionUrl, IReadOnlyList<QueueReport> DescriptionReports,
-    string? ClosedReason = null, string? PlainTitle = null, string? CheckNote = null, string? CheckFindings = null);
+    string? ClosedReason = null, string? PlainTitle = null, string? CheckNote = null, string? CheckFindings = null, BroadInterestInfo? BroadInterest = null);
 
 /// <summary>
 /// A participant's flag about the planned date (design 8.4), with the date they say is right when they gave one (owner,
@@ -598,6 +611,13 @@ public interface IAppealsModeration
     Task<Result<Unit>> CheckDescriptionAsync(string billNumber, string statement, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marks the bill "Aktualus daugeliui" or takes the mark off (design 8.13.4), on an open or closed record with a
+    /// description. The statement of a mark is the reason its page shows; of a removal, for staff. The AI does not judge the bill
+    /// again. Audited <c>moderation.record.interest</c> or <c>moderation.record.uninterest</c>; answers no report.
+    /// </summary>
+    Task<Result<Unit>> SetBroadInterestAsync(string billNumber, bool marked, string statement, StaffActor moderator, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Removes the bill's description, whatever made it (design 8.13), with a required statement: the bill then says it has
     /// none, the removal is in the public history, and the summary job never writes a description on the bill again.
     /// </summary>
@@ -805,6 +825,22 @@ public sealed record DescriptionCheckRunResult(string Status, int Asked = 0, int
 public interface IDescriptionCheckRun
 {
     Task<DescriptionCheckRunResult> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// What one run did (design 8.13.4). <paramref name="Status"/>: <c>off</c> (<c>Ai:BroadInterestPerDay</c> is 0),
+/// <c>no-provider</c>, <c>done</c>; then how many bills the provider was asked about, how many got an answer, and how many of
+/// those are marked "Aktualus daugeliui".
+/// </summary>
+public sealed record BroadInterestRunResult(string Status, int Asked = 0, int Judged = 0, int Marked = 0);
+
+/// <summary>
+/// "Aktualus daugeliui" (design 8.13.4), run by the worker after the summary job: the AI judges from the bills' descriptions
+/// which many people are likely to care about; a moderator can decide otherwise.
+/// </summary>
+public interface IBroadInterestRun
+{
+    Task<BroadInterestRunResult> RunAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Scheduled work of the Appeals module, run by the worker.</summary>
