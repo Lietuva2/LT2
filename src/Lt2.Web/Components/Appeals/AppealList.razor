@@ -53,10 +53,7 @@
                 <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
             }
             @* "Aktualūs daugeliui" (design 8.13.4), in both views: the bills marked from their descriptions by AI or a moderator. *@
-            <div class="row check-line">
-                <label class="check small"><input type="checkbox" id="broad-interest" name="aktualus" value="taip" checked="@BroadInterest" /><span>@T["List.BroadInterest"]</span></label>
-                <Lt2.Web.Client.Components.Hint Id="broad-interest-what" Icon="true" Text="@T["List.BroadInterest.Hint"]" Answer="@T["List.BroadInterest.Answer"]" />
-            </div>
+            <BroadInterestBox Id="broad-interest" Checked="BroadInterest" />
             @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
                the same list; a visitor has no box. *@
             <MineOnlyBox Id="mine-only" Checked="Mine" />
@@ -229,10 +226,10 @@
 
     private bool InCommittee => !Closed && InCommitteeFlag == "taip";
 
-    [SupplyParameterFromQuery(Name = "aktualus")] public string? BroadInterestFlag { get; set; }
+    [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
 
     /// <summary>"Aktualūs daugeliui" (design 8.13.4), in both views.</summary>
-    private bool BroadInterest => BroadInterestFlag == "taip";
+    private bool BroadInterest => BroadInterestFlag == Lt2.Web.Client.Parliament.BroadInterestOnly.Value;
 
 
     protected override async Task OnParametersSetAsync()
@@ -272,7 +269,7 @@
 
         if (BroadInterest)
         {
-            query.Add("aktualus=taip");
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "=" + Lt2.Web.Client.Parliament.BroadInterestOnly.Value);
         }
 
         if (Mine)
@@ -315,7 +312,7 @@
 
         if (BroadInterest)
         {
-            query.Add("aktualus=taip");
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "=" + Lt2.Web.Client.Parliament.BroadInterestOnly.Value);
         }
 
         if (Mine)

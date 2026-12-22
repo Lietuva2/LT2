@@ -397,8 +397,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   marks an accurate one checked and corrects only the wrong places of an AI text. In a text a person wrote or edited it
   shows moderators what looks wrong and changes nothing. It has a daily limit of its own. Reading an AI text nobody has
   read stays a person's work (8.13.3, 2026-12-22).
-- The AI also flags the bills many people are likely to care about, and `/projektai` has a filter that lists them (8.13.4,
-  2026-12-22).
+- The AI also flags the bills many people are likely to care about, and `/projektai`, the
+  agenda and the votes have a filter that keeps them (8.13.4, 8.11.1, 8.18, 2026-12-22).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,
   2026-11-25).

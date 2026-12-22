@@ -949,7 +949,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   through `IAiAssistant.JudgeBroadInterestAsync` (`Ai/broad-interest.prompt.md`), at most `Ai:BroadInterestPerDay` a Vilnius day (200;
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
-  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`, box `#broad-interest`); the bill page's line
+  `BillListQuery.BroadInterestOnly` (`broadInterest=true`, page `aktualus=taip`, box `#broad-interest`); the votes
+  and an MP's votes narrow by `IAppealsModule.BroadInterestBillsAsync` (`ParliamentReads.BillsOfAsync`), the agenda page by
+  `AgendaItemResponse.BroadInterest`; the bill page's line
   `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`
   (`PUT …/broad-interest`, `ModerationService.SetBroadInterestAsync`) are offered only where the host passes `BroadInterest`, not in
   the queue. Tests: `BroadInterestRuleTests`, `ModerationActionsTests` (unit), `BroadInterestTests` (integration).

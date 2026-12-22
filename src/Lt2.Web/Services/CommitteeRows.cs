@@ -33,7 +33,10 @@ internal sealed class CommitteeRows(IAppealsModule appeals, IOrganisations organ
                     var state = states.GetValueOrDefault(b.Number);
                     return new AgendaItemResponse(
                         b.Number, b.Title, b.Stage, false, d.SourceUrl, AgendaReads.RecordOf(state, summaryOf),
-                        AgendaReads.Organisations(state, shown?.GetValueOrDefault(b.Number)), state?.PlainTitle);
+                        AgendaReads.Organisations(state, shown?.GetValueOrDefault(b.Number)), state?.PlainTitle)
+                    {
+                        BroadInterest = state?.BroadInterest == true,
+                    };
                 }).ToList()))
             .ToList();
 }

@@ -54,9 +54,7 @@ internal sealed class AppealsService(
         var found = Narrowed(searched, query.Only);
 
         // Design 8.13.4: the marked bills, narrowing both tabs.
-        var marked = query.BroadInterestOnly
-            ? (await db.BillRecords.Where(r => r.BroadInterest == true && r.Description != "").Select(r => r.BillNumber).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal)
-            : null;
+        var marked = query.BroadInterestOnly ? await MarkedAsync(db, cancellationToken) : null;
         found = Narrowed(found, marked);
 
         // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
@@ -1300,10 +1298,24 @@ internal sealed class AppealsService(
                 return new BillRecordState(
                     n, record.Id, record.Status, state.Counts, state.Threshold, state.Arguments,
                     hidden ? 0 : BillListRules.Activity(state.Counts.Total, state.Arguments, following.GetValueOrDefault(n)),
-                    hidden ? null : record.PlainTitle);
+                    hidden ? null : record.PlainTitle,
+                    !hidden && AppealReads.BroadInterestOf(record) is not null);
             },
             StringComparer.Ordinal);
     }
+
+    public async Task<IReadOnlySet<string>> BroadInterestBillsAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await MarkedAsync(db, cancellationToken);
+    }
+
+    /// <summary>The bills marked "Aktualus daugeliui" (design 8.13.4) whose page shows the mark.</summary>
+    private static async Task<HashSet<string>> MarkedAsync(AppealsDb db, CancellationToken ct) =>
+        (await db.BillRecords
+            .Where(r => r.BroadInterest == true && r.Description != "" && r.Status != BillRecordStatuses.Rejected)
+            .Select(r => r.BillNumber)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
     public async Task<IReadOnlyDictionary<string, string>> MySidesAsync(Guid userId, IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {

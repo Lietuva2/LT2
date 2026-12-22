@@ -158,8 +158,10 @@ public static class ReasonPages
 /// 0 for a hidden record, which shows no numbers. Only an order: no row shows it or the follower number in it.
 /// </param>
 /// <param name="PlainTitle">The record's readable title (design 8.13.1), read with the row; null without one and for a hidden record.</param>
+/// <param name="BroadInterest">Marked "Aktualus daugeliui" (design 8.13.4), for the agenda's filter; false for a hidden record.</param>
 public sealed record BillRecordState(
-    string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0, string? PlainTitle = null);
+    string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0, string? PlainTitle = null,
+    bool BroadInterest = false);
 
 /// <summary>
 /// The surge note (design 6.6): in the last <paramref name="WindowHours"/> hours, <paramref name="SharePercent"/> % of the
@@ -486,6 +488,12 @@ public interface IAppealsModule
     /// for all of them; bills not in the catalogue are missing.
     /// </summary>
     Task<IReadOnlyDictionary<string, BillRecordState>> BillStatesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The numbers of the bills marked "Aktualus daugeliui" (design 8.13.4), which the lists' filter keeps: described, open or
+    /// closed, never a hidden record.
+    /// </summary>
+    Task<IReadOnlySet<string>> BroadInterestBillsAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// The caller's own side on each given bill that has one, in one read (design 8.7, the front page): the person's own,

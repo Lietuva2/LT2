@@ -9,16 +9,17 @@ namespace Lt2.Web.Client.Parliament;
 /// <param name="Shown">How many votes to show.</param>
 /// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
 /// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
-public sealed record VoteHistoryState(string? Query, string Kind, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null)
+/// <param name="BroadInterest">"Aktualūs daugeliui" (<c>aktualus=taip</c>, design 8.13.4): only votes on the bills so marked.</param>
+public sealed record VoteHistoryState(string? Query, string Kind, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool BroadInterest = false)
 {
     /// <summary>The kind as the API names it.</summary>
     public string ApiKind => VoteHistory.Kinds.First(k => k.Slug == Kind).ApiKind;
 
     /// <summary>Anything chosen in the form (a search, a kind other than the default, a day, "Tik mano").</summary>
-    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Tik mano".</summary>
-    public int Active => (Kind != VoteHistory.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (Mine ? 1 : 0);
+    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Aktualūs daugeliui", "Tik mano".</summary>
+    public int Active => (Kind != VoteHistory.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
 
-    public bool Filtered => Query is not null || Kind != VoteHistory.DefaultKind || Until is not null || Mine || Committee is not null;
+    public bool Filtered => Query is not null || Kind != VoteHistory.DefaultKind || Until is not null || Mine || Committee is not null || BroadInterest;
 }
 
 /// <summary>One row of the list: its place (1 for the first) and the vote.</summary>
@@ -29,7 +30,7 @@ public sealed record VoteHistoryDay(DateOnly Day, IReadOnlyList<VoteHistoryRow> 
 
 /// <summary>
 /// Design 8.18: the history of the Seimas's votes, <c>/seimas/balsavimai</c>. The state is the page's address
-/// (<c>?q=</c>, <c>?kas=</c>, <c>?iki=</c>, <c>?mano=</c>, <c>?rodyti=</c>); a value the page would not make falls back to the default,
+/// (<c>?q=</c>, <c>?kas=</c>, <c>?iki=</c>, <c>?aktualus=</c>, <c>?mano=</c>, <c>?rodyti=</c>); a value the page would not make falls back to the default,
 /// never to an error. The votes come from the API a part at a time; this decides what to ask for, how the rows fall into
 /// days, and where "Rodyti daugiau" and "Senesni balsavimai" lead.
 /// </summary>
@@ -56,11 +57,12 @@ public static class VoteHistory
         [(DefaultKind, VoteListQuery.StageResults), ("priemimai", VoteListQuery.Adoptions), ("visi", VoteListQuery.All)];
 
     /// <summary>The state from the address; anything the page would not make is the default.</summary>
-    public static VoteHistoryState Read(string? q, string? kindSlug, string? until, string? show, string? mine = null, string? committee = null)
+    public static VoteHistoryState Read(string? q, string? kindSlug, string? until, string? show, string? mine = null, string? committee = null, string? broadInterest = null)
     {
         var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
         var shown = int.TryParse(show, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= First && n <= Cap ? n : First;
-        return new VoteHistoryState(VoteListQuery.Query(q), kind, VoteListQuery.Until(until), shown, mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim());
+        return new VoteHistoryState(VoteListQuery.Query(q), kind, VoteListQuery.Until(until), shown, mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim(),
+            broadInterest == BroadInterestOnly.Value);
     }
 
     /// <summary>The page's address with this state, landing on <paramref name="fragment"/>; defaults are left out.</summary>
@@ -86,6 +88,11 @@ public static class VoteHistory
         if (state.Committee is { } committee)
         {
             parts.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        if (state.BroadInterest)
+        {
+            parts.Add(BroadInterestOnly.Parameter + "=" + BroadInterestOnly.Value);
         }
 
         if (state.Mine)

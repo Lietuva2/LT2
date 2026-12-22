@@ -1,9 +1,14 @@
 using System.Net;
 using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Appeals;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Web.Services;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using BillListResponse = Lt2.Api.Contracts.Appeals.BillListResponse;
 
 namespace Lt2.IntegrationTests;
 
@@ -170,6 +175,74 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         await Database.ExecuteAsync("UPDATE appeals.bill_record SET broad_interest_tried_at = now() - interval '25 hours' WHERE bill_number = @n", ("n", AppealSteps.SecondBill));
         (await RunAsync(Server)).ShouldBe(new BroadInterestRunResult("done", Asked: 1, Judged: 1, Marked: 1), "a new text is judged anew");
     }
+
+    [Fact]
+    public async Task The_agenda_keeps_only_the_marked_planned_bills_for_a_visitor_too()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(moderator.Browser, AppealSteps.SecondBill);
+        (await SetAsync(moderator.Browser, AppealSteps.SecondBill, true, Reason)).ShouldBe(HttpStatusCode.NoContent);
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(7);
+        await Database.PlanAsync(AppealSteps.SecondBill, day, "adoption", position: 1);
+        await Database.PlanAsync(AppealSteps.TaxBill, day, "adoption", position: 2);
+        try
+        {
+            ForgetAgenda();
+            using var visitor = Server.NewBrowser();
+            var items = (await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda)).Days.Single(d => d.Date == day).Items;
+            items.Single(i => i.Number == AppealSteps.SecondBill).BroadInterest.ShouldBeTrue();
+            items.Single(i => i.Number == AppealSteps.TaxBill).BroadInterest.ShouldBeFalse();
+
+            string Row(string number) => $"id=\"agenda-{day:yyyy-MM-dd}-{number}\"";
+            var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?aktualus=taip&rikiuoti=seimo"));
+            page.ShouldContain("id=\"agenda-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
+            page.ShouldContain("id=\"agenda-filters-toggle\">Filtrai (1)</summary>");
+            page.ShouldContain(Row(AppealSteps.SecondBill));
+            page.ShouldNotContain(Row(AppealSteps.TaxBill));
+            page.ShouldContain("<a href=\"/darbotvarke?aktualus=taip\" id=\"sort-aktyvumas\">", customMessage: "the orders keep the filter");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke")).ShouldContain(Row(AppealSteps.TaxBill));
+
+            (await SetAsync(moderator.Browser, AppealSteps.SecondBill, false, "Pakeitimas techninis.")).ShouldBe(HttpStatusCode.NoContent);
+            ForgetAgenda();
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?aktualus=taip&rikiuoti=aktyvumas")).ShouldContain("id=\"agenda-none\">Tarp planuojamų projektų tokių nėra.</p>");
+        }
+        finally
+        {
+            await Database.UnplanAsync(AppealSteps.SecondBill);
+            await Database.UnplanAsync(AppealSteps.TaxBill);
+            ForgetAgenda();
+        }
+    }
+
+    [Fact]
+    public async Task The_lists_of_votes_keep_only_the_votes_on_the_marked_bills()
+    {
+        const string history = ParliamentRoutes.Votes + "?kind=all&limit=300";
+        var mpVotes = ParliamentRoutes.MpVotesBySlug("jonas-petraitis") + "?limit=300";
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        using var visitor = Server.NewBrowser();
+        (await visitor.GetJsonAsync<VoteListResponse>(history + "&broadInterest=true")).Items.ShouldBeEmpty("no bill is marked");
+        await DescribeAsync(moderator.Browser, AppealSteps.TaxBill);
+        (await SetAsync(moderator.Browser, AppealSteps.TaxBill, true, Reason)).ShouldBe(HttpStatusCode.NoContent);
+
+        var all = (await visitor.GetJsonAsync<VoteListResponse>(history)).Items.Count(i => i.Summary.Vote.Bill?.Number == AppealSteps.TaxBill);
+        var kept = await visitor.GetJsonAsync<VoteListResponse>(history + "&broadInterest=true");
+        kept.Items.ShouldNotBeEmpty();
+        kept.Items.ShouldAllBe(i => i.Summary.Vote.Bill != null && i.Summary.Vote.Bill.Number == AppealSteps.TaxBill);
+        kept.Total.ShouldBe(all);
+        var theirs = await visitor.GetJsonAsync<MpVotesResponse>(mpVotes + "&broadInterest=true");
+        theirs.Items.ShouldNotBeEmpty();
+        theirs.Items.ShouldAllBe(v => v.Vote.Bill != null && v.Vote.Bill.Number == AppealSteps.TaxBill);
+
+        var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/balsavimai?aktualus=taip"));
+        page.ShouldContain("id=\"votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
+        page.ShouldContain("id=\"votes-filters-toggle\">Filtrai (1)</summary>");
+        var mp = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/p/jonas-petraitis/balsavimai?aktualus=taip"));
+        mp.ShouldContain("id=\"mp-votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
+        mp.ShouldContain("aktualus=taip\" id=\"mp-votes-", customMessage: "the ballot's links keep the filter");
+    }
+
+    private void ForgetAgenda() => Server.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
 
     [Fact]
     public async Task Nothing_is_judged_without_a_provider_over_the_daily_number_or_switched_off()

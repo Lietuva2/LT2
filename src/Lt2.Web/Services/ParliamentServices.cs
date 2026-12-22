@@ -110,9 +110,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// </summary>
     /// <summary>The MP's votes (design 7.3, 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
     public async Task<Result<MpVotesResponse>> MpVotesAsync(
-        string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, CancellationToken ct)
+        string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
-        var bills = await BillsOfAsync(q, committee, mine, ct);
+        var bills = await BillsOfAsync(q, committee, mine, broadInterest, ct);
         if (!bills.IsSuccess)
         {
             return bills.Error!;
@@ -239,15 +239,20 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// </summary>
     /// <summary>
     /// The bills a list of votes keeps (design 8.18): the search's (null for every bill), those <paramref name="committee"/> leads
-    /// as the main committee (8.32.4) and, with <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused
-    /// without a member's session.
+    /// as the main committee (8.32.4), those marked "Aktualus daugeliui" with <paramref name="broadInterest"/> (8.13.4) and, with
+    /// <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused without a member's session.
     /// </summary>
-    private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, CancellationToken ct)
+    private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
         var found = await billCards.SearchAsync(VoteListQuery.Query(q), ct);
         if (!string.IsNullOrWhiteSpace(committee))
         {
             found = FollowsOfRequest.Narrowed(found, await committees.LedByAsync(committee.Trim(), ct));
+        }
+
+        if (broadInterest)
+        {
+            found = FollowsOfRequest.Narrowed(found, await appeals.BroadInterestBillsAsync(ct));
         }
 
         if (!mine)
@@ -263,9 +268,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
 
     /// <summary>The history of votes (design 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
     public async Task<Result<VoteListResponse>> VotesAsync(
-        string? q, string? kind, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, CancellationToken ct)
+        string? q, string? kind, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
-        var bills = await BillsOfAsync(q, committee, mine, ct);
+        var bills = await BillsOfAsync(q, committee, mine, broadInterest, ct);
         if (!bills.IsSuccess)
         {
             return bills.Error!;
@@ -444,8 +449,8 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 
     public async Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
         string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
-        string? committee = null, bool mine = false, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.MpVotesAsync(slug, q, kind, choice, until, limit, cursor, committee, mine, cancellationToken));
+        string? committee = null, bool mine = false, bool broadInterest = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MpVotesAsync(slug, q, kind, choice, until, limit, cursor, committee, mine, broadInterest, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<BodyListItem>>> GetFactionsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BodiesAsync(BodyKinds.Faction, cancellationToken));
@@ -473,8 +478,8 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
 
     public async Task<ApiResult<VoteListResponse>> GetVotesAsync(
         string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
-        CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, committee, mine, cancellationToken));
+        bool broadInterest = false, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.VotesAsync(q, kind, until, limit, cursor, committee, mine, broadInterest, cancellationToken));
 
     public async Task<ApiResult<VoteResponse>> GetVoteAsync(long id, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.VoteAsync(id, cancellationToken));
