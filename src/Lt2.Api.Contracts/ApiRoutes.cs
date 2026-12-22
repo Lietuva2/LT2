@@ -373,7 +373,7 @@ public static class AppealRoutes
     /// <c>tab=closed</c> lists the closed ones, <c>sort</c> is <c>activity</c> (the default), <c>participants</c>,
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
     /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start; <c>mine=true</c> keeps only the bills the signed-in
-    /// caller follows ("Tik mano"); <c>broadInterest=true</c> only those marked "Aktualus daugeliui" (design 8.13.4).
+    /// caller follows ("Mano"); <c>broadInterest=true</c> only those marked "Aktualus daugeliui" (design 8.13.4).
     /// </summary>
     public static string AppealsList(
         string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false,

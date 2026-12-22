@@ -71,17 +71,43 @@ public sealed class VoteHistoryTests
     }
 
     [Fact]
-    public void Aktualus_daugeliui_is_one_of_the_filters_and_stays_in_the_address()
+    public void The_lists_open_with_the_votes_on_the_marked_bills_until_something_is_searched_or_filtered()
     {
-        var state = VoteHistory.Read(null, null, null, "80", broadInterest: "taip");
-        state.ShouldBe(Plain with { BroadInterest = true, Shown = 80 });
-        (state.Active, state.Filtered).ShouldBe((1, true));
-        VoteHistory.Address(state).ShouldBe("/seimas/balsavimai?aktualus=taip&rodyti=80");
-        VoteHistory.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own word");
+        Plain.Opened.BroadInterest.ShouldBe(true);
+        VoteHistory.Address(Plain.Opened).ShouldBe("/seimas/balsavimai", "what the list opens with is not in its address");
+        VoteHistory.Read("pajamu", null, null, null).Opened.BroadInterest.ShouldBeNull();
+        VoteHistory.Read(null, "visi", null, null).Opened.BroadInterest.ShouldBeNull();
+        var mine = VoteHistory.Read(null, null, null, null, mine: "taip", broadInterest: "taip").Opened;
+        (mine.Mine, mine.BroadInterest, mine.Active, mine.Filtered).ShouldBe((true, null, 0, false), "the member's own votes, marked or not");
+        VoteHistory.Address(mine).ShouldBe("/seimas/balsavimai?mano=taip");
+        VoteHistory.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own words");
 
-        var mp = MpVotePaging.Read(null, null, "uz", null, null, broadInterest: "taip");
-        (mp.Active, mp.Filtered).ShouldBe((1, true));
-        MpVotePaging.Address("jonas-petraitis", mp).ShouldBe("/p/jonas-petraitis/balsavimai?balsas=uz&aktualus=taip");
+        MpVotePaging.Read(null, null, "uz", null, null).Opened.BroadInterest.ShouldBe(true, "the ballot is no filter");
+        MpVotePaging.Read(null, "etapai", null, null, null).Opened.BroadInterest.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Every_vote_or_the_marked_ones_stays_chosen_in_the_address()
+    {
+        var every = VoteHistory.Read(null, null, null, "80", broadInterest: "visi").Opened;
+        (every.BroadInterest, every.Active, every.Filtered).ShouldBe((false, 0, false));
+        VoteHistory.Address(every).ShouldBe("/seimas/balsavimai?aktualus=visi&rodyti=80");
+
+        var found = VoteHistory.Read("pajamu", null, null, null, broadInterest: "taip").Opened;
+        VoteHistory.Address(found).ShouldBe("/seimas/balsavimai?q=pajamu&aktualus=taip");
+        VoteHistory.Address(found with { BroadInterest = false }).ShouldBe("/seimas/balsavimai?q=pajamu", "a search looks in every vote");
+
+        MpVotePaging.Address("jonas-petraitis", MpVotePaging.Read(null, null, "uz", null, null, broadInterest: "visi")).ShouldBe("/p/jonas-petraitis/balsavimai?balsas=uz&aktualus=visi");
+        MpVotePaging.Whole("jonas-petraitis").ShouldBe("/p/jonas-petraitis/balsavimai?aktualus=visi");
+    }
+
+    [Fact]
+    public void Older_votes_stay_on_the_marked_bills_though_their_day_is_a_filter()
+    {
+        var votes = Votes(300, 400);
+
+        VoteHistory.Older(Plain.Opened with { Shown = 300 }, votes, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12&aktualus=taip#votes");
+        VoteHistory.Older((Plain with { BroadInterest = false }).Opened with { Shown = 300 }, votes, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12#votes");
     }
 
     [Fact]

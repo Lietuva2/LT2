@@ -27,6 +27,10 @@
             var date = Display.Day(day);
             <time class="tag num" datetime="@date">@date</time>
         }
+        @if (BroadInterest)
+        {
+            <BroadInterestTag />
+        }
     </span>
     <Lt2.Web.Client.Components.BillTitleLink Href="@VoteLinks.Page(VoteId)" Title="@Title" PlainTitle="@PlainTitle" />
     @if (Wording is not null)
@@ -54,6 +58,9 @@
     [Parameter] public string? PlainTitle { get; set; }
 
     [Parameter] public string? Stage { get; set; }
+
+    /// <summary>The bill is marked "Aktualus daugeliui" (design 8.13.4).</summary>
+    [Parameter] public bool BroadInterest { get; set; }
 
     /// <summary>The vote's kind, said when it is not a stage result; null where every row is one (the start page).</summary>
     [Parameter] public string? Kind { get; set; }

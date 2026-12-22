@@ -10,7 +10,7 @@
    50 (AgendaPaging.MorePerDay, ?diena=2026-11-24:60), keeping the viewport in place. The served page holds only the rows it shows;
    enhanced navigation swaps the grown page in without a reload, the rows' islands keyed by their place. *@
 <section class="tl-day" aria-label="@($"{T["Agenda.Planned"]} {F.DayMonth(Day)}")" id="@Id">
-    <TimelineDate Label="@T["Agenda.Planned"]" Day="Day" Count="@AgendaWords.Bills(T, View.Count)">
+    <TimelineDate Label="@T["Agenda.Planned"]" Day="Day" Count="@(All is { } all && all > View.Count ? AgendaWords.BillsOf(T, View.Count, all) : AgendaWords.Bills(T, View.Count))">
         @* Owner, 2026-12-04: each day links its own agenda document. *@
         @if (Source is { } source && source.StartsWith("https://", StringComparison.Ordinal))
         {
@@ -21,6 +21,10 @@
         @if (Approved is { } changes)
         {
             <DayChanges Changes="changes" Id="@($"{Id}-changes")" />
+        }
+        @if (View.Count == 0)
+        {
+            <p class="small" id="@($"{Id}-none")">@T["Agenda.DayFilteredNone"]</p>
         }
         @if (View.Shown.Count > 0)
         {
@@ -50,6 +54,9 @@
 
     /// <summary>The day's rows as the page cuts them (<see cref="AgendaRules.Day{T}"/>).</summary>
     [Parameter, EditorRequired] public AgendaDayView<AgendaItemResponse> View { get; set; } = default!;
+
+    /// <summary>How many bills the day holds in all, when the page may show only the marked ones ("3 iš 24 projektų"); null, it shows them all.</summary>
+    [Parameter] public int? All { get; set; }
 
     /// <summary>How many rows the page shows of a day at first (the front page five, the agenda page ten).</summary>
     [Parameter, EditorRequired] public int First { get; set; }

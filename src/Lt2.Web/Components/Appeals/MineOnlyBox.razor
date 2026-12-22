@@ -1,7 +1,8 @@
 @using Lt2.Web.Client.Appeals
 @inject IStringLocalizer<AppealUi> U
 
-@* "Tik mano" in a list's search form (design 8.12.5, 8.18; owner, 2026-12-04): a signed-in member's filter like the others,
+@* "Tik mano" in the search form of a list without the switch, the MPs and the organisations (design 7, 8.14.14; owner,
+   2026-12-04; the other lists: <ListSwitch>): a signed-in member's filter like the others,
    sent with the form as mano=taip; a visitor has no box. An "i" after the label says what it keeps (design 8.15), a sibling of
    the label, never inside it, so a press on it does not tick the box. *@
 <AuthorizeView>

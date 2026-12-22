@@ -107,20 +107,22 @@ public sealed class ListMineTests(DatabaseFixture database) : ApiTest(database)
             string Row(string number) => $"id=\"agenda-{day:yyyy-MM-dd}-{number}\"";
 
             var page = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/darbotvarke?mano=taip&rikiuoti=seimo", ct));
-            page.ShouldContain("id=\"agenda-mine\" name=\"mano\" value=\"taip\" checked");
-            page.ShouldContain("id=\"agenda-filters-toggle\">Filtrai (1)</summary>");
+            page.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
+            page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo\" id=\"interest-all\">Visi <span class=\"num\">");
+            page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo\" id=\"to-all\">");
+            page.ShouldMatch("<span class=\"num\">1 iš \\d+ projekt(o|ų)</span>", "the day says it holds more");
             page.ShouldContain(Row(AppealSteps.ThirdBill));
             page.ShouldNotContain(Row(AppealSteps.SecondBill));
             page.ShouldContain("<a href=\"/darbotvarke?mano=taip\" id=\"sort-aktyvumas\">", customMessage: "the order's links keep the filter");
 
             var whole = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/darbotvarke", ct));
             whole.ShouldContain(Row(AppealSteps.SecondBill));
-            whole.ShouldContain("id=\"agenda-filters-toggle\">Filtrai</summary>");
+            whole.ShouldContain("<a href=\"/darbotvarke?mano=taip\" id=\"interest-mine\">Mano</a>", customMessage: "no number of the member's on a page that is the same for all");
+            whole.ShouldNotContain("name=\"mano\"", customMessage: "no box");
 
             using var visitor = NewBrowser();
             var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?mano=taip", ct));
-            theirs.ShouldNotContain("id=\"agenda-mine\"", customMessage: "a visitor has no box");
-            theirs.ShouldContain("id=\"agenda-filters-toggle\">Filtrai</summary>", customMessage: "nothing of theirs applies");
+            theirs.ShouldNotContain("id=\"interest-mine\"", customMessage: "a visitor has none of their own");
             theirs.ShouldContain("id=\"sort-seimo\"");
             theirs.ShouldContain(Row(AppealSteps.SecondBill), customMessage: "a visitor's mano=taip is ignored");
         }

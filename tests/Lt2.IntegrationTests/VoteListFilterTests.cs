@@ -60,20 +60,24 @@ public sealed partial class VoteListFilterTests(DatabaseFixture database) : ApiT
         using var refusedHistory = await visitor.Client.GetAsync(ParliamentRoutes.Votes + "?mine=true", ct);
         refusedHistory.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
-        // The pages: the member's box ticked and the filters open; a visitor has no box and gets every vote.
+        // The pages: "Mano" chosen in the switch, a search staying in it; a visitor has no such choice and gets every vote.
         var page = WebUtility.HtmlDecode(await member.Client.GetStringAsync($"/p/{Slug}/balsavimai?mano=taip", ct));
-        page.ShouldContain("id=\"mp-votes-mine\" name=\"mano\" value=\"taip\" checked");
-        page.ShouldContain("<details class=\"more filters__more\" id=\"mp-votes-filters\" open");
-        page.ShouldContain("id=\"mp-votes-filters-toggle\">Filtrai (1)</summary>");
-        page.ShouldContain("&mano=taip\" id=\"mp-votes-", customMessage: "the ballot's links keep the filter");
+        page.ShouldContain($"<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">{mine.Total}</span></b>");
+        page.ShouldContain($"<a href=\"/p/{Slug}/balsavimai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all.Total}</span></a>");
+        page.ShouldContain("<input type=\"hidden\" name=\"mano\" value=\"taip\"");
+        page.ShouldContain("id=\"mp-votes-filters-toggle\">Filtrai</summary>", customMessage: "it is no filter");
+        page.ShouldContain("&mano=taip\" id=\"mp-votes-", customMessage: "the ballot's links keep it");
+        var searched = WebUtility.HtmlDecode(await member.Client.GetStringAsync($"/p/{Slug}/balsavimai?mano=taip&q=XVP-0000-niekur", ct));
+        searched.ShouldContain($"<a href=\"/p/{Slug}/balsavimai?mano=taip\">", customMessage: "clearing the search stays in it");
         var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/p/{Slug}/balsavimai?mano=taip", ct));
-        theirs.ShouldNotContain("id=\"mp-votes-mine\"");
+        theirs.ShouldNotContain("id=\"interest-mine\"");
         theirs.ShouldContain("<details class=\"more filters__more\" id=\"mp-votes-filters\">", customMessage: "closed: nothing applies");
         Shown().Match(theirs).Groups[1].Value.ShouldBe(
             Shown().Match(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/p/{Slug}/balsavimai", ct))).Groups[1].Value, "a visitor's mano=taip is ignored");
 
         var historyPage = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/seimas/balsavimai?mano=taip", ct));
-        historyPage.ShouldContain("id=\"votes-mine\" name=\"mano\" value=\"taip\" checked");
+        historyPage.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">");
+        WebUtility.HtmlDecode(await other.Client.GetStringAsync("/seimas/balsavimai?mano=taip", ct)).ShouldContain("Balsavimų dėl jūsų sekamų projektų čia dar nėra.");
     }
 
     [Fact]

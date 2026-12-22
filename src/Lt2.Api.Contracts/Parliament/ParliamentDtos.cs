@@ -26,7 +26,12 @@ public sealed record MpStatisticsResponse(
     int VotesHeld, int VotesTakenPart, decimal? Participation, int VotesWithFactionPosition, int VotedWithFaction, decimal? WithFaction, int FreeVotes);
 
 /// <summary>A bill in a list; <c>PlainTitle</c> is its readable title (design 8.13.1) when its record is open or closed and has one.</summary>
-public sealed record BillLink(string Number, string Title, string? PlainTitle = null);
+public sealed record BillLink(string Number, string Title, string? PlainTitle = null)
+{
+    /// <summary>Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), said in the lists of votes; left out when it is not and elsewhere.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
+}
 
 public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0);
 
@@ -37,7 +42,10 @@ public sealed record MpVoteResponse(VoteLink Vote, string? Choice, FactionSplitR
 
 /// <param name="Total">How many votes the search, the kind, the day and the ballot find.</param>
 /// <param name="Counts">The votes found before the ballot is chosen: all of them, and each ballot's, so the page's links add up.</param>
-public sealed record MpVotesResponse(IReadOnlyList<MpVoteResponse> Items, int Total, MpVoteCounts Counts, string? NextCursor);
+/// <param name="AllTotal">How many the same request finds without <c>broadInterest</c>.</param>
+/// <param name="BroadInterestTotal">How many of <paramref name="AllTotal"/> are on a bill marked "Aktualus daugeliui" (design 8.13.4).</param>
+public sealed record MpVotesResponse(
+    IReadOnlyList<MpVoteResponse> Items, int Total, MpVoteCounts Counts, string? NextCursor, int AllTotal = 0, int BroadInterestTotal = 0);
 
 /// <param name="All">Every vote found, decisions by consensus and votes without a result included.</param>
 /// <param name="DidNotVote">Votes with a result, not by consensus, where the MP did not vote for, against or abstain.</param>
@@ -149,7 +157,9 @@ public sealed record MpProposalsResponse(IReadOnlyList<MpProposalBillResponse> I
 public sealed record VoteListItem(VoteSummaryResponse Summary, string AgendaItemTitle);
 
 /// <param name="Total">How many votes the search, the kind and the day find in all.</param>
-public sealed record VoteListResponse(IReadOnlyList<VoteListItem> Items, int Total, string? NextCursor);
+/// <param name="AllTotal">How many the same request finds without <c>broadInterest</c>.</param>
+/// <param name="BroadInterestTotal">How many of <paramref name="AllTotal"/> are on a bill marked "Aktualus daugeliui" (design 8.13.4).</param>
+public sealed record VoteListResponse(IReadOnlyList<VoteListItem> Items, int Total, string? NextCursor, int AllTotal = 0, int BroadInterestTotal = 0);
 
 public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choice);
 

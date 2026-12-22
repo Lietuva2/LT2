@@ -270,6 +270,10 @@ public sealed record BillListItemResponse(
 
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
+
+    /// <summary>Whether the bill is marked "Aktualus daugeliui", which its row shows (design 8.13.4); left out when it is not.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
 }
 
 /// <summary>
@@ -279,6 +283,12 @@ public sealed record BillListItemResponse(
 public sealed record BillListResponse(IReadOnlyList<BillListItemResponse> Items, int Total, string? NextCursor)
 {
     public int? OtherTotal { get; init; }
+
+    /// <summary>How many bills of the tab the same request keeps without <c>broadInterest</c>.</summary>
+    public int AllTotal { get; init; }
+
+    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (design 8.13.4).</summary>
+    public int BroadInterestTotal { get; init; }
 }
 
 /// <summary>The caller's own part on a bill. Never cached, never shown to anyone else.</summary>

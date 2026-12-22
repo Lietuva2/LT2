@@ -53,30 +53,34 @@ internal sealed class AppealsService(
         // Design 8.32.4: the committee filters narrow the list as the search does.
         var found = Narrowed(searched, query.Only);
 
-        // Design 8.13.4: the marked bills, narrowing both tabs.
-        var marked = query.BroadInterestOnly ? await MarkedAsync(db, cancellationToken) : null;
-        found = Narrowed(found, marked);
-
-        // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
+        // Design 8.13.4: the marked bills; each tab counts both them and every bill, whichever it shows.
+        var marked = await MarkedAsync(db, cancellationToken);
+        // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Mano": counted with only the filters its link carries.
         var otherCounted = searched is not null || query.CountOther;
-        var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), marked) : null;
+        var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), query.BroadInterestOnly ? marked : null) : null;
 
         if (query.Closed)
         {
             // The closed tab (design 8.12.5): records the Seimas finished, newest first, with their frozen counts.
-            var (closedPage, total) = await ClosedPageAsync(db, found, offset, size, cancellationToken);
+            var (closedPage, total) = await ClosedPageAsync(db, query.BroadInterestOnly ? Narrowed(found, marked) : found, offset, size, cancellationToken);
+            var beside = await ClosedRecords(db, query.BroadInterestOnly ? found : Narrowed(found, marked)).CountAsync(cancellationToken);
             var closedFacts = await reads.BillsAsync(closedPage.Select(a => a.BillNumber).ToList(), cancellationToken);
             var closedStates = await reads.RowStatesAsync(db, closedPage, cancellationToken);
             var closedItems = closedPage.Select(a =>
             {
                 var state = closedStates.Of(a);
                 return new BillListItem(a.Id, closedFacts.GetValueOrDefault(a.BillNumber) ?? new BillFacts(a.BillNumber, a.BillNumber), a.Status, state.Counts,
-                    state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle);
+                    state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle, BroadInterest: AppealReads.BroadInterestOf(a) is not null);
             }).ToList();
 
             // The same search's count in the active tab: only which bills are open, none of their numbers.
             var activeTotal = otherCounted ? (await OpenActiveAsync(db, other, cancellationToken)).Bills.Count : (int?)null;
-            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total)) { OtherTotal = activeTotal };
+            return new BillListPage(closedItems, total, Next(offset, closedPage.Count, total))
+            {
+                OtherTotal = activeTotal,
+                AllTotal = query.BroadInterestOnly ? beside : total,
+                MarkedTotal = query.BroadInterestOnly ? total : beside,
+            };
         }
 
         // Active bills (design 8.12.1): in the catalogue and not finished; a bill whose record is hidden or closed is not
@@ -84,17 +88,21 @@ internal sealed class AppealsService(
         // Parliament module's and the sides and arguments this module's, and no module reads another's tables (AGENTS.md).
         // Every order and its ties (design 8.12.5) need each bill's participants, arguments, followers, planned date and last
         // activity, so those are read for every active bill the search keeps; only the requested page becomes rows.
-        var (open, recordsOnBills) = await OpenActiveAsync(db, found, cancellationToken);
+        var (offered, recordsOnBills) = await OpenActiveAsync(db, found, cancellationToken);
+        var planned = await agenda.ForBillsAsync(offered.Select(b => b.Number).ToList(), cancellationToken);
+        var soon = VilniusTime.Today(clock).AddDays(SoonDays);
+        var all = offered.Where(b => !query.PlannedOnly || (planned.TryGetValue(b.Number, out var p) && p.Date <= soon)).ToList();
+
+        // "Aktualūs (n) · Visi (m)" (design 8.12.5): both counted, whichever is shown.
+        var ofInterest = all.Where(b => recordsOnBills.TryGetValue(b.Number, out var r) && AppealReads.BroadInterestOf(r) is not null).ToList();
+        var open = query.BroadInterestOnly ? ofInterest : all;
         var numbers = open.Select(b => b.Number).ToList();
-        var states = await reads.RowStatesAsync(db, recordsOnBills.Values, cancellationToken);
+        var states = await reads.RowStatesAsync(db, numbers.Select(n => recordsOnBills.GetValueOrDefault(n)).OfType<BillRecord>().ToList(), cancellationToken);
 
         // Followers count into a bill's activity (design 8.12.5, 8.11.2; owner, 2026-11-25), a bill without a record too; the
         // number orders the list and is in no row.
         var following = await followers.BillsAsync(numbers, cancellationToken);
-        var planned = await agenda.ForBillsAsync(numbers, cancellationToken);
-        var soon = VilniusTime.Today(clock).AddDays(SoonDays);
         var candidates = open
-            .Where(b => !query.PlannedOnly || (planned.TryGetValue(b.Number, out var p) && p.Date <= soon))
             .Select(b =>
             {
                 var record = recordsOnBills.GetValueOrDefault(b.Number);
@@ -106,12 +114,17 @@ internal sealed class AppealsService(
         var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size)
             .Select(r => new BillListItem(
                 r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.State.Counts, r.State.Threshold, r.Planned, r.State.Arguments,
-                r.Record?.LastActivityAt, r.Record?.PlainTitle))
+                r.Record?.LastActivityAt, r.Record?.PlainTitle, r.Record is { } marks && AppealReads.BroadInterestOf(marks) is not null))
             .ToList();
 
         // The same search's count in the closed tab, counted in the database.
         var closedTotal = otherCounted ? await ClosedRecords(db, other).CountAsync(cancellationToken) : (int?)null;
-        return new BillListPage(page, ordered.Count, Next(offset, page.Count, ordered.Count)) { OtherTotal = closedTotal };
+        return new BillListPage(page, ordered.Count, Next(offset, page.Count, ordered.Count))
+        {
+            OtherTotal = closedTotal,
+            AllTotal = all.Count,
+            MarkedTotal = ofInterest.Count,
+        };
     }
 
     /// <summary>The bills a search keeps (null: every bill) narrowed to <paramref name="only"/> (null: no narrowing).</summary>

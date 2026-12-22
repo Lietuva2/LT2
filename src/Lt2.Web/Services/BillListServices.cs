@@ -11,7 +11,7 @@ namespace Lt2.Web.Services;
 /// it names (<see cref="RowSummaries"/>, design 8.12.2), the organisations with a public statement on each bill shown, composed
 /// as the agenda does (<see cref="AgendaReads.OrganisationsOf"/>), and each bill's next committee day (design 8.32.4). The
 /// committee filters (design 8.32.4: the bills a committee leads, those with a committee day within 14 days) are the Parliament
-/// module's numbers, handed to the Appeals module as the bills to keep, and so are the bills a member follows for "Tik mano",
+/// module's numbers, handed to the Appeals module as the bills to keep, and so are the bills a member follows for "Mano",
 /// which the caller reads (<see cref="AppealsReads"/>). The stage is the bill's planned item's, which the Appeals module
 /// already gives. Reads nothing about the caller itself, so without those bills the answer is public and the same for everyone.
 /// </summary>
@@ -20,7 +20,7 @@ internal sealed class BillListReads(IAppealsModule appeals, IOrganisations organ
     /// <summary>"Svarstomi komitete per 14 dienų": a committee day from today to this many days ahead.</summary>
     public const int InCommitteeDays = 14;
 
-    /// <param name="followed">"Tik mano": the bills the member follows, or null for every bill.</param>
+    /// <param name="followed">"Mano": the bills the member follows, or null for every bill.</param>
     public async Task<BillListResponse> ListAsync(BillListQuery query, string? committee, bool inCommittee, IReadOnlySet<string>? followed, CancellationToken ct)
     {
         var today = VilniusTime.Today(clock);
@@ -30,7 +30,7 @@ internal sealed class BillListReads(IAppealsModule appeals, IOrganisations organ
             only = await committees.LedByAsync(committee.Trim(), ct);
         }
 
-        // The other view's count (design 8.12.5) keeps the filters the link to it carries: the committee and "Tik mano".
+        // The other view's count (design 8.12.5) keeps the filters the link to it carries: the committee and "Mano".
         var otherOnly = only;
         if (followed is not null)
         {

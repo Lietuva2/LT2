@@ -311,11 +311,11 @@ The profile is `/p/{slug}`.
   whole mandate, the profile names the periods counted ("Skaičiuojama tik narystės frakcijoje laikotarpiu: …").
 - Up to ten of the latest recorded votes in which the MP voted for, against or abstained: bill, stage, date, the MP's
   choice, the faction's split and a link to the vote page. "Visi balsavimai" leads to the full mandate history
-  (`/p/{slug}/balsavimai`, 8.18), including missed votes and decisions by consensus.
+  (`/p/{slug}/balsavimai?aktualus=visi`, 8.18), including missed votes and decisions by consensus.
 - **The full history is filtered** (owner, 2026-12-04) as the history of votes is (8.18), by one GET form above the list:
   the bills' search ("Projekto Nr. arba pavadinimas", a vote found by any of its bills), "Kurie balsavimai" ("Visi
-  balsavimai", the default, so the page stays the whole record; "Projektų etapų balsavimai"; "Tik balsavimai dėl
-  priėmimo") and "Iki". Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
+  balsavimai", the default; "Projektų etapų balsavimai"; "Tik balsavimai dėl
+  priėmimo") and "Iki". By its bare address it opens with the votes on bills marked "Aktualus daugeliui" (8.18). Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
   Prieš · Susilaikė · Nebalsavo", each with its count within the search, the kind and the day; "Nebalsavo" is a vote with
   a result, not by consensus, where the MP did not vote for, against or abstain, so decisions by consensus and votes
   without a result are only under "Visi"; a ballot with none found is named without a link. The address carries the

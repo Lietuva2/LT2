@@ -43,11 +43,16 @@ internal static class AppealMapping
     public static SurgeResponse? Map(SurgeInfo? s) => s is null ? null : new(s.SharePercent, s.WindowHours);
 
     public static BillListResponse Map(BillListPage p) => new(
-        p.Items.Select(i => new BillListItemResponse(i.Id, new BillRefResponse(i.Bill.Number, i.Bill.Title, i.PlainTitle), i.Status, Map(i.Counts), Map(i.Threshold), Map(i.Planned), i.Arguments, i.LastActivityAt)).ToList(),
+        p.Items.Select(i => new BillListItemResponse(i.Id, new BillRefResponse(i.Bill.Number, i.Bill.Title, i.PlainTitle), i.Status, Map(i.Counts), Map(i.Threshold), Map(i.Planned), i.Arguments, i.LastActivityAt)
+        {
+            BroadInterest = i.BroadInterest,
+        }).ToList(),
         p.Total,
         p.NextCursor)
     {
         OtherTotal = p.OtherTotal,
+        AllTotal = p.AllTotal,
+        BroadInterestTotal = p.MarkedTotal,
     };
 
     public static MyBillRecordResponse Map(MyBillRecord m) =>
@@ -148,7 +153,7 @@ internal sealed class AppealsReads(
 
     /// <summary>Design 8.12.5: <paramref name="limit"/> is already read by <see cref="BillListLimits"/>.</summary>
     /// <summary>
-    /// The bills list (design 8.12.5). With <paramref name="mine"/> ("Tik mano"), only the bills the signed-in member follows,
+    /// The bills list (design 8.12.5). With <paramref name="mine"/> ("Mano"), only the bills the signed-in member follows,
     /// read from the Notifications module and handed to the list as one more set of bills to keep; anyone else is refused.
     /// </summary>
     public async Task<Result<BillListResponse>> AppealsAsync(

@@ -10,7 +10,7 @@
    puts the mark under it) and, on a bill nobody took part in yet, the whole side column, whose participants' block leaves
    out "nobody yet" for a member with a side of their own. *@
 <li class="tl-item" id="@Lt2.Web.Client.Agenda.AgendaPaging.VotedRowId(Vote.VoteId)">
-    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" OfficialNote="@Vote.OfficialNote" />
+    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" BroadInterest="Vote.BroadInterest" OfficialNote="@Vote.OfficialNote" />
     @if (Member)
     {
         @* "Nobody yet" is left out in the browser for a member who has just taken a side (the page's agenda is up to a minute

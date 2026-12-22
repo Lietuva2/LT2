@@ -41,7 +41,12 @@
         {
             <input type="hidden" name="rikiuoti" value="@Sort" />
         }
-        <SearchBar Id="q" Label="@T["List.Search"]" Value="@Q" ClearHref="@(Filtered ? Base : null)" ClearId="bill-clear" ClearText="@T["List.Clear"]" />
+        @if (Mine)
+        {
+            @* "Mano" stays through a search and the filters. *@
+            <input type="hidden" name="mano" value="taip" />
+        }
+        <SearchBar Id="q" Label="@T["List.Search"]" Value="@Q" ClearHref="@(Filtered ? Base + (Mine ? "?mano=taip" : "") : null)" ClearId="bill-clear" ClearText="@T["List.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04), with the orders beside them (2026-12-05). *@
         <FilterBox Id="bill-filters" Active="ActiveFilters" Tools="@(Closed ? null : Orders)">
             <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
@@ -52,11 +57,6 @@
                 @* Design 8.32.4: a committee day within 14 days from today. *@
                 <label class="check small"><input type="checkbox" id="in-committee" name="komitete" value="taip" checked="@InCommittee" /><span>@T["List.InCommittee"]</span></label>
             }
-            @* "Aktualūs daugeliui" (design 8.13.4), in both views: the bills marked from their descriptions by AI or a moderator. *@
-            <BroadInterestBox Id="broad-interest" Checked="BroadInterest" />
-            @* "Tik mano" (design 8.12.5; owner, 2026-12-04): a member's filter like the others, keeping only the bills they follow in
-               the same list; a visitor has no box. *@
-            <MineOnlyBox Id="mine-only" Checked="Mine" />
         </FilterBox>
     </form>
 </div>
@@ -64,16 +64,17 @@
 @if (_page is { } page)
 {
     <div class="sheet stack" id="appeal-results">
+        <ListSwitch Shown="Part" Marked="_marked" Mine="page.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
         <p class="small num" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
         @if (_other > 0)
         {
             @* A search says what it found in the other view too (owner, 2026-11-23): one line, shown only when the other view
-               has a match; the committee, "Aktualūs daugeliui" and "Tik mano" are carried over, the order and the active view's own boxes are not. *@
+               has a match; the committee, "Aktualūs" and "Mano" are carried over, the order and the active view's own boxes are not. *@
             <p class="small num" id="@(Closed ? "other-active" : "other-closed")"><a href="@OtherLink()">@T.Format(Closed ? "List.OtherActive" : "List.OtherClosed", Display.Number(_other))</a></p>
         }
         @if (page.Items.Count == 0)
         {
-            <p id="no-appeals">@T[Closed ? "List.EmptyClosed" : "List.Empty"]</p>
+            <p id="no-appeals">@T[Mine && !Filtered ? "Interest.MineNone" : Closed && Part == ListPart.All ? "List.EmptyClosed" : "List.Empty"]</p>
         }
         else
         {
@@ -96,6 +97,11 @@
                     <a href="@Link(further.ToString(System.Globalization.CultureInfo.InvariantCulture), Sort, Planned)" id="further">@T["List.Further"]</a>
                 }
             </Lt2.Web.Client.Components.ShowMore>
+        }
+        @if (_all > page.Total)
+        {
+            @* The end of the marked bills, or of the member's own, is not the end of the list (owner, 2026-12-22: "a clear way to see all"). *@
+            <p class="num"><a href="@Link(null, Sort, Planned, part: ListPart.All)" id="to-all">@T.Format(Closed ? "Interest.ToAll.Closed" : "Interest.ToAll", Display.Number(_all))</a></p>
         }
     </div>
 }
@@ -156,6 +162,7 @@
         new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Summary = item.Summary, Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
     {
         Committee = item.Committee,
+        BroadInterest = item.BroadInterest,
     };
 
     [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
@@ -202,14 +209,14 @@
     private bool Filtered => !string.IsNullOrWhiteSpace(Q) || ActiveFilters > 0;
 
     /// <summary>How many of the filters beyond the search are set ("Filtrai (n)").</summary>
-    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
+    private int ActiveFilters => (Planned ? 1 : 0) + (Committee is not null ? 1 : 0) + (InCommittee ? 1 : 0);
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
     [SupplyParameterFromQuery(Name = "mano")] public string? MineFlag { get; set; }
 
     /// <summary>
-    /// "Tik mano" (design 8.12.5): only the bills the signed-in member follows, in both views. A visitor's <c>mano=taip</c> is
+    /// "Mano" (design 8.12.5): only the bills the signed-in member follows, in both views. A visitor's <c>mano=taip</c> is
     /// ignored, and so is a signed-in person the API refuses it to (no member's session).
     /// </summary>
     private bool Mine { get; set; }
@@ -228,8 +235,24 @@
 
     [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
 
-    /// <summary>"Aktualūs daugeliui" (design 8.13.4), in both views.</summary>
-    private bool BroadInterest => BroadInterestFlag == Lt2.Web.Client.Parliament.BroadInterestOnly.Value;
+    /// <summary>
+    /// "Aktualūs" (design 8.13.4). Both views open with the marked bills (owner, 2026-12-22) while nothing is searched or
+    /// filtered (<see cref="OpensMarked"/>); <c>aktualus</c> says otherwise.
+    /// </summary>
+    private bool BroadInterest { get; set; }
+
+    /// <summary>The part of the list shown.</summary>
+    private ListPart Part => Mine ? ListPart.Mine : BroadInterest ? ListPart.Marked : ListPart.All;
+
+    /// <summary>What the same search and filters find in all, and among the marked bills.</summary>
+    private int _all;
+    private int _marked;
+
+    /// <summary>
+    /// What the view shows without <c>aktualus</c> in its address: the marked bills, or every bill once there is a search
+    /// or a filter, which look in all of them.
+    /// </summary>
+    private bool OpensMarked => !Filtered;
 
 
     protected override async Task OnParametersSetAsync()
@@ -240,18 +263,30 @@
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
         Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
         var sort = Closed ? null : ApiSorts[Sort];
+        BroadInterest = !Mine && (Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked);
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine, BroadInterest)).Value;
         if (_page is null && Mine)
         {
             Mine = false;
+            BroadInterest = Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked;
             _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, broadInterest: BroadInterest)).Value;
         }
 
+        if (_page is { BroadInterestTotal: 0 } && BroadInterest && Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) is null)
+        {
+            // No bill is marked (none described yet, or the judging is off): the list opens with every bill.
+            BroadInterest = false;
+            _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee)).Value;
+        }
+
+        // In "Mano" the other parts' numbers are of the list without it.
+        var whole = Mine ? (await Appeals.GetAppealsAsync(Q, Planned, Closed, null, sort, 1, Committee, InCommittee)).Value ?? _page : _page;
+        (_all, _marked) = (whole?.AllTotal ?? 0, whole?.BroadInterestTotal ?? 0);
         _other = _page?.OtherTotal ?? 0;
     }
 
     /// <summary>
-    /// The same search in the other view: the search, the committee, "Aktualūs daugeliui" and "Tik mano" are carried, the filters its count keeps;
+    /// The same search in the other view: the search, the committee, "Aktualūs" and "Mano" are carried, the filters its count keeps;
     /// not the order or the active view's own filters.
     /// </summary>
     private string OtherLink()
@@ -269,7 +304,7 @@
 
         if (BroadInterest)
         {
-            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "=" + Lt2.Web.Client.Parliament.BroadInterestOnly.Value);
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Part(true));
         }
 
         if (Mine)
@@ -282,8 +317,10 @@
     }
 
     /// <summary>The same search and view, with the given page (none = the first), order, filter and length (none = the first 20).</summary>
-    private string Link(string? next, string sort, bool planned, int? shown = null)
+    private string Link(string? next, string sort, bool planned, int? shown = null, ListPart? part = null)
     {
+        var kept = part ?? Part;
+        var marked = kept == ListPart.Marked;
         var query = new List<string>();
         if (!Closed && sort != "aktyvumas")
         {
@@ -310,12 +347,13 @@
             query.Add("komitete=taip");
         }
 
-        if (BroadInterest)
+        // Only what the view does not show by itself is in the address; a list with no marked bill at all needs nothing either.
+        if (kept != ListPart.Mine && marked != OpensMarked && (marked || _marked > 0))
         {
-            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter + "=" + Lt2.Web.Client.Parliament.BroadInterestOnly.Value);
+            query.Add(Lt2.Web.Client.Parliament.BroadInterestOnly.Part(marked));
         }
 
-        if (Mine)
+        if (kept == ListPart.Mine)
         {
             query.Add("mano=taip");
         }

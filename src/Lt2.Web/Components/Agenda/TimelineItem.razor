@@ -27,6 +27,8 @@
    anchor "bill-{number}"; what only the list says (the planned date, the participants and arguments, the latest activity)
    comes as Tags and Details, built by the list.
 
+   A bill marked "Aktualus daugeliui" says so after the row's other tags (BroadInterestTag, design 8.13.4; owner, 2026-12-22).
+
    The title is the bill's readable title when its record has one, with the official title under it (design 8.13.1).
 
    The numbers stand in the side column of every row, under the word "Dalyviai" (RecordFigures); a closed row has no link to
@@ -58,6 +60,10 @@
             {
                 @* Design 8.32.4: the bill's earliest committee day from today, after its stage and planned date, linking nowhere. *@
                 <span class="tag" id="committee-plan-@Place">@T.Format("Agenda.InCommittee", F.T["Month." + committee.Day.Month], committee.Day.Day)</span>
+            }
+            @if (Item.BroadInterest)
+            {
+                <BroadInterestTag />
             }
         </span>
         @if (Item.Title is { } title)

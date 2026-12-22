@@ -1,12 +1,13 @@
 @page "/darbotvarke"
 @using Lt2.Api.Contracts.Agenda
+@using Lt2.Api.Contracts.Parliament
 @using Lt2.Web.Client.Agenda
 @using Lt2.Web.Client.Parliament
 @inject IAgendaApi Api
 @inject IStringLocalizer<PageText> T
 @inject Formats F
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
-@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
+@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
 
 @* The agenda (design 8.11.1): public, server-rendered, readable without JavaScript. What the Seimas plans to consider, by
    day, earliest first, from the lrs.lt agenda (10–12 days ahead, changes often: "Planuojama …", never a countdown); the
@@ -31,24 +32,14 @@
         </Authorized>
     </AuthorizeView>
 
-@* Design 8.11.1 (owner, 2026-12-04): two orders for the whole page as plain links, the days grown staying grown; beside them
-   "Filtrai" (2026-12-05: one line as every list's) with "Aktualūs daugeliui" (8.13.4) and a member's "Tik mano", each keeping
-   only its bills on both sheets; with "Tik mano" the server renders that member's page (design 8.16.1, the one exception). The
-   order chosen and the committee travel with the form; the days grown start again. *@
-<form class="list-filters" method="get" action="/darbotvarke" data-enhance id="agenda-filter">
-    @if (BySeimas)
-    {
-        <input type="hidden" name="@AgendaPaging.SortParameter" value="@AgendaPaging.BySeimas" />
-    }
-    @if (Committee is { Length: > 0 })
-    {
-        <input type="hidden" name="komitetas" value="@Committee" />
-    }
-    <FilterBox Id="agenda-filters" Active="@((_broadInterest ? 1 : 0) + (_mine ? 1 : 0))" Tools="@(_agenda is { Days.Count: > 0 } ? Orders : null)">
-        <BroadInterestBox Id="agenda-broad-interest" Checked="_broadInterest" />
-        <MineOnlyBox Id="agenda-mine" Checked="_mine" Answer="@U["Mine.AgendaHintAnswer"]" />
-    </FilterBox>
-</form>
+@* Design 8.11.1 (owner, 2026-12-04): two orders for the whole page as plain links, the days grown staying grown. *@
+@if (_agenda is { Days.Count: > 0 })
+{
+    <FilterBox Id="agenda-orders" Tools="Orders" />
+}
+@* Design 8.11.1, 8.12.5 (owner, 2026-12-22): the page opens with the marked bills; the switch is for both sheets, so it stands
+   over them. With "Mano" the server renders that member's page (design 8.16.1, the one exception). *@
+<ListSwitch Shown="_part" Marked="_marked" Mine="_mine" All="_all" Href="part => List(part)" />
 </div>
 
 @* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays under the tab row while the sheet scrolls past,
@@ -69,20 +60,24 @@
         }
         @* Each day links its own agenda document beside its date (PlannedDay; owner, 2026-12-04). *@
     </p>
-    @if ((_mine || _broadInterest) && _agenda is { Days.Count: 0 })
-    {
-        <p id="agenda-none">@T[_broadInterest ? "Agenda.FilteredNone" : "Agenda.MineNone"]</p>
-    }
-    else if (_agenda is null || _agenda.Days.Count == 0)
+    @if (_agenda is null || _agenda.Days.Count == 0)
     {
         <p id="agenda-none">@T["Agenda.NonePlanned"]</p>
     }
     else
     {
+        @if (_coming.Count == 0)
+        {
+            <p id="agenda-none">@T["Agenda.MineNone"]</p>
+        }
         <AuthorizeView>
             <Authorized>@Coming(true)</Authorized>
             <NotAuthorized>@Coming(false)</NotAuthorized>
         </AuthorizeView>
+        @if (_hidden)
+        {
+            <p class="num"><a href="@List(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Planned", Display.Number(_agenda.Days.Sum(d => d.Items.Count)))</a></p>
+        }
     }
 </section>
 
@@ -94,7 +89,9 @@
         <div class="row list-head"><h2 id="h-committee-days">@T["Agenda.CommitteeDays"]</h2></div>
         @{
             var committees = withCommittees.CommitteeDays.Select(d => d.Committee).DistinctBy(c => c.Slug).OrderBy(c => c.Name, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("lt-LT"), false)).ToList();
-            var shown = Committee is { Length: > 0 } slug ? withCommittees.CommitteeDays.Where(d => d.Committee.Slug == slug).ToList() : withCommittees.CommitteeDays;
+            var planned = Committee is { Length: > 0 } slug ? withCommittees.CommitteeDays.Where(d => d.Committee.Slug == slug).ToList() : withCommittees.CommitteeDays;
+            var shown = KeptOf(planned);
+            var hidden = planned.Sum(d => d.Bills.Count) - shown.Sum(d => d.Bills.Count);
         }
         @if (committees.Count > 1 || Committee is { Length: > 0 })
         {
@@ -105,13 +102,13 @@
                 {
                     <input type="hidden" name="@AgendaPaging.SortParameter" value="@AgendaPaging.BySeimas" />
                 }
-                @if (_mine)
+                @if (_part == ListPart.Mine)
                 {
                     <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
                 }
-                @if (_broadInterest)
+                @if (_part == ListPart.All && _marked > 0)
                 {
-                    <input type="hidden" name="@BroadInterestOnly.Parameter" value="@BroadInterestOnly.Value" />
+                    <input type="hidden" name="@BroadInterestOnly.Parameter" value="@BroadInterestOnly.All" />
                 }
                 @foreach (var grown in Planned ?? [])
                 {
@@ -132,14 +129,18 @@
         }
         @if (shown.Count == 0)
         {
-            <p class="muted" id="committee-days-none">@T["Agenda.CommitteeNone"]</p>
+            <p class="muted" id="committee-days-none">@T[hidden == 0 ? "Agenda.CommitteeNone" : _part == ListPart.Mine ? "Agenda.CommitteesMineNone" : "Agenda.CommitteesFilteredNone"]</p>
         }
         else
         {
             <AuthorizeView>
-                <Authorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" Member="true" /></Authorized>
-                <NotAuthorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" /></NotAuthorized>
+                <Authorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Whole="planned" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" Member="true" /></Authorized>
+                <NotAuthorized><Lt2.Web.Components.Parliament.CommitteeDays Days="shown" Whole="planned" Id="committee-days" ShowCommittee="@(Committee is not { Length: > 0 })" /></NotAuthorized>
             </AuthorizeView>
+        }
+        @if (hidden > 0)
+        {
+            <p class="num"><a href="@List(ListPart.All, committees: true)" id="committees-to-all">@A.Format("Interest.ToAll.Committees", Display.Number(planned.Sum(d => d.Bills.Count)))</a></p>
         }
     </section>
 }
@@ -152,7 +153,7 @@
             @T["Agenda.Sort"]@(" ")
             @if (BySeimas)
             {
-                <a href="@AgendaPaging.Address(Filtered(AgendaPaging.Agenda), _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
+                <a href="@AgendaPaging.Address(Kept(AgendaPaging.Agenda), _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
                 @(" · ")
                 <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
             }
@@ -160,7 +161,7 @@
             {
                 <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
                 @(" · ")
-                <a href="@AgendaPaging.Address(Filtered(AgendaPaging.AgendaBySeimas), _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
+                <a href="@AgendaPaging.Address(Kept(AgendaPaging.AgendaBySeimas), _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
             }
         </span>
     };
@@ -172,7 +173,7 @@
     private IReadOnlyDictionary<DateOnly, int> _planned = new Dictionary<DateOnly, int>();
 
     /// <summary>Each planned day with its rows as the page cuts them.</summary>
-    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, AgendaDayChangesResponse? Approved, string? Source)> _coming = [];
+    private List<(DateOnly Day, AgendaDayView<AgendaItemResponse> View, int All, AgendaDayChangesResponse? Approved, string? Source)> _coming = [];
 
     /// <summary>The page has no voted days (the votes held are in the vote history), so none is grown in its links.</summary>
     private static readonly IReadOnlyDictionary<DateOnly, int> NoVoted = new Dictionary<DateOnly, int>();
@@ -190,78 +191,97 @@
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
-    /// <summary>"Tik mano": only the bills the signed-in member follows; a visitor's mano=taip is ignored.</summary>
-    private bool _mine;
+    /// <summary>
+    /// The part of the agenda shown (design 8.12.5): the marked bills, which the page opens with while any is marked (owner,
+    /// 2026-12-22), every bill (<c>aktualus=visi</c>), or the bills the signed-in member follows (<c>mano=taip</c>, ignored for a visitor).
+    /// </summary>
+    private ListPart _part;
 
-    /// <summary>"Aktualūs daugeliui" (<c>?aktualus=taip</c>, design 8.13.4): only the bills so marked.</summary>
-    private bool _broadInterest;
+    /// <summary>The bills of both sheets, each once: all of them, the marked ones, and in "Mano" the member's own.</summary>
+    private int _all;
+    private int _marked;
+    private int _mine;
+
+    /// <summary>The bills the member follows, read only for "Mano".</summary>
+    private IReadOnlySet<string> _followed = new HashSet<string>();
+
+    /// <summary>The Seimas's days hold bills the page does not show.</summary>
+    private bool _hidden;
 
     /// <summary>The Seimas agenda's order chosen (<c>?rikiuoti=seimo</c>); any other value is the default, by activity.</summary>
     private bool BySeimas => Sort == AgendaPaging.BySeimas;
 
     /// <summary>The page as its links carry it on: in the order chosen.</summary>
-    private AgendaPagingPage Page => Filtered(BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda);
+    private AgendaPagingPage Page => Kept(BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda);
 
-    /// <summary>The page with "Aktualūs daugeliui" and "Tik mano" kept in its links when they are on.</summary>
-    private AgendaPagingPage Filtered(AgendaPagingPage page)
+    /// <summary>The page with the switch's choice kept in its links.</summary>
+    private AgendaPagingPage Kept(AgendaPagingPage page) => Kept(page, _part);
+
+    /// <summary>The page with another part, in the order chosen; the days grown start again.</summary>
+    private string List(ListPart part, bool committees = false)
     {
-        var query = new List<string>();
-        if (page.Query is { Length: > 0 } own)
+        var page = Kept(BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda, part);
+        if (Committee is { Length: > 0 } slug)
         {
-            query.Add(own);
+            page = page with { Query = (page.Query is { Length: > 0 } query ? query + "&" : "") + "komitetas=" + Uri.EscapeDataString(slug) };
         }
 
-        if (_broadInterest)
-        {
-            query.Add(BroadInterestOnly.Parameter + "=" + BroadInterestOnly.Value);
-        }
-
-        if (_mine)
-        {
-            query.Add(MineOnly.Parameter + "=" + MineOnly.Value);
-        }
-
-        return query.Count == 0 ? page : page with { Query = string.Join('&', query) };
+        return AgendaPaging.Address(page, NoVoted, NoVoted) + (committees ? "#agenda-committees" : "");
     }
+
+    /// <summary>Only what the page does not show by itself is in the address: an agenda with no marked bill opens with every bill.</summary>
+    private AgendaPagingPage Kept(AgendaPagingPage page, ListPart part)
+    {
+        var word = part switch
+        {
+            ListPart.Mine => MineOnly.Parameter + "=" + MineOnly.Value,
+            ListPart.All when _marked > 0 => BroadInterestOnly.Part(false),
+            ListPart.Marked when _marked == 0 => BroadInterestOnly.Part(true),
+            _ => null,
+        };
+        return word is null ? page : page with { Query = page.Query is { Length: > 0 } own ? own + "&" + word : word };
+    }
+
+    /// <summary>Whether the part shown holds the bill.</summary>
+    private bool Shows(AgendaItemResponse item) => _part switch
+    {
+        ListPart.Marked => item.BroadInterest,
+        ListPart.Mine => _followed.Contains(item.Number),
+        _ => true,
+    };
 
     protected override async Task OnParametersSetAsync()
     {
         var planned = AgendaPaging.Read(Planned);
         _agenda = (await Api.GetAgendaAsync()).Value;
-        _broadInterest = BroadInterest == BroadInterestOnly.Value;
-        if (_broadInterest)
-        {
-            Keep(i => i.BroadInterest);
-        }
-
-        _mine = false;
+        var bills = (_agenda?.Days ?? []).SelectMany(d => d.Items).Concat((_agenda?.CommitteeDays ?? []).SelectMany(d => d.Bills)).DistinctBy(i => i.Number, StringComparer.Ordinal).ToList();
+        (_all, _marked) = (bills.Count, bills.Count(i => i.BroadInterest));
+        _part = (BroadInterestOnly.Read(BroadInterest) ?? _marked > 0) ? ListPart.Marked : ListPart.All;
         if (Mine == MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true
             && (await Follows.GetMineAsync()).Value is { } follows)
         {
-            // Refused (no member's session): the page without the filter.
-            _mine = true;
-            var followed = follows.Bills.Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
-            Keep(i => followed.Contains(i.Number));
+            // Refused (no member's session): the page as it opens.
+            _part = ListPart.Mine;
+            _followed = follows.Bills.Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
         }
+
+        _mine = _part == ListPart.Mine ? bills.Count(Shows) : 0;
 
         // Owner, 2026-11-18: one block per sitting day with its date, weekday and count; the first ten rows of a day in the
         // agenda's order (AgendaRules). Owner, 2026-11-19: then the shared "Rodyti daugiau", 50 more a click by the address
         // (AgendaPaging, ?diena=2026-11-24:60), and the served page holds only the rows it shows.
+        // A day stays though none of its bills is marked, and says so; "Mano" shows only the days that have the member's bills.
         _coming = (_agenda?.Days ?? [])
-            .Select(d => (d.Date, Cut(Ordered(d.Items), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Approved, d.SourceUrl))
+            .Select(d => (d.Date, Cut(Ordered(d.Items.Where(Shows).ToList()), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Items.Count, d.Approved, d.SourceUrl))
+            .Where(d => _part != ListPart.Mine || d.Item2.Count > 0)
             .ToList();
+        _hidden = (_agenda?.Days ?? []).Sum(d => d.Items.Count) > _coming.Sum(d => d.View.Count);
         _planned = AgendaPaging.Grown(_coming.Select(d => (d.Day, d.View.Shown.Count)), AgendaRules.PagePerDay);
     }
 
-    /// <summary>Both sheets with only the bills a filter keeps, a day left with none gone.</summary>
-    private void Keep(Func<AgendaItemResponse, bool> kept) =>
-        _agenda = _agenda is null
-            ? null
-            : _agenda with
-            {
-                Days = _agenda.Days.Select(d => d with { Items = d.Items.Where(kept).ToList() }).Where(d => d.Items.Count > 0).ToList(),
-                CommitteeDays = _agenda.CommitteeDays.Select(d => d with { Bills = d.Bills.Where(kept).ToList() }).Where(d => d.Bills.Count > 0).ToList(),
-            };
+    /// <summary>The committees' days with only the bills of the part shown, a day left with none gone.</summary>
+    private List<CommitteeDayResponse> KeptOf(IReadOnlyList<CommitteeDayResponse> days) =>
+        _part == ListPart.All ? days.ToList() : days.Select(d => d with { Bills = d.Bills.Where(Shows).ToList() }).Where(d => d.Bills.Count > 0).ToList();
 
     /// <summary>
     /// A day's rows in the order chosen: the answer's own (by activity, AgendaRules.WithinDay), or the Seimas agenda's by each
@@ -276,9 +296,9 @@
 
     private RenderFragment Coming(bool member) => __builder =>
     {
-        foreach (var (day, view, approved, source) in _coming)
+        foreach (var (day, view, all, approved, source) in _coming)
         {
-            <PlannedDay Page="Page" Day="day" View="view" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
+            <PlannedDay Page="Page" Day="day" View="view" All="all" First="AgendaRules.PagePerDay" Planned="_planned" Voted="NoVoted" Member="member"
                 Approved="approved" Source="@source" />
         }
     };

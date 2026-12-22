@@ -63,8 +63,8 @@ public sealed record AgendaItemResponse(
     public int? Place { get; init; }
 
     /// <summary>
-    /// Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), which the agenda page's filter keeps; the row does not show
-    /// it. Left out when it is not, and in the bills' list.
+    /// Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), which its row shows and the agenda page's
+    /// filter keeps. Left out when it is not.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
@@ -106,7 +106,12 @@ public sealed record AgendaDayChangesResponse(IReadOnlyList<AgendaBillResponse> 
 /// <summary>A stage result of the last seven days, with the bill's public numbers.</summary>
 public sealed record AgendaVoteResponse(
     long VoteId, string Number, string Title, string? Stage, DateTimeOffset HeldAt, bool IsConsensus, VoteTotalsResponse Totals, string? OfficialNote,
-    AgendaRecordResponse? Record, string? PlainTitle = null);
+    AgendaRecordResponse? Record, string? PlainTitle = null)
+{
+    /// <summary>Whether the bill is marked "Aktualus daugeliui", which its row shows (design 8.13.4); left out when it is not.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BroadInterest { get; init; }
+}
 
 /// <param name="RecentVotes">By Vilnius day, newest day first; within a day in the agenda's order (as the planned items).</param>
 /// <param name="AgendaReadAt">When the lrs.lt agenda was last read; null when never.</param>

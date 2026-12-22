@@ -110,7 +110,7 @@
                     {
                         <MpVoteRows Votes="p.RecentVotes" />
                     }
-                    <p><a href="/p/@p.Mp.Slug/balsavimai">@F.T["Mp.AllVotes"]</a></p>
+                    <p><a href="@Lt2.Web.Client.Parliament.MpVotePaging.Whole(p.Mp.Slug)">@F.T["Mp.AllVotes"]</a></p>
                 </section>
 
                 @if (_proposals is { Total: > 0 } proposals)

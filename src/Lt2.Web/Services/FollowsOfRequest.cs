@@ -6,7 +6,7 @@ using Lt2.Web.Security;
 namespace Lt2.Web.Services;
 
 /// <summary>
-/// "Tik mano" (design 8.12.5, 8.18, 7.3, 8.14, 8.11.1): what the signed-in member of this request follows, which a list keeps
+/// "Mano", "Tik mano" (design 8.12.5, 8.18, 7.3, 8.14, 8.11.1): what the signed-in member of this request follows, which a list keeps
 /// when the filter is on: bills, MPs (by slug) or organisations (by slug). Their own only; a request with no member's session
 /// is refused (401 without a sign-in).
 /// </summary>

@@ -11,19 +11,34 @@ public sealed record MpVoteDay(DateOnly Day, IReadOnlyList<(int Number, MpVoteRe
 /// <param name="Choice">The MP's ballot chosen, an API code (<c>BallotChoices</c>), null for every vote.</param>
 /// <param name="Until">The last day shown, null for "up to the latest vote".</param>
 /// <param name="Shown">How many votes to show.</param>
-/// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
+/// <param name="Mine">"Mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows; <paramref name="BroadInterest"/> does not count then.</param>
 /// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
-/// <param name="BroadInterest">"Aktualūs daugeliui" (<c>aktualus=taip</c>, design 8.13.4): only votes on the bills so marked.</param>
-public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool BroadInterest = false)
+/// <param name="BroadInterest">
+/// "Aktualūs" (<c>aktualus</c>, design 8.13.4): only votes on the bills so marked, or every vote; null while the address
+/// does not say (<see cref="OpensMarked"/>).
+/// </param>
+public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool? BroadInterest = null)
 {
     /// <summary>The kind as the API names it.</summary>
     public string ApiKind => MpVotePaging.Kinds.First(k => k.Slug == Kind).ApiKind;
 
     /// <summary>Anything chosen in the form or the ballot's links (a search, a kind other than every vote, a day, a ballot).</summary>
-    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee, "Aktualūs daugeliui", "Tik mano".</summary>
-    public int Active => (Kind != MpVotePaging.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0) + (BroadInterest ? 1 : 0) + (Mine ? 1 : 0);
+    /// <summary>How many of the form's filters beyond the search are set ("Filtrai (n)"): the kind, the day, the committee.</summary>
+    public int Active => (Kind != MpVotePaging.DefaultKind ? 1 : 0) + (Until is not null ? 1 : 0) + (Committee is not null ? 1 : 0);
 
-    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null || Mine || Committee is not null || BroadInterest;
+    public bool Filtered => Query is not null || Kind != MpVotePaging.DefaultKind || Until is not null || Choice is not null || Committee is not null;
+
+    /// <summary>
+    /// What the list shows when the address does not say: the votes on the marked bills (owner, 2026-12-22), or every vote once
+    /// there is a search or a filter, which look in all of them; the ballot is a way through the list, not a filter.
+    /// </summary>
+    public bool OpensMarked => Query is null && Active == 0;
+
+    /// <summary>The state with what the list opens with said in it, for the request and the links.</summary>
+    public MpVoteState Opened =>
+        Mine ? this with { BroadInterest = null }
+        : BroadInterest is null && OpensMarked ? this with { BroadInterest = true }
+        : this;
 }
 
 /// <summary>
@@ -66,13 +81,16 @@ public static class MpVotePaging
     /// <summary>The page's path for the MP.</summary>
     public static string Path(string slug) => "/p/" + Uri.EscapeDataString(slug) + "/balsavimai";
 
+    /// <summary>The page with every vote, for the profile's "Visi balsavimai": it opens with the votes on the marked bills (design 8.18).</summary>
+    public static string Whole(string slug) => Path(slug) + "?" + BroadInterestOnly.Part(false);
+
     /// <summary>The state from the address; anything the page would not make is the default.</summary>
     public static MpVoteState Read(string? q, string? kindSlug, string? ballot, string? until, string? show, string? mine = null, string? committee = null, string? broadInterest = null)
     {
         var kind = Kinds.Any(k => k.Slug == kindSlug) ? kindSlug! : DefaultKind;
         var choice = Choices.Where(c => c.Slug == ballot).Select(c => c.Choice).FirstOrDefault();
         return new MpVoteState(VoteListQuery.Query(q), kind, choice, VoteListQuery.Until(until), Shown(show), mine == MineOnly.Value, string.IsNullOrWhiteSpace(committee) ? null : committee.Trim(),
-            broadInterest == BroadInterestOnly.Value);
+            BroadInterestOnly.Read(broadInterest));
     }
 
     /// <summary>How many the page shows: <c>rodyti</c> when it is a whole number from <see cref="First"/> to <see cref="Cap"/>.</summary>
@@ -109,14 +127,13 @@ public static class MpVotePaging
             parts.Add("komitetas=" + Uri.EscapeDataString(committee));
         }
 
-        if (state.BroadInterest)
-        {
-            parts.Add(BroadInterestOnly.Parameter + "=" + BroadInterestOnly.Value);
-        }
-
         if (state.Mine)
         {
             parts.Add(MineOnly.Parameter + "=" + MineOnly.Value);
+        }
+        else if (state.BroadInterest is { } marked && marked != state.OpensMarked)
+        {
+            parts.Add(BroadInterestOnly.Part(marked));
         }
 
         if (state.Shown != First)

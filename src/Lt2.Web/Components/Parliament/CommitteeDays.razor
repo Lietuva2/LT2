@@ -16,7 +16,7 @@
             @* Owner, 2026-12-04: as a Seimas day's, the agenda document's link stands under the date when the date holds one
                committee (a committee's page, one committee chosen); with several, each committee's line carries its own. *@
             @{ var single = date.Count() == 1 ? date.First() : null; }
-            <TimelineDate Label="@T["Agenda.Planned"]" Day="date.Key" Count="@AgendaWords.Bills(T, date.Sum(d => d.Bills.Count))">
+            <TimelineDate Label="@T["Agenda.Planned"]" Day="date.Key" Count="@Count(date.Key, date.Sum(d => d.Bills.Count))">
                 @if (single is { SourceUrl: { } source } && source.StartsWith("https://", StringComparison.Ordinal))
                 {
                     <Lt2.Web.Client.Components.OfficialLink Class="small" Href="@source" Id="@($"{Id}-{Display.Day(date.Key)}-source")">@F.T["Committee.Agenda"]</Lt2.Web.Client.Components.OfficialLink>
@@ -83,6 +83,12 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<CommitteeDayResponse> Days { get; set; } = [];
+
+    /// <summary>The same days with every bill, when <see cref="Days"/> keeps only the marked ones: a date then says "2 iš 5 projektų" (design 8.11.1).</summary>
+    [Parameter] public IReadOnlyList<CommitteeDayResponse>? Whole { get; set; }
+
+    private string Count(DateOnly day, int shown) =>
+        Whole?.Where(d => d.Day == day).Sum(d => d.Bills.Count) is { } all && all > shown ? AgendaWords.BillsOf(T, shown, all) : AgendaWords.Bills(T, shown);
 
     /// <summary>The element's id; each date's is this id and the date, each committee day's this id, the committee's address and the day.</summary>
     [Parameter, EditorRequired] public string Id { get; set; } = "";

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Appeals;
@@ -21,6 +22,17 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
 {
     private const string Reason = "Keistųsi rinkliavos, kurias moka dauguma gyventojų.";
     private static readonly string[] Bills = [AppealSteps.TaxBill, AppealSteps.SecondBill, AppealSteps.ThirdBill];
+
+    /// <summary>The rows' tag; the filter's box and its hint say "Aktualūs" and are not it.</summary>
+    private const string Tag = "data-broad-interest";
+
+    /// <summary>One row of a list of bills, from its id to the next row's: a row holds no list items of its own.</summary>
+    private static string RowOf(string page, string id)
+    {
+        var start = page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        start.ShouldBeGreaterThan(0, id);
+        return page[start..page.IndexOf("</li>", start, StringComparison.Ordinal)];
+    }
 
     private SummaryFactory Server => SummaryFactory.Shared(Database);
 
@@ -62,6 +74,8 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         described.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
+    private static async Task<string> PageAsync(TestBrowser browser, string path) => WebUtility.HtmlDecode(await browser.Client.GetStringAsync(path));
+
     private static async Task<HttpStatusCode> SetAsync(TestBrowser browser, string bill, bool marked, string statement)
     {
         using var answer = await browser.SendAsync(HttpMethod.Put, AppealRoutes.BroadInterestOf(bill), new BroadInterestRequest { Marked = marked, Statement = statement });
@@ -98,14 +112,86 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var list = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?aktualus=taip&rikiuoti=data"));
         list.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
         list.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
-        list.ShouldContain("<input type=\"checkbox\" id=\"broad-interest\" name=\"aktualus\" value=\"taip\" checked />");
-        list.ShouldContain("<a href=\"/projektai?aktualus=taip\" id=\"sort-aktyvumas\">", customMessage: "the orders keep the filter");
-        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai")).ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        list.ShouldContain("<a href=\"/projektai\" id=\"sort-aktyvumas\">", customMessage: "the marked bills are what the page opens with");
+        var everything = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: 200));
+        everything.Items.Where(i => i.BroadInterest).Select(i => i.Bill.Number).ShouldBe([AppealSteps.SecondBill]);
+        var whole = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?rodyti=200&aktualus=visi"));
+        RowOf(whole, $"bill-{AppealSteps.SecondBill}").ShouldContain(Tag, customMessage: "the row says it without the filter too");
+        RowOf(whole, $"bill-{AppealSteps.TaxBill}").ShouldNotContain(Tag);
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("id=\"broad-interest\"");
         page.ShouldContain(Reason);
         page.ShouldContain("Įvertino DI");
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.TaxBill)).ShouldNotContain("id=\"broad-interest\"");
+    }
+
+    [Fact]
+    public async Task The_active_bills_open_with_the_marked_ones_and_say_how_many_there_are_in_all()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        using var visitor = Server.NewBrowser();
+        await DescribeAsync(moderator.Browser, AppealSteps.TaxBill);
+        await DescribeAsync(moderator.Browser, AppealSteps.SecondBill);
+        var none = await PageAsync(visitor, "/projektai?rodyti=200");
+        none.ShouldNotContain("id=\"interest-switch\"", customMessage: "with no bill marked the list is every bill");
+        none.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+
+        (await SetAsync(moderator.Browser, AppealSteps.SecondBill, true, Reason)).ShouldBe(HttpStatusCode.NoContent);
+        var answer = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, broadInterest: true));
+        var all = (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null))).Total;
+        (answer.Total, answer.BroadInterestTotal, answer.AllTotal).ShouldBe((1, 1, all));
+
+        var opened = await PageAsync(visitor, "/projektai?rikiuoti=data");
+        opened.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
+        opened.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        opened.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
+        opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
+        opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"to-all\">Visi aktyvūs projektai: {all} →</a>");
+
+        var every = await PageAsync(visitor, "/projektai?aktualus=visi&rodyti=200");
+        every.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        every.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">");
+        every.ShouldContain("<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"sort-data\">", customMessage: "the orders stay on every bill");
+        every.ShouldNotContain("id=\"to-all\"");
+
+        var (member, _) = await Server.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.TaxBill);
+        var mine = await PageAsync(member, "/projektai?mano=taip&aktualus=taip");
+        mine.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"", customMessage: "the member's own, marked or not");
+        mine.ShouldNotContain($"id=\"bill-{AppealSteps.SecondBill}\"");
+        mine.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></a>");
+        mine.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
+        mine.ShouldContain($"<a href=\"/projektai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
+    }
+
+    [Fact]
+    public async Task A_search_or_a_filter_looks_in_every_active_bill()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        using var visitor = Server.NewBrowser();
+        await DescribeAsync(moderator.Browser, AppealSteps.SecondBill);
+        (await SetAsync(moderator.Browser, AppealSteps.SecondBill, true, Reason)).ShouldBe(HttpStatusCode.NoContent);
+
+        var found = await PageAsync(visitor, "/projektai?q=XVP-0");
+        found.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        found.ShouldContain("<a href=\"/projektai?q=XVP-0&aktualus=taip\" id=\"interest-marked\">");
+        var marked = await PageAsync(visitor, "/projektai?q=XVP-0&aktualus=taip");
+        marked.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        marked.ShouldContain("<a href=\"/projektai?q=XVP-0\" id=\"interest-all\">");
+        (await PageAsync(visitor, "/projektai?q=" + AppealSteps.TaxBill)).ShouldNotContain("id=\"interest-switch\"", customMessage: "nothing marked is found");
+
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(7);
+        await Database.PlanAsync(AppealSteps.TaxBill, day, "adoption", position: 1);
+        try
+        {
+            (await PageAsync(visitor, "/projektai?planuojami=taip")).ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
+        }
+        finally
+        {
+            await Database.UnplanAsync(AppealSteps.TaxBill);
+            ForgetAgenda();
+        }
     }
 
     [Fact]
@@ -121,6 +207,20 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
 
         using var visitor = Server.NewBrowser();
         (await ListedAsync(visitor, closed: true)).ShouldBe([AppealSteps.SecondBill]);
+        var closed = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, true, null));
+        (closed.AllTotal, closed.BroadInterestTotal).ShouldBe((closed.Total, 1));
+        var kept = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, true, null, broadInterest: true));
+        (kept.Total, kept.AllTotal, kept.BroadInterestTotal).ShouldBe((1, closed.Total, 1));
+        var opened = await PageAsync(visitor, "/projektai/uzdaryti");
+        opened.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
+        opened.ShouldNotContain($"id=\"bill-{AppealSteps.ThirdBill}\"");
+        opened.ShouldContain($"<a href=\"/projektai/uzdaryti?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{closed.Total}</span></a>");
+        opened.ShouldContain($"<a href=\"/projektai/uzdaryti?aktualus=visi\" id=\"to-all\">Visi uždaryti projektai: {closed.Total} →</a>");
+        (await PageAsync(visitor, "/projektai/uzdaryti?aktualus=visi&rodyti=200")).ShouldContain($"id=\"bill-{AppealSteps.ThirdBill}\"");
+
+        var finished = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/uzdaryti?q=XVP-0"));
+        RowOf(finished, $"bill-{AppealSteps.SecondBill}").ShouldContain(Tag);
+        RowOf(finished, $"bill-{AppealSteps.ThirdBill}").ShouldNotContain(Tag);
         (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList("XVP-0", false, false, null, broadInterest: true))).OtherTotal.ShouldBe(1);
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?q=XVP-0&aktualus=taip")).ShouldContain("href=\"/projektai/uzdaryti?q=XVP-0&aktualus=taip\"");
     }
@@ -177,7 +277,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
-    public async Task The_agenda_keeps_only_the_marked_planned_bills_for_a_visitor_too()
+    public async Task The_agenda_opens_with_the_marked_planned_bills_and_says_how_many_each_day_holds()
     {
         using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
         await DescribeAsync(moderator.Browser, AppealSteps.SecondBill);
@@ -194,17 +294,28 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
             items.Single(i => i.Number == AppealSteps.TaxBill).BroadInterest.ShouldBeFalse();
 
             string Row(string number) => $"id=\"agenda-{day:yyyy-MM-dd}-{number}\"";
-            var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?aktualus=taip&rikiuoti=seimo"));
-            page.ShouldContain("id=\"agenda-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
-            page.ShouldContain("id=\"agenda-filters-toggle\">Filtrai (1)</summary>");
+            string Day(string html) => html[html.IndexOf($"id=\"day-{day:yyyy-MM-dd}\"", StringComparison.Ordinal)..html.IndexOf("</section>", html.IndexOf($"id=\"day-{day:yyyy-MM-dd}\"", StringComparison.Ordinal), StringComparison.Ordinal)];
+            var page = await PageAsync(visitor, "/darbotvarke?rikiuoti=seimo");
+            page.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
+            page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"interest-all\">");
+            page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"to-all\">Visi Seimo posėdžių projektai: ");
+            Day(page).ShouldContain($"<span class=\"num\">1 iš {items.Count} projektų</span>");
             page.ShouldContain(Row(AppealSteps.SecondBill));
             page.ShouldNotContain(Row(AppealSteps.TaxBill));
-            page.ShouldContain("<a href=\"/darbotvarke?aktualus=taip\" id=\"sort-aktyvumas\">", customMessage: "the orders keep the filter");
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke")).ShouldContain(Row(AppealSteps.TaxBill));
+            page.ShouldContain("<a href=\"/darbotvarke\" id=\"sort-aktyvumas\">", customMessage: "the marked bills are what the page opens with");
+            var whole = await PageAsync(visitor, "/darbotvarke?aktualus=visi");
+            whole.ShouldContain("<a href=\"/darbotvarke\" id=\"interest-marked\">");
+            whole.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"sort-seimo\">", customMessage: "the orders stay on every bill");
+            whole.ShouldNotContain("id=\"to-all\"");
+            RowOf(whole, $"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}").ShouldContain(Tag);
+            RowOf(whole, $"agenda-{day:yyyy-MM-dd}-{AppealSteps.TaxBill}").ShouldNotContain(Tag);
 
             (await SetAsync(moderator.Browser, AppealSteps.SecondBill, false, "Pakeitimas techninis.")).ShouldBe(HttpStatusCode.NoContent);
             ForgetAgenda();
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke?aktualus=taip&rikiuoti=aktyvumas")).ShouldContain("id=\"agenda-none\">Tarp planuojamų projektų tokių nėra.</p>");
+            var none = await PageAsync(visitor, "/darbotvarke?rikiuoti=aktyvumas");
+            none.ShouldNotContain("id=\"interest-switch\"", customMessage: "with no bill marked the agenda is every bill");
+            none.ShouldContain(Row(AppealSteps.TaxBill));
+            Day(await PageAsync(visitor, "/darbotvarke?aktualus=taip")).ShouldContain("Tarp šios dienos projektų daugeliui aktualių nepažymėta.", customMessage: "asked for by the address, a day stays and says so");
         }
         finally
         {
@@ -215,7 +326,49 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
-    public async Task The_lists_of_votes_keep_only_the_votes_on_the_marked_bills()
+    public async Task The_committees_days_open_with_the_marked_bills_and_a_date_says_how_many_it_holds()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(moderator.Browser, AppealSteps.SecondBill);
+        (await SetAsync(moderator.Browser, AppealSteps.SecondBill, true, Reason)).ShouldBe(HttpStatusCode.NoContent);
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(6);
+        await Database.ExecuteAsync(
+            """
+            WITH entry AS (
+                INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, rows, added, changed, removed, created_bills)
+                SELECT gen_random_uuid(), b.id, @d, 'https://www.lrs.lt/x', 'interest', now(), 2, 2, 0, 0, 0
+                FROM parliament.body b WHERE b.slug = 'biudzeto-ir-finansu-komitetas' ORDER BY b.id LIMIT 1
+                RETURNING id, body_id, day)
+            INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
+            SELECT gen_random_uuid(), e.body_id, e.day, b.id, 'consideration', 1, 'https://www.lrs.lt/x', e.id, now()
+            FROM entry e JOIN parliament.bill b ON b.number = ANY(@b)
+            """, ("d", day), ("b", new[] { AppealSteps.SecondBill, AppealSteps.TaxBill }));
+        try
+        {
+            ForgetAgenda();
+            using var visitor = Server.NewBrowser();
+            static string Sheet(string page) => page[page.IndexOf("id=\"agenda-committees\"", StringComparison.Ordinal)..];
+            string Link(string bill) => $"href=\"/seimas/{bill}\"";
+            var opened = Sheet(await PageAsync(visitor, "/darbotvarke?komitetas=biudzeto-ir-finansu-komitetas"));
+            opened.ShouldContain(Link(AppealSteps.SecondBill));
+            opened.ShouldNotContain(Link(AppealSteps.TaxBill));
+            opened.ShouldContain("<span class=\"num\">1 iš 2 projektų</span>");
+            opened.ShouldContain("<a href=\"/darbotvarke?aktualus=visi&komitetas=biudzeto-ir-finansu-komitetas#agenda-committees\" id=\"committees-to-all\">Visi komitetų posėdžių projektai: 2 →</a>");
+            var every = Sheet(await PageAsync(visitor, "/darbotvarke?aktualus=visi&komitetas=biudzeto-ir-finansu-komitetas"));
+            every.ShouldContain(Link(AppealSteps.TaxBill));
+            every.ShouldContain("<span class=\"num\">2 projektai</span>");
+            every.ShouldContain("<input type=\"hidden\" name=\"aktualus\" value=\"visi\"", customMessage: "the committees' form stays on every bill");
+        }
+        finally
+        {
+            await Database.ExecuteAsync(
+                "DELETE FROM parliament.committee_item WHERE entry_id IN (SELECT id FROM parliament.committee_entry WHERE body = 'interest'); DELETE FROM parliament.committee_entry WHERE body = 'interest'");
+            ForgetAgenda();
+        }
+    }
+
+    [Fact]
+    public async Task The_lists_of_votes_open_with_the_votes_on_the_marked_bills()
     {
         const string history = ParliamentRoutes.Votes + "?kind=all&limit=300";
         var mpVotes = ParliamentRoutes.MpVotesBySlug("jonas-petraitis") + "?limit=300";
@@ -234,12 +387,29 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         theirs.Items.ShouldNotBeEmpty();
         theirs.Items.ShouldAllBe(v => v.Vote.Bill != null && v.Vote.Bill.Number == AppealSteps.TaxBill);
 
-        var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/balsavimai?aktualus=taip"));
-        page.ShouldContain("id=\"votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
-        page.ShouldContain("id=\"votes-filters-toggle\">Filtrai (1)</summary>");
-        var mp = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/p/jonas-petraitis/balsavimai?aktualus=taip"));
-        mp.ShouldContain("id=\"mp-votes-broad-interest\" name=\"aktualus\" value=\"taip\" checked");
-        mp.ShouldContain("aktualus=taip\" id=\"mp-votes-", customMessage: "the ballot's links keep the filter");
+        (await visitor.GetJsonAsync<VoteListResponse>(history)).Items.Where(i => i.Summary.Vote.Bill is { BroadInterest: true })
+            .ShouldAllBe(i => i.Summary.Vote.Bill!.Number == AppealSteps.TaxBill);
+        kept.Items.ShouldAllBe(i => i.Summary.Vote.Bill!.BroadInterest);
+        theirs.Items.ShouldAllBe(v => v.Vote.Bill!.BroadInterest);
+
+        var stages = await visitor.GetJsonAsync<VoteListResponse>(ParliamentRoutes.Votes + "?broadInterest=true");
+        (stages.Total, stages.BroadInterestTotal).ShouldBe((stages.Total, stages.Total));
+        stages.AllTotal.ShouldBe((await visitor.GetJsonAsync<VoteListResponse>(ParliamentRoutes.Votes)).Total);
+        var page = await PageAsync(visitor, "/seimas/balsavimai");
+        Regex.Count(page, "class=\"tl-item\"").ShouldBe(Regex.Count(page, Tag), "every row is on a marked bill");
+        page.ShouldContain($"id=\"interest-marked\">Aktualūs <span class=\"num\">{stages.Total}</span></b>");
+        page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{stages.AllTotal}</span></a>");
+        page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"to-all\">Visi balsavimai: {stages.AllTotal} →</a>");
+        (await PageAsync(visitor, "/seimas/balsavimai?kas=visi")).ShouldContain("<a href=\"/seimas/balsavimai?kas=visi&aktualus=taip\" id=\"interest-marked\">", customMessage: "a filter looks in every vote");
+
+        var against = await visitor.GetJsonAsync<MpVotesResponse>(mpVotes + "&broadInterest=true&choice=against");
+        (against.Total, against.BroadInterestTotal).ShouldBe((against.Counts.Against, against.Counts.Against));
+        against.AllTotal.ShouldBe((await visitor.GetJsonAsync<MpVotesResponse>(mpVotes)).Counts.Against);
+        var mp = await PageAsync(visitor, "/p/jonas-petraitis/balsavimai?balsas=pries");
+        mp.ShouldContain($"id=\"interest-marked\">Aktualūs <span class=\"num\">{against.Total}</span></b>");
+        mp.ShouldContain("<a href=\"/p/jonas-petraitis/balsavimai?balsas=pries&aktualus=visi\" id=\"interest-all\">");
+        (await PageAsync(visitor, "/p/jonas-petraitis/balsavimai?aktualus=visi")).ShouldContain("aktualus=visi\" id=\"mp-votes-", customMessage: "the ballot's links stay on every vote");
+        (await PageAsync(visitor, "/p/jonas-petraitis")).ShouldContain("<a href=\"/p/jonas-petraitis/balsavimai?aktualus=visi\">Visi balsavimai</a>");
     }
 
     private void ForgetAgenda() => Server.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);

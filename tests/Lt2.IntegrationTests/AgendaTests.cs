@@ -433,7 +433,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             block.ShouldContain($"<a class=\"show-more__link\" href=\"/?diena={today:yyyy-MM-dd}:55\" id=\"{id}-more\">Rodyti daugiau</a>");
             block.ShouldNotContain("Rodyti likusius");
             Regex.Count(html, "<section class=\"tl-day\"").ShouldBeLessThanOrEqualTo(2, "the next two sitting days");
-            ReasonsToComeSteps.HeadRow(html, "h-home-coming").ShouldContain("<a href=\"/darbotvarke\" id=\"home-agenda-all\">", customMessage: "one link to the whole agenda, beside the heading");
+            ReasonsToComeSteps.HeadRow(html, "h-home-coming").ShouldContain("<a href=\"/darbotvarke?aktualus=visi\" id=\"home-agenda-all\">", customMessage: "one link to the whole agenda, beside the heading");
 
             known.Count.ShouldBeGreaterThan(55, "the day's known bills do not fit two pages");
             known.Count.ShouldBeLessThanOrEqualTo(105, "three pages hold them");

@@ -100,7 +100,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         agenda.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
         var entries = WebUtility.HtmlDecode(agenda);
         entries.ShouldContain("<a href=\"/darbotvarke\" id=\"nav-tab-bills\" aria-current=\"page\"><span class=\"drop__label\">Projektai</span><span class=\"drop__desc\">Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.</span></a>");
-        entries.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"nav-tab-seimas-votes\"><span class=\"drop__label\">Balsavimai</span><span class=\"drop__desc\">Kaip Seimas balsavo: visi balsavimai nuo naujausio.</span></a>");
+        entries.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"nav-tab-seimas-votes\"><span class=\"drop__label\">Balsavimai</span><span class=\"drop__desc\">Kaip Seimas balsavo, nuo naujausio balsavimo.</span></a>");
         entries.ShouldContain("<a href=\"/suvestines\" id=\"nav-tab-digests\"><span class=\"drop__label\">Suvestinės</span><span class=\"drop__desc\">Ką apie dalyvių prašymus sužino Seimo nariai.</span></a>");
         entries.ShouldContain("<a href=\"/seimo-nariai\" id=\"nav-tab-mps\"><span class=\"drop__label\">Seimo nariai</span><span class=\"drop__desc\">Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.</span></a>");
         Regex.Matches(agenda, "id=\"nav-tab-([a-z-]+)\"").Select(m => m.Groups[1].Value)

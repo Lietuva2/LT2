@@ -176,16 +176,22 @@ public sealed record SurgeInfo(int SharePercent, int WindowHours, int RecentPosi
 /// </summary>
 public sealed record BillListItem(
     Guid? Id, BillFacts Bill, string Status, SideCounts Counts, ThresholdInfo Threshold, PlannedDate? Planned, int Arguments, DateTimeOffset? LastActivityAt = null,
-    string? PlainTitle = null);
+    string? PlainTitle = null, bool BroadInterest = false);
 
 /// <summary>
 /// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search or
-/// "Tik mano", <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose
+/// "Mano", <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose
 /// rasta: {n}"), narrowed by <see cref="BillListQuery.OtherOnly"/> only (the filters its link carries); null otherwise.
 /// </summary>
 public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
 {
     public int? OtherTotal { get; init; }
+
+    /// <summary>How many bills of the tab the same query keeps without "Aktualūs" (design 8.12.5, "Visi").</summary>
+    public int AllTotal { get; init; }
+
+    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (8.13.4).</summary>
+    public int MarkedTotal { get; init; }
 }
 
 /// <summary>
@@ -203,7 +209,7 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
 
     /// <summary>
     /// The bills the other tab's count (<see cref="BillListPage.OtherTotal"/>) is narrowed to: only the filters the link to the
-    /// other tab carries ("Komitetas", "Tik mano"); null for none.
+    /// other tab carries ("Komitetas", "Mano"); null for none.
     /// </summary>
     public IReadOnlySet<string>? OtherOnly { get; init; }
 
@@ -213,7 +219,7 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
     /// </summary>
     public bool BroadInterestOnly { get; init; }
 
-    /// <summary>"Tik mano" is chosen: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
+    /// <summary>"Mano" is chosen: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
     public bool CountOther { get; init; }
 }
 

@@ -488,7 +488,13 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         var list = List(theirs);
         list.ShouldContain($"href=\"/seimas/{AppealSteps.TaxBill}\"", customMessage: "the list holds the bill the member took a side on");
         mine.ShouldContain("href=\"/paskyra\"", customMessage: "the member's page is the signed-in one");
-        List(mine).ShouldBe(list);
+        // Only the switch over the list is the member's ("Mano", without a number); the rest is everyone's.
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        List(mine).ShouldBe(List(WebUtility.HtmlDecode(await other.Client.GetStringAsync("/seimas/balsavimai"))), "no member's page tells them apart");
+        Rows(mine).ShouldBe(Rows(theirs));
+
+        static string Rows(string html) => List(html)[List(html).IndexOf("<section class=\"tl-day", StringComparison.Ordinal)..];
     }
 
     // ---- The ways in -------------------------------------------------------------------------------------------------

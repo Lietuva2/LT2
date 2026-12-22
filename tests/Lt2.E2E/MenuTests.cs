@@ -163,7 +163,7 @@ public sealed class MenuTests : E2ETest
         string[] lines =
         [
             "Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.",
-            "Kaip Seimas balsavo: visi balsavimai nuo naujausio.",
+            "Kaip Seimas balsavo, nuo naujausio balsavimo.",
             "Ką apie dalyvių prašymus sužino Seimo nariai.",
             "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.",
         ];

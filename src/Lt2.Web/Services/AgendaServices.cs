@@ -101,7 +101,10 @@ internal sealed class AgendaReads(
         var votes = recent
             .Select(v => new AgendaVoteResponse(
                 v.Vote.Id, v.Vote.Bill!.Number, v.Vote.Bill.Title, v.Vote.Stage, v.Vote.HeldAt, v.Vote.IsConsensus, v.Totals.ToResponse(), v.OfficialNote,
-                Record(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number)))
+                Record(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number))
+            {
+                BroadInterest = states.GetValueOrDefault(v.Vote.Bill.Number)?.BroadInterest == true,
+            })
             .GroupBy(v => VilniusTime.DateOf(v.HeldAt))
             .OrderByDescending(g => g.Key)
             .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))

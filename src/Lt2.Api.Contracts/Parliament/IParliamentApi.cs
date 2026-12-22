@@ -58,7 +58,7 @@ public interface IParliamentApi
     /// <summary>
     /// The MP's votes, newest first: <paramref name="limit"/> of them (<see cref="MpVoteLimits"/>) from <paramref name="cursor"/>
     /// on, found by the bills' search <paramref name="q"/>, the <paramref name="kind"/> of vote, held on <paramref name="until"/>
-    /// or earlier, the MP's ballot <paramref name="choice"/> and the bills' main <paramref name="committee"/> (a slug); with <paramref name="mine"/> ("Tik mano"), only votes on the bills
+    /// or earlier, the MP's ballot <paramref name="choice"/> and the bills' main <paramref name="committee"/> (a slug); with <paramref name="mine"/> ("Mano"), only votes on the bills
     /// the signed-in member follows (their own answer, never cached; 401 for a visitor); with <paramref name="broadInterest"/>,
     /// only votes on the bills marked "Aktualus daugeliui" (design 8.13.4).
     /// </summary>
@@ -88,7 +88,7 @@ public interface IParliamentApi
     /// Design 8.18: the history of votes, newest first: <paramref name="kind"/> one of <see cref="VoteListQuery"/>'s kinds,
     /// <paramref name="q"/> a bill's number or title, <paramref name="until"/> the last Vilnius day included, <paramref name="committee"/>
     /// the bills' main committee (a slug, design 8.32.4); with
-    /// <paramref name="mine"/> ("Tik mano"), only votes on the bills the signed-in member follows (never cached; 401 for a visitor);
+    /// <paramref name="mine"/> ("Mano"), only votes on the bills the signed-in member follows (never cached; 401 for a visitor);
     /// with <paramref name="broadInterest"/>, only votes on the bills marked "Aktualus daugeliui" (design 8.13.4).
     /// </summary>
     Task<ApiResult<VoteListResponse>> GetVotesAsync(

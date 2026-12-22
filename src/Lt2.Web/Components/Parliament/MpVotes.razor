@@ -3,11 +3,11 @@
 @using Lt2.Api.Contracts.Meta
 @using Lt2.Web.Client.Parliament
 @using Lt2.Web.Components.Agenda
+@using Lt2.Web.Components.Appeals
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
-@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 @inject NavigationManager Navigation
 
 @if (_mp is { } p && _votes is { } votes)
@@ -28,12 +28,16 @@
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="stack page-head__rest">
         <form class="list-filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
+            @if (_state.Mine)
+            {
+                <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
+            }
             @if (MpVotePaging.SlugOf(_state.Choice) is { } ballot)
             {
                 <input type="hidden" name="balsas" value="@ballot" />
             }
             <Lt2.Web.Components.Appeals.SearchBar Id="mp-votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
-                ClearHref="@(_state.Filtered ? MpVotePaging.Path(Slug) : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
+                ClearHref="@(_state.Filtered ? Cleared : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
             @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
             <FilterBox Id="mp-votes-filters" Active="_state.Active" Tools="Choices">
                 <div class="field">
@@ -53,20 +57,26 @@
                         <DatePick InputId="mp-votes-to" />
                     </div>
                 </div>
-                @* Design 8.18 (owner, 2026-12-04): a member's "Tik mano", only votes on the bills they follow. *@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
-                <Lt2.Web.Components.Appeals.BroadInterestBox Id="mp-votes-broad-interest" Checked="_state.BroadInterest" />
-                <Lt2.Web.Components.Appeals.MineOnlyBox Id="mp-votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
             </FilterBox>
         </form>
     </div>
 
     <div class="sheet stack" id="@MpVotePaging.ListId">
+        <ListSwitch Votes="true" Shown="Part" Marked="_marked" Mine="votes.Total" All="_all" Href="List" />
         @if (votes.Items.Count == 0)
         {
             @if (_state.Filtered)
             {
-                <p id="mp-votes-none">@F.T["Votes.None"] <a href="@MpVotePaging.Path(Slug)">@F.T["Ballots.Clear"]</a></p>
+                <p id="mp-votes-none">@F.T["Votes.None"] <a href="@Cleared">@F.T["Ballots.Clear"]</a></p>
+            }
+            else if (_state.Mine)
+            {
+                <p id="mp-votes-none">@A["Interest.MineNone.Votes"]</p>
+            }
+            else if (Part == ListPart.Marked)
+            {
+                <p id="mp-votes-none">@F.T["Votes.None"]</p>
             }
             else
             {
@@ -92,6 +102,10 @@
                     <a href="@older" id="mp-votes-older">@F.T["Mp.Votes.Older"]</a>
                 }
             </Lt2.Web.Client.Components.ShowMore>
+        }
+        @if (_all > votes.Total)
+        {
+            <p class="num"><a href="@List(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
         }
     </div>
 
@@ -140,6 +154,20 @@
     private IReadOnlyList<(string? Choice, int Count)> _choices = [];
     private DateTimeOffset? _updatedAt;
 
+    /// <summary>What the same search, filters and ballot find in all, and on the marked bills (design 8.18).</summary>
+    private int _all;
+    private int _marked;
+
+    /// <summary>The part of the list shown (design 8.12.5): the votes on the marked bills, on the member's own, or every vote.</summary>
+    private ListPart Part => _state.Mine ? ListPart.Mine : _state.BroadInterest == true ? ListPart.Marked : ListPart.All;
+
+    /// <summary>The same list with another part, from its first rows.</summary>
+    private string List(ListPart part) =>
+        MpVotePaging.Address(Slug, _state with { Mine = part == ListPart.Mine, BroadInterest = part switch { ListPart.Marked => true, ListPart.All => false, _ => null }, Shown = MpVotePaging.First });
+
+    /// <summary>The list without its search, filters and ballot, "Mano" staying.</summary>
+    private string Cleared => MpVotePaging.Address(Slug, MpVotePaging.Read(null, null, null, null, null, _state.Mine ? MineOnly.Value : null));
+
     [Parameter] public string Slug { get; set; } = "";
 
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
@@ -180,12 +208,21 @@
         }
 
         _mp = (await Api.GetMpAsync(Slug)).Value;
-        _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: _state.BroadInterest)).Value;
+        _state = _state.Opened;
+        _votes = await ReadAsync();
         if (_votes is null && _state.Mine)
         {
             // Refused (no member's session): the list without the filter.
             _state = _state with { Mine = false };
-            _votes = (await Api.GetMpVotesAsync(Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, _state.Shown, committee: _state.Committee, broadInterest: _state.BroadInterest)).Value;
+            _state = _state.Opened;
+            _votes = await ReadAsync();
+        }
+
+        if (_votes is { BroadInterestTotal: 0 } && Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        {
+            // No vote is on a marked bill: the list opens with every vote.
+            _state = _state with { BroadInterest = null };
+            _votes = await ReadAsync();
         }
 
         if (_mp is null || _votes is null)
@@ -194,10 +231,19 @@
             return;
         }
 
+        // In "Mano" the other parts' numbers are of the list without it.
+        var whole = _state.Mine ? await ReadAsync(whole: true) ?? _votes : _votes;
+        (_all, _marked) = (whole.AllTotal, whole.BroadInterestTotal);
+
         var c = _votes.Counts;
         _choices = [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
+
+    private async Task<MpVotesResponse?> ReadAsync(bool whole = false) =>
+        (await Api.GetMpVotesAsync(
+            Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee,
+            mine: _state.Mine && !whole, broadInterest: Part == ListPart.Marked)).Value;
 
     private string ChoiceName(string? choice) => choice is null ? F.T["Ballots.All"] : F.Choice(choice);
 }

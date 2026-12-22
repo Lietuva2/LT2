@@ -65,7 +65,7 @@
 <section class="sheet stack home-agenda" aria-labelledby="h-home-coming" id="home-coming">
     <div class="row list-head">
         <h2 id="h-home-coming">@T["Home.Coming"]</h2>
-        <a href="/darbotvarke" id="home-agenda-all">@T["Agenda.All"]</a>
+        <a href="@AgendaPaging.Whole" id="home-agenda-all">@T["Agenda.All"]</a>
     </div>
     <p class="small" id="home-agenda-source">
         @T["Agenda.Source"]@(" ")@(_agenda?.AgendaReadAt is { } readAt ? T.Format("Agenda.ReadAt", Display.DayTime(readAt)) : T["Agenda.NeverRead"])

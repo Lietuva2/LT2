@@ -53,6 +53,9 @@ public static class AgendaPaging
     /// <summary>The agenda page, <c>/darbotvarke</c>: <c>#day-…</c>, <c>#voted-day-…</c>.</summary>
     public static readonly AgendaPagingPage Agenda = new("/darbotvarke", "day-", "voted-day-");
 
+    /// <summary>The agenda page with every bill, for a link that says so ("Visa darbotvarkė"): it opens with the marked ones (design 8.11.1).</summary>
+    public static readonly string Whole = Agenda.Path + "?" + Parliament.BroadInterestOnly.Part(false);
+
     /// <summary>The agenda page in the Seimas agenda's order: <c>/darbotvarke?rikiuoti=seimo</c>, its links keeping it.</summary>
     public static readonly AgendaPagingPage AgendaBySeimas = Agenda with { Query = SortParameter + "=" + BySeimas };
 

@@ -485,9 +485,9 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await E2ESteps.NoSidewaysScrollAsync(page);
         await page.ScreenshotAsync(new() { Path = Shot("bill-no-javascript-390.png"), FullPage = true });
 
-        await page.GotoAsync($"{Base}/projektai");
+        await page.GotoAsync($"{Base}/projektai?aktualus=visi");
         await Assertions.Expect(page.Locator("#appeals a.tl-item__title[href='/seimas/XVP-0412']")).ToBeVisibleAsync();
-        await page.GotoAsync($"{Base}/projektai?rikiuoti=data");
+        await page.GotoAsync($"{Base}/projektai?rikiuoti=data&aktualus=visi");
         await Assertions.Expect(page.Locator("#sort-data")).ToHaveTextAsync("pagal planuojamą datą");
     }
 

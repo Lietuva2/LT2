@@ -179,8 +179,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line with the
   list's links (`Tools`: "Rikiuoti", "Pagal balsą", floated right from 48rem) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
-  "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs daugeliui" `<BroadInterestBox>`
-  (`aktualus=taip`, `BroadInterestOnly`), a member's "Tik mano" `<MineOnlyBox>` (`mano=taip`, `MineOnly`). No `ChildContent` gives
+  "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
+  list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number only
+  while shown); on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
   the line alone.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than
   30 days in brackets, no note, no hint, no "not a representative poll"; those stay on the bill's page, the summaries,
