@@ -897,6 +897,15 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.Clock.Advance(TimeSpan.FromHours(1));
         (await import.RunAsync()).Changes.ShouldBe(0);
         (await database.RowsAsync(Outcomes)).ShouldBe(stored);
+
+        // The status known before its vote is read: as if the run above had found none, and the vote came with this one.
+        await database.RowsAsync($"UPDATE parliament.vote SET kind = 'Other', stage = NULL, adopted_by_status = false WHERE id = {vote}");
+        import.Clock.Advance(TimeSpan.FromMinutes(30));
+        var late = await import.RunAsync();
+        (late.Status, late.Changes).ShouldBe(("succeeded", 1));
+        (await database.RowsAsync($"SELECT kind, stage, adopted_by_status FROM parliament.vote WHERE id = {vote}")).ShouldBe(["StageResult | Adoption | True"]);
+        import.Clock.Advance(TimeSpan.FromMinutes(30));
+        (await import.RunAsync()).Changes.ShouldBe(0, "marked once");
     }
 
     [Fact]

@@ -168,7 +168,7 @@ public sealed class DescriptionCheckRunTests(DatabaseFixture database) : Descrip
             (asked.BillNumber, asked.IsAct, asked.DocumentNumber).ShouldBe((Considered, false, Considered + "(2)"), "its result is older than the act");
             (await RunAsync(Server)).Asked.ShouldBe(0, "today's number is used");
 
-            await Database.ExecuteAsync("UPDATE appeals.description_check_attempt SET tried_at = tried_at - interval '1 day'");
+            await Database.ExecuteAsync("UPDATE appeals.description_check_attempt SET asked_on = asked_on - 1");
             (await RunAsync(Server)).Asked.ShouldBe(1, "tomorrow the next");
             Server.Assistant.Checked.Last().BillNumber.ShouldBe(Adopted);
 
@@ -189,13 +189,15 @@ public sealed class DescriptionCheckRunTests(DatabaseFixture database) : Descrip
         (await OutcomeAsync(Adopted)).ShouldBe("unavailable");
 
         Server.Newest.Texts["lt2test9892"] = Act;
-        Server.Assistant.CheckAnswers[Adopted] = () => Task.FromResult<Result<string>>("Netikslumų nėra.");
+        Server.Assistant.CheckAnswers[Adopted] = () => Task.FromResult<Result<string>>("<verdict>accurate</verdict>\n\nTačiau įsigaliojimo data įstatyme kita.");
         (await RunAsync(Server)).Asked.ShouldBe(0, "not before a day has passed");
         const string DayLater = "UPDATE appeals.description_check_attempt SET tried_at = tried_at - interval '25 hours', retry_after = retry_after - interval '25 hours'";
         await Database.ExecuteAsync(DayLater);
         (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1));
         (await OutcomeAsync(Adopted)).ShouldBe("failed", "an answer not in the form is not used");
         (await RowAsync(moderator, Adopted)).ShouldNotBeNull().Note.ShouldBeNull();
+        (await moderator.RecordAsync(Adopted)).DescriptionCheckedAt.ShouldBeNull();
+        (await moderator.GetJsonAsync<List<DescriptionRevisionResponse>>(AppealRoutes.HistoryOf(Adopted))).ShouldNotContain(h => h.Checked != null);
 
         Server.Assistant.CheckAnswers.Clear();
         await Database.ExecuteAsync(DayLater);
@@ -237,6 +239,73 @@ public sealed class DescriptionCheckRunTests(DatabaseFixture database) : Descrip
         var record = await moderator.RecordAsync(Adopted);
         (record.Description, record.DescriptionSource).ShouldBe(("Moderatoriaus parašytas aprašymas.", "ai-draft"), "a person rewrote an AI text");
         (await OutcomeAsync(Adopted)).ShouldBe("overtaken");
+    });
+
+    /// <summary>XVP-9892 considered on 2026-09-15 as well, and its act not published yet: the text to compare is the bill's.</summary>
+    private async Task BeforePublicationAsync()
+    {
+        await Database.ExecuteAsync("UPDATE parliament.legal_act SET published_on = NULL WHERE id = 'lt2test9892'");
+        await Database.ExecuteAsync("INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT 99405001, id FROM parliament.bill WHERE number = 'XVP-9892'");
+        Server.Newest.Texts[Adopted] = new NewestBillText("Projektas po svarstymo.", Adopted + "(2)", new DateOnly(2026, 9, 14));
+        Server.Newest.Texts["lt2test9892"] = Act;
+    }
+
+    private Task PublishAsync() =>
+        Database.ExecuteAsync("UPDATE parliament.legal_act SET published_on = date '2026-09-24', published_read_at = now() WHERE id = 'lt2test9892'");
+
+    [Theory]
+    [InlineData("<verdict>accurate</verdict>")]
+    [InlineData(Wrong)]
+    public Task A_law_published_while_the_provider_compared_the_bill_s_text_is_still_to_be_compared(string answer) => WithAsync(async moderator =>
+    {
+        await BeforePublicationAsync();
+        await OutdatedAsync(moderator, Adopted, "ai");
+        var history = (await moderator.GetJsonAsync<List<DescriptionRevisionResponse>>(AppealRoutes.HistoryOf(Adopted))).Count;
+        Server.Assistant.CheckAnswers[Adopted] = async () =>
+        {
+            await PublishAsync();
+            return answer;
+        };
+
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1));
+
+        Server.Assistant.Checked.Last().IsAct.ShouldBeFalse();
+        (await OutcomeAsync(Adopted)).ShouldBe("overtaken");
+        var record = await moderator.RecordAsync(Adopted);
+        (record.Description, record.DescriptionCheckedAt).ShouldBe((Text, null));
+        (await moderator.GetJsonAsync<List<DescriptionRevisionResponse>>(AppealRoutes.HistoryOf(Adopted))).Count.ShouldBe(history);
+        (await RowAsync(moderator, Adopted)).ShouldNotBeNull().Checkpoint.ShouldBe("act");
+
+        Server.Assistant.CheckAnswers.Clear();
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
+        (Server.Assistant.Checked.Last().IsAct, Server.Assistant.Checked.Last().DocumentNumber).ShouldBe((true, "XV-9892"));
+    });
+
+    [Fact]
+    public Task A_bill_checked_twice_in_a_day_counts_twice_towards_the_daily_number() => WithAsync(async moderator =>
+    {
+        using var admin = await StaffMembers.SharedAsync(Server, Database, "administrator");
+        await admin.Browser.SetSettingAsync("Ai:DescriptionChecksPerDay", 2);
+        try
+        {
+            await BeforePublicationAsync();
+            await OutdatedAsync(moderator, Adopted);
+            (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
+            await PublishAsync();
+            (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
+
+            await OutdatedAsync(moderator, Considered);
+            Server.Newest.Texts[Considered] = new NewestBillText("Projektas po svarstymo.", Considered + "(2)", new DateOnly(2026, 9, 14));
+            (await RunAsync(Server)).Asked.ShouldBe(0, "both of the day's checks went to the other bill");
+
+            await Database.ExecuteAsync("UPDATE appeals.description_check_attempt SET asked_on = asked_on - 1");
+            (await RunAsync(Server)).Asked.ShouldBe(1);
+            Server.Assistant.Checked.Last().BillNumber.ShouldBe(Considered);
+        }
+        finally
+        {
+            await admin.Browser.ResetSettingAsync("Ai:DescriptionChecksPerDay");
+        }
     });
 
     [Fact]

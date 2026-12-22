@@ -52,8 +52,8 @@ internal sealed class DescriptionCheckRun(
         _ = notices.ShouldSay("done");
         var now = clock.GetUtcNow();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var dayStart = VilniusTime.StartOf(VilniusTime.DateOf(now));
-        var left = SummaryRules.LeftToday(perDay, await db.DescriptionCheckAttempts.CountAsync(a => a.AskedProvider && a.TriedAt >= dayStart, cancellationToken));
+        var today = VilniusTime.DateOf(now);
+        var left = SummaryRules.LeftToday(perDay, await db.DescriptionCheckAttempts.Where(a => a.AskedOn == today).SumAsync(a => a.Asks, cancellationToken));
         var outcomes = new List<string>();
         var asked = 0;
         foreach (var item in await checks.DueAsync(db, cancellationToken))
@@ -106,7 +106,10 @@ internal sealed class DescriptionCheckRun(
         var text = isAct ? await texts.ReadActAsync(item.Points.ActId!, ct) : await texts.ReadConsideredAsync(record.BillNumber, ct);
         if (text is null || text.Text.Length is 0 or > DescriptionCheckRules.TextMaxLength)
         {
-            var unread = text is { Text.Length: > 0 } ? DescriptionCheckOutcomes.TooLong : DescriptionCheckOutcomes.Unavailable;
+            // Too long is an answer that stands until a later point, so not when that point came since the run began.
+            var unread = text is not { Text.Length: > 0 } ? DescriptionCheckOutcomes.Unavailable
+                : await checks.IsSameAsync(item, record, ct) ? DescriptionCheckOutcomes.TooLong
+                : DescriptionCheckOutcomes.Overtaken;
             logger.LogInformation("AI check of the description of bill {Bill} not made: {Outcome}", record.BillNumber, unread);
             await AttemptAsync(record.BillNumber, unread, false, ct);
             return (unread, false);
@@ -138,7 +141,8 @@ internal sealed class DescriptionCheckRun(
 
     /// <summary>
     /// Stores what the check came to, under the bill's lock (design 6.8), unless the description or its source changed while the
-    /// provider was answering, or a moderator checked it: then nothing of it is used. The revisions carry no person.
+    /// provider was answering, a moderator checked it, or the bill got a later point (a law published after Svarstymas), which
+    /// the text compared does not answer: then nothing of it is used. The revisions carry no person.
     /// </summary>
     private async Task<string> StoreAsync(
         DescriptionCheckReads.DueCheck item, string outcome, CheckAnswer read, string? actKind, NewestBillText text, CancellationToken ct)
@@ -154,7 +158,8 @@ internal sealed class DescriptionCheckRun(
             || record.Description != seen.Description
             || record.PlainTitle != seen.PlainTitle
             || record.DescriptionSource != seen.DescriptionSource
-            || record.DescriptionCheckedAt != seen.DescriptionCheckedAt)
+            || record.DescriptionCheckedAt != seen.DescriptionCheckedAt
+            || !await checks.IsSameAsync(item, record, ct))
         {
             await transaction.RollbackAsync(ct);
             await AttemptAsync(seen.BillNumber, DescriptionCheckOutcomes.Overtaken, true, ct);
@@ -218,7 +223,13 @@ internal sealed class DescriptionCheckRun(
 
         attempt.TriedAt = now;
         attempt.Outcome = outcome;
-        attempt.AskedProvider = askedProvider;
+        if (askedProvider)
+        {
+            var today = VilniusTime.DateOf(now);
+            attempt.Asks = attempt.AskedOn == today ? attempt.Asks + 1 : 1;
+            attempt.AskedOn = today;
+        }
+
         attempt.RetryAfter = DescriptionCheckRules.RetryAfter(outcome, now);
         attempt.Findings = findings;
     }

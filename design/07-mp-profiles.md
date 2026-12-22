@@ -148,7 +148,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   - **An adoption** makes the day's last vote worded "Sprendimas nepriimtas – dėl … priėmimo" the adoption, whatever its
     numbers, when no vote of that day is classified as one (`vote.adopted_by_status`). A moderator's correction still wins.
     The status never takes away an adoption the votes show. When no vote of the day is on adoption, the record stays open
-    and the worker logs a warning.
+    and the worker logs a warning; when the open data brings that vote later, the import that reads it makes it the adoption.
   - **The act's number** is the bill's act in the Register of Legal Acts (below), before any matching by title.
 
   Checked on 2026-12-22 on e-seimas: of 21 bills the Seimas rejected from September to December 2026, 18 read "Atmestas" and

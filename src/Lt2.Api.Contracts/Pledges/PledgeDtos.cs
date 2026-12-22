@@ -90,7 +90,8 @@ public sealed record PledgePayLinkResponse(int Sent);
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
 /// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
-/// withdraws the address's pledge instead, from <c>WithdrawFrom</c> or, when none is named, the current campaign.
+/// withdraws the address's pledge instead. <c>CampaignId</c> is the campaign meant, the current one when none is named: a
+/// pledge to one no longer open is refused.
 /// </summary>
 public sealed record PledgeRequest
 {
@@ -105,7 +106,7 @@ public sealed record PledgeRequest
 
     public bool Withdraw { get; init; }
 
-    public Guid? WithdrawFrom { get; init; }
+    public Guid? CampaignId { get; init; }
 
     public string? BotCheck { get; init; }
 }
