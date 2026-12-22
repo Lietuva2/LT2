@@ -215,7 +215,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             votes = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && numbers.Contains(b.Number))));
         }
 
-        // "Aktualūs daugeliui (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen.
+        // "Aktualūs (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen.
         var marked = filter.Marked;
         var ofInterest = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))));
         var beside = filter.MarkedOnly ? votes : ofInterest;
@@ -618,7 +618,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             rows = rows.Where(r => r.b != null && numbers.Contains(r.b.Number));
         }
 
-        // "Aktualūs daugeliui (n) · Visi (m)" (design 8.18): both counted, whichever is shown.
+        // "Aktualūs (n) · Visi (m)" (design 8.18): both counted, whichever is shown.
         var marked = filter.Marked;
         var ofInterest = rows.Where(r => r.b != null && marked.Contains(r.b.Number));
         var lists = new MarkedVotes(await rows.CountAsync(cancellationToken), marked.Count == 0 ? 0 : await ofInterest.CountAsync(cancellationToken));

@@ -66,7 +66,7 @@ public sealed record MpVoteFilter(
     IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Choice, string? Cursor, int Limit,
     IReadOnlyCollection<string> Marked, bool MarkedOnly);
 
-/// <summary>"Aktualūs daugeliui (n) · Visi (m)" over a list of votes (design 8.18): what the same filter finds in all, and on the marked bills.</summary>
+/// <summary>"Aktualūs (n) · Visi (m)" over a list of votes (design 8.18): what the same filter finds in all, and on the marked bills.</summary>
 public sealed record MarkedVotes(int All, int Marked);
 
 public sealed record MpProfile(

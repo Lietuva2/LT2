@@ -93,7 +93,7 @@ internal sealed class AppealsService(
         var soon = VilniusTime.Today(clock).AddDays(SoonDays);
         var all = offered.Where(b => !query.PlannedOnly || (planned.TryGetValue(b.Number, out var p) && p.Date <= soon)).ToList();
 
-        // "Aktualūs daugeliui (n) · Visi (m)" (design 8.12.5): both counted, whichever is shown.
+        // "Aktualūs (n) · Visi (m)" (design 8.12.5): both counted, whichever is shown.
         var ofInterest = all.Where(b => recordsOnBills.TryGetValue(b.Number, out var r) && AppealReads.BroadInterestOf(r) is not null).ToList();
         var open = query.BroadInterestOnly ? ofInterest : all;
         var numbers = open.Select(b => b.Number).ToList();

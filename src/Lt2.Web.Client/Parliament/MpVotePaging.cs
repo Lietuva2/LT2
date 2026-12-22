@@ -14,7 +14,7 @@ public sealed record MpVoteDay(DateOnly Day, IReadOnlyList<(int Number, MpVoteRe
 /// <param name="Mine">"Tik mano" (<c>mano=taip</c>): only votes on the bills the signed-in member follows.</param>
 /// <param name="Committee">The bills' main committee (<c>komitetas=</c>, a slug the page checked), null for every committee.</param>
 /// <param name="BroadInterest">
-/// "Aktualūs daugeliui" (<c>aktualus</c>, design 8.13.4): only votes on the bills so marked, or every vote; null while the address
+/// "Aktualūs" (<c>aktualus</c>, design 8.13.4): only votes on the bills so marked, or every vote; null while the address
 /// does not say (<see cref="OpensMarked"/>).
 /// </param>
 public sealed record MpVoteState(string? Query, string Kind, string? Choice, DateOnly? Until, int Shown, bool Mine = false, string? Committee = null, bool? BroadInterest = null)

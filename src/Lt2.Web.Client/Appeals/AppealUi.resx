@@ -308,10 +308,10 @@
 <data name="Mod.Sentence.appeal.check" xml:space="preserve"><value>Jūs palyginote aprašymą ir trumpą pavadinimą su naujausiu Seimo tekstu (po svarstymo – naujausia projekto redakcija e. Seime, po priėmimo – TAR paskelbtas įstatymas) ir netikslumų neradote. Tekstas ir žyma liks tokie patys, prie aprašymo bus parašyta „Patikrinta“ su šia data, o patikrinimas bus matyti keitimų istorijoje. Jei kas nors netikslu, rinkitės „Taisyti aprašymą“ ir pataisykite tik tas vietas.</value></data>
 <data name="Mod.Done.check" xml:space="preserve"><value>Aprašymas pažymėtas kaip patikrintas.</value></data>
 <data name="Mod.Action.interest" xml:space="preserve"><value>Pažymėti kaip aktualų daugeliui</value></data>
-<data name="Mod.Sentence.appeal.interest" xml:space="preserve"><value>Projektas bus rodomas sąraše pasirinkus „Aktualūs daugeliui“, o jo puslapyje prie aprašymo bus žyma ir jūsų nurodyta priežastis. DI šio projekto nebevertins.</value></data>
+<data name="Mod.Sentence.appeal.interest" xml:space="preserve"><value>Projektas bus rodomas sąraše pasirinkus „Aktualūs“, o jo puslapyje prie aprašymo bus žyma ir jūsų nurodyta priežastis. DI šio projekto nebevertins.</value></data>
 <data name="Mod.Done.interest" xml:space="preserve"><value>Projektas pažymėtas kaip aktualus daugeliui.</value></data>
 <data name="Mod.Action.uninterest" xml:space="preserve"><value>Nuimti žymą „Aktualus daugeliui“</value></data>
-<data name="Mod.Sentence.appeal.uninterest" xml:space="preserve"><value>Projektas nebebus rodomas sąraše pasirinkus „Aktualūs daugeliui“, o jo puslapyje žymos neliks. DI šio projekto nebevertins.</value></data>
+<data name="Mod.Sentence.appeal.uninterest" xml:space="preserve"><value>Projektas nebebus rodomas sąraše pasirinkus „Aktualūs“, o jo puslapyje žymos neliks. DI šio projekto nebevertins.</value></data>
 <data name="Mod.Done.uninterest" xml:space="preserve"><value>Žyma „Aktualus daugeliui“ nuimta.</value></data>
 <data name="Mod.Action.undescribe" xml:space="preserve"><value>Pašalinti aprašymą</value></data>
 <data name="Mod.Done.confirm" xml:space="preserve"><value>Aprašymas patvirtintas.</value></data>

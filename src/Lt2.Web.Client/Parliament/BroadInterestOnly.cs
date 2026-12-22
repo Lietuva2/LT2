@@ -1,7 +1,7 @@
 namespace Lt2.Web.Client.Parliament;
 
 /// <summary>
-/// "Aktualūs daugeliui" in a list's address (design 8.13.4), the same on every list that offers it: the list opens with the
+/// "Aktualūs" in a list's address (design 8.13.4), the same on every list that offers it: the list opens with the
 /// marked bills while nothing is searched or filtered (owner, 2026-12-22), and <c>aktualus</c> says otherwise.
 /// </summary>
 public static class BroadInterestOnly

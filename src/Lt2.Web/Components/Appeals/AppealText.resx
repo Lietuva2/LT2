@@ -171,7 +171,7 @@
 <data name="List.EmptyClosed" xml:space="preserve"><value>Uždarytų projektų dar nėra.</value></data>
 <data name="List.Found" xml:space="preserve"><value>Rasta projektų: {0}</value></data>
 <data name="List.Planned" xml:space="preserve"><value>Planuojami per 14 dienų</value></data>
-<data name="List.BroadInterest" xml:space="preserve"><value>Aktualūs daugeliui</value></data>
+<data name="List.BroadInterest" xml:space="preserve"><value>Aktualūs</value></data>
 <data name="List.BroadInterest.Hint" xml:space="preserve"><value>Kas yra aktualūs daugeliui?</value></data>
 <data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. Iš projekto aprašymo tai įvertina DI, o moderatorius gali pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
 <data name="Interest.Switch" xml:space="preserve"><value>Kurie projektai rodomi</value></data>

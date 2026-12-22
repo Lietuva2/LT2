@@ -70,7 +70,7 @@
         @if (_other > 0)
         {
             @* A search says what it found in the other view too (owner, 2026-11-23): one line, shown only when the other view
-               has a match; the committee, "Aktualūs daugeliui" and "Tik mano" are carried over, the order and the active view's own boxes are not. *@
+               has a match; the committee, "Aktualūs" and "Tik mano" are carried over, the order and the active view's own boxes are not. *@
             <p class="small num" id="@(Closed ? "other-active" : "other-closed")"><a href="@OtherLink()">@T.Format(Closed ? "List.OtherActive" : "List.OtherClosed", Display.Number(_other))</a></p>
         }
         @if (page.Items.Count == 0)
@@ -237,7 +237,7 @@
     [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
 
     /// <summary>
-    /// "Aktualūs daugeliui" (design 8.13.4). Both views open with the marked bills (owner, 2026-12-22) while nothing is searched or
+    /// "Aktualūs" (design 8.13.4). Both views open with the marked bills (owner, 2026-12-22) while nothing is searched or
     /// filtered (<see cref="OpensMarked"/>); <c>aktualus</c> says otherwise.
     /// </summary>
     private bool BroadInterest { get; set; }
@@ -277,7 +277,7 @@
     }
 
     /// <summary>
-    /// The same search in the other view: the search, the committee, "Aktualūs daugeliui" and "Tik mano" are carried, the filters its count keeps;
+    /// The same search in the other view: the search, the committee, "Aktualūs" and "Tik mano" are carried, the filters its count keeps;
     /// not the order or the active view's own filters.
     /// </summary>
     private string OtherLink()

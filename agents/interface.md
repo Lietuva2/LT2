@@ -179,7 +179,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line with the
   list's links (`Tools`: "Rikiuoti", "Pagal balsą", floated right from 48rem) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
-  "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs daugeliui" no box but the switch over the
+  "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<BroadInterestSwitch>` (`aktualus=taip|visi`, `BroadInterestOnly`), a member's "Tik mano" `<MineOnlyBox>` (`mano=taip`, `MineOnly`). No `ChildContent` gives
   the line alone.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than

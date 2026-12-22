@@ -23,7 +23,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
     private const string Reason = "Keistųsi rinkliavos, kurias moka dauguma gyventojų.";
     private static readonly string[] Bills = [AppealSteps.TaxBill, AppealSteps.SecondBill, AppealSteps.ThirdBill];
 
-    /// <summary>The rows' tag; the filter's box and its hint say "Aktualūs daugeliui" and are not it.</summary>
+    /// <summary>The rows' tag; the filter's box and its hint say "Aktualūs" and are not it.</summary>
     private const string Tag = "data-broad-interest";
 
     /// <summary>One row of a list of bills, from its id to the next row's: a row holds no list items of its own.</summary>
@@ -144,7 +144,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var opened = await PageAsync(visitor, "/projektai?rikiuoti=data");
         opened.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
         opened.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
-        opened.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs daugeliui <span class=\"num\">1</span></b>");
+        opened.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
         opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
         opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"to-all\">Visi aktyvūs projektai: {all} →</a>");
 
@@ -286,7 +286,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
             string Row(string number) => $"id=\"agenda-{day:yyyy-MM-dd}-{number}\"";
             string Day(string html) => html[html.IndexOf($"id=\"day-{day:yyyy-MM-dd}\"", StringComparison.Ordinal)..html.IndexOf("</section>", html.IndexOf($"id=\"day-{day:yyyy-MM-dd}\"", StringComparison.Ordinal), StringComparison.Ordinal)];
             var page = await PageAsync(visitor, "/darbotvarke?rikiuoti=seimo");
-            page.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs daugeliui <span class=\"num\">1</span></b>");
+            page.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
             page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"interest-all\">");
             page.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"to-all\">Visi Seimo posėdžių projektai: ");
             Day(page).ShouldContain($"<span class=\"num\">1 iš {items.Count} projektų</span>");
@@ -387,7 +387,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         stages.AllTotal.ShouldBe((await visitor.GetJsonAsync<VoteListResponse>(ParliamentRoutes.Votes)).Total);
         var page = await PageAsync(visitor, "/seimas/balsavimai");
         Regex.Count(page, "class=\"tl-item\"").ShouldBe(Regex.Count(page, Tag), "every row is on a marked bill");
-        page.ShouldContain($"id=\"interest-marked\">Aktualūs daugeliui <span class=\"num\">{stages.Total}</span></b>");
+        page.ShouldContain($"id=\"interest-marked\">Aktualūs <span class=\"num\">{stages.Total}</span></b>");
         page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{stages.AllTotal}</span></a>");
         page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"to-all\">Visi balsavimai: {stages.AllTotal} →</a>");
         (await PageAsync(visitor, "/seimas/balsavimai?kas=visi")).ShouldContain("<a href=\"/seimas/balsavimai?kas=visi&aktualus=taip\" id=\"interest-marked\">", customMessage: "a filter looks in every vote");
@@ -396,7 +396,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         (against.Total, against.BroadInterestTotal).ShouldBe((against.Counts.Against, against.Counts.Against));
         against.AllTotal.ShouldBe((await visitor.GetJsonAsync<MpVotesResponse>(mpVotes)).Counts.Against);
         var mp = await PageAsync(visitor, "/p/jonas-petraitis/balsavimai?balsas=pries");
-        mp.ShouldContain($"id=\"interest-marked\">Aktualūs daugeliui <span class=\"num\">{against.Total}</span></b>");
+        mp.ShouldContain($"id=\"interest-marked\">Aktualūs <span class=\"num\">{against.Total}</span></b>");
         mp.ShouldContain("<a href=\"/p/jonas-petraitis/balsavimai?balsas=pries&aktualus=visi\" id=\"interest-all\">");
         (await PageAsync(visitor, "/p/jonas-petraitis/balsavimai?aktualus=visi")).ShouldContain("aktualus=visi\" id=\"mp-votes-", customMessage: "the ballot's links stay on every vote");
         (await PageAsync(visitor, "/p/jonas-petraitis")).ShouldContain("<a href=\"/p/jonas-petraitis/balsavimai?aktualus=visi\">Visi balsavimai</a>");
