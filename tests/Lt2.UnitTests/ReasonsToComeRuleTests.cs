@@ -104,7 +104,9 @@ public sealed class AiDraftRuleTests
         var prompt = AiPrompts.DescriptionDraft;
         prompt.ShouldContain("{{number}}");
         prompt.ShouldContain("{{title}}");
-        prompt.ShouldContain("two to four plain Lithuanian sentences");
+        prompt.ShouldContain("one opening sentence saying in general what the bill changes");
+        prompt.ShouldContain("on its own line starting with „- “");
+        prompt.ShouldContain("only if the explanatory note states it");
         prompt.ShouldContain("Do not give arguments for or against the bill");
         prompt.ShouldContain("Iš pateikto teksto neaišku");
     }

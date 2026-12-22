@@ -39,6 +39,15 @@ public sealed class DraftAnswerTests
     }
 
     [Fact]
+    public void A_description_shaped_as_an_opening_sentence_a_list_of_changes_and_the_stated_aim_is_kept_as_written()
+    {
+        const string shaped = "Projektu keičiamos kelios Švietimo įstatymo nuostatos.\n- Mokytojams būtų galima kompensuoti ir važiavimą į darbą viešuoju transportu.\n- Pakeitimai įsigaliotų 2027 m. rugsėjo 1 d.\n\nAiškinamajame rašte nurodytas tikslas – padėti pritraukti švietimo darbuotojus.";
+        var read = DraftAnswers.Read(Title + "\n\n" + shaped + Tail(), documents: 1);
+        read.Kind.ShouldBe(DraftAnswerKind.Valid);
+        read.Description.ShouldBe(shaped);
+    }
+
+    [Fact]
     public void Windows_line_ends_and_outer_white_space_are_read_the_same()
     {
         var read = DraftAnswers.Read("  \r\n" + Title + "\r\n\r\n" + Description + Tail().Replace("\n", "\r\n", StringComparison.Ordinal) + "\r\n ", documents: 1);

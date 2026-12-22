@@ -155,7 +155,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     /// never cleared, so a test counts from where it started.</summary>
     private Task<long> SummariesAuditedAsync(string bill) =>
         Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = 'description.summary.made' AND target = @t AND actor_user_id IS NULL AND actor_role = 'system' AND details->>'model' = 'claude-sonnet-5-5'",
+            "SELECT count(*) FROM audit.event WHERE action = 'description.summary.made' AND target = @t AND actor_user_id IS NULL AND actor_role = 'system' AND details->>'model' = 'claude-sonnet-5-6'",
             ("t", "bill:" + bill));
 
     /// <summary>

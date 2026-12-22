@@ -55,7 +55,7 @@ internal static class ClaudeDraftMapping
     }
 
     /// <summary>
-    /// The request for Claude Sonnet 5.5 and its family: no <c>thinking</c> setting (disabled would be a 400), no sampling
+    /// The request for Claude Sonnet 5.6 and its family: no <c>thinking</c> setting (thinking cannot be turned off), no sampling
     /// parameters, no forced tool choice, no assistant prefill; effort set explicitly; the server-side fallback on.
     /// </summary>
     public static MessageCreateParams Request(DraftSource source, string model) => Request(SystemPrompt(source), UserMessage(source), model);

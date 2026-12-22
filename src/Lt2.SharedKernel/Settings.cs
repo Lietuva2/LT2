@@ -195,7 +195,7 @@ public static class SettingKeys
     /// The Claude model that drafts record descriptions (design 8.11.4; provider decided by the owner on 2026-11-13). Used
     /// only when the provider is configured.
     /// </summary>
-    public static readonly SettingKey<string> AiDraftModel = new("Ai:DraftModel", "claude-sonnet-5-5", v => !string.IsNullOrWhiteSpace(v) && v.Length <= 100);
+    public static readonly SettingKey<string> AiDraftModel = new("Ai:DraftModel", "claude-sonnet-5-6", v => !string.IsNullOrWhiteSpace(v) && v.Length <= 100);
 
     /// <summary>
     /// AI summaries the summary job may ask the provider for in one Vilnius day (design 8.13), and apart from them the
