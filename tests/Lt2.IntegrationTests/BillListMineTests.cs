@@ -62,22 +62,26 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         page.Headers.CacheControl!.NoStore.ShouldBeTrue();
         var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(ct));
         Rows(html).ShouldBe([AppealSteps.SecondBill]);
-        html.ShouldContain("id=\"mine-only\" name=\"mano\" value=\"taip\" checked");
-        html.ShouldContain("href=\"/projektai\" id=\"bill-clear\">Išvalyti</a>", customMessage: "\"Tik mano\" is a filter that \"Išvalyti\" clears");
-        html.ShouldContain("href=\"/projektai?rikiuoti=data&mano=taip\" id=\"sort-data\"", customMessage: "an order keeps the filter");
+        html.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
+        html.ShouldContain("<a href=\"/projektai\" id=\"to-all\">Visi aktyvūs projektai: ");
+        html.ShouldContain("<input type=\"hidden\" name=\"mano\" value=\"taip\"", customMessage: "a search stays in \"Mano\"");
+        html.ShouldNotContain("id=\"bill-clear\"", customMessage: "it is no filter to clear");
+        html.ShouldContain("href=\"/projektai?rikiuoti=data&mano=taip\" id=\"sort-data\"", customMessage: "an order keeps it");
 
         var searched = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai?q=" + AppealSteps.TaxBill + "&mano=taip", ct));
         Rows(searched).ShouldBeEmpty();
         searched.ShouldContain("id=\"no-appeals\"");
+        searched.ShouldContain("href=\"/projektai?mano=taip\" id=\"bill-clear\">Išvalyti</a>");
 
-        // Unticked, the member's list is everyone's.
+        // Elsewhere the member's list is everyone's, with the way to their own.
         var all = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai", ct));
         Rows(all).Count.ShouldBeGreaterThan(1);
-        all.ShouldNotContain("id=\"mine-only\" name=\"mano\" value=\"taip\" checked");
+        all.ShouldContain("<a href=\"/projektai?mano=taip\" id=\"interest-mine\">Mano</a>");
+        WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai/uzdaryti?mano=taip", ct)).ShouldContain("Čia dar nėra jūsų sekamų projektų.");
 
         using var visitor = NewBrowser();
         var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?mano=taip", ct));
-        theirs.ShouldNotContain("id=\"mine-only\"", customMessage: "a visitor has no box");
+        theirs.ShouldNotContain("id=\"interest-mine\"", customMessage: "a visitor has none of their own");
         Rows(theirs).ShouldBe(Rows(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai", ct))), "a visitor's mano=taip is ignored");
     }
 }

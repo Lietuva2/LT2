@@ -122,7 +122,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// The MP's votes, newest first (design 7.3, 8.18); the search, kind, ballot and limit as <see cref="VoteListQuery"/> and
     /// <see cref="MpVoteLimits"/> read them (an unknown kind every vote, an unknown ballot every ballot, a limit out of range the default).
     /// </summary>
-    /// <summary>The MP's votes (design 7.3, 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
+    /// <summary>The MP's votes (design 7.3, 8.18); with <paramref name="mine"/> ("Mano"), only on the bills the caller follows.</summary>
     public async Task<Result<MpVotesResponse>> MpVotesAsync(
         string slug, string? q, string? kind, string? choice, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {
@@ -253,7 +253,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     /// </summary>
     /// <summary>
     /// The bills a list of votes keeps (design 8.18): the search's (null for every bill), those <paramref name="committee"/> leads
-    /// as the main committee (8.32.4) and, with <paramref name="mine"/> ("Tik mano"), only those the caller follows; refused without a member's session.
+    /// as the main committee (8.32.4) and, with <paramref name="mine"/> ("Mano"), only those the caller follows; refused without a member's session.
     /// </summary>
     private async Task<Result<IReadOnlyCollection<string>?>> BillsOfAsync(string? q, string? committee, bool mine, CancellationToken ct)
     {
@@ -274,7 +274,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             : followed.Error!;
     }
 
-    /// <summary>The history of votes (design 8.18); with <paramref name="mine"/> ("Tik mano"), only on the bills the caller follows.</summary>
+    /// <summary>The history of votes (design 8.18); with <paramref name="mine"/> ("Mano"), only on the bills the caller follows.</summary>
     public async Task<Result<VoteListResponse>> VotesAsync(
         string? q, string? kind, DateOnly? until, int? limit, string? cursor, string? committee, bool mine, bool broadInterest, CancellationToken ct)
     {

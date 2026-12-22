@@ -6,7 +6,7 @@ namespace Lt2.Web.Endpoints.Parliament;
 
 /// <summary>
 /// <c>GET /api/v1/votes?q=&amp;kind=&amp;until=&amp;committee=&amp;mine=&amp;broadInterest=&amp;limit=&amp;cursor=: the history of votes, newest first</c> (design 8.18).
-/// Public, cached with an ETag (design 7.4), nothing about the caller, except with <c>mine=true</c> ("Tik mano"): only votes on
+/// Public, cached with an ETag (design 7.4), nothing about the caller, except with <c>mine=true</c> ("Mano"): only votes on
 /// the bills the signed-in member follows, their own answer, never cached (401 for a visitor). The values are taken as text and read by
 /// <see cref="VoteListQuery"/>, so one the API would not make falls back to its default instead of an error.
 /// </summary>

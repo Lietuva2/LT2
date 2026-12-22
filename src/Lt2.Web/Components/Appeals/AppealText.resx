@@ -176,6 +176,10 @@
 <data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. Iš projekto aprašymo tai įvertina DI, o moderatorius gali pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
 <data name="Interest.Switch" xml:space="preserve"><value>Kurie projektai rodomi</value></data>
 <data name="Interest.All" xml:space="preserve"><value>Visi</value></data>
+<data name="Interest.Mine" xml:space="preserve"><value>Mano</value></data>
+<data name="Interest.Mine.Hint" xml:space="preserve"><value>Kas yra „Mano“?</value></data>
+<data name="Interest.MineNone" xml:space="preserve"><value>Čia dar nėra jūsų sekamų projektų.</value></data>
+<data name="Interest.MineNone.Votes" xml:space="preserve"><value>Balsavimų dėl jūsų sekamų projektų čia dar nėra.</value></data>
 <data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>
 <data name="Interest.ToAll" xml:space="preserve"><value>Visi aktyvūs projektai: {0} →</value></data>
 <data name="Interest.ToAll.Closed" xml:space="preserve"><value>Visi uždaryti projektai: {0} →</value></data>

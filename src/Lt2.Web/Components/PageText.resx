@@ -48,6 +48,7 @@
   <data name="Agenda.Committee" xml:space="preserve"><value>Komitetas</value></data>
   <data name="Agenda.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
   <data name="Agenda.DayFilteredNone" xml:space="preserve"><value>Tarp šios dienos projektų daugeliui aktualių nepažymėta.</value></data>
+  <data name="Agenda.CommitteesMineNone" xml:space="preserve"><value>Tarp komitetų svarstomų projektų nėra jūsų sekamų.</value></data>
   <data name="Agenda.CommitteesFilteredNone" xml:space="preserve"><value>Tarp komitetų svarstomų projektų daugeliui aktualių nepažymėta.</value></data>
   <data name="Agenda.MineNone" xml:space="preserve"><value>Tarp planuojamų projektų nėra jūsų sekamų.</value></data>
   <data name="Agenda.CommitteeShow" xml:space="preserve"><value>Rodyti</value></data>

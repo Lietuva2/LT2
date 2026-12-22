@@ -55,7 +55,7 @@ internal sealed class AppealsService(
 
         // Design 8.13.4: the marked bills; each tab counts both them and every bill, whichever it shows.
         var marked = await MarkedAsync(db, cancellationToken);
-        // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Tik mano": counted with only the filters its link carries.
+        // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Mano": counted with only the filters its link carries.
         var otherCounted = searched is not null || query.CountOther;
         var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), query.BroadInterestOnly ? marked : null) : null;
 

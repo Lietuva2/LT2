@@ -77,7 +77,9 @@ public sealed class VoteHistoryTests
         VoteHistory.Address(Plain.Opened).ShouldBe("/seimas/balsavimai", "what the list opens with is not in its address");
         VoteHistory.Read("pajamu", null, null, null).Opened.BroadInterest.ShouldBeNull();
         VoteHistory.Read(null, "visi", null, null).Opened.BroadInterest.ShouldBeNull();
-        VoteHistory.Read(null, null, null, null, mine: "taip").Opened.BroadInterest.ShouldBeNull();
+        var mine = VoteHistory.Read(null, null, null, null, mine: "taip", broadInterest: "taip").Opened;
+        (mine.Mine, mine.BroadInterest, mine.Active, mine.Filtered).ShouldBe((true, null, 0, false), "the member's own votes, marked or not");
+        VoteHistory.Address(mine).ShouldBe("/seimas/balsavimai?mano=taip");
         VoteHistory.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own words");
 
         MpVotePaging.Read(null, null, "uz", null, null).Opened.BroadInterest.ShouldBe(true, "the ballot is no filter");

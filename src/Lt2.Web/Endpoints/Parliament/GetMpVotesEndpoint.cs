@@ -9,7 +9,7 @@ namespace Lt2.Web.Endpoints.Parliament;
 /// <c>limit</c> of them (50 by default, at most 300: <see cref="MpVoteLimits"/>), found by the bills' search, the kind of vote
 /// (every vote by default), the day and the MP's ballot, with how many each ballot finds (design 7.3, 8.18). The values are
 /// taken as text, so one the API would not make falls back to its default instead of an error. Public, cached with an ETag (design 7.4),
-/// except with <c>mine=true</c> ("Tik mano"): only votes on the bills the signed-in member follows, their own answer, never cached.
+/// except with <c>mine=true</c> ("Mano"): only votes on the bills the signed-in member follows, their own answer, never cached.
 /// </summary>
 internal static class GetMpVotesEndpoint
 {

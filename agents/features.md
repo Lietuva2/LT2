@@ -951,8 +951,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
   `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
   `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteHistoryState`,
-  `MpVoteState`: no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<BroadInterestSwitch>`
-  (`#interest-marked`, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
+  `MpVoteState`: no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
+  (`#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
   `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
   `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
   `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that
@@ -1175,14 +1175,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
   read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
   indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
-  (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Tik mano"
-  (`input#mine-only`, `mano=taip`, API `mine=true`: `AppealsReads.AppealsAsync` reads the follows through the scoped
+  (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Mano" in the switch
+  (`#interest-mine`, `mano=taip`, API `mine=true`: `AppealsReads.AppealsAsync` reads the follows through the scoped
   `FollowsOfRequest` (bills, MPs, organisations; refused with 401 for a visitor, 403 for a non-member) and
   `BillListReads` narrows by them as by the committee filters; the page is server-rendered for the member, the one exception
   to the same served page, and the API answer skips `PublicJson`, so no ETag and no-store; `BillListMineTests`; owner
-  2026-12-04). The same "Tik mano" is on the votes' lists (`VoteListFilterTests`, with "Komitetas" via
-  `ICommitteeReads.LedByAsync`), `/seimo-nariai` (`MpFilter.Slugs`), `/organizacijos` (`OrganisationReads.ListAsync`) and
-  `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`; `ListMineTests`); the statistics' closed
+  2026-12-04). The same "Mano" is on the votes' lists (`VoteListFilterTests`, with "Komitetas" via
+  `ICommitteeReads.LedByAsync`), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
+  `/seimo-nariai` (`MpFilter.Slugs`) and `/organizacijos` (`OrganisationReads.ListAsync`; `ListMineTests`); the statistics' closed
   bills take `committee=` (`AnalyticsBillQuery.Committee`, `komitetas`). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
   (owner 2026-12-04); each row has "už … · prieš …" beside its bar (`List.Counts`,
   one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
@@ -1194,8 +1194,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   +50, up to 200, then "Tolesni projektai" `?nuo=`); the API's
   `limit` (`BillListLimits`, 20, 1–200). The list is composed in memory (`AppealsService.ListAsync`): the bills are the
   Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
-  and only the requested page becomes rows. With a search or "Tik mano", the answer's `OtherTotal` is the same search's count in the
-  other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Tik mano";
+  and only the requested page becomes rows. With a search or "Mano", the answer's `OtherTotal` is the same search's count in the
+  other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
   no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`, design 7.3) are by day,
   filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,

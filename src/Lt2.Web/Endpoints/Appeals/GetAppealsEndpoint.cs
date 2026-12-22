@@ -12,7 +12,7 @@ namespace Lt2.Web.Endpoints.Appeals;
 /// sides' counts and their arguments, by activity (the default), participants, arguments or planned date; a search by number or
 /// title, those planned soon, those a committee leads or with a committee day within 14 days (design 8.32.4), those marked "Aktualus daugeliui" (8.13.4), or the closed
 /// tab (design 8.12.5); <c>limit</c> of them (20 by default, at most 200: <see cref="BillListLimits"/>).
-/// Public and the same for everyone, except with <c>mine=true</c> ("Tik mano"): only the bills the signed-in member follows,
+/// Public and the same for everyone, except with <c>mine=true</c> ("Mano"): only the bills the signed-in member follows,
 /// the caller's own answer, never cached (401 for a visitor). A row whose threshold is reached carries the summary it names (design 8.12.2,
 /// <see cref="RowSummaries"/>), and every row the organisations with a public statement on its bill, as the agenda's rows
 /// (<see cref="BillListReads"/>).

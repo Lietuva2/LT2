@@ -153,7 +153,7 @@ internal sealed class AppealsReads(
 
     /// <summary>Design 8.12.5: <paramref name="limit"/> is already read by <see cref="BillListLimits"/>.</summary>
     /// <summary>
-    /// The bills list (design 8.12.5). With <paramref name="mine"/> ("Tik mano"), only the bills the signed-in member follows,
+    /// The bills list (design 8.12.5). With <paramref name="mine"/> ("Mano"), only the bills the signed-in member follows,
     /// read from the Notifications module and handed to the list as one more set of bills to keep; anyone else is refused.
     /// </summary>
     public async Task<Result<BillListResponse>> AppealsAsync(

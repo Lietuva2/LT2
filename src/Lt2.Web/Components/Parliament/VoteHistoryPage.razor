@@ -2,15 +2,15 @@
 @using Lt2.Api.Contracts.Parliament
 @using Lt2.Api.Contracts.Meta
 @using Lt2.Web.Client.Parliament
+@using Lt2.Web.Components.Appeals
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
-@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 @* Design 8.18: the history of the Seimas's votes, the long form of the start page's "Balsuota", the tab "Balsavimai" of "Seimas" (also reached
    by the links "Ankstesni balsavimai" of the start page). Public, server-rendered, the same for everyone: no island, no script, nothing about the caller and no
-   participants' numbers in the rows, except a member's "Tik mano" (mano=taip, design 8.18; owner, 2026-12-04): only votes on the bills
+   participants' numbers in the rows, except a member's "Mano" (mano=taip, design 8.18; owner, 2026-12-04): only votes on the bills
    they follow, rendered for them and never kept (today's numbers beside an old vote would read as what people asked then). The state
    is the address (VoteHistory reads it); the controls are one GET form on the ground above the list's sheet (8.16). The
    votes are read and counted a part at a time by the API (GET /api/v1/votes), never all loaded. *@
@@ -24,8 +24,12 @@
 <div class="stack page-head__rest">
     <p class="lead">@F.T["Votes.Lead"]</p>
     <form class="list-filters" method="get" action="@VoteHistory.Path" data-enhance role="search" id="votes-search">
+        @if (_state.Mine)
+        {
+            <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
+        }
         <Lt2.Web.Components.Appeals.SearchBar Id="votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
-            ClearHref="@(_state.Filtered ? VoteHistory.Path : null)" ClearId="votes-clear" ClearText="@F.T["Ballots.Clear"]" />
+            ClearHref="@(_state.Filtered ? Cleared : null)" ClearId="votes-clear" ClearText="@F.T["Ballots.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
         <FilterBox Id="votes-filters" Active="_state.Active">
             <div class="field">
@@ -46,22 +50,25 @@
                 </div>
             </div>
             <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
-            <Lt2.Web.Components.Appeals.MineOnlyBox Id="votes-mine" Checked="_state.Mine" Answer="@U["Mine.VotesHintAnswer"]" />
         </FilterBox>
     </form>
 </div>
 
 <div class="sheet stack" id="@VoteHistory.ListId">
-    @if (_marked > 0 || Marked)
-    {
-        <Lt2.Web.Components.Appeals.BroadInterestSwitch Label="@A["Interest.Switch.Votes"]" MarkedOnly="Marked" Marked="_marked" All="_all"
-            MarkedHref="@List(true)" AllHref="@List(false)" />
-    }
+    <ListSwitch Votes="true" Shown="Part" Marked="_marked" Mine="_total" All="_all" Href="List" />
     @if (_items.Count == 0)
     {
-        @if (_state.Filtered || Marked)
+        @if (_state.Filtered)
         {
-            <p id="votes-none">@F.T["Votes.None"] <a href="@VoteHistory.Path">@F.T["Ballots.Clear"]</a></p>
+            <p id="votes-none">@F.T["Votes.None"] <a href="@Cleared">@F.T["Ballots.Clear"]</a></p>
+        }
+        else if (_state.Mine)
+        {
+            <p id="votes-none">@A["Interest.MineNone.Votes"]</p>
+        }
+        else if (Part == ListPart.Marked)
+        {
+            <p id="votes-none">@F.T["Votes.None"]</p>
         }
         else
         {
@@ -78,12 +85,12 @@
                 <a href="@older" id="votes-older">@F.T["Votes.Older"]</a>
             }
         </Lt2.Web.Client.Components.ShowMore>
-        @if (Marked && _all > _total)
-        {
-            <p class="num"><a href="@List(false)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
-        }
         @* Design 8.15, 8.18 "The majority": what the rows' chip means, once beside the list. *@
         <p class="small"><MajorityHint /></p>
+    }
+    @if (_all > _total)
+    {
+        <p class="num"><a href="@List(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
     }
 </div>
 
@@ -98,11 +105,16 @@
     private int _all;
     private int _marked;
 
-    /// <summary>The list shows the votes on the marked bills only (design 8.13.4).</summary>
-    private bool Marked => _state.BroadInterest == true;
+    /// <summary>The part of the list shown (design 8.12.5): the votes on the marked bills, on the member's own, or every vote.</summary>
+    private ListPart Part => _state.Mine ? ListPart.Mine : _state.BroadInterest == true ? ListPart.Marked : ListPart.All;
 
-    /// <summary>The same list with the marked bills only, or with every vote, from its first rows.</summary>
-    private string List(bool marked) => VoteHistory.Address(_state with { BroadInterest = marked, Shown = VoteHistory.First });
+    /// <summary>The same list with another part, from its first rows.</summary>
+    private string List(ListPart part) =>
+        VoteHistory.Address(_state with { Mine = part == ListPart.Mine, BroadInterest = part switch { ListPart.Marked => true, ListPart.All => false, _ => null }, Shown = VoteHistory.First });
+
+    /// <summary>The list without its search and filters, "Mano" staying.</summary>
+    private string Cleared => VoteHistory.Address(VoteHistory.Read(null, null, null, null, _state.Mine ? MineOnly.Value : null));
+
     private DateTimeOffset? _updatedAt;
 
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
@@ -150,7 +162,7 @@
             page = await ReadAsync();
         }
 
-        if (page is { BroadInterestTotal: 0 } && Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        if (page is { BroadInterestTotal: 0 } && Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
         {
             // No vote is on a marked bill: the list opens with every vote.
             _state = _state with { BroadInterest = null };
@@ -161,10 +173,17 @@
         _total = page?.Total ?? 0;
         _all = page?.AllTotal ?? 0;
         _marked = page?.BroadInterestTotal ?? 0;
+        if (_state.Mine && (await ReadAsync(whole: true)) is { } whole)
+        {
+            // The other parts' numbers, which "Mano" does not hold.
+            (_all, _marked) = (whole.AllTotal, whole.BroadInterestTotal);
+        }
+
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
 
-    private async Task<VoteListResponse?> ReadAsync() =>
+    private async Task<VoteListResponse?> ReadAsync(bool whole = false) =>
         (await Api.GetVotesAsync(
-            _state.Query, _state.ApiKind, _state.Until, _state.Shown, committee: _state.Committee, mine: _state.Mine, broadInterest: Marked)).Value;
+            _state.Query, _state.ApiKind, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee, mine: _state.Mine && !whole,
+            broadInterest: Part == ListPart.Marked)).Value;
 }

@@ -153,6 +153,16 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         every.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">");
         every.ShouldContain("<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"sort-data\">", customMessage: "the orders stay on every bill");
         every.ShouldNotContain("id=\"to-all\"");
+
+        var (member, _) = await Server.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(AppealSteps.TaxBill);
+        var mine = await PageAsync(member, "/projektai?mano=taip&aktualus=taip");
+        mine.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"", customMessage: "the member's own, marked or not");
+        mine.ShouldNotContain($"id=\"bill-{AppealSteps.SecondBill}\"");
+        mine.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></a>");
+        mine.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
+        mine.ShouldContain($"<a href=\"/projektai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
     }
 
     [Fact]
