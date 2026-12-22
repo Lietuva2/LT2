@@ -250,6 +250,10 @@ internal sealed class Vote
 
     public int? Seats { get; set; }
 
+    /// <summary>The numbers together, as the classification rules read them; all null until the result is read.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public VoteTotals Totals => new(For, Against, Abstain, Voted, Seats);
+
     /// <summary>The official comment, for example that per-MP votes do not match the protocol totals.</summary>
     public string? OfficialNote { get; set; }
 }

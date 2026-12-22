@@ -6,7 +6,8 @@
    here (Of) and drawn by the client's MajorityTag, which an island draws too. Nothing while the vote has no numbers. What it
    is, is one hint beside the list (MajorityHint), never one per row; the agenda's lists (the front page, /darbotvarke) carry
    none (owner, 2026-11-21). Where the vote's wording carries the official outcome and the two disagree, no chip
-   (AnalyticsRules.SeimasMajorityBeside; owner, 2026-12-03). *@
+   (AnalyticsRules.SeimasMajorityBeside; owner, 2026-12-03), except on an adoption the open data words as no decision
+   (AnalyticsRules.IsAdoptionWordedAsNoDecision; owner, 2026-12-22), whose outcome is not shown and whose chip is. *@
 <Lt2.Web.Client.Components.MajorityTag IsConsensus="IsConsensus" Majority="@Of(IsConsensus, HasResult, For, Against, Abstain, Wording)" />
 
 @code {
@@ -27,6 +28,8 @@
     /// <summary>The majority of those who voted for the chip (<see cref="SeimasMajorities"/>); null for a consensus or a vote without numbers.</summary>
     public static string? Of(bool isConsensus, bool hasResult, int? votesFor, int? against, int? abstain, string? wording = null) =>
         !isConsensus && hasResult
-            ? AnalyticsRules.SeimasMajorityBeside(wording, AnalyticsRules.SeimasMajority(new SeimasVoteNumbers(false, votesFor, against, abstain)))
+            ? AnalyticsRules.SeimasMajorityBeside(
+                AnalyticsRules.IsAdoptionWordedAsNoDecision(wording, votesFor, against, abstain) ? null : wording,
+                AnalyticsRules.SeimasMajority(new SeimasVoteNumbers(false, votesFor, against, abstain)))
             : null;
 }

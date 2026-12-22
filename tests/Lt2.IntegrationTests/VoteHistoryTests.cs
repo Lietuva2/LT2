@@ -447,6 +447,33 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     public void A_wording_is_split_into_the_Seimas_outcome_and_the_motion(string wording, string? outcome, string motion) =>
         Lt2.Web.Components.Parliament.VotePage.Motion(wording).ShouldBe((outcome, motion));
 
+    /// <summary>
+    /// Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" shows the majority for and
+    /// not that outcome, on the bill's page and on the vote's, which says what the data has; without a quorum the wording stands.
+    /// </summary>
+    [Fact]
+    public async Task An_adoption_worded_as_no_decision_is_shown_as_the_adoption()
+    {
+        const long Adoption = 99300000 + 109 * 3 + 2;
+        const string wording = "Sprendimas nepriimtas – dėl šio įstatymo priėmimo";
+        await Database.ExecuteAsync("UPDATE parliament.vote SET wording = @w, \"for\" = 77, against = 7, abstain = 26, voted = 110 WHERE id = @v", ("w", wording), ("v", Adoption));
+
+        var vote = await OkAsync($"/seimas/balsavimai/{Adoption}");
+        vote.ShouldNotContain("id=\"vote-outcome\"");
+        vote.ShouldContain("id=\"vote-wording\">Dėl šio įstatymo priėmimo</p>");
+        vote.ShouldContain("id=\"vote-outcome-note\">Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“");
+        vote.ShouldContain("data-majority=\"for\">Dauguma už</span>");
+        var bill = await OkAsync($"/seimas/{Bill}");
+        bill.ShouldContain($"href=\"/seimas/balsavimai/{Adoption}\">Dėl šio įstatymo priėmimo</a>");
+        bill.ShouldNotContain("Sprendimas nepriimtas");
+
+        await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Other', stage = NULL, \"for\" = 61, against = 3, abstain = 1, voted = 65 WHERE id = @v", ("v", Adoption));
+        var attempt = await OkAsync($"/seimas/balsavimai/{Adoption}");
+        attempt.ShouldContain("id=\"vote-outcome\">Sprendimas nepriimtas</span>");
+        attempt.ShouldNotContain("vote-outcome-note");
+        attempt.ShouldNotContain("data-majority");
+    }
+
     [Fact]
     public async Task The_page_is_the_same_for_a_visitor_and_a_member_who_took_a_side()
     {

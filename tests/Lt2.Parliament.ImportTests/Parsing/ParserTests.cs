@@ -551,7 +551,18 @@ public sealed class ParserTests
     [InlineData("Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą", BillStage.Consideration, VoteKind.Other, null)]
     public void A_vote_is_classified_from_its_wording_and_what_the_rules_cannot_place_is_other_without_a_stage(
         string wording, object? itemStage, object kind, object? stage) =>
-        VoteRules.Classify(wording, (BillStage?)itemStage).ShouldBe(((VoteKind)kind, (BillStage?)stage));
+        VoteRules.Classify(wording, (BillStage?)itemStage, totals: null).ShouldBe(((VoteKind)kind, (BillStage?)stage));
+
+    /// <summary>Design 7.2 (owner, 2026-12-22): "Sprendimas nepriimtas" on adoption is read with the numbers.</summary>
+    [Theory]
+    [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", 77, 7, 26, VoteKind.StageResult, BillStage.Adoption)]
+    [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", 61, 3, 1, VoteKind.Other, null)]
+    [InlineData("Sprendimas nepriimtas – dėl pritarimo po svarstymo", 70, 3, 9, VoteKind.Other, null)]
+    [InlineData("Nepritarta – dėl šio įstatymo priėmimo", 46, 31, 20, VoteKind.StageResult, BillStage.Adoption)]
+    public void An_adoption_worded_as_no_decision_is_the_adoption_when_the_numbers_show_it(
+        string wording, int votesFor, int against, int abstain, object kind, object? stage) =>
+        VoteRules.Classify(wording, BillStage.Adoption, new VoteTotals(votesFor, against, abstain, votesFor + against + abstain, 141))
+            .ShouldBe(((VoteKind)kind, (BillStage?)stage));
 
     [Theory]
     [InlineData("Reformų partijos frakcija", BodyKind.Faction)]

@@ -385,6 +385,46 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         (await database.ScalarAsync<bool>("SELECT has_result FROM parliament.vote WHERE id = 99100102")).ShouldBeTrue();
     }
 
+    /// <summary>
+    /// Design 7.2 (owner, 2026-12-22): the numbers come after the proceedings, so an adoption the open data words as no
+    /// decision becomes the bill's adoption once its result is read, and stays so when the proceedings are applied again.
+    /// </summary>
+    [Fact]
+    public async Task An_adoption_worded_as_no_decision_becomes_the_adoption_when_its_result_is_read()
+    {
+        const string proceedings = "p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001101";
+        const string result = "p2b.ad_sp_balsavimo_rezultatai?balsavimo_id=99100102";
+        const string classified = "SELECT kind, coalesce(stage, '-') FROM parliament.vote WHERE id = 99100102";
+        var responses = StandInFixture.Responses();
+        var published = responses.Text(result);
+        responses.Replace(proceedings, """
+            <posedziai><posedis pos_id="99001101"><posedzio-eiga>
+              <darbotvarkes-klausimas kl_stad_id="99010102">
+                <nr>2</nr><pavadinimas>Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)</pavadinimas><stadija>Priėmimas</stadija>
+                <balsavimai>
+                  <balsavimas bals_id="99100102"><nuo>2026-09-15 11:05:44</nuo><aprasas>Sprendimas nepriimtas – dėl šio įstatymo priėmimo</aprasas></balsavimas>
+                </balsavimai>
+              </darbotvarkes-klausimas>
+            </posedzio-eiga></posedis></posedziai>
+            """);
+        responses.Replace(result, StandInResponses.EmptyDocument);
+        await using var import = new ImportHarness(database, responses);
+        await import.RunAsync();
+        (await database.RowsAsync(classified)).ShouldBe(["Other | -"], "without the numbers there is no telling");
+
+        responses.Replace(result, published);
+        import.Clock.Advance(TimeSpan.FromDays(1));
+        await import.RunAsync();
+        (await database.RowsAsync("SELECT \"for\" * 2 > \"for\" + against + abstain AND \"for\" + against + abstain >= 71 FROM parliament.vote WHERE id = 99100102"))
+            .ShouldBe(["True"], "the synthetic result has a quorum and a majority for");
+        (await database.RowsAsync(classified)).ShouldBe(["StageResult | Adoption"]);
+
+        await database.ScalarAsync<int>(
+            "WITH u AS (UPDATE parliament.fetch_state SET parser_version = 0 WHERE request LIKE '%p2b.ad_seimo_posedzio_eiga_full%' RETURNING 1) SELECT count(*)::int FROM u");
+        await import.RunAsync();
+        (await database.RowsAsync(classified)).ShouldBe(["StageResult | Adoption"], "the proceedings read the stored numbers");
+    }
+
     [Fact]
     public async Task An_outage_mid_import_fails_the_run_keeps_what_was_stored_and_the_next_run_resumes()
     {

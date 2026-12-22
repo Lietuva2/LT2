@@ -146,7 +146,7 @@ internal sealed class VoteCorrections(IDbContextFactory<ParliamentDb> contexts, 
     /// <summary>The rules' own classification of the stored vote, as the import makes it.</summary>
     private static Classification Rules(Domain.Vote vote, BillStage? itemStage)
     {
-        var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage);
+        var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage, vote.Totals);
         return new Classification(kind, stage);
     }
 
