@@ -29,13 +29,38 @@ internal static class DebateRules
     public const int QueueDays = 30;
 
     private const string MpPrefix = "mp:";
-    private const string NamePrefix = "name:";
 
     /// <summary>An MP by their <c>asm_id</c>, anyone else by the name as given (trimmed, inner spaces single).</summary>
     public static string SpeakerKey(long? seimasPersonId, string name) =>
         seimasPersonId is { } id
             ? MpPrefix + id.ToString(CultureInfo.InvariantCulture)
-            : NamePrefix + string.Join(' ', (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            : DebateSpeakerKeys.OfName(name);
+
+    /// <summary>
+    /// The name in the key of someone who is not listed among the debate's speakers (design 8.29.2, "The answer": the open data
+    /// leaves out some of the ministers and rapporteurs who answer); null for an MP's key or an empty name.
+    /// </summary>
+    public static string? NameOf(string key) =>
+        key.StartsWith(DebateSpeakerKeys.NamePrefix, StringComparison.Ordinal) && key.Length > DebateSpeakerKeys.NamePrefix.Length
+            ? key[DebateSpeakerKeys.NamePrefix.Length..]
+            : null;
+
+    /// <summary>
+    /// Design 8.29.2, "The answer": an answer is written with who gave it, to a speaker whose own words are summarised, and by
+    /// someone else: another of the debate's speakers, or a person the open data does not list, by name. No answer at all is
+    /// as good.
+    /// </summary>
+    public static bool IsReply(string key, string? text, string? reply, string? repliedBy, IReadOnlySet<string> speakers)
+    {
+        ArgumentNullException.ThrowIfNull(speakers);
+        if (string.IsNullOrWhiteSpace(reply) && string.IsNullOrWhiteSpace(repliedBy))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(reply) && !string.IsNullOrWhiteSpace(repliedBy) && !string.IsNullOrWhiteSpace(text)
+            && repliedBy != key && repliedBy.Length <= SpeakerKeyMaxLength && (speakers.Contains(repliedBy) || NameOf(repliedBy) is not null);
+    }
 
     /// <summary>
     /// The speakers of a debate: one per person, in the order of their first speech (by start, then by the speech's id when

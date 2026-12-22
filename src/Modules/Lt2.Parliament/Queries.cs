@@ -143,11 +143,18 @@ public sealed record DebateInfo(
 /// <summary>
 /// One speaker of a debate (design 8.29.3): the MP (null for anyone else, or an MP the import does not know), the name and
 /// post as given, the faction of their ballot at this vote, where the card stands (<c>DebateColumns</c>,
-/// <c>DebatePlaceBases</c>, the ballot for the basis <c>ballot</c>), the motive and the summary when written.
+/// <c>DebatePlaceBases</c>, the ballot for the basis <c>ballot</c>), the motive and the summary when written, and what they
+/// were answered, when they were.
 /// </summary>
 public sealed record DebateSpeakerInfo(
     string Key, MpRef? Mp, string Name, string? Role, string? FactionLabel, string Column, string Basis, string? Choice, string? Motive, string? Text,
-    int Speeches);
+    int Speeches, DebateReplyInfo? Reply = null);
+
+/// <summary>
+/// The answer a speaker was given (design 8.29.2): who gave it (<paramref name="Key"/>, the MP when it is one, the name, and the
+/// post of a listed speaker who is not an MP) and what they said.
+/// </summary>
+public sealed record DebateReplyInfo(string Key, MpRef? Mp, string Name, string? Role, string Text);
 
 /// <summary>Which votes the history lists (design 8.18).</summary>
 public enum VoteHistoryKind

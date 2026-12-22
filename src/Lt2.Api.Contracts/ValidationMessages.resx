@@ -90,6 +90,7 @@
   <data name="Debate.StenogramUrl" xml:space="preserve"><value>Nurodykite stenogramos adresą lrs.lt svetainėje, prasidedantį https://, arba palikite laukelį tuščią.</value></data>
   <data name="Debate.Motive" xml:space="preserve"><value>Pasirinkite, dėl kurių motyvų kalbėta, arba palikite „Nenurodyta“.</value></data>
   <data name="Debate.TextTooLong" xml:space="preserve"><value>Santrauka per ilga: ne daugiau kaip 600 ženklų.</value></data>
+  <data name="Debate.Reply" xml:space="preserve"><value>Prie atsakymo nurodykite, kas atsakė, ir apibendrinkite patį klausimą.</value></data>
   <data name="Debate.Empty" xml:space="preserve"><value>Apibendrinkite bent vieno kalbėjusiojo pasisakymą.</value></data>
   <data name="Debate.Speakers" xml:space="preserve"><value>Kiekvienas kalbėjęs nurodomas vieną kartą.</value></data>
   <data name="AgendaEntry.Day" xml:space="preserve"><value>Nurodykite posėdžio dieną.</value></data>

@@ -467,4 +467,10 @@ internal sealed class DebateSpeaker
 
     /// <summary>The side the chair gave the floor for (<c>for</c>, <c>against</c>), none otherwise.</summary>
     public string? Motive { get; set; }
+
+    /// <summary>What this speaker was answered (design 8.29.2, "The answer"), none when nobody answered; always with <see cref="RepliedBy"/>.</summary>
+    public string? Reply { get; set; }
+
+    /// <summary>Who answered: another speaker's key, or a <c>name:</c> key for someone the open data does not list.</summary>
+    public string? RepliedBy { get; set; }
 }

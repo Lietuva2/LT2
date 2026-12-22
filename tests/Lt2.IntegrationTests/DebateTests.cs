@@ -159,6 +159,64 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
     }
 
     [Fact]
+    public async Task An_answer_stands_under_the_question_with_who_gave_it_and_the_answerers_card_says_so()
+    {
+        using var moderator = await ModeratorAsync();
+        using var visitor = NewBrowser();
+        var route = ParliamentRoutes.VoteDebateOf(Vote);
+        var request = new DebateSaveRequest
+        {
+            WrittenByAi = true,
+            Speakers =
+            [
+                new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." },
+                new DebateSpeakerSave { Key = Azuolaitis, Text = "Klausė, kada pataisa įsigalios.", RepliedBy = Expert, Reply = " Atsakė, kad planuojama nuo sausio 1 d. " },
+                new DebateSpeakerSave { Key = Petraitis, Text = "Klausė komiteto nuomonės.", RepliedBy = "name:R. Mockutė", Reply = "Atsakė, kad komitetas pritarė." },
+            ],
+        };
+        using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, route, request))
+        {
+            saved.StatusCode.ShouldBe(HttpStatusCode.NoContent, await saved.Content.ReadAsStringAsync());
+        }
+
+        var debate = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
+        debate.Speakers.Select(s => (s.Key, s.Reply)).ShouldBe(
+        [
+            (Expert, null),
+            (Azuolaitis, new DebateReplyResponse(Expert, null, "Laura Žukienė", "Finansų viceministrė", "Atsakė, kad planuojama nuo sausio 1 d.")),
+            (Pusinskiene, null),
+            (Petraitis, new DebateReplyResponse("name:R. Mockutė", null, "R. Mockutė", null, "Atsakė, kad komitetas pritarė.")),
+        ]);
+
+        var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+        var asker = Section(page, "debate-for");
+        asker.IndexOf("Atsakė, kad planuojama nuo sausio 1 d.", StringComparison.Ordinal)
+            .ShouldBeGreaterThan(asker.IndexOf("Klausė, kada pataisa įsigalios.", StringComparison.Ordinal), "the answer follows its question");
+        asker.ShouldContain("Laura Žukienė");
+        Section(page, "debate-against").ShouldContain("R. Mockutė");
+        Section(page, "debate-other").ShouldContain("Atsakymai į klausimus rodomi po klausimais.");
+        asker.ShouldNotContain("Atsakymai į klausimus rodomi po klausimais.");
+
+        foreach (var (reply, why) in new[]
+        {
+            (request.Speakers[1] with { RepliedBy = "mp:99000099" }, "an MP who did not speak"),
+            (request.Speakers[1] with { RepliedBy = Azuolaitis }, "the one who asked"),
+        })
+        {
+            using var refused = await moderator.Browser.SendAsync(HttpMethod.Put, route, request with { Speakers = [reply] });
+            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "debate.reply-invalid");
+        }
+
+        using (var nobody = await moderator.Browser.SendAsync(HttpMethod.Put, route, request with { Speakers = [request.Speakers[1] with { RepliedBy = null }] }))
+        {
+            nobody.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await nobody.ProblemAsync()).GetProperty("errors").TryGetProperty("speakers", out _).ShouldBeTrue();
+        }
+
+        (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate!.Speakers.Count(s => s.Reply is not null).ShouldBe(2, "refusals write nothing");
+    }
+
+    [Fact]
     public async Task A_save_names_only_the_debates_speakers_writes_at_least_one_summary_and_links_the_stenogram_on_lrs_lt()
     {
         using var moderator = await ModeratorAsync();

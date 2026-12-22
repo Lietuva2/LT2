@@ -42,6 +42,61 @@ public sealed class DebateAnswersTests
     }
 
     [Fact]
+    public void An_answer_is_read_with_the_number_of_who_gave_it_or_the_name_of_someone_not_listed()
+    {
+        var answer = DebateAnswers.Read("""
+            [1]
+            Motyvai: nenurodyta
+            Santrauka: Pristatė pataisą.
+            Atsakė:
+            Atsakymas:
+
+            [2]
+            Motyvai: nenurodyta
+            Santrauka: Klausė, kada įsigalios pataisa.
+            Atsakė: 1
+            Atsakymas: Atsakė, kad planuojama nuo sausio 1 d.,
+            todėl prašoma skubos.
+
+            [3]
+            Motyvai: už
+            Santrauka: Klausė apie tarifą.
+            Atsakė: R. Mockutė
+            Atsakymas: Atsakė, kad tarifas nesikeičia.
+            """, 3);
+
+        answer.Kind.ShouldBe(DebateAnswerKind.Valid);
+        answer.Lines.ShouldBe([
+            new DebateAnswerLine(null, "Pristatė pataisą."),
+            new DebateAnswerLine(null, "Klausė, kada įsigalios pataisa.", new DebateAnswerReply(0, null, "Atsakė, kad planuojama nuo sausio 1 d., todėl prašoma skubos.")),
+            new DebateAnswerLine(DebateMotives.For, "Klausė apie tarifą.", new DebateAnswerReply(null, "R. Mockutė", "Atsakė, kad tarifas nesikeičia.")),
+        ]);
+        string[] keys = ["mp:1", "mp:2", "mp:3"];
+        answer.Lines[1].Reply!.KeyIn(keys).ShouldBe("mp:1");
+        answer.Lines[2].Reply!.KeyIn(keys).ShouldBe("name:R. Mockutė");
+    }
+
+    [Theory]
+    [InlineData("Klausė.", "2", "Atsakė.", "by the speaker themselves")]
+    [InlineData("Klausė.", "3", "Atsakė.", "by a number not in the list")]
+    [InlineData("Klausė.", "", "Atsakė.", "without who gave it")]
+    [InlineData("Klausė.", "1", "", "with no text")]
+    [InlineData("", "1", "Atsakė.", "to a speaker without a summary")]
+    [InlineData("Klausė.", "1 ir 3", "Atsakė.", "by neither a number nor a name")]
+    public void An_answer_that_does_not_hold_together_is_invalid(string summary, string by, string reply, string why) =>
+        DebateAnswers.Read($"[1]\nMotyvai: nenurodyta\nSantrauka: Pristatė.\n\n[2]\nMotyvai: nenurodyta\nSantrauka: {summary}\nAtsakė: {by}\nAtsakymas: {reply}", 2)
+            .Kind.ShouldBe(DebateAnswerKind.Invalid, why);
+
+    [Fact]
+    public void An_answer_over_600_characters_or_with_only_one_of_its_lines_is_invalid()
+    {
+        const string One = "[1]\nMotyvai: nenurodyta\nSantrauka: Klausė.\n";
+        DebateAnswers.Read(One + "Atsakė: R. Mockutė\nAtsakymas: " + new string('a', 601), 1).Kind.ShouldBe(DebateAnswerKind.Invalid);
+        DebateAnswers.Read(One + "Atsakė: R. Mockutė", 1).Kind.ShouldBe(DebateAnswerKind.Invalid);
+        DebateAnswers.Read(One + "Atsakymas: Atsakė.", 1).Kind.ShouldBe(DebateAnswerKind.Invalid);
+    }
+
+    [Fact]
     public void The_not_found_sentence_is_its_own_answer() =>
         DebateAnswers.Read("„Stenogramoje šio klausimo nerasta.“", 3).Kind.ShouldBe(DebateAnswerKind.NotFound);
 

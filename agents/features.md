@@ -482,8 +482,9 @@ into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no s
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
-`#debate-against`, `#debate-other`) and `VoteDebateCard`; moderators: `Lt2.Web.Client/Parliament/DebateModerationPanel`
-(`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
+`#debate-against`, `#debate-other`) and `VoteDebateCard` (an answer, `.debate__reply`, stands under its question in the
+asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
+`Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
 `.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
 `DebateSummaryJob` `debate-summaries`, hourly at :50, 10–22 Vilnius) reads `sitting.stenogram_url` (parsed from

@@ -333,6 +333,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.Property(x => x.SpeakerKey).HasMaxLength(DebateRules.SpeakerKeyMaxLength);
             e.Property(x => x.Text).HasMaxLength(DebateRules.TextMaxLength);
             e.Property(x => x.Motive).HasMaxLength(16);
+            e.Property(x => x.Reply).HasMaxLength(DebateRules.TextMaxLength);
+            e.Property(x => x.RepliedBy).HasMaxLength(DebateRules.SpeakerKeyMaxLength);
             e.HasOne<Debate>().WithMany().HasForeignKey(x => x.AgendaItemId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Ballot>(e =>
