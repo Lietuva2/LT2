@@ -5,7 +5,12 @@ name: deploy-trial
 # would, and streams them over SSH to the server's deploy command, which does the rest. The deploy key can run only
 # that command (deploy/trial-deploy.sh, installed on the server by root).
 #
-# The "trial" environment holds the secrets and asks the owner to approve each run:
+# The build and the deploy are separate jobs: the built files stay with the run for a week, so "Re-run failed jobs"
+# deploys them again without building. Some of GitHub's machines cannot open a connection to the server, while others
+# can at the same moment; so a deploy job that cannot connect leaves the deploy to the next one, which runs on another
+# machine. Only that is tried again by itself: once connected, a failure stops the run.
+#
+# The "trial" environment holds the secrets; if it has a required reviewer, each deploy job asks for the approval:
 #   TRIAL_SSH_HOST         the server's address
 #   TRIAL_SSH_KNOWN_HOSTS  its line for known_hosts (ssh-keyscan -t ed25519 <host>, checked against the server)
 #   TRIAL_SSH_KEY          the private half of the deploy key
@@ -31,26 +36,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: ${{ inputs.action }} ${{ inputs.ref }}
+  build:
+    name: Build ${{ inputs.ref }}
+    if: inputs.action == 'deploy'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    environment: trial
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: inputs.action == 'deploy'
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Build the images from a clean archive
-        if: inputs.action == 'deploy'
         id: build
         run: |
           set -euo pipefail
           commit="$(git rev-parse HEAD)"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          echo "Deploying $commit" >> "$GITHUB_STEP_SUMMARY"
+          echo "Built $commit" >> "$GITHUB_STEP_SUMMARY"
           out="$RUNNER_TEMP/out"
           mkdir -p "$out" "$RUNNER_TEMP/tree"
           git archive -o "$out/lt2-app.tar.gz" "$commit"
@@ -61,7 +66,65 @@ jobs:
             | gzip -1 > "$out/lt2-images.tar.gz"
           ls -l "$out"
 
+      - name: Keep the built files for the deploy jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lt2-build
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  deploy:
+    name: ${{ inputs.action }} ${{ inputs.ref }}
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.action == 'rollback') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: trial
+    outputs:
+      reached: ${{ steps.connect.outputs.reached }}
+    env:
+      COMMIT: ${{ needs.build.outputs.commit }}
+      LAST_MACHINE: 'false'
+    steps: &deploy-steps
+      # Before the download, so that a machine that cannot connect gives way within a minute.
+      - name: Check that this machine reaches the server
+        id: connect
+        env:
+          HOST: ${{ secrets.TRIAL_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          reaches() { timeout 15 bash -c 'exec 3<>"/dev/tcp/$HOST/$1"' _ "$1" 2>/dev/null; }
+          for try in 1 2 3; do
+            if reaches 22; then
+              echo "reached=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "try $try: no connection to the server's SSH port"
+            sleep 3
+          done
+          echo "reached=false" >> "$GITHUB_OUTPUT"
+          # Tells a machine cut off from the server altogether from one that is kept only from SSH.
+          if reaches 443; then web=answers; else web="does not answer either"; fi
+          address="$(curl -fsS --max-time 10 https://api.ipify.org || echo unknown)"
+          about="its address: $address; the server's HTTPS port $web"
+          if [[ "$LAST_MACHINE" == true ]]; then
+            echo "::error::No machine could connect to the server ($about); nothing was changed there. \"Re-run failed jobs\" tries again without building."
+            exit 1
+          fi
+          echo "::warning::This machine cannot connect to the server ($about); the next job tries from another one."
+
+      - name: Fetch the built files
+        if: steps.connect.outputs.reached == 'true' && inputs.action == 'deploy'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lt2-build
+          path: ${{ runner.temp }}/out
+
       - name: Set up SSH
+        if: steps.connect.outputs.reached == 'true'
         env:
           KEY: ${{ secrets.TRIAL_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.TRIAL_SSH_KNOWN_HOSTS }}
@@ -73,25 +136,65 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       - name: Deploy on the server
-        if: inputs.action == 'deploy'
+        if: steps.connect.outputs.reached == 'true' && inputs.action == 'deploy'
         env:
           HOST: ${{ secrets.TRIAL_SSH_HOST }}
-          COMMIT: ${{ steps.build.outputs.commit }}
         run: |
           set -euo pipefail
+          echo "Deploying $COMMIT" >> "$GITHUB_STEP_SUMMARY"
           tar -c -f - -C "$RUNNER_TEMP/out" lt2-app.tar.gz lt2-images.tar.gz \
             | ssh -i ~/.ssh/trial -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-                -o ServerAliveInterval=30 "root@$HOST" "deploy $COMMIT"
+                -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=30 "root@$HOST" "deploy $COMMIT"
 
       - name: Roll back on the server
-        if: inputs.action == 'rollback'
+        if: steps.connect.outputs.reached == 'true' && inputs.action == 'rollback'
         env:
           HOST: ${{ secrets.TRIAL_SSH_HOST }}
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/trial -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "root@$HOST" rollback < /dev/null
+            -o ConnectTimeout=20 -o ConnectionAttempts=3 "root@$HOST" rollback < /dev/null
 
       - name: Remove the key
         if: always()
         run: rm -f ~/.ssh/trial
+
+  deploy-second:
+    name: ${{ inputs.action }} ${{ inputs.ref }} (second machine)
+    needs: [build, deploy]
+    if: ${{ !cancelled() && needs.deploy.outputs.reached == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: trial
+    outputs:
+      reached: ${{ steps.connect.outputs.reached }}
+    env:
+      COMMIT: ${{ needs.build.outputs.commit }}
+      LAST_MACHINE: 'false'
+    steps: *deploy-steps
+
+  deploy-third:
+    name: ${{ inputs.action }} ${{ inputs.ref }} (third machine)
+    needs: [build, deploy-second]
+    if: ${{ !cancelled() && needs.deploy-second.outputs.reached == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: trial
+    outputs:
+      reached: ${{ steps.connect.outputs.reached }}
+    env:
+      COMMIT: ${{ needs.build.outputs.commit }}
+      LAST_MACHINE: 'false'
+    steps: *deploy-steps
+
+  deploy-fourth:
+    name: ${{ inputs.action }} ${{ inputs.ref }} (fourth machine)
+    needs: [build, deploy-third]
+    if: ${{ !cancelled() && needs.deploy-third.outputs.reached == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: trial
+    env:
+      COMMIT: ${{ needs.build.outputs.commit }}
+      LAST_MACHINE: 'true'
+    steps: *deploy-steps

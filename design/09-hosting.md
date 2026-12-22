@@ -62,7 +62,10 @@ VPS, which also runs the owner's other sites:
 - **Delivery.** Images are built from the deployed commit, tagged with it (`LT2_IMAGE_TAG`), and copied to the server
   over SSH; nothing is pushed to a registry. They are built either on the developer's machine or by the `deploy-trial`
   GitHub Actions workflow, which only the owner approves (owner, 2026-11-28); its key can run nothing on the server but
-  the deploy command (`deploy/trial-deploy.sh`), which also rolls back to the version before. The migrator runs once
+  the deploy command (`deploy/trial-deploy.sh`), which also rolls back to the version before. The workflow keeps the
+  built files with its run for 7 days, so a failed deploy is repeated without building; they hold only what is built
+  from the public repository, no secrets. A machine of GitHub's that cannot connect to the server leaves the deploy to
+  another one, up to four; a deploy that fails on the server is not repeated by itself. The migrator runs once
   per deploy, after a copy of the database (`pg_dump`, custom format) is written to a root-only directory on the server,
   the last five kept; when the copy fails, nothing is deployed. After the restart the deploy fails unless `/health/ready`
   answers and the worker, which has no health address, is running and has not restarted 20 seconds on; a failed deploy
