@@ -49,6 +49,18 @@ public sealed record PledgeMilestoneRequest
 public sealed record MyPledgeResponse(int Amount, string Kind, int Months, string Reference, int Paid, int PayNow = 0);
 
 /// <summary>
+/// A campaign before the current one, closed reached, whose pledges can still be withdrawn (design 8.30.2): with the signed-in
+/// member's own pledge, or, for a visitor, <c>Mine</c> null (that some pledge is still kept there, never whose).
+/// </summary>
+public sealed record EarlierPledgeResponse(Guid CampaignId, string Title, DateOnly ClosedOn, MyPledgeResponse? Mine);
+
+/// <summary>A member's withdrawal: from <c>CampaignId</c>, or from the current campaign when none is named.</summary>
+public sealed record PledgeWithdrawRequest
+{
+    public Guid? CampaignId { get; init; }
+}
+
+/// <summary>
 /// A payment through Paysera (design 8.30.5): with <c>Reference</c>, what that pledge asks for now; without, <c>Euros</c> as support
 /// without a pledge. Anyone may start one; nothing is counted until Paysera confirms it.
 /// </summary>
@@ -78,7 +90,7 @@ public sealed record PledgePayLinkResponse(int Sent);
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
 /// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
-/// withdraws the address's pledge instead.
+/// withdraws the address's pledge instead, from <c>WithdrawFrom</c> or, when none is named, the current campaign.
 /// </summary>
 public sealed record PledgeRequest
 {
@@ -92,6 +104,8 @@ public sealed record PledgeRequest
     public int? Months { get; init; }
 
     public bool Withdraw { get; init; }
+
+    public Guid? WithdrawFrom { get; init; }
 
     public string? BotCheck { get; init; }
 }
@@ -173,6 +187,9 @@ public static class PledgeRoutes
     public const string Confirm = ApiRoutes.Prefix + "/pledges/confirm";
     public const string Withdraw = ApiRoutes.Prefix + "/pledges/withdraw";
 
+    /// <summary>The campaigns before the current one whose pledges can still be withdrawn (design 8.30.2).</summary>
+    public const string Earlier = ApiRoutes.Prefix + "/pledges/earlier";
+
     /// <summary>A member who has supported switches "Rėmėjas" on their public profile on or off, from the page (design 8.25.10).</summary>
     public const string Supporter = ApiRoutes.Prefix + "/pledges/supporter";
 
@@ -228,8 +245,14 @@ public interface IPledgeApi
 
     Task<ApiResult<PledgeConfirmedResponse>> ConfirmAsync(PledgeConfirmRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>A member withdraws their pledge.</summary>
-    Task<ApiResult> WithdrawAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The campaigns before the current one, closed reached, whose pledges can still be withdrawn, the last closed first: a
+    /// member's own, or for a visitor every one that still keeps a pledge.
+    /// </summary>
+    Task<ApiResult<IReadOnlyList<EarlierPledgeResponse>>> EarlierAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>A member withdraws their pledge, from the current campaign unless the request names an earlier one.</summary>
+    Task<ApiResult> WithdrawAsync(PledgeWithdrawRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>A member who has supported switches "Rėmėjas" on or off (design 8.25.10); switching on is 409 <c>supporter.none</c> for anyone else.</summary>
     Task<ApiResult> SetSupporterAsync(PledgeSupporterRequest request, CancellationToken cancellationToken = default);

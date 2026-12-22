@@ -678,6 +678,12 @@ public sealed record PledgeInfo(int Amount, string Kind, int Months, string Refe
     public int PayNow => Domain.PaymentRules.PayNow(Amount, Kind, Months, Paid);
 }
 
+/// <summary>
+/// An earlier campaign, closed reached, whose pledges are still kept for their payments (design 8.30.2): a member's own pledge on
+/// it, or, for a visitor, <paramref name="Mine"/> null: only that some pledge can still be withdrawn there.
+/// </summary>
+public sealed record EarlierPledgeInfo(Guid CampaignId, string Title, DateOnly ClosedOn, PledgeInfo? Mine);
+
 /// <summary>Where Paysera sends the payer back, and the webhook's address; all absolute.</summary>
 public sealed record PaymentAddresses(string Success, string Failure, string Callback);
 
@@ -700,17 +706,24 @@ public interface IPledges
     /// <summary>The member's own pledge on the current campaign (by the account's address), or null.</summary>
     Task<PledgeInfo?> MineAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The campaigns before the current one whose pledges may still be withdrawn (closed reached), the last closed first: for a
+    /// member, those with their own pledge, not yet paid in full; for a visitor (null), those that keep any pledge's address.
+    /// </summary>
+    Task<IReadOnlyList<EarlierPledgeInfo>> EarlierAsync(Guid? userId, CancellationToken cancellationToken);
+
     /// <summary>A member pledges, or replaces their pledge, on the open campaign.</summary>
     Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, CancellationToken cancellationToken);
 
-    /// <summary>A member withdraws their pledge on the open campaign (none is no error).</summary>
-    Task<Result<Unit>> WithdrawAsMemberAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>A member withdraws their pledge on the campaign, the current one when none is named (no pledge is no error).</summary>
+    Task<Result<Unit>> WithdrawAsMemberAsync(Guid userId, Guid? campaignId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A visitor asks for the code that applies <paramref name="pledge"/> (or, null, withdraws the address's pledge): checked by
-    /// the bot check first, then sent within the address's limits. The answer is the same whether a code went or not.
+    /// A visitor asks for the code that applies <paramref name="pledge"/> (or, null, withdraws the address's pledge
+    /// on <paramref name="withdrawFrom"/>, the current campaign when none is named): checked by the bot check first, then sent
+    /// within the address's limits. The answer is the same whether a code went or not.
     /// </summary>
-    Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, string? botCheck, CancellationToken cancellationToken);
+    Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, Guid? withdrawFrom, string? botCheck, CancellationToken cancellationToken);
 
     /// <summary>
     /// The code typed: the newest request of the address applies. One answer for every failure. The pledge's payment code, or

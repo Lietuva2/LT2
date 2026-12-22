@@ -972,6 +972,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("published_on");
 
+                    b.Property<DateTimeOffset?>("PublishedReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_read_at");
+
                     b.Property<DateOnly?>("RepealedOn")
                         .HasColumnType("date")
                         .HasColumnName("repealed_on");

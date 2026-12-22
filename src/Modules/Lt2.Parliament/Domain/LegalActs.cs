@@ -27,6 +27,12 @@ internal sealed class LegalAct
     /// <summary>The day it was published in TAR (<c>paskelbta_tar</c>).</summary>
     public DateOnly? PublishedOn { get; set; }
 
+    /// <summary>
+    /// When the site first read it with its publication day (design 8.13.3): the register lists an act some days after TAR
+    /// published it. Null exactly while <see cref="PublishedOn"/> is.
+    /// </summary>
+    public DateTimeOffset? PublishedReadAt { get; set; }
+
     /// <summary>TAR's identification code (<c>tar_kodas</c>): <c>2026-19696</c>.</summary>
     public string? TarCode { get; set; }
 

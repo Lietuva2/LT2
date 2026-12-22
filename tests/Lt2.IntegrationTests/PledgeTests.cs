@@ -667,6 +667,134 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Design 8.30.2 (owner, 2026-12-22): a pledge kept after an earlier campaign closed reached can be withdrawn while another
+    /// campaign is open. The page offers it, the open campaign's pledge stays, what was paid stays counted on the earlier one, and
+    /// a visitor's answer is the same whatever the address pledged.
+    /// </summary>
+    [Fact]
+    public async Task While_another_campaign_is_open_a_member_and_a_visitor_withdraw_a_pledge_of_an_earlier_reached_one()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var earlier = await OpenAsync(admin.Browser, Campaign(goal: 50));
+            var (member, _) = await Factory.MemberAsync("Dviejų Kampanijų Narė");
+            using var _m = member;
+            var email = TestData.Email("dvi-kampanijos");
+            using var visitor = NewBrowser();
+            async Task PledgeInBothWaysAsync()
+            {
+                (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 30, Kind = "monthly", Months = 3 })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+                (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+                (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            }
+
+            Task<List<EarlierPledgeResponse>> EarlierAsync(TestBrowser browser) => browser.GetJsonAsync<List<EarlierPledgeResponse>>(PledgeRoutes.Earlier);
+
+            await PledgeInBothWaysAsync();
+            await Database.ExecuteAsync("UPDATE identity.pledge SET paid = 30 WHERE campaign_id = @c AND user_id IS NOT NULL", ("c", earlier));
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(earlier), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await EarlierAsync(member)).ShouldBeEmpty("the campaign closed last is the one the page shows");
+
+            var open = await OpenAsync(admin.Browser, Campaign(goal: 500));
+            await PledgeInBothWaysAsync();
+            (await PledgesOfAsync(open)).ShouldBe(2);
+
+            // Each sees what is theirs: a member the pledge, a visitor only that the campaign still keeps some.
+            var own = (await EarlierAsync(member)).ShouldHaveSingleItem();
+            (own.CampaignId, own.Mine!.Amount, own.Mine.Paid).ShouldBe((earlier, 30, 30));
+            var offered = (await EarlierAsync(visitor)).ShouldHaveSingleItem();
+            (offered.CampaignId, offered.Mine).ShouldBe((earlier, null));
+            (await member.Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain($"id=\"pledge-earlier-withdraw-{earlier}\"");
+            (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("id=\"pledge-visitor-earlier-form\"");
+            var (stranger, _) = await Factory.MemberAsync("Nepažadėjusi Narė");
+            using var _s = stranger;
+            (await EarlierAsync(stranger)).ShouldBeEmpty();
+            (await stranger.Client.GetStringAsync(PledgeRoutes.Page)).ShouldNotContain("pledge-earlier");
+
+            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = earlier }))
+            {
+                withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent, await withdrawn.Content.ReadAsStringAsync());
+            }
+
+            (await PledgesOfAsync(earlier)).ShouldBe(1);
+            (await EarlierAsync(member)).ShouldBeEmpty();
+            (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldNotBeNull("the open campaign's pledge stays");
+            (await Database.ScalarAsync<int>("SELECT received FROM identity.pledge_campaign WHERE id = @c", ("c", earlier))).ShouldBe(30, "what was paid stays counted");
+
+            // The same answer for an address that pledged nothing.
+            using (var nobody = await NewBrowser().PostAsync(
+                PledgeRoutes.Pledge, new PledgeRequest { Email = TestData.Email("niekas-anksciau"), Withdraw = true, WithdrawFrom = earlier }))
+            {
+                nobody.StatusCode.ShouldBe(HttpStatusCode.Accepted, await nobody.Content.ReadAsStringAsync());
+            }
+
+            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, WithdrawFrom = earlier }))
+            {
+                asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
+            }
+
+            using (var confirmed = await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! }))
+            {
+                confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+            }
+
+            (await PledgesOfAsync(earlier)).ShouldBe(0);
+            (await PledgesOfAsync(open)).ShouldBe(2, "both pledges of the open campaign stay");
+            (await EarlierAsync(visitor)).ShouldBeEmpty("nothing is left to withdraw");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.30.2: a code asked for withdrawing from the open campaign withdraws there also after that campaign closed reached and
+    /// another opened; an unreached or unknown campaign offers nothing and refuses.
+    /// </summary>
+    [Fact]
+    public async Task A_withdrawal_stays_with_the_campaign_it_was_asked_for_and_an_unreached_one_refuses()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var first = await OpenAsync(admin.Browser, Campaign(goal: 50));
+            var email = TestData.Email("persigalvojo");
+            using var visitor = NewBrowser();
+            async Task PledgeAsync()
+            {
+                (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+                (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            }
+
+            await PledgeAsync();
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(first), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            var code = (await CodeAsync(email))!;
+            var second = await OpenAsync(admin.Browser, Campaign(goal: 500));
+            (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = code })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await PledgesOfAsync(first)).ShouldBe(0);
+
+            await PledgeAsync();
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(second), new PledgeCloseRequest { Outcome = "not-reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await OpenAsync(admin.Browser, Campaign(goal: 500));
+            (await visitor.GetJsonAsync<List<EarlierPledgeResponse>>(PledgeRoutes.Earlier)).ShouldBeEmpty();
+            foreach (var refused in new[] { second, Guid.NewGuid() })
+            {
+                using var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, WithdrawFrom = refused });
+                await asked.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
+            }
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     /// <summary>Owner, 2026-12-14: while the campaign awaits its outcome a pledge is withdrawn, not made; after an unreached closing there is none.</summary>
     [Fact]
     public async Task A_pledge_is_withdrawn_while_the_campaign_awaits_its_outcome_and_not_after_an_unreached_closing()

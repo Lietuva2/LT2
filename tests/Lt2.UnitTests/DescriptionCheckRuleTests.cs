@@ -4,8 +4,9 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// Design 8.13.3 (owner, 2026-12-16): a description of any source is due a check when it was last made or checked before the
-/// bill's latest consideration-stage result, or before the start (Vilnius) of the day its adopted act was published; the later
-/// point decides what the check is for, and one check after it answers both. None without a description or on a hidden record.
+/// bill's latest consideration-stage result, or before its adopted act reached the site: the start (Vilnius) of the day it was
+/// published, or the later moment the site first read it; the later point decides what the check is for, and one check after
+/// it answers both. None without a description or on a hidden record.
 /// </summary>
 public sealed class DescriptionCheckRuleTests
 {
@@ -16,8 +17,8 @@ public sealed class DescriptionCheckRuleTests
     private static readonly DateTimeOffset PublishedStart = DateTimeOffset.Parse("2026-12-10T22:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
 
     private static DescriptionCheckRules.Due? Due(DateTimeOffset? described, DateTimeOffset? checkedAt = null, DateTimeOffset? considered = null, DateOnly? published = null,
-        string status = BillRecordStatuses.Open, string description = "Aprašymas.") =>
-        DescriptionCheckRules.Of(status, description, described, checkedAt, considered, published);
+        DateTimeOffset? read = null, string status = BillRecordStatuses.Open, string description = "Aprašymas.") =>
+        DescriptionCheckRules.Of(status, description, described, checkedAt, considered, published, read);
 
     [Fact]
     public void A_description_made_before_the_svarstymas_is_due_a_check_after_it() =>
@@ -42,6 +43,23 @@ public sealed class DescriptionCheckRuleTests
     [Fact]
     public void A_check_after_the_svarstymas_does_not_answer_the_published_law() =>
         Due(Considered.AddDays(-30), checkedAt: Considered.AddDays(2), considered: Considered, published: Published)!.Checkpoint.ShouldBe(DescriptionCheckpoints.Act);
+
+    [Fact]
+    public void A_description_made_or_checked_after_the_publication_day_but_before_the_site_read_the_act_is_due_and_shows_the_publication_day()
+    {
+        var read = PublishedStart.AddDays(2);
+        var due = new DescriptionCheckRules.Due(DescriptionCheckpoints.Act, PublishedStart);
+        Due(read.AddHours(-1), considered: Considered, published: Published, read: read).ShouldBe(due);
+        Due(Considered.AddDays(-30), checkedAt: read.AddHours(-1), considered: Considered, published: Published, read: read).ShouldBe(due);
+    }
+
+    [Fact]
+    public void A_check_after_the_site_read_the_act_answers_it() =>
+        Due(Considered.AddDays(-30), checkedAt: PublishedStart.AddDays(2), considered: Considered, published: Published, read: PublishedStart.AddDays(2)).ShouldBeNull();
+
+    [Fact]
+    public void An_act_read_before_its_publication_day_waits_from_that_day() =>
+        Due(PublishedStart.AddHours(-1), published: Published, read: PublishedStart.AddDays(-1)).ShouldNotBeNull();
 
     [Fact]
     public void Without_either_point_nothing_is_due() =>

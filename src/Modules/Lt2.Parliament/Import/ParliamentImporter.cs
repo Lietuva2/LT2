@@ -1370,6 +1370,7 @@ internal sealed class ParliamentImporter(
             return;
         }
 
+        var now = clock.GetUtcNow();
         var rows = await db.LegalActs.ToDictionaryAsync(a => a.Id, StringComparer.Ordinal, ct);
         foreach (var a in parsed)
         {
@@ -1385,6 +1386,7 @@ internal sealed class ParliamentImporter(
             row.Title = a.Title;
             row.AdoptedOn = a.AdoptedOn;
             row.PublishedOn = a.PublishedOn;
+            row.PublishedReadAt = a.PublishedOn is null ? null : row.PublishedReadAt ?? now;
             row.TarCode = a.TarCode;
             row.InForceOn = a.InForceOn;
             row.InForceNote = a.InForceNote;

@@ -7,7 +7,7 @@ namespace Lt2.Appeals.Application;
 
 /// <summary>
 /// "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): bills whose description was made or last checked before their
-/// Svarstymas or before their adopted law was published. The descriptions are this module's, the points the Parliament
+/// Svarstymas or before their adopted law reached the site. The descriptions are this module's, the points the Parliament
 /// module's (<see cref="IBillCheckpoints"/>); which bills are due and their order is <see cref="DescriptionCheckRules"/>.
 /// </summary>
 internal sealed class DescriptionCheckReads(IDbContextFactory<AppealsDb> contexts, AppealReads reads, IBillCheckpoints checkpoints)
@@ -50,7 +50,7 @@ internal sealed class DescriptionCheckReads(IDbContextFactory<AppealsDb> context
         var points = await checkpoints.ForBillsAsync(described.Select(r => r.BillNumber).ToList(), cancellationToken);
         var due = described
             .Select(r => points.GetValueOrDefault(r.BillNumber) is { } p
-                && DescriptionCheckRules.Of(r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn) is { } d
+                && DescriptionCheckRules.Of(r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt) is { } d
                     ? new Listed(r, p, d)
                     : null)
             .OfType<Listed>();
