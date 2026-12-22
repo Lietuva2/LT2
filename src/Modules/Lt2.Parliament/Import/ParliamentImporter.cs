@@ -301,7 +301,8 @@ internal sealed class ParliamentImporter(
     /// stored and applied like any answer. Not read while <c>Proposals:BaseAddress</c> is empty; no manual job forces it. The
     /// portal is a second source, read after the walk whether or not the Seimas answered (the proposals then attach to the
     /// bills already stored): when it cannot be reached the run goes on as the Seimas's answers make it, and the next run asks
-    /// again; an answer it cannot read is passed over and fails the run, like an unreadable sitting.
+    /// again; an answer it cannot read is passed over and fails the run, like an unreadable sitting. The same answer is applied
+    /// again at each reading: a proposal can be there before its bill or its MP is stored, and attaches once they are.
     /// </summary>
     private async Task ImportProposalsAsync(int termId, DateTimeOffset now, CancellationToken ct)
     {
@@ -322,7 +323,7 @@ internal sealed class ParliamentImporter(
         {
             await ImportEachAsync(
                 request, ImportParts.None, s => ImportSchedule.IsProposalsDue(now, s.FetchedAt), body => ApplyProposals(termId, body, ct), ct,
-                (_, token) => proposalsClient.GetAsync(from, token));
+                (_, token) => proposalsClient.GetAsync(from, token), applyUnchanged: true);
         }
         catch (SeimasUnavailableException ex)
         {
@@ -369,11 +370,11 @@ internal sealed class ParliamentImporter(
     /// </summary>
     private async Task ImportEachAsync(
         SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct,
-        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null)
+        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null, bool applyUnchanged = false)
     {
         try
         {
-            await ImportAsync(request, part, due, apply, ct, fetch);
+            await ImportAsync(request, part, due, apply, ct, fetch, applyUnchanged);
         }
         catch (SeimasFormatException ex)
         {
@@ -406,11 +407,13 @@ internal sealed class ParliamentImporter(
     /// One request: skipped when it was parsed, its <paramref name="part"/> is not forced and <paramref name="due"/> says it
     /// cannot have changed (a response parsed by an older parser is then applied again from the stored body, without
     /// asking the service); otherwise fetched, stored raw, and parsed from the stored body unless it is the body already
-    /// applied by this parser. <paramref name="fetch"/> asks another source than the open-data service.
+    /// applied by this parser. <paramref name="fetch"/> asks another source than the open-data service;
+    /// <paramref name="applyUnchanged"/> applies a fetched body that is the one already applied too, for an answer whose rows
+    /// attach to what other answers stored.
     /// </summary>
     private async Task ImportAsync(
         SeimasRequest request, ImportParts part, Func<FetchState, bool> due, Func<byte[], Task> apply, CancellationToken ct,
-        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null)
+        Func<SeimasRequest, CancellationToken, Task<SeimasResponse>>? fetch = null, bool applyUnchanged = false)
     {
         var key = request.RelativeUri;
         var state = _states.GetValueOrDefault(key);
@@ -481,6 +484,10 @@ internal sealed class ParliamentImporter(
         {
             _run.ChangedAnswers = (_run.ChangedAnswers ?? 0) + 1;
             // The stored body is this one, but for the second it was made at (the same fingerprint).
+            await ApplyStoredAsync(key, response.Body, apply, ct);
+        }
+        else if (applyUnchanged)
+        {
             await ApplyStoredAsync(key, response.Body, apply, ct);
         }
     }

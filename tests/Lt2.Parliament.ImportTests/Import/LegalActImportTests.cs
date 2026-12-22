@@ -101,6 +101,31 @@ public sealed class LegalActImportTests(ImportDatabase database) : IAsyncLifetim
         (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.bill")).ShouldBe(3, "the Seimas's answers are in");
     }
 
+    /// <summary>Without a total that can be read, nothing says the answer is whole: the acts it does not hold are kept.</summary>
+    [Theory]
+    [InlineData("\"total\": \"4\"")]
+    [InlineData("\"total\": null")]
+    [InlineData("\"count\": 4")]
+    public async Task An_answer_without_a_readable_total_deletes_no_act_and_fails_the_run(string total)
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await CountAsync()).ShouldBe(2);
+
+        var json = Encoding.UTF8.GetString(responses.LegalActs!);
+        json.ShouldContain("\"total\": 4");
+        responses.LegalActs = Encoding.UTF8.GetBytes(json
+            .Replace("\"total\": 4", total, StringComparison.Ordinal)
+            .Replace("\"00000000000000000000000000009902\"", "\"\"", StringComparison.Ordinal));
+        import.Clock.Advance(TimeSpan.FromHours(6));
+        var outcome = await import.RunAsync();
+
+        outcome.Status.ShouldBe("failed");
+        outcome.Error.ShouldNotBeNull().ShouldContain("total");
+        (await CountAsync()).ShouldBe(2);
+    }
+
     [Fact]
     public async Task When_the_portal_cannot_be_reached_the_run_still_succeeds_and_asks_again_next_time()
     {
