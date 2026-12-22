@@ -149,7 +149,7 @@ without a deploy:
   `Comments:OnStatements`, `Comments:OnResponses`, all on) and how many comments a person may write under one text
   (`Comments:PerPersonPerTarget`, 0 = no limit; 8.23.4, 8.23.5).
 - **AI** ("Dirbtinis intelektas"): the Claude model of the description draft and of the AI summaries (`Ai:DraftModel`,
-  `claude-sonnet-5-5`, 8.11.4, 8.13, 8.29.4) and how many AI summaries the job may ask for a day (`Ai:SummariesPerDay`,
+  `claude-sonnet-5-6`, 8.11.4, 8.13, 8.29.4) and how many AI summaries the job may ask for a day (`Ai:SummariesPerDay`,
   30; 0 = off, 8.13), the same number again for the debates' summaries (8.29.4).
 - **Summaries** (8.4): whether they really go to MPs (`Digest:Sending`, `off` or `automatic`, 8.19.1), the hours they
   are prepared before their time (`Digest:ReviewHours`, 24), the weekly and before-vote times (`Digest:Weekly`, 07:00;

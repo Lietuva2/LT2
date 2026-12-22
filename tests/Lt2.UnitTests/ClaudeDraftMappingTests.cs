@@ -14,7 +14,7 @@ public sealed class ClaudeDraftMappingTests
     private static readonly DraftSource Source = DraftSource.Pasted("XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Aiškinamasis raštas. Siūloma 32 % tarifą.");
 
     /// <summary>The wire body the SDK sends: the request's raw body data.</summary>
-    private static JsonElement Body(string model = "claude-sonnet-5-5") =>
+    private static JsonElement Body(string model = "claude-sonnet-5-6") =>
         JsonSerializer.SerializeToElement(ClaudeDraftMapping.Request(Source, model)).GetProperty("RawBodyData");
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class ClaudeDraftMappingTests
         summary.ShouldContain("Bill number: XVP-0412");
         summary.ShouldNotContain("{{");
         summary.ShouldNotContain("<!--");
-        JsonSerializer.SerializeToElement(ClaudeDraftMapping.Request(Source with { Purpose = DraftPurpose.Summary }, "claude-sonnet-5-5"))
+        JsonSerializer.SerializeToElement(ClaudeDraftMapping.Request(Source with { Purpose = DraftPurpose.Summary }, "claude-sonnet-5-6"))
             .GetProperty("RawBodyData").GetProperty("system").GetString().ShouldBe(summary);
     }
 
@@ -124,7 +124,7 @@ public sealed class ClaudeDraftMappingTests
         body.ShouldContain("\"max_tokens\":16000");
         body.ShouldContain("\"effort\":\"low\"");
         body.ShouldContain("\"fallbacks\":\"default\"");
-        body.ShouldContain("claude-sonnet-5-5");
+        body.ShouldContain("claude-sonnet-5-6");
         body.ShouldNotContain("\"thinking\"");
         body.ShouldNotContain("budget_tokens");
         body.ShouldNotContain("temperature");
@@ -132,15 +132,15 @@ public sealed class ClaudeDraftMappingTests
         body.ShouldNotContain("top_k");
         body.ShouldNotContain("tool_choice");
         body.ShouldNotContain("\"assistant\"");
-        ClaudeDraftMapping.Request(Source, "claude-sonnet-5-5").Betas!.Select(b => b.Raw()).ShouldContain("server-side-fallback-2026-07-01");
+        ClaudeDraftMapping.Request(Source, "claude-sonnet-5-6").Betas!.Select(b => b.Raw()).ShouldContain("server-side-fallback-2026-07-01");
     }
 
     [Fact]
     public void The_model_comes_from_the_setting()
     {
-        Body().GetProperty("model").GetString().ShouldBe("claude-sonnet-5-5");
+        Body().GetProperty("model").GetString().ShouldBe("claude-sonnet-5-6");
         Body("claude-opus-5-5").GetProperty("model").GetString().ShouldBe("claude-opus-5-5");
-        SettingKeys.AiDraftModel.Default.ShouldBe("claude-sonnet-5-5");
+        SettingKeys.AiDraftModel.Default.ShouldBe("claude-sonnet-5-6");
         SettingKeys.AiDraftModel.IsValid(JsonSerializer.SerializeToElement(" ")).ShouldBeFalse();
     }
 

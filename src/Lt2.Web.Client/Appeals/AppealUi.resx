@@ -564,7 +564,7 @@
 <data name="Admin.Help.Ai:SummariesPerDay" xml:space="preserve"><value>Daugiausia tiek projektų be aprašymo per dieną DI gali apibendrinti iš oficialaus teksto, ir atskirai tiek posėdžio klausimų kalbų iš stenogramos; santrauka rodoma iš karto su žyma „Sukurta DI · žmonių neperžiūrėta“. 0 išjungia abi. Mažinkite, jei moderatoriai nespėja perskaityti pranešimų apie klaidas.</value></data>
 <data name="Admin.Unit.Ai:SummariesPerDay" xml:space="preserve"><value>santraukos per dieną</value></data>
 <data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>Juodraščio modelis</value></data>
-<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiamas aprašymo juodraštis, pvz., claude-sonnet-5-5. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
+<data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiamas aprašymo juodraštis, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
 <data name="Mod.Action.write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Mod.PlainTitle" xml:space="preserve"><value>Trumpas pavadinimas</value></data>
