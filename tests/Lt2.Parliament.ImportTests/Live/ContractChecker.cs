@@ -235,7 +235,7 @@ internal static class ContractChecker
                 var wordings = all.Where(f => f.Service == SeimasServices.Proceedings && f.Document is not null)
                     .SelectMany(f => f.Document!.Descendants().Where(e => e.Name.LocalName == N.Vote))
                     .Select(e => e.Element(N.Wording)?.Value ?? "").ToList();
-                var other = wordings.Where(w => VoteRules.Classify(w, null).Kind == VoteKind.Other).Distinct().Take(15);
+                var other = wordings.Where(w => VoteRules.Classify(w, null, null).Kind == VoteKind.Other).Distinct().Take(15);
                 return new(line, Verdict.Manual, $"{wordings.Count} wordings; unclassified: {string.Join(" | ", other)}");
             default:
                 return new(line, Verdict.Manual, "check by hand");

@@ -1,6 +1,7 @@
 @page "/seimas/balsavimai/{Id:long}"
 @using Lt2.Api.Contracts.Parliament
 @using Lt2.Api.Contracts.Meta
+@using Lt2.SharedKernel
 @inject Lt2.Web.Services.Islands Islands
 @inject IParliamentApi Api
 @inject Lt2.Api.Contracts.Appeals.IAppealsApi Appeals
@@ -66,11 +67,18 @@
                         @* The wording "Pritarta – dėl pritarimo po svarstymo": the Seimas's outcome as a neutral tag, then
                            what the motion was. *@
                         var (outcome, motion) = Motion(lead);
-                        @if (outcome is not null)
+                        @* Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" does not
+                           carry that outcome as its tag; a line says what the data has and why the vote counts as the adoption. *@
+                        var adopted = IsAdoption(v.Summary);
+                        @if (outcome is not null && !adopted)
                         {
                             <p><span class="tag" id="vote-outcome">@outcome</span></p>
                         }
                         <p class="lead" id="vote-wording">@motion</p>
+                        @if (adopted)
+                        {
+                            <p class="small" id="vote-outcome-note">@F.T["Vote.AdoptedDespiteWording"]</p>
+                        }
                     }
                     @if (_billDescription is { } about)
                     {
@@ -268,6 +276,11 @@
 
         return (null, w);
     }
+
+    /// <summary>Whether the vote is an adoption that the open data words as no decision (design 7.2), and is classified as one.</summary>
+    internal static bool IsAdoption(VoteSummaryResponse summary) =>
+        summary.Vote is { Kind: VoteKinds.StageResult, Stage: BillStages.Adoption }
+        && AnalyticsRules.IsAdoptionWordedAsNoDecision(summary.Vote.Wording, summary.Totals.For, summary.Totals.Against, summary.Totals.Abstain);
 
     private static bool SameText(string heading, string other) =>
         heading.Trim().StartsWith(other.Trim(), StringComparison.CurrentCultureIgnoreCase);

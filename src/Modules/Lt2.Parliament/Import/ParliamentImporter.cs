@@ -38,7 +38,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 13;
+    internal const int ParserVersion = 14;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -910,7 +910,8 @@ internal sealed class ParliamentImporter(
             }
 
             // Design 7.2: a moderator's correction wins over the rules on every re-parse; the import never touches it.
-            var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage));
+            // The numbers are the stored result's: none for a new vote, whose result is read next (ApplyVoteResult).
+            var (kind, stage) = VoteRules.Classify(v.Wording, VoteRules.Stage(v.Stage ?? item.Stage), vote.Totals);
             var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
             vote.AgendaItemId = item.Id;
             vote.BillId = bills.Count > 0 ? bills[0] : null;
@@ -1029,6 +1030,16 @@ internal sealed class ParliamentImporter(
         vote.Seats = parsed.Totals.Seats;
         vote.OfficialNote = parsed.OfficialNote;
         vote.HasResult = true;
+
+        // Design 7.2: whether "Sprendimas nepriimtas" was the adoption after all shows only in the numbers. Any other wording's
+        // classification does not depend on them and stays as the proceedings made it.
+        if (VoteRules.IsNoDecision(vote.Wording))
+        {
+            var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage: null, vote.Totals);
+            var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
+            vote.Kind = effective.Kind;
+            vote.Stage = effective.Stage;
+        }
 
         // Who is who: by asmens_id, or by name among this term's MPs when the row has no id (register R10).
         var mps = await TermMpsAsync(termId, ct);

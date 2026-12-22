@@ -147,6 +147,13 @@ stands only on the profile, orders no list and is never added up per faction or 
 - **Vote classification.** One agenda item can have many votes (amendments, procedure, the stage result). A rule set over
   the motion's wording (`VoteRules.Classify`) marks each vote a stage result, an amendment, a procedural vote or "other".
   An attempt reported as `Sprendimas nepriimtas` and anything the rules cannot classify are shown as "other", without a stage.
+  The open data gives that same wording to some votes that adopted the bill, so a vote on adoption worded "Sprendimas
+  nepriimtas – dėl … priėmimo" is the adoption all the same when at least 71 MPs voted (more than half of all 141) and more
+  than half of those who voted were for (`AnalyticsRules.IsAdoptionWordedAsNoDecision`; owner, 2026-12-22). Not for the
+  Constitution, a constitutional law or a statute, which need more votes. It shows once the vote's result is read. Checked
+  against the 24 such votes from March to December 2026: all 17 with fewer than 71 MPs voting were voted on again; of the 7
+  others, TAR lists 5 as adopted that day, one was voted on again and adopted 7 minutes later, and the Seimas's press
+  release says the last (XVP-2135) was adopted.
   The proceedings can supply an item absent from the agenda.
 - **A vote on a group of items is on every bill of the group** (owner, 2026-12-01). The Seimas often votes on several
   items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a

@@ -1,3 +1,5 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Parliament.Import.Parsing;
 
 /// <summary>How an MP voted, as the per-MP row says.</summary>
@@ -125,19 +127,29 @@ internal static partial class VoteRules
             : null;
     }
 
+    /// <summary>The Seimas's outcome in the wording is "Sprendimas nepriimtas", whatever the motion.</summary>
+    public static bool IsNoDecision(string? wording)
+    {
+        var w = Normalise(wording);
+        return w == "sprendimas nepriimtas" || w.StartsWith("sprendimas nepriimtas – ", StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Design 7.2: a rule set over the wording marks the stage results; what the rules cannot classify is "other" and has
     /// no stage. A plain approval ("Pritarti", "Pritarta bendru sutarimu") of an item at a known stage is that stage's
-    /// result.
+    /// result. "Sprendimas nepriimtas" is "other", unless the vote's <paramref name="totals"/> show the adoption
+    /// (<see cref="AnalyticsRules.IsAdoptionWordedAsNoDecision"/>); without them, before the result is read, it is "other".
     /// </summary>
-    public static (VoteKind Kind, BillStage? Stage) Classify(string? wording, BillStage? itemStage)
+    public static (VoteKind Kind, BillStage? Stage) Classify(string? wording, BillStage? itemStage, VoteTotals? totals)
     {
         var w = Normalise(wording);
         var separator = w.IndexOf(" – ", StringComparison.Ordinal);
         var outcome = separator >= 0 ? w[..separator] : w;
-        if (outcome == "sprendimas nepriimtas")
+        if (IsNoDecision(wording))
         {
-            return (VoteKind.Other, null);
+            return AnalyticsRules.IsAdoptionWordedAsNoDecision(wording, totals?.For, totals?.Against, totals?.Abstain)
+                ? (VoteKind.StageResult, BillStage.Adoption)
+                : (VoteKind.Other, null);
         }
 
         if (separator >= 0 && outcome is "pritarta" or "nepritarta" or "pritarta bendru sutarimu")

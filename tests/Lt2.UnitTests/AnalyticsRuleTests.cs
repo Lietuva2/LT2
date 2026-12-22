@@ -443,6 +443,35 @@ public sealed class ComparedBillListRuleTests
     }
 }
 
+/// <summary>
+/// Design 7.2 (owner, 2026-12-22): the open data words a vote without a quorum and some adoptions alike, "Sprendimas
+/// nepriimtas"; 71 or more voting with more than half of them for is the adoption.
+/// </summary>
+public sealed class AdoptionWordedAsNoDecisionRuleTests
+{
+    private const string Law = "Sprendimas nepriimtas – dėl šio įstatymo priėmimo";
+
+    [Theory]
+    [InlineData(Law, 77, 7, 26, true)]
+    [InlineData(Law, 103, 0, 0, true)]
+    [InlineData("Sprendimas nepriimtas – dėl šio Seimo nutarimo priėmimo", 80, 0, 15, true)]
+    [InlineData(Law, 71, 0, 0, true)]
+    [InlineData(Law, 70, 0, 0, false)]
+    [InlineData(Law, 40, 20, 20, false)]
+    [InlineData(Law, 41, 20, 20, true)]
+    [InlineData("Sprendimas nepriimtas – dėl šio konstitucinio įstatymo priėmimo", 72, 7, 25, false)]
+    [InlineData("Sprendimas nepriimtas – dėl Konstitucijos 34 straipsnio pakeitimo įstatymo priėmimo", 87, 12, 14, false)]
+    [InlineData("Sprendimas nepriimtas – dėl šio statuto priėmimo", 60, 21, 20, false)]
+    [InlineData("Sprendimas nepriimtas – dėl pritarimo po svarstymo", 70, 3, 9, false)]
+    [InlineData("Sprendimas nepriimtas", 77, 7, 26, false)]
+    [InlineData("Nepritarta – dėl šio įstatymo priėmimo", 77, 7, 26, false)]
+    [InlineData("Pritarta – dėl šio įstatymo priėmimo", 77, 7, 26, false)]
+    [InlineData(Law, null, null, null, false)]
+    [InlineData(null, 77, 7, 26, false)]
+    public void A_vote_worded_as_no_decision_is_the_adoption_with_a_quorum_and_a_majority_for(string? wording, int? votesFor, int? against, int? abstain, bool adopted) =>
+        AnalyticsRules.IsAdoptionWordedAsNoDecision(wording, votesFor, against, abstain).ShouldBe(adopted);
+}
+
 /// <summary>Design 8.18, "The majority": the chip beside a vote never contradicts the official outcome in its wording.</summary>
 public sealed class SeimasMajorityBesideRuleTests
 {

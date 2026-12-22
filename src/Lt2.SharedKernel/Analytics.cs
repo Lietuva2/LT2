@@ -163,6 +163,27 @@ public static class AnalyticsRules
         return agrees ? majority : null;
     }
 
+    /// <summary>How many MPs must vote for the Seimas to decide: more than half of its 141 (design 7.2).</summary>
+    public const int SeimasQuorum = 71;
+
+    /// <summary>
+    /// Design 7.2 (owner, 2026-12-22): the open data words some votes that adopted the bill "Sprendimas nepriimtas – dėl šio
+    /// įstatymo priėmimo", as it words a vote without a quorum. Such a vote on adoption is the adoption all the same when at
+    /// least <see cref="SeimasQuorum"/> MPs voted and more than half of them for. Not for the Constitution, a constitutional
+    /// law or a statute, which need more votes than that; not without numbers.
+    /// </summary>
+    public static bool IsAdoptionWordedAsNoDecision(string? wording, int? @for, int? against, int? abstain)
+    {
+        const string outcome = "sprendimas nepriimtas – ";
+        var w = (wording ?? "").Trim().ToLowerInvariant();
+        return w.StartsWith(outcome, StringComparison.Ordinal)
+            && w.EndsWith(" priėmimo", StringComparison.Ordinal)
+            && !w.Contains("konstituci", StringComparison.Ordinal)
+            && !w.Contains("statut", StringComparison.Ordinal)
+            && @for + against + abstain >= SeimasQuorum
+            && SeimasMajorityFor(new SeimasVoteNumbers(false, @for, against, abstain)) == true;
+    }
+
     /// <summary>The members' majority: "for" when more chose for, not "for" when more chose against, none on a tie.</summary>
     public static bool? MembersMajorityFor(int @for, int against) => @for > against ? true : against > @for ? false : null;
 

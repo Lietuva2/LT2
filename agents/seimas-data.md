@@ -76,7 +76,10 @@ Read before touching the Parliament module's client or import. The design is [07
   page (`portal.show?p_r=35727&p_k=1&p_a=sale_fakt_pos&p_fakt_pos_id={sitting}`), which a server cannot read: the
   browser agent `.claude/skills/seimas-debate-summaries` writes the summaries.
 - The proceedings preserve the official decision as part of `aprasas`. `Sprendimas nepriimtas` reports no decision
-  on the motion and does not count as a stage result. A vote's outcome and the bill's status are distinct (design 8.1).
+  on the motion and does not count as a stage result, except on an adoption with 71 or more voting and a majority for,
+  which the data words the same way (`AnalyticsRules.IsAdoptionWordedAsNoDecision`, design 7.2); the numbers come with the
+  vote's result, so `ApplyVoteResult` classifies such a vote again. A vote's outcome and the bill's status are
+  distinct (design 8.1).
 - `BillCatalogue.RejectionsAsync` recognises the confirmed plenary wording for an approved motion to reject a specific
   bill (for example vote -60862). A later vote on that bill supersedes the rejection for automatic closure.
 - Committee sittings (design 8.32.1) come from `p2b.ad_seimo_kk_posedziai` (the term's committee and commission
