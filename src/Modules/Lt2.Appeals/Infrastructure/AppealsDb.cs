@@ -139,7 +139,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.HasIndex(r => new { r.RecordId, r.Status });
             e.HasIndex(r => new { r.RecordId, r.AuthorUserId });
             // The arguments that name a proposal (design 8.33.7), few of all.
-            e.HasIndex(r => r.ProposalId).HasFilter("proposal_id IS NOT NULL");
+            e.HasIndex(r => r.ProposalIds).HasMethod("gin");
             e.HasOne<BillRecord>().WithMany().HasForeignKey(r => r.RecordId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Reason>().WithMany().HasForeignKey(r => r.MergedIntoId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("ck_reason_side", "side IN ('for', 'against')"));
@@ -378,7 +378,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.HasIndex(c => new { c.TargetKind, c.TargetId, c.CreatedAt });
             e.HasIndex(c => c.BillNumber);
             e.HasIndex(c => c.AuthorUserId);
-            e.HasIndex(c => c.ProposalId).HasFilter("proposal_id IS NOT NULL");
+            e.HasIndex(c => c.ProposalIds).HasMethod("gin");
 
             // The author's notice (design 8.23.9) reads the comments written since the follow job's last run.
             e.HasIndex(c => c.CreatedAt);

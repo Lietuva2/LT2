@@ -1,87 +1,154 @@
 @using Lt2.Api.Contracts.Parliament
 @inherits InteractiveBase<AppealUi>
+@implements IAsyncDisposable
 @inject IParliamentApi Parliament
+@inject IJSRuntime JS
 @inject MyBillState State
 
-@* In the writing box of an argument or a comment (design 8.33.7): one quiet link, "Paminėti pasiūlymą", for whoever writes about
-   one of the proposals to the bill; pressed, the browser's own list of them stands in its place. Not there at all on a bill
-   without described proposals. The proposals are read only when it is pressed, or when the text being edited names one. *@
-@if (!_open)
+@* Under the writing box of an argument or a comment (design 8.33.7), for whoever writes about proposals to the bill: typing "@" in
+   the text (js/lt2-mention.js) or pressing "Paminėti pasiūlymą" lists them with who made them; the ones chosen stand below by
+   title, each with its "Neminėti". Not there at all on a bill without described proposals. The proposals are read only then. *@
+@if (Value.Count > 0)
 {
-    @if (State.OffersProposals(Number))
-    {
-        <p><button type="button" class="linkish small" id="@(Id + "-open")" disabled="@(Disabled || Locked)" @ref="_button" @onclick="OpenAsync">@L["Named.Open"]</button></p>
-    }
+    <ul class="small stack stack--tight" id="@(Id + "-chosen")" aria-label="@L["Named.Chosen"]">
+        @foreach (var named in Value)
+        {
+            <li @key="named.Id">„@named.Title“ (@ProposalWords.Makers(L, named.Authors, named.Institution, 1))
+                <button type="button" class="linkish" id="@($"{Id}-remove-{named.Id}")" aria-label="@L.Format("Named.RemoveOne", named.Title)" disabled="@Disabled" @onclick="() => RemoveAsync(named.Id)">@L["Named.Remove"]</button></li>
+        }
+    </ul>
 }
-else if (_proposals is null)
-{
-    @if (Busy)
-    {
-        <p class="small">@L["Loading"]</p>
-    }
-}
-else
+@if (_searching)
 {
     <div class="field">
-        <label for="@Id">@L["Named.Label"]</label>
-        @if (_proposals.Count > FilterFrom)
-        {
-            @* "form" names no form on purpose: Enter in this field narrows the list and does not publish the text. *@
-            <input class="input" type="search" id="@(Id + "-filter")" form="@(Id + "-no-form")" placeholder="@L["Named.Filter"]" aria-label="@L["Named.Filter"]" aria-controls="@Id"
-                   autocomplete="off" @bind="_filter" @bind:event="oninput" disabled="@Disabled" />
-        }
-        <select class="input" id="@Id" value="@(Value?.ToString("D") ?? "")" @onchange="ChooseAsync" disabled="@Disabled" @ref="_select">
-            <option value="">@L["Named.None"]</option>
-            @Group(L["Named.Considered"], _proposals.Where(p => p.Open))
-            @Group(L["Named.Decided"], _proposals.Where(p => !p.Open))
-        </select>
-        <p><button type="button" class="linkish small" id="@(Id + "-remove")" disabled="@Disabled" @onclick="RemoveAsync">@L["Named.Remove"]</button></p>
+        <label for="@(Id + "-search")">@L["Named.Label"]</label>
+        @* "form" names no form on purpose: Enter in this field chooses a proposal and does not publish the text. *@
+        <input class="input" type="text" id="@(Id + "-search")" form="@(Id + "-no-form")" placeholder="@L["Named.Search"]" autocomplete="off" role="combobox" aria-autocomplete="list"
+               aria-expanded="@(Listed ? "true" : "false")" aria-controls="@ListId" aria-activedescendant="@ActiveId" value="@_words" disabled="@Disabled" @ref="_search"
+               @oninput="@(e => Find(e.Value?.ToString() ?? ""))" @onkeydown="@(e => KeyAsync(e.Key))" />
     </div>
+}
+@if (Listed)
+{
+    @* The press must not take the focus, and the caret with it, out of the text. *@
+    <div class="suggest @(_searching ? null : "suggest--text")" id="@ListId" @key="_searching" role="listbox" aria-label="@L["Named.List"]" @onmousedown:preventDefault>
+        @Group(L["Named.Considered"], open: true)
+        @Group(L["Named.Decided"], open: false)
+    </div>
+}
+@if (_words is not null && _choices is not null && Found is { } found)
+{
+    <p class="fine" id="@(Id + "-found")" role="status">@found</p>
+}
+@if (_searching)
+{
+    <p><button type="button" class="linkish small" id="@(Id + "-cancel")" @onclick="CloseSearch">@L["Cancel"]</button></p>
+}
+else if (Value.Count >= ProposalMentionLimits.PerText)
+{
+    <p class="fine" id="@(Id + "-full")">@L.Format("Named.Full", Display.Number(ProposalMentionLimits.PerText))</p>
+}
+else if (State.OffersProposals(Number))
+{
+    <p><button type="button" class="linkish small" id="@(Id + "-open")" disabled="@(Disabled || Locked)" @ref="_button" @onclick="OpenAsync">@L[Value.Count == 0 ? "Named.Open" : "Named.OpenMore"]</button> <span class="fine">@L["Named.OrType"]</span></p>
 }
 <Messages Message="@Message" Info="@Info" />
 
 @code {
-    /// <summary>From this many proposals on, a field narrows the list by words.</summary>
-    private const int FilterFrom = 15;
-
-    /// <summary>The list's element id; the button is <c>{Id}-open</c>.</summary>
+    /// <summary>What the elements' ids begin with: <c>{Id}-open</c>, <c>{Id}-search</c>, <c>{Id}-list</c>.</summary>
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
-    /// <summary>The proposal named, or null.</summary>
-    [Parameter] public Guid? Value { get; set; }
+    /// <summary>The element id of the text's box, in which "@" is typed.</summary>
+    [Parameter, EditorRequired] public string TextId { get; set; } = "";
 
-    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+    /// <summary>The proposals the text mentions, in the order they were chosen.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<NamedProposalResponse> Value { get; set; } = [];
+
+    [Parameter] public EventCallback<IReadOnlyList<NamedProposalResponse>> ValueChanged { get; set; }
 
     /// <summary>The box is sending its text.</summary>
     [Parameter] public bool Disabled { get; set; }
 
-    private sealed record Choice(Guid Id, string Label, string Words, bool Open);
+    private IReadOnlyList<ProposalChoice>? _choices;
+    private Task? _reading;
 
-    private bool _open;
-    private List<Choice>? _proposals;
-    private string _filter = "";
+    /// <summary>What is looked for: typed after "@", or in the search field; null while nothing is.</summary>
+    private string? _words;
+    private bool _searching;
+    private List<ProposalChoice> _found = [];
+    private int _foundInAll;
+    private int _active;
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ProposalPick>? _self;
+    private bool _watching;
+    private (string? List, string? Option) _told;
+
     private ElementReference _button;
-    private ElementReference _select;
-    private bool _focusSelect;
+    private ElementReference _search;
+    private bool _focusSearch;
     private bool _focusButton;
 
-    /// <summary>The text being edited names one: the list stands open on it.</summary>
-    protected override Task OnInitializedAsync() => Value is null ? Task.CompletedTask : ReadAsync();
+    private string ListId => Id + "-list";
+
+    private bool Listed => _words is not null && _found.Count > 0;
+
+    private string? ActiveId => Listed ? OptionId(_found[_active].Named.Id) : null;
+
+    private string OptionId(Guid proposal) => $"{Id}-option-{proposal}";
+
+    private string? Found => _found.Count == 0
+        ? _searching ? L["Named.NoneFound"].Value : null
+        : _foundInAll > _found.Count ? L.Format("Named.MoreFound", Display.Number(_found.Count), Display.Number(_foundInAll)) : null;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (_focusSelect && _open && _proposals is not null && !Busy)
+        if (!RendererInfo.IsInteractive)
         {
-            _focusSelect = false;
-            await FocusAsync(_select);
+            return;
         }
-        else if (_focusButton && !_open)
+
+        if (!_watching && State.OffersProposals(Number))
+        {
+            _watching = true;
+            _self = DotNetObjectReference.Create(this);
+            await ScriptAsync("watch", TextId, _self);
+        }
+
+        // The keys work the list from the text only while it was "@" that opened it.
+        (string? List, string? Option) shown = _searching || !Listed ? (null, null) : (ListId, ActiveId);
+        if (shown != _told)
+        {
+            _told = shown;
+            await ScriptAsync("suggest", TextId, shown.List, shown.Option);
+        }
+
+        if (_focusSearch && _searching)
+        {
+            _focusSearch = false;
+            await FocusAsync(_search);
+        }
+        else if (_focusButton && !_searching)
         {
             _focusButton = false;
-            await FocusAsync(_button);
+            await (Value.Count < ProposalMentionLimits.PerText ? FocusAsync(_button) : ScriptAsync("focus", TextId));
+        }
+    }
+
+    /// <summary>Without the script "@" is an ordinary sign and the button does all of it.</summary>
+    private async Task ScriptAsync(string function, params object?[] arguments)
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/lt2-mention.js");
+            await _module.InvokeVoidAsync(function, arguments);
+        }
+        catch (JSException)
+        {
+            // The script did not load.
         }
     }
 
@@ -91,79 +158,176 @@ else
         {
             await element.FocusAsync(preventScroll: true);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
             // Gone meanwhile: nothing to focus.
         }
     }
 
-    private async Task OpenAsync()
+    /// <summary>Called by js/lt2-mention.js: the words after "@", or null when the caret is no longer at one.</summary>
+    [JSInvokable]
+    public async Task Typed(string? words)
     {
-        _focusSelect = true;
-        await ReadAsync();
-    }
-
-    private Task ReadAsync() => RunAsync(async () =>
-    {
-        _open = true;
-        if (_proposals is not null)
+        if (Disabled || (words is null && _searching))
         {
             return;
         }
 
-        var read = await Parliament.GetBillProposalsAsync(Number, ProposalLimits.Max);
-        if (Succeeded(read))
+        // Writing goes on in the text: a search left open closes without taking the caret.
+        _searching = false;
+        if (words is null)
         {
-            _proposals = Choices(read.Value!.Items, open: true).Concat(Choices(read.Value.Decided, open: false)).ToList();
+            Find(null);
         }
         else
         {
-            // The message says why; what the text names stays as it was, and the button may be pressed again.
-            _open = false;
+            _words = words;
+            await ChoicesAsync();
+            Find(_words);
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>Called by js/lt2-mention.js for the keys that work the list.</summary>
+    [JSInvokable]
+    public async Task Key(string key)
+    {
+        await KeyAsync(key);
+        StateHasChanged();
+    }
+
+    private async Task KeyAsync(string key)
+    {
+        switch (key)
+        {
+            case "Escape" when _searching:
+                CloseSearch();
+                break;
+            case "ArrowDown" when Listed:
+                _active = (_active + 1) % _found.Count;
+                break;
+            case "ArrowUp" when Listed:
+                _active = (_active + _found.Count - 1) % _found.Count;
+                break;
+            case "Enter" when Listed:
+            case "Tab" when Listed && !_searching:
+                await ChooseAsync(_found[_active].Named);
+                break;
+        }
+    }
+
+    private Task OpenAsync() => RunAsync(async () =>
+    {
+        await ChoicesAsync();
+        if (_choices is not null)
+        {
+            _searching = _focusSearch = true;
+            Find("");
         }
     });
 
-    private static IEnumerable<Choice> Choices(IEnumerable<BillProposalResponse> proposals, bool open) =>
-        proposals.Where(p => p.Title is not null).Select(p => new Choice(
-            p.Id, $"{p.Title} · {Display.Day(p.RegisteredOn)}",
-            Fold($"{p.Title} {p.Text} {string.Join(' ', p.Authors.Select(a => a.Name))} {p.Institution}"), open));
-
-    private RenderFragment Group(string label, IEnumerable<Choice> choices) => __builder =>
+    private void CloseSearch()
     {
-        // The one chosen stays in the list whatever the words.
-        var words = Fold(_filter).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var shown = choices.Where(c => c.Id == Value || words.All(w => c.Words.Contains(w, StringComparison.Ordinal))).ToList();
-        if (shown.Count > 0)
+        _searching = false;
+        _focusButton = true;
+        Find(null);
+    }
+
+    /// <summary>The bill's proposals, read once; a failure is said in the message and tried again at the next press or letter.</summary>
+    private async Task ChoicesAsync()
+    {
+        if (_choices is null)
         {
-            <optgroup label="@label">
-                @foreach (var c in shown)
+            _reading ??= ReadAsync();
+            await _reading;
+            _reading = null;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var read = await StartReadAsync(() => Parliament.GetBillProposalsAsync(Number, ProposalLimits.Max));
+        if (Succeeded(read))
+        {
+            _choices = ProposalChoices.Of(read.Value!);
+        }
+    }
+
+    /// <summary>
+    /// The first proposals the words mean, the first of them marked. In the search field those already chosen are left out; after "@"
+    /// they stay, since the text may say the title once more, but a text that mentions as many as it may finds only them.
+    /// </summary>
+    private void Find(string? words)
+    {
+        _words = words;
+        _active = 0;
+        var may = words is null || _choices is null ? [] : _choices.Where(c =>
+        {
+            var chosen = Value.Any(v => v.Id == c.Named.Id);
+            return _searching ? !chosen : chosen || Value.Count < ProposalMentionLimits.PerText;
+        });
+        var found = ProposalChoices.Matching(may, words ?? "");
+        (_found, _foundInAll) = (found.Take(ProposalChoices.Shown).ToList(), found.Count);
+    }
+
+    private async Task ChooseAsync(NamedProposalResponse proposal)
+    {
+        if (_searching)
+        {
+            CloseSearch();
+        }
+        else
+        {
+            Find(null);
+            await ScriptAsync("insert", TextId, $"„{proposal.Title}“");
+        }
+
+        if (Value.All(v => v.Id != proposal.Id) && Value.Count < ProposalMentionLimits.PerText)
+        {
+            await ValueChanged.InvokeAsync([.. Value, proposal]);
+        }
+    }
+
+    private async Task RemoveAsync(Guid proposal)
+    {
+        _focusButton = !_searching;
+        await ValueChanged.InvokeAsync(Value.Where(v => v.Id != proposal).ToList());
+    }
+
+    private RenderFragment Group(string label, bool open) => __builder =>
+    {
+        if (_found.Any(c => c.Open == open))
+        {
+            <div role="group" aria-label="@label">
+                <div class="suggest__group fine" aria-hidden="true">@label</div>
+                @foreach (var c in _found.Where(c => c.Open == open))
                 {
-                    <option value="@c.Id.ToString("D")" @key="c.Id">@c.Label</option>
+                    var marked = _found[_active].Named.Id == c.Named.Id;
+                    <div class="suggest__item" role="option" id="@OptionId(c.Named.Id)" aria-selected="@(marked ? "true" : "false")" @key="c.Named.Id" @onclick="() => ChooseAsync(c.Named)">
+                        <span>@c.Named.Title</span>
+                        <span class="fine">@ProposalWords.Makers(L, c.Named.Authors, c.Named.Institution) · @Display.Day(c.RegisteredOn)</span>
+                    </div>
                 }
-            </optgroup>
+            </div>
         }
     };
 
-    private Task ChooseAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(BillTextLinks.Parse(e.Value?.ToString()));
-
-    private async Task RemoveAsync()
+    public async ValueTask DisposeAsync()
     {
-        _open = false;
-        _filter = "";
-        _focusButton = true;
-        await ValueChanged.InvokeAsync(null);
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("stop", TextId);
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            {
+                // The page is gone, and its listeners with it.
+            }
+        }
+
+        _self?.Dispose();
     }
-
-    /// <summary>Small letters without their Lithuanian marks, so "seimos" finds "Šeimos" (the browser has no tables to do it with).</summary>
-    private static string Fold(string text) => string.Concat(text.ToLowerInvariant().Select(c => c switch
-    {
-        'ą' => 'a',
-        'č' => 'c',
-        'ę' or 'ė' => 'e',
-        'į' => 'i',
-        'š' => 's',
-        'ų' or 'ū' => 'u',
-        'ž' => 'z',
-        _ => c,
-    }));
 }

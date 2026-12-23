@@ -339,9 +339,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organisation_id");
 
-                    b.Property<Guid?>("ProposalId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("proposal_id");
+                    b.PrimitiveCollection<Guid[]>("ProposalIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("proposal_ids");
 
                     b.Property<long?>("SeimasPersonId")
                         .HasColumnType("bigint")
@@ -386,9 +387,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_comment_created_at");
 
-                    b.HasIndex("ProposalId")
-                        .HasDatabaseName("ix_comment_proposal_id")
-                        .HasFilter("proposal_id IS NOT NULL");
+                    b.HasIndex("ProposalIds")
+                        .HasDatabaseName("ix_comment_proposal_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProposalIds"), "gin");
 
                     b.HasIndex("TargetKind", "TargetId", "CreatedAt")
                         .HasDatabaseName("ix_comment_target_kind_target_id_created_at");
@@ -1257,9 +1259,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("merged_into_id");
 
-                    b.Property<Guid?>("ProposalId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("proposal_id");
+                    b.PrimitiveCollection<Guid[]>("ProposalIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("proposal_ids");
 
                     b.Property<Guid>("RecordId")
                         .HasColumnType("uuid")
@@ -1297,9 +1300,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasIndex("MergedIntoId")
                         .HasDatabaseName("ix_reason_merged_into_id");
 
-                    b.HasIndex("ProposalId")
-                        .HasDatabaseName("ix_reason_proposal_id")
-                        .HasFilter("proposal_id IS NOT NULL");
+                    b.HasIndex("ProposalIds")
+                        .HasDatabaseName("ix_reason_proposal_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProposalIds"), "gin");
 
                     b.HasIndex("RecordId", "AuthorUserId")
                         .HasDatabaseName("ix_reason_record_id_author_user_id");

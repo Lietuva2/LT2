@@ -247,18 +247,28 @@ internal sealed class AppealReads(
                 .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
     /// <summary>
-    /// The proposals the given texts are about (design 8.33.7), by id; one that cannot be shown is missing. Nothing is read when no
+    /// The proposals the given texts are about (design 8.33.7), by id; any that cannot be shown is missing. Nothing is read when no
     /// text names one, as most do not.
     /// </summary>
-    public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> NamedProposalsAsync(IEnumerable<Guid?> ids, CancellationToken ct) =>
-        await proposals.TitlesAsync(ids.OfType<Guid>().Distinct().ToList(), ct);
+    public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> NamedProposalsAsync(IEnumerable<Guid[]> ids, CancellationToken ct) =>
+        await proposals.TitlesAsync(ids.SelectMany(i => i).Distinct().ToList(), ct);
 
     /// <summary>
-    /// Whether a text on <paramref name="billNumber"/> may name <paramref name="proposalId"/> (design 8.33.7): none, or a listed and
-    /// described proposal to the same bill, still considered or not; anything else is <c>proposal.not-found</c>.
+    /// The proposals a text on <paramref name="billNumber"/> names, each once (design 8.33.7): none, or up to
+    /// <see cref="ProposalMentionLimits.PerText"/> (<c>proposal.too-many</c>) listed and described proposals to the same bill, still
+    /// considered or not; anything else is <c>proposal.not-found</c>.
     /// </summary>
-    public async Task<Error?> NamedProposalRefusalAsync(Guid? proposalId, string billNumber, CancellationToken ct) =>
-        proposalId is { } id && (await proposals.TitlesAsync([id], ct)).GetValueOrDefault(id)?.BillNumber != billNumber ? Error.NotFound("proposal.not-found") : null;
+    public async Task<Result<Guid[]>> NameableProposalsAsync(IReadOnlyList<Guid> proposalIds, string billNumber, CancellationToken ct)
+    {
+        var ids = proposalIds.Distinct().ToArray();
+        if (ids.Length > ProposalMentionLimits.PerText)
+        {
+            return Error.Validation("proposal.too-many");
+        }
+
+        var found = await proposals.TitlesAsync(ids, ct);
+        return ids.All(id => found.GetValueOrDefault(id)?.BillNumber == billNumber) ? ids : Error.NotFound("proposal.not-found");
+    }
 
     public static ReasonInfo ToInfo(
         Reason r, IReadOnlyDictionary<Guid, string?> names, IReadOnlyDictionary<Guid, int> endorsements, IReadOnlyDictionary<Guid, PublicProfileFacts>? profiles = null,
@@ -266,7 +276,7 @@ internal sealed class AppealReads(
         new(r.Id, r.Side, r.Text, names.GetValueOrDefault(r.AuthorUserId), endorsements.GetValueOrDefault(r.Id), r.Status, r.CreatedAt,
             profiles?.GetValueOrDefault(r.AuthorUserId)?.ProfileId)
         {
-            Proposal = named.Of(r.ProposalId),
+            Proposals = named.Of(r.ProposalIds),
         };
 
     /// <summary>The bill's record (open, closed or hidden), at most one (design 8.12.1); null while the bill has none.</summary>
@@ -282,9 +292,9 @@ internal sealed class AppealReads(
 
 internal static class NamedProposals
 {
-    /// <summary>The proposal a text names, among those read (<see cref="AppealReads.NamedProposalsAsync"/>); null for none.</summary>
-    public static ProposalTitle? Of(this IReadOnlyDictionary<Guid, ProposalTitle>? named, Guid? proposalId) =>
-        proposalId is { } id ? named?.GetValueOrDefault(id) : null;
+    /// <summary>The proposals a text names, in its order, among those read (<see cref="AppealReads.NamedProposalsAsync"/>).</summary>
+    public static IReadOnlyList<ProposalTitle> Of(this IReadOnlyDictionary<Guid, ProposalTitle>? named, Guid[] proposalIds) =>
+        named is null || proposalIds.Length == 0 ? [] : proposalIds.Select(id => named.GetValueOrDefault(id)).OfType<ProposalTitle>().ToList();
 }
 
 /// <summary>

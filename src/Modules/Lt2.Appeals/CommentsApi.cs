@@ -27,8 +27,8 @@ public sealed record CommentAgreer(string? Name, string? ProfileId);
 /// <summary>A shown comment: who, when, the text, and who agreed (oldest agreement first).</summary>
 public sealed record CommentView(Guid Id, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreer> AgreedBy)
 {
-    /// <summary>The proposal it is about (design 8.33.7), while that can be shown.</summary>
-    public ProposalTitle? Proposal { get; init; }
+    /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
+    public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
 }
 
 /// <summary>
@@ -81,8 +81,8 @@ public sealed record MyComments(
 public sealed record MyHiddenComment(Guid Id, string Kind, Guid TargetId, string Text, DateTimeOffset CreatedAt, string? Statement);
 
 /// <summary>A comment as sent.</summary>
-/// <param name="ProposalId">The proposal to the bill it is about (design 8.33.7), when the author names one.</param>
-public sealed record CommentDraft(string Text, Guid? ProposalId = null);
+/// <param name="ProposalIds">The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>.</param>
+public sealed record CommentDraft(string Text, IReadOnlyList<Guid> ProposalIds);
 
 public sealed record CommentCreated(Guid Id);
 
@@ -97,8 +97,8 @@ public sealed record QueueComment(
     Guid Id, BillFacts Bill, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, string Status, IReadOnlyList<QueueReport> Reports,
     CommentContext Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement)
 {
-    /// <summary>The proposal it is about (design 8.33.7), while that can be shown.</summary>
-    public ProposalTitle? Proposal { get; init; }
+    /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
+    public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
 }
 
 public sealed record CommentModerationItems(IReadOnlyList<QueueComment> Reported, IReadOnlyList<QueueComment> Hidden)

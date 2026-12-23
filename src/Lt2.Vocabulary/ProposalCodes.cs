@@ -15,6 +15,13 @@ public static class ProposalSorts
     public static IReadOnlyList<string> All { get; } = [Planned, Supported, Newest];
 }
 
+/// <summary>Mentioning proposals in an argument or a comment (design 8.33.7).</summary>
+public static class ProposalMentionLimits
+{
+    /// <summary>How many proposals one text may mention: enough to compare a few, too few to list a bill's.</summary>
+    public const int PerText = 5;
+}
+
 /// <summary>
 /// What the Seimas decided on a proposal, or on a part of it, in a vote of its own (design 8.33.2), <c>outcome</c> of a
 /// proposal's <c>decisions</c>; and, said of its <c>opinion</c>, what the main committee thought of it, which decides nothing.

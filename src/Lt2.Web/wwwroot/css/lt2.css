@@ -802,6 +802,14 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .more.stack > :not(summary) + :not(summary) { margin-top: var(--sp-5); }
 .more.stack--tight > :not(summary) + :not(summary) { margin-top: var(--sp-3); }
 /* Design 8.33.7: under a proposal, the texts that name it. Quiet as the line of its makers, and closed it adds no gap. */
+/* The proposals to choose from while a text is written (design 8.33.7): under the box, as wide as it, its own scroll. */
+.suggest { max-block-size: 18rem; overflow-y: auto; background: var(--sheet); border: 1px solid var(--rule); }
+/* After "@" in the text: js/lt2-mention.js puts it right under the box, over the hints. */
+.suggest--text { position: absolute; z-index: 2; max-block-size: 14rem; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); }
+.suggest__group { padding: var(--sp-2) var(--sp-3) 0; }
+.suggest__item { display: grid; align-content: center; min-block-size: 2.75rem; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-1); line-height: 1.35; cursor: pointer; }
+.suggest__item:hover { background: var(--slate-tint); }
+.suggest__item[aria-selected="true"] { background: var(--slate-tint); box-shadow: inset 4px 0 0 var(--ink); }
 .mentions > summary { font-size: var(--fs-1); }
 .mentions:not([open]) { gap: 0; }
 .report-visitor > .linkish { display: inline; }

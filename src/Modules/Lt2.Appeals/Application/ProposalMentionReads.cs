@@ -27,18 +27,20 @@ internal sealed class ProposalMentionReads(IDbContextFactory<AppealsDb> contexts
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var reasons = await (from r in db.Reasons.AsNoTracking()
                              join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
-                             where r.ProposalId != null && ids.Contains(r.ProposalId.Value) && r.Status == ReasonStatuses.Published
-                             select new { r.Id, ProposalId = r.ProposalId!.Value, At = r.FirstPublicAt ?? r.CreatedAt })
+                             where r.ProposalIds.Any(p => ids.Contains(p)) && r.Status == ReasonStatuses.Published
+                             select new { r.Id, r.ProposalIds, At = r.FirstPublicAt ?? r.CreatedAt })
             .ToListAsync(cancellationToken);
         var comments = await MemberTexts.ShownOfAsync(
             db,
             await db.Comments.AsNoTracking()
-                .Where(c => c.ProposalId != null && ids.Contains(c.ProposalId.Value) && c.Status == CommentStatuses.Published)
-                .Select(c => new Comment { Id = c.Id, TargetKind = c.TargetKind, TargetId = c.TargetId, BillNumber = c.BillNumber, Status = c.Status, CreatedAt = c.CreatedAt, ProposalId = c.ProposalId })
+                .Where(c => c.ProposalIds.Any(p => ids.Contains(p)) && c.Status == CommentStatuses.Published)
+                .Select(c => new Comment { Id = c.Id, TargetKind = c.TargetKind, TargetId = c.TargetId, BillNumber = c.BillNumber, Status = c.Status, CreatedAt = c.CreatedAt, ProposalIds = c.ProposalIds })
                 .ToListAsync(cancellationToken),
             cancellationToken);
-        var found = reasons.Select(r => (r.ProposalId, r.Id, Kind: MemberTextKinds.Argument, r.At))
-            .Concat(comments.Select(c => (ProposalId: c.ProposalId!.Value, c.Id, Kind: MemberTextKinds.Comment, At: c.CreatedAt)))
+        // A text stands under each of the proposals it names.
+        var found = reasons.SelectMany(r => r.ProposalIds.Select(p => (ProposalId: p, r.Id, Kind: MemberTextKinds.Argument, r.At)))
+            .Concat(comments.SelectMany(c => c.ProposalIds.Select(p => (ProposalId: p, c.Id, Kind: MemberTextKinds.Comment, At: c.CreatedAt))))
+            .Where(m => ids.Contains(m.ProposalId))
             .GroupBy(m => m.ProposalId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.At).ThenByDescending(m => m.Id).ToList());
         var texts = await TextsAsync(db, found.Values.SelectMany(m => m.Take(latest)).Select(m => m.Id).ToList(), cancellationToken);

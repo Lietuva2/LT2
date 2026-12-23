@@ -543,7 +543,7 @@ internal sealed class DigestService(
                             .SelectMany(side => choices.Where(x => x.RecordId == i.RecordId && x.Side == side && byId.ContainsKey(x.ReasonId))
                                 .Select(x => (Choice: x, Reason: byId[x.ReasonId]))
                                 .OrderByDescending(x => x.Reason.Endorsements).ThenBy(x => x.Choice.Place)
-                                .Select(x => new DigestReviewReason(x.Reason.Id, side, x.Reason.Text, x.Reason.Endorsements, x.Choice.Replacement) { Proposal = x.Reason.Proposal }))
+                                .Select(x => new DigestReviewReason(x.Reason.Id, side, x.Reason.Text, x.Reason.Endorsements, x.Choice.Replacement) { Proposals = x.Reason.Proposals }))
                             .ToList();
                         var line = lines.GetValueOrDefault(i.BillNumber) ?? [];
                         var supported = proposals.GetValueOrDefault(i.BillNumber);
@@ -571,7 +571,7 @@ internal sealed class DigestService(
                 goneItems.Where(i => i.RunId == run.Id).Select(i => new DigestReviewItem(
                     i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                     i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, false, false,
-                    Snapshot(i).Select(r => new DigestReviewReason(null, r.Side, r.Text, r.Endorsements, false) { Proposal = r.Proposal }).ToList(),
+                    Snapshot(i).Select(r => new DigestReviewReason(null, r.Side, r.Text, r.Endorsements, false) { Proposals = r.Proposals }).ToList(),
                     i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i), ProposalsOf(i))).ToList()));
         }
 
@@ -850,7 +850,7 @@ internal sealed class DigestService(
             item.Reasons = JsonSerializer.Serialize(
                 Sides.All.SelectMany(side => choices.Where(x => x.RecordId == item.RecordId && x.Side == side && byId.ContainsKey(x.ReasonId))
                         .OrderBy(x => x.Place)
-                        .Select(x => new DigestReason(side, byId[x.ReasonId].Text, byId[x.ReasonId].Endorsements) { Proposal = byId[x.ReasonId].Proposal }))
+                        .Select(x => new DigestReason(side, byId[x.ReasonId].Text, byId[x.ReasonId].Endorsements) { Proposals = byId[x.ReasonId].Proposals }))
                     .ToList(),
                 JsonSerializerOptions.Web);
             item.Organisations = JsonSerializer.Serialize(lines.GetValueOrDefault(item.BillNumber) ?? [], JsonSerializerOptions.Web);

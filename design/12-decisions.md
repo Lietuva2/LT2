@@ -112,9 +112,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The designer's choice for the owner to review: the
   state comes only from the Seimas's own votes, so most settled proposals have none; one refused at Svarstymas counts as not
   settled, since a fifth of the MPs can have it voted on again at Priėmimas.
-- Proposals take no comments of their own; an argument or a comment can name the proposal it is about, and the proposal says how many
-  do (8.33.7, 2026-12-23). The designer's choices for the owner to review: one proposal a text, chosen from a list rather than typed into the
-  text; decided ones can be named too; the line goes with an argument into the summaries to MPs.
+- Proposals take no comments of their own; an argument or a comment can mention several, also by typing "@", with who made each shown, and
+  a proposal says how many texts mention it (8.33.7, 2026-12-23). The designer's choices for the owner to review: five a text at most; decided
+  ones can be mentioned too; "@" writes the title as plain words, the link standing under the text; the line goes with an argument into the summaries to MPs.
 - The acts the Seimas adopted are read from the Register of Legal Acts (data.gov.lt dataset 2613) and an adopted bill's
   page shows its act, TAR link and in-force date (7.2, 8.12.1, owner, 2026-12-16: "at least add the links to TAR, show
   the Įsigaliojimo data"). The designer's choices as built, for the owner to review: read through the data portal's API

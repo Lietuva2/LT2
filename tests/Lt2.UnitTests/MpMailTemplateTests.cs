@@ -52,8 +52,8 @@ public sealed class MpMailTemplateTests
             {
                 Reasons =
                 [
-                    new DigestReason("for", "Šiuo atveju apmokestinimas būtų teisingas.", 12) { Proposal = new DigestReasonProposal("Mažesnis tarifas parduodant šeimos verslą", true) },
-                    new DigestReason("against", "Įsigaliojimas per ankstyvas.", 9) { Proposal = new DigestReasonProposal("Pataisa įsigaliotų metais vėliau", false) },
+                    new DigestReason("for", "Šiuo atveju apmokestinimas būtų teisingas.", 12) { Proposals = [new("Mažesnis tarifas parduodant šeimos verslą", true), new("Didesnė riba", false)] },
+                    new DigestReason("against", "Įsigaliojimas per ankstyvas.", 9) { Proposals = [new("Pataisa įsigaliotų metais vėliau", false)] },
                 ],
             },
         };

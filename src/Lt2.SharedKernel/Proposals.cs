@@ -50,8 +50,9 @@ public sealed record ProposalMakers(IReadOnlyList<string> Names, string? Institu
 /// A listed, described proposal by its short title, as a text that names it (design 8.33.7) shows it: read live, so a corrected
 /// title is corrected there too.
 /// </summary>
+/// <param name="Makers">Who made it, shown beside the title.</param>
 /// <param name="DescribedAt">When it first had a description; a correction keeps it.</param>
-public sealed record ProposalTitle(Guid Id, string BillNumber, string Title, bool ByAi, DateTimeOffset DescribedAt);
+public sealed record ProposalTitle(Guid Id, string BillNumber, string Title, bool ByAi, ProposalMakers Makers, DateTimeOffset DescribedAt);
 
 /// <summary>Proposals to bills (design 7.2, 8.33). Implemented by the Parliament module, which owns them.</summary>
 public interface IBillProposals

@@ -58,8 +58,8 @@ public sealed record QueueReasonResponse(
     /// <summary>How many comments go with the argument when it is merged (design 8.23.7).</summary>
     public int Comments { get; init; }
 
-    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
-    public NamedProposalResponse? Proposal { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
+    public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
 }
 
 /// <summary>

@@ -99,7 +99,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
             return Error.Unauthorized("auth.required");
         }
 
-        var written = await comments.WriteAsync(id, kind, targetId, new CommentDraft(request.Text, request.ProposalId), await SpeakerAsync(user, ct), ct);
+        var written = await comments.WriteAsync(id, kind, targetId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), ct);
         return written.IsSuccess ? new CommentCreatedResponse(written.Value!.Id) : written.Error!;
     }
 
@@ -107,7 +107,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         user.UserId() is { } id ? await comments.DeleteAsync(id, commentId, await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<Unit>> EditAsync(ClaimsPrincipal user, Guid commentId, CommentRequest request, CancellationToken ct) =>
-        user.UserId() is { } id ? await comments.EditAsync(id, commentId, new CommentDraft(request.Text, request.ProposalId), await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
+        user.UserId() is { } id ? await comments.EditAsync(id, commentId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<CommentModerationResponse>> ModerationAsync(CancellationToken ct)
     {
@@ -187,12 +187,12 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         : new MpResponderResponse("", "", p.ToString(System.Globalization.CultureInfo.InvariantCulture), null);
 
     private static CommentResponse Map(CommentView v, IReadOnlyDictionary<long, MpFacts> names) =>
-        new(v.Id, Map(v.Author, names), v.Text, v.CreatedAt, v.AgreedBy.Select(x => new CommentAgreerResponse(x.Name, x.ProfileId)).ToList()) { Proposal = AppealMapping.Map(v.Proposal) };
+        new(v.Id, Map(v.Author, names), v.Text, v.CreatedAt, v.AgreedBy.Select(x => new CommentAgreerResponse(x.Name, x.ProfileId)).ToList()) { Proposals = AppealMapping.Map(v.Proposals) };
 
     private static QueueCommentResponse Map(QueueComment q, IReadOnlyDictionary<long, MpFacts> names) => new(
         q.Id, AppealMapping.Map(q.Bill), Map(q.Author, names), q.Text, q.CreatedAt, q.Status, q.Reports.Select(AppealMapping.Map).ToList(),
         new CommentContextResponse(q.Target.Kind, q.Target.TargetId, q.Target.Text, q.Target.AuthorName, q.Target.OrganisationName, Mp(q.Target.SeimasPersonId, names), q.Target.Shown),
-        q.HiddenAt, q.HiddenBy, q.HideStatement) { Proposal = AppealMapping.Map(q.Proposal) };
+        q.HiddenAt, q.HiddenBy, q.HideStatement) { Proposals = AppealMapping.Map(q.Proposals) };
 }
 
 /// <summary>

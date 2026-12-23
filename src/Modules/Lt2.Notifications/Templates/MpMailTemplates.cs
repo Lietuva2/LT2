@@ -283,9 +283,9 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 Line($"  · {body} ({count})");
                 html.Append("<div style=\"margin:0 0 8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px;background-color:#ffffff;font-size:15px;line-height:1.5\">")
                     .Append(EmailLayout.Encode(body)).Append(" <span style=\"color:#64748b;white-space:nowrap\">(").Append(EmailLayout.Encode(count)).Append(")</span>");
-                if (reasons[i].Proposal is { } proposal)
+                foreach (var proposal in reasons[i].Proposals)
                 {
-                    // Design 8.33.7: what the argument is about, when it is about a proposal to the bill.
+                    // Design 8.33.7: what the argument is about, when it names proposals to the bill.
                     var about = l.Format(proposal.ByAi ? "Digest.ReasonProposal.Ai" : "Digest.ReasonProposal", proposal.Title);
                     Line("    " + about);
                     html.Append("<br><span style=\"font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(about)).Append("</span>");
