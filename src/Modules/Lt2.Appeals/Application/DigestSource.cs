@@ -182,8 +182,10 @@ internal sealed class DigestSource(
                 chosen.Select(p =>
                 {
                     var maker = makers.GetValueOrDefault(p.Id);
+                    var refused = facts[p.Id].Decisions.Where(d => d.Outcome == ProposalOutcomes.Rejected).ToList();
                     return new DigestProposal(
-                        p.Id, facts[p.Id].Title!, facts[p.Id].Source == DescriptionSources.Ai, maker?.Names ?? [], maker?.Institution, p.Supporters, counts[p.Id].Against);
+                        p.Id, facts[p.Id].Title!, facts[p.Id].Source == DescriptionSources.Ai, maker?.Names ?? [], maker?.Institution, p.Supporters, counts[p.Id].Against,
+                        refused.Count == 0 ? null : refused[^1].On, refused.Count == 0 || refused.Exists(d => d.Part is null) ? null : string.Join(", ", refused.Select(d => d.Part)));
                 }).ToList(),
                 open.Count(p => p.BillNumber == bill),
                 SideProposalRules.Top(mayName.Select(p => (p, counts[p.Id].For))),

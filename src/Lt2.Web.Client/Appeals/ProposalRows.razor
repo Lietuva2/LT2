@@ -11,7 +11,7 @@
 @* Rows of a bill's proposals (design 8.33.1, 8.33.4), the same on the bill's page and on the list of all proposals: the day,
    what it would change, who made it, its document, how many support it and "Palaikau", which works as a side's button does:
    pressed again it takes the support back. A visitor gets a link to sign in, which works without JavaScript; one without a
-   description, and one the Seimas has decided on, has no button; nor has an MP's own account (design 8.5.4). Nothing here
+   description, and one settled for good, has no button; nor has an MP's own account (design 8.5.4). Nothing here
    says who supports what. *@
 <ul class="tl-items" id="@Id">
     @foreach (var p in Items)
@@ -29,11 +29,11 @@
                     {
                         @if (d.VoteId is { } vote)
                         {
-                            <a class="tag" href="@Lt2.Vocabulary.VoteLinks.Page(vote)" title="@L.Format("Proposal.Vote", Display.Day(d.On))">@ProposalWords.Decision(L, d)</a>
+                            <a class="tag" href="@Lt2.Vocabulary.VoteLinks.Page(vote)" title="@L.Format("Proposal.Vote", Display.Day(d.On))">@ProposalWords.Decision(L, d, !Decided)</a>
                         }
                         else
                         {
-                            <span class="tag">@ProposalWords.Decision(L, d)</span>
+                            <span class="tag">@ProposalWords.Decision(L, d, !Decided)</span>
                         }
                     }
                 </span>
@@ -47,9 +47,17 @@
                     <span class="small">@L["Proposal.NoDescription"]</span>
                 }
                 <span class="small">@Makers(p) · <OfficialLink Href="@p.Url">@L["Proposal.Document"]</OfficialLink></span>
+                @if (p.Opinion is { } opinion && !p.Decisions.Any(d => d.Part is null))
+                {
+                    <span class="small" id="proposal-opinion-@p.Id"><OfficialLink Href="@opinion.Url">@L["Proposal.Opinion"]</OfficialLink>: @ProposalWords.Opinion(L, opinion)</span>
+                }
                 @if (!Decided && p.ConsideredOn is { } considered)
                 {
                     <span class="fine" id="proposal-considered-@p.Id">@L.Format("Proposal.Considered", Display.Day(considered))</span>
+                }
+                @if (!Decided && p.Decisions.Any(d => d.Outcome == Lt2.Vocabulary.ProposalOutcomes.Rejected))
+                {
+                    <span class="fine" id="proposal-again-@p.Id">@L["Proposal.Again"]</span>
                 }
                 @if (Moderator)
                 {

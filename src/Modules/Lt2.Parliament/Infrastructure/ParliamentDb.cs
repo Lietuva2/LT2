@@ -1,4 +1,5 @@
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Conclusions;
 using Lt2.SharedKernel;
 using Lt2.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
     public DbSet<ReadingProblem> ReadingProblems => Set<ReadingProblem>();
 
     public DbSet<ConclusionDocument> ConclusionDocuments => Set<ConclusionDocument>();
+
+    public DbSet<ConclusionOpinion> ConclusionOpinions => Set<ConclusionOpinion>();
 
     public DbSet<DebateAttempt> DebateAttempts => Set<DebateAttempt>();
 
@@ -126,6 +129,18 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.Property(x => x.Status).HasMaxLength(16);
             e.Property(x => x.Problem).HasMaxLength(32);
             e.HasIndex(x => x.Status);
+            e.HasIndex(x => x.BillNumber);
+        });
+
+        modelBuilder.Entity<ConclusionOpinion>(e =>
+        {
+            e.ToTable("conclusion_opinion");
+            e.HasKey(x => new { x.DocumentId, x.Position });
+            e.Property(x => x.DocumentId).HasMaxLength(32);
+            e.Property(x => x.Makers).HasMaxLength(ConclusionOpinionParser.MakersMaxLength);
+            e.Property(x => x.Part).HasMaxLength(ConclusionOpinionParser.PartMaxLength);
+            e.Property(x => x.Opinion).HasMaxLength(16);
+            e.HasOne<ConclusionDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ReadingProblem>(e =>

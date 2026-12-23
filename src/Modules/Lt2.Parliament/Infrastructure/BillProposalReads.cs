@@ -1,12 +1,13 @@
 using System.Linq.Expressions;
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Agenda;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lt2.Parliament.Infrastructure;
 
-/// <summary><see cref="IBillProposals"/> (design 8.33): proposals with their descriptions, each open or decided by <see cref="ProposalRules.IsOpen"/>.</summary>
+/// <summary><see cref="IBillProposals"/> (design 8.33): proposals with their descriptions, each open or not by <see cref="ProposalRules.IsOpen"/>.</summary>
 internal sealed class BillProposalReads(
     IDbContextFactory<ParliamentDb> contexts, IBillCatalogue bills, IHandledRejections handled, TimeProvider clock) : IBillProposals
 {
@@ -57,8 +58,8 @@ internal sealed class BillProposalReads(
 
     /// <summary>
     /// The listed proposals <paramref name="which"/> finds, the newest first, each with its bill's id: one command for them, one
-    /// for their bills' stage results, which bills ended (<see cref="EndedAsync"/>), and what the Seimas decided on each
-    /// (<see cref="DecisionsAsync"/>).
+    /// for their bills' stage results, which bills ended (<see cref="EndedAsync"/>), what the Seimas decided on each
+    /// (<see cref="DecisionsAsync"/>) and what the main committee thought of it (<see cref="OpinionsAsync"/>).
     /// </summary>
     internal async Task<IReadOnlyList<(ProposalFacts Facts, Guid BillId)>> FactsAsync(
         ParliamentDb db, Expression<Func<BillProposal, bool>> which, CancellationToken cancellationToken)
@@ -88,15 +89,17 @@ internal sealed class BillProposalReads(
         var billIds = rows.Select(r => r.BillId).Distinct().ToList();
         var voted = await StageResultsAsync(db, billIds, cancellationToken);
         var decisions = await DecisionsAsync(db, billIds, cancellationToken);
+        var opinions = await OpinionsAsync(db, rows.DistinctBy(r => r.BillId).ToDictionary(r => r.Number, r => r.BillId), cancellationToken);
         var ended = await EndedAsync(db, rows.DistinctBy(r => r.BillId).ToDictionary(r => r.BillId, r => r.Number), cancellationToken);
         return rows.Select(r =>
         {
             var decided = decisions.GetValueOrDefault(r.Id) ?? [];
-            var open = ProposalRules.IsOpen(r.Withdrawn, voted.ContainsKey((r.BillId, BillStage.Adoption)) || ended.Contains(r.BillId), decided.Count > 0);
+            var open = ProposalRules.IsOpen(r.Withdrawn, voted.ContainsKey((r.BillId, BillStage.Adoption)) || ended.Contains(r.BillId), ProposalVoteRules.Settles(decided));
             return (new ProposalFacts(r.Id, r.Number, r.RegisteredOn, r.Withdrawn, open, r.Title, r.Text, r.Source, r.FirstWrittenAt)
             {
                 Decisions = r.Withdrawn ? [] : decided,
-                ConsideredOn = open && voted.TryGetValue((r.BillId, BillStage.Consideration), out var day) && day >= r.RegisteredOn ? day : null,
+                Opinion = opinions.GetValueOrDefault(r.Id),
+                ConsideredOn = open && decided.Count == 0 && voted.TryGetValue((r.BillId, BillStage.Consideration), out var day) && day >= r.RegisteredOn ? day : null,
             }, r.BillId);
         }).ToList();
     }
@@ -130,17 +133,52 @@ internal sealed class BillProposalReads(
         }
 
         var of = amendments.SelectMany(v => v.BillIds).Distinct().ToList();
-        var listed = await db.BillProposals.AsNoTracking().Where(p => p.GoneAt == null && !p.Withdrawn && of.Contains(p.BillId))
+        var listed = await ListedAsync(db, of, cancellationToken);
+        var considered = (await StageResultsAsync(db, of, cancellationToken)).Where(v => v.Key.Stage == BillStage.Consideration).ToDictionary(v => v.Key.BillId, v => v.Value);
+        return ProposalVoteRules.Decisions(listed, amendments, considered);
+    }
+
+    /// <summary>
+    /// What the main committees' conclusions say of the proposals of the given bills (their ids by number), by proposal
+    /// (<see cref="ProposalOpinionRules"/>): matched when read, as the votes are, since a proposal may be listed after the conclusion.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, ProposalOpinionFact>> OpinionsAsync(ParliamentDb db, IReadOnlyDictionary<string, Guid> bills, CancellationToken cancellationToken)
+    {
+        var opinions = new Dictionary<Guid, ProposalOpinionFact>();
+        var numbers = bills.Keys.ToList();
+        var lines = await (from l in db.ConclusionOpinions.AsNoTracking()
+                           join d in db.ConclusionDocuments.AsNoTracking() on l.DocumentId equals d.Id
+                           where numbers.Contains(d.BillNumber)
+                           select new { d.BillNumber, d.Day, d.FoundAt, Line = l }).ToListAsync(cancellationToken);
+        if (lines.Count == 0)
+        {
+            return opinions;
+        }
+
+        var listed = (await ListedAsync(db, lines.Select(l => bills[l.BillNumber]).Distinct().ToList(), cancellationToken)).ToLookup(p => p.BillId);
+        foreach (var bill in lines.GroupBy(l => l.BillNumber))
+        {
+            var conclusions = bill.GroupBy(l => (l.Line.DocumentId, l.Day, l.FoundAt)).OrderBy(d => d.Key.Day).ThenBy(d => d.Key.FoundAt)
+                .Select(d => (AgendaDocumentReader.PortalAddress(d.Key.DocumentId), (IReadOnlyList<ConclusionOpinion>)d.Select(l => l.Line).OrderBy(l => l.Position).ToList()));
+            foreach (var (id, opinion) in ProposalOpinionRules.Opinions(listed[bills[bill.Key]].ToList(), conclusions))
+            {
+                opinions[id] = opinion;
+            }
+        }
+
+        return opinions;
+    }
+
+    /// <summary>Every listed, not withdrawn proposal of the given bills, with the MPs who made it.</summary>
+    private static async Task<IReadOnlyList<ProposalToSettle>> ListedAsync(ParliamentDb db, List<Guid> billIds, CancellationToken cancellationToken) =>
+        (await db.BillProposals.AsNoTracking().Where(p => p.GoneAt == null && !p.Withdrawn && billIds.Contains(p.BillId))
             .Select(p => new
             {
                 p.Id, p.BillId, p.RegisteredOn, p.Url,
                 Authors = db.BillProposalAuthors.Where(a => a.ProposalId == p.Id).OrderBy(a => a.Position).Select(a => a.Name).ToList(),
             })
-            .ToListAsync(cancellationToken);
-        var considered = (await StageResultsAsync(db, of, cancellationToken)).Where(v => v.Key.Stage == BillStage.Consideration).ToDictionary(v => v.Key.BillId, v => v.Value);
-        return ProposalVoteRules.Decisions(
-            listed.Select(p => new ProposalToSettle(p.Id, p.BillId, p.RegisteredOn, p.Url, p.Authors)).ToList(), amendments, considered);
-    }
+            .ToListAsync(cancellationToken))
+        .Select(p => new ProposalToSettle(p.Id, p.BillId, p.RegisteredOn, p.Url, p.Authors)).ToList();
 
     /// <summary>
     /// The given bills (their numbers by id) that ended without a vote on adoption the open data holds: adopted as e-seimas says,

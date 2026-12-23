@@ -161,6 +161,9 @@ internal sealed class Bill
 
     /// <summary>The main committee: the committee of the bill's latest entered committee row or conclusion (design 8.32.2).</summary>
     public Guid? LeadCommitteeId { get; set; }
+
+    /// <summary>When its main committee's conclusions were last looked up by its number (design 8.33.2); null when never.</summary>
+    public DateTimeOffset? ConclusionsSoughtAt { get; set; }
 }
 
 internal sealed class AgendaItem

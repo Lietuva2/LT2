@@ -53,6 +53,9 @@ public sealed record BillProposalResponse(
     /// <summary>What the Seimas decided on it in votes of its own (design 8.33.2), the first vote first; none when the votes do not say.</summary>
     public IReadOnlyList<ProposalDecisionResponse> Decisions { get; init; } = [];
 
+    /// <summary>What the main committee thought of it, when a conclusion of its tells; it decides nothing.</summary>
+    public ProposalOpinionResponse? Opinion { get; init; }
+
     /// <summary>For one still open: the day the Seimas approved the bill after Svarstymas, when no vote says what became of this proposal then.</summary>
     public DateOnly? ConsideredOn { get; init; }
 }
@@ -63,6 +66,12 @@ public sealed record BillProposalResponse(
 /// vote, null when it cannot be told which of several it was.
 /// </summary>
 public sealed record ProposalDecisionResponse(string Outcome, string? Part, DateOnly On, long? VoteId);
+
+/// <summary>The main committee's opinion of a proposal, the whole of it or part by part, and the conclusion's address on e-seimas.</summary>
+public sealed record ProposalOpinionResponse(IReadOnlyList<ProposalOpinionPartResponse> Parts, string Url);
+
+/// <summary><paramref name="Opinion"/> is one of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>; <paramref name="Part"/> is "3 straipsnis", <c>other</c> for one without an article, or null for the whole proposal.</summary>
+public sealed record ProposalOpinionPartResponse(string Opinion, string? Part);
 
 /// <summary>
 /// Beside a side's number, the proposal still considered that most of that side support (design 8.33.2): its title, whether AI

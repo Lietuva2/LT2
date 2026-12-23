@@ -144,4 +144,7 @@ internal static partial class AgendaParser
 
     /// <summary>The genitive month name, for pages and the stand-in.</summary>
     public static string MonthGenitive(int month) => Months[month - 1];
+
+    /// <summary>The month named in the genitive ("gruodžio" is 12), in any case; null for another word.</summary>
+    public static int? Month(string genitive) => Array.IndexOf(Months, genitive.ToLower(CultureInfo.GetCultureInfo("lt-LT"))) is >= 0 and var i ? i + 1 : null;
 }

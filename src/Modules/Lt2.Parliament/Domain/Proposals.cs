@@ -266,8 +266,8 @@ internal static partial class ProposalRules
 
     /// <summary>
     /// Whether a proposal is still open for support (design 8.33.2; owner, 2026-12-23): not withdrawn, the bill not ended (voted on
-    /// at Priėmimas, adopted, or rejected with nothing after it), and no known decision of the Seimas on it
-    /// (<see cref="ProposalVoteRules"/>). One whose outcome is not known stays open until the bill's final vote.
+    /// at Priėmimas, adopted, or rejected with nothing after it), and not known to be settled for good
+    /// (<see cref="ProposalVoteRules.Settles"/>). Any other stays open until the bill's final vote.
     /// </summary>
     public static bool IsOpen(bool withdrawn, bool billEnded, bool settled) => !withdrawn && !billEnded && !settled;
 

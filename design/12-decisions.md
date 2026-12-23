@@ -107,10 +107,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   palaiko pasiūlymą X" (8.33.2, 2026-12-23). The designer's choices as built, for the owner to review: the one proposal the
   side supports most, from 10 people; descriptions by the server's AI, without which a proposal has no button; the list
   "Pasiūlymai" under "Projektai".
-- A proposal whose outcome is not known stays open for support until the bill's final vote, and a settled one shows its state
-  (8.33.2, 2026-12-23); a moderator can have the AI describe one proposal or all of a bill's, decided ones too, within the day's
+- A proposal stays open for support until the bill's final vote unless it is surely settled and could not come back, and a settled one
+  shows its state; the main committee's opinion on each is read from its conclusions and shown as an opinion (8.33.2, 8.32.3, 2026-12-23); a moderator can have the AI describe one proposal or all of a bill's, decided ones too, within the day's
   number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The designer's choice for the owner to review: the
-  state comes only from the Seimas's own votes, so most settled proposals have none.
+  state comes only from the Seimas's own votes, so most settled proposals have none; one refused at Svarstymas counts as not
+  settled, since a fifth of the MPs can have it voted on again at Priėmimas.
 - The acts the Seimas adopted are read from the Register of Legal Acts (data.gov.lt dataset 2613) and an adopted bill's
   page shows its act, TAR link and in-force date (7.2, 8.12.1, owner, 2026-12-16: "at least add the links to TAR, show
   the Įsigaliojimo data"). The designer's choices as built, for the owner to review: read through the data portal's API

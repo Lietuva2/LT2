@@ -28,6 +28,8 @@ internal static class ParliamentMapping
             Supporters = support.Supporters,
             Against = support.Against,
             Decisions = facts.Decisions.Select(d => new ProposalDecisionResponse(d.Outcome, d.Part, d.On, d.VoteId)).ToList(),
+            Opinion = facts.Opinion is { } o
+                ? new ProposalOpinionResponse(o.Parts.Select(p => new ProposalOpinionPartResponse(p.Opinion, p.Part)).ToList(), o.Url) : null,
             ConsideredOn = facts.ConsideredOn,
         };
 

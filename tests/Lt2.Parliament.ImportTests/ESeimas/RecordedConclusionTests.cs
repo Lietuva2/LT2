@@ -57,6 +57,12 @@ public sealed class RecordedConclusionTests
             .ShouldBe(("Biudžeto ir finansų komitetas", (string?)"XVP-0412", (DateOnly?)new DateOnly(2026, 12, 9), (string?)expected, consensus));
     }
 
+    /// <summary>As the conclusions on XVP-1607 and XVP-2152 were written, which were not read at first (2026-12-22).</summary>
+    [Fact]
+    public void The_number_may_be_in_small_letters_and_consensus_after_pritarta() =>
+        ConclusionParser.Parse(Conclusion("Biudžeto ir finansų komitetas", "xvp-0412", "pritarti", "pritarta bendru sutarimu (balsavo 10 iš 12 komiteto narių)"))
+            .ShouldSatisfyAllConditions(p => p.Succeeded.ShouldBeTrue(), p => p.BillNumber.ShouldBe("XVP-0412"), p => p.Consensus.ShouldBeTrue());
+
     [Fact]
     public void An_additional_conclusion_is_read_the_same_way() =>
         ConclusionParser.Parse(Conclusion("Teisės ir teisėtvarkos komitetas", "XVP-0412", "pritarti", "bendru sutarimu", "PAGRINDINIO KOMITETO PAPILDOMA IŠVADA"))

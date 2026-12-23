@@ -194,6 +194,31 @@ public sealed class BillProposalsTests : BunitContext
         section.Find($"#proposal-considered-{open.Id}").TextContent.ShouldStartWith("Projektas svarstytas 2026-11-20.");
     }
 
+    /// <summary>Owner, 2026-12-23: refused at Svarstymas it is still open, and the page says how it can come back; the committee's opinion stands as one.</summary>
+    [Fact]
+    public void One_the_Seimas_refused_can_still_be_supported_and_the_committees_opinion_is_shown_until_the_Seimas_decides()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        var refused = Proposal(First, "Mažesnis tarifas") with
+        {
+            Decisions = [new("rejected", null, new DateOnly(2026, 11, 20), -61213)],
+            Opinion = new([new("rejected", null)], "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/isvada"),
+        };
+        var judged = Proposal(Second, "Didesnė riba") with
+        {
+            Opinion = new([new("accepted", "4 straipsnis"), new("rejected", "5 straipsnis"), new("rejected", "other")], "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/isvada"),
+        };
+        var section = Section(new BillProposalsResponse([refused, judged], 2));
+
+        section.Find($"#proposal-{First} a.tag").TextContent.ShouldBe("Seimas nepritarė");
+        section.Find($"#proposal-again-{First}").TextContent.ShouldContain("bent penktadalis Seimo narių");
+        section.Find($"#support-{First}").ShouldNotBeNull();
+        section.FindAll($"#proposal-opinion-{First}").ShouldBeEmpty("the Seimas has said more");
+        section.Find($"#proposal-opinion-{Second}").TextContent.ShouldBe("Pagrindinio komiteto nuomonė: pritarti (4 straipsnis), nepritarti (5 straipsnis, kita dalis)");
+        section.FindAll($"#proposal-again-{Second}").ShouldBeEmpty();
+    }
+
     /// <summary>Design 8.33.3: one after another, the decided ones too; a refusal of one proposal alone does not stop the round, the day's number does.</summary>
     [Fact]
     public void A_moderator_has_every_undescribed_proposal_described_and_is_told_what_is_left_and_why()

@@ -20,7 +20,8 @@ public sealed record DigestOrganisationResponse(string Stance, Guid Organisation
 /// A supported proposal named in a summary under its bill (design 8.33.5): its title and whether AI wrote it, who made it (the
 /// MPs' names or the institution), its supporters, and how many of them ask to vote against the bill (null when too few to say).
 /// </summary>
-public sealed record DigestProposalResponse(Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against);
+public sealed record DigestProposalResponse(
+    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against, DateOnly? RefusedOn = null, string? RefusedPart = null);
 
 /// <param name="Open">How many proposals to the bill the Seimas was considering in all.</param>
 /// <param name="For">The proposal most of those asking to vote for the bill support; null when too few to say.</param>

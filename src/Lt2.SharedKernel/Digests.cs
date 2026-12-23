@@ -105,9 +105,12 @@ public static class DigestOrganisationRules
 /// <summary>
 /// A supported proposal named under a bill in a summary (design 8.33.5): its title and whether AI wrote it, who made it (the
 /// MPs' names or the institution), how many support it, and how many of them ask to vote against the bill (null when too few to
-/// say).
+/// say); and for one the Seimas already refused, which can still be proposed again (design 8.33.2), the day and the parts refused
+/// ("3 straipsnis", null for the whole).
 /// </summary>
-public sealed record DigestProposal(Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against);
+public sealed record DigestProposal(
+    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against,
+    DateOnly? RefusedOn = null, string? RefusedPart = null);
 
 /// <summary>
 /// A bill's part on proposals in a summary: those named, how many the Seimas is considering in all, and beside each side's

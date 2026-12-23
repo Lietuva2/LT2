@@ -27,7 +27,7 @@ internal sealed record ReadProposalVote(string? Outcome, string? Part, IReadOnly
 /// Design 8.33.2 as pure functions (owner, 2026-12-23): what the Seimas decided on each proposal, from the plenary votes the open
 /// data holds. A vote names no document, only the MPs ("Nepritarta – dėl 3 straipsnio J. Petraičio ir O. Jonaitienės pataisos,
 /// kuriai nepritarė pagrindinis komitetas"), so a proposal has a decision only when the vote can be on no other one; anything
-/// doubtful gives none, and the proposal stays open. The main committee's opinion alone is no decision.
+/// doubtful gives none. The main committee's opinion alone is no decision, and not every decision ends the proposal (<see cref="ProposalVoteRules.Settles"/>).
 /// </summary>
 internal static partial class ProposalVoteRules
 {
@@ -170,7 +170,7 @@ internal static partial class ProposalVoteRules
         foreach (var (id, on) in found)
         {
             // One doubtful vote, or two that say different things of the same, and nothing is said.
-            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id))).ToList();
+            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id, v.Vote.Stage == BillStage.Adoption))).ToList();
             var whole = facts.Exists(f => f.Fact.Part is null);
             if (facts.TrueForAll(f => f.Told) && facts.GroupBy(f => f.Fact.Part).All(g => g.DistinctBy(f => f.Fact.Outcome).Count() == 1)
                 && (!whole || facts.DistinctBy(f => f.Fact.Outcome).Count() == 1))
@@ -183,6 +183,14 @@ internal static partial class ProposalVoteRules
 
         List<(AmendmentVote, ReadProposalVote, bool)> Of(Guid id) => found.TryGetValue(id, out var list) ? list : found[id] = [];
     }
+
+    /// <summary>
+    /// Whether the decisions settle a proposal for good (owner, 2026-12-23): the whole of it was taken into the bill, or was voted
+    /// on at Priėmimas. One refused at Svarstymas can still be put to a vote at Priėmimas when a fifth of the MPs back it (the
+    /// Seimas Statute, article 155 part 3), and a vote on a part says nothing of the rest.
+    /// </summary>
+    public static bool Settles(IEnumerable<ProposalDecisionFact> decisions) =>
+        decisions.Any(d => d.Part is null && (d.AtAdoption || d.Outcome == ProposalOutcomes.Accepted));
 
     /// <summary>Whether "J. Petraičio" is Jonas Petraitis: the first name's initial, and the surname in the genitive.</summary>
     public static bool IsNamed(NamedAuthor named, string name)

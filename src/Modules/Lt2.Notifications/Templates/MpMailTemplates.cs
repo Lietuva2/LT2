@@ -391,9 +391,11 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 ? l.Format("Digest.Proposals.SupportAgainst", N(p.Supporters), N(against))
                 : l.Format("Digest.Proposals.Support", N(p.Supporters));
             var makers = p.Institution ?? string.Join(", ", p.Names.Take(NamedMakers)) + (p.Names.Count > NamedMakers ? " " + l.Format("Digest.Proposals.More", p.Names.Count - NamedMakers) : "");
-            line("  · " + p.Title + ": " + support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : ""));
+            var about = support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : "")
+                + (p.RefusedOn is not { } on ? "" : " " + (p.RefusedPart is { } part ? l.Format("Digest.Proposals.RefusedPart", Day(on), part) : l.Format("Digest.Proposals.Refused", Day(on))));
+            line("  · " + p.Title + ": " + about);
             html.Append("<p style=\"margin:0 0 8px;font-size:15px;line-height:1.5\">").Append(EmailLayout.Encode(p.Title))
-                .Append("<br><span style=\"font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : ""))).Append("</span></p>");
+                .Append("<br><span style=\"font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(about)).Append("</span></p>");
         }
 
         if (proposals.Named.Any(p => p.TitleByAi) || proposals.For?.TitleByAi == true || proposals.Against?.TitleByAi == true)
@@ -407,6 +409,8 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         line("  " + l.Format("Digest.Proposals.Link", url));
         html.Append("<p style=\"margin:0;font-size:14px\">").Append(EmailLayout.ActionAnchor(url, l["Digest.Proposals.LinkLabel"])).Append("</p></div>");
     }
+
+    private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>A proposal's makers named before "ir dar N", as on the site.</summary>
     private const int NamedMakers = 3;

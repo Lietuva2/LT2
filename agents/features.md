@@ -406,7 +406,8 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 **Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
 (`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
 `ProposalRules.IsOpen`; the bill's end by `BillRejection.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
-(what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`;
+(what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`; `Settles` says when it closes; the main committee's opinion: the pure
+`ProposalOpinionRules` in `Domain/ProposalOpinions.cs`, `BillProposalReads.OpinionsAsync`, `#proposal-opinion-{id}`, `#proposal-again-{id}`;
 `Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
 `ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
 retries and the answer's reading; one proposal is done by `ProposalDescriber`, which takes its place in the day's number first, for the run and for
@@ -422,7 +423,7 @@ the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `Propo
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
 `ProposalRows` island a bill, `#proposal-search`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
 `DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
-`MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `BillProposalsTests`,
+`MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `ProposalOpinionRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data
@@ -1706,7 +1707,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `committee-conclusions`, hourly at :40, 07–22) reads `ConclusionRules.PerRun` pending ones through the `e-seimas` client,
   parses them (`ConclusionParser`), matches the committee (`ConclusionRules.Committee`) and calls
   `ICommitteeWork.SaveConclusionAsync(…, staff: null)`; problems (`ReadingProblems`) go to `reading_problem` via
-  `Import/ReadingProblemNotes` (source `committee-conclusion`). Tests: `ConclusionRulesTests` (unit), `RecordedConclusionTests`,
+  `Import/ReadingProblemNotes` (source `committee-conclusion`). First `SeekAsync` looks up older ones by number (`BillSearch.Conclusions`,
+  `bill.conclusions_sought_at`); `ConclusionOpinionParser` reads the lines on MPs' proposals (`conclusion_opinion`; raise its `Version` to
+  have the kept texts read again). Tests: `ConclusionRulesTests` (unit), `RecordedConclusionTests`, `ConclusionOpinionTests`,
   `ImportTests.A_main_committees_conclusion_*` (import), `CommitteeConclusionReadingTests` (integration).
 - Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;
   `DigestRules.WeeklyItems(…, inCommittee)` and `ForEveryone`; `digest_item.committee*` columns; `SendingRules.ItemsForMp`

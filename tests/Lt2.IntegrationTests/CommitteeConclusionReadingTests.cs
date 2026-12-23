@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
@@ -23,11 +25,15 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
 
     private static DateOnly Day => ReasonsToComeSteps.VilniusToday().AddDays(-3);
 
+    private const string Search = "https://e-seimas.lrs.lt/portal/documentSearch/lt";
+
     private readonly Text _text = new();
 
     public async ValueTask InitializeAsync()
     {
         await ForgetAsync();
+        // The other bills' conclusions are not looked up here (design 8.33.2).
+        await Database.ExecuteAsync("UPDATE parliament.bill SET conclusions_sought_at = now()");
         await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), 'XVP-9301', 'Išgalvoto įstatymo projektas')");
         await Database.ExecuteAsync(
             "INSERT INTO parliament.conclusion_document (id, bill_number, found_at, status, attempts) VALUES (@i, 'XVP-9301', now(), 'pending', 0)", ("i", Id));
@@ -104,6 +110,95 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
         (await Database.ScalarAsync<int>("SELECT times FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(5, "one line, counted");
     }
 
+    /// <summary>
+    /// Design 8.33.2 (owner, 2026-12-23): the conclusions of a bill with an MP's proposal are looked up by its number once, their lines on the
+    /// proposals are kept with them, and the bill's page and the API give the committee's opinion beside the proposal, which stays open.
+    /// </summary>
+    [Fact]
+    public async Task An_older_conclusion_is_found_by_the_bills_number_and_its_opinion_stands_beside_the_proposal()
+    {
+        await Database.ExecuteAsync("DELETE FROM parliament.conclusion_document WHERE id = @i", ("i", Id));
+        var proposal = Guid.NewGuid();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn)
+            SELECT @p, id, 'XVP-9301', @d, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pasiulymas9301', false FROM parliament.bill WHERE number = 'XVP-9301';
+            INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@p, 1, 'Jonas Petraitis', NULL);
+            """, ("p", proposal), ("d", Day.AddDays(-5)));
+        _text.Found = Id;
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu").Replace(
+            "<p>7.2.",
+            "<table><tr><td rowspan=2>Eil. Nr.</td><td rowspan=2>Pasiūlymo teikėjas, data</td><td colspan=3>Siūloma keisti</td><td rowspan=2>Pasiūlymo turinys</td><td rowspan=2>Komiteto nuomonė</td></tr>"
+            + $"<tr><td>str.</td><td>str. d.</td><td>p.</td></tr><tr><td>1.</td><td>Seimo narys J.Petraitis, {Day.AddDays(-6):yyyy-MM-dd}</td><td>5</td><td></td><td></td><td>…</td><td>Nepritarti.</td></tr></table><p>7.2.",
+            StringComparison.Ordinal);
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(ConclusionDocumentStatuses.Saved);
+        _text.SearchForm.ShouldContain("f%3AparamAdoptionNo=XVP-9301");
+        (_text.Searches, _text.Asked).ShouldBe((1, 1));
+        using var visitor = NewBrowser();
+        var shown = (await visitor.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber("XVP-9301"))).Items.ShouldHaveSingleItem();
+        shown.Opinion.ShouldNotBeNull().ShouldSatisfyAllConditions(
+            o => o.Url.ShouldBe(Portal), o => o.Parts.ShouldBe([new ProposalOpinionPartResponse("rejected", null)]));
+        shown.Decisions.ShouldBeEmpty("an opinion decides nothing");
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/XVP-9301")).ShouldContain("Pagrindinio komiteto nuomonė</a>: nepritarti");
+
+        (await RunAsync()).ShouldBeEmpty();
+        (_text.Searches, _text.Asked).ShouldBe((1, 1), "looked up and read once");
+
+        // Read by an older reading: read again from the kept text, asking e-seimas nothing.
+        await Database.ExecuteAsync("UPDATE parliament.conclusion_document SET opinions_version = 0 WHERE id = @i", ("i", Id));
+        await Database.ExecuteAsync("DELETE FROM parliament.conclusion_opinion WHERE document_id = @i", ("i", Id));
+        (await RunAsync()).ShouldBeEmpty("the conclusion itself was saved before");
+        (await Database.ScalarAsync<string>("SELECT makers || '|' || part || '|' || opinion FROM parliament.conclusion_opinion WHERE document_id = @i", ("i", Id)))
+            .ShouldBe("Seimo narys J.Petraitis|5 straipsnis|rejected");
+        _text.Asked.ShouldBe(1);
+    }
+
+    /// <summary>One only on proposals made since the committee's conclusion decides on the bill nothing: its lines are kept, and it is no fault.</summary>
+    [Fact]
+    public async Task An_additional_conclusion_only_on_proposals_is_kept_and_not_noted_as_unread()
+    {
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        _text.Html = _text.Html[.._text.Html.IndexOf("<p>7.", StringComparison.Ordinal)]
+            + "<table><tr><td>Pasiūlymo teikėjas, data</td><td>Siūloma keisti</td><td>Komiteto sprendimas</td><td>Argumentai</td></tr>"
+            + $"<tr><td>Seimo narė Ona Jonaitienė, {Day:yyyy-MM-dd}</td><td>4</td><td>Nepritarti.</td><td>Balsavimo rezultatai: už – 1, prieš – 0, susilaikė – 9.</td></tr></table></body></html>";
+
+        (await RunAsync()).ShouldHaveSingleItem().ShouldSatisfyAllConditions(o => o.Status.ShouldBe(ConclusionDocumentStatuses.Skipped), o => o.Problem.ShouldBeNull());
+        (await Database.ScalarAsync<string>("SELECT opinion FROM parliament.conclusion_opinion WHERE document_id = @i", ("i", Id))).ShouldBe("rejected");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.committee_conclusion c JOIN parliament.bill b ON b.id = c.bill_id WHERE b.number = 'XVP-9301'")).ShouldBe(0);
+    }
+
+    /// <summary>A better reading takes up the conclusions an older one could not read, from their kept texts.</summary>
+    [Fact]
+    public async Task One_that_could_not_be_read_is_read_again_from_its_kept_text_when_the_reading_changes()
+    {
+        await Database.ExecuteAsync("UPDATE parliament.conclusion_document SET bill_number = 'XVP-9302' WHERE id = @i", ("i", Id));
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(ConclusionDocumentStatuses.Failed);
+        (await RunAsync()).ShouldBeEmpty();
+
+        await Database.ExecuteAsync("UPDATE parliament.conclusion_document SET bill_number = 'XVP-9301', opinions_version = 0 WHERE id = @i", ("i", Id));
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(ConclusionDocumentStatuses.Saved);
+        _text.Asked.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_failed_search_is_noted_and_tried_again_at_the_next_run()
+    {
+        await Database.ExecuteAsync("DELETE FROM parliament.conclusion_document WHERE id = @i", ("i", Id));
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn)
+            SELECT '00000000-0000-4000-8000-000000009301', id, 'XVP-9301', @d, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pasiulymas9301', false FROM parliament.bill WHERE number = 'XVP-9301';
+            INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES ('00000000-0000-4000-8000-000000009301', 1, 'Jonas Petraitis', NULL);
+            """, ("d", Day));
+
+        (await RunAsync()).ShouldBeEmpty();
+        (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE address = @u", ("u", Search))).ShouldBe("search-failed no-results");
+        await RunAsync();
+        _text.Searches.ShouldBe(2);
+    }
+
     private async Task<IReadOnlyList<ConclusionOutcome>> RunAsync()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -130,8 +225,9 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     {
         await Database.ExecuteAsync("DELETE FROM parliament.committee_conclusion WHERE bill_id IN (SELECT id FROM parliament.bill WHERE number LIKE 'XVP-93%')");
         await Database.ExecuteAsync("DELETE FROM parliament.conclusion_document WHERE bill_number LIKE 'XVP-93%'");
-        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Portal));
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address IN (@u, @s)", ("u", Portal), ("s", Search));
         await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-93%'");
+        await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE bill_id IN (SELECT id FROM parliament.bill WHERE number LIKE 'XVP-93%')");
         await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-93%'");
     }
 
@@ -144,11 +240,36 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
 
         public int Asked { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        /// <summary>The conclusion the search by number lists; null: its answer has no results table.</summary>
+        public string? Found { get; set; }
+
+        public int Searches { get; private set; }
+
+        public string SearchForm { get; private set; } = "";
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (request.RequestUri!.ToString().StartsWith(Search, StringComparison.Ordinal))
+            {
+                if (request.Method == HttpMethod.Get)
+                {
+                    return Page("<form id=\"searchCompositeComponent:contentForm\" method=\"post\" action=\"/portal/documentSearch/lt?buildNumber=b1\">"
+                        + "<input type=\"hidden\" name=\"jakarta.faces.ViewState\" value=\"v1\" /><input name=\"f:paramAdoptionNo\" type=\"text\" /><input name=\"f:paramTitle\" type=\"text\" />"
+                        + "<select name=\"f:sortDropdown_input\"><option value=\"\">Visi</option></select><button name=\"f:searchParamPane:searchButton\" type=\"submit\">Ieškoti</button></form>");
+                }
+
+                Searches++;
+                SearchForm = await request.Content!.ReadAsStringAsync(cancellationToken);
+                return Page(Found is null ? "<partial-response></partial-response>"
+                    : $"<tbody id=\"searchCompositeComponent:contentForm:resultsTable_data\"><tr data-ri=\"0\" data-rk=\"{Found}\"><td>1</td><td>Pagrindinio komiteto išvada</td>"
+                      + $"<td><a href=\"/portal/legalAct/lt?documentId={Found}&amp;category=TAK\">Išvada</a></td><td>XVP-9301</td></tr></tbody>");
+            }
+
             Asked++;
             request.RequestUri!.ToString().ShouldBe($"https://e-seimas.lrs.lt/rs/legalact/TAK/{Id}/");
-            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+            return Page(Html, Status);
         }
+
+        private static HttpResponseMessage Page(string html, HttpStatusCode status = HttpStatusCode.OK) => new(status) { Content = new StringContent(html, Encoding.UTF8, "text/html") };
     }
 }

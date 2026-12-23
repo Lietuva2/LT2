@@ -52,6 +52,17 @@ public sealed class ProposalVoteRulesTests
             d => d.Value.ShouldBe([new ProposalDecisionFact(outcome, part, Considered, vote.Id)]));
     }
 
+    /// <summary>Owner, 2026-12-23: only what nothing can change any more settles a proposal; a refused one can be proposed again until the final vote.</summary>
+    [Theory]
+    [InlineData("rejected", null, false, false)]
+    [InlineData("partly", null, false, false)]
+    [InlineData("accepted", null, false, true)]
+    [InlineData("accepted", "3 straipsnis", false, false)]
+    [InlineData("rejected", null, true, true)]
+    [InlineData("rejected", "3 straipsnis", true, false)]
+    public void Only_a_whole_proposal_accepted_or_voted_on_at_the_adoption_is_settled(string outcome, string? part, bool atAdoption, bool settled) =>
+        ProposalVoteRules.Settles([new ProposalDecisionFact(outcome, part, Considered, 1, atAdoption)]).ShouldBe(settled);
+
     /// <summary>A refusal of the whole where the committee took over a part, a motion on something else, and any other form.</summary>
     [Theory]
     [InlineData("Nepritarta – dėl viso J. Petraičio pasiūlymo, kuriam iš dalies pritarė pagrindinis komitetas")]
@@ -114,7 +125,8 @@ public sealed class ProposalVoteRulesTests
         const string Wording = "Nepritarta – dėl J. Petraičio pataisos, kuriai nepritarė pagrindinis komitetas";
 
         Decide([before, after], Vote(Wording)).Keys.ShouldBe([before.Id]);
-        Decide([before, after], Vote(Wording, BillStage.Adoption, Considered.AddDays(10))).Keys.ShouldBe([after.Id]);
+        Decide([before, after], Vote(Wording, BillStage.Adoption, Considered.AddDays(10))).ShouldHaveSingleItem()
+            .ShouldSatisfyAllConditions(d => d.Key.ShouldBe(after.Id), d => d.Value.Single().AtAdoption.ShouldBeTrue());
         Decide([before], Vote(Wording, BillStage.Adoption, Considered.AddDays(10))).ShouldBeEmpty();
     }
 

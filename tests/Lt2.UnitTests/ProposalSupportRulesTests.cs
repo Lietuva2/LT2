@@ -20,7 +20,7 @@ public sealed class ProposalSupportRulesTests
     [InlineData(true, false, false, false)]
     [InlineData(false, true, false, false)]
     [InlineData(false, false, true, false)]
-    public void A_proposal_is_open_until_it_is_withdrawn_the_bill_ends_or_the_Seimas_decided_on_it(bool withdrawn, bool ended, bool settled, bool open) =>
+    public void A_proposal_is_open_until_it_is_withdrawn_the_bill_ends_or_it_is_settled(bool withdrawn, bool ended, bool settled, bool open) =>
         ProposalRules.IsOpen(withdrawn, ended, settled).ShouldBe(open);
 
     [Fact]

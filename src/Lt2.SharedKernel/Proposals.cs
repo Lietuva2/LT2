@@ -14,18 +14,31 @@ public sealed record ProposalFacts(
     /// <summary>What the Seimas decided on it in a vote of its own (design 8.33.2), the first vote first; none when the votes do not say.</summary>
     public IReadOnlyList<ProposalDecisionFact> Decisions { get; init; } = [];
 
+    /// <summary>What the main committee thought of it, when a conclusion of its tells (design 8.33.2): an opinion, never the Seimas's decision.</summary>
+    public ProposalOpinionFact? Opinion { get; init; }
+
     /// <summary>
-    /// The day the Seimas approved the bill after Svarstymas, when that was on or after the proposal's day and no vote says what
-    /// became of the proposal: it is open, but may be settled already. Null otherwise.
+    /// The day the Seimas approved the bill after Svarstymas, when that was on or after the proposal's day, the proposal is still
+    /// open and no vote says what became of it: it may be in the bill already. Null otherwise.
     /// </summary>
     public DateOnly? ConsideredOn { get; init; }
 }
 
 /// <summary>
 /// The Seimas's decision on a proposal, or on the part of it a vote names ("3 straipsnis"): one of
-/// <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, the day, and the vote when it can be told which one it was.
+/// <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, the day, the vote when it can be told which one it was, and whether it was at
+/// Priėmimas, after which nothing can be proposed again.
 /// </summary>
-public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId);
+public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false);
+
+/// <summary>
+/// The main committee's opinion of a proposal: one for the whole of it, or one for each part its conclusion names, and the
+/// conclusion's address on e-seimas.
+/// </summary>
+public sealed record ProposalOpinionFact(IReadOnlyList<ProposalOpinionPart> Parts, string Url);
+
+/// <summary>One of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, and the part it is of ("3 straipsnis", <see cref="Lt2.Vocabulary.ProposalParts.Other"/>, null for the whole).</summary>
+public sealed record ProposalOpinionPart(string Opinion, string? Part);
 
 /// <summary>Who made a proposal: the MPs' names in the source's order, or the sending institution.</summary>
 public sealed record ProposalMakers(IReadOnlyList<string> Names, string? Institution);

@@ -589,11 +589,11 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
     }
 
     /// <summary>
-    /// Design 8.33.2 (owner, 2026-12-23): after Svarstymas a proposal the votes tell of is settled and says what became of it, on
-    /// the page and in the API; one they do not tell of stays open, and says so, until the bill's final vote.
+    /// Design 8.33.2 (owner, 2026-12-23): after Svarstymas only a proposal taken into the bill whole is settled; one the Seimas refused,
+    /// or accepted a part of, says so and stays open until the bill's final vote, as does one the votes do not tell of.
     /// </summary>
     [Fact]
-    public async Task After_the_consideration_a_proposal_with_a_known_outcome_is_settled_and_the_others_stay_open()
+    public async Task After_the_consideration_only_an_accepted_proposal_is_settled_and_a_refused_one_stays_open_until_the_final_vote()
     {
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
@@ -609,32 +609,39 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             await Database.ExecuteAsync(
                 """
                 UPDATE parliament.bill_proposal SET institution = NULL WHERE id IN (@a, @b);
-                INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@a, 1, 'Jonas Petraitis', NULL), (@b, 1, 'Ona Jonaitienė', NULL), (@b, 2, 'Jonas Petraitis', NULL);
-                """, ("a", Id(1)), ("b", Id(2)));
+                INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@a, 1, 'Jonas Petraitis', NULL), (@b, 1, 'Ona Jonaitienė', NULL), (@b, 2, 'Jonas Petraitis', NULL), (@c, 1, 'Marius Ąžuolaitis', NULL);
+                UPDATE parliament.bill_proposal SET institution = NULL WHERE id = @c;
+                """, ("a", Id(1)), ("b", Id(2)), ("c", Id(4)));
             await VoteAsync(99199882, "Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas", "Amendment", "Consideration", "2026-11-20 10:00Z");
             await VoteAsync(99199883, "Pritarta – dėl 3 straipsnio O. Jonaitienės ir J. Petraičio pataisos, kuriai pritarė pagrindinis komitetas", "Amendment", "Consideration", "2026-11-20 10:05Z");
+            await VoteAsync(99199886, "Pritarta – dėl M. Ąžuolaičio pasiūlymo, kuriam pritarė pagrindinis komitetas", "Amendment", "Consideration", "2026-11-20 10:06Z");
             await VoteAsync(99199884, "Pritarta – dėl pritarimo po svarstymo", "StageResult", "Consideration", "2026-11-20 10:10Z");
 
             var page = await OfBillAsync(visitor);
-            page.Items.Select(p => (p.Id, p.ConsideredOn)).ShouldBe([(Id(4), new DateOnly(2026, 11, 20)), (Id(3), new DateOnly(2026, 11, 20))]);
-            page.Decided.Select(p => (p.Id, p.Decisions.Single())).ShouldBe(
-                [(Id(2), new ProposalDecisionResponse("accepted", "3 straipsnis", new DateOnly(2026, 11, 20), 99199883)),
-                 (Id(1), new ProposalDecisionResponse("rejected", null, new DateOnly(2026, 11, 20), 99199882))]);
+            var considered = new DateOnly(2026, 11, 20);
+            page.Items.Select(p => (p.Id, p.ConsideredOn, p.Decisions.SingleOrDefault())).ShouldBe(
+                [(Id(3), considered, null), (Id(2), null, new ProposalDecisionResponse("accepted", "3 straipsnis", considered, 99199883)),
+                 (Id(1), null, new ProposalDecisionResponse("rejected", null, considered, 99199882))]);
+            page.Decided.ShouldHaveSingleItem().ShouldSatisfyAllConditions(p => p.Id.ShouldBe(Id(4)), p => p.Decisions.Single().Outcome.ShouldBe("accepted"));
             await CountsAsync(SupportAsync(member, 3));
-            await (await SupportAsync(member, 1)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
+            (await CountsAsync(SupportAsync(member, 1))).Supporters.ShouldBe(1, "a fifth of the MPs can still have it voted on");
+            await (await SupportAsync(member, 4)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
-            html.ShouldContain(">atmestas</a>");
+            html.ShouldContain(">Seimas nepritarė</a>");
+            html.ShouldContain("Pataisą dar galima pateikti iš naujo");
             html.ShouldContain(">Seimas pritarė: 3 straipsnis</a>");
+            html.ShouldContain(">įtrauktas</a>");
             html.ShouldContain("Projektas svarstytas 2026-11-20.");
 
             await VoteAsync(99199885, "Pritarta – dėl šio įstatymo priėmimo", "StageResult", "Adoption", "2026-11-27 10:00Z");
             page = await OfBillAsync(visitor);
             (page.Total, page.DecidedTotal).ShouldBe((0, 4), "the final vote ends them all");
             page.Decided.Single(p => p.Id == Id(3)).Decisions.ShouldBeEmpty("and its outcome is still not known");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill)).ShouldContain(">atmestas</a>", customMessage: "it was refused and can come back no more");
         }
         finally
         {
-            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99199882 AND 99199885");
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99199882 AND 99199886");
         }
     }
 
