@@ -25,6 +25,17 @@
                     {
                         <span class="tag">@L["Proposal.Withdrawn"]</span>
                     }
+                    @foreach (var d in p.Decisions)
+                    {
+                        @if (d.VoteId is { } vote)
+                        {
+                            <a class="tag" href="@Lt2.Vocabulary.VoteLinks.Page(vote)" title="@L.Format("Proposal.Vote", Display.Day(d.On))">@ProposalWords.Decision(L, d)</a>
+                        }
+                        else
+                        {
+                            <span class="tag">@ProposalWords.Decision(L, d)</span>
+                        }
+                    }
                 </span>
                 @if (p.Title is { } title)
                 {
@@ -36,6 +47,10 @@
                     <span class="small">@L["Proposal.NoDescription"]</span>
                 }
                 <span class="small">@Makers(p) · <OfficialLink Href="@p.Url">@L["Proposal.Document"]</OfficialLink></span>
+                @if (!Decided && p.ConsideredOn is { } considered)
+                {
+                    <span class="fine" id="proposal-considered-@p.Id">@L.Format("Proposal.Considered", Display.Day(considered))</span>
+                }
                 @if (Moderator)
                 {
                     <ProposalDescriptionForm Proposal="p" OnSaved="OnDescribed" />

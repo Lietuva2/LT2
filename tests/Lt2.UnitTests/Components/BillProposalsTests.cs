@@ -176,4 +176,48 @@ public sealed class BillProposalsTests : BunitContext
         section.Find($"#proposal-count-{First}").TextContent.ShouldBe("12 palaikė");
         section.FindAll($"#support-{First}").ShouldBeEmpty();
     }
+
+    [Fact]
+    public void What_the_Seimas_decided_stands_beside_the_day_with_its_vote_and_one_nobody_knows_of_says_so()
+    {
+        BillProposalResponse[] decided =
+        [
+            Proposal(First, "Mažesnis tarifas") with { Decisions = [new("rejected", null, new DateOnly(2026, 11, 20), -61213)] },
+            Proposal(Second, "Didesnė riba") with { Decisions = [new("accepted", "3 straipsnis", new DateOnly(2026, 11, 20), null), new("partly", "5 straipsnis", new DateOnly(2026, 11, 20), -61214)] },
+        ];
+        var open = Proposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e3"), "Vėlesnė pradžia") with { ConsideredOn = new DateOnly(2026, 11, 20) };
+        var section = Section(new BillProposalsResponse([open], 1) { Decided = decided, DecidedTotal = 2 });
+
+        var rejected = section.Find($"#proposal-{First} a.tag");
+        (rejected.TextContent, rejected.GetAttribute("href")).ShouldBe(("atmestas", "/seimas/balsavimai/-61213"));
+        section.FindAll($"#proposal-{Second} .row .tag").Skip(1).Select(t => t.TextContent).ShouldBe(["Seimas pritarė: 3 straipsnis", "Seimas iš dalies pritarė: 5 straipsnis"]);
+        section.Find($"#proposal-considered-{open.Id}").TextContent.ShouldStartWith("Projektas svarstytas 2026-11-20.");
+    }
+
+    /// <summary>Design 8.33.3: one after another, the decided ones too; a refusal of one proposal alone does not stop the round, the day's number does.</summary>
+    [Fact]
+    public void A_moderator_has_every_undescribed_proposal_described_and_is_told_what_is_left_and_why()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        var third = Guid.Parse("0193a1b2-0000-7000-8000-0000000000e3");
+        var page = Page() with { Decided = [Proposal(third, null), Proposal(Guid.NewGuid(), null) with { Withdrawn = true }], DecidedTotal = 2 };
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(page));
+        ApiResult Refused(string code, string why) => ApiResult.Fail(new ApiProblem { Code = code, Detail = why });
+        _proposals.On("DescribeByAiAsync", Refused("proposal-ai.not-enough", "Neaišku."));
+        var section = Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page).Add(c => c.Moderator, true));
+        section.FindAll($"#describe-ai-{First}").ShouldBeEmpty("it has a description");
+        section.Find($"#describe-ai-{Second}").TextContent.ShouldBe("Parengti su DI");
+
+        section.Find("#proposals-ai-all").Click();
+
+        section.WaitForAssertion(() => section.Markup.ShouldContain("Aprašyta pasiūlymų: 0 iš 2."));
+        section.Markup.ShouldContain("Paskutinė priežastis: Neaišku.");
+        _proposals.Calls.Count(c => c == "DescribeByAiAsync").ShouldBe(2, "the withdrawn one is left out");
+
+        _proposals.On("DescribeByAiAsync", Refused("proposal-ai.limit", "Skaičius išnaudotas."));
+        section.Find("#proposals-ai-all").Click();
+        section.WaitForAssertion(() => section.Markup.ShouldContain("Paskutinė priežastis: Skaičius išnaudotas."));
+        _proposals.Calls.Count(c => c == "DescribeByAiAsync").ShouldBe(3, "nothing more is asked that day");
+    }
 }

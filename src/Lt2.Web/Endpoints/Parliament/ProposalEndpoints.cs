@@ -14,9 +14,10 @@ namespace Lt2.Web.Endpoints.Parliament;
 /// <summary>
 /// Proposals to bills (design 8.33.6). Public, the same for everyone, answered with an ETag and revalidated each time, as their
 /// counts change by the minute: <c>GET /api/v1/bills/{number}/proposals?limit=</c> (<see cref="ProposalLimits"/>) and
-/// <c>GET /api/v1/proposals</c>. A member's own: <c>GET /api/v1/me/proposals</c>, and <c>PUT</c> and <c>DELETE</c> of
+/// <c>GET /api/v1/proposals?q=</c>. A member's own: <c>GET /api/v1/me/proposals</c>, and <c>PUT</c> and <c>DELETE</c> of
 /// <c>/bills/{number}/proposals/{id}/support</c>, which answer the counts as they are now. A moderator's: <c>PUT</c> and
-/// <c>DELETE</c> of <c>/moderation/proposals/{id}/description</c>, audited without the text.
+/// <c>DELETE</c> of <c>/moderation/proposals/{id}/description</c>, and <c>POST</c> of its <c>/ai</c>, which has the server's AI
+/// write it now; audited without the text.
 /// </summary>
 internal static class ProposalEndpoints
 {
@@ -46,14 +47,18 @@ internal static class ProposalEndpoints
         api.MapDelete(ApiEndpoints.Relative(ParliamentRoutes.ProposalDescription), RemoveDescriptionAsync)
             .WithName("RemoveProposalDescription").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        api.MapPost(ApiEndpoints.Relative(ParliamentRoutes.ProposalAiDescription), DescribeByAiAsync)
+            .WithName("DescribeProposalByAi").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
     }
 
     private static async Task<IResult> OfBillAsync(HttpContext http, ProposalReads reads, ErrorMapper errors, string number, string? limit, CancellationToken ct) =>
         PublicJson.From(http, errors, await reads.OfBillAsync(number, VoteListQuery.Number(limit), ct), maxAgeSeconds: 0);
 
     private static async Task<IResult> ListAsync(
-        HttpContext http, ProposalReads reads, ErrorMapper errors, string? sort, bool? broadInterest, string? limit, string? cursor, CancellationToken ct) =>
-        PublicJson.From(http, errors, await reads.BillsAsync(sort, broadInterest == true, BillListLimits.Of(limit), cursor, ct), maxAgeSeconds: 0);
+        HttpContext http, ProposalReads reads, ErrorMapper errors, string? q, string? sort, bool? broadInterest, string? limit, string? cursor, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.BillsAsync(q, sort, broadInterest == true, BillListLimits.Of(limit), cursor, ct), maxAgeSeconds: 0);
 
     private static async Task<IResult> MineAsync(ProposalReads reads, ErrorMapper errors, CancellationToken ct) => errors.ToResult(await reads.MineAsync(ct));
 
@@ -68,6 +73,9 @@ internal static class ProposalEndpoints
 
     private static Task<IResult> RemoveDescriptionAsync(Guid id, HttpContext context, IProposalDescriptions descriptions, CancellationToken ct) =>
         ModeratorEndpoint.ActAsync(context, m => descriptions.RemoveAsync(id, m, ct));
+
+    private static Task<IResult> DescribeByAiAsync(Guid id, HttpContext context, IProposalAiDescriptions descriptions, CancellationToken ct) =>
+        ModeratorEndpoint.ActAsync(context, m => descriptions.DescribeAsync(id, m, ct));
 
     private static IResult Counts(ErrorMapper errors, Result<ProposalSupportCount> result) =>
         result.IsSuccess ? TypedResults.Ok(new ProposalSupportResponse(result.Value.Supporters, result.Value.Against)) : errors.ToResult(result.Error!);

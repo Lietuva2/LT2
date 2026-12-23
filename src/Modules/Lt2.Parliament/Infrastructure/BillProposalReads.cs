@@ -57,7 +57,8 @@ internal sealed class BillProposalReads(
 
     /// <summary>
     /// The listed proposals <paramref name="which"/> finds, the newest first, each with its bill's id: one command for them, one
-    /// for when the Seimas last decided on their bills, and which bills ended (<see cref="EndedAsync"/>).
+    /// for their bills' stage results, which bills ended (<see cref="EndedAsync"/>), and what the Seimas decided on each
+    /// (<see cref="DecisionsAsync"/>).
     /// </summary>
     internal async Task<IReadOnlyList<(ProposalFacts Facts, Guid BillId)>> FactsAsync(
         ParliamentDb db, Expression<Func<BillProposal, bool>> which, CancellationToken cancellationToken)
@@ -85,21 +86,60 @@ internal sealed class BillProposalReads(
         }
 
         var billIds = rows.Select(r => r.BillId).Distinct().ToList();
-        var decisions = await (from vb in db.VoteBills.AsNoTracking()
-                               join v in db.Votes.AsNoTracking() on vb.VoteId equals v.Id
-                               where billIds.Contains(vb.BillId) && v.Kind == VoteKind.StageResult
-                                     && (v.Stage == BillStage.Consideration || v.Stage == BillStage.Adoption)
-                               group v by vb.BillId into g
-                               select new { BillId = g.Key, Last = g.Max(v => v.HeldAt), Adopted = g.Any(v => v.Stage == BillStage.Adoption) })
-            .ToDictionaryAsync(g => g.BillId, cancellationToken);
+        var voted = await StageResultsAsync(db, billIds, cancellationToken);
+        var decisions = await DecisionsAsync(db, billIds, cancellationToken);
         var ended = await EndedAsync(db, rows.DistinctBy(r => r.BillId).ToDictionary(r => r.BillId, r => r.Number), cancellationToken);
         return rows.Select(r =>
         {
-            var decision = decisions.GetValueOrDefault(r.BillId);
-            var open = ProposalRules.IsOpen(
-                r.Withdrawn, r.RegisteredOn, decision is { Adopted: true } || ended.Contains(r.BillId), decision is null ? null : VilniusTime.DateOf(decision.Last));
-            return (new ProposalFacts(r.Id, r.Number, r.RegisteredOn, r.Withdrawn, open, r.Title, r.Text, r.Source, r.FirstWrittenAt), r.BillId);
+            var decided = decisions.GetValueOrDefault(r.Id) ?? [];
+            var open = ProposalRules.IsOpen(r.Withdrawn, voted.ContainsKey((r.BillId, BillStage.Adoption)) || ended.Contains(r.BillId), decided.Count > 0);
+            return (new ProposalFacts(r.Id, r.Number, r.RegisteredOn, r.Withdrawn, open, r.Title, r.Text, r.Source, r.FirstWrittenAt)
+            {
+                Decisions = r.Withdrawn ? [] : decided,
+                ConsideredOn = open && voted.TryGetValue((r.BillId, BillStage.Consideration), out var day) && day >= r.RegisteredOn ? day : null,
+            }, r.BillId);
         }).ToList();
+    }
+
+    /// <summary>The day of the last result of Svarstymas and of Priėmimas of each given bill that has one.</summary>
+    private static async Task<IReadOnlyDictionary<(Guid BillId, BillStage Stage), DateOnly>> StageResultsAsync(ParliamentDb db, List<Guid> billIds, CancellationToken cancellationToken) =>
+        await (from vb in db.VoteBills.AsNoTracking()
+               join v in db.Votes.AsNoTracking() on vb.VoteId equals v.Id
+               where billIds.Contains(vb.BillId) && v.Kind == VoteKind.StageResult && (v.Stage == BillStage.Consideration || v.Stage == BillStage.Adoption)
+               group v by new { vb.BillId, v.Stage } into g
+               select new { g.Key.BillId, g.Key.Stage, Last = g.Max(v => v.HeldAt) })
+            .ToDictionaryAsync(g => (g.BillId, g.Stage!.Value), g => VilniusTime.DateOf(g.Last), cancellationToken);
+
+    /// <summary>
+    /// What the Seimas decided on the proposals of the given bills, by proposal (<see cref="ProposalVoteRules"/>): from the votes on
+    /// amendments at Svarstymas and Priėmimas, matched when read and never stored, against every listed proposal of the bills
+    /// those votes are on, since a vote on a group of bills may be on another bill's proposal.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ProposalDecisionFact>>> DecisionsAsync(ParliamentDb db, List<Guid> billIds, CancellationToken cancellationToken)
+    {
+        var votes = await db.Votes.AsNoTracking()
+            .Where(v => v.Kind == VoteKind.Amendment && (v.Stage == BillStage.Consideration || v.Stage == BillStage.Adoption)
+                        && db.VoteBills.Any(vb => vb.VoteId == v.Id && billIds.Contains(vb.BillId)))
+            .Select(v => new { v.Id, v.Stage, v.HeldAt, v.Wording, Bills = db.VoteBills.Where(vb => vb.VoteId == v.Id).Select(vb => vb.BillId).ToList() })
+            .ToListAsync(cancellationToken);
+        var amendments = votes.Where(v => ProposalVoteRules.Read(v.Wording) is not null)
+            .Select(v => new AmendmentVote(v.Id, v.Bills, v.Stage!.Value, VilniusTime.DateOf(v.HeldAt), v.HeldAt, v.Wording)).ToList();
+        if (amendments.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<ProposalDecisionFact>>();
+        }
+
+        var of = amendments.SelectMany(v => v.BillIds).Distinct().ToList();
+        var listed = await db.BillProposals.AsNoTracking().Where(p => p.GoneAt == null && !p.Withdrawn && of.Contains(p.BillId))
+            .Select(p => new
+            {
+                p.Id, p.BillId, p.RegisteredOn, p.Url,
+                Authors = db.BillProposalAuthors.Where(a => a.ProposalId == p.Id).OrderBy(a => a.Position).Select(a => a.Name).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        var considered = (await StageResultsAsync(db, of, cancellationToken)).Where(v => v.Key.Stage == BillStage.Consideration).ToDictionary(v => v.Key.BillId, v => v.Value);
+        return ProposalVoteRules.Decisions(
+            listed.Select(p => new ProposalToSettle(p.Id, p.BillId, p.RegisteredOn, p.Url, p.Authors)).ToList(), amendments, considered);
     }
 
     /// <summary>

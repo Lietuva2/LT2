@@ -1,9 +1,13 @@
 using System.Net;
 using System.Text;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.Api.Contracts;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
 using Lt2.SharedKernel;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -106,7 +110,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         // A moderator removes the older one's description while the provider answers.
         _assistant.Before = () => Database.ExecuteAsync(
-            "INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL)", ("id", Older));
+            "INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL) ON CONFLICT (proposal_id) DO UPDATE SET outcome = 'moderator', next_at = NULL", ("id", Older));
         (await RunAsync()).ShouldBeEmpty();
         (await StoredAsync(Older)).ShouldBeNull();
         (await AttemptAsync(Older)).ShouldBe("moderator true -", "theirs stays, and the ask is counted");
@@ -118,7 +122,79 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
             (await RunAsync()).ShouldBeEmpty("two were asked about today, the moderated one too");
         }
 
+        (await RunAsync()).ShouldBeEmpty("asked about today already");
+        await Database.ExecuteAsync("UPDATE parliament.proposal_attempt SET tried_at = now() - interval '1 day' WHERE proposal_id = @id", ("id", Newer));
         (await RunAsync()).ShouldHaveSingleItem().ProposalId.ShouldBe(Newer);
+    }
+
+    /// <summary>
+    /// Design 8.33.3 (owner, 2026-12-23): "Parengti su DI" over HTTP. A moderator has one proposal described at once, whether or
+    /// not the Seimas still considers it; it counts towards the day with the worker's own, and is audited without the text.
+    /// </summary>
+    [Fact]
+    public async Task A_moderator_has_a_proposal_described_now_even_a_decided_one_within_the_days_number()
+    {
+        await using var host = new WebHost(Database, _documents, _assistant);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        using var administrator = await StaffMembers.ActiveAsync(host, Database, "administrator");
+        Task<HttpResponseMessage> AskAsync(Guid id) => moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.ProposalAiDescriptionOf(id));
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, 'adopted', date '2026-12-01', 0 FROM parliament.bill WHERE number = @b", ("b", Bill));
+        (await RunAsync()).ShouldBeEmpty("the run leaves decided ones alone");
+
+        await using (await administrator.Browser.WithSettingAsync("Ai:ProposalsPerDay", 1))
+        {
+            (await AskAsync(Older)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await (await AskAsync(Newer)).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "proposal-ai.limit");
+        }
+
+        (await StoredAsync(Older)).ShouldBe("ai: Mažesnis tarifas parduodant šeimos verslą | Būtų taikomas 15 %, o ne 32 % tarifas.");
+        (await AttemptAsync(Older)).ShouldBe("saved true -");
+        (await Database.ScalarAsync<string>("SELECT string_agg(action || ' ' || details::text, ';') FROM audit.event WHERE target = @t", ("t", "proposal:" + Older)))
+            .ShouldBe($"moderation.proposal.ai {{\"bill\": \"{Bill}\"}}");
+        await (await AskAsync(Older)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.described");
+        await (await AskAsync(Guid.NewGuid())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "proposal.not-found");
+        _assistant.Asked.Count.ShouldBe(1);
+
+        // One e-seimas does not give costs nothing of the day and may be asked for again at once; an unusable answer may not.
+        _documents.Fail = "00000000aaaa11f1aaaa000000009801";
+        await (await AskAsync(Newer)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.not-fetched");
+        (await AttemptAsync(Newer)).ShouldBe("not-fetched false 0");
+        (_documents.Fail, _assistant.Answer) = (null, "Iš pateikto teksto neaišku, ką pasiūlymas keistų.");
+        await (await AskAsync(Newer)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.not-enough");
+        await (await AskAsync(Newer)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.asked-today");
+        _assistant.Asked.Count.ShouldBe(2);
+    }
+
+    /// <summary>A moderator who removed a description may have the AI write another; when it cannot, the removal stands.</summary>
+    [Fact]
+    public async Task A_moderator_may_have_the_AI_describe_one_whose_description_was_removed()
+    {
+        await using var host = new WebHost(Database, _documents, _assistant);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        Task<HttpResponseMessage> AskAsync() => moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.ProposalAiDescriptionOf(Newer));
+        await Database.ExecuteAsync("INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL)", ("id", Newer));
+
+        _assistant.Answer = "Be formos";
+        await (await AskAsync()).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.failed");
+        (await AttemptAsync(Newer)).ShouldBe("moderator true -", "the run still leaves it alone");
+
+        await Database.ExecuteAsync("UPDATE parliament.proposal_attempt SET tried_at = now() - interval '2 days' WHERE proposal_id = @id", ("id", Newer));
+        _assistant.Answer = Answer;
+        (await AskAsync()).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await StoredAsync(Newer)).ShouldNotBeNull();
+        (await AttemptAsync(Newer)).ShouldBe("saved true -");
+    }
+
+    [Fact]
+    public async Task Only_a_moderator_asks_and_without_a_provider_it_is_refused()
+    {
+        var path = ParliamentRoutes.ProposalAiDescriptionOf(Newer);
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        (await member.SendAsync(HttpMethod.Post, path)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await (await (await ModeratorAsync()).Browser.SendAsync(HttpMethod.Post, path)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.off");
+        (await AttemptAsync(Newer)).ShouldBeNull();
     }
 
     /// <summary>Design 8.33.2: a proposal to a rejected bill is not described, unless a moderator reopened the bill after that rejection.</summary>
@@ -168,6 +244,24 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IProposalDescriptionRun>().RunAsync(CancellationToken.None);
+    }
+
+    /// <summary>The web application that reads e-seimas and asks the AI provider, both stand-ins.</summary>
+    private sealed class WebHost(DatabaseFixture database, Documents documents, Assistant assistant) : Lt2Factory(database)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("ESeimas:BaseAddress", "https://e-seimas.lrs.lt/");
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IAiAssistant>();
+                services.AddSingleton<IAiAssistant>(assistant);
+                services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
+                    .ConfigurePrimaryHttpMessageHandler(() => documents)
+                    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+            });
+        }
     }
 
     /// <summary>The rejections a moderator reopened the bill's record after (Appeals keeps them).</summary>

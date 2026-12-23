@@ -406,9 +406,11 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 **Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
 (`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
 `ProposalRules.IsOpen`; the bill's end by `BillRejection.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
-(`Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
+(what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`;
+`Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
 `ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
-retries and the answer's reading; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
+retries and the answer's reading; one proposal is done by `ProposalDescriber`, which takes its place in the day's number first, for the run and for
+a moderator's "Parengti su DI": `IProposalAiDescriptions`, registered by `AddParliamentProposalTexts` in the web host; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
 support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: under the person's lock, the refusals of a side;
 `CountsAsync` gives each side's number only from `Proposals:SideMinimum`). The host composes them in `ProposalReads`
 (`Services/ProposalServices.cs`, orders in the pure `ProposalOrder`), called by `ProposalEndpoints`, `ServerParliamentApi` and
@@ -416,11 +418,11 @@ support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: und
 (`BillProposalsResponse.For`/`Against`). On `BillPage`: `Appeals/BillProposals.razor` (`#proposals`, the disclosure
 `#proposals-details.props`, `#proposals-summary`, `#proposals-list`; opened by `?pasiulymai=`, so links are
 `BillTextLinks.ToProposals`), its rows `ProposalRows.razor` (`#proposal-{id}`, `#support-{id}`, `#proposal-count-{id}`),
-the moderators' `ProposalDescriptionForm.razor`, and `SideProposalLine.razor` in `SideFigures` (`#proposal-for`,
+the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `ProposalAiAll.razor` (`#proposals-ai-all`, `-progress`, `-stop`), and `SideProposalLine.razor` in `SideFigures` (`#proposal-for`,
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
-`ProposalRows` island a bill, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
+`ProposalRows` island a bill, `#proposal-search`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
 `DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
-`MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `BillProposalsTests`,
+`MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data

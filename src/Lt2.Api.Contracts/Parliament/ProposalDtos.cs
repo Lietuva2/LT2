@@ -49,7 +49,20 @@ public sealed record BillProposalResponse(
 
     /// <summary>How many of them ask to vote against the bill; null when there are too few to say so.</summary>
     public int? Against { get; init; }
+
+    /// <summary>What the Seimas decided on it in votes of its own (design 8.33.2), the first vote first; none when the votes do not say.</summary>
+    public IReadOnlyList<ProposalDecisionResponse> Decisions { get; init; } = [];
+
+    /// <summary>For one still open: the day the Seimas approved the bill after Svarstymas, when no vote says what became of this proposal then.</summary>
+    public DateOnly? ConsideredOn { get; init; }
 }
+
+/// <summary>
+/// A decision of the Seimas on a proposal: <paramref name="Outcome"/> is one of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>,
+/// <paramref name="Part"/> the part a vote names ("3 straipsnis", null for the whole proposal), and <paramref name="VoteId"/> the
+/// vote, null when it cannot be told which of several it was.
+/// </summary>
+public sealed record ProposalDecisionResponse(string Outcome, string? Part, DateOnly On, long? VoteId);
 
 /// <summary>
 /// Beside a side's number, the proposal still considered that most of that side support (design 8.33.2): its title, whether AI
@@ -122,11 +135,12 @@ public sealed class ProposalDescriptionRequestValidator : AbstractValidator<Prop
 public interface IProposalsApi
 {
     /// <summary>
-    /// Public (design 8.33.4): the bills with described proposals still considered, in the order <paramref name="sort"/>
+    /// Public (design 8.33.4): the bills with described proposals still considered, only those <paramref name="query"/> finds
+    /// (every word of it in the bill or in one of its proposals), in the order <paramref name="sort"/>
     /// (<see cref="Lt2.Vocabulary.ProposalSorts"/>), <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on.
     /// </summary>
     Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default);
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default);
 
     /// <summary>The caller's own support, never cached.</summary>
     Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default);
@@ -142,4 +156,7 @@ public interface IProposalsApi
 
     /// <summary>DELETE, moderator: removes it.</summary>
     Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>POST, moderator: the server's AI reads the proposal's document and describes it now; it answers once that is done.</summary>
+    Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default);
 }

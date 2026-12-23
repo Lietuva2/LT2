@@ -10,7 +10,22 @@ public sealed record ProposalFacts(
     Guid Id, string BillNumber, DateOnly RegisteredOn, bool Withdrawn, bool Open, string? Title, string? Text, string? Source, DateTimeOffset? DescribedAt)
 {
     public bool Described => Title is not null;
+
+    /// <summary>What the Seimas decided on it in a vote of its own (design 8.33.2), the first vote first; none when the votes do not say.</summary>
+    public IReadOnlyList<ProposalDecisionFact> Decisions { get; init; } = [];
+
+    /// <summary>
+    /// The day the Seimas approved the bill after Svarstymas, when that was on or after the proposal's day and no vote says what
+    /// became of the proposal: it is open, but may be settled already. Null otherwise.
+    /// </summary>
+    public DateOnly? ConsideredOn { get; init; }
 }
+
+/// <summary>
+/// The Seimas's decision on a proposal, or on the part of it a vote names ("3 straipsnis"): one of
+/// <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, the day, and the vote when it can be told which one it was.
+/// </summary>
+public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId);
 
 /// <summary>Who made a proposal: the MPs' names in the source's order, or the sending institution.</summary>
 public sealed record ProposalMakers(IReadOnlyList<string> Names, string? Institution);

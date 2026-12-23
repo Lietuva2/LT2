@@ -33,6 +33,22 @@ public static class ProposalWords
         return names.Count > NamesShown ? named + " " + l.Format("Proposal.Others", Display.Number(names.Count - NamesShown)) : named;
     }
 
+    /// <summary>"atmestas", or "Seimas nepritarė: 3 straipsnis" when the vote names a part: it says nothing of the rest.</summary>
+    public static string Decision(IStringLocalizer<AppealUi> l, ProposalDecisionResponse decision)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        ArgumentNullException.ThrowIfNull(decision);
+        return (decision.Outcome, decision.Part) switch
+        {
+            (ProposalOutcomes.Accepted, null) => l["Proposal.Accepted"],
+            (ProposalOutcomes.Partly, null) => l["Proposal.Partly"],
+            (_, null) => l["Proposal.Rejected"],
+            (ProposalOutcomes.Accepted, { } part) => l.Format("Proposal.Accepted.Part", part),
+            (ProposalOutcomes.Partly, { } part) => l.Format("Proposal.Partly.Part", part),
+            (_, { } part) => l.Format("Proposal.Rejected.Part", part),
+        };
+    }
+
     /// <summary>Whether a shown description is an AI's nobody has corrected, so the label "Sukurta DI" stands with the rows.</summary>
     public static bool AnyByAi(IEnumerable<BillProposalResponse> proposals) => proposals.Any(p => p.Source == DescriptionSources.Ai);
 }

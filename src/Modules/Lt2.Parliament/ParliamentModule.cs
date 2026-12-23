@@ -194,6 +194,7 @@ public static class ParliamentModule
         services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
         services.AddScoped<IBillStatuses, Import.Outcomes.BillStatusReader>();
         services.AddScoped<IDebateSummaryRun, Import.Debates.DebateSummaryReader>();
+        services.TryAddScoped<Import.Proposals.ProposalDescriber>();
         services.AddScoped<IProposalDescriptionRun, Import.Proposals.ProposalDescriptionReader>();
         return services;
     }
@@ -209,6 +210,15 @@ public static class ParliamentModule
         AddESeimasClient(services, configuration);
         services.RemoveAll<IBillTextSource>();
         services.AddSingleton<IBillTextSource, Import.BillTexts.BillTextReader>();
+        return services;
+    }
+
+    /// <summary>A moderator's ask for a proposal's description (design 8.33.3), from e-seimas behind <c>ESeimas:BaseAddress</c>. Web only.</summary>
+    public static IServiceCollection AddParliamentProposalTexts(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddESeimasClient(services, configuration);
+        services.TryAddScoped<Import.Proposals.ProposalDescriber>();
+        services.AddScoped<IProposalAiDescriptions, Application.ProposalAiDescriptions>();
         return services;
     }
 

@@ -265,11 +265,11 @@ internal static partial class ProposalRules
     }
 
     /// <summary>
-    /// Whether the Seimas can still accept the proposal (design 8.33.2): not withdrawn, the bill not ended (adopted, or rejected
-    /// with nothing after it), and no stage result of Svarstymas or Priėmimas on or after the day it was registered.
+    /// Whether a proposal is still open for support (design 8.33.2; owner, 2026-12-23): not withdrawn, the bill not ended (voted on
+    /// at Priėmimas, adopted, or rejected with nothing after it), and no known decision of the Seimas on it
+    /// (<see cref="ProposalVoteRules"/>). One whose outcome is not known stays open until the bill's final vote.
     /// </summary>
-    public static bool IsOpen(bool withdrawn, DateOnly registeredOn, bool billEnded, DateOnly? lastDecisionOn) =>
-        !withdrawn && !billEnded && !(lastDecisionOn >= registeredOn);
+    public static bool IsOpen(bool withdrawn, bool billEnded, bool settled) => !withdrawn && !billEnded && !settled;
 
     /// <summary>
     /// Whether a title is a proposal's: it starts with "Pasiūlymas" or "Pasiūlymai" in any case. The dataset also holds other
