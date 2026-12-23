@@ -210,5 +210,8 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         record.Reasons.Select(r => (r.AuthorName, r.Endorsements)).ShouldBe(
             [("Giedrė L.", 1920), ("Mindaugas R.", 1310), ("Rūta Mockutė", 1480), ("Aistė Kazlaitė", 970)]);
         record.ReasonTotals.ShouldBe(new ReasonTotalsResponse(2, 2));
+
+        // Its mark "Aktualus daugeliui" would leave the lists of other classes opening with this bill alone (8.13.4).
+        await Database.FreeBillAsync(AppealSteps.TaxBill);
     }
 }

@@ -64,7 +64,8 @@ only those. It covers nothing else on the site (descriptions, the vote's classif
    you cannot find in the item's part: leave it empty and note it.
 7. **The answer** to a speaker who asked something: in `#debate-replied-by-<N>` the name of who answered, exactly as their
    row gives it (two rows with one name: with the brackets, as the field's list offers it), or, when they have no row, as
-   the stenogram writes it in ordinary capitals ("R. Mockutė"); in `#debate-reply-<N>` one to three sentences, at most 600 characters, on what was said in reply to this speaker ("Atsakė,
+   the stenogram writes it in ordinary capitals ("R. Mockutė"); in `#debate-reply-<N>` one to three sentences, at most 600
+   characters, on what was said in reply to this speaker ("Atsakė,
    kad …"), beginning with what answers the question directly, every answered part covered. No judgement, and no remark
    that something was left unanswered. Several people answered: the one who answered most fully. Nobody answered, or the
    speaker's own text is empty: leave both fields empty.
