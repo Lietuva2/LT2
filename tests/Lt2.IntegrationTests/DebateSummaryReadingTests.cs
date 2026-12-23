@@ -131,12 +131,76 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
     }
 
     [Fact]
+    public async Task An_ais_older_summaries_with_a_question_and_no_answer_are_written_again_however_old()
+    {
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '90 days', stenogram_url = NULL WHERE id = @s", ("s", Sitting));
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+
+        (await Database.ScalarAsync<string>(
+                "SELECT replied_by || ':' || reply FROM parliament.debate_speaker WHERE agenda_item_id = @i AND speaker_key = 'mp:99000001'", ("i", Item)))
+            .ShouldBe("name:Laura Žukienė:Atsakė, kad tarifas nesikeičia.");
+        (await Database.ScalarAsync<string>(
+                "SELECT source || ' ' || coalesce(written_by::text, 'system') FROM parliament.debate WHERE agenda_item_id = @i AND written_at > now() - interval '1 hour'", ("i", Item)))
+            .ShouldBe("ai system");
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "once");
+        _assistant.Asked.Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("ai-draft", "Klausė apie tarifą.")]
+    [InlineData("moderator", "Klausė apie tarifą.")]
+    [InlineData("ai", "Sakė, kad pritaria.")]
+    public async Task Summaries_a_person_changed_or_without_a_question_are_not_written_again(string source, string text)
+    {
+        await OlderSummariesAsync(source, text);
+
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote);
+        _assistant.Asked.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Older_summaries_stay_when_no_answer_is_found_and_the_second_try_is_the_last()
+    {
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        _assistant.Answer = string.Join("\n\n", Enumerable.Range(1, 4).Select(n => $"[{n}]\nMotyvai: nenurodyta\nSantrauka: Klausė.\nAtsakė:\nAtsakymas:"));
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Failed);
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it waits a day");
+        await Database.ExecuteAsync("UPDATE parliament.debate_attempt SET next_at = now() WHERE agenda_item_id = @i", ("i", Item));
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Failed);
+
+        (await Database.ScalarAsync<bool>("SELECT next_at IS NULL FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item))).ShouldBeTrue();
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote);
+        _assistant.Asked.Count.ShouldBe(2);
+        (await Database.ScalarAsync<string>("SELECT text FROM parliament.debate_speaker WHERE agenda_item_id = @i", ("i", Item))).ShouldBe("Klausė apie tarifą.");
+    }
+
+    [Fact]
+    public async Task Older_summaries_someone_changed_while_the_provider_answered_are_kept()
+    {
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        _assistant.Before = () => Database.ExecuteAsync(
+            "UPDATE parliament.debate SET source = 'ai-draft', written_at = now() WHERE agenda_item_id = @i", ("i", Item));
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Detail.ShouldBe("debate.exists");
+        (await Database.ScalarAsync<string>("SELECT text FROM parliament.debate_speaker WHERE agenda_item_id = @i", ("i", Item))).ShouldBe("Klausė apie tarifą.");
+    }
+
+    [Fact]
     public async Task Without_e_seimas_or_a_provider_nothing_is_read()
     {
         (await RunAsync(eSeimas: null)).ShouldBeEmpty();
         (await RunAsync(configured: false)).ShouldBeEmpty();
         _stenogram.Asked.ShouldBe(0);
     }
+
+    /// <summary>Summaries from before answers stood under their questions, with Jonas Petraitis's <paramref name="text"/>.</summary>
+    private Task OlderSummariesAsync(string source, string text) => Database.ExecuteAsync(
+        "INSERT INTO parliament.debate (agenda_item_id, stenogram_url, source, written_at) VALUES (@i, @u, @source, '2026-12-01T12:00:00.123456Z');"
+        + " INSERT INTO parliament.debate_speaker (agenda_item_id, speaker_key, text) VALUES (@i, 'mp:99000001', @text)",
+        ("i", Item), ("u", Portal), ("source", source), ("text", text));
 
     private async Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(string? eSeimas = "https://e-seimas.lrs.lt/", bool configured = true)
     {

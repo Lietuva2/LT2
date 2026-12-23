@@ -20,6 +20,12 @@ public sealed record DebateSpeakerSummary(string Key, string? Motive, string? Te
 public sealed record DebateQueueItem(long VoteId, DateTimeOffset HeldAt, string AgendaItemTitle, string? BillNumber, string? Stage, int Speakers);
 
 /// <summary>
+/// A debate whose AI summaries the server writes again (design 8.29.4, "Rewriting the older summaries"): when they were
+/// written, and the stenogram's address saved with them.
+/// </summary>
+public sealed record DebateRewriteItem(DebateQueueItem Debate, DateTimeOffset WrittenAt, string? StenogramUrl);
+
+/// <summary>
 /// Design 8.29.2 and 8.29.4: the summaries of a debate, saved and removed by a moderator (or an AI agent in a moderator's
 /// session) from a vote's page; and the debates still without them. Each write is audited (<c>debate.summary.written</c>,
 /// <c>debate.summary.removed</c>) with the vote and the source, never the text.
@@ -40,6 +46,14 @@ public interface IDebateSummaries
     Task<Result<Unit>> SaveAsync(
         long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The server's reader writes a debate's summaries again, by the rules of <see cref="SaveAsync"/> without a moderator, over
+    /// the ones <see cref="RewritesAsync"/> gave as written at <paramref name="writtenAt"/>; <c>debate.exists</c> when someone
+    /// has saved others since, <c>debate.no-summaries</c> when they were removed.
+    /// </summary>
+    Task<Result<Unit>> RewriteAsync(
+        long voteId, DateTimeOffset writtenAt, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, CancellationToken cancellationToken);
+
     /// <summary>Removes the debate's summaries; <c>debate.no-summaries</c> when it has none.</summary>
     Task<Result<Unit>> RemoveAsync(long voteId, StaffActor moderator, CancellationToken cancellationToken);
 
@@ -48,4 +62,10 @@ public interface IDebateSummaries
     /// each with its stage-result vote if there is one, otherwise its latest vote.
     /// </summary>
     Task<IReadOnlyList<DebateQueueItem>> QueueAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The debates whose AI summaries hold questions without answers and are to be written again
+    /// (<see cref="Domain.DebateRules.IsRewritten"/>), however old, newest first.
+    /// </summary>
+    Task<IReadOnlyList<DebateRewriteItem>> RewritesAsync(CancellationToken cancellationToken);
 }

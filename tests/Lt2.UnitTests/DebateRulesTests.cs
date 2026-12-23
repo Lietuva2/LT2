@@ -83,6 +83,21 @@ public sealed class DebateRulesTests
     }
 
     [Theory]
+    [InlineData("ai", -1, "Klausė, ar tarifas keisis.", null, true)]
+    [InlineData("ai", -1, "Sakė, kad pritaria, ir paklausė, kada tai įsigalios.", null, true)]
+    [InlineData("ai", -1, "Teiravosi dėl lėšų.", null, true)]
+    [InlineData("ai", -1, "Sakė, kad klausimas svarbus.", null, false)]
+    [InlineData("ai", -1, "Klausė, ar tarifas keisis.", "Atsakė, kad ne.", false)]
+    [InlineData("ai", 0, "Klausė, ar tarifas keisis.", null, false)]
+    [InlineData("ai-draft", -1, "Klausė, ar tarifas keisis.", null, false)]
+    [InlineData("moderator", -1, "Klausė, ar tarifas keisis.", null, false)]
+    public void Only_an_ais_older_summaries_with_a_question_and_no_answer_are_written_again(
+        string source, int minutes, string text, string? reply, bool expected)
+    {
+        DebateRules.IsRewritten(source, DebateRules.AnswersSince.AddMinutes(minutes), [("Pristatė pataisą.", null), (text, reply)]).ShouldBe(expected);
+    }
+
+    [Theory]
     [MemberData(nameof(OfficialTextAddressTests.Addresses), MemberType = typeof(OfficialTextAddressTests))]
     public void The_stenograms_address_follows_the_rule_of_the_descriptions_official_text(string? address, bool accepted)
     {
