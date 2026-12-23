@@ -513,7 +513,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             }
 
             // Withdrawn: the pledge goes, what was paid stays counted as received, as an entry.
-            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = id })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var after = await host.NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (after.ReceivedTotal, after.Outstanding, after.Received, after.Count).ShouldBe((60L, 0L, (int?)60, 0));
 
@@ -542,7 +542,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         await NoOpenCampaignAsync();
         try
         {
-            await OpenAsync(admin.Browser, Campaign());
+            var campaign = await OpenAsync(admin.Browser, Campaign());
             const string name = "Remiantis Narys";
             var (member, email, profileId) = await host.PublicMemberAsync(name);
             using var _m = member;
@@ -580,7 +580,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'profile.supporter-on' AND target = @t", ("t", userId))).ShouldBe(1);
 
             // Withdrawing the pledge leaves the mark: the support was given.
-            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = campaign })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await visitor.GetJsonAsync<Lt2.Api.Contracts.Me.MemberProfileResponse>(Lt2.Api.Contracts.Me.ProfileRoutes.MemberOf(profileId))).Supporter.ShouldBeTrue();
 
             // Unticked: gone at once.

@@ -13,9 +13,9 @@
         {
             <a href="@VoteLinks.Page(Vote.Id)">@Vote.Wording</a>
         }
-        <span class="small num">@string.Join(" · ", Facts())@if (Vote.Bill?.BroadInterest == true)
+        <span class="small num">@string.Join(" · ", Facts())@if (Vote.MarkedBills is { Count: > 0 } || Vote.Bill?.BroadInterest == true)
             {
-                @(" ")<BroadInterestTag />
+                @(" ")<BroadInterestTag Bills="Vote.MarkedBills" />
             }</span>
     </div>
     <div class="rows__side">

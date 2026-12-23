@@ -59,13 +59,15 @@ internal static class PledgeEndpoints
             .AllowAnonymous()
             .Produces<IReadOnlyList<EarlierPledgeResponse>>();
 
-        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Withdraw), async (PledgeWithdrawRequest? request, ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
+        api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Withdraw), async (PledgeWithdrawRequest request, ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>
                 AccountAnswers.NoContent(errors, await reads.WithdrawAsync(user, request, ct)))
             .WithName("WithdrawPledge")
             .WithTags("Pledges")
             .RequireAuthorization(Policies.Member)
+            .WithValidation<PledgeWithdrawRequest>()
             .RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapPost(ApiEndpoints.Relative(PledgeRoutes.Supporter), async (PledgeSupporterRequest request, ClaimsPrincipal user, PledgeReads reads, ErrorMapper errors, CancellationToken ct) =>

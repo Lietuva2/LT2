@@ -117,6 +117,43 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
         page.ShouldContain("XVP-9881 · +2 projektai");
     }
 
+    /// <summary>Design 8.18: one bill must be both found by the search and marked, not one of the group found and another marked.</summary>
+    [Fact]
+    public async Task The_marked_votes_of_a_search_are_on_a_bill_it_finds_and_the_row_names_the_marked_bill()
+    {
+        try
+        {
+            await Database.ExecuteAsync(
+                "INSERT INTO appeals.bill_record (id, bill_number, description, description_source, status, opened_at, published_at, sending, threshold_set_by, changed_at, broad_interest, broad_interest_by) VALUES (gen_random_uuid(), 'XVP-9882', 'Aprašymas.', 'moderator', 'open', now(), now(), 'automatic', 'default', now(), true, 'ai')");
+            var votes = ParliamentRoutes.MpVotesBySlug(Voter) + "?broadInterest=true&q=";
+
+            var unmarked = await GetAsync<MpVotesResponse>(votes + "XVP-9881");
+            (unmarked.Total, unmarked.BroadInterestTotal, unmarked.AllTotal).ShouldBe((0, 0, 2));
+            unmarked.Items.ShouldBeEmpty();
+
+            var marked = await GetAsync<MpVotesResponse>(votes + "XVP-9882");
+            (marked.Total, marked.BroadInterestTotal, marked.AllTotal).ShouldBe((2, 2, 2));
+            marked.Items.Select(v => (v.Vote.Id, v.Vote.Bill!.Number, v.Vote.Bill.BroadInterest)).ShouldBe([(Adoption, "XVP-9881", false), (Presentation, "XVP-9881", false)]);
+            marked.Items.ShouldAllBe(v => v.Vote.MarkedBills!.Single() == "XVP-9882");
+
+            // Without a search the group's votes are among the marked ones, by whichever of their bills is.
+            (await GetAsync<MpVotesResponse>(ParliamentRoutes.MpVotesBySlug(Voter) + "?broadInterest=true")).Total.ShouldBe(2);
+
+            using var browser = NewBrowser();
+            var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Voter}/balsavimai?q=XVP-9882&aktualus=taip"));
+            System.Text.RegularExpressions.Regex.Count(page, "data-broad-interest>Aktualus daugeliui: <span class=\"num\">XVP-9882</span>").ShouldBe(2);
+            (await browser.Client.GetStringAsync($"/p/{Voter}/balsavimai?q=XVP-9881&aktualus=taip")).ShouldNotContain("data-broad-interest");
+
+            // The history has a row for each bill, so its tag is the row's own bill's.
+            var rows = await GetAsync<VoteListResponse>(ParliamentRoutes.Votes + "?q=grupinio&until=1999-12-31&broadInterest=true");
+            rows.Items.Select(i => (i.Summary.Vote.Bill!.Number, i.Summary.Vote.MarkedBills)).ShouldBe([("XVP-9882", null), ("XVP-9882", null)]);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM appeals.bill_record WHERE bill_number = 'XVP-9882'");
+        }
+    }
+
     [Fact]
     public async Task The_history_lists_a_group_vote_once_for_each_of_its_bills_and_a_search_finds_it_by_any_of_them()
     {

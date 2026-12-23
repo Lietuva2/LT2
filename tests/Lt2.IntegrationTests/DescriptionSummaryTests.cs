@@ -82,11 +82,22 @@ public sealed class FakeNewestTexts : INewestBillTexts
 {
     public ConcurrentDictionary<string, NewestBillText> Texts { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>What happens while a bill's text after Svarstymas is read, by bill.</summary>
+    public ConcurrentDictionary<string, Func<Task>> WhileRead { get; } = new(StringComparer.Ordinal);
+
     public bool CanReadConsidered => true;
 
     public bool CanReadActs => true;
 
-    public Task<NewestBillText?> ReadConsideredAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(Texts.GetValueOrDefault(billNumber));
+    public async Task<NewestBillText?> ReadConsideredAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        if (WhileRead.TryGetValue(billNumber, out var happens))
+        {
+            await happens();
+        }
+
+        return Texts.GetValueOrDefault(billNumber);
+    }
 
     public Task<NewestBillText?> ReadActAsync(string actId, CancellationToken cancellationToken) => Task.FromResult(Texts.GetValueOrDefault(actId));
 }

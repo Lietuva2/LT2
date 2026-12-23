@@ -48,6 +48,7 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<Feedback.FeedbackRequest>, Feedback.FeedbackRequestValidator>();
         services.AddScoped<IValidator<Feedback.FeedbackReplyRequest>, Feedback.FeedbackReplyRequestValidator>();
         services.AddScoped<IValidator<Pledges.PledgeRequest>, Pledges.PledgeRequestValidator>();
+        services.AddScoped<IValidator<Pledges.PledgeWithdrawRequest>, Pledges.PledgeWithdrawRequestValidator>();
         services.AddScoped<IValidator<Pledges.PledgeConfirmRequest>, Pledges.PledgeConfirmRequestValidator>();
         services.AddScoped<IValidator<Pledges.PledgeCampaignRequest>, Pledges.PledgeCampaignRequestValidator>();
         services.AddScoped<IValidator<Pledges.PledgeCloseRequest>, Pledges.PledgeCloseRequestValidator>();

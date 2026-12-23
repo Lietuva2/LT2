@@ -938,7 +938,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `description-checks` (worker, hourly at :10, 07–22 Vilnius) calls `IDescriptionCheckRun` (`Application/DescriptionCheckRun`):
   the due rows (`DescriptionCheckReads.DueAsync`, never the unread ones), at most `Ai:DescriptionChecksPerDay` asked of the
   provider a Vilnius day (30; 0 = off; counted by the attempt's `asked_on` and `asks`), apart from the summaries. An answer is
-  stored only while the same check is still due (`DescriptionCheckReads.IsSameAsync`: the same point, the same act). The text comes through `INewestBillTexts`
+  stored only while the same check is still due (`DescriptionCheckReads.IsSameAsync`: the same point, the same act); one that came
+  to nothing meanwhile is `overtaken` too (`StandingAsync`), so it does not wait a day. The text comes through `INewestBillTexts`
   (`NewestBillTextReader`: e-seimas after Svarstymas, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
   The provider answers `Ai/description-check.prompt.md` through `IAiAssistant.CheckDescriptionAsync`;
   `DescriptionCheckAnswers.Read` applies the named places exactly or refuses the whole answer, `DescriptionCheckTexts` writes

@@ -408,7 +408,7 @@ public sealed partial class StartPageTests : E2ETest
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Darbotvarkės Narė");
-        await page.GotoAsync(Base + "/darbotvarke");
+        await page.GotoAsync(Base + "/darbotvarke?aktualus=visi");
         const string Rows = "#agenda-coming li.tl-item:has(.tl-ask)";
         var row = page.Locator(Rows).First;
         await Assertions.Expect(row).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
@@ -449,12 +449,12 @@ public sealed partial class StartPageTests : E2ETest
             var more = page.Locator("#agenda-coming section.tl-day a.show-more__link").First;
             await Assertions.Expect(more).ToHaveCountAsync(1);
             var href = (await more.GetAttributeAsync("href"))!;
-            var link = Regex.Match(href, @"^/darbotvarke\?diena=(\d{4}-\d{2}-\d{2}):60$");
+            var link = Regex.Match(href, @"^/darbotvarke\?aktualus=visi&diena=(\d{4}-\d{2}-\d{2}):60$");
             link.Success.ShouldBeTrue(href);
             var day = page.Locator("#day-" + link.Groups[1].Value);
             await Assertions.Expect(day.Locator("li.tl-item")).ToHaveCountAsync(10);
             await more.ClickAsync();
-            await page.WaitForURLAsync(new Regex("diena=[^#]*:60$"), new() { Timeout = E2ESteps.Slow });
+            await page.WaitForURLAsync(new Regex(@"\?aktualus=visi&diena=[^#]*:60$"), new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(day.Locator("li.tl-item:has(.tl-ask)").Nth(10)).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             var added = day.Locator("li.tl-item:has(.tl-ask)").Last;
             await Assertions.Expect(added).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
@@ -486,7 +486,7 @@ public sealed partial class StartPageTests : E2ETest
         var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
         var visitor = await context.NewPageAsync();
-        await visitor.GotoAsync(Base + "/darbotvarke");
+        await visitor.GotoAsync(Base + "/darbotvarke?aktualus=visi");
         var visitorRow = visitor.Locator($"#agenda-{place}");
         await Assertions.Expect(visitorRow.Locator(".tl-ask a.btn--for")).ToHaveAttributeAsync("href", "/prisijungti#tikslas=" + Uri.EscapeDataString("/seimas/" + number));
         await Assertions.Expect(visitor.Locator("#agenda-coming .tl-ask button")).ToHaveCountAsync(0);
