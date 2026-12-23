@@ -73,18 +73,25 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
     }
 
     [Fact]
-    public async Task A_document_that_cannot_be_read_is_noted_and_waits_a_day_and_an_unclear_one_a_week()
+    public async Task A_document_that_cannot_be_read_is_noted_and_tried_at_the_next_run_then_after_a_day_and_an_unclear_one_after_a_week()
     {
         _documents.Fail = "00000000aaaa11f1aaaa000000009801";
         _assistant.Answer = "Iš pateikto teksto neaišku, ką pasiūlymas keistų.";
 
-        (await RunAsync()).Select(o => o.Outcome).ShouldBe(["no-text", "not-enough"]);
+        (await RunAsync()).Select(o => o.Outcome).ShouldBe(["not-fetched", "not-enough"]);
 
-        (await AttemptAsync(Newer)).ShouldBe("no-text false 1");
+        (await AttemptAsync(Newer)).ShouldBe("not-fetched false 0");
         (await AttemptAsync(Older)).ShouldBe("not-enough true 7");
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.proposal_description WHERE proposal_id IN (@a, @b)", ("a", Newer), ("b", Older))).ShouldBe(0);
         (await Database.ScalarAsync<string>("SELECT code FROM parliament.reading_problem WHERE source = 'proposal-text' AND address LIKE '%9801'")).ShouldBe("fetch-failed");
+
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBe("not-fetched", "the next run asks for it again");
+        (await AttemptAsync(Newer)).ShouldBe("not-fetched false 1");
         (await RunAsync()).ShouldBeEmpty("both wait");
+
+        await Database.ExecuteAsync("UPDATE parliament.proposal_attempt SET next_at = now() WHERE proposal_id = @id", ("id", Newer));
+        (_documents.Fail, _assistant.Answer) = (null, Answer);
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBe("saved");
     }
 
     [Fact]

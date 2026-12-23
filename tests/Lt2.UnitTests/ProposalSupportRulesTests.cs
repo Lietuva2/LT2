@@ -115,7 +115,14 @@ public sealed class ProposalSupportRulesTests
     [InlineData("no-text", 1)]
     [InlineData("failed", 1)]
     public void A_try_that_gave_nothing_is_made_again_after_a_day_or_a_week(string outcome, int? days) =>
-        ProposalDescriptionRules.NextAt(outcome, Now).ShouldBe(days is { } d ? Now.AddDays(d) : null);
+        ProposalDescriptionRules.NextAt(outcome, null, Now).ShouldBe(days is { } d ? Now.AddDays(d) : null);
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("failed", 0)]
+    [InlineData("not-fetched", 1)]
+    public void A_document_e_seimas_did_not_give_is_asked_for_at_the_next_run_and_after_a_day_when_it_fails_again(string? previous, int days) =>
+        ProposalDescriptionRules.NextAt("not-fetched", previous, Now).ShouldBe(Now.AddDays(days));
 
     [Fact]
     public void Struck_and_bold_wording_and_superscripts_reach_the_ai_marked()

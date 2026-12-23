@@ -60,7 +60,7 @@ internal sealed class ProposalDescriptionReader(
         foreach (var item in queue.Take(left))
         {
             var (outcome, detail, title, text) = await DescribeAsync(client, baseAddress, item, notes, cancellationToken);
-            var saved = await StoreAsync(item.Id, outcome, title, text, asked: outcome is not (ProposalAttemptOutcomes.NoText or ProposalAttemptOutcomes.TooLong) && detail != Empty, cancellationToken);
+            var saved = await StoreAsync(item.Id, outcome, title, text, asked: outcome is not (ProposalAttemptOutcomes.NoText or ProposalAttemptOutcomes.NotFetched or ProposalAttemptOutcomes.TooLong) && detail != Empty, cancellationToken);
             if (saved)
             {
                 outcomes.Add(new ProposalDescriptionOutcome(item.Id, item.BillNumber, outcome, detail));
@@ -130,7 +130,7 @@ internal sealed class ProposalDescriptionReader(
         {
             var reason = AgendaDocumentReader.Reason(ex);
             notes.Add(new ReadingProblemNote(AgendaDocumentReader.PortalAddress(document), null, ReadingProblems.FetchFailed, reason));
-            return (ProposalAttemptOutcomes.NoText, reason, null, null);
+            return (ProposalAttemptOutcomes.NotFetched, reason, null, null);
         }
 
         if (text.Length == 0)
@@ -190,10 +190,10 @@ internal sealed class ProposalDescriptionReader(
             db.ProposalAttempts.Add(attempt);
         }
 
+        attempt.NextAt = ProposalDescriptionRules.NextAt(outcome, attempt.Outcome, now);
         attempt.TriedAt = now;
         attempt.Outcome = outcome;
         attempt.AskedProvider = asked;
-        attempt.NextAt = ProposalDescriptionRules.NextAt(outcome, now);
         if (outcome == ProposalAttemptOutcomes.Saved && !await db.ProposalDescriptions.AnyAsync(d => d.ProposalId == id, cancellationToken))
         {
             db.ProposalDescriptions.Add(new ProposalDescription
