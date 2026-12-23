@@ -60,14 +60,9 @@ internal static class ProposalOpinionRules
                 var on = group.First().On;
                 var said = group.Select(l => l.Line).ToList();
                 var documents = on.GroupBy(p => StenogramParts.DocumentId(p.Url) ?? p.Url, StringComparer.OrdinalIgnoreCase).Count();
-                var known = said.TrueForAll(l => l.Opinion is not null);
 
-                // Another group's line may be on one of these too: which of them it is cannot be told.
-                if (groups.Any(g => g.Key != group.Key && g.First().On.Any(on.Contains)))
-                {
-                    continue;
-                }
-
+                // A wording nobody knows, or another group's line that may be on one of these too: it cannot be told.
+                var known = said.TrueForAll(l => l.Opinion is not null) && !groups.Any(g => g.Key != group.Key && g.First().On.Any(on.Contains));
                 ProposalOpinionFact? fact = null;
                 if (known && said.DistinctBy(l => l.Opinion).Count() == 1 && said.Count >= documents)
                 {
@@ -112,7 +107,7 @@ internal static class ProposalOpinionRules
 
         var possible = listed.Where(p => p.RegisteredOn >= line.ProposedOn && p.RegisteredOn <= line.ProposedOn.AddDays(DaysToRegister) && names.All(n => p.Authors.Any(a => IsNamed(n, a)))).ToList();
         var exact = possible.Where(p => andOthers ? p.Authors.Count > names.Count : p.Authors.Count == names.Count).ToList();
-        return exact.Count > 0 ? exact : possible;
+        return andOthers || exact.Count > 0 ? exact : possible; // "ir kt." is never a proposal of only those named
     }
 
     /// <summary>"Seimo nariai J.Petraitis, O.Jonaitienė ir kt." read: the MPs named, and whether there are others.</summary>

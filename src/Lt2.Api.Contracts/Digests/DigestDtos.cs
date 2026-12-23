@@ -25,10 +25,14 @@ public sealed record DigestOrganisationResponse(string Stance, Guid Organisation
 
 /// <summary>
 /// A supported proposal named in a summary under its bill (design 8.33.5): its title and whether AI wrote it, who made it (the
-/// MPs' names or the institution), its supporters, and how many of them ask to vote against the bill (null when too few to say).
+/// MPs' names or the institution), its supporters, how many of them ask to vote against the bill (null when too few to say), and
+/// when the Seimas refused it at Svarstymas (null when it did not).
 /// </summary>
 public sealed record DigestProposalResponse(
-    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against, DateOnly? RefusedOn = null, string? RefusedPart = null);
+    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against, IReadOnlyList<DigestRefusalResponse>? Refused = null);
+
+/// <summary>A day the Seimas refused a proposal at Svarstymas, and the parts it refused that day ("3 straipsnis, 5 straipsnis"; null for the whole).</summary>
+public sealed record DigestRefusalResponse(DateOnly On, string? Parts);
 
 /// <param name="Open">How many proposals to the bill the Seimas was considering in all.</param>
 /// <param name="For">The proposal most of those asking to vote for the bill support; null when too few to say.</param>

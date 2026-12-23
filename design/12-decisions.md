@@ -662,6 +662,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
   asker's card (2026-12-01).
 - An answer stands under its question, in the asker's card, not in the card of the one who answered (2026-12-22).
+- A side nobody spoke on has no heading, and those on no side stand apart from the sides, without a side's mark
+  (2026-12-23).
 
 ## 8.30 Pledges
 

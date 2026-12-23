@@ -110,7 +110,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         // A moderator removes the older one's description while the provider answers.
         _assistant.Before = () => Database.ExecuteAsync(
-            "INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL) ON CONFLICT (proposal_id) DO UPDATE SET outcome = 'moderator', next_at = NULL", ("id", Older));
+            "INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL) ON CONFLICT (proposal_id) DO UPDATE SET outcome = 'moderator', next_at = NULL, moderator_changes = 1", ("id", Older));
         (await RunAsync()).ShouldBeEmpty();
         (await StoredAsync(Older)).ShouldBeNull();
         (await AttemptAsync(Older)).ShouldBe("moderator true -", "theirs stays, and the ask is counted");
@@ -186,6 +186,97 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         (await AttemptAsync(Newer)).ShouldBe("saved true -");
     }
 
+    /// <summary>What another moderator did while the AI was asked is newer than its answer, also when it ends as it began.</summary>
+    [Fact]
+    public async Task An_answer_asked_for_before_a_moderators_change_is_not_stored()
+    {
+        await using var host = new WebHost(Database, _documents, _assistant);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        using var other = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        Task<HttpResponseMessage> AskAsync() => moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.ProposalAiDescriptionOf(Newer));
+        async Task WriteAndRemoveAsync()
+        {
+            (await other.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalDescriptionOf(Newer), new ProposalDescriptionRequest { Title = "Pataisytas", Text = "Pataisytas tekstas." }))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await other.Browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.ProposalDescriptionOf(Newer))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await WriteAndRemoveAsync();
+        _assistant.Before = WriteAndRemoveAsync;
+        await (await AskAsync()).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.described");
+        (await StoredAsync(Newer)).ShouldBeNull();
+        (await AttemptAsync(Newer)).ShouldBe("moderator true -", "the ask is counted");
+
+        // The same before the provider was asked: it is not, and nothing of the day is used.
+        await Database.ExecuteAsync("UPDATE parliament.proposal_attempt SET tried_at = now() - interval '2 days' WHERE proposal_id = @id", ("id", Newer));
+        _assistant.Before = null;
+        _documents.Before = _ => WriteAndRemoveAsync();
+        await (await AskAsync()).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal-ai.described");
+        (await AttemptAsync(Newer)).ShouldBe("moderator false -");
+        _assistant.Asked.Count.ShouldBe(1);
+
+        _documents.Before = null;
+        (await AskAsync()).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await StoredAsync(Newer)).ShouldNotBeNull();
+    }
+
+    private static readonly DateTimeOffset BeforeMidnight = VilniusTime.StartOf(new DateOnly(2026, 12, 10)).AddMinutes(-1);
+
+    /// <summary>A place taken before midnight holds for an ask made after it only when the new day has one left.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_ask_made_after_midnight_counts_towards_the_new_day(bool newDaysIsTaken)
+    {
+        var admin = (await AdministratorAsync()).Browser;
+        await using var _s = await admin.WithSettingAsync("Ai:ProposalsPerDay", 1);
+        var clock = new Clock { Now = BeforeMidnight };
+        _documents.Before = async address =>
+        {
+            if (address.Contains("9801", StringComparison.Ordinal))
+            {
+                clock.Now = BeforeMidnight.AddMinutes(2);
+                if (newDaysIsTaken)
+                {
+                    (await RunAsync(clock: clock)).ShouldHaveSingleItem().ProposalId.ShouldBe(Older);
+                }
+            }
+        };
+
+        (await RunAsync(clock: clock)).Select(o => o.ProposalId).ShouldBe(newDaysIsTaken ? [] : [Newer]);
+        _assistant.Asked.Count.ShouldBe(1, "one ask on the new day");
+        (await AttemptAsync(Newer)).ShouldBe(newDaysIsTaken ? "failed false 0" : "saved true -");
+        _documents.Before = null;
+        (await RunAsync(clock: clock)).ShouldBeEmpty("the new day's one is used");
+
+        clock.Now = clock.Now.AddDays(1);
+        (await RunAsync(clock: clock)).ShouldHaveSingleItem().ProposalId.ShouldBe(newDaysIsTaken ? Newer : Older);
+    }
+
+    [Fact]
+    public async Task An_ask_made_before_midnight_and_answered_after_it_counts_towards_its_own_day()
+    {
+        var admin = (await AdministratorAsync()).Browser;
+        await using var _s = await admin.WithSettingAsync("Ai:ProposalsPerDay", 1);
+        var clock = new Clock { Now = BeforeMidnight };
+        _assistant.Before = () =>
+        {
+            clock.Now = BeforeMidnight.AddMinutes(2);
+            return Task.CompletedTask;
+        };
+
+        (await RunAsync(clock: clock)).ShouldHaveSingleItem().ProposalId.ShouldBe(Newer);
+        (await Database.ScalarAsync<bool>("SELECT tried_at = @t FROM parliament.proposal_attempt WHERE proposal_id = @id", ("t", BeforeMidnight), ("id", Newer))).ShouldBeTrue();
+        (await RunAsync(clock: clock)).ShouldHaveSingleItem().ProposalId.ShouldBe(Older, "the new day's one was free");
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     [Fact]
     public async Task Only_a_moderator_asks_and_without_a_provider_it_is_refused()
     {
@@ -220,7 +311,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         _documents.Asked.ShouldBe(0);
     }
 
-    private async Task<IReadOnlyList<ProposalDescriptionOutcome>> RunAsync(string? eSeimas = "https://e-seimas.lrs.lt/", bool configured = true)
+    private async Task<IReadOnlyList<ProposalDescriptionOutcome>> RunAsync(string? eSeimas = "https://e-seimas.lrs.lt/", bool configured = true, TimeProvider? clock = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -238,6 +329,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         services.RemoveAll<IAiAssistant>();
         services.AddSingleton<IAiAssistant>(_assistant);
         services.AddSingleton<IHandledRejections>(_reopened);
+        services.AddSingleton(clock ?? TimeProvider.System);
         services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => _documents)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
@@ -306,17 +398,25 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         public int Asked { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        /// <summary>What happens before a document, named by its address, is given.</summary>
+        public Func<string, Task>? Before { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked++;
             var address = request.RequestUri!.ToString();
+            if (Before is not null)
+            {
+                await Before(address);
+            }
+
             address.ShouldStartWith("https://e-seimas.lrs.lt/rs/legalact/TAK/00000000aaaa11f1aaaa00000000980");
-            return Task.FromResult(Fail is not null && address.Contains(Fail, StringComparison.Ordinal)
+            return Fail is not null && address.Contains(Fail, StringComparison.Ordinal)
                 ? new HttpResponseMessage(HttpStatusCode.Forbidden)
                 : new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent("<html><body><p>PASIŪLYMAS</p><table><tr><td>2 str.</td><td>Tarifas – <s>32</s> <b>15</b> proc.</td></tr></table></body></html>", Encoding.UTF8, "text/html"),
-                });
+                };
         }
     }
 }

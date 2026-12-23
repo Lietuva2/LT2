@@ -221,7 +221,7 @@ a moderator's statement). **The one collapsing pattern** is the browser's own
 `<details class="more stack stack--tight"><summary class="linkish small">…</summary>…</details>`: no script, so it
 opens on server-rendered pages and in an island before it starts; an island never sets `open` from code (`js/lt2-disclosures.js`,
 loaded on every page, gives a disclosure the person opened before the island started the same state once the island
-has replaced the markup; on Back and Forward it reopens, before the paint, what the page had open when it was left (by id; owner, 2026-12-23), and a page reached by a link starts closed; `js/lt2-return.js`
+has replaced the markup; on Back and Forward it reopens, before the paint, what the page had open when it was left (by id; owner, 2026-12-23), and a page reached by a link starts closed; both scripts keep what they know per history entry (`navigation.currentEntry.key`; per address in a browser without it); `js/lt2-return.js`
 keeps the reader's place on Back and Forward while enhanced navigation patches the page in, in memory only; owner,
 2026-11-17; on Back to a link the reader followed it puts that link (the same href inside the same elements with an id, waiting
 for an island to bring it) where it stood on the screen and keeps it there for 3 s

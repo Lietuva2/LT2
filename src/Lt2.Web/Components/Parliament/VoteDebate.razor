@@ -4,7 +4,7 @@
 
 @* Design 8.29.3: "Ką kalbėjo posėdyje" on a vote's page, server-rendered: the stage, the time of the debate and how many
    spoke; with summaries their label, the stenogram and "Kaip tai parengta?"; the speakers in the columns "Už" and "Prieš" as
-   the bill's arguments, then "Pranešėjai ir kiti". Each card is the line saying where its column came from (DebateRules.Place),
+   the bill's arguments, a side nobody spoke on left out, then, apart from them, "Pranešėjai ir kiti". Each card is the line saying where its column came from (DebateRules.Place),
    the name (an MP's linked to the profile) with the faction of their ballot, and the summary in a grey bubble: an AI's
    summary of a speech, never the MP's own words (that is the dark bubble of a response, 8.5.6); a question's answer stands
    under it, in the asker's card. *@
@@ -28,25 +28,28 @@
             <p class="small" id="debate-none">@F.T["Debate.NoSummaries"]</p>
         }
     </div>
-    @if (Column(DebateColumns.For).Count + Column(DebateColumns.Against).Count > 0)
+    @if (Sides is { Length: > 0 } sides)
     {
-        <div class="pair pair--reasons">
-            @foreach (var (column, label) in new[] { (DebateColumns.For, F.Choice(BallotChoices.For)), (DebateColumns.Against, F.Choice(BallotChoices.Against)) })
+        @* Two sides stand beside each other; one alone takes the width, its cards beside each other. *@
+        <div class="@(sides.Length > 1 ? "pair pair--reasons" : null)">
+            @foreach (var side in sides)
             {
-                <div class="stack" id="debate-@column">
-                    <h3><span class="choice choice--@column">@label</span></h3>
-                    @foreach (var s in Column(column))
-                    {
-                        <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
-                    }
+                <div class="stack" id="debate-@side">
+                    <h3><span class="choice choice--@side">@F.Choice(side)</span></h3>
+                    <div class="@(sides.Length > 1 ? "stack" : "pair pair--reasons")">
+                        @foreach (var s in Column(side))
+                        {
+                            <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
+                        }
+                    </div>
                 </div>
             }
         </div>
     }
     @if (Column(DebateColumns.Other) is { Count: > 0 } others)
     {
-        <div class="stack" id="debate-other">
-            <h3><span class="choice choice--remarks">@F.T["Debate.Others"]</span></h3>
+        <div class="stack @(Sides.Length > 0 ? "debate__others" : null)" id="debate-other">
+            <h3>@F.T["Debate.Others"]</h3>
             <div class="pair pair--reasons">
                 @foreach (var s in others)
                 {
@@ -68,6 +71,12 @@
     [Parameter] public string? Stage { get; set; }
 
     private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
+
+    /// <summary>
+    /// The sides someone spoke on: an empty "Prieš" right above "Pranešėjai ir kiti" made the presenter read as against
+    /// (owner, 2026-12-23). A side's column and its ballot have the same code.
+    /// </summary>
+    private string[] Sides => new[] { DebateColumns.For, DebateColumns.Against }.Where(c => Column(c).Count > 0).ToArray();
 
     /// <summary>The keys of those whose answers stand under others' questions.</summary>
     private HashSet<string> Repliers => Debate.Speakers.Select(s => s.Reply?.Key).OfType<string>().ToHashSet(StringComparer.Ordinal);

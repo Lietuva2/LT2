@@ -410,7 +410,7 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 `ProposalOpinionRules` in `Domain/ProposalOpinions.cs`, `BillProposalReads.OpinionsAsync`, `#proposal-opinion-{id}`, `#proposal-again-{id}`;
 `Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
 `ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
-retries and the answer's reading; one proposal is done by `ProposalDescriber`, which takes its place in the day's number first, for the run and for
+retries and the answer's reading; one proposal is done by `ProposalDescriber`, which takes its place in the day's number first and checks it again before the provider is asked (`Place`, `KeepAsync`), for the run and for
 a moderator's "Parengti su DI": `IProposalAiDescriptions`, and `IBillConclusions` (`Application/BillConclusions`) for the bill's conclusions, asked by both buttons with it, both registered by `AddParliamentProposalTexts` in the web host; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
 support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: under the person's lock, the refusals of a side;
 `CountsAsync` gives each side's number only from `Proposals:SideMinimum`). The host composes them in `ProposalReads`
@@ -1720,7 +1720,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   parses them (`ConclusionParser`), matches the committee (`ConclusionRules.Committee`) and calls
   `ICommitteeWork.SaveConclusionAsync(…, staff: null)`; problems (`ReadingProblems`) go to `reading_problem` via
   `Import/ReadingProblemNotes` (source `committee-conclusion`). First `SeekAsync` looks up older ones by number (`BillSearch.Conclusions`,
-  `bill.conclusions_sought_at`); `LookUpAsync` does one bill for a moderator (`POST /moderation/bills/{number}/conclusions`), and `BillLock` keeps two runs off one bill; `ConclusionOpinionParser` reads the lines on MPs' proposals (`conclusion_opinion`; raise its `Version` to
+  `bill.conclusions_sought_at`, `conclusions_tried_at`, `ConclusionRules.MayAsk`); `LookUpAsync` does one bill for a moderator (`POST /moderation/bills/{number}/conclusions`), and `BillLock` keeps two runs off one bill; `ConclusionTables` reads the tables, which `ConclusionParser` leaves out when they are of proposals; `ConclusionOpinionParser` reads the lines on MPs' proposals (`conclusion_opinion`; raise its `Version` to
   have the kept texts read again). Tests: `ConclusionRulesTests` (unit), `RecordedConclusionTests`, `ConclusionOpinionTests`,
   `ImportTests.A_main_committees_conclusion_*` (import), `CommitteeConclusionReadingTests` (integration).
 - Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;

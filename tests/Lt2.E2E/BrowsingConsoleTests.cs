@@ -88,7 +88,8 @@ public sealed class BrowsingConsoleTests : E2ETest
 
     /// <summary>
     /// Owner, 2026-12-23: the bill's proposals are open after Back as they were when the reader left by a link in them, with that
-    /// link on the screen; reached by a link, the page has them closed as at first.
+    /// link on the screen; reached by a link, the page has them closed as at first. Each visit has its own: a second one, left
+    /// with the proposals closed, does not close them in the first.
     /// </summary>
     [E2EFact]
     public async Task Back_to_a_bill_finds_its_proposals_open_at_the_link_that_was_followed()
@@ -104,12 +105,45 @@ public sealed class BrowsingConsoleTests : E2ETest
 
         await author.ClickAsync();
         await page.WaitForURLAsync("**/p/**");
+        await Assertions.Expect(details).ToHaveCountAsync(0, new() { Timeout = E2ESteps.Slow }); // the profile has come
         await page.GoBackAsync();
 
         await Assertions.Expect(author).ToBeInViewportAsync(new() { Timeout = E2ESteps.Slow });
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(details).ToHaveAttributeAsync("open", "");
         await Assertions.Expect(author).ToBeInViewportAsync();
+
+        // The bill, its author, and by links on to the bill again: Back to the first visit, then Forward to the second.
+        await author.ClickAsync();
+        await page.WaitForURLAsync("**/p/**");
+        await Assertions.Expect(details).ToHaveCountAsync(0, new() { Timeout = E2ESteps.Slow }); // the profile has come
+        string[] between = [page.Url, "**/darbotvarke", "**/projektai"];
+        await page.Locator("nav a[href='/darbotvarke']").Locator("visible=true").First.ClickAsync();
+        await page.WaitForURLAsync(between[1]);
+        await page.Locator("a[href='/projektai']").Locator("visible=true").First.ClickAsync();
+        await page.WaitForURLAsync(between[2]);
+        await page.Locator("main a[href='/seimas/XVP-0412']").First.ClickAsync();
+        await page.WaitForURLAsync("**/seimas/XVP-0412");
+        var closed = page.Locator("#proposals-details:not([open])");
+        await Assertions.Expect(closed).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        foreach (var url in between.Reverse().Append("**/seimas/XVP-0412"))
+        {
+            await page.GoBackAsync();
+            await page.WaitForURLAsync(url);
+        }
+
+        await Assertions.Expect(author).ToBeInViewportAsync(new() { Timeout = E2ESteps.Slow });
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Assertions.Expect(details).ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(author).ToBeInViewportAsync();
+        foreach (var url in between.Append("**/seimas/XVP-0412"))
+        {
+            await page.GoForwardAsync();
+            await page.WaitForURLAsync(url);
+        }
+
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Assertions.Expect(closed).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
         await page.Locator("a[href='/projektai']").Locator("visible=true").First.ClickAsync();
         await page.Locator("main a[href='/seimas/XVP-0412']").First.ClickAsync();

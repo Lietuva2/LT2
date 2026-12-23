@@ -653,6 +653,19 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             (await VotePageAsync(99199882)).ShouldSatisfyAllConditions(p => p.ShouldNotContain("id=\"vote-proposal\""), p => p.ShouldNotContain("id=\"vote-bill-about\""));
             await Database.ExecuteAsync("UPDATE parliament.bill_proposal_author SET name = 'Marius Ąžuolaitis' WHERE proposal_id = @c", ("c", Id(4)));
 
+            // A part refused at Priėmimas, before the vote on the bill: the rest stays open, but nothing says that part can come back.
+            await Database.ExecuteAsync(
+                """
+                UPDATE parliament.bill_proposal SET institution = NULL, registered_on = date '2026-11-24' WHERE id = @c;
+                INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@c, 1, 'Laima Uosytė', NULL);
+                """, ("c", Id(3)));
+            await VoteAsync(99199887, "Nepritarta – dėl 3 straipsnio L. Uosytės pataisos, kuriai nepritarė pagrindinis komitetas", "Amendment", "Adoption", "2026-11-27 09:50Z");
+            page = await OfBillAsync(visitor);
+            page.Items.Single(p => p.Id == Id(3)).Decisions.ShouldBe([new ProposalDecisionResponse("rejected", "3 straipsnis", new DateOnly(2026, 11, 27), 99199887, true)]);
+            html = await visitor.Client.GetStringAsync("/seimas/" + Bill);
+            html.ShouldSatisfyAllConditions(h => h.ShouldContain($"id=\"proposal-again-{Id(1)}\""), h => h.ShouldNotContain($"id=\"proposal-again-{Id(3)}\""));
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = 99199887");
+
             await VoteAsync(99199885, "Pritarta – dėl šio įstatymo priėmimo", "StageResult", "Adoption", "2026-11-27 10:00Z");
             page = await OfBillAsync(visitor);
             (page.Total, page.DecidedTotal).ShouldBe((0, 4), "the final vote ends them all");
@@ -661,7 +674,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         }
         finally
         {
-            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99199882 AND 99199886");
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id BETWEEN 99199882 AND 99199887");
         }
     }
 

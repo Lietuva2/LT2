@@ -164,6 +164,9 @@ internal sealed class Bill
 
     /// <summary>When its main committee's conclusions were last looked up by its number (design 8.33.2); null when never.</summary>
     public DateTimeOffset? ConclusionsSoughtAt { get; set; }
+
+    /// <summary>When that look-up was last tried, also in vain: the same as <see cref="ConclusionsSoughtAt"/> when it succeeded.</summary>
+    public DateTimeOffset? ConclusionsTriedAt { get; set; }
 }
 
 internal sealed class AgendaItem
