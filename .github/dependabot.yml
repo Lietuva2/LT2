@@ -11,6 +11,29 @@ updates:
     groups:
       nuget-minor-and-patch:
         update-types: [minor, patch]
+    # Tied to the framework (design 6.7): their next major needs the next .NET, so it comes with that upgrade, by hand.
+    # Minor and patch updates still arrive.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Configuration.KeyPerFile"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.DependencyInjection.Abstractions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Hosting"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Http"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Localization*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Formats.Cbor"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "EFCore.NamingConventions"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /deploy
