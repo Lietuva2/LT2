@@ -51,8 +51,8 @@ Read before touching the Parliament module's client or import. The design is [07
   unreadable answer; the run still fails), at most every six hours (`ImportSchedule.IsProposalsDue`), stored
   raw under `data.gov.lt/pasiulyti_ta?nuo=…`; an outage only logs a warning. `ProposalParser` keeps rows whose title starts
   "PASIŪLYM" and whose `reg_nr` is a bill (`ProposalRules.Bill`, revision dropped); `ApplyProposals` keeps those of known
-  bills, upserts by the row's `_id`, matches authors to the term's MPs by name (`ProposalRules.NameKey`), and deletes the
-  rest; an empty answer changes nothing. Register: `Seimas/ASSUMPTIONS.md`, "Proposals" (not the checked table).
+  bills, upserts by the row's `_id`, bill and document (`ProposalRules.Match`), matches authors to the term's MPs by name (`ProposalRules.NameKey`),
+  and marks the rest `gone_at`; an empty answer changes nothing. Register: `Seimas/ASSUMPTIONS.md`, "Proposals" (not the checked table).
 - The acts the Seimas adopted (design 7.2) come from the Register of Legal Acts through the Lithuanian Data Portal's API,
   which the cloud sessions can reach too: `LegalActsClient` POSTs a table query (`LegalActs:BaseAddress`, production
   `https://api.dataportal.gov.lt/`, empty: not read; path `v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query`,
@@ -133,3 +133,7 @@ Read before touching the Parliament module's client or import. The design is [07
   list regardless of the daily rule (`ResultsWaitingForMembersAsync`: an unparsed result whose stored answer was first
   fetched no earlier than the list); once the list was fetched after the answer's `first_fetched_at`, the row is skipped and
   the result parsed.
+- **A proposal's document** (design 8.33.3) is an e-seimas TAK document, read as `rs/legalact/TAK/{id}/` by the worker only
+  (`ProposalDescriptionReader`; failures under `ReadingSources.ProposalText`). An MP's is one table (article, "Argumentai",
+  "Pasiūlymas") whose deleted wording is `<s>` and added wording mostly `<b>`, sometimes `<strong>`, beside it; an
+  organisation's is a free-form letter. The dataset itself has no text.

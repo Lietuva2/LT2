@@ -52,7 +52,7 @@ public sealed partial class MpMailTests(DatabaseFixture database) : ApiTest(data
                 page.Headers.GetValues("Referrer-Policy").ShouldContain("no-referrer");
                 var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
                 html.ShouldContain("Seimo narys: Laima Uosytė.");
-                html.ShouldContain("Kas savaitę ir prieš balsavimus");
+                html.ShouldContain("Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus");
                 html.ShouldContain("<meta name=\"robots\" content=\"noindex, nofollow\"");
             }
 

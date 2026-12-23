@@ -36,6 +36,7 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   "Awaiting the owner", 8.31).
 
 - 8.32: additional committees' agendas and conclusions.
+- 8.33: what became of each proposal, and telling a member who supported it (8.33.7).
 
 ## Where the code does not do what a rule says
 
@@ -277,12 +278,18 @@ for the lawyer).
 
 ## Awaiting a native speaker
 
+- 8.33: the proposals' copy: the bill page's section and its rows, the line beside a side's number, the moderators' form
+  (`AppealUi` `Proposals.*`, `Proposal.*`, `Sides.Proposal`, `Digest.Proposals*`), the list (`AppealText` `ProposalList.*`,
+  `List.Tab.Proposals`), the methodology (`Method.Proposals*`, `Method.Digests.Proposals*`), the summaries (`EmailTemplates`
+  `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-23 with the account page's
+  part (`Consent.*`, `PositionConsent.*`) and the privacy notice (`Privacy.Positions.*`), and the titles and texts the AI writes.
 - 8.32: the committees' copy: the row tag "Komitete planuojama {month} {day} d.", the bill page's committee block and its
   hint, the agenda's sheet "Komitetų posėdžiai" with its filter ("Komitetas", "Visi komitetai", "Šis komitetas per
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the
   committee page's "Artimiausi posėdžiai" and "Komiteto išvados", the methodology's `#committees`, the staff page's texts
   (`AppealUi` `CommitteeEntry.*`, `CommitteeConclusion.*`), the summary's "Jūsų komitete", "Kiti projektai" and
-  "Komitete planuojama …", the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
+  "Komitete planuojama …", the summary before a committee's sitting (`Digests.Kind.before-committee`, `Digest.SubjectBeforeCommittee`,
+  `Method.Digests.BeforeCommittee*`, its two settings' help, the choice "Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus"), the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
   import log's group "Įvestos komitetų darbotvarkės" (`ParliamentText` `ImportLog.Entry.committee-agenda-entered`).
 - 8.13.4: "Aktualūs": the filter and its hint (`AppealText` `List.BroadInterest*`), the switch over the lists (`Interest.Switch*`, `Interest.Mine*`, `Interest.All`, `Interest.ToAll*`), the agenda's days (`PageText` `Agenda.BillsOf.*`, `Agenda.DayFilteredNone`, `Agenda.CommitteesFilteredNone`), the bill page's tag (`Interest.*`), the
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy

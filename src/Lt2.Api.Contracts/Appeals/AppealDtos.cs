@@ -320,6 +320,9 @@ public sealed record MyBillRecordResponse(
     /// the same answer what a first side taken on the page did, without a request of its own.
     /// </summary>
     public bool Following { get; init; }
+
+    /// <summary>The bill's proposals the caller supports (design 8.33.2). Never in any public answer.</summary>
+    public IReadOnlyList<Guid> SupportedProposals { get; init; } = [];
 }
 
 /// <summary>

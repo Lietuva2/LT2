@@ -82,11 +82,20 @@ else
                         {
                             <span class="tag">@L["DigMod.Gone"]</span>
                         }
+                        @if (prepared && item.Leaves is DigestLeaving.Moved or DigestLeaving.Support)
+                        {
+                            <span class="tag" id="digmod-leaves-@run.Id-@item.RecordId">@L[item.Leaves == DigestLeaving.Moved ? "DigMod.Leaves.moved" : "DigMod.Leaves.support"]</span>
+                        }
                     </div>
                     <p class="small num" id="digmod-numbers-@run.Id-@item.RecordId">
-                        @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days))<br />
-                        @L.Format("DigMod.Against", Display.Number(item.Against), Display.Number(item.AgainstOlderThan30Days))
+                        @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days)) <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />
+                        @L.Format("DigMod.Against", Display.Number(item.Against), Display.Number(item.AgainstOlderThan30Days)) <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
                     </p>
+                    @* Design 8.33.5: the supported proposals named under the bill; before a committee's sitting under the numbers. *@
+                    @if (run.Kind == DigestKinds.BeforeCommittee)
+                    {
+                        <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digmod-proposals-{run.Id:N}-{item.BillNumber}")" />
+                    }
                     @if (item.SurgeSharePercent is { } share)
                     {
                         <p class="note">@L.Format("Surge.Note", Display.Number(item.SurgeWindowHours), Display.Number(share))</p>
@@ -149,6 +158,10 @@ else
                                 }
                             }
                         </ul>
+                    }
+                    @if (run.Kind != DigestKinds.BeforeCommittee)
+                    {
+                        <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digmod-proposals-{run.Id:N}-{item.BillNumber}")" />
                     }
                     @if (prepared && !item.Gone)
                     {

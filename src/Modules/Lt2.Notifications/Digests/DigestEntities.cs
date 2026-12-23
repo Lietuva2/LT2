@@ -57,6 +57,12 @@ internal sealed class DigestRun
 
     /// <summary>For a run of kind <c>introduction</c>: the letter's version sent.</summary>
     public int? LetterVersion { get; set; }
+
+    /// <summary><c>Digest:ProposalMinimum</c> when it was prepared (design 8.33.5): a change applies from the next summary.</summary>
+    public int? ProposalMinimum { get; set; }
+
+    /// <summary><c>Proposals:SideMinimum</c> when it was prepared; a higher one now holds, since it keeps small groups untold.</summary>
+    public int? ProposalSideMinimum { get; set; }
 }
 
 /// <summary>
@@ -129,6 +135,9 @@ internal sealed class DigestItem
     /// snapshot made before the line was kept, which then show none.
     /// </summary>
     public string? Organisations { get; set; }
+
+    /// <summary>The supported proposals named as JSON (design 8.33.5, <c>DigestProposals</c>), written when the summary goes; null when none is.</summary>
+    public string? Proposals { get; set; }
 
     /// <summary>
     /// The bill's committee day in a weekly summary's week (design 8.32.5): the committee's address and name, the day and its

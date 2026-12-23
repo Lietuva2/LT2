@@ -1382,7 +1382,27 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 /* Design 8.11.2: the account's "Seimas baigė svarstyti" heading with its button. */
 .follows-finished__head { justify-content: space-between; }
 
+/* "Pasiūlymai, kaip keisti projektą" (design 8.33.1; owner, 2026-12-23: closed at first): the whole head is the browser's own
+   disclosure, what there is on the left and what a press does on the right, under it on a phone. */
+.props > summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-5);
+  cursor: pointer; list-style: none;
+}
+.props > summary::-webkit-details-marker { display: none; }
+.props__what { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; overflow-wrap: break-word; }
+.props__what h2 { margin: 0; }
+.props:not([open]) > summary .when-open, .props[open] > summary .when-closed { display: none; }
+.props__body { margin-block-start: var(--sp-4); scroll-margin-top: var(--sp-5); }
+/* A bill's group on the list of all proposals (design 8.33.4). */
+.prop-group + .prop-group { margin-block-start: var(--sp-6); }
+.prop-group .tl-item__title { font-size: var(--fs-3); }
+.prop-group .tl-items .tl-item__title { font-size: inherit; }
+
 @media (max-width: 64rem) { .intro-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 54rem) {
+  .props > summary { grid-template-columns: minmax(0, 1fr); }
+  .props > summary > .btn { justify-self: start; }
+}
 @media (max-width: 54rem) {
   .home-head { grid-template-columns: 6.5rem minmax(0, 1fr); }
   .tl-day { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
@@ -1608,6 +1628,8 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .views a:hover, .views label:hover { color: var(--ink); background: var(--sheet-2); }
 .views b[aria-current="page"], .views input:checked + label { background: var(--ink); color: var(--sheet); }
 @media (max-width: 24rem) { .views a, .views b, .views label { padding-inline: var(--sp-3); } }
+/* Four views (the tab "Projektai") stay on one row of a phone. */
+@media (max-width: 30rem) { .views:has(> :nth-child(4)) > * { padding-inline: var(--sp-2); } }
 /* The same control over radio inputs (the bill page's "Lietuva 2.0 naudotojai | Seimas", design 8.12.1): each input stands
    hidden before its label, the label is the segment, the checked one filled; keyboard and screen readers use the radios. The
    segments share the width where they fit. */

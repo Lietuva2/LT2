@@ -284,16 +284,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
 
             // Unchanged since, XVP-0618 enters the next week's summary only by its main committee's day that week.
             var committeeDay = first.AddDays(9);
-            await Database.ExecuteAsync(
-                """
-                WITH c AS (SELECT id FROM parliament.body WHERE slug = @slug), b AS (SELECT id FROM parliament.bill WHERE number = 'XVP-0618'),
-                e AS (INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
-                      SELECT gen_random_uuid(), c.id, @d, 'https://www.lrs.lt/sip/portal.show?p_r=35763', 'XVP-0618', now(), gen_random_uuid(), 1, 1, 0, 0, 0 FROM c RETURNING id, body_id)
-                INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
-                SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b
-                """,
-                ("slug", budget), ("d", committeeDay));
-            await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = 'XVP-0618'", ("slug", budget));
+            await Database.PlanInCommitteeAsync("XVP-0618", budget, committeeDay);
 
             var item = (await RunDueAsync(At(first.AddDays(7), 7, 5))).SelectMany(r => r.Items).Single(i => i.BillNumber == "XVP-0618");
             item.Committee.ShouldNotBeNull();
@@ -305,13 +296,14 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             var page = System.Net.WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + first.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
             page.ShouldContain("Komitete planuojama");
             page.ShouldContain("/komitetai/" + budget);
+
+            // The committee's members had it on Monday, so nothing goes on the working day before that sitting.
+            Bills(await RunDueAsync(At(committeeDay.AddDays(-1), 12, 5))).ShouldNotContain("XVP-0618");
         }
         finally
         {
             await admin.ResetSettingAsync("Digest:ThresholdMinimum");
-            await Database.ExecuteAsync("DELETE FROM parliament.committee_item");
-            await Database.ExecuteAsync("DELETE FROM parliament.committee_entry");
-            await Database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = NULL");
+            await Database.ClearCommitteesAsync();
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number IN ('XVP-0618', 'XVP-0533')");
         }
     }

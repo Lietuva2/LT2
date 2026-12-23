@@ -1,0 +1,179 @@
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.Appeals;
+using Lt2.Parliament;
+using Lt2.SharedKernel;
+using Lt2.Vocabulary;
+using Lt2.Web.Security;
+
+namespace Lt2.Web.Services;
+
+/// <summary>A proposal with how many support it, as the lists order them.</summary>
+internal sealed record SupportedProposal(ProposalFacts Facts, ProposalSupportCount Support);
+
+/// <summary>A bill of the list of proposals, before a page of them is read: its described open proposals in the bill page's order.</summary>
+internal sealed record ProposalBill(string Number, DateOnly? Planned, IReadOnlyList<SupportedProposal> Proposals)
+{
+    public DateOnly Newest { get; } = Proposals.Max(p => p.Facts.RegisteredOn);
+
+    public int MostSupport { get; } = Proposals.Max(p => p.Support.Supporters);
+}
+
+/// <summary>The orders of proposals (design 8.33.1, 8.33.4): the same input always gives the same order.</summary>
+internal static class ProposalOrder
+{
+    /// <summary>Those still considered: the most supported first, then the newest.</summary>
+    public static IReadOnlyList<SupportedProposal> Open(IEnumerable<SupportedProposal> proposals) =>
+        proposals.OrderByDescending(p => p.Support.Supporters).ThenByDescending(p => p.Facts.RegisteredOn).ThenBy(p => p.Facts.Id).ToList();
+
+    /// <summary>Those already decided: the newest first.</summary>
+    public static IReadOnlyList<SupportedProposal> Decided(IEnumerable<SupportedProposal> proposals) =>
+        proposals.OrderByDescending(p => p.Facts.RegisteredOn).ThenBy(p => p.Facts.Id).ToList();
+
+    /// <summary>
+    /// The bills by <paramref name="sort"/> (<see cref="ProposalSorts"/>; anything else is the first): the soonest planned date,
+    /// then the newest proposal; or the most supported proposal; or the newest one.
+    /// </summary>
+    public static IReadOnlyList<ProposalBill> Bills(IEnumerable<ProposalBill> bills, string? sort)
+    {
+        var ordered = sort switch
+        {
+            ProposalSorts.Supported => bills.OrderByDescending(b => b.MostSupport).ThenByDescending(b => b.Newest),
+            ProposalSorts.Newest => bills.OrderByDescending(b => b.Newest),
+            _ => bills.OrderBy(b => b.Planned ?? DateOnly.MaxValue).ThenByDescending(b => b.Newest),
+        };
+        return ordered.ThenBy(b => b.Number, StringComparer.Ordinal).ToList();
+    }
+}
+
+/// <summary>
+/// The handler of the proposals' reads (design 8.33), composed by the host: the Parliament module's proposals, whether each is
+/// still open and its description, and the Appeals module's support. Called by the endpoints (<c>ProposalEndpoints</c>) and the
+/// server-rendered pages (<see cref="ServerParliamentApi"/>, <see cref="ServerProposalsApi"/>).
+/// </summary>
+internal sealed class ProposalReads(
+    IBillProposals proposals, IParliamentQueries queries, IProposalSupports supports, IBillCatalogue bills, IPlannedAgenda agenda, IAppealsModule appeals,
+    RecordOfRequest record, IHttpContextAccessor accessor)
+{
+    private static readonly Error NotFound = Error.NotFound("not-found");
+
+    /// <summary>
+    /// A bill's proposals (design 8.33.1); the limit as <see cref="ProposalLimits"/> reads it. When the record is closed, what was
+    /// still considered is decided too: a bill rejected or withdrawn without a vote the open data shows.
+    /// </summary>
+    public async Task<Result<BillProposalsResponse>> OfBillAsync(string number, int? limit, CancellationToken ct)
+    {
+        if (await bills.FindAsync(number, ct) is not { } bill)
+        {
+            return NotFound;
+        }
+
+        var facts = await proposals.OfBillsAsync([bill.Number], ct);
+        if (facts.Count == 0)
+        {
+            return new BillProposalsResponse([], 0);
+        }
+
+        var counted = await SupportedAsync(facts, ct);
+        var closed = facts.Any(f => f.Open) && await record.GetAsync(bill.Number, ct) is { IsSuccess: true, Value.Status: BillRecordStatuses.Closed };
+        var open = ProposalOrder.Open(counted.Where(p => p.Facts.Open && !closed));
+        var decided = ProposalOrder.Decided(counted.Where(p => !p.Facts.Open || closed));
+        var shown = ProposalLimits.Of(limit);
+        var (openShown, decidedShown) = (open.Take(shown).ToList(), decided.Take(shown).ToList());
+        var infos = await queries.ProposalsAsync(openShown.Concat(decidedShown).Select(p => p.Facts.Id).ToList(), ct);
+        return new BillProposalsResponse(Responses(openShown, infos), open.Count)
+        {
+            Decided = Responses(decidedShown, infos),
+            DecidedTotal = decided.Count,
+            Support = open.Sum(p => p.Support.Supporters),
+            For = SideProposalRules.Top(open.Select(p => (p.Facts, p.Support.For))).ToResponse(),
+            Against = SideProposalRules.Top(open.Select(p => (p.Facts, p.Support.Against))).ToResponse(),
+        };
+    }
+
+    /// <summary>
+    /// The bills with described proposals still considered (design 8.33.4); a bill whose record is closed or hidden has none to
+    /// support, so it is not listed.
+    /// </summary>
+    public async Task<Result<ProposalBillsResponse>> BillsAsync(string? sort, bool broadInterest, int limit, string? cursor, CancellationToken ct)
+    {
+        var described = await SupportedAsync(await proposals.OpenDescribedAsync(ct), ct);
+        var byBill = described.GroupBy(p => p.Facts.BillNumber).ToDictionary(g => g.Key, ProposalOrder.Open);
+        var numbers = byBill.Keys.ToList();
+        var states = numbers.Count == 0 ? new Dictionary<string, BillRecordState>() : await appeals.BillStatesAsync(numbers, ct);
+        var planned = numbers.Count == 0 ? new Dictionary<string, PlannedDate>() : await agenda.ForBillsAsync(numbers, ct);
+        var all = byBill.Where(b => states.GetValueOrDefault(b.Key) is { Status: BillRecordStatuses.Open })
+            .Select(b => new ProposalBill(b.Key, planned.GetValueOrDefault(b.Key)?.Date, b.Value)).ToList();
+        var marked = all.Where(b => states[b.Number].BroadInterest).ToList();
+        var kept = broadInterest ? marked : all;
+
+        var offset = VoteListQuery.Number(cursor) ?? 0;
+        var page = ProposalOrder.Bills(kept, sort).Skip(offset).Take(limit).ToList();
+        var pageNumbers = page.Select(b => b.Number).ToList();
+        var titles = pageNumbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(pageNumbers, ct);
+        var openOf = (await proposals.OfBillsAsync(pageNumbers, ct)).Where(f => f.Open).GroupBy(f => f.BillNumber).ToDictionary(g => g.Key, g => g.Count());
+        var infos = await queries.ProposalsAsync(page.SelectMany(b => b.Proposals.Take(ProposalLimits.PerBill)).Select(p => p.Facts.Id).ToList(), ct);
+        return new ProposalBillsResponse(
+            page.Select(b => new ProposalBillResponse(
+                new BillLink(b.Number, titles.GetValueOrDefault(b.Number)?.Title ?? b.Number, states[b.Number].PlainTitle),
+                AppealMapping.Map(planned.GetValueOrDefault(b.Number)),
+                states[b.Number].BroadInterest,
+                Responses(b.Proposals.Take(ProposalLimits.PerBill), infos),
+                openOf.GetValueOrDefault(b.Number))).ToList(),
+            kept.Count,
+            offset + page.Count < kept.Count ? (offset + page.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            all.Count,
+            marked.Count);
+    }
+
+    /// <summary>The caller's own support (design 8.33.2): <c>auth.required</c> for a visitor, <c>forbidden</c> without a member's session.</summary>
+    public async Task<Result<MyProposalsResponse>> MineAsync(CancellationToken ct)
+    {
+        if (accessor.HttpContext?.User.UserId() is not { } userId)
+        {
+            return Error.Unauthorized("auth.required");
+        }
+
+        if (!await ServerStaff.IsAllowedAsync(accessor, Policies.Member))
+        {
+            return Error.Forbidden("forbidden");
+        }
+
+        var mine = await supports.MineAsync(userId, ct);
+        return new MyProposalsResponse(mine.Proposals, mine.HasPositionConsent);
+    }
+
+    private async Task<IReadOnlyList<SupportedProposal>> SupportedAsync(IReadOnlyList<ProposalFacts> facts, CancellationToken ct)
+    {
+        // Only a described proposal can have support, and one whose description a moderator removed keeps it.
+        var counts = await supports.CountsAsync(facts.Select(f => f.Id).ToList(), ct);
+        return facts.Select(f => new SupportedProposal(f, counts.GetValueOrDefault(f.Id) ?? ProposalSupportCount.None)).ToList();
+    }
+
+    private static List<BillProposalResponse> Responses(IEnumerable<SupportedProposal> shown, IReadOnlyDictionary<Guid, ProposalInfo> infos) =>
+        shown.Where(p => infos.ContainsKey(p.Facts.Id)).Select(p => infos[p.Facts.Id].ToResponse(p.Facts, p.Support)).ToList();
+}
+
+/// <summary>Server-side <see cref="IProposalsApi"/> for the server-rendered pages: <see cref="ProposalReads"/>, in-process; every write is the browser's.</summary>
+internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors) : IProposalsApi
+{
+    public async Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
+        string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillsAsync(sort, broadInterest, BillListLimits.Of(limit), cursor, cancellationToken));
+
+    public async Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.MineAsync(cancellationToken));
+
+    public Task<ApiResult<ProposalSupportResponse>> SupportAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
+
+    public Task<ApiResult<ProposalSupportResponse>> WithdrawAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
+
+    public Task<ApiResult> DescribeAsync(Guid id, ProposalDescriptionRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
+
+    public Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
+}

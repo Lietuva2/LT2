@@ -19,7 +19,7 @@ internal static class DigestMapping
             i.Reasons.Select(x => new DigestReviewReasonResponse(x.Id, x.Side, x.Text, x.Endorsements, x.Replacement)).ToList(),
             DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
             DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
-            Map(i.Organisations))).ToList());
+            Map(i.Organisations)) { Proposals = Map(i.Proposals), Leaves = i.Leaves }).ToList());
 
     public static IntroductionLetterResponse Public(IntroductionVersion v) => new(v.Version, v.Subject, v.Text, v.SignerName, v.SignerRole, v.SentAt);
 
@@ -36,11 +36,17 @@ internal static class DigestMapping
         Committee = i.Committee is { } c
             ? new(c.Committee, c.CommitteeName, c.Day, c.StartsAt)
             : null,
+        Proposals = Map(i.Proposals),
     };
 
     /// <summary>The organisations' line (design 8.14.4); null stays null: a snapshot made before it was kept shows none.</summary>
     private static List<DigestOrganisationResponse>? Map(IReadOnlyList<DigestOrganisation>? organisations) =>
         organisations?.Select(o => new DigestOrganisationResponse(o.Stance, o.OrganisationId, o.Slug, o.Name, o.StatementId)).ToList();
+
+    private static DigestProposalsResponse? Map(DigestProposals? proposals) =>
+        proposals is null ? null : new(
+            proposals.Named.Select(p => new DigestProposalResponse(p.Id, p.Title, p.TitleByAi, p.Names, p.Institution, p.Supporters, p.Against)).ToList(),
+            proposals.Open, proposals.For.ToResponse(), proposals.Against.ToResponse());
 }
 
 /// <summary>
@@ -72,7 +78,15 @@ internal sealed class DigestReads(IDigests digests, IMpMailAdministration mpMail
             ReasonsPerSide: 2,
             Sending: sending.Mode,
             SendingSetting: sending.Setting,
-            ReviewHours: await settings.GetAsync(SettingKeys.DigestReviewHours, ct));
+            ReviewHours: await settings.GetAsync(SettingKeys.DigestReviewHours, ct))
+        {
+            ProposalMinimum = await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
+            ProposalSideMinimum = await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct),
+            ProposalsPerBill = DigestProposalRules.Most,
+            BeforeCommittee = await settings.GetAsync(SettingKeys.DigestBeforeCommittee, ct),
+            ProposalBringsBill = Math.Max(
+                await settings.GetAsync(SettingKeys.DigestProposalBringsBill, ct), await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct)),
+        };
     }
 
     /// <summary>Only sending as it is now (design 8.19.1), as <see cref="RulesAsync"/> answers it, without the other rules' settings.</summary>

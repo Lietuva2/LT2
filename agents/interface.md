@@ -66,10 +66,10 @@ Read before changing a page, a component or an island. The rules behind it are d
   the last two with a `field__hint` under the label (`Mod.Statement.Public.Hint.*`, `Mod.Statement.Staff.Hint`) in the
   textarea's `aria-describedby` (features.md, "Who reads a moderator's explanation"). Icons are `<Icon>` (inline SVG, currentColor). A link to copy is
   `<CopyLink>`; "Atkurti" is `<RestoreForm>`; a queued argument is `<QueueReasonItem>`, a queued statement
-  `<StatementQueueItem>`; the positions consent before a first side or a first "Man svarbu" is `<PositionConsentForm>` (`ForMark`; `ForAccount` on the account page, for a consent to an older text); the bill page's islands
+  `<StatementQueueItem>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentForm>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text); the bill page's islands
   share the caller's answers through `MyBillState`, the timeline's (the front page's, `/darbotvarke`'s and `/projektai`'s) through `MyAgendaState` (its `Changed` event tells
   the others after a member's action; a list row is one island, `MyAgendaItem`, that asks only for its own bill, and the
-  state gathers the numbers asked in the same turn into one request, so no island carries the page's list of bills). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
+  state gathers the numbers asked in the same turn into one request, so no island carries the page's list of bills), the rows of `/projektai/pasiulymai` through `MyProposalState`; the proposals' island tells the lines beside the sides' numbers what it read (`MyBillState.TellProposals`). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
   page only: in the browser a scoped service lives as long as the tab (enhanced navigation keeps the app), so each forgets them
   when `PageScope.Number` moves on (another path or query; owner, 2026-11-28: Back to the list showed the old sides). A read
   through them that is lost on the network or times out answers null, as a refused one does, and is not kept (`SharedRead`):

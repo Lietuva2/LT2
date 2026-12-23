@@ -63,6 +63,14 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public event Action<BillChange>? Changed;
 
     /// <summary>
+    /// The bill's proposals were read again after the caller's own press (design 8.33): what stands beside the sides' numbers
+    /// (<c>SideProposalLine</c>) shows the new answer. The bill's number and the answer.
+    /// </summary>
+    public event Action<string, Lt2.Api.Contracts.Parliament.BillProposalsResponse>? ProposalsRead;
+
+    public void TellProposals(string number, Lt2.Api.Contracts.Parliament.BillProposalsResponse read) => ProposalsRead?.Invoke(number, read);
+
+    /// <summary>
     /// Forgets every answer about the bill and tells every other island of the page to read its part again; <paramref name="byModerator"/>:
     /// a moderator's action rather than the person's own side.
     /// </summary>

@@ -5,7 +5,7 @@ using Npgsql;
 namespace Lt2.Appeals.Application;
 
 /// <summary>
-/// Deletes every position and "Man svarbu" mark of one person, in the caller's transaction (design 6.5: withdrawing the
+/// Deletes every position, "Man svarbu" mark and support of a proposal (design 8.33.2) of one person, in the caller's transaction (design 6.5: withdrawing the
 /// consent deletes the positions). Takes the person's participation lock first, so a side being taken at the same
 /// moment either finishes before and is deleted, or starts after and finds the consent withdrawn.
 /// </summary>
@@ -29,6 +29,12 @@ internal sealed class PositionErasure : IPositionErasure
         {
             endorsements.Parameters.AddWithValue("user", userId);
             await endorsements.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var supports = new NpgsqlCommand("DELETE FROM appeals.proposal_support WHERE user_id = @user", connection, npgsql))
+        {
+            supports.Parameters.AddWithValue("user", userId);
+            await supports.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var positions = new NpgsqlCommand("DELETE FROM appeals.position WHERE user_id = @user", connection, npgsql);
@@ -59,6 +65,12 @@ internal sealed class PositionErasure : IPositionErasure
         {
             endorsements.Parameters.AddWithValue("user", userId);
             await endorsements.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var supports = new NpgsqlCommand($"DELETE FROM appeals.proposal_support WHERE user_id = @user AND {NotClosed}", connection, npgsql))
+        {
+            supports.Parameters.AddWithValue("user", userId);
+            await supports.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var positions = new NpgsqlCommand($"DELETE FROM appeals.position WHERE user_id = @user AND {NotClosed}", connection, npgsql);

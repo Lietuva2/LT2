@@ -45,6 +45,21 @@ public static class BillTextLinks
     /// </summary>
     public static string ToStatement(string billNumber, Guid statementId) => Page(billNumber) + "#" + StatementElement(statementId);
 
+    /// <summary>
+    /// The element ids of "Pasiūlymai, kaip keisti projektą" on the bill's page (design 8.33.1): the section, which an MP's
+    /// profile links to, and the list inside its closed part, whose fragment opens it.
+    /// </summary>
+    public const string ProposalsElement = "proposals";
+
+    public const string ProposalListElement = "proposals-list";
+
+    /// <summary>The page's query parameter for how many proposals it shows; with it the closed section is served opened.</summary>
+    public const string ProposalsParameter = "pasiulymai";
+
+    /// <summary><c>/seimas/{number}?pasiulymai={n}#proposals-list</c>: the bill's proposals, opened.</summary>
+    public static string ToProposals(string billNumber, int shown = 5) =>
+        Page(billNumber) + "?" + ProposalsParameter + "=" + shown.ToString(CultureInfo.InvariantCulture) + "#" + ProposalListElement;
+
     /// <summary>The id an address parameter names; null for anything that is not one.</summary>
     public static Guid? Parse(string? value) =>
         !string.IsNullOrEmpty(value) && (Guid.TryParseExact(value, "N", out var id) || Guid.TryParseExact(value, "D", out id)) ? id : null;

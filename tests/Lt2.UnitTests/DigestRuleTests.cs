@@ -174,6 +174,66 @@ public sealed class DigestRuleTests
     }
 
     [Fact]
+    public void A_summary_before_a_committees_sitting_holds_its_bills_over_the_threshold_or_brought_by_a_proposal_not_already_in_mondays()
+    {
+        var due = Candidate("DUE");
+        var brought = Candidate("BROUGHT", reached: false, participants: 12);
+        var below = Candidate("BELOW", reached: false, participants: 12);
+        var held = Candidate("HELD", held: true);
+        var covered = Candidate("COVERED");
+        var elsewhere = Candidate("ELSEWHERE");
+
+        DigestRules.BeforeCommitteeItems(
+                [due, brought, below, held, covered, elsewhere],
+                new HashSet<string> { "DUE", "BROUGHT", "BELOW", "HELD", "COVERED" },
+                new HashSet<string> { "BROUGHT", "HELD", "ELSEWHERE" },
+                new HashSet<Guid> { covered.RecordId })
+            .Select(c => c.BillNumber).ShouldBe(["DUE", "BROUGHT"]);
+    }
+
+    private static DigestProposals Supported(int supporters) =>
+        new([new DigestProposal(Guid.NewGuid(), "Vėlesnė įsigaliojimo data", true, [], "Pavyzdinė asociacija", supporters, null)], 1);
+
+    [Fact]
+    public void A_proposal_brings_its_bill_from_the_settings_number_of_supporters()
+    {
+        DigestRules.BroughtByProposal(Supported(50), 50).ShouldBeTrue();
+        DigestRules.BroughtByProposal(Supported(49), 50).ShouldBeFalse();
+        DigestRules.BroughtByProposal(null, 1).ShouldBeFalse("no proposal with enough supporters to be named");
+    }
+
+    [Fact]
+    public void A_bill_leaves_the_summary_before_a_committees_sitting_when_the_committee_no_longer_has_it_that_day_or_nothing_brings_it()
+    {
+        var day = Monday.AddDays(2);
+        var plan = new DigestCommitteePlan("biudzeto", "Biudžeto ir finansų komitetas", day, null);
+
+        string? Leaves(bool reached, DigestProposals? proposals, DigestCommitteePlan? now) =>
+            DigestRules.Leaves(DigestRules.BeforeCommittee, day, Candidate("XVP-0412", reached: reached), "biudzeto", now, proposals);
+
+        Leaves(true, null, plan).ShouldBeNull();
+        Leaves(false, Supported(48), plan).ShouldBeNull("still named, whatever left since");
+        Leaves(false, null, plan).ShouldBe("support", "its proposal is no longer considered");
+        Leaves(true, null, null).ShouldBe("moved", "off the agenda");
+        Leaves(true, null, plan with { Committee = "teises" }).ShouldBe("moved", "another committee's now");
+    }
+
+    [Fact]
+    public void A_bill_closed_or_held_leaves_any_prepared_summary_and_one_off_its_sitting_only_the_before_vote_one()
+    {
+        var sitting = Monday.AddDays(3);
+        var bill = Candidate("XVP-0412");
+        foreach (var kind in new[] { "weekly", "before-vote", "before-committee", "urgent" })
+        {
+            DigestRules.Leaves(kind, sitting, null, null, null, null).ShouldBe("closed");
+            DigestRules.Leaves(kind, sitting, bill with { Held = true }, null, null, null).ShouldBe("held");
+        }
+
+        DigestRules.Leaves("before-vote", sitting, bill, null, null, null).ShouldBe("moved");
+        DigestRules.Leaves("weekly", null, bill, null, null, null).ShouldBeNull();
+    }
+
+    [Fact]
     public void An_mp_gets_at_most_the_weekly_ceiling_and_an_urgent_summary_may_exceed_it_by_one()
     {
         DigestRules.WithinCeiling(alreadyThisWeek: 1, maxPerWeek: 2, urgent: false).ShouldBeTrue();

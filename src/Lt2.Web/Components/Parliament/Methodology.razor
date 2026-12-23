@@ -86,6 +86,8 @@
                 <dt>@A["Method.Digests.Weekly"]</dt><dd class="num">@(r.Weekly == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.WeeklyValue", r.Weekly))</dd>
                 <dt>@A["Method.Digests.Notable"]</dt><dd class="num">@A.Format("Method.Digests.NotableValue", Display.Number((int)Math.Round(r.NotableChange * 100)))</dd>
                 <dt>@A["Method.Digests.BeforeVote"]</dt><dd class="num">@(r.BeforeVote == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.BeforeVoteValue", r.BeforeVote))</dd>
+                @* Design 8.32.5: to one committee's members, on the working day before its sitting. *@
+                <dt id="before-committee">@A["Method.Digests.BeforeCommittee"]</dt><dd class="num">@(r.BeforeCommittee == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.BeforeCommitteeValue", r.BeforeCommittee, Display.Number(r.ProposalBringsBill)))</dd>
                 @* Design 8.19.2 (owner, 2026-11-17): prepared Digest:ReviewHours earlier for review; the numbers are as at sending. *@
                 <dt id="review">@A["Method.Digests.Review"]</dt><dd class="num" id="digest-review">@A.Format("Method.Digests.ReviewValue", Display.Number(r.ReviewHours))</dd>
                 <dt>@A["Method.Digests.Ceiling"]</dt><dd class="num">@A.Format("Method.Digests.CeilingValue", Display.Number(r.MaxPerWeek))</dd>
@@ -93,6 +95,8 @@
                 <dt>@A["Method.Digests.Reasons"]</dt><dd class="num">@A.Format("Method.Digests.ReasonsValue", Display.Number(r.ReasonsPerSide))</dd>
                 @* Design 8.14.4: the organisations named under each bill. *@
                 <dt id="organisations-in-summaries">@A["Method.Digests.Organisations"]</dt><dd>@A["Method.Digests.OrganisationsValue"]</dd>
+                @* Design 8.33.5: the proposals named, and the one beside each side's number. *@
+                <dt id="proposals-in-summaries">@A["Method.Digests.Proposals"]</dt><dd class="num">@A.Format("Method.Digests.ProposalsValue", Display.Number(r.ProposalsPerBill), Display.Number(r.ProposalMinimum), Display.Number(r.ProposalSideMinimum))</dd>
                 <dt>@A["Method.Digests.Surge"]</dt><dd class="num">@A.Format("Method.Digests.SurgeValue", Display.Number((int)Math.Round(r.SurgeMinimumShare * 100)), Display.Number(r.SurgeWindowHours), Display.Number(r.SurgeMinimumAccounts))</dd>
                 @* Design 8.4 (owner, 2026-11-17): the setting Digest:PartyGroupMinimum; 0 and 1 both show any group of one or more. *@
                 <dt id="groups">@A["Method.Digests.Groups"]</dt><dd class="num" id="group-minimum">@(r.GroupMinimum <= 1 ? A["Method.Digests.GroupsAny"] : A.Format("Method.Digests.GroupsValue", Display.Number(r.GroupMinimum)))</dd>
@@ -160,6 +164,18 @@
         <p id="broad-interest-how">@A.Format("Method.Interest.2", InterestPrompt)</p>
     </section>
 
+    @* Design 8.33: what supporting a proposal means, what is said about the sides of those who do, and who writes the descriptions. *@
+    <section class="stack" aria-labelledby="m-proposals" id="proposals">
+        <h2 id="m-proposals">@A["Method.Proposals"]</h2>
+        <p>@A["Method.Proposals.1"]</p>
+        @if (_rules is { } rules)
+        {
+            <p class="num" id="proposal-sides">@A.Format("Method.Proposals.2", Display.Number(rules.ProposalSideMinimum))</p>
+        }
+        <p id="proposal-descriptions">@A.Format("Method.Proposals.3", ProposalPrompt)</p>
+        <p><a href="@MenuSections.ProposalsPath">@A["ProposalList.Title"]</a></p>
+    </section>
+
     @* Design 8.14.9, 8.14.14: what an organisation's statement is, that it is not counted, what "Patvirtinta" means and does
        not, and that nothing is paid for. *@
     <section class="stack" aria-labelledby="m-organisations" id="organisations">
@@ -205,6 +221,7 @@
     private const string SummaryPrompt = "src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md";
     private const string CheckPrompt = "src/Modules/Lt2.Appeals/Ai/description-check.prompt.md";
     private const string InterestPrompt = "src/Modules/Lt2.Appeals/Ai/broad-interest.prompt.md";
+    private const string ProposalPrompt = "src/Modules/Lt2.Appeals/Ai/proposal-description.prompt.md";
 
     private DateTimeOffset? _lastSuccess;
     private Lt2.Api.Contracts.Digests.DigestRulesResponse? _rules;

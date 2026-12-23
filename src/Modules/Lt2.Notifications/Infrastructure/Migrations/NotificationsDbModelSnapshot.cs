@@ -189,6 +189,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("Proposals")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("proposals");
+
                     b.Property<string>("Reasons")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -271,6 +275,14 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<int>("MpCount")
                         .HasColumnType("integer")
                         .HasColumnName("mp_count");
+
+                    b.Property<int?>("ProposalMinimum")
+                        .HasColumnType("integer")
+                        .HasColumnName("proposal_minimum");
+
+                    b.Property<int?>("ProposalSideMinimum")
+                        .HasColumnType("integer")
+                        .HasColumnName("proposal_side_minimum");
 
                     b.Property<DateOnly>("RunDate")
                         .HasColumnType("date")

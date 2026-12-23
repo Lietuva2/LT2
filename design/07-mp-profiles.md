@@ -121,7 +121,10 @@ stands only on the profile, orders no list and is never added up per faction or 
   withdrawn ("(atsiimtas)"), and its authors: the MPs, each name read from "Seimo narys …" or "Seimo narė …" and matched
   by name among the term's MPs (a name with no match is kept as written), or else the sending institution, unless that
   is the Seimas itself. A private person's name is never there to keep. A proposal the answer no longer holds is
-  deleted; an answer with no rows changes nothing. The portal being unreachable is logged and leaves the run's outcome to
+  shown nowhere from then on but kept (`gone_at`), so when the source lists it again its description, what a moderator did
+  with it and its support are its own still. A proposal is the same one while the answer has the same bill and
+  e-seimas document, also under another row id (when the document is listed once); a row that moves to another bill or document is another proposal, which starts with no description
+  and no support (people supported the earlier text). An answer with no rows changes nothing. The portal being unreachable is logged and leaves the run's outcome to
   the Seimas's own answers: it is a second source, read again at the next run; an answer it cannot read fails the run
   like any other.
 - **How a bill ended** (owner, 2026-12-22). The votes come first: they are in the open data within the hour. e-seimas's own
@@ -371,7 +374,7 @@ GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
 GET /api/v1/bills/{number}                   with the act adopted from it (7.2), when one matches
-GET /api/v1/bills/{number}/proposals?limit=  its proposals (7.2), newest first, 5 by default, at most 2000, with the total
+GET /api/v1/bills/{number}/proposals?limit=  its proposals and their support (7.2, 8.33.6), 5 by default, at most 2000, with the totals
 GET /api/v1/votes?q=&kind=&until=&broadInterest=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot
 GET /api/v1/meta/imports                    last successful import per source

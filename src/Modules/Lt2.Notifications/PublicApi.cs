@@ -60,7 +60,8 @@ public interface IEmailConnection : IAsyncDisposable
 
 /// <summary>
 /// One record as frozen in a summary when it went. No person: counts, the surge note, arguments without authors, and the
-/// organisations named under it (design 8.14.4; null in a snapshot made before the line was kept).
+/// organisations named under it (design 8.14.4; null in a snapshot made before the line was kept) and the supported proposals
+/// (design 8.33.5; null when none is named).
 /// </summary>
 public sealed record DigestItemInfo(
     string BillNumber,
@@ -77,7 +78,8 @@ public sealed record DigestItemInfo(
     int? ForReasonCount = null,
     int? AgainstReasonCount = null,
     IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
-    DigestItemCommittee? Committee = null);
+    DigestItemCommittee? Committee = null,
+    Lt2.SharedKernel.DigestProposals? Proposals = null);
 
 /// <summary>
 /// A weekly summary's bill with a committee day in its week (design 8.32.5): the committee's address and name, the day and its
@@ -147,7 +149,9 @@ public sealed record DigestReviewItem(
     IReadOnlyList<DigestReviewReason> Reasons,
     int? ForReasonCount = null,
     int? AgainstReasonCount = null,
-    IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null);
+    IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
+    Lt2.SharedKernel.DigestProposals? Proposals = null,
+    string? Leaves = null);
 
 /// <summary>
 /// A summary as the moderators' screen shows it (design 8.19.2, owner 2026-11-17): the common text once, as MPs read it. A

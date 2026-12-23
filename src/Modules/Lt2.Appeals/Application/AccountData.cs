@@ -25,6 +25,10 @@ internal sealed class AccountData(IDbContextFactory<AppealsDb> contexts, IPositi
         // Only which argument was marked, not its words: those are another person's.
         var endorsements = (await db.Endorsements.AsNoTracking().Where(e => e.UserId == userId).ToListAsync(cancellationToken))
             .Select(e => new { reason = e.ReasonId, bill = bills.GetValueOrDefault(e.RecordId), markedAt = e.CreatedAt });
+
+        // Design 8.33.2: the proposals to bills the person supports.
+        var proposals = (await db.ProposalSupports.AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.CreatedAt).ToListAsync(cancellationToken))
+            .Select(s => new { proposal = s.ProposalId, bill = bills.GetValueOrDefault(s.RecordId), supportedAt = s.CreatedAt });
         var reports = await db.Reports.AsNoTracking().Where(r => r.ReporterUserId == userId)
             .Select(r => new { r.TargetKind, r.TargetId, r.Ground, r.Text, r.Status, r.CreatedAt }).ToListAsync(cancellationToken);
         var flags = (await db.Flags.AsNoTracking().Where(f => f.ReporterUserId == userId).ToListAsync(cancellationToken))
@@ -74,7 +78,7 @@ internal sealed class AccountData(IDbContextFactory<AppealsDb> contexts, IPositi
         return new
         {
             descriptionAsks,
-            positions = myPositions, reasons, endorsements, reports, dateFlags = flags, writingRestrictions = restrictions, aiDraftRequests = drafts,
+            positions = myPositions, reasons, endorsements, supportedProposals = proposals, reports, dateFlags = flags, writingRestrictions = restrictions, aiDraftRequests = drafts,
             organisationRoles = roles, organisationStatements = written, mpResponses = responses, comments, commentAgreements = agreements,
         };
     }

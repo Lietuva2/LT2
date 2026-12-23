@@ -83,14 +83,14 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            DebateSpeaker, Domain/DebateRules, Application/DebateWrites (IDebateSummaries), the vote page's
                            VoteDebate.razor, the island Parliament/DebateModerationPanel and the tab DebateQueueList, and the server's summaries from the stenogram, Import/Debates/DebateSummaryReader, StenogramParts, DebateAnswers, design 8.29; staff's entry of a day's agenda: Domain/AgendaEntryRules,
                            Application/AgendaEntries, table agenda_entry, design 8.4; the server's read of the days'
-                           e-seimas documents: Import/Agenda/AgendaDocumentReader, AgendaDocumentParser, DocumentSearch (runs the search), AgendaSearch (its form and answer), Domain/AgendaDocumentRules; conclusions: Import/Conclusions/ConclusionReader, ConclusionParser; how a bill ended, design 7.2: Domain/BillOutcomes, Import/Outcomes/BillStatusReader, BillStatusPage, Infrastructure/BillOutcomeWrites; a bill's text and explanatory note for the AI, IBillTextSource: Import/BillTexts/BillTextReader, BillTextPages, BillSearch (a missing address by the number), both hosts; the newest text a description is checked against, INewestBillTexts: Import/BillTexts/NewestBillTextReader, worker only); Lt2.Appeals (bills' records, positions, arguments, endorsements,
+                           e-seimas documents: Import/Agenda/AgendaDocumentReader, AgendaDocumentParser, DocumentSearch (runs the search), AgendaSearch (its form and answer), Domain/AgendaDocumentRules; conclusions: Import/Conclusions/ConclusionReader, ConclusionParser; proposals to bills and their short descriptions: Import/Proposals/ProposalDescriptionReader, ProposalPages, Domain/Proposals.cs, Infrastructure/BillProposalReads, design 8.33; how a bill ended, design 7.2: Domain/BillOutcomes, Import/Outcomes/BillStatusReader, BillStatusPage, Infrastructure/BillOutcomeWrites; a bill's text and explanatory note for the AI, IBillTextSource: Import/BillTexts/BillTextReader, BillTextPages, BillSearch (a missing address by the number), both hosts; the newest text a description is checked against, INewestBillTexts: Import/BillTexts/NewestBillTextReader, worker only); Lt2.Appeals (bills' records, positions, arguments, endorsements,
                            reports, moderation, rule-based pre-screening, flags, summaries content, descriptions written
                            by moderators, the AI draft in Ai/ with its public prompt file, the AI summary job
                            (Application/DescriptionSummaries.cs), the moderators' "Projektai be aprašymo", its queue
                            (Application/UndescribedBillReads.cs, Domain/UndescribedRules.cs; the numbers both lists of
                            descriptions order by: BillAttentionReads.cs, followers through IFollowerCounts.BillsAsync,
                            design 8.3), which bills many are likely to care about, design 8.13.4 (Application/BroadInterestRun.cs,
-                           Domain/BroadInterestRules.cs), the server's checks of descriptions, design 8.13.3
+                           Domain/BroadInterestRules.cs), which proposals members support, design 8.33 (Application/ProposalSupportService.cs), the server's checks of descriptions, design 8.13.3
                            (Application/DescriptionCheckRun.cs, Domain/DescriptionCheckRules.cs, DescriptionCheckAnswers.cs), the "unavailable" IBillTextSource
                            and INewestBillTexts (for a host without e-seimas), and organisations
                            with their statements on bills, design 8.14.14; MPs' responses, 8.5.5; the one search of bills: `IBillCards`,
@@ -104,7 +104,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            events, the follow kinds; Rhythm/: how often a member's emails come, design 8.24). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
                            IPlannedAgenda, IMpDirectory, IMpMailAddresses (the one way an official address leaves
                            Parliament, for sending), IDigestSource, IPartySupporters, IAccountData (one per module),
-                           IPositionErasure, IOutbox, IAuditLog, ISettings, IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
+                           IPositionErasure, IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
                            gives the organisations' statements for a summary's line; Digests.cs holds its pure rule,
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,

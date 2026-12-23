@@ -18,8 +18,18 @@ internal static class ParliamentMapping
 
     public static MpLink ToResponse(this MpRef m) => new(m.Slug, m.FirstName, m.LastName);
 
-    public static BillProposalResponse ToResponse(this ProposalInfo p) =>
-        new(p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorResponse(a.Name, a.Mp?.ToResponse())).ToList(), p.Institution);
+    /// <summary>A proposal with its description and support (design 8.33), which the handler reads (<see cref="ProposalReads"/>).</summary>
+    public static BillProposalResponse ToResponse(this ProposalInfo p, SharedKernel.ProposalFacts facts, Lt2.Appeals.ProposalSupportCount support) =>
+        new(p.Id, p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorResponse(a.Name, a.Mp?.ToResponse())).ToList(), p.Institution)
+        {
+            Title = facts.Title,
+            Text = facts.Text,
+            Source = facts.Source,
+            Supporters = support.Supporters,
+            Against = support.Against,
+        };
+
+    public static SideProposalResponse? ToResponse(this SharedKernel.SideProposal? p) => p is null ? null : new(p.Id, p.Title, p.TitleByAi, p.Supporters);
 
     /// <summary>Design 8.29.3: a vote's debate as its page and the API give it.</summary>
     public static DebateResponse ToResponse(this DebateInfo d) =>

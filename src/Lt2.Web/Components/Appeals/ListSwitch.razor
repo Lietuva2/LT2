@@ -7,7 +7,12 @@
    is the same for every member (8.16.1). "Aktualūs" is left out while nothing is marked; with nothing to choose there is no
    switch. The "i" says what the part shown is: "Mano" there, the mark elsewhere. *@
 <AuthorizeView>
-    <Authorized>@Switch(true)</Authorized>
+    <Authorized>
+        @if (OffersMine || OffersMarked)
+        {
+            @Switch(OffersMine)
+        }
+    </Authorized>
     <NotAuthorized>
         @if (OffersMarked)
         {
@@ -32,6 +37,9 @@
 
     /// <summary>A list of votes, not of bills.</summary>
     [Parameter] public bool Votes { get; set; }
+
+    /// <summary>"Mano" is among the parts; not on the list of proposals (design 8.33.4).</summary>
+    [Parameter] public bool OffersMine { get; set; } = true;
 
     private bool OffersMarked => Marked > 0 || Shown == ListPart.Marked;
 

@@ -57,6 +57,9 @@ public static class MenuSections
     /// <summary>The closed records' list, the view "Uždaryti" of the tab "Projektai": its own address, same page as <see cref="ProjectsPath"/>.</summary>
     public const string ClosedProjectsPath = "/projektai/uzdaryti";
 
+    /// <summary>The proposals to active bills, the view "Pasiūlymai" of the tab "Projektai" (design 8.33.4).</summary>
+    public const string ProposalsPath = "/projektai/pasiulymai";
+
     /// <summary>The vote history, the tab "Balsavimai" (the page of one vote, <c>/seimas/balsavimai/{id}</c>, is under it).</summary>
     public const string VoteHistoryPath = "/seimas/balsavimai";
 
@@ -92,13 +95,13 @@ public static class MenuSections
 
     /// <summary>
     /// The tab a page is exactly (not a page under it), or null: "Projektai" on the agenda and the bills' lists (its views,
-    /// <c>/projektai</c> and <c>/projektai/uzdaryti</c>),
+    /// <c>/projektai</c>, <c>/projektai/uzdaryti</c> and <c>/projektai/pasiulymai</c>),
     /// "Balsavimai" on the vote history, "Suvestinės" on the list, "Seimo nariai" on the list. A vote's own page is under
     /// "Balsavimai" and marks no tab.
     /// </summary>
     public static SeimasTab? TabOf(string? path) => ("/" + Normalise(path)) switch
     {
-        SeimasHome or ProjectsPath or ClosedProjectsPath => SeimasTab.Projects,
+        SeimasHome or ProjectsPath or ClosedProjectsPath or ProposalsPath => SeimasTab.Projects,
         VoteHistoryPath => SeimasTab.Votes,
         "/suvestines" => SeimasTab.Digests,
         Mps => SeimasTab.Mps,

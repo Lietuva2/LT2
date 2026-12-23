@@ -60,6 +60,7 @@
   <data name="Email.Statement" xml:space="preserve"><value>Moderatoriaus paaiškinimas: {0}</value></data>
 <data name="Moderation.Rules" xml:space="preserve"><value>Šį laišką gavote, nes esate šio turinio autorius.</value></data>
 <data name="Digest.Subject" xml:space="preserve"><value>Lietuva 2.0 suvestinė Seimo nariams, {0}</value></data>
+<data name="Digest.SubjectBeforeCommittee" xml:space="preserve"><value>Lietuva 2.0 suvestinė prieš komiteto {0} posėdį</value></data>
 <data name="Digest.Intro" xml:space="preserve"><value>projektų šioje suvestinėje: {0}. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 naudotojai.</value></data>
 <data name="Digest.Planned" xml:space="preserve"><value>Planuojama {0} d.</value></data>
 <data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
@@ -76,6 +77,15 @@
 <data name="Digest.Organisations.for" xml:space="preserve"><value>Organizacijos, prašančios balsuoti už:</value></data>
 <data name="Digest.Organisations.against" xml:space="preserve"><value>Organizacijos, prašančios balsuoti prieš:</value></data>
 <data name="Digest.Organisations.remarks" xml:space="preserve"><value>Pastabų atsiuntė:</value></data>
+<data name="Digest.SideProposal" xml:space="preserve"><value>iš jų {0} palaiko pasiūlymą „{1}“</value></data>
+<data name="Digest.Proposals" xml:space="preserve"><value>Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: {0}):</value></data>
+<data name="Digest.Proposals.Support" xml:space="preserve"><value>{0} palaiko.</value></data>
+<data name="Digest.Proposals.SupportAgainst" xml:space="preserve"><value>{0} palaiko, iš jų {1} prašo balsuoti prieš projektą.</value></data>
+<data name="Digest.Proposals.By" xml:space="preserve"><value>Siūlo: {0}.</value></data>
+<data name="Digest.Proposals.More" xml:space="preserve"><value>ir dar {0}</value></data>
+<data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
+<data name="Digest.Proposals.Link" xml:space="preserve"><value>Projekto pasiūlymai: {0}</value></data>
+<data name="Digest.Proposals.LinkLabel" xml:space="preserve"><value>Projekto pasiūlymai</value></data>
 <data name="Digest.NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.</value></data>
 <data name="Digest.PublicCopy" xml:space="preserve"><value>Peržiūrėti viešą suvestinę: {0}</value></data>
 <data name="Digest.WholeReason" xml:space="preserve"><value>Visas argumentas: {0}</value></data>
@@ -223,7 +233,7 @@
   <data name="Digest.CopyStop" xml:space="preserve"><value>Nebegauti kopijų: {0}</value></data>
   <data name="Intro.Test" xml:space="preserve"><value>[Bandomoji kopija: Seimo nariams šis laiškas dar neišsiųstas. Asmeninės nuorodos jame pakeistos pavyzdžiu.]</value></data>
   <data name="Intro.TestSubject" xml:space="preserve"><value>[Bandomoji kopija]</value></data>
-  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę ir prieš balsavimus</value></data>
+  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus</value></data>
   <data name="MpMail.Frequency.weekly" xml:space="preserve"><value>Tik kas savaitę</value></data>
   <data name="MpMail.Frequency.before-vote" xml:space="preserve"><value>Tik prieš balsavimus</value></data>
   <data name="MpMail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>
@@ -307,6 +317,7 @@
   <data name="DigestReview.Subject" xml:space="preserve"><value>Suvestinė Seimo nariams bus siunčiama {0}</value></data>
   <data name="DigestReview.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
   <data name="DigestReview.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
+  <data name="DigestReview.Kind.before-committee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
   <data name="DigestReview.Body" xml:space="preserve"><value>{0} Seimo nariams paruošta ir bus siunčiama {1}: {2}, {3}.</value></data>
   <data name="DigestReview.What" xml:space="preserve"><value>Jei nesiimsite veiksmų, suvestinė bus išsiųsta pagal planą. Joje matysite siuntimo metu galiojančius skaičius. Iki tol galite paslėpti argumentą (jį pakeis kitas tos pačios pusės argumentas), sulaikyti projektą, patvirtinti suvestinę arba atšaukti jos siuntimą.</value></data>
   <data name="DigestReview.Link" xml:space="preserve"><value>Peržiūrėti (reikia darbuotojo prieigos rakto): {0}</value></data>

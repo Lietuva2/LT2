@@ -51,7 +51,7 @@ public static class DatabaseRoles
         "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.bill_outcome", "parliament.bill_proposal", "parliament.bill_proposal_author", "parliament.body",
         "parliament.committee_conclusion", "parliament.committee_entry", "parliament.conclusion_document", "parliament.debate_attempt", "parliament.committee_item", "parliament.committee_sitting",
         "parliament.contact", "parliament.debate", "parliament.debate_speaker", "parliament.faction_position", "parliament.fetch_state",
-        "parliament.import_change", "parliament.import_run", "parliament.legal_act", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item",
+        "parliament.import_change", "parliament.import_run", "parliament.legal_act", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item", "parliament.proposal_attempt", "parliament.proposal_description",
         "parliament.raw_document", "parliament.reading_problem", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",
         "parliament.vote_bill",
         "usage.page", "usage.referrer", "usage.total",
@@ -60,7 +60,8 @@ public static class DatabaseRoles
     /// <summary>
     /// What <c>lt2_readonly</c> never reads, each for a reason:
     /// <list type="bullet">
-    /// <item>positions (design 5.5), and the "Man svarbu" marks, which beside the positions tell the side too;</item>
+    /// <item>positions (design 5.5), and the "Man svarbu" marks, which beside the positions tell the side too, and the
+    /// support of proposals (design 8.33.2), a political opinion as a side is;</item>
     /// <item>moderators' writing restrictions on accounts (design 8.3), shown to nobody but the person and staff;</item>
     /// <item>organisations' tables, which hold an account beside an organisation (who represents, registered, wrote,
     /// was invited, asked for a code; design 8.14.14); their public content is in the public API;</item>
@@ -75,7 +76,7 @@ public static class DatabaseRoles
     /// </summary>
     public static readonly string[] WithheldTables =
     [
-        "appeals.endorsement", "appeals.position", "appeals.writing_restriction",
+        "appeals.endorsement", "appeals.position", "appeals.proposal_support", "appeals.writing_restriction",
         "appeals.organisation", "appeals.organisation_code", "appeals.organisation_invite", "appeals.organisation_representative",
         "appeals.organisation_statement", "appeals.mp_response",
         "appeals.comment", // design 8.23.11: holds the account behind an organisation's or an MP's comment

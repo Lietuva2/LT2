@@ -4,20 +4,6 @@ namespace Lt2.Api.Contracts.Parliament;
 /// <c>GET /mps/{slug}/votes</c> (design 7.3, 8.18): <c>limit</c> 50 by default, at most as many as the history of votes
 /// takes; <c>kind</c> as <see cref="VoteListQuery"/> names it, every vote by default; <c>choice</c> the MP's ballot.
 /// </summary>
-/// <summary>
-/// How many of a bill's proposals one read gives (design 8.12.1): the page shows <see cref="First"/> and grows by
-/// <see cref="Lt2.Vocabulary.ListPaging.RowStep"/>; a limit out of range is the default.
-/// </summary>
-public static class ProposalLimits
-{
-    public const int First = 5;
-
-    public const int Max = 2000;
-
-    /// <summary>A whole number from 1 up, at most <see cref="Max"/>; <see cref="First"/> for anything else.</summary>
-    public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : First;
-}
-
 public static class MpVoteLimits
 {
     public const int Default = 50;
@@ -78,7 +64,10 @@ public interface IParliamentApi
 
     Task<ApiResult<BillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default);
 
-    /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>
+    /// <summary>
+    /// Design 7.2, 8.33.1: a bill's proposals, those still considered (the most supported first) and those decided (the newest
+    /// first), <paramref name="limit"/> of each (<see cref="ProposalLimits"/>).
+    /// </summary>
     Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default);
 
     /// <summary>Design 7.3: the bills an MP made proposals to, latest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>

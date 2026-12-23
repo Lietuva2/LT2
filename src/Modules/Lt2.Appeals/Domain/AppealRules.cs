@@ -267,7 +267,7 @@ internal static class ClosingRules
     /// (<paramref name="handledAt"/>, <see cref="BillRecord.LastAutomaticRejectionAt"/>).
     /// </summary>
     public static bool IsPendingRejection(DateTimeOffset? handledAt, BillRejection? decision, DateTimeOffset now) =>
-        decision is not null && decision.HeldAt <= now && !(decision.HeldAt <= handledAt);
+        decision?.IsPending(handledAt, now) == true;
 
     /// <summary>
     /// Closes the record with its counts frozen as <paramref name="counts"/> (all four), why, and for rejection or withdrawal the day

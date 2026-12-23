@@ -266,6 +266,9 @@ public sealed record MyBillRecord(
     /// the other side's argument. They show pressed with a short note; only in this never-cached answer.
     /// </summary>
     public IReadOnlyList<Guid> Uncounted { get; init; } = [];
+
+    /// <summary>The bill's proposals the person supports (design 8.33.2); only in this never-cached answer.</summary>
+    public IReadOnlyList<Guid> SupportedProposals { get; init; } = [];
 }
 
 /// <summary>

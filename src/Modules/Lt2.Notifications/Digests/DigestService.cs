@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Lt2.Notifications.Digests;
 
 /// <summary>
-/// The summaries (design 8.4, 8.7, 8.19; owner 2026-11-17: reviewed a day ahead). A weekly or before-vote summary is
+/// The summaries (design 8.4, 8.7, 8.19; owner 2026-11-17: reviewed a day ahead). A weekly, before-vote or before-committee summary is
 /// prepared <c>Digest:ReviewHours</c> before its time: which bills (eligible and not held then) and, per bill and side, which
 /// arguments (the most endorsed published ones) are fixed, and every moderator and administrator is told. Moderators may hide
 /// an argument (the next of its side comes in), hold a bill (it drops out), approve it ("Patvirtinti": reviewed, it still goes at
@@ -39,13 +39,19 @@ internal sealed class DigestService(
 
     /// <summary>
     /// The committees as a summary's sending reads them (design 8.32.5): each MP's committees by address, on the summary's
-    /// preparation day, and each bill's main committee.
+    /// preparation day, each bill's main committee, and what each MP already had on Monday (<see cref="MondayView"/>).
     /// </summary>
-    private sealed record CommitteeView(IReadOnlyDictionary<long, IReadOnlySet<string>> Memberships, IReadOnlyDictionary<string, string> Leads)
+    private sealed record CommitteeView(IReadOnlyDictionary<long, IReadOnlySet<string>> Memberships, IReadOnlyDictionary<string, string> Leads, MondayView Monday)
     {
         private static readonly IReadOnlySet<string> None = new HashSet<string>();
 
         public IReadOnlySet<string> Of(MpRecipient mp) => Memberships.GetValueOrDefault(mp.SeimasPersonId) ?? None;
+
+        public bool Gets(MpRecipient mp, DigestItem item) =>
+            SendingRules.Gets(item.BillNumber, item.CommitteeOnly ? item.Committee : null, Of(mp), Monday.HadBy(mp.SeimasPersonId));
+
+        public IReadOnlyList<DigestItemInfo> ItemsOf(MpRecipient mp, IEnumerable<DigestItemInfo> items) =>
+            SendingRules.ItemsForMp(items, Of(mp), Monday.HadBy(mp.SeimasPersonId));
 
         /// <summary>The bills whose main committee is one of the MP's.</summary>
         public HashSet<string> LedBy(MpRecipient mp, IEnumerable<DigestItemInfo> items)
@@ -53,6 +59,32 @@ internal sealed class DigestService(
             var mine = Of(mp);
             return items.Where(i => Leads.TryGetValue(i.BillNumber, out var lead) && mine.Contains(lead)).Select(i => i.BillNumber).ToHashSet(StringComparer.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// The week's Monday summary as the one before a committee's sitting reads it (design 8.32.5): its bills, the committees of
+    /// each MP when it was prepared, and each MP's delivery of it (<paramref name="Everyone"/> in place of the missing ones when
+    /// it has not gone yet and would be a dry run).
+    /// </summary>
+    private sealed record MondayView(
+        IReadOnlyList<DigestItem> Items, IReadOnlyDictionary<long, IReadOnlySet<string>> Memberships, IReadOnlyDictionary<long, string> Deliveries, string? Everyone)
+    {
+        public static readonly MondayView None = new([], new Dictionary<long, IReadOnlySet<string>>(), new Dictionary<long, string>(), null);
+
+        private static readonly IReadOnlySet<string> Nothing = new HashSet<string>();
+
+        /// <summary>The numbers of the bills the MP had in it.</summary>
+        public IReadOnlySet<string> HadBy(long person) =>
+            Items.Count > 0 && SendingRules.HadSummary(DeliveryOf(person)) ? Items.Where(i => WasFor(person, i)).Select(i => i.BillNumber).ToHashSet(StringComparer.Ordinal) : Nothing;
+
+        /// <summary>Whether it held the record and none of the given MPs missed it.</summary>
+        public bool Covered(Guid recordId, IEnumerable<long> persons) =>
+            Items.FirstOrDefault(i => i.RecordId == recordId) is { } item
+            && persons.All(p => WasFor(p, item) && !SendingRules.MissedSummary(DeliveryOf(p)));
+
+        private string? DeliveryOf(long person) => Deliveries.GetValueOrDefault(person) ?? Everyone;
+
+        private bool WasFor(long person, DigestItem item) => !item.CommitteeOnly || (Memberships.GetValueOrDefault(person)?.Contains(item.Committee!) ?? false);
     }
 
     /// <summary>The statuses of a summary that has gone or was declined, which the public copy shows.</summary>
@@ -65,6 +97,7 @@ internal sealed class DigestService(
         var reviewHours = await settings.GetAsync(SettingKeys.DigestReviewHours, cancellationToken);
         var weeklyAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestWeekly, cancellationToken));
         var beforeVoteAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestBeforeVote, cancellationToken));
+        var beforeCommitteeAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestBeforeCommittee, cancellationToken));
         var touched = new List<Guid>();
 
         await using (var db = await contexts.CreateDbContextAsync(cancellationToken))
@@ -130,6 +163,46 @@ internal sealed class DigestService(
                     else if (await PrepareAsync(db, DigestRules.BeforeVote, day, sitting, sendAt, items, now, null, async () => !await ExistsAsync(), cancellationToken) is { } beforeVote)
                     {
                         touched.Add(beforeVote.Id);
+                    }
+                }
+            }
+
+            // The summary before a committee's sitting (design 8.32.5): on the working day before, one a committee day for all the
+            // committees sitting then, in weeks without a plenary too. Each bill goes only to its committee's members.
+            if (beforeCommitteeAt is { } beforeCommitteeTime)
+            {
+                foreach (var committeeDay in Enumerable.Range(1, 10).Select(n => today.AddDays(n)).Where(DigestRules.IsWorkingDay))
+                {
+                    var day = DigestRules.WorkingDayBefore(committeeDay);
+                    var sendAt = DigestRules.At(day, beforeCommitteeTime);
+                    Task<bool> ExistsAsync() => db.DigestRuns.AnyAsync(r => r.Kind == DigestRules.BeforeCommittee && r.SittingDate == committeeDay, cancellationToken);
+                    if (!DigestRules.PreparationDue(now, sendAt, reviewHours, await ExistsAsync()))
+                    {
+                        continue;
+                    }
+
+                    candidates ??= await source.CandidatesAsync(cancellationToken);
+                    var plans = await mps.CommitteePlansAsync(
+                        candidates.Where(c => !c.Held).Select(c => c.BillNumber).ToList(), committeeDay, committeeDay, cancellationToken);
+                    var minimum = await settings.GetAsync(SettingKeys.DigestProposalBringsBill, cancellationToken);
+                    var brought = (await source.ProposalsAsync(plans.Keys.ToList(), now, await MinimumsAsync(null, cancellationToken), cancellationToken))
+                        .Where(p => DigestRules.BroughtByProposal(p.Value, minimum)).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+                    var covered = await CommitteeCoveredByMondayAsync(db, DigestRules.WeekStart(committeeDay), today, candidates, plans, sendingOn, cancellationToken);
+                    var items = DigestRules.BeforeCommitteeItems(candidates, plans.Keys.ToHashSet(StringComparer.Ordinal), brought, covered);
+                    DigestItemCommittee? CommitteeOf(DigestCandidate c)
+                    {
+                        var plan = plans[c.BillNumber];
+                        return new DigestItemCommittee(plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, Only: true);
+                    }
+
+                    if (DigestRules.OnPreparation(items.Count) == DigestPreparation.Drop)
+                    {
+                        await DropUnpreparedAsync(db, DigestRules.BeforeCommittee, day, committeeDay, sendAt, now, async () => !await ExistsAsync(), cancellationToken);
+                    }
+                    else if (await PrepareAsync(
+                        db, DigestRules.BeforeCommittee, day, committeeDay, sendAt, items, now, null, async () => !await ExistsAsync(), cancellationToken, CommitteeOf) is { } beforeCommittee)
+                    {
+                        touched.Add(beforeCommittee.Id);
                     }
                 }
             }
@@ -450,10 +523,18 @@ internal sealed class DigestService(
                 // The organisations' line as it would go now (design 8.14.4): a moderator's keep-out or block still changes it.
                 var lines = DigestOrganisationRules.ByBill(
                     await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), cancellationToken), run.CreatedAt);
+
+                // And the supported proposals, as they would go now (design 8.33.5).
+                var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, await MinimumsAsync(run, cancellationToken), cancellationToken);
+                var plans = await PlansAsync(run, items, cancellationToken);
+                var leaves = items.ToDictionary(i => i.Id, i => Leaves(run, i, candidates.GetValueOrDefault(i.RecordId), plans, proposals));
                 var counts = await CeilingCountsAsync(db, DigestRules.WeekStart(run.RunDate), state.On, exclude: run.Id, cancellationToken);
+                // As it would go now: only the bills that stay in it, and an MP with none of them gets nothing (design 8.32.5).
+                var committees = await CommitteesAsync(db, run, [], state.On, cancellationToken);
+                var receiving = recipients.Where(m => items.Exists(i => leaves[i.Id] is null && committees.Gets(m, i))).ToList();
                 var wouldGo = state.On
-                    ? (await PlanAsync(db, run.Kind, recipients, counts, maxPerWeek, cancellationToken)).Count(p => p.Official is DeliveryStatuses.Queued or DeliveryStatuses.Introduced)
-                    : recipients.Count(m => DigestRules.WithinCeiling(counts.GetValueOrDefault(m.Slug), maxPerWeek, run.Kind == DigestRules.Urgent));
+                    ? (await PlanAsync(db, run.Kind, receiving, counts, maxPerWeek, cancellationToken)).Count(p => p.Official is DeliveryStatuses.Queued or DeliveryStatuses.Introduced)
+                    : receiving.Count(m => DigestRules.WithinCeiling(counts.GetValueOrDefault(m.Slug), maxPerWeek, run.Kind == DigestRules.Urgent));
                 result.Add(new DigestReview(
                     run.Id, run.Kind, run.RunDate, run.SittingDate, run.CreatedAt, run.DueAt, run.Status, wouldGo, 0, null, run.ApprovedAt, null,
                     items.Select(i =>
@@ -466,13 +547,14 @@ internal sealed class DigestService(
                                 .Select(x => new DigestReviewReason(x.Reason.Id, side, x.Reason.Text, x.Reason.Endorsements, x.Choice.Replacement)))
                             .ToList();
                         var line = lines.GetValueOrDefault(i.BillNumber) ?? [];
+                        var supported = proposals.GetValueOrDefault(i.BillNumber);
                         return c is null
                             ? new DigestReviewItem(i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                                 i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, Held: false, Gone: true, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line)
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id])
                             : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, c.Planned?.Stage ?? i.Stage, c.Planned?.Date ?? i.PlannedDate, c.For,
                                 c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days, c.SurgeSharePercent, c.SurgeWindowHours, c.Held, Gone: false, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line);
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]);
                     }).ToList()));
             }
         }
@@ -491,7 +573,7 @@ internal sealed class DigestService(
                     i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                     i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, false, false,
                     Snapshot(i).Select(r => new DigestReviewReason(null, r.Side, r.Text, r.Endorsements, false)).ToList(),
-                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i))).ToList()));
+                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i), ProposalsOf(i))).ToList()));
         }
 
         return result;
@@ -538,6 +620,7 @@ internal sealed class DigestService(
         var pool = await source.ReasonPoolAsync(items.Select(i => i.RecordId).ToList(), now, ct);
         var chosen = ChoiceRules.Choose(pool, DigestRules.ReasonsPerSide);
         var moderators = approved is null ? await staff.ModeratorAddressesAsync(ct) : [];
+        var minimums = await MinimumsAsync(null, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync(LockSql, ct);
@@ -557,6 +640,8 @@ internal sealed class DigestService(
             Status = DigestRunStatuses.Prepared,
             ApprovedBy = approved?.Moderator.UserId,
             ApprovedAt = approved is null ? null : now.ToUniversalTime(),
+            ProposalMinimum = minimums.Named,
+            ProposalSideMinimum = minimums.Side,
         };
         db.DigestRuns.Add(run);
         var position = 0;
@@ -722,18 +807,27 @@ internal sealed class DigestService(
         // The organisations' line (design 8.14.4): statements public when the summary was prepared, of organisations confirmed,
         // not blocked and not kept out of summaries now.
         var lines = DigestOrganisationRules.ByBill(await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), ct), run.CreatedAt);
+
+        // The supported proposals (design 8.33.5): still open now, described when the summary was prepared, their numbers now.
+        var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, await MinimumsAsync(run, ct), ct);
+        var plans = await PlansAsync(run, items, ct);
         var kept = new List<DigestItem>();
         foreach (var item in items)
         {
-            // A before-vote summary's bill moved off its sitting no longer belongs in it (design 8.19.2).
-            if (!byRecord.TryGetValue(item.RecordId, out var c) || c.Held
-                || (run.Kind == DigestRules.BeforeVote && run.SittingDate is { } sitting && !DigestRules.StillOnSitting(c.Planned, sitting)))
+            // A bill held, closed, or no longer what the summary is for does not belong in it (design 8.19.2).
+            var c = byRecord.GetValueOrDefault(item.RecordId);
+            if (c is null || Leaves(run, item, c, plans, proposals) is not null)
             {
                 db.DigestItems.Remove(item);
                 continue;
             }
 
             kept.Add(item);
+            if (plans.TryGetValue(item.BillNumber, out var plan))
+            {
+                item.CommitteeStartsAt = plan.StartsAt?.ToUniversalTime();
+            }
+
             item.BillNumber = c.BillNumber;
             item.BillTitle = c.BillTitle;
             // The planned day and stage as they are now: none for a bill no longer on the agenda, never the one it had.
@@ -756,6 +850,7 @@ internal sealed class DigestService(
                     .ToList(),
                 JsonSerializerOptions.Web);
             item.Organisations = JsonSerializer.Serialize(lines.GetValueOrDefault(item.BillNumber) ?? [], JsonSerializerOptions.Web);
+            item.Proposals = proposals.GetValueOrDefault(item.BillNumber) is { } supported ? JsonSerializer.Serialize(supported, JsonSerializerOptions.Web) : null;
         }
 
         await db.SaveChangesAsync(ct);
@@ -803,20 +898,17 @@ internal sealed class DigestService(
         var kept = await FreezeAsync(db, run, now, ct);
 
         // Design 8.32.5: each MP's committees on the preparation day and the bills' main committees; an MP left with no bill (a
-        // summary of committee bills of committees the MP is not on) gets nothing and has no delivery row.
-        var committees = new CommitteeView(
-            await mps.CommitteeMembershipsAsync(VilniusTime.DateOf(run.CreatedAt), ct),
-            await mps.LeadCommitteesAsync(kept.Select(i => i.BillNumber).ToList(), ct));
-        recipients = recipients
-            .Where(mp => kept.Any(i => !i.CommitteeOnly || committees.Of(mp).Contains(i.Committee!)))
-            .ToList();
+        // summary of committee bills of committees the MP is not on, or of ones the MP had on Monday) gets nothing and has no
+        // delivery row.
+        var state = await StateAsync(db, ct);
+        var committees = await CommitteesAsync(db, run, kept, state.On, ct);
+        recipients = recipients.Where(mp => kept.Any(i => committees.Gets(mp, i))).ToList();
         if (kept.Count == 0)
         {
             await DropAsync("no-bill-left");
             return;
         }
 
-        var state = await StateAsync(db, ct);
         var counts = await CeilingCountsAsync(db, DigestRules.WeekStart(run.RunDate), state.On, exclude: run.Id, ct);
         var recordIds = kept.Select(i => i.RecordId).ToList();
         var party = await source.PartyNumbersAsync(recordIds, ct);
@@ -973,7 +1065,12 @@ internal sealed class DigestService(
         await sender.EnqueueManyAsync(db, emails, ct);
         run.Status = DigestRunStatuses.Sent;
         run.SentCount = plan.Count(p => p.Official == DeliveryStatuses.Queued);
-        await source.MarkSummarisedAsync(recordIds, now, db.Database.CurrentTransaction!.GetDbTransaction(), ct);
+        // One committee's members having had a bill does not make it a bill MPs were told of: it neither stays eligible for that
+        // nor counts for "changed notably" (design 8.32.5).
+        if (run.Kind != DigestRules.BeforeCommittee)
+        {
+            await source.MarkSummarisedAsync(recordIds, now, db.Database.CurrentTransaction!.GetDbTransaction(), ct);
+        }
     }
 
     /// <summary>
@@ -1057,7 +1154,7 @@ internal sealed class DigestService(
         DigestRunInfo info, MpRecipient mp, string to, string recipient, Func<string, DeliveryParty?> party, IReadOnlyList<MpStance> responses,
         CommitteeView committees, string? preferencesPath, string? unsubscribePath, string? copyStopPath, DeliveryRef? delivery)
     {
-        var items = SendingRules.ItemsForMp(info.Items, committees.Of(mp));
+        var items = committees.ItemsOf(mp, info.Items);
         var led = committees.LedBy(mp, items);
         return new(
             to,
@@ -1096,7 +1193,8 @@ internal sealed class DigestService(
 
     /// <summary>
     /// Participants (both sides) of each record in the latest counting summary that held it (design 8.19.1): one row per
-    /// record, from SQL; of the given records only, when <paramref name="records"/> names them.
+    /// record, from SQL; of the given records only, when <paramref name="records"/> names them. The summary before a committee's
+    /// sitting does not count: only that committee's members had it.
     /// </summary>
     private static async Task<IReadOnlyDictionary<Guid, int>> LastParticipantsAsync(
         NotificationsDb db, bool sendingOn, CancellationToken ct, IReadOnlyCollection<Guid>? records = null)
@@ -1112,10 +1210,11 @@ internal sealed class DigestService(
             """
             SELECT DISTINCT ON (i.record_id) i.record_id, i.for_count + i.against_count
             FROM notify.digest_item i JOIN notify.digest_run r ON r.id = i.run_id
-            WHERE r.status = ANY(@statuses) AND (NOT @some OR i.record_id = ANY(@records))
+            WHERE r.status = ANY(@statuses) AND r.kind <> @committee AND (NOT @some OR i.record_id = ANY(@records))
             ORDER BY i.record_id, r.created_at DESC
             """;
         Add("statuses", SendingRules.CountingStatuses(sendingOn).ToArray());
+        Add("committee", DigestRules.BeforeCommittee);
         Add("some", records is not null);
         Add("records", (records ?? []).ToArray());
         var result = new Dictionary<Guid, int>();
@@ -1146,12 +1245,96 @@ internal sealed class DigestService(
                        select i.RecordId).ToListAsync(ct)).ToHashSet();
     }
 
+    /// <summary>
+    /// Records that week's Monday summary (a counting one, prepared or gone) already took to every member of their committee
+    /// (design 8.32.5). A bill one member missed, being new on the committee or having had the introduction letter in its place,
+    /// stays; the members who had it do not get it again (<see cref="CommitteeView.Gets"/>).
+    /// </summary>
+    private async Task<IReadOnlySet<Guid>> CommitteeCoveredByMondayAsync(
+        NotificationsDb db, DateOnly weekStart, DateOnly today, IReadOnlyList<DigestCandidate> candidates, IReadOnlyDictionary<string, DigestCommitteePlan> plans,
+        bool sendingOn, CancellationToken ct)
+    {
+        var monday = await MondayAsync(db, weekStart, sendingOn, ct);
+        if (monday.Items.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var members = await mps.CommitteeMembershipsAsync(today, ct);
+        var persons = (await mps.SittingMpsAsync(ct)).Where(m => m.HasOfficialAddress).Select(m => m.SeimasPersonId).ToList();
+        return candidates
+            .Where(c => plans.TryGetValue(c.BillNumber, out var plan)
+                && monday.Covered(c.RecordId, persons.Where(p => members.GetValueOrDefault(p)?.Contains(plan.Committee) ?? false)))
+            .Select(c => c.RecordId).ToHashSet();
+    }
+
+    /// <summary>The week's Monday summary that counts now (<see cref="MondayView"/>); one not gone yet with the deliveries it would have.</summary>
+    private async Task<MondayView> MondayAsync(NotificationsDb db, DateOnly weekStart, bool sendingOn, CancellationToken ct)
+    {
+        var statuses = SendingRules.CountingStatuses(sendingOn).ToList();
+        var run = await db.DigestRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Kind == DigestRules.Weekly && r.RunDate == weekStart && statuses.Contains(r.Status), ct);
+        if (run is null)
+        {
+            return MondayView.None;
+        }
+
+        var items = await db.DigestItems.AsNoTracking().Where(i => i.RunId == run.Id).ToListAsync(ct);
+        var memberships = await mps.CommitteeMembershipsAsync(VilniusTime.DateOf(run.CreatedAt), ct);
+        if (run.Status != DigestRunStatuses.Prepared)
+        {
+            var went = await db.DigestDeliveries.AsNoTracking().Where(d => d.RunId == run.Id && d.Recipient == Recipients.Official)
+                .ToDictionaryAsync(d => d.SeimasPersonId, d => d.Status, ct);
+            return new MondayView(items, memberships, went, null);
+        }
+
+        if (!sendingOn)
+        {
+            return new MondayView(items, memberships, new Dictionary<long, string>(), DeliveryStatuses.DryRun);
+        }
+
+        var recipients = (await mps.SittingMpsAsync(ct)).Where(m => m.HasOfficialAddress).ToList();
+        var counts = await CeilingCountsAsync(db, weekStart, sendingOn, exclude: run.Id, ct);
+        var plan = await PlanAsync(db, run.Kind, recipients, counts, await settings.GetAsync(SettingKeys.DigestMaxPerWeek, ct), ct);
+        return new MondayView(items, memberships, plan.ToDictionary(p => p.Mp.SeimasPersonId, p => p.Official), null);
+    }
+
+    /// <summary>Who gets which of a run's bills (<see cref="CommitteeView"/>); the main committees of <paramref name="items"/> for the emails.</summary>
+    private async Task<CommitteeView> CommitteesAsync(NotificationsDb db, DigestRun run, IReadOnlyList<DigestItem> items, bool sendingOn, CancellationToken ct) =>
+        new(
+            await mps.CommitteeMembershipsAsync(VilniusTime.DateOf(run.CreatedAt), ct),
+            items.Count == 0 ? new Dictionary<string, string>() : await mps.LeadCommitteesAsync(items.Select(i => i.BillNumber).ToList(), ct),
+            run is { Kind: DigestRules.BeforeCommittee, SittingDate: { } day } ? await MondayAsync(db, DigestRules.WeekStart(day), sendingOn, ct) : MondayView.None);
+
+    /// <summary>The committee day of a summary before a committee's sitting, by bill, as the committees' agendas have it now; none for the other kinds.</summary>
+    private async Task<IReadOnlyDictionary<string, DigestCommitteePlan>> PlansAsync(DigestRun run, IReadOnlyList<DigestItem> items, CancellationToken ct) =>
+        run is { Kind: DigestRules.BeforeCommittee, SittingDate: { } day }
+            ? await mps.CommitteePlansAsync(items.Select(i => i.BillNumber).ToList(), day, day, ct)
+            : new Dictionary<string, DigestCommitteePlan>();
+
+    /// <summary><see cref="DigestRules.Leaves"/> for one bill of a prepared run.</summary>
+    private static string? Leaves(
+        DigestRun run, DigestItem item, DigestCandidate? now, IReadOnlyDictionary<string, DigestCommitteePlan> plans, IReadOnlyDictionary<string, DigestProposals> proposals) =>
+        DigestRules.Leaves(run.Kind, run.SittingDate, now, item.Committee, plans.GetValueOrDefault(item.BillNumber), proposals.GetValueOrDefault(item.BillNumber));
+
+    /// <summary>
+    /// The numbers a run names proposals by: those of its preparation (design 8.4), the settings now for one being prepared or
+    /// prepared before they were kept. A side's minimum raised since holds at once: it keeps small groups untold.
+    /// </summary>
+    private async Task<DigestProposalMinimums> MinimumsAsync(DigestRun? run, CancellationToken ct) =>
+        new(
+            run?.ProposalMinimum ?? await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
+            Math.Max(run?.ProposalSideMinimum ?? 0, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct)));
+
     private static List<DigestReason> Snapshot(DigestItem i) =>
         JsonSerializer.Deserialize<List<DigestReason>>(i.Reasons, JsonSerializerOptions.Web) ?? [];
 
     /// <summary>The organisations' line as frozen (design 8.14.4); null for a snapshot made before it was kept.</summary>
     private static List<DigestOrganisation>? OrganisationsOf(DigestItem i) =>
         i.Organisations is { } json ? JsonSerializer.Deserialize<List<DigestOrganisation>>(json, JsonSerializerOptions.Web) ?? [] : null;
+
+    /// <summary>The supported proposals as frozen (design 8.33.5); null when none was named.</summary>
+    private static DigestProposals? ProposalsOf(DigestItem i) =>
+        i.Proposals is { } json ? JsonSerializer.Deserialize<DigestProposals>(json, JsonSerializerOptions.Web) : null;
 
     /// <summary>The runs as their public copy shows them; with <paramref name="recordId"/>, only that record's item.</summary>
     private static async Task<IReadOnlyList<DigestRunInfo>> InfoAsync(NotificationsDb db, IReadOnlyList<DigestRun> runs, CancellationToken ct, Guid? recordId = null)
@@ -1185,7 +1368,8 @@ internal sealed class DigestService(
                     OrganisationsOf(i),
                     i.Committee is { } committee
                         ? new DigestItemCommittee(committee, i.CommitteeName ?? committee, i.CommitteeDay!.Value, i.CommitteeStartsAt, i.CommitteeOnly)
-                        : null)).ToList(),
+                        : null,
+                    ProposalsOf(i))).ToList(),
                 r.SentCount,
                 r.SentAt,
                 r.DueAt,

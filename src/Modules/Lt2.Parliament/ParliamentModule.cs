@@ -39,6 +39,11 @@ public static class ParliamentModule
         services.AddScoped<IVoteClassifications, Application.VoteCorrections>();
         services.AddScoped<IDebateSummaries, Application.DebateWrites>();
 
+        // Design 8.33: proposals as the Appeals module and the host need them (needs IHandledRejections from Appeals), and a moderator's description of one.
+        services.AddScoped<Infrastructure.BillProposalReads>();
+        services.AddScoped<IBillProposals>(sp => sp.GetRequiredService<Infrastructure.BillProposalReads>());
+        services.AddScoped<IProposalDescriptions, Application.ProposalDescriptionWrites>();
+
         // Design 8.4: staff enter a sitting day's agenda (needs IAuditLog).
         services.AddScoped<IAgendaEntries, Application.AgendaEntries>();
         services.AddScoped<Application.CommitteeWork>();
@@ -179,8 +184,8 @@ public static class ParliamentModule
     }
 
     /// <summary>
-    /// The draft agenda documents, the main committees' conclusions, the bills' statuses and the debates' stenograms on
-    /// e-seimas (design 8.4, "Reading the draft agenda"; 8.32.3; 7.2, "How a bill ended"; 8.29.4): behind <c>ESeimas:BaseAddress</c> (empty: not read). Worker only.
+    /// The draft agenda documents, the main committees' conclusions, the bills' statuses, the debates' stenograms and
+    /// the proposals' documents on e-seimas (design 8.4, "Reading the draft agenda"; 8.32.3; 7.2, "How a bill ended"; 8.29.4; 8.33.3): behind <c>ESeimas:BaseAddress</c> (empty: not read). Worker only.
     /// </summary>
     public static IServiceCollection AddParliamentAgendaDocuments(this IServiceCollection services, IConfiguration configuration)
     {
@@ -189,6 +194,7 @@ public static class ParliamentModule
         services.AddScoped<ICommitteeConclusions, Import.Conclusions.ConclusionReader>();
         services.AddScoped<IBillStatuses, Import.Outcomes.BillStatusReader>();
         services.AddScoped<IDebateSummaryRun, Import.Debates.DebateSummaryReader>();
+        services.AddScoped<IProposalDescriptionRun, Import.Proposals.ProposalDescriptionReader>();
         return services;
     }
 

@@ -62,7 +62,17 @@ public interface IAiAssistant
     /// </summary>
     Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken) =>
         Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+
+    /// <summary>
+    /// The provider's answer in the proposal prompt's fixed form (design 8.33.3): a short title and what the proposal would change
+    /// in the bill, read by the Parliament module; <c>draft.not-configured</c> without a provider.
+    /// </summary>
+    Task<Result<string>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
 }
+
+/// <summary>What a proposal's description is made from (design 8.33.3): the bill's number and official title, and the proposal's public document. No personal data beyond it.</summary>
+public sealed record ProposalSource(string BillNumber, string BillTitle, string Text);
 
 /// <summary>
 /// What a description's check is made from (design 8.13.3): the bill's number and official title, the readable title and the

@@ -192,6 +192,9 @@ public static class ReadingSources
     /// <summary>A sitting's stenogram, for its debates' summaries (design 8.29.4).</summary>
     public const string Stenogram = "stenogram";
 
+    /// <summary>A proposal's document, for its short description (design 8.33.3).</summary>
+    public const string ProposalText = "proposal-text";
+
     /// <summary>A bill's e-seimas page, for its status (design 7.2, "How a bill ended").</summary>
     public const string BillStatus = "bill-status";
 }

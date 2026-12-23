@@ -1,0 +1,172 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@implements IDisposable
+@inject IParliamentApi Parliament
+@inject MyBillState State
+
+@* "Pasiūlymai, kaip keisti projektą" on the bill's page (design 8.33.1; owner, 2026-12-23: closed at first, with how many and
+   how much support). The browser's own disclosure, so it opens without JavaScript; the island never opens or closes it itself
+   (js/lt2-disclosures.js gives it back the state the reader left it in when the island starts). Served opened only for an
+   address that asks for a number of proposals ("Rodyti daugiau", a link to them). *@
+<section class="sheet" id="@Lt2.Vocabulary.BillTextLinks.ProposalsElement" aria-labelledby="h-proposals">
+    <details class="props" id="proposals-details" open="@Opened">
+        <summary>
+            <span class="props__what">
+                <h2 id="h-proposals">@L["Proposals.Heading"]</h2>
+                @if (_page.Total > 0)
+                {
+                    <span class="num" id="proposals-summary">@L.Format("Proposals.Open", Display.Number(_page.Total))@if (_page.Support > 0)
+                    {
+                        @(" · ")@L.Format("Proposals.Support", Display.Number(_page.Support))
+                    }</span>
+                    @if (_top is { Title: { } top, Supporters: > 0 })
+                    {
+                        <span class="small when-closed" id="proposals-top">@L.Format("Proposals.Top", top)</span>
+                    }
+                }
+                else
+                {
+                    <span class="num" id="proposals-summary">@L.Format("Proposals.AllDecided", Display.Number(_page.DecidedTotal))</span>
+                }
+            </span>
+            <span class="btn btn--plain when-closed">@L["Proposals.Show"]</span>
+            <span class="btn btn--plain when-open">@L["Proposals.Hide"]</span>
+        </summary>
+        <div class="stack props__body" id="@Lt2.Vocabulary.BillTextLinks.ProposalListElement">
+            <p>@L["Proposals.Lead"] <Hint Id="proposals-what" Text="@L["Proposals.What"]" Answer="@L["Proposals.What.Answer"]" More="/metodika#proposals" /></p>
+            @if (_page.Total > 0)
+            {
+                <ProposalRows Id="proposals-open" BillNumber="@Number" Items="_page.Items" Decided="Closed" Moderator="Moderator" OnSupport="CountedAsync" OnDescribed="ReadAsync" />
+                @More("proposals-more", "proposals-open", _page.Items.Count, _page.Total)
+            }
+            @if (_page.Total > 0 && _page.DecidedTotal > 0)
+            {
+                <details class="more stack stack--tight" id="proposals-decided">
+                    <summary class="linkish small">@L.Format("Proposals.Decided", Display.Number(_page.DecidedTotal))</summary>
+                    @DecidedRows
+                </details>
+            }
+            else if (_page.DecidedTotal > 0)
+            {
+                @DecidedRows
+            }
+            <p class="fine" id="proposals-source">
+                @if (ProposalWords.AnyByAi(_page.Items.Concat(_page.Decided)))
+                {
+                    <span class="tag">@L["Mod.Source.ai"]</span>@(" · ")
+                }
+                <a href="/atsiliepimai">@L["Proposals.Report"]</a> · @L["Proposals.Source"]
+            </p>
+        </div>
+    </details>
+    <Messages Message="@Message" Info="@Info" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>The bill's proposals as the server read them, <see cref="ProposalLimits.First"/> of each kind or as many as the address asks.</summary>
+    [Parameter, EditorRequired] public BillProposalsResponse Proposals { get; set; } = default!;
+
+    /// <summary>Taking part on the bill is closed (its record is hidden): the counts are not shown and nothing can be supported.</summary>
+    [Parameter] public bool Closed { get; set; }
+
+    [Parameter] public bool Opened { get; set; }
+
+    [Parameter] public bool Moderator { get; set; }
+
+    private BillProposalsResponse? _given;
+    private BillProposalsResponse _page = default!;
+    private int _limit;
+
+    /// <summary>The most supported one now, for the closed section: the rows keep their order while the reader presses, so it is not always the first of them.</summary>
+    private BillProposalResponse? _top;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_given, Proposals))
+        {
+            _given = _page = Proposals;
+            _top = _page.Items.FirstOrDefault();
+            _limit = Math.Max(ProposalLimits.First, Math.Max(_page.Items.Count, _page.Decided.Count));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RendererInfo.IsInteractive && await IsSignedInAsync())
+        {
+            State.Changed += OnChanged;
+        }
+    }
+
+    public void Dispose() => State.Changed -= OnChanged;
+
+    /// <summary>
+    /// The caller took, changed or withdrew a side: how many supporters ask to vote against the bill may differ, so the rows are
+    /// read again. Only where such a number is shown or might be: nothing to read while nobody supports anything.
+    /// </summary>
+    private void OnChanged(BillChange change)
+    {
+        if (change.Concerns(Number, this) && !change.ByModerator && _page.Support > 0)
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await ReadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    /// <summary>
+    /// The caller supported a proposal or took the support back: the sum follows at once and the rows stay where they are; the
+    /// sum, the most supported one and what stands beside the sides' numbers are then read again, and left as they are when the
+    /// read is lost.
+    /// </summary>
+    private async Task CountedAsync(int change)
+    {
+        _page = _page with { Support = Math.Max(0, _page.Support + change) };
+        try
+        {
+            if ((await Parliament.GetBillProposalsAsync(Number, 1)).Value is { } read)
+            {
+                (_top, _page) = (read.Items.FirstOrDefault(), _page with { Support = read.Support });
+                State.TellProposals(Number, read);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            // The next press or page reads it.
+        }
+    }
+
+    private Task ReadAsync() => ReadAsync(_limit);
+
+    private Task ReadAsync(int limit) => RunAsync(async () =>
+    {
+        var read = await Parliament.GetBillProposalsAsync(Number, limit);
+        if (Succeeded(read))
+        {
+            (_page, _limit) = (read.Value!, limit);
+            _top = _page.Items.FirstOrDefault();
+            State.TellProposals(Number, _page);
+        }
+    });
+
+    private RenderFragment DecidedRows =>
+        @<text>
+            <ProposalRows Id="proposals-decided-list" BillNumber="@Number" Items="_page.Decided" Decided="true" Moderator="Moderator" OnDescribed="ReadAsync" />
+            @More("proposals-decided-more", "proposals-decided-list", _page.Decided.Count, _page.DecidedTotal)
+        </text>;
+
+    /// <summary>"Rodyti daugiau" grows both lists by the one number in the address, so it works without JavaScript too.</summary>
+    private RenderFragment More(string id, string list, int shown, int total) => __builder =>
+    {
+        if (total > shown)
+        {
+            var next = Lt2.Vocabulary.ListPaging.Next(_limit, Lt2.Vocabulary.ListPaging.RowStep, ProposalLimits.Max);
+            <ShowMore Id="@id" Shown="shown" Total="total" Controls="@list" Href="@Lt2.Vocabulary.BillTextLinks.ToProposals(Number, next)"
+                      OnMore="() => ReadAsync(next)" />
+        }
+    };
+}

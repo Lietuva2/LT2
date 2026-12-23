@@ -47,6 +47,7 @@
 <data name="Digests.DryRun" xml:space="preserve"><value>Bandymas: suvestinės sudaromos, bet Seimo nariams nesiunčiamos.</value></data>
 <data name="Digests.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
 <data name="Digests.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
+<data name="Digests.Kind.before-committee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
 <data name="Digests.Kind.urgent" xml:space="preserve"><value>Skubi suvestinė</value></data>
 <data name="Digests.Status.dry-run" xml:space="preserve"><value>Nesiųsta</value></data>
 <data name="Digests.Mps" xml:space="preserve"><value>Seimo narių: {0}</value></data>
@@ -81,6 +82,8 @@
 <data name="Method.Digests.NotableValue" xml:space="preserve"><value>tos savaitės darbotvarkės projektai. Kiti projektai įtraukiami, jei dar nebuvo suvestinėje arba jei nuo paskutinės suvestinės, į kurią buvo įtraukti, dalyvių skaičius pasikeitė bent {0} %</value></data>
 <data name="Method.Digests.BeforeVote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
   <data name="Method.Digests.BeforeVoteValue" xml:space="preserve"><value>darbo dieną prieš posėdį, {0}, kai darbotvarkėje yra ribą pasiekęs projektas</value></data>
+  <data name="Method.Digests.BeforeCommittee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
+  <data name="Method.Digests.BeforeCommitteeValue" xml:space="preserve"><value>darbo dieną prieš pagrindinio komiteto posėdį, {0}, tik to komiteto nariams, kai jo darbotvarkėje yra ribą pasiekęs projektas arba projektas, kurio pasiūlymą palaiko bent {1} naudotojų, ir pirmadienio suvestinėje jo nebuvo</value></data>
 <data name="Method.Digests.Off" xml:space="preserve"><value>išjungta</value></data>
 <data name="Method.Digests.Ceiling" xml:space="preserve"><value>Daugiausia per savaitę</value></data>
 <data name="Method.Digests.CeilingValue" xml:space="preserve"><value>savaitės riba vienam Seimo nariui: {0}. Papildomai galima išsiųsti vieną skubią suvestinę</value></data>
@@ -113,7 +116,7 @@
 <data name="Method.Descriptions.Prompts" xml:space="preserve"><value>Nurodymai, kuriuos DI gauna, yra vieši ir laikomi Lietuva 2.0 programos kode. Juodraščiui, kurį moderatorius dar taiso: {0}. Santraukai, kuri skelbiama žmogaus neperžiūrėta: {1}. Aprašymui palyginti su naujausiu tekstu: {2}.</value></data>
 <data name="Method.Descriptions.Report" xml:space="preserve"><value>Pastebėjote klaidą? Po aprašymu spauskite „Pranešti apie klaidą“ ir trumpai parašykite, kas negerai. Pranešimą gauna moderatoriai: jie aprašymą patvirtina, pataiso arba pašalina. Visi pakeitimai matomi keitimų istorijoje.</value></data>
 <data name="Method.Descriptions.Asks" xml:space="preserve"><value>Prisijungę nariai gali paprašyti tiek svarstomo, tiek jau baigto svarstyti projekto aprašymo. Projekto puslapyje pasirinkite „Prašau aprašymo“. Pirmiausia aprašomi projektai, dėl kurių gauta daugiausia prašymų. Rodomas tik prašiusiųjų skaičius. Jų tapatybės nemato net administratoriai. Moderatoriui parašius ar patvirtinus aprašymą, prašymai ištrinami.</value></data>
-<data name="Method.Descriptions.NotSent" xml:space="preserve"><value>Aprašymai nepatenka į suvestines Seimo nariams: ten yra tik projekto numeris ir oficialus pavadinimas.</value></data>
+<data name="Method.Descriptions.NotSent" xml:space="preserve"><value>Aprašymai nepatenka į suvestines Seimo nariams: ten yra tik projekto numeris ir oficialus pavadinimas. Išimtis – DI sukurti pasiūlymų pavadinimai, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
 <data name="Method.Limits.Reasons" xml:space="preserve"><value>Argumentų dėl vieno projekto</value></data>
 <data name="Method.Limits.ReasonsValue" xml:space="preserve"><value>ne daugiau kaip {0}</value></data>
 <data name="Method.Limits.Length" xml:space="preserve"><value>Argumento, organizacijos pozicijos ar Seimo nario atsakymo ilgis</value></data>
@@ -234,9 +237,9 @@
 <data name="Method.Committees.1" xml:space="preserve"><value>Pagrindinis komitetas svarsto projektą tarp jo pateikimo ir svarstymo Seimo posėdyje. Komitetų posėdžių laiką ir vietą gauname iš Seimo atvirųjų duomenų. Kuriuos projektus komitetas svarstys kaip pagrindinis, Lietuva 2.0 komanda įveda iš komiteto darbotvarkės svetainėje lrs.lt. Pagrindinio komiteto išvadą iš e. Seimo perskaito mūsų serveris, o ko jis perskaityti negali, įveda komanda.</value></data>
 <data name="Method.Committees.2" xml:space="preserve"><value>Komitetai neskelbia, kaip balsavo kiekvienas jų narys: išvadoje nurodoma tik, kad sprendimas priimtas bendru sutarimu, arba balsų skaičius. Todėl Seimo narių profiliuose komitetų balsavimų nėra.</value></data>
   <data name="Method.Privacy" xml:space="preserve"><value>Kas matoma viešai, o kas ne</value></data>
-  <data name="Method.Privacy.1" xml:space="preserve"><value>Jūsų pozicijų ir žymų „Man svarbu“ nemato nei kiti naudotojai, nei moderatoriai, nei administratoriai. Viešai skelbiami tik bendri skaičiai. Poziciją galite pakeisti ar atsiimti, kol dėl projekto galima dalyvauti. Ką sekate, matote tik jūs. Kiti gali matyti tik bendrą projekto, Seimo nario, organizacijos ar nario sekėjų skaičių. Kvietimo kodo savininkas mato tik registracijų su jo kodu skaičių. Kas ir kada užsiregistravo, jam nerodoma.</value></data>
+  <data name="Method.Privacy.1" xml:space="preserve"><value>Jūsų pozicijų, žymų „Man svarbu“ ir palaikomų pasiūlymų nemato nei kiti naudotojai, nei moderatoriai, nei administratoriai. Viešai skelbiami tik bendri skaičiai. Poziciją galite pakeisti ar atsiimti, kol dėl projekto galima dalyvauti. Ką sekate, matote tik jūs. Kiti gali matyti tik bendrą projekto, Seimo nario, organizacijos ar nario sekėjų skaičių. Kvietimo kodo savininkas mato tik registracijų su jo kodu skaičių. Kas ir kada užsiregistravo, jam nerodoma.</value></data>
   <data name="Method.Privacy.Follow" xml:space="preserve"><value>Galite sekti projektus, Seimo narius, organizacijas ir narius, turinčius viešą profilį. Apie sekamą projektą laišką gausite jį įtraukus į Seimo darbotvarkę, Seimui dėl jo balsavus arba Seimo nariui pateikus atsakymą. Laiške apie balsavimą matysite, kaip balsavo jūsų sekami Seimo nariai. Taip pat galite gauti laišką, kai sekama organizacija paskelbia poziciją arba sekamas narys parašo argumentą ar komentarą. Paskyroje galite pasirinkti laiškų dažnį ar išjungti atskiras jų rūšis. Viešas tik sekėjų skaičius. Kas konkrečiai seka, nemato net pats sekamas narys. Sekimas nerodo palaikymo ir nėra reprezentatyvi apklausa. Viešą profilį narys įjungia pats. Jame matyti vardas, tekstas „Apie mane“, paskelbti argumentai ir komentarai. Palaikoma partija rodoma tik nariui atskirai pasirinkus. Pozicijos, žymos „Man svarbu“, komentarų, prie kurių narys pažymėjo „Sutinku“, sąrašas ir tai, ką narys seka, profilyje nerodomi.</value></data>
-  <data name="Method.Privacy.2" xml:space="preserve"><value>Ištrynus paskyrą, ištrinama viskas, ką joje pateikėte: pozicijos, „Man svarbu“ žymos, argumentai, pranešimai ir sekimai. Moderatorių ir administratorių veiksmai – paslėpti ar paskelbti argumentai, jų paaiškinimai, rašymo apribojimai, organizacijų patvirtinimai – lieka užrašyti ir ištrynus jų paskyrą, kad būtų aišku, kas ką padarė; prie jų lieka tik paskyros numeris, kuris nebeveda nei prie vardo, nei prie adreso.</value></data>
+  <data name="Method.Privacy.2" xml:space="preserve"><value>Ištrynus paskyrą, ištrinama viskas, ką joje pateikėte: pozicijos, „Man svarbu“ žymos, palaikomi pasiūlymai, argumentai, pranešimai ir sekimai. Moderatorių ir administratorių veiksmai – paslėpti ar paskelbti argumentai, jų paaiškinimai, rašymo apribojimai, organizacijų patvirtinimai – lieka užrašyti ir ištrynus jų paskyrą, kad būtų aišku, kas ką padarė; prie jų lieka tik paskyros numeris, kuris nebeveda nei prie vardo, nei prie adreso.</value></data>
   <data name="Method.Organisations.Private" xml:space="preserve"><value>Tai, ko atstovas prašo pats, su organizacija niekaip nesiejama. Organizacijos kvietimo kodu užsiregistravusių paskyrų su organizacija niekas nesieja: atstovai mato tik jų skaičių.</value></data>
   <data name="Method.Digests.PublicCopy" xml:space="preserve"><value>Vieša kopija</value></data>
   <data name="Method.Digests.PublicCopyValue" xml:space="preserve"><value>kiekviena suvestinė skelbiama puslapyje „Suvestinės“ su tais pačiais skaičiais, tik be skaičių, skirtų konkrečiam Seimo nariui</value></data>
@@ -269,7 +272,7 @@
   <data name="MpMail.Lead" xml:space="preserve"><value>Seimo narys: {0}. Čia pasirenkate, kaip dažnai gauti Lietuva 2.0 suvestines.</value></data>
   <data name="MpMail.Unknown" xml:space="preserve"><value>Ši nuoroda neveikia. Naudokite nuorodą iš naujausio Lietuva 2.0 laiško.</value></data>
   <data name="MpMail.Frequency" xml:space="preserve"><value>Kaip dažnai siųsti</value></data>
-  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę ir prieš balsavimus</value></data>
+  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus</value></data>
   <data name="MpMail.Frequency.weekly" xml:space="preserve"><value>Tik kas savaitę</value></data>
   <data name="MpMail.Frequency.before-vote" xml:space="preserve"><value>Tik prieš balsavimus</value></data>
   <data name="MpMail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>
@@ -319,4 +322,20 @@
   <data name="Method.Digests.ReviewValue" xml:space="preserve"><value>kiekviena suvestinė paruošiama {0} val. anksčiau; kol ji nebuvo išsiųsta, moderatoriai gali paslėpti argumentą (jo vietą užima kitas tos pusės argumentas), sulaikyti projekto siuntimą arba suvestinės nesiųsti. Skaičiai – tokie, kokie yra išsiunčiant.</value></data>
   <data name="List.Sort.naujausia" xml:space="preserve"><value>pagal naujausią veiklą</value></data>
   <data name="List.LastActivity" xml:space="preserve"><value>Paskutinė veikla {0}</value></data>
+<data name="List.Tab.Proposals" xml:space="preserve"><value>Pasiūlymai</value></data>
+<data name="ProposalList.Title" xml:space="preserve"><value>Pasiūlymai projektams</value></data>
+<data name="ProposalList.Lead" xml:space="preserve"><value>Pataisos, kurias Seimo nariai ir organizacijos pateikė svarstomiems projektams. Palaikykite tas, kurioms Seimas turėtų pritarti.</value></data>
+<data name="ProposalList.Found" xml:space="preserve"><value>Projektų su pasiūlymais: {0}</value></data>
+<data name="ProposalList.None" xml:space="preserve"><value>Aprašytų svarstomų pasiūlymų nėra.</value></data>
+<data name="ProposalList.All" xml:space="preserve"><value>Visi projekto pasiūlymai: {0}</value></data>
+<data name="ProposalList.Sort.palaikymas" xml:space="preserve"><value>pagal palaikymą</value></data>
+<data name="ProposalList.Sort.naujausi" xml:space="preserve"><value>pagal pateikimo datą</value></data>
+<data name="ProposalList.ToAll" xml:space="preserve"><value>Visi projektai su pasiūlymais: {0} →</value></data>
+<data name="ProposalList.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0). Trumpi aprašymai parengti iš e. Seime skelbiamų pasiūlymų.</value></data>
+<data name="Method.Digests.Proposals" xml:space="preserve"><value>Pasiūlymai</value></data>
+<data name="Method.Digests.ProposalsValue" xml:space="preserve"><value>iki {0} labiausiai palaikomų svarstomų pasiūlymų, kuriuos iš viso palaiko bent {1} naudotojų; prie kiekvienos pusės skaičiaus – tos pusės labiausiai palaikomas iš jų, kai jį palaiko bent {2} tos pusės dalyvių</value></data>
+<data name="Method.Proposals" xml:space="preserve"><value>Pasiūlymai, kaip keisti projektą</value></data>
+<data name="Method.Proposals.1" xml:space="preserve"><value>Seimo nariai ir organizacijos siūlo svarstomų projektų pataisas. Prisijungę nariai gali palaikyti kiek nori pasiūlymų, kol jie svarstomi: iki kito Seimo sprendimo dėl projekto svarstymo arba priėmimo stadijoje. Pasiūlymo palaikymas nėra pozicija dėl projekto: jis nekeičia jūsų pozicijos ir neįskaitomas į projekto dalyvių skaičių. Vienas žmogus gali palaikyti kelis pasiūlymus, todėl bendra suma yra palaikymai, o ne žmonės.</value></data>
+<data name="Method.Proposals.2" xml:space="preserve"><value>Pasiūlymą gali palaikyti ir tas, kas prašo balsuoti prieš projektą. Todėl rašome, kiek palaikytojų prašo balsuoti prieš, o prie kiekvienos pusės skaičiaus – kurį pasiūlymą ji palaiko labiausiai. Tai rašome tik tada, kai tokių žmonių yra bent {0}. Ar priėmus pasiūlymą jie prašytų balsuoti kitaip, nežinome ir to neteigiame.</value></data>
+<data name="Method.Proposals.3" xml:space="preserve"><value>Registruoti pasiūlymai trumpo pavadinimo ir aprašymo neturi. Juos pagal e. Seime skelbiamą pasiūlymo dokumentą parengia DI. Jis gauna tik projekto numerį, pavadinimą ir patį dokumentą. Aprašyme gali būti klaidų, moderatoriai gali jį pataisyti. Kol pasiūlymas neaprašytas, palaikyti jo negalima. Nurodymai, kuriuos DI gauna, vieši: {0}.</value></data>
 </root>

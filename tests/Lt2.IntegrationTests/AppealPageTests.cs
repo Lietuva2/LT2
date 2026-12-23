@@ -678,7 +678,13 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         method.ShouldContain($"rodomi tik kai grupėje žmonių yra bent {groupMinimum}");
 
         var api = await stranger.GetJsonAsync<Lt2.Api.Contracts.Digests.DigestRulesResponse>(Lt2.Api.Contracts.Digests.DigestRoutes.Rules);
-        api.ShouldBe(new Lt2.Api.Contracts.Digests.DigestRulesResponse(100, 50, "07:00", "12:00", 2, 0.10m, 0.30m, 50, 72, groupMinimum, 30, 2));
+        api.ShouldBe(new Lt2.Api.Contracts.Digests.DigestRulesResponse(100, 50, "07:00", "12:00", 2, 0.10m, 0.30m, 50, 72, groupMinimum, 30, 2)
+        {
+            // Design 8.33.5: which supported proposals a summary names.
+            ProposalMinimum = 10,
+            ProposalSideMinimum = 10,
+            ProposalsPerBill = 3, BeforeCommittee = "12:00", ProposalBringsBill = 50,
+        });
     }
 
     [Fact]

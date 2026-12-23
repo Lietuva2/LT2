@@ -1,0 +1,319 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@implements IDisposable
+@inject IProposalsApi Proposals
+@inject IMeApi MeApi
+@inject NavigationManager Navigation
+@inject MyBillState State
+@inject MyProposalState MyProposals
+@inject MyAccountState Account
+
+@* Rows of a bill's proposals (design 8.33.1, 8.33.4), the same on the bill's page and on the list of all proposals: the day,
+   what it would change, who made it, its document, how many support it and "Palaikau", which works as a side's button does:
+   pressed again it takes the support back. A visitor gets a link to sign in, which works without JavaScript; one without a
+   description, and one the Seimas has decided on, has no button; nor has an MP's own account (design 8.5.4). Nothing here
+   says who supports what. *@
+<ul class="tl-items" id="@Id">
+    @foreach (var p in Items)
+    {
+        var count = CountOf(p);
+        <li class="tl-item" id="proposal-@p.Id" @key="p.Id">
+            <div class="tl-item__main">
+                <span class="row">
+                    <time class="tag num" datetime="@Display.Day(p.RegisteredOn)">@Display.Day(p.RegisteredOn)</time>
+                    @if (p.Withdrawn)
+                    {
+                        <span class="tag">@L["Proposal.Withdrawn"]</span>
+                    }
+                </span>
+                @if (p.Title is { } title)
+                {
+                    <span class="tl-item__title" id="proposal-title-@p.Id">@title</span>
+                    <span>@p.Text</span>
+                }
+                else
+                {
+                    <span class="small">@L["Proposal.NoDescription"]</span>
+                }
+                <span class="small">@Makers(p) · <OfficialLink Href="@p.Url">@L["Proposal.Document"]</OfficialLink></span>
+                @if (Moderator)
+                {
+                    <ProposalDescriptionForm Proposal="p" OnSaved="OnDescribed" />
+                }
+            </div>
+            <div class="tl-item__side">
+                @if (count.Supporters > 0)
+                {
+                    <span class="small num" id="proposal-count-@p.Id">@(Decided
+                        ? L.Format("Proposal.Supported", Display.Number(count.Supporters))
+                        : ProposalWords.Support(L, count.Supporters, count.Against))</span>
+                }
+                @if (!Decided && p.Title is { } supported)
+                {
+                    @if (!_signedIn)
+                    {
+                        <a class="btn btn--plain btn--compact" href="@SignInHref" aria-label="@L.Format("Proposal.Support.Of", supported)">@L["Proposal.Support.Press"]</a>
+                    }
+                    else if (!_mpAccount)
+                    {
+                        var on = _supported?.Contains(p.Id) == true;
+                        <div class="sides" aria-busy="@(Waiting ? "true" : null)">
+                            <button type="button" class="btn btn--compact @(on ? null : "btn--plain")" id="support-@p.Id" @ref="_buttons[p.Id]"
+                                    aria-pressed="@(on ? "true" : "false")" aria-label="@L.Format("Proposal.Support.Of", supported)" title="@(on ? L["Side.PressAgain"].Value : null)"
+                                    disabled="@(Locked || _supported is null)" @onclick="e => ToggleAsync(p, e)">@if (on)
+                            {
+                                <span class="sides__check" aria-hidden="true">✓</span>
+                            }@L["Proposal.Support.Press"]</button>
+                        </div>
+                    }
+                }
+            </div>
+            @if (_consentFor == p.Id)
+            {
+                <div class="tl-item__consent">
+                    <PositionConsentForm Side="" ForProposal="true" Locked="Locked" IdPrefix="@($"proposal-{p.Id}-")"
+                                         OnConfirm="() => ConsentAndSupportAsync(p)" OnCancel="() => _consentFor = null" />
+                </div>
+            }
+        </li>
+    }
+</ul>
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<BillProposalResponse> Items { get; set; } = [];
+
+    /// <summary>The list's id, unique on the page.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>Nothing can be changed any more (design 8.33.2): the counts stay, in the past tense.</summary>
+    [Parameter] public bool Decided { get; set; }
+
+    /// <summary>On the list of all proposals: the caller's own support is asked once for the page, in the browser only.</summary>
+    [Parameter] public bool OnList { get; set; }
+
+    /// <summary>A moderator may write, correct and remove a description (design 8.33.3).</summary>
+    [Parameter] public bool Moderator { get; set; }
+
+    /// <summary>How much a bill's support in all changed by the caller's press.</summary>
+    [Parameter] public EventCallback<int> OnSupport { get; set; }
+
+    /// <summary>A moderator changed a description: the rows are to be read again.</summary>
+    [Parameter] public EventCallback OnDescribed { get; set; }
+
+    private readonly Dictionary<Guid, ElementReference> _buttons = [];
+    private readonly Dictionary<Guid, ProposalSupportResponse> _live = [];
+    private IReadOnlyList<BillProposalResponse>? _given;
+    private HashSet<Guid>? _supported;
+    private bool _hasConsent;
+    private bool _signedIn;
+    private bool _mpAccount;
+    private bool _reading = true;
+    private Guid? _consentFor;
+    private Guid? _refocus;
+
+    private string SignInHref => LandingPath.SignInLink(LandingPath.PathOf(Navigation.Uri, Navigation.BaseUri));
+
+    /// <summary>Until the island has read the caller's own and while a press is sent; the buttons then keep their colour.</summary>
+    private bool Waiting => Locked || (_supported is null && _reading);
+
+    /// <summary>The counts the last press answered, until the rows are read again.</summary>
+    private ProposalSupportResponse CountOf(BillProposalResponse p) => _live.GetValueOrDefault(p.Id) ?? new ProposalSupportResponse(p.Supporters, p.Against);
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_given, Items))
+        {
+            _given = Items;
+            _live.Clear();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _signedIn = await IsSignedInAsync();
+        if (!_signedIn || Decided)
+        {
+            return;
+        }
+
+        if (RendererInfo.IsInteractive)
+        {
+            State.Changed += OnBillChanged;
+            MyProposals.Changed += OnMineChanged;
+        }
+
+        // The list of all proposals is the same HTML for every member (design 8.16.1): asked only in the browser.
+        if (!OnList || RendererInfo.IsInteractive)
+        {
+            await ReadMineAsync();
+        }
+
+        _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
+        _reading = !RendererInfo.IsInteractive;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_refocus is { } id && !Busy)
+        {
+            _refocus = null;
+            if (_buttons.TryGetValue(id, out var button))
+            {
+                await button.FocusAsync(preventScroll: true);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        State.Changed -= OnBillChanged;
+        MyProposals.Changed -= OnMineChanged;
+    }
+
+    /// <summary>The caller's own support; a failed read keeps what is shown.</summary>
+    private async Task ReadMineAsync()
+    {
+        if (OnList)
+        {
+            if (await MyProposals.MineAsync() is { } all)
+            {
+                (_supported, _hasConsent) = (all.Supported.ToHashSet(), all.HasPositionConsent);
+            }
+        }
+        else if (await State.MineAsync(BillNumber) is { } mine)
+        {
+            (_supported, _hasConsent) = (mine.SupportedProposals.ToHashSet(), mine.HasPositionConsent);
+        }
+    }
+
+    /// <summary>Another part of the bill's page acted: the positions consent may have been given there, or withdrawn elsewhere.</summary>
+    private void OnBillChanged(BillChange change)
+    {
+        if (!OnList && change.Concerns(BillNumber, this) && !change.ByModerator)
+        {
+            _ = InvokeAsync(ReadAgainAsync);
+        }
+    }
+
+    private void OnMineChanged()
+    {
+        if (OnList)
+        {
+            _ = InvokeAsync(ReadAgainAsync);
+        }
+    }
+
+    private async Task ReadAgainAsync()
+    {
+        await ReadMineAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>"Palaikau": supports it, or takes the support back; the second click of a double click does nothing.</summary>
+    private Task ToggleAsync(BillProposalResponse proposal, MouseEventArgs press)
+    {
+        if (Busy || SidePresses.Ignored(press.Detail))
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunAsync(async () =>
+        {
+            var on = _supported!.Contains(proposal.Id);
+            if (!on && !_hasConsent)
+            {
+                _consentFor = proposal.Id;
+                return;
+            }
+
+            await SetAsync(proposal, !on);
+        });
+    }
+
+    private Task ConsentAndSupportAsync(BillProposalResponse proposal) => RunAsync(async () =>
+    {
+        var consent = await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version });
+        if (!Succeeded(consent))
+        {
+            return;
+        }
+
+        _consentFor = null;
+        _hasConsent = true;
+        await SetAsync(proposal, support: true);
+
+        // The side buttons, the marks or the other bills' rows learn that the consent is given.
+        if (OnList)
+        {
+            MyProposals.Announce();
+        }
+        else
+        {
+            State.Announce(BillNumber, this);
+        }
+    });
+
+    private async Task SetAsync(BillProposalResponse proposal, bool support)
+    {
+        // The button is disabled while the action runs, which takes the focus from it: it gets it back once it is enabled.
+        _refocus = proposal.Id;
+        var result = support ? await Proposals.SupportAsync(BillNumber, proposal.Id) : await Proposals.WithdrawAsync(BillNumber, proposal.Id);
+        if (result.Problem?.Code == "consent.required")
+        {
+            // The consent was withdrawn since the page was read: ask for it again, in place.
+            (_hasConsent, _consentFor) = (false, proposal.Id);
+            return;
+        }
+
+        if (!Succeeded(result))
+        {
+            return;
+        }
+
+        var before = CountOf(proposal).Supporters;
+        _live[proposal.Id] = result.Value!;
+        if (support)
+        {
+            _supported!.Add(proposal.Id);
+        }
+        else
+        {
+            _supported!.Remove(proposal.Id);
+        }
+
+        await OnSupport.InvokeAsync(result.Value!.Supporters - before);
+    }
+
+    /// <summary>"Siūlo: …": the MPs, each linking to the profile when the name matched one, the first few named; or the institution.</summary>
+    private RenderFragment Makers(BillProposalResponse p) => __builder =>
+    {
+        if (p.Authors.Count == 0)
+        {
+            @ProposalWords.By(L, [], p.Institution)
+            return;
+        }
+
+        @L["Proposal.By"]@(" ")
+        for (var i = 0; i < Math.Min(p.Authors.Count, ProposalWords.NamesShown); i++)
+        {
+            var author = p.Authors[i];
+            @(i > 0 ? ", " : "")
+            @if (author.Mp is { } mp)
+            {
+                <a href="/p/@Uri.EscapeDataString(mp.Slug)">@author.Name</a>
+            }
+            else
+            {
+                @author.Name
+            }
+        }
+
+        if (p.Authors.Count > ProposalWords.NamesShown)
+        {
+            @(" ")@L.Format("Proposal.Others", Display.Number(p.Authors.Count - ProposalWords.NamesShown))
+        }
+    };
+}

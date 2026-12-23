@@ -99,12 +99,12 @@ floor; 8.4).
 
 ## 6.5 Data protection
 
-- **Explicit consent** before the first position or the first "Man svarbu" (a mark is about a political question; 8.2),
-  with the consent text versioned and stored. Withdrawing deletes the positions and the marks. The form says that the
-  person's side on bills and which arguments they mark "Man svarbu" are their political opinion, kept only with this
-  consent and shown to nobody, and that withdrawing deletes both; the box is "Sutinku, kad Lietuva 2.0 saugotų mano
-  pozicijas dėl įstatymų projektų ir „Man svarbu“ žymas taip, kaip aprašyta." (version 2026-11-18). The account page's
-  part is "Sutikimas saugoti pozicijas ir žymas", shown for any positions consent not withdrawn, whatever text it was
+- **Explicit consent** before the first position, the first "Man svarbu" (a mark is about a political question; 8.2) or the
+  first supported proposal (8.33.2), with the consent text versioned and stored. Withdrawing deletes all three. The form says
+  that the person's side on bills, which arguments they mark "Man svarbu" and which proposals they support are their political
+  opinion, kept only with this consent and shown to nobody, and that withdrawing deletes them; the box is "Sutinku, kad Lietuva 2.0 saugotų mano
+  pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta." (version 2026-12-23). The account page's
+  part is "Sutikimas saugoti pozicijas, žymas ir palaikomus pasiūlymus", shown for any positions consent not withdrawn, whatever text it was
   given to; its withdrawal is one step and ends every version, deleting what they covered. A consent to an older text is
   not the consent in force: the form is asked again, in place, before the next new side or mark; meanwhile nothing is
   deleted, the person's sides and marks stay stored and counted, and taking a side back or removing a mark works. The

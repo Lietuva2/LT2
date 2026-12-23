@@ -210,27 +210,26 @@ public sealed class SharedComponentTests : BunitContext
     }
 
     /// <summary>
-    /// Design 6.5 (owner, 2026-11-18): the positions consent is asked before a first side and before a first "Man svarbu", so
-    /// its text (version <see cref="Lt2.Api.Contracts.Me.PositionConsentText.Version"/>) covers both: the side on bills and
-    /// which arguments the person marks. The same form wherever it is asked; only the confirming button names the action.
+    /// Design 6.5 (owner, 2026-11-18): the positions consent is asked before a first side, a first "Man svarbu" and a first
+    /// supported proposal (8.33.2), so its text (version <see cref="Lt2.Api.Contracts.Me.PositionConsentText.Version"/>) covers the three. The same form wherever it is asked; only the confirming button names the action.
     /// </summary>
     [Theory]
     [InlineData(false, "Consent.Submit.for")]
     [InlineData(true, "Consent.Submit.mark")]
     public void The_positions_consent_form_covers_sides_and_man_svarbu_marks(bool forMark, string submit)
     {
-        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-11-18", "the wording that names the marks");
+        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-23", "the wording that names the marks and the supported proposals");
         var form = Render<PositionConsentForm>(p => p.Add(c => c.Side, "for").Add(c => c.ForMark, forMark).Add(c => c.IdPrefix, "r-"));
 
         form.Find("#r-consent-title").TextContent.ShouldBe(Text("Consent.Title"));
         var text = form.Find("#r-consent p").TextContent;
         text.ShouldBe(Text("Consent.Text"));
         text.ShouldContain("kaip prašote balsuoti");
-        text.ShouldContain("žymos „Man svarbu“ atskleidžia jūsų politinę nuomonę");
-        text.ShouldContain("ištrinsime visas jūsų pozicijas ir žymas „Man svarbu“");
+        text.ShouldContain("žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę");
+        text.ShouldContain("ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus");
         var check = form.Find("label.check span").TextContent;
         check.ShouldBe(Text("Consent.Check"));
-        check.ShouldContain("mano pozicijas dėl įstatymų projektų ir „Man svarbu“ žymas");
+        check.ShouldContain("mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus");
         form.Find("#r-consent-privacy").GetAttribute("href").ShouldBe("/privatumas#positions");
         form.Find("#r-consent-submit").TextContent.ShouldBe(Text(submit));
         form.Find("#r-consent-submit").HasAttribute("disabled").ShouldBeTrue("not before the box is checked");

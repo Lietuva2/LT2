@@ -353,6 +353,8 @@ internal sealed class AppealsService(
             Editable = await EditableAsync(db, record, userId, facts, mine, cancellationToken),
             HiddenStatements = await HideStatementsAsync(db, ReportTargets.Reason, mine.Where(r => r.Status == ReasonStatuses.Hidden).Select(r => r.Id).ToList(), cancellationToken),
             Uncounted = uncounted,
+            SupportedProposals = await db.ProposalSupports.AsNoTracking()
+                .Where(s => s.RecordId == record.Id && s.UserId == userId).Select(s => s.ProposalId).ToListAsync(cancellationToken),
         };
     }
 

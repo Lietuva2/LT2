@@ -7,8 +7,8 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 7.2, 8.12.1 (owner, 2026-12-14) over HTTP: a bill's proposals from data.gov.lt, newest first, five at first and
-/// more on request, with MPs linked, an institution named and a withdrawn one marked. Each test invents a bill with seven
+/// Design 7.2, 8.33.1 (owner, 2026-12-14, 2026-12-23) over HTTP: a bill's proposals from data.gov.lt, those still considered
+/// five at first and more on request, with MPs linked, an institution named and a withdrawn one among the decided. Each test invents a bill with seven
 /// proposals and one with none.
 /// </summary>
 public sealed class ProposalsTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
@@ -50,33 +50,53 @@ public sealed class ProposalsTests(DatabaseFixture database) : ApiTest(database)
         return (await response.Content.ReadFromJsonAsync<BillProposalsResponse>())!;
     }
 
+    /// <summary>Nobody supports any yet, so those still considered are the newest first; the withdrawn one is among the decided.</summary>
     [Fact]
-    public async Task The_five_newest_come_first_with_their_authors_in_order()
+    public async Task The_five_newest_still_considered_come_first_with_their_authors_in_order_and_the_withdrawn_one_apart()
     {
         var page = await ProposalsAsync(Bill);
 
-        page.Total.ShouldBe(7);
+        page.Total.ShouldBe(6);
         page.Items.Select(p => p.RegisteredOn).ShouldBe(
-            [new DateOnly(2026, 9, 8), new DateOnly(2026, 9, 7), new DateOnly(2026, 9, 6), new DateOnly(2026, 9, 5), new DateOnly(2026, 9, 4)]);
+            [new DateOnly(2026, 9, 8), new DateOnly(2026, 9, 6), new DateOnly(2026, 9, 5), new DateOnly(2026, 9, 4), new DateOnly(2026, 9, 3)]);
         var group = page.Items[0];
         group.Revision.ShouldBe(Bill + "(2)");
         group.Authors.Select(a => a.Name).ShouldBe(["Jonas Petraitis", "Ona Jonaitienė", "Petras Pavyzdys", "Eglė Beržinytė", "Marius Ąžuolaitis"]);
         group.Authors[0].Mp.ShouldNotBeNull();
         group.Authors[2].Mp.ShouldBeNull("an author who is no MP is named, not linked");
-        page.Items[1].Withdrawn.ShouldBeTrue();
-        page.Items[2].Institution.ShouldBe("Pavyzdinė asociacija");
-        page.Items[2].Authors.ShouldBeEmpty();
+        (group.Title, group.Text, group.Source, group.Supporters, group.Against).ShouldBe(((string?)null, (string?)null, (string?)null, 0, (int?)null));
+        page.Items[1].Institution.ShouldBe("Pavyzdinė asociacija");
+        page.Items[1].Authors.ShouldBeEmpty();
+        page.DecidedTotal.ShouldBe(1);
+        page.Decided.ShouldHaveSingleItem().Withdrawn.ShouldBeTrue();
+        (page.Support, page.For, page.Against).ShouldBe((0, null, null));
     }
 
     [Fact]
     public async Task More_are_shown_on_request_and_a_bill_without_any_has_none()
     {
-        (await ProposalsAsync(Bill, 6)).Items.Count.ShouldBe(6);
-        (await ProposalsAsync(Bill, 100)).Items.Count.ShouldBe(7);
+        (await ProposalsAsync(Bill, 3)).Items.Count.ShouldBe(3);
+        (await ProposalsAsync(Bill, 100)).Items.Count.ShouldBe(6);
         (await ProposalsAsync(Bill, 0)).Items.Count.ShouldBe(ProposalLimits.First);
         var bare = await ProposalsAsync(Bare);
-        bare.Total.ShouldBe(0);
+        (bare.Total, bare.DecidedTotal).ShouldBe((0, 0));
         bare.Items.ShouldBeEmpty();
+    }
+
+    /// <summary>Design 8.33.2: what the Seimas has decided on at or after a proposal's day can no longer be supported.</summary>
+    [Fact]
+    public async Task Once_the_bill_has_ended_every_proposal_is_decided()
+    {
+        await Database.ExecuteAsync(
+            """
+            UPDATE parliament.bill SET e_seimas_url = 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000aaaa11f1aaaa000000009860' WHERE number = @b;
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, 'rejected', date '2026-12-01', 0 FROM parliament.bill WHERE number = @b;
+            """, ("b", Bill));
+
+        var page = await ProposalsAsync(Bill);
+
+        (page.Total, page.DecidedTotal).ShouldBe((0, 7));
+        page.Decided[0].RegisteredOn.ShouldBe(new DateOnly(2026, 9, 8), "the newest first");
     }
 
     [Fact]
@@ -89,22 +109,27 @@ public sealed class ProposalsTests(DatabaseFixture database) : ApiTest(database)
     }
 
     [Fact]
-    public async Task The_bills_page_lists_the_proposals_under_its_stages()
+    public async Task The_bills_page_has_them_in_a_section_closed_at_first_that_a_link_to_them_opens()
     {
         using var browser = NewBrowser();
         var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/" + Bill));
 
         page.ShouldContain("id=\"proposals\"");
-        page.ShouldContain("Pasiūlymai projektui (7):");
+        page.ShouldContain("<details class=\"props\" id=\"proposals-details\">", customMessage: "closed at first");
+        page.ShouldContain("Svarstomi pasiūlymai: 6");
+        page.ShouldNotContain("palaikymų iš viso", customMessage: "nobody supports any yet");
+        page.ShouldContain("Nebesvarstomi: 1");
         page.ShouldContain("ir dar 2");
         page.ShouldContain("atsiimtas");
         page.ShouldContain("Pavyzdinė asociacija");
         page.ShouldContain("href=\"https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pavyzdys7\"");
+        page.ShouldContain("Trumpo aprašymo nėra");
         page.ShouldContain("id=\"proposals-more\"");
         page.ShouldContain("pasiulymai=");
-        page.ShouldNotContain("pavyzdys2\"", Case.Sensitive, "the sixth and seventh newest wait for \"Rodyti daugiau\"");
+        page.ShouldNotContain("pavyzdys1\"", Case.Sensitive, "the oldest waits for \"Rodyti daugiau\"");
 
         var all = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/" + Bill + "?pasiulymai=10"));
+        all.ShouldContain("<details class=\"props\" id=\"proposals-details\" open>", customMessage: "an address that asks for them is served opened");
         all.ShouldContain("pavyzdys1\"");
         all.ShouldNotContain("id=\"proposals-more\"");
 

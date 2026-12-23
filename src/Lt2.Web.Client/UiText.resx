@@ -106,10 +106,10 @@
   <data name="KnownBrowsers.None" xml:space="preserve"><value>Žinomų naršyklių nėra.</value></data>
   <data name="KnownBrowsers.Forgotten" xml:space="preserve"><value>Naršyklė pamiršta.</value></data>
   <data name="SignOut" xml:space="preserve"><value>Atsijungti</value></data>
-<data name="PositionConsent.Title" xml:space="preserve"><value>Sutikimas saugoti pozicijas ir žymas</value></data>
-<data name="PositionConsent.Text" xml:space="preserve"><value>Sutikote, kad saugotume jūsų pozicijas dėl įstatymų projektų ir žymas „Man svarbu“. Atšaukus sutikimą, visos jūsų pozicijos ir šios žymos bus ištrintos, o bendri skaičiai sumažės. Jūsų argumentai ir komentarai liks. Žyma „Man svarbu“ yra privati. Prie komentaro pažymėjus „Sutinku“, jūsų vardas matomas viešai, tačiau ši žyma neatskleidžia jūsų pozicijos dėl projekto.</value></data>
-<data name="PositionConsent.Withdraw" xml:space="preserve"><value>Atšaukti sutikimą ir ištrinti pozicijas bei žymas</value></data>
-<data name="PositionConsent.Withdrawn" xml:space="preserve"><value>Sutikimas atšauktas, jūsų pozicijos ir „Man svarbu“ žymos ištrintos.</value></data>
+<data name="PositionConsent.Title" xml:space="preserve"><value>Sutikimas saugoti pozicijas, žymas ir palaikomus pasiūlymus</value></data>
+<data name="PositionConsent.Text" xml:space="preserve"><value>Sutikote, kad saugotume jūsų pozicijas dėl įstatymų projektų, žymas „Man svarbu“ ir palaikomus pasiūlymus. Atšaukus sutikimą, visa tai bus ištrinta, o bendri skaičiai sumažės. Jūsų argumentai ir komentarai liks. Žyma „Man svarbu“ yra privati. Prie komentaro pažymėjus „Sutinku“, jūsų vardas matomas viešai, tačiau ši žyma neatskleidžia jūsų pozicijos dėl projekto.</value></data>
+<data name="PositionConsent.Withdraw" xml:space="preserve"><value>Atšaukti sutikimą ir visa tai ištrinti</value></data>
+<data name="PositionConsent.Withdrawn" xml:space="preserve"><value>Sutikimas atšauktas, jūsų pozicijos, „Man svarbu“ žymos ir palaikomi pasiūlymai ištrinti.</value></data>
 <data name="PositionConsent.Outdated" xml:space="preserve"><value>Sutikote su ankstesne šio sutikimo teksto versija. Perskaitykite galiojančią ir patvirtinkite.</value></data>
 <data name="PositionConsent.Read" xml:space="preserve"><value>Skaityti galiojantį tekstą</value></data>
 <data name="PositionConsent.Accepted" xml:space="preserve"><value>Sutikimas su galiojančiu tekstu išsaugotas.</value></data><data name="Party.Title" xml:space="preserve"><value>Kurią partiją palaikote</value></data>
@@ -190,7 +190,7 @@
 <data name="MpTakeover.SignInFirst" xml:space="preserve"><value>Prisijunkite šioje naršyklėje tuo adresu, kuriuo gavote laišką, tada dar kartą atverkite nuorodą arba įveskite kodą iš laiško.</value></data>
 <data name="MpTakeover.Lead" xml:space="preserve"><value>Perėmus profilį:</value></data>
 <data name="MpTakeover.Public" xml:space="preserve"><value>Seimo nario profilyje bus rodoma „Profilį tvarko Seimo narys arba jo biuras“ ir data.</value></data>
-<data name="MpTakeover.NoSides" xml:space="preserve"><value>Šią paskyrą naudosite Seimo nario vardu. Perėmus profilį, iš šios paskyros pateiktos pozicijos bus atsiimtos ir naujų pasirinkti nebegalėsite.</value></data>
+<data name="MpTakeover.NoSides" xml:space="preserve"><value>Šią paskyrą naudosite Seimo nario vardu. Perėmus profilį, visuose neuždarytuose projektuose bus atsiimtos iš šios paskyros pateiktos pozicijos, žymos „Man svarbu“ ir palaikymas pasiūlymams. Rinktis pozicijų ir palaikyti pasiūlymų šia paskyra nebegalėsite.</value></data>
 <data name="MpTakeover.NoOrganisations" xml:space="preserve"><value>Jei atstovaujate organizacijai, perėmus profilį jos atstovu nebebūsite.</value></data>
 <data name="MpTakeover.OnlyPasskey" xml:space="preserve"><value>Dabar sukursite prieigos raktą: jis bus vienintelis šios paskyros raktas, kiti bus pašalinti.</value></data>
 <data name="MpTakeover.Submit" xml:space="preserve"><value>Sukurti prieigos raktą ir perimti</value></data>
@@ -217,7 +217,7 @@
 <data name="MpOffice.ToAccount" xml:space="preserve"><value>Į paskyrą</value></data>
   <data name="Mp.Mail.Title" xml:space="preserve"><value>Suvestinės el. paštu</value></data>
   <data name="Mp.Mail.Lead" xml:space="preserve"><value>Kaip dažnai Seimo narys gauna Lietuva 2.0 suvestines:</value></data>
-  <data name="Mp.Mail.Frequency.default" xml:space="preserve"><value>Kas savaitę ir prieš balsavimus</value></data>
+  <data name="Mp.Mail.Frequency.default" xml:space="preserve"><value>Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus</value></data>
   <data name="Mp.Mail.Frequency.weekly" xml:space="preserve"><value>Tik kas savaitę</value></data>
   <data name="Mp.Mail.Frequency.before-vote" xml:space="preserve"><value>Tik prieš balsavimus</value></data>
   <data name="Mp.Mail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>

@@ -17,9 +17,9 @@
 <data name="Side.MpAccount" xml:space="preserve"><value>Naudodamiesi Seimo nario paskyra negalite pasirinkti pozicijos.</value></data>
   <data name="Side.MpAccount.Respond" xml:space="preserve"><value>Seimo nario atsakymas</value></data>
 <data name="Consent.Title" xml:space="preserve"><value>Prieš išsaugant jūsų pasirinkimą</value></data>
-<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, ir žymos „Man svarbu“ atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų ir žymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas ir žymas „Man svarbu“.</value></data>
-<data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas ir žymas – privatumo pranešime</value></data>
-<data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų ir „Man svarbu“ žymas taip, kaip aprašyta.</value></data>
+<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
+<data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas, žymas ir palaikomus pasiūlymus – privatumo pranešime</value></data>
+<data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta.</value></data>
 <data name="Consent.Submit.for" xml:space="preserve"><value>Sutinku ir prašau balsuoti už</value></data>
 <data name="Consent.Submit.against" xml:space="preserve"><value>Sutinku ir prašau balsuoti prieš</value></data>
 <data name="Consent.Title.account" xml:space="preserve"><value>Galiojantis sutikimo tekstas</value></data>
@@ -492,12 +492,24 @@
 <data name="Admin.Setting.Digest:BeforeVote" xml:space="preserve"><value>Suvestinės prieš posėdį laikas</value></data>
 <data name="Admin.Help.Digest:BeforeVote" xml:space="preserve"><value>Darbo dieną prieš posėdį, kurio darbotvarkėje yra projektas, suvestinė siunčiama nurodytą valandą Vilniaus laiku. Įrašius off, ji nesiunčiama.</value></data>
 <data name="Admin.Unit.Digest:BeforeVote" xml:space="preserve"><value>HH:mm arba off</value></data>
+<data name="Admin.Setting.Digest:BeforeCommittee" xml:space="preserve"><value>Suvestinės prieš komiteto posėdį laikas</value></data>
+<data name="Admin.Help.Digest:BeforeCommittee" xml:space="preserve"><value>Darbo dieną prieš pagrindinio komiteto posėdį jo nariams nurodytą valandą Vilniaus laiku siunčiama suvestinė apie projektus, kurių nebuvo pirmadienio suvestinėje. Įrašius off, ji nesiunčiama.</value></data>
+<data name="Admin.Unit.Digest:BeforeCommittee" xml:space="preserve"><value>HH:mm arba off</value></data>
 <data name="Admin.Setting.Digest:MaxPerWeek" xml:space="preserve"><value>Suvestinių Seimo nariui per savaitę</value></data>
 <data name="Admin.Help.Digest:MaxPerWeek" xml:space="preserve"><value>Kiek daugiausia suvestinių Seimo narys gali gauti per savaitę. Papildomai jis gali gauti vieną skubią suvestinę. Jei laiškų per daug, sumažinkite ribą.</value></data>
 <data name="Admin.Unit.Digest:MaxPerWeek" xml:space="preserve"><value>suvestinės</value></data>
 <data name="Admin.Setting.Digest:NotableChange" xml:space="preserve"><value>Pastebimas dalyvių pokytis</value></data>
 <data name="Admin.Help.Digest:NotableChange" xml:space="preserve"><value>Projektas vėl patenka į savaitinę suvestinę, jei jo dalyvių skaičius nuo paskutinės suvestinės pasikeitė bent tiek.</value></data>
 <data name="Admin.Unit.Digest:NotableChange" xml:space="preserve"><value>dalis (0.10 = 10 %)</value></data>
+<data name="Admin.Setting.Digest:ProposalMinimum" xml:space="preserve"><value>Mažiausias pasiūlymo palaikytojų skaičius</value></data>
+<data name="Admin.Help.Digest:ProposalMinimum" xml:space="preserve"><value>Seimo nario suvestinėje pasiūlymas, kaip keisti projektą, nurodomas tik tada, kai iš viso jį palaiko bent tiek naudotojų. Prie pusės skaičiaus jis rašomas, kai jį palaiko dar ir bent tiek tos pusės dalyvių, kiek nurodyta nustatyme „Mažiausia vienos pusės palaikytojų grupė“.</value></data>
+<data name="Admin.Setting.Digest:ProposalBringsBill" xml:space="preserve"><value>Palaikytojai, su kuriais pasiūlymas įtraukia projektą</value></data>
+<data name="Admin.Help.Digest:ProposalBringsBill" xml:space="preserve"><value>Kai svarstomą pasiūlymą palaiko bent tiek naudotojų, jo projektas patenka į suvestinę prieš komiteto posėdį, net jei projektas savo ribos nepasiekė.</value></data>
+<data name="Admin.Unit.Digest:ProposalMinimum" xml:space="preserve"><value>žmonės</value></data>
+<data name="Admin.Unit.Digest:ProposalBringsBill" xml:space="preserve"><value>žmonės</value></data>
+<data name="Admin.Setting.Proposals:SideMinimum" xml:space="preserve"><value>Mažiausia vienos pusės palaikytojų grupė</value></data>
+<data name="Admin.Help.Proposals:SideMinimum" xml:space="preserve"><value>Kiek pasiūlymo palaikytojų prašo balsuoti už ar prieš projektą, rašoma tik tada, kai jų yra bent tiek. Galioja projekto puslapyje ir suvestinėse.</value></data>
+<data name="Admin.Unit.Proposals:SideMinimum" xml:space="preserve"><value>žmonės</value></data>
 <data name="Admin.Setting.Digest:PartyGroupMinimum" xml:space="preserve"><value>Mažiausia partijos palaikytojų grupė</value></data>
 <data name="Admin.Help.Digest:PartyGroupMinimum" xml:space="preserve"><value>Seimo nario suvestinėje rodoma, kiek vienos pusės dalyvių nurodė, kad palaiko jo partiją, tik kai jų yra bent tiek; 0 – rodoma, kad ir kiek jų būtų.</value></data>
 <data name="Admin.Unit.Digest:PartyGroupMinimum" xml:space="preserve"><value>žmonės (0 – be ribos)</value></data>
@@ -583,6 +595,9 @@
 <data name="Admin.Setting.Ai:BroadInterestPerDay" xml:space="preserve"><value>DI vertinamų projektų per dieną („Aktualūs daugeliui“)</value></data>
 <data name="Admin.Help.Ai:BroadInterestPerDay" xml:space="preserve"><value>Daugiausia tiek projektų per dieną DI pagal pavadinimą ir aprašymą įvertina, ar jie tikriausiai rūpės daugeliui; vienoje užklausoje – iki 20 projektų. Kiekvienas vertinamas vieną kartą, o moderatoriaus sprendimo DI nekeičia. 0 išjungia; jau suteiktos žymos lieka.</value></data>
 <data name="Admin.Unit.Ai:BroadInterestPerDay" xml:space="preserve"><value>projektai per dieną</value></data>
+<data name="Admin.Setting.Ai:ProposalsPerDay" xml:space="preserve"><value>DI aprašomų pasiūlymų per dieną</value></data>
+<data name="Admin.Help.Ai:ProposalsPerDay" xml:space="preserve"><value>Daugiausia tiek pasiūlymų, kaip keisti projektą, per dieną DI trumpai aprašo iš e. Seime skelbiamo dokumento. Kol pasiūlymas neaprašytas, nariai jo palaikyti negali. Vieno projekto aprašoma iki 50 naujausių. 0 išjungia; parengti aprašymai lieka.</value></data>
+<data name="Admin.Unit.Ai:ProposalsPerDay" xml:space="preserve"><value>pasiūlymai per dieną</value></data>
 <data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>DI modelis</value></data>
 <data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiami juodraščiai bei santraukos, tikrinami aprašymai ir vertinama, ar projektai aktualūs daugeliui, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
@@ -951,6 +966,7 @@
   <data name="DigMod.None" xml:space="preserve"><value>Suvestinių dar nėra.</value></data>
   <data name="DigMod.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
   <data name="DigMod.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
+  <data name="DigMod.Kind.before-committee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
   <data name="DigMod.Kind.urgent" xml:space="preserve"><value>Skubi suvestinė</value></data>
   <data name="DigMod.Line.dry-run" xml:space="preserve"><value>Bandomoji suvestinė: niekam nesiųsta · būtų gavę Seimo narių: {0}</value></data>
   <data name="DigMod.Line.sent" xml:space="preserve"><value>Išsiųsta Seimo nariams: {0} · {1}</value></data>
@@ -1183,7 +1199,7 @@
   <data name="Reasons.EndorseWhat" xml:space="preserve"><value>Kas yra „Man svarbu“?</value></data>
   <data name="Reasons.EndorseAnswer" xml:space="preserve"><value>Galite pažymėti bet kurios pusės argumentus, išskyrus savo. Sudarant suvestines skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų. Į suvestines Seimo nariams patenka daugiausia tokių žymų surinkę argumentai.</value></data>
   <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Prieš kiek valandų parengti suvestinę</value></data>
-  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Likus nurodytam valandų skaičiui iki savaitinės ar prieš posėdį siunčiamos suvestinės, atrenkami projektai ir argumentai. Apie tai pranešama moderatoriams. Dalyvių skaičiai nustatomi siuntimo metu.</value></data>
+  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Likus nurodytam valandų skaičiui iki savaitinės, prieš posėdį ar prieš komiteto posėdį siunčiamos suvestinės, atrenkami projektai ir argumentai. Apie tai pranešama moderatoriams. Dalyvių skaičiai nustatomi siuntimo metu.</value></data>
   <data name="Admin.Unit.Digest:ReviewHours" xml:space="preserve"><value>val.</value></data>
   <data name="DigMod.Line.prepared" xml:space="preserve"><value>Numatoma siųsti {0}. Numatomas gavėjų skaičius: {1}.</value></data>
   <data name="DigMod.Approved" xml:space="preserve"><value>Patvirtinta {0}</value></data>
@@ -1191,6 +1207,8 @@
   <data name="DigMod.PerMp" xml:space="preserve"><value>Čia – visiems Seimo nariams bendra suvestinės dalis. Partijos rėmėjų skaičiai, paties Seimo nario atsakymas ir asmeninės nuorodos kiekvienam Seimo nariui skiriasi.</value></data>
   <data name="DigMod.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="DigMod.Held" xml:space="preserve"><value>Siuntimas sulaikytas: į šią suvestinę nepateks</value></data>
+  <data name="DigMod.Leaves.moved" xml:space="preserve"><value>Posėdžio darbotvarkėje nebėra: į šią suvestinę nepateks</value></data>
+  <data name="DigMod.Leaves.support" xml:space="preserve"><value>Neliko pakankamai palaikomo pasiūlymo: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Gone" xml:space="preserve"><value>Dalyvavimas uždarytas: į šią suvestinę nepateks</value></data>
   <data name="DigMod.For" xml:space="preserve"><value>Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
   <data name="DigMod.Against" xml:space="preserve"><value>Prašo balsuoti prieš: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
@@ -1413,4 +1431,37 @@
   <data name="PledgeAdmin.PayLinkSent" xml:space="preserve"><value>Pirmą kartą išsiųsta {0}.</value></data>
   <data name="PledgeAdmin.PayLinkDone" xml:space="preserve"><value>Laiškų išsiųsta: {0}.</value></data>
   <data name="PledgeAdmin.PayLinkNone" xml:space="preserve"><value>Šiuo metu nėra kam siųsti. Visa pažadėta suma jau gauta, laiškas išsiųstas per pastarąsias 14 dienų arba gavėjo adresas jau ištrintas.</value></data>
+<data name="Consent.Submit.proposal" xml:space="preserve"><value>Sutinku ir palaikau</value></data>
+<data name="Proposals.Heading" xml:space="preserve"><value>Pasiūlymai, kaip keisti projektą</value></data>
+<data name="Proposals.Open" xml:space="preserve"><value>Svarstomi pasiūlymai: {0}</value></data>
+<data name="Proposals.Support" xml:space="preserve"><value>palaikymų iš viso: {0}</value></data>
+<data name="Proposals.Top" xml:space="preserve"><value>Labiausiai palaikomas: {0}</value></data>
+<data name="Proposals.AllDecided" xml:space="preserve"><value>Seimas svarstė pasiūlymų: {0}</value></data>
+<data name="Proposals.Show" xml:space="preserve"><value>Rodyti pasiūlymus</value></data>
+<data name="Proposals.Hide" xml:space="preserve"><value>Slėpti pasiūlymus</value></data>
+<data name="Proposals.Lead" xml:space="preserve"><value>Šias pataisas pateikė Seimo nariai ir organizacijos. Palaikykite tas, kurioms Seimas turėtų pritarti: galite kelias, kad ir ko prašote dėl viso projekto. Jūsų pasirinkimas nebus viešas.</value></data>
+<data name="Proposals.What" xml:space="preserve"><value>Kas tai?</value></data>
+<data name="Proposals.What.Answer" xml:space="preserve"><value>Projekto pataisos, užregistruotos Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas; šis sąrašas to nerodo.</value></data>
+<data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
+<data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
+<data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
+<data name="Proposal.By" xml:space="preserve"><value>Siūlo:</value></data>
+<data name="Proposal.Others" xml:space="preserve"><value>ir dar {0}</value></data>
+<data name="Proposal.Document" xml:space="preserve"><value>Visas tekstas e. Seime</value></data>
+<data name="Proposal.Withdrawn" xml:space="preserve"><value>atsiimtas</value></data>
+<data name="Proposal.NoDescription" xml:space="preserve"><value>Trumpo aprašymo nėra, todėl palaikyti šio pasiūlymo negalima.</value></data>
+<data name="Proposal.Support" xml:space="preserve"><value>{0} palaiko</value></data>
+<data name="Proposal.Support.Against" xml:space="preserve"><value>{0} palaiko, iš jų {1} prašo balsuoti prieš projektą</value></data>
+<data name="Proposal.Supported" xml:space="preserve"><value>{0} palaikė</value></data>
+<data name="Proposal.Support.Press" xml:space="preserve"><value>Palaikau</value></data>
+<data name="Proposal.Support.Of" xml:space="preserve"><value>Palaikau: {0}</value></data>
+<data name="Proposal.Mod.Write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
+<data name="Proposal.Mod.Correct" xml:space="preserve"><value>Taisyti aprašymą</value></data>
+<data name="Proposal.Mod.Title" xml:space="preserve"><value>Trumpas pavadinimas</value></data>
+<data name="Proposal.Mod.Text" xml:space="preserve"><value>Ką pasiūlymas keistų projekte</value></data>
+<data name="Proposal.Mod.Save" xml:space="preserve"><value>Išsaugoti</value></data>
+<data name="Proposal.Mod.Remove" xml:space="preserve"><value>Pašalinti aprašymą</value></data>
+<data name="Sides.Proposal" xml:space="preserve"><value>iš jų {0} palaiko pasiūlymą</value></data>
+<data name="Digest.Proposals" xml:space="preserve"><value>Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: {0}):</value></data>
+<data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
 </root>

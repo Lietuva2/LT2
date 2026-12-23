@@ -39,7 +39,7 @@ internal sealed record MpDigestBill(DigestItemInfo Item, DeliveryParty? Party, M
 /// </summary>
 /// <param name="Recipient"><c>official</c>, <c>extra</c> or <c>office</c>.</param>
 /// <param name="MpName">The MP's first and last name, in the nominative.</param>
-/// <param name="Kind">The summary's kind: <c>weekly</c>, <c>before-vote</c> or <c>urgent</c>.</param>
+/// <param name="Kind">The summary's kind: <c>weekly</c>, <c>before-vote</c>, <c>before-committee</c> or <c>urgent</c>.</param>
 /// <param name="PreferencesPath">The MP's page (official only).</param>
 /// <param name="UnsubscribePath">The one-click stop (official only), for <c>List-Unsubscribe</c>.</param>
 /// <param name="CopyStopPath">The extra recipient's own stop page (copies only).</param>

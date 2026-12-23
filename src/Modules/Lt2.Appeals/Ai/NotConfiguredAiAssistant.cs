@@ -41,6 +41,9 @@ internal static class AiPrompts
     /// <summary>The prompt for the summaries of a debate made from the sitting's stenogram (8.29.4).</summary>
     public static string DebateSummary { get; } = Read("debate-summary.prompt.md");
 
+    /// <summary>The prompt for a proposal's short description from its e-seimas document (8.33.3).</summary>
+    public static string ProposalDescription { get; } = Read("proposal-description.prompt.md");
+
     /// <summary>The prompt a request with this purpose is sent with.</summary>
     public static string For(DraftPurpose purpose) => purpose == DraftPurpose.Summary ? DescriptionSummary : DescriptionDraft;
 
