@@ -215,8 +215,9 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             votes = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && numbers.Contains(b.Number))));
         }
 
-        // "Aktualūs (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen.
-        var marked = filter.Marked;
+        // "Aktualūs (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen. One
+        // bill of a group must be both found by the search and marked, not one found and another marked.
+        var marked = filter.BillNumbers is { } searched ? filter.Marked.Intersect(searched, StringComparer.Ordinal).ToList() : filter.Marked;
         var ofInterest = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))));
         var beside = filter.MarkedOnly ? votes : ofInterest;
         if (filter.MarkedOnly)

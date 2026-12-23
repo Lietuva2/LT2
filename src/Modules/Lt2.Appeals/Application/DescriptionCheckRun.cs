@@ -106,10 +106,7 @@ internal sealed class DescriptionCheckRun(
         var text = isAct ? await texts.ReadActAsync(item.Points.ActId!, ct) : await texts.ReadConsideredAsync(record.BillNumber, ct);
         if (text is null || text.Text.Length is 0 or > DescriptionCheckRules.TextMaxLength)
         {
-            // Too long is an answer that stands until a later point, so not when that point came since the run began.
-            var unread = text is not { Text.Length: > 0 } ? DescriptionCheckOutcomes.Unavailable
-                : await checks.IsSameAsync(item, record, ct) ? DescriptionCheckOutcomes.TooLong
-                : DescriptionCheckOutcomes.Overtaken;
+            var unread = await StandingAsync(item, text is { Text.Length: > 0 } ? DescriptionCheckOutcomes.TooLong : DescriptionCheckOutcomes.Unavailable, ct);
             logger.LogInformation("AI check of the description of bill {Bill} not made: {Outcome}", record.BillNumber, unread);
             await AttemptAsync(record.BillNumber, unread, false, ct);
             return (unread, false);
@@ -132,12 +129,20 @@ internal sealed class DescriptionCheckRun(
         if (outcome == DescriptionCheckOutcomes.Failed)
         {
             logger.LogWarning("AI check of the description of bill {Bill} not made: the provider gave no usable answer", record.BillNumber);
+            outcome = await StandingAsync(item, outcome, ct);
             await AttemptAsync(record.BillNumber, outcome, true, ct);
             return (outcome, true);
         }
 
         return (await StoreAsync(item, outcome, read, isAct ? item.Points.ActKind ?? "" : null, text, ct), true);
     }
+
+    /// <summary>
+    /// How a check that came to nothing ended: <paramref name="outcome"/>, which waits a day or for a later point, or "overtaken"
+    /// when that point came since the run began (a law published after Svarstymas), so that the next run takes the newer text.
+    /// </summary>
+    private async Task<string> StandingAsync(DescriptionCheckReads.DueCheck item, string outcome, CancellationToken ct) =>
+        await checks.IsSameAsync(item, item.Record, ct) ? outcome : DescriptionCheckOutcomes.Overtaken;
 
     /// <summary>
     /// Stores what the check came to, under the bill's lock (design 6.8), unless the description or its source changed while the

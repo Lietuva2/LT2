@@ -90,8 +90,8 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         return done.IsSuccess ? new PledgeConfirmedResponse(done.Value) : done.Error!;
     }
 
-    public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, PledgeWithdrawRequest? request, CancellationToken ct) =>
-        IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, request?.CampaignId, ct) : Error.Forbidden("member.required");
+    public async Task<Result<Unit>> WithdrawAsync(ClaimsPrincipal? user, PledgeWithdrawRequest request, CancellationToken ct) =>
+        IsMember(user) && user!.UserId() is { } userId ? await pledges.WithdrawAsMemberAsync(userId, request.CampaignId, ct) : Error.Forbidden("member.required");
 
     /// <summary>"Rėmėjas" switched on or off from the page (design 8.25.10, owner 2026-12-06): a member only.</summary>
     public async Task<Result<Unit>> SetSupporterAsync(ClaimsPrincipal? user, PledgeSupporterRequest request, CancellationToken ct) =>
@@ -164,7 +164,7 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
 
     public async Task<ApiResult> WithdrawAsync(PledgeWithdrawRequest request, CancellationToken cancellationToken = default)
     {
-        if (await RefusalAsync<object?>(null, cancellationToken, validate: false) is { } refused)
+        if (await RefusalAsync(request, cancellationToken) is { } refused)
         {
             return ApiResult.Fail(refused);
         }

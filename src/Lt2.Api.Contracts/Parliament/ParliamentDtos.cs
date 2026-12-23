@@ -33,7 +33,15 @@ public sealed record BillLink(string Number, string Title, string? PlainTitle = 
     public bool BroadInterest { get; init; }
 }
 
-public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0);
+public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0)
+{
+    /// <summary>
+    /// In a list by vote (an MP's votes, a faction's), the numbers of the bills marked "Aktualus daugeliui" of a vote on several
+    /// (design 8.13.4): the row names one bill, and the mark may be another's. Left out for a vote on one bill, or when none is.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public IReadOnlyList<string>? MarkedBills { get; init; }
+}
 
 public sealed record FactionSplitResponse(string Label, BodyLink? Faction, string Position, int For, int Against, int Abstain, int DidNotVote);
 

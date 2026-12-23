@@ -54,6 +54,7 @@ public sealed class DescriptionCheckRunTests(DatabaseFixture database) : Descrip
     private void Forget()
     {
         Server.Newest.Texts.Clear();
+        Server.Newest.WhileRead.Clear();
         Server.Assistant.CheckAnswers.Clear();
     }
 
@@ -279,6 +280,43 @@ public sealed class DescriptionCheckRunTests(DatabaseFixture database) : Descrip
         Server.Assistant.CheckAnswers.Clear();
         (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
         (Server.Assistant.Checked.Last().IsAct, Server.Assistant.Checked.Last().DocumentNumber).ShouldBe((true, "XV-9892"));
+    });
+
+    [Fact]
+    public Task A_law_published_while_the_provider_failed_is_compared_by_the_next_run() => WithAsync(async moderator =>
+    {
+        await BeforePublicationAsync();
+        await OutdatedAsync(moderator, Adopted);
+        Server.Assistant.CheckAnswers[Adopted] = async () =>
+        {
+            await PublishAsync();
+            return "Atsakymas ne pagal formą.";
+        };
+
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1));
+
+        (await OutcomeAsync(Adopted)).ShouldBe("overtaken");
+        (await Database.ScalarAsync<int>("SELECT asks FROM appeals.description_check_attempt WHERE bill_number = @n", ("n", Adopted))).ShouldBe(1, "the provider was asked");
+        Server.Assistant.CheckAnswers.Clear();
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
+        Server.Assistant.Checked.Last().IsAct.ShouldBeTrue();
+        (await Database.ScalarAsync<int>("SELECT asks FROM appeals.description_check_attempt WHERE bill_number = @n", ("n", Adopted))).ShouldBe(2);
+    });
+
+    [Fact]
+    public Task A_law_published_while_the_bill_s_text_could_not_be_read_is_compared_by_the_next_run() => WithAsync(async moderator =>
+    {
+        await BeforePublicationAsync();
+        await OutdatedAsync(moderator, Adopted);
+        Server.Newest.Texts.TryRemove(Adopted, out _);
+        Server.Newest.WhileRead[Adopted] = PublishAsync;
+
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done"), "nothing was asked");
+
+        (await OutcomeAsync(Adopted)).ShouldBe("overtaken");
+        (await Database.ScalarAsync<int>("SELECT asks FROM appeals.description_check_attempt WHERE bill_number = @n", ("n", Adopted))).ShouldBe(0);
+        (await RunAsync(Server)).ShouldBe(new DescriptionCheckRunResult("done", Asked: 1, Accurate: 1));
+        Server.Assistant.Checked.Last().IsAct.ShouldBeTrue();
     });
 
     [Fact]

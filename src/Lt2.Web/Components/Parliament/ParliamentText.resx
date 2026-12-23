@@ -261,7 +261,7 @@
   <data name="ImportLog.ProblemsLead" xml:space="preserve"><value>Ko nepavyko perskaityti, tas nieko nekeičia: lieka tai, kas buvo įrašyta anksčiau.</value></data>
   <data name="ImportLog.ProblemTimes" xml:space="preserve"><value>kartų: {0}</value></data>
   <data name="ImportLog.Source.agenda-document" xml:space="preserve"><value>Seimo posėdžių darbotvarkė</value></data>
-  <data name="ImportLog.Reading.search-failed" xml:space="preserve"><value>nepavyko paieškoti darbotvarkių e-seime</value></data>
+  <data name="ImportLog.Reading.search-failed" xml:space="preserve"><value>nepavyko dokumentų paieška e-seime</value></data>
   <data name="ImportLog.Reading.fetch-failed" xml:space="preserve"><value>nepavyko atsisiųsti dokumento</value></data>
   <data name="ImportLog.Reading.no-heading" xml:space="preserve"><value>dokumente nerasta antraštės su posėdžio diena</value></data>
   <data name="ImportLog.Reading.no-rows" xml:space="preserve"><value>dokumente nerasta lentelės eilučių</value></data>

@@ -20,4 +20,5 @@ each exchange.
 | `related-docs-2-request.json`, `related-docs-2-response.xml.gz` | the AJAX request that loads its related-documents tab, and the answer |
 | `stenogram-source.txt`, `stenogram-text.html.gz` | the last sitting's `stenogramos_nuoroda` from `p2b.ad_seimo_posedziai` and its text |
 | `tais-docs-conclusions.xml.gz` | `apps.lrs.lt/sip/p2b.tais_docs` of 2026-12-21 (fetched from a cloud container), trimmed to two bills (XVP-1810, XVP-1812) with their main committees' conclusions linked |
+| `bill-search-XVP-2200.html.gz`, `bill-search-XVP-1810.html.gz`, `bill-search-none.html.gz` | the same search by "Registracijos Nr." (2026-12-23, from the trial server): the answer's results table for XVP-2200; for XVP-1810, which has a second revision, its start and first 4 of 11 rows; and for a number no document has |
 | `exchange-log.json` | every request in order with status and response headers |

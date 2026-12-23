@@ -33,6 +33,12 @@ the Cloudflare challenge. exchange-log.json lists every request in order, with s
       agenda-search-hits.txt is the parsed list. On 2026-12-21 the only upcoming sitting day was 2026-12-22 (SPDD-218). The
       others are 2026-12-17 (SPDD-216), 2026-12-15 (SPDD-214) and 2026-12-10 (SPDD-212).
 
+   e) By number (bill-search-*, 2026-12-23): the same request with the kind and title left as the page has them and
+      ...:paramAdoptionNo ("Registracijos Nr.") = XVP-2200. The number is matched whole (XVP-22 does not find XVP-2200) and its
+      revisions are included (XVP-1810 also finds XVP-1810(2)). Every document registered under it is listed: the bill's own
+      text is the row with category=TAP; conclusions, the note and the comparison are TAK. Nothing found: one row without
+      data-rk, "Nerasta teisėkūros objektų".
+
 2. AGENDA TEXT (agenda-text-*)
    GET https://e-seimas.lrs.lt/rs/legalact/TAK/<documentId>/ returns the document as HTML (Word-exported, UTF-8). Every row with a
    bill sits in one <table>: cells "1-2." | "XVP-2135(2)" | "<title> teikėjas - <who>" |
