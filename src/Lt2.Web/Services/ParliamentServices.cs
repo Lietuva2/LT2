@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowsOfRequest followsOfRequest, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowsOfRequest followsOfRequest, IBillProposals proposals, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
 
@@ -292,7 +292,10 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             page.Lists.All, page.Lists.Marked);
     }
 
-    /// <summary>Design 8.18, 8.13.1: a vote with its ballots; its bill carries the readable title, as in every list of votes.</summary>
+    /// <summary>
+    /// Design 8.18, 8.13.1: a vote with its ballots; its bill carries the readable title, as in every list of votes, and a vote on
+    /// an amendment the proposal it was on, when that can be told.
+    /// </summary>
     public async Task<Result<VoteResponse>> VoteAsync(long id, CancellationToken ct)
     {
         if (await queries.VoteAsync(id, ct) is not { } v)
@@ -311,8 +314,16 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             v.Ballots.Select(b => b.ToResponse()).ToList(),
             v.ClassificationCorrected,
             bills.Select(b => titles.TryGetValue(b.Number, out var title) ? b with { PlainTitle = title } : b).ToList(),
-            v.Debate?.ToResponse());
+            v.Debate?.ToResponse())
+        {
+            Proposal = summary.Vote.Kind == VoteKinds.Amendment ? await ProposalOfAsync(id, ct) : null,
+        };
     }
+
+    private async Task<VoteProposalResponse?> ProposalOfAsync(long voteId, CancellationToken ct) =>
+        await proposals.OfVoteAsync(voteId, ct) is { } voted
+        && (await queries.ProposalsAsync([voted.Proposal.Id], ct)).GetValueOrDefault(voted.Proposal.Id) is { } info
+            ? info.ToResponse(voted) : null;
 
     public async Task<Result<ImportsResponse>> ImportsAsync(CancellationToken ct)
     {

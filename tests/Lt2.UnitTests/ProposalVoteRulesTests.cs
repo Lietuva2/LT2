@@ -130,6 +130,37 @@ public sealed class ProposalVoteRulesTests
         Decide([before], Vote(Wording, BillStage.Adoption, Considered.AddDays(10))).ShouldBeEmpty();
     }
 
+    /// <summary>Design 8.18: which proposal a vote was on, told also of every earlier vote and where the outcome is in doubt.</summary>
+    [Fact]
+    public void The_proposal_a_vote_was_on_is_told_of_each_vote_on_it()
+    {
+        var proposal = By("Jonas Petraitis");
+        AmendmentVote[] votes =
+        [
+            Vote("Nepritarta – dėl 3 straipsnio J. Petraičio pataisos, kuriai nepritarė pagrindinis komitetas"),
+            Vote("Nepritarta – dėl viso J. Petraičio pasiūlymo, kuriam iš dalies pritarė pagrindinis komitetas"),
+            Vote("Pritarta bendru sutarimu – pasiūlymui paskirti šio projekto priėmimo datą - 2027-01-12"),
+        ];
+
+        On([proposal, By("Ona Jonaitienė")], votes).Select(v => (v.Key, v.Value.Single())).ShouldBe(
+            [(votes[0].Id, new ProposalVotedOn(proposal.Id, "3 straipsnis")), (votes[1].Id, new ProposalVotedOn(proposal.Id, null))], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void A_vote_that_may_have_been_on_another_proposal_names_none()
+    {
+        const string Refused = "Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas";
+
+        On([By("Jonas Petraitis"), By("Jonas Petraitis")], Vote(Refused), Vote(Refused)).ShouldBeEmpty("which vote was on which is not known");
+        On([By("Jonas Petraitis")], Vote(Refused), Vote("Nepritarta – dėl J. Petraičio antro pasiūlymo, kuriam nepritarė pagrindinis komitetas")).ShouldBeEmpty("another one is not listed");
+        On([By("Jonas Petraitis")], Vote("Nepritarta – dėl J. Petraičio pasiūlymo skirti lėšų ligoninei, kuriam nepritarė Vyriausybė")).ShouldBeEmpty("a wording the rule does not know");
+        On([By("Jonas Petraitis")], Vote(Refused), Vote("Pritarta – dėl J. Petraičio pasiūlymo, kuriam pritarė pagrindinis komitetas")).ShouldBeEmpty("the two cannot be on one");
+        On([By("Ona Jonaitienė")], Vote(Refused)).ShouldBeEmpty();
+    }
+
+    private static IReadOnlyDictionary<long, IReadOnlyList<ProposalVotedOn>> On(IReadOnlyCollection<ProposalToSettle> listed, params AmendmentVote[] votes) =>
+        ProposalVoteRules.VotedOn(listed, votes, new Dictionary<Guid, DateOnly> { [Bill] = Considered });
+
     /// <summary>A vote on a group of bills may be on another bill's proposal; one document made to both is one proposal.</summary>
     [Fact]
     public void A_vote_on_several_bills_is_matched_against_the_proposals_of_all_of_them()

@@ -406,7 +406,7 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 **Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
 (`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
 `ProposalRules.IsOpen`; the bill's end by `BillRejection.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
-(what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`; `Settles` says when it closes; the main committee's opinion: the pure
+(what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`; `Settles` says when it closes; a vote's own proposal: `ProposalVoteRules.VotedOn`, `IBillProposals.OfVoteAsync`, `VoteResponse.Proposal`, `#vote-proposal` on `VotePage`; the main committee's opinion: the pure
 `ProposalOpinionRules` in `Domain/ProposalOpinions.cs`, `BillProposalReads.OpinionsAsync`, `#proposal-opinion-{id}`, `#proposal-again-{id}`;
 `Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
 `ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the

@@ -46,7 +46,7 @@
                 {
                     <span class="small">@L["Proposal.NoDescription"]</span>
                 }
-                <span class="small">@Makers(p) · <OfficialLink Href="@p.Url">@L["Proposal.Document"]</OfficialLink></span>
+                <span class="small"><ProposalMakersLine Authors="p.Authors" Institution="@p.Institution" /> · <OfficialLink Href="@p.Url">@L["Proposal.Document"]</OfficialLink></span>
                 @if (p.Opinion is { } opinion && !p.Decisions.Any(d => d.Part is null))
                 {
                     <span class="small" id="proposal-opinion-@p.Id"><OfficialLink Href="@opinion.Url">@L["Proposal.Opinion"]</OfficialLink>: @ProposalWords.Opinion(L, opinion)</span>
@@ -309,34 +309,4 @@
 
         await OnSupport.InvokeAsync(result.Value!.Supporters - before);
     }
-
-    /// <summary>"Siūlo: …": the MPs, each linking to the profile when the name matched one, the first few named; or the institution.</summary>
-    private RenderFragment Makers(BillProposalResponse p) => __builder =>
-    {
-        if (p.Authors.Count == 0)
-        {
-            @ProposalWords.By(L, [], p.Institution)
-            return;
-        }
-
-        @L["Proposal.By"]@(" ")
-        for (var i = 0; i < Math.Min(p.Authors.Count, ProposalWords.NamesShown); i++)
-        {
-            var author = p.Authors[i];
-            @(i > 0 ? ", " : "")
-            @if (author.Mp is { } mp)
-            {
-                <a href="/p/@Uri.EscapeDataString(mp.Slug)">@author.Name</a>
-            }
-            else
-            {
-                @author.Name
-            }
-        }
-
-        if (p.Authors.Count > ProposalWords.NamesShown)
-        {
-            @(" ")@L.Format("Proposal.Others", Display.Number(p.Authors.Count - ProposalWords.NamesShown))
-        }
-    };
 }

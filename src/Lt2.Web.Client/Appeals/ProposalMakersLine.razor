@@ -1,0 +1,36 @@
+@using Lt2.Api.Contracts.Parliament
+@inject IStringLocalizer<AppealUi> L
+
+@* "Siūlo: …" (design 8.33.1): the first MPs, each linking to the profile, and "ir dar N", or the institution that sent the
+   proposal. On a proposal's row and on the page of a vote on it; ProposalWords.By says the same as plain words. *@
+@if (Authors.Count == 0)
+{
+    @ProposalWords.By(L, [], Institution)
+}
+else
+{
+    @L["Proposal.By"]@(" ")
+    @for (var i = 0; i < Math.Min(Authors.Count, ProposalWords.NamesShown); i++)
+    {
+        var author = Authors[i];
+        @(i > 0 ? ", " : "")
+        @if (author.Mp is { } mp)
+        {
+            <a href="/p/@Uri.EscapeDataString(mp.Slug)">@author.Name</a>
+        }
+        else
+        {
+            @author.Name
+        }
+    }
+    @if (Authors.Count > ProposalWords.NamesShown)
+    {
+        @(" ")@L.Format("Proposal.Others", Display.Number(Authors.Count - ProposalWords.NamesShown))
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ProposalAuthorResponse> Authors { get; set; } = [];
+
+    [Parameter] public string? Institution { get; set; }
+}

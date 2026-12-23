@@ -126,6 +126,10 @@
   <data name="Vote.OtherBills.Few" xml:space="preserve"><value>+{0} projektai</value></data>
   <data name="Vote.OtherBills.Many" xml:space="preserve"><value>+{0} projektų</value></data>
   <data name="Vote.Subject" xml:space="preserve"><value>Dėl ko balsuota</value></data>
+  <data name="Vote.Proposal" xml:space="preserve"><value>Pasiūlymas, dėl kurio balsuota</value></data>
+  <data name="Vote.Proposal.Part" xml:space="preserve"><value>Balsuota tik dėl šios pasiūlymo dalies: {0}.</value></data>
+  <data name="Vote.Proposal.Document" xml:space="preserve"><value>Visas pasiūlymo tekstas e. Seime</value></data>
+  <data name="Vote.Proposal.All" xml:space="preserve"><value>Visi projekto pasiūlymai</value></data>
   <data name="Vote.Result" xml:space="preserve"><value>Rezultatas</value></data>
   <data name="Vote.Voted" xml:space="preserve"><value>balsavo {0} iš {1}</value></data>
   <data name="Vote.VotedOnly" xml:space="preserve"><value>balsavo {0}</value></data>
