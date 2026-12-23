@@ -76,7 +76,7 @@ internal static partial class ProposalVoteRules
         {
             // It names somebody, but what it was on is not clear: nothing is then said of that MP's proposals.
             var named = Names(motion);
-            return named.Count == 0 || motion.Contains("svarstyti", StringComparison.Ordinal) ? null : new ReadProposalVote(null, null, named, true, false, true);
+            return named.Count == 0 || motion.Contains("svarstyti", StringComparison.Ordinal) ? null : new ReadProposalVote(null, null, named, false, false, true);
         }
 
         if (read.Groups["consider"].Success && passed.Value)
@@ -177,8 +177,10 @@ internal static partial class ProposalVoteRules
             var possible = vote.BillIds.Distinct().SelectMany(b => byBill[b])
                 .Where(p => p.RegisteredOn <= vote.On && (vote.Stage != BillStage.Adoption || !consideredOn.TryGetValue(p.BillId, out var day) || p.RegisteredOn >= day))
                 .Where(p => read.Authors.All(a => p.Authors.Any(n => IsNamed(a, n)))).ToList();
+            // "ir kitų Seimo narių" is never a proposal of only those named; without it the wording may have left some out. One that is
+            // not clear casts its doubt on every proposal of theirs.
             var exact = possible.Where(p => read.AndOthers ? p.Authors.Count > read.Authors.Count : p.Authors.Count == read.Authors.Count).ToList();
-            var candidates = exact.Count > 0 ? exact : possible;
+            var candidates = !read.Unclear && (read.AndOthers || exact.Count > 0) ? exact : possible;
             var documents = candidates.GroupBy(p => StenogramParts.DocumentId(p.Url) ?? p.Url, StringComparer.OrdinalIgnoreCase).Count();
             if (documents == 1)
             {

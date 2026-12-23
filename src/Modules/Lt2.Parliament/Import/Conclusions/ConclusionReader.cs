@@ -27,8 +27,18 @@ internal static class ConclusionRules
     /// <summary>How long after a bill's conclusions were looked up they are again: the daily open data may have missed one.</summary>
     public static readonly TimeSpan SeekAgainAfter = TimeSpan.FromDays(14);
 
-    /// <summary>The same for a moderator who asks: pressed for one proposal after another, a bill's conclusions are looked up once.</summary>
+    /// <summary>
+    /// How long after a look-up was tried, in vain too, it may be tried again, by the worker or a moderator who asks: pressed for one
+    /// proposal after another, e-seimas is asked once.
+    /// </summary>
     public static readonly TimeSpan AskAgainAfter = TimeSpan.FromHours(1);
+
+    /// <summary>Whether the bill's conclusions may be looked up again already.</summary>
+    public static bool MayAsk(Bill bill, DateTimeOffset now) =>
+        !(bill.ConclusionsSoughtAt >= now - AskAgainAfter) && !(bill.ConclusionsTriedAt >= now - AskAgainAfter);
+
+    /// <summary>Whether the last look-up tried gave an answer.</summary>
+    public static bool Answered(Bill bill) => bill.ConclusionsSoughtAt is { } sought && !(bill.ConclusionsTriedAt > sought);
 
     /// <summary>
     /// The current committee whose name is <paramref name="written"/> (the conclusion's heading, any case and spacing), or
@@ -120,10 +130,11 @@ internal sealed class ConclusionReader(
     public bool CanRead => options.Value.BaseAddress is not null;
 
     /// <summary>
-    /// Design 8.33.3: one bill's conclusions now, whatever became of the bill: looked up by its number, unless that was done within the
-    /// hour, and every one not read yet is read, also one whose fetches failed for good.
+    /// Design 8.33.3: one bill's conclusions now, whatever became of the bill: looked up by its number, unless that was tried within the
+    /// hour, and every one not read yet is read, also one whose fetches failed for good. <paramref name="accepted"/> runs before
+    /// anything is asked or changed, and not at all when the look-up is refused.
     /// </summary>
-    public async Task<ConclusionLookup> LookUpAsync(string billNumber, CancellationToken cancellationToken)
+    public async Task<ConclusionLookup> LookUpAsync(string billNumber, Func<CancellationToken, Task> accepted, CancellationToken cancellationToken)
     {
         var baseAddress = options.Value.BaseAddress ?? throw new InvalidOperationException("No e-seimas to read.");
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -138,13 +149,13 @@ internal sealed class ConclusionReader(
             return new ConclusionLookup(0, 0, ConclusionLookupRefusals.Busy);
         }
 
+        await accepted(cancellationToken);
         await db.Entry(bill).ReloadAsync(cancellationToken);
         var notes = new List<ReadingProblemNote>();
-        var searched = true;
-        if (bill.ConclusionsSoughtAt is not { } sought || sought < clock.GetUtcNow() - ConclusionRules.AskAgainAfter)
+        if (ConclusionRules.MayAsk(bill, clock.GetUtcNow()))
         {
             using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
-            searched = await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken);
+            await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken);
         }
 
         var due = await db.ConclusionDocuments
@@ -160,7 +171,7 @@ internal sealed class ConclusionReader(
         await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.CommitteeConclusion, notes, cancellationToken);
         var read = await db.ConclusionDocuments.Where(d => d.BillNumber == bill.Number)
             .Select(d => d.Body != null || d.Status == ConclusionDocumentStatuses.Saved || d.Status == ConclusionDocumentStatuses.Skipped).ToListAsync(cancellationToken);
-        return new ConclusionLookup(read.Count, read.Count(r => r), searched && read.TrueForAll(r => r) ? null : ConclusionLookupRefusals.NotFetched);
+        return new ConclusionLookup(read.Count, read.Count(r => r), ConclusionRules.Answered(bill) && read.TrueForAll(r => r) ? null : ConclusionLookupRefusals.NotFetched);
     }
 
     /// <summary>Reads one conclusion and stores what became of it; a problem goes to <paramref name="notes"/>. Null as <see cref="ReadAsync"/>.</summary>
@@ -186,9 +197,9 @@ internal sealed class ConclusionReader(
     /// </summary>
     private async Task SeekAsync(ParliamentDb db, Uri baseAddress, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
+        var (soughtBefore, triedBefore) = (clock.GetUtcNow() - ConclusionRules.SeekAgainAfter, clock.GetUtcNow() - ConclusionRules.AskAgainAfter);
         var due = await db.Bills
-            .Where(b => (b.ConclusionsSoughtAt == null || b.ConclusionsSoughtAt < now - ConclusionRules.SeekAgainAfter)
+            .Where(b => (b.ConclusionsSoughtAt == null || b.ConclusionsSoughtAt < soughtBefore) && (b.ConclusionsTriedAt == null || b.ConclusionsTriedAt < triedBefore)
                 && db.BillProposals.Any(p => p.BillId == b.Id && p.GoneAt == null && !p.Withdrawn && db.BillProposalAuthors.Any(a => a.ProposalId == p.Id))
                 && !db.VoteBills.Any(vb => vb.BillId == b.Id && db.Votes.Any(v => v.Id == vb.VoteId && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption)))
             .Select(b => new { Bill = b, Newest = db.BillProposals.Where(p => p.BillId == b.Id && p.GoneAt == null && !p.Withdrawn).Max(p => p.RegisteredOn) })
@@ -205,7 +216,14 @@ internal sealed class ConclusionReader(
                      .ThenBy(b => b.Bill.Number, StringComparer.Ordinal).Select(b => b.Bill).Take(ConclusionRules.SoughtPerRun))
         {
             await using var held = await BillLock.TryTakeAsync(db, bill.Number, cancellationToken);
-            if (held is not null && !await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken))
+            if (held is null)
+            {
+                continue; // a moderator has them looked up right now
+            }
+
+            // A moderator may have had them looked up since the bills were chosen.
+            await db.Entry(bill).ReloadAsync(cancellationToken);
+            if (ConclusionRules.MayAsk(bill, clock.GetUtcNow()) && !await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken))
             {
                 break;
             }
@@ -217,15 +235,17 @@ internal sealed class ConclusionReader(
         ParliamentDb db, HttpClient client, Uri baseAddress, Bill bill, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
     {
         var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, bill.Number), cancellationToken);
+        var now = clock.GetUtcNow();
+        bill.ConclusionsTriedAt = now;
         if ((problem is null ? BillSearch.Conclusions(answer, bill.Number) : null) is not { } found)
         {
             problem ??= "no-results";
             logger.LogWarning("Conclusions on {Bill}: the search failed: {Problem}", bill.Number, problem);
             notes.Add(new ReadingProblemNote(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, ReadingProblems.SearchFailed, problem));
+            await db.SaveChangesAsync(cancellationToken);
             return false;
         }
 
-        var now = clock.GetUtcNow();
         var known = await db.ConclusionDocuments.Where(d => found.Contains(d.Id)).Select(d => d.Id).ToListAsync(cancellationToken);
         db.ConclusionDocuments.AddRange(found.Except(known).Select(id => new ConclusionDocument { Id = id, BillNumber = bill.Number, FoundAt = now }));
         bill.ConclusionsSoughtAt = now;
@@ -272,11 +292,18 @@ internal sealed class ConclusionReader(
 
         var html = System.Text.Encoding.UTF8.GetString(body);
         var parse = ConclusionParser.Parse(html);
-        var opinions = ConclusionOpinionParser.Read(document.Id, html);
+        var otherBill = parse.BillNumber is not null && parse.BillNumber != document.BillNumber;
+        // The lines of one that names another bill are on that bill's proposals.
+        var opinions = otherBill ? [] : ConclusionOpinionParser.Read(document.Id, html);
         db.ConclusionOpinions.RemoveRange(await db.ConclusionOpinions.Where(o => o.DocumentId == document.Id).ToListAsync(cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
         db.ConclusionOpinions.AddRange(opinions);
         (document.Day, document.OpinionsVersion) = (parse.Day, ConclusionOpinionParser.Version);
+        if (otherBill)
+        {
+            return Fail(document, parse.Day, ReadingProblems.OtherBill, parse.BillNumber);
+        }
+
         if (stored && document.Status is ConclusionDocumentStatuses.Saved or ConclusionDocumentStatuses.Skipped)
         {
             return null;
@@ -294,9 +321,9 @@ internal sealed class ConclusionReader(
             return Fail(document, parse.Day, parse.Failure!, parse.Detail);
         }
 
-        if (parse.BillNumber != document.BillNumber)
+        if (parse.BillNumber is null)
         {
-            return Fail(document, parse.Day, ReadingProblems.OtherBill, parse.BillNumber);
+            return Fail(document, parse.Day, ReadingProblems.OtherBill, null);
         }
 
         if (ConclusionRules.Committee(parse.Committee!, current) is not { } committee)

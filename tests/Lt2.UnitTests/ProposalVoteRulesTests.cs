@@ -104,6 +104,30 @@ public sealed class ProposalVoteRulesTests
         Decide([alone, together], Vote("Nepritarta – dėl J. Petraičio ir kitų Seimo narių pasiūlymo" + Refused)).Keys.ShouldBe([together.Id]);
     }
 
+    /// <summary>A joint proposal the source does not list is not the MP's own one; a wording that only leaves names out still fits.</summary>
+    [Fact]
+    public void A_vote_naming_others_too_is_never_on_a_proposal_made_by_only_those_named()
+    {
+        var (alone, together) = (By("Jonas Petraitis"), By("Jonas Petraitis", "Ona Jonaitienė"));
+        var joint = Vote("Pritarta – dėl J. Petraičio ir kitų Seimo narių pasiūlymo");
+
+        Decide([alone], joint).ShouldBeEmpty();
+        On([alone], joint).ShouldBeEmpty();
+        Decide([alone, together], joint).Keys.ShouldBe([together.Id]);
+        On([alone, together], joint)[joint.Id].Single().ProposalId.ShouldBe(together.Id);
+        Decide([together], Vote("Pritarta – dėl J. Petraičio pasiūlymo, kuriam pritarė pagrindinis komitetas")).Keys.ShouldBe([together.Id]);
+    }
+
+    [Fact]
+    public void A_wording_that_is_not_clear_is_a_doubt_on_every_proposal_of_the_mp()
+    {
+        var (alone, together) = (By("Jonas Petraitis"), By("Jonas Petraitis", "Ona Jonaitienė"));
+
+        Decide([alone, together],
+            Vote("Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas"),
+            Vote("Nepritarta – dėl J. Petraičio pasiūlymo skirti lėšų ligoninei, kuriam nepritarė Vyriausybė")).ShouldBeEmpty();
+    }
+
     /// <summary>Two proposals of one MP: a single vote may be on either; two that ended alike are on both, whichever was which.</summary>
     [Fact]
     public void A_vote_that_may_be_on_either_of_two_says_nothing_until_both_ended_alike()

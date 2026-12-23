@@ -62,10 +62,11 @@ public sealed record BillProposalResponse(
 
 /// <summary>
 /// A decision of the Seimas on a proposal: <paramref name="Outcome"/> is one of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>,
-/// <paramref name="Part"/> the part a vote names ("3 straipsnis", null for the whole proposal), and <paramref name="VoteId"/> the
-/// vote, null when it cannot be told which of several it was.
+/// <paramref name="Part"/> the part a vote names ("3 straipsnis", null for the whole proposal), <paramref name="VoteId"/> the
+/// vote, null when it cannot be told which of several it was, and <paramref name="AtAdoption"/> whether it was at Priėmimas, after
+/// which what it was on cannot be put to a vote again.
 /// </summary>
-public sealed record ProposalDecisionResponse(string Outcome, string? Part, DateOnly On, long? VoteId);
+public sealed record ProposalDecisionResponse(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false);
 
 /// <summary>The main committee's opinion of a proposal, the whole of it or part by part, and the conclusion's address on e-seimas.</summary>
 public sealed record ProposalOpinionResponse(IReadOnlyList<ProposalOpinionPartResponse> Parts, string Url);

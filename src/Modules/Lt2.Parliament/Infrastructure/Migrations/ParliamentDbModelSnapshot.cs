@@ -176,6 +176,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("conclusions_sought_at");
 
+                    b.Property<DateTimeOffset?>("ConclusionsTriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conclusions_tried_at");
+
                     b.Property<string>("ESeimasUrl")
                         .HasColumnType("text")
                         .HasColumnName("e_seimas_url");
@@ -1306,6 +1310,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.Property<bool>("AskedProvider")
                         .HasColumnType("boolean")
                         .HasColumnName("asked_provider");
+
+                    b.Property<int>("ModeratorChanges")
+                        .HasColumnType("integer")
+                        .HasColumnName("moderator_changes");
 
                     b.Property<DateTimeOffset?>("NextAt")
                         .HasColumnType("timestamp with time zone")

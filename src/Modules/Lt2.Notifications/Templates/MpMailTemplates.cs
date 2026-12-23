@@ -392,7 +392,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 : l.Format("Digest.Proposals.Support", N(p.Supporters));
             var makers = p.Institution ?? string.Join(", ", p.Names.Take(NamedMakers)) + (p.Names.Count > NamedMakers ? " " + l.Format("Digest.Proposals.More", p.Names.Count - NamedMakers) : "");
             var about = support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : "")
-                + (p.RefusedOn is not { } on ? "" : " " + (p.RefusedPart is { } part ? l.Format("Digest.Proposals.RefusedPart", Day(on), part) : l.Format("Digest.Proposals.Refused", Day(on))));
+                + string.Concat((p.Refused ?? []).Select(r => " " + (r.Parts is { } parts ? l.Format("Digest.Proposals.RefusedPart", Day(r.On), parts) : l.Format("Digest.Proposals.Refused", Day(r.On)))));
             line("  · " + p.Title + ": " + about);
             html.Append("<p style=\"margin:0 0 8px;font-size:15px;line-height:1.5\">").Append(EmailLayout.Encode(p.Title))
                 .Append("<br><span style=\"font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(about)).Append("</span></p>");

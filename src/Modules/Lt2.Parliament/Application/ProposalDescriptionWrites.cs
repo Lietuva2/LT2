@@ -79,6 +79,7 @@ internal sealed class ProposalDescriptionWrites(IDbContextFactory<ParliamentDb> 
 
         attempt.Outcome = ProposalAttemptOutcomes.Moderator;
         attempt.NextAt = null;
+        attempt.ModeratorChanges++;
         await db.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(
             new AuditEntry(action, moderator.UserId, moderator.Role, "proposal:" + proposalId,
