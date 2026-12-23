@@ -217,6 +217,33 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
     }
 
     [Fact]
+    public async Task A_side_nobody_spoke_on_is_left_out_and_a_presenters_post_carries_no_sides_mark()
+    {
+        using var moderator = await ModeratorAsync();
+        using var visitor = NewBrowser();
+        using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.VoteDebateOf(Vote), new DebateSaveRequest
+        {
+            Speakers =
+            [
+                new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." },
+                new DebateSpeakerSave { Key = Petraitis, Motive = DebateMotives.For, Text = "Sakė, kad pataisa reikalinga." },
+            ],
+        }))
+        {
+            saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        // Owner, 2026-12-23: under an empty "Prieš" the presenter read as being against.
+        var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+        page.ShouldNotContain("id=\"debate-against\"");
+        Section(page, "debate-for").ShouldContain("Jonas Petraitis");
+        var others = Section(page, "debate-other");
+        others.ShouldContain("Laura Žukienė");
+        others.ShouldContain("Finansų viceministrė");
+        others.ShouldNotContain("choice--remarks");
+    }
+
+    [Fact]
     public async Task A_save_names_only_the_debates_speakers_writes_at_least_one_summary_and_links_the_stenogram_on_lrs_lt()
     {
         using var moderator = await ModeratorAsync();

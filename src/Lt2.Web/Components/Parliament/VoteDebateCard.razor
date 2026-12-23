@@ -64,7 +64,7 @@
     {
         DebatePlaceBases.Motive => (F.T["Debate.Motive." + Speaker.Column], Formats.ChoiceClass(Speaker.Column)),
         DebatePlaceBases.Ballot when Speaker.Choice is { } choice => (F.T["Debate.Ballot." + choice], Formats.ChoiceClass(choice)),
-        DebatePlaceBases.Role when Speaker.Role is { } role => (role, "choice choice--remarks"),
+        DebatePlaceBases.Role when Speaker.Role is { } role => (role, "debate__post"),
         _ => null,
     };
 }

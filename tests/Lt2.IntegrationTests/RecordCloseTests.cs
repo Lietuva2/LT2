@@ -480,7 +480,7 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
             // The decision sheet holds no ballots; the bill's own votes (this one has some) are the Seimas part of the sides' switch.
             var decision = html[html.IndexOf("id=\"seimas-result\"", StringComparison.Ordinal)..];
             decision = decision[..decision.IndexOf("</section>", StringComparison.Ordinal)];
-            decision.ShouldNotContain("id=\"each-mp\"");
+            decision.ShouldNotContain("id=\"seimas-vote-page\"");
             decision.ShouldNotContain("class=\"seatmap\"");
             html.ShouldNotContain("class=\"seatmap\"");
             html.ShouldNotContain("id=\"side-for\"", customMessage: "no side can be taken any more");

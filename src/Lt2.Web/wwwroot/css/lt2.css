@@ -1123,6 +1123,9 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
    stenogram link and hint on one line that wraps. */
 .statement__role { color: var(--ink-2); }
 .debate__source { gap: var(--sp-2) var(--sp-4); }
+/* Those on no side stand apart from the sides, and a post carries no square: the square is a side's or a ballot's mark. */
+.debate__others { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
+.debate__post { font-weight: 700; }
 /* The answer to a speaker's question, in the asker's card: set in with a rule, as a comment under an argument. */
 .debate__reply { margin-block-start: var(--sp-1); padding-inline-start: var(--sp-4); border-inline-start: 2px solid var(--rule); }
 .debate__replied { color: var(--ink-2); }
