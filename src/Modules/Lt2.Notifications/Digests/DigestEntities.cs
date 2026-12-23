@@ -57,6 +57,12 @@ internal sealed class DigestRun
 
     /// <summary>For a run of kind <c>introduction</c>: the letter's version sent.</summary>
     public int? LetterVersion { get; set; }
+
+    /// <summary><c>Digest:ProposalMinimum</c> when it was prepared (design 8.33.5): a change applies from the next summary.</summary>
+    public int? ProposalMinimum { get; set; }
+
+    /// <summary><c>Proposals:SideMinimum</c> when it was prepared; a higher one now holds, since it keeps small groups untold.</summary>
+    public int? ProposalSideMinimum { get; set; }
 }
 
 /// <summary>

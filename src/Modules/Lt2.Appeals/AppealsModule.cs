@@ -103,6 +103,7 @@ public static class AppealsModule
 
         // Design 8.33.2: supporting a proposal to a bill.
         services.AddScoped<IProposalSupports, ProposalSupportService>();
+        services.AddScoped<IHandledRejections, HandledRejections>();
 
         // Design 8.14.14 (stage B): following organisations reads them through this; the codes are Identity's (IOrganisationCodeSwitch).
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();

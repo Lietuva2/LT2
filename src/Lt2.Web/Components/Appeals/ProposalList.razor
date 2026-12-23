@@ -88,7 +88,12 @@
                 }
             </div>
             <Lt2.Web.Client.Components.ShowMore Id="more" StatusId="shown" Shown="_offset + page.Items.Count" Total="page.Total" Controls="proposal-bills"
-                Href="@(BillListPaging.More(_shown, _offset, page.Total) is { } more ? Link(Order, _marked, more) : null)" />
+                Href="@(BillListPaging.More(_shown, _offset, page.Total) is { } more ? Link(Order, _marked, more, _offset) : null)">
+                @if (BillListPaging.Further(_shown, _offset, page.Total) is { } further)
+                {
+                    <a href="@Link(Order, _marked, from: further)" id="further">@T["List.Further"]</a>
+                }
+            </Lt2.Web.Client.Components.ShowMore>
         }
         @if (_marked && page.AllTotal > page.Total)
         {
@@ -157,7 +162,8 @@
     private async Task<ProposalBillsResponse?> ReadAsync(bool marked) =>
         (await Proposals.GetProposalsAsync(ApiSort, marked, _shown, From)).Value;
 
-    private string Link(string order, bool marked, int? shown = null)
+    /// <summary>The list in an order and a part of it, from the first bill unless <paramref name="from"/> says where this page starts.</summary>
+    private string Link(string order, bool marked, int? shown = null, int from = 0)
     {
         var query = new List<string>();
         if (order != Orders[0])
@@ -174,6 +180,11 @@
         if (shown is { } n && n != BillListPaging.First)
         {
             query.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (from > 0)
+        {
+            query.Add("nuo=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         return query.Count == 0 ? MenuSections.ProposalsPath : MenuSections.ProposalsPath + "?" + string.Join("&", query);

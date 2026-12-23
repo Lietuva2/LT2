@@ -19,7 +19,7 @@ internal static class DigestMapping
             i.Reasons.Select(x => new DigestReviewReasonResponse(x.Id, x.Side, x.Text, x.Endorsements, x.Replacement)).ToList(),
             DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
             DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
-            Map(i.Organisations)) { Proposals = Map(i.Proposals) }).ToList());
+            Map(i.Organisations)) { Proposals = Map(i.Proposals), Leaves = i.Leaves }).ToList());
 
     public static IntroductionLetterResponse Public(IntroductionVersion v) => new(v.Version, v.Subject, v.Text, v.SignerName, v.SignerRole, v.SentAt);
 

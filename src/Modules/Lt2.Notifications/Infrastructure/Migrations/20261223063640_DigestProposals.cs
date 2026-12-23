@@ -10,6 +10,20 @@ namespace Lt2.Notifications.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<int>(
+                name: "proposal_minimum",
+                schema: "notify",
+                table: "digest_run",
+                type: "integer",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "proposal_side_minimum",
+                schema: "notify",
+                table: "digest_run",
+                type: "integer",
+                nullable: true);
+
             migrationBuilder.AddColumn<string>(
                 name: "proposals",
                 schema: "notify",
@@ -21,6 +35,16 @@ namespace Lt2.Notifications.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropColumn(
+                name: "proposal_minimum",
+                schema: "notify",
+                table: "digest_run");
+
+            migrationBuilder.DropColumn(
+                name: "proposal_side_minimum",
+                schema: "notify",
+                table: "digest_run");
+
             migrationBuilder.DropColumn(
                 name: "proposals",
                 schema: "notify",

@@ -19,7 +19,7 @@
                     {
                         @(" · ")@L.Format("Proposals.Support", Display.Number(_page.Support))
                     }</span>
-                    @if (_page.Items is [{ Title: { } top, Supporters: > 0 }, ..])
+                    @if (_top is { Title: { } top, Supporters: > 0 })
                     {
                         <span class="small when-closed" id="proposals-top">@L.Format("Proposals.Top", top)</span>
                     }
@@ -79,11 +79,15 @@
     private BillProposalsResponse _page = default!;
     private int _limit;
 
+    /// <summary>The most supported one now, for the closed section: the rows keep their order while the reader presses, so it is not always the first of them.</summary>
+    private BillProposalResponse? _top;
+
     protected override void OnParametersSet()
     {
         if (!ReferenceEquals(_given, Proposals))
         {
             _given = _page = Proposals;
+            _top = _page.Items.FirstOrDefault();
             _limit = Math.Max(ProposalLimits.First, Math.Max(_page.Items.Count, _page.Decided.Count));
         }
     }
@@ -115,8 +119,9 @@
     }
 
     /// <summary>
-    /// The caller supported a proposal or took the support back: the sum follows at once and the rows stay where they are; what
-    /// stands beside the sides' numbers is read again, and left as it is when the read is lost.
+    /// The caller supported a proposal or took the support back: the sum follows at once and the rows stay where they are; the
+    /// sum, the most supported one and what stands beside the sides' numbers are then read again, and left as they are when the
+    /// read is lost.
     /// </summary>
     private async Task CountedAsync(int change)
     {
@@ -125,6 +130,7 @@
         {
             if ((await Parliament.GetBillProposalsAsync(Number, 1)).Value is { } read)
             {
+                (_top, _page) = (read.Items.FirstOrDefault(), _page with { Support = read.Support });
                 State.TellProposals(Number, read);
             }
         }
@@ -142,6 +148,7 @@
         if (Succeeded(read))
         {
             (_page, _limit) = (read.Value!, limit);
+            _top = _page.Items.FirstOrDefault();
             State.TellProposals(Number, _page);
         }
     });

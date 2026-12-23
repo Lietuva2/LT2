@@ -1314,7 +1314,9 @@ internal sealed class ParliamentImporter(
 
     /// <summary>
     /// Design 7.2: the proposals to the bills the site knows, by the dataset's row id; each with its authors, the MPs matched
-    /// by name among the term's MPs. A proposal the answer no longer holds is deleted; an answer with no rows changes nothing.
+    /// by name among the term's MPs. A row the source moved to another bill or document is another proposal, so neither its
+    /// description nor its support follows. A proposal the answer no longer holds is gone, not deleted, and comes back as it was;
+    /// an answer with no rows changes nothing.
     /// </summary>
     private async Task ApplyProposals(int termId, byte[] body, CancellationToken ct)
     {
@@ -1327,39 +1329,41 @@ internal sealed class ParliamentImporter(
         var numbers = parsed.Select(p => p.BillNumber).Distinct(StringComparer.Ordinal).ToList();
         var bills = await db.Bills.AsNoTracking().Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, b => b.Id, ct);
         var mps = (await TermMpsAsync(termId, ct)).ByName;
-        var rows = await db.BillProposals.ToDictionaryAsync(p => p.Id, ct);
+        var rows = await db.BillProposals.ToListAsync(ct);
+        var ids = rows.Select(r => r.Id).ToHashSet();
+        var known = parsed.Where(p => bills.ContainsKey(p.BillNumber)).ToList();
+        var matched = ProposalRules.Match(rows, known.Select(p => (p.Id, bills[p.BillNumber], p.Url)).ToList());
         var authors = (await db.BillProposalAuthors.ToListAsync(ct)).ToLookup(a => a.ProposalId);
         var kept = new HashSet<Guid>();
-        foreach (var p in parsed)
+        for (var n = 0; n < known.Count; n++)
         {
-            if (!bills.TryGetValue(p.BillNumber, out var billId))
+            var p = known[n];
+            if (matched[n] is not { } row)
             {
-                continue;
-            }
-
-            kept.Add(p.Id);
-            if (!rows.TryGetValue(p.Id, out var row))
-            {
-                row = new BillProposal { Id = p.Id };
+                row = new BillProposal { Id = ids.Contains(p.Id) ? Ids.New(clock) : p.Id };
                 db.BillProposals.Add(row);
             }
 
+            kept.Add(row.Id);
+            row.SourceId = p.Id == row.Id ? null : p.Id;
+
             // Assigning an unchanged value leaves the row unchanged: only a real change counts in the run.
-            row.BillId = billId;
+            row.BillId = bills[p.BillNumber];
             row.Revision = p.Revision;
             row.RegisteredOn = p.RegisteredOn;
             row.Url = p.Url;
             row.Withdrawn = p.Withdrawn;
             row.Institution = p.Institution;
+            row.GoneAt = null;
 
-            var had = authors[p.Id].ToDictionary(a => a.Position);
+            var had = authors[row.Id].ToDictionary(a => a.Position);
             for (var i = 0; i < p.Authors.Count; i++)
             {
                 var name = p.Authors[i];
                 var personId = mps.GetValueOrDefault(ProposalRules.NameKey(name))?.Id;
                 if (!had.Remove(i + 1, out var author))
                 {
-                    author = new BillProposalAuthor { ProposalId = p.Id, Position = i + 1 };
+                    author = new BillProposalAuthor { ProposalId = row.Id, Position = i + 1 };
                     db.BillProposalAuthors.Add(author);
                 }
 
@@ -1370,7 +1374,11 @@ internal sealed class ParliamentImporter(
             db.BillProposalAuthors.RemoveRange(had.Values);
         }
 
-        db.BillProposals.RemoveRange(rows.Values.Where(r => !kept.Contains(r.Id)));
+        var now = clock.GetUtcNow();
+        foreach (var gone in rows.Where(r => r.GoneAt is null && !kept.Contains(r.Id)))
+        {
+            gone.GoneAt = now;
+        }
     }
 
     /// <summary>

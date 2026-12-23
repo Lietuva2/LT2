@@ -216,10 +216,24 @@ public sealed class SendingRuleTests
             Item("XVP-0003", new("socialiniu-reikalu-ir-darbo-komitetas", "Socialinių reikalų ir darbo komitetas", day, null, Only: false)),
         };
 
-        SendingRules.ItemsForMp(items, new HashSet<string>()).Select(i => i.BillNumber).ShouldBe(["XVP-0001", "XVP-0003"]);
-        SendingRules.ItemsForMp(items, new HashSet<string> { "biudzeto-ir-finansu-komitetas" }).Select(i => i.BillNumber)
-            .ShouldBe(["XVP-0001", "XVP-0002", "XVP-0003"]);
+        var nothing = new HashSet<string>();
+        SendingRules.ItemsForMp(items, nothing, nothing).Select(i => i.BillNumber).ShouldBe(["XVP-0001", "XVP-0003"]);
+        var budget = new HashSet<string> { "biudzeto-ir-finansu-komitetas" };
+        SendingRules.ItemsForMp(items, budget, nothing).Select(i => i.BillNumber).ShouldBe(["XVP-0001", "XVP-0002", "XVP-0003"]);
+        SendingRules.ItemsForMp(items, budget, new HashSet<string> { "XVP-0002" }).Select(i => i.BillNumber)
+            .ShouldBe(["XVP-0001", "XVP-0003"], "a member who had it on Monday does not get it again");
     }
+
+    [Theory]
+    [InlineData("queued", true, false)]
+    [InlineData("dry-run", true, false)]
+    [InlineData("introduced", false, true)] // the letter went in its place
+    [InlineData(null, false, true)] // not among its recipients
+    [InlineData("skipped-preference", false, false)]
+    [InlineData("skipped-ceiling", false, false)]
+    [InlineData("suppressed", false, false)]
+    public void An_mp_missed_mondays_summary_only_when_they_were_no_recipient_or_got_the_letter_in_its_place(string? delivery, bool had, bool missed) =>
+        (SendingRules.HadSummary(delivery), SendingRules.MissedSummary(delivery)).ShouldBe((had, missed));
 
     [Theory]
     [InlineData("padejeja@pavyzdys.test", true)]

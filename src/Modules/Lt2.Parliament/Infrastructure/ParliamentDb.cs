@@ -229,6 +229,7 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.Property(x => x.Institution).HasMaxLength(ProposalRules.InstitutionMaxLength);
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.BillId, x.RegisteredOn });
+            e.HasIndex(x => x.SourceId);
         });
 
         modelBuilder.Entity<BillProposalAuthor>(e =>

@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Notifications.Infrastructure.Migrations
 {
     [DbContext(typeof(NotificationsDb))]
-    [Migration("20261223001154_DigestProposals")]
+    [Migration("20261223063640_DigestProposals")]
     partial class DigestProposals
     {
         /// <inheritdoc />
@@ -278,6 +278,14 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<int>("MpCount")
                         .HasColumnType("integer")
                         .HasColumnName("mp_count");
+
+                    b.Property<int?>("ProposalMinimum")
+                        .HasColumnType("integer")
+                        .HasColumnName("proposal_minimum");
+
+                    b.Property<int?>("ProposalSideMinimum")
+                        .HasColumnType("integer")
+                        .HasColumnName("proposal_side_minimum");
 
                     b.Property<DateOnly>("RunDate")
                         .HasColumnType("date")

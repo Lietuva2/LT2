@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Parliament.Infrastructure.Migrations
 {
     [DbContext(typeof(ParliamentDb))]
-    [Migration("20261223001143_ProposalDescriptions")]
+    [Migration("20261223063637_ProposalDescriptions")]
     partial class ProposalDescriptions
     {
         /// <inheritdoc />
@@ -254,6 +254,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bill_id");
 
+                    b.Property<DateTimeOffset?>("GoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gone_at");
+
                     b.Property<string>("Institution")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -269,6 +273,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("revision");
 
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -281,6 +289,9 @@ namespace Lt2.Parliament.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bill_proposal");
+
+                    b.HasIndex("SourceId")
+                        .HasDatabaseName("ix_bill_proposal_source_id");
 
                     b.HasIndex("BillId", "RegisteredOn")
                         .HasDatabaseName("ix_bill_proposal_bill_id_registered_on");

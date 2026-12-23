@@ -63,13 +63,17 @@ internal sealed class ProposalSupportService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
-        if (await RefusalAsync(billNumber, proposalId, needsDescription: false, cancellationToken) is { } refused)
+
+        // Taking back creates nothing: without a record there is no support to take back. Support of a proposal the source no
+        // longer lists (design 7.2) is still the person's to take back.
+        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
+        if (await RefusalAsync(billNumber, proposalId, needsDescription: false, cancellationToken) is { } refused
+            && !(refused.Code == NotFound && record is not null && await db.ProposalSupports.AnyAsync(
+                s => s.ProposalId == proposalId && s.UserId == userId && s.RecordId == record.Id, cancellationToken)))
         {
             return refused;
         }
 
-        // Taking back creates nothing: without a record there is no support to take back.
-        var record = await AppealReads.FindRecordAsync(db, billNumber, tracking: false, cancellationToken);
         if (record is not null)
         {
             if (await NotOpenAsync(record, cancellationToken) is { } notOpen)
@@ -91,7 +95,10 @@ internal sealed class ProposalSupportService(
         return new MyProposalSupports(supported, (await participants.FindAsync(userId, cancellationToken))?.HasPositionConsent == true);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken) =>
+        await CountsAsync(proposalIds, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, cancellationToken), cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, int sideMinimum, CancellationToken cancellationToken)
     {
         if (proposalIds.Count == 0)
         {
@@ -99,7 +106,6 @@ internal sealed class ProposalSupportService(
         }
 
         var ids = proposalIds.ToList();
-        var minimum = await settings.GetAsync(SettingKeys.ProposalsSideMinimum, cancellationToken);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await (from s in db.ProposalSupports.AsNoTracking()
                           join r in db.BillRecords.AsNoTracking().Shown() on s.RecordId equals r.Id
@@ -109,14 +115,16 @@ internal sealed class ProposalSupportService(
                           group p by s.ProposalId into g
                           select new { g.Key, Supporters = g.Count(), For = g.Count(p => p != null && p.Side == Sides.For), Against = g.Count(p => p != null && p.Side == Sides.Against) })
             .ToListAsync(cancellationToken);
-        return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, minimum), GroupRules.Publishable(r.Against, minimum)));
+        return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, sideMinimum), GroupRules.Publishable(r.Against, sideMinimum)));
     }
+
+    private const string NotFound = "proposal.not-found";
 
     private async Task<ProposalSupportCount> CountAsync(Guid proposalId, CancellationToken ct) =>
         (await CountsAsync([proposalId], ct)).GetValueOrDefault(proposalId) ?? ProposalSupportCount.None;
 
     private async Task<Error?> RefusalAsync(string billNumber, Guid proposalId, bool needsDescription, CancellationToken ct) =>
-        await proposals.FindAsync(proposalId, ct) is not { } proposal || proposal.BillNumber != AppealReads.NormaliseBillNumber(billNumber) ? Error.NotFound("proposal.not-found")
+        await proposals.FindAsync(proposalId, ct) is not { } proposal || proposal.BillNumber != AppealReads.NormaliseBillNumber(billNumber) ? Error.NotFound(NotFound)
         : !proposal.Open ? Error.Conflict("proposal.closed")
         : needsDescription && !proposal.Described ? Error.Conflict("proposal.not-described")
         : null;

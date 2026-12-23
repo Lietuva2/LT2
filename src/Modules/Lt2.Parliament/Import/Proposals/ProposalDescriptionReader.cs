@@ -24,6 +24,7 @@ internal sealed class ProposalDescriptionReader(
     IOptions<ESeimasOptions> options,
     IDbContextFactory<ParliamentDb> contexts,
     IPlannedAgenda agenda,
+    BillProposalReads proposals,
     IAiAssistant assistant,
     ISettings settings,
     TimeProvider clock,
@@ -91,7 +92,7 @@ internal sealed class ProposalDescriptionReader(
     private async Task<IReadOnlyList<QueueItem>> QueueAsync(ParliamentDb db, DateTimeOffset now, CancellationToken cancellationToken)
     {
         // The newest fifty of a bill are chosen among all its open ones, described or not, so that the older are never reached.
-        var facts = (await BillProposalReads.FactsAsync(db, p => !p.Withdrawn, cancellationToken)).Where(f => f.Facts.Open).ToList();
+        var facts = (await proposals.FactsAsync(db, p => !p.Withdrawn, cancellationToken)).Where(f => f.Facts.Open).ToList();
         var planned = await agenda.ForBillsAsync(facts.Select(f => f.Facts.BillNumber).Distinct().ToList(), cancellationToken);
         var waiting = (await db.ProposalAttempts.AsNoTracking().Where(a => a.NextAt == null || a.NextAt > now).Select(a => a.ProposalId).ToListAsync(cancellationToken))
             .ToHashSet();
@@ -156,8 +157,8 @@ internal sealed class ProposalDescriptionReader(
     }
 
     /// <summary>
-    /// The try and, when it succeeded, the description, in one transaction under the proposal's row lock; false (nothing written)
-    /// when the proposal is gone, or a moderator wrote or removed its description meanwhile.
+    /// The try and, when it succeeded, the description, in one transaction under the proposal's row lock; false when a moderator
+    /// wrote or removed its description meanwhile: theirs stays, and only the provider's ask is counted for the day.
     /// </summary>
     private async Task<bool> StoreAsync(Guid id, string outcome, string? title, string? text, bool asked, CancellationToken cancellationToken)
     {
@@ -166,8 +167,20 @@ internal sealed class ProposalDescriptionReader(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var locked = await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM parliament.bill_proposal WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
         var attempt = await db.ProposalAttempts.FirstOrDefaultAsync(a => a.ProposalId == id, cancellationToken);
-        if (locked.Count == 0 || attempt?.Outcome == ProposalAttemptOutcomes.Moderator)
+        if (locked.Count == 0)
         {
+            return false;
+        }
+
+        if (attempt?.Outcome == ProposalAttemptOutcomes.Moderator)
+        {
+            if (asked)
+            {
+                (attempt.AskedProvider, attempt.TriedAt) = (true, now);
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+
             return false;
         }
 

@@ -88,7 +88,10 @@ public sealed class ProposalsTests(DatabaseFixture database) : ApiTest(database)
     public async Task Once_the_bill_has_ended_every_proposal_is_decided()
     {
         await Database.ExecuteAsync(
-            "INSERT INTO parliament.bill_outcome (bill_id, outcome, attempts) SELECT id, 'rejected', 0 FROM parliament.bill WHERE number = @b", ("b", Bill));
+            """
+            UPDATE parliament.bill SET e_seimas_url = 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000aaaa11f1aaaa000000009860' WHERE number = @b;
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, 'rejected', date '2026-12-01', 0 FROM parliament.bill WHERE number = @b;
+            """, ("b", Bill));
 
         var page = await ProposalsAsync(Bill);
 

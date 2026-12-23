@@ -435,7 +435,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                           where person.Slug == slug
                           join a in db.BillProposalAuthors.AsNoTracking() on (Guid?)person.Id equals a.PersonId into mine
                           from a in mine.DefaultIfEmpty()
-                          join p in db.BillProposals.AsNoTracking() on a.ProposalId equals p.Id into made
+                          join p in db.BillProposals.AsNoTracking().Where(p => p.GoneAt == null) on a.ProposalId equals p.Id into made
                           from p in made.DefaultIfEmpty()
                           join b in db.Bills.AsNoTracking() on p.BillId equals b.Id into of
                           from b in of.DefaultIfEmpty()

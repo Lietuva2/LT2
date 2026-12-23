@@ -323,6 +323,63 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.32.5: Monday's summary spares a committee's members the same bill before the sitting only where they had it. One
+    /// who got the introduction letter in its place and one who joined the committee on Monday get it then; the others do not.
+    /// </summary>
+    [Fact]
+    public async Task Only_the_committees_members_who_missed_the_bill_on_monday_get_it_before_the_sitting()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(79);
+        var members = new List<long>();
+        for (var i = 0; i < 2; i++)
+        {
+            members.Add(await Database.ScalarAsync<long>(
+                """
+                SELECT p.seimas_person_id FROM parliament.membership m JOIN parliament.person p ON p.id = m.person_id JOIN parliament.body b ON b.id = m.body_id
+                WHERE b.slug = @s ORDER BY p.seimas_person_id OFFSET @n LIMIT 1
+                """, ("s", budget), ("n", i)));
+        }
+
+        const string joined = "UPDATE parliament.membership SET \"from\" = @d WHERE person_id = (SELECT id FROM parliament.person WHERE seimas_person_id = @p) AND body_id = (SELECT id FROM parliament.body WHERE slug = @s)";
+        var since = await Database.ScalarAsync<DateOnly>(
+            "SELECT m.\"from\" FROM parliament.membership m JOIN parliament.person p ON p.id = m.person_id JOIN parliament.body b ON b.id = m.body_id WHERE p.seimas_person_id = @p AND b.slug = @s",
+            ("p", members[1]), ("s", budget));
+        try
+        {
+            await admin.IntroduceAsync();
+            await Database.ExecuteAsync("DELETE FROM notify.digest_delivery WHERE seimas_person_id = @p", ("p", members[0]));
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            await Database.PlanInCommitteeAsync(AppealSteps.ThirdBill, budget, monday.AddDays(2));
+            await Database.ExecuteAsync(joined, ("d", monday), ("p", members[1]), ("s", budget));
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5))).Single().Status.ShouldBe("prepared");
+            // As if the bill were there only for its committee's day.
+            await Database.ExecuteAsync("UPDATE notify.digest_item SET committee_only = true WHERE run_id = (SELECT id FROM notify.digest_run WHERE status = 'prepared')");
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            (weekly.Kind, weekly.Status).ShouldBe(("weekly", "sent"));
+            (await Database.DeliveryAsync(weekly.Id, members[0])).ShouldBe("introduced");
+            (await Database.DeliveryAsync(weekly.Id, members[1])).ShouldBeNull("not on the committee when it was prepared");
+            weekly.SentCount.ShouldBeGreaterThan(0, "the members since before had it");
+
+            var before = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 12, 5))).Single();
+            (before.Kind, before.Status, before.SentCount).ShouldBe(("before-committee", "sent", 2));
+            foreach (var member in members)
+            {
+                (await Database.DeliveryAsync(before.Id, member)).ShouldBe("queued");
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_delivery WHERE run_id = @r", ("r", before.Id))).ShouldBe(2);
+        }
+        finally
+        {
+            await Database.ExecuteAsync(joined, ("d", since), ("p", members[1]), ("s", budget));
+            await Database.ClearCommitteesAsync();
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
     /// Design 8.19.2: a prepared summary goes on its sending day only. One still prepared when the worker comes back the next
     /// day does not go: it is dropped, audited with why, and has no public copy.
     /// </summary>

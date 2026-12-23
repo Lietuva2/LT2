@@ -115,6 +115,12 @@ public sealed record DigestProposal(Guid Id, string Title, bool TitleByAi, IRead
 /// </summary>
 public sealed record DigestProposals(IReadOnlyList<DigestProposal> Named, int Open, SideProposal? For = null, SideProposal? Against = null);
 
+/// <summary>
+/// The two numbers a summary names proposals by, fixed when it is prepared (design 8.4: a changed setting applies from the next
+/// one): supporters in all to be named (<c>Digest:ProposalMinimum</c>), and of one side to be told of (<c>Proposals:SideMinimum</c>).
+/// </summary>
+public sealed record DigestProposalMinimums(int Named, int Side);
+
 /// <summary>An open proposal as the summaries' rule sees it.</summary>
 public sealed record DigestProposalFacts(Guid Id, DateOnly RegisteredOn, DateTimeOffset? DescribedAt, int Supporters);
 
@@ -195,7 +201,8 @@ public interface IDigestSource
     /// The supported proposals to name under each of the given bills (design 8.33.5, <see cref="DigestProposalRules"/>), by bill
     /// number, compared without case; a bill with none to name is missing. No person.
     /// </summary>
-    Task<IReadOnlyDictionary<string, DigestProposals>> ProposalsAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, DigestProposals>> ProposalsAsync(
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, DigestProposalMinimums minimums, CancellationToken cancellationToken);
 
     /// <summary>Per record and party, the supporters on each side, with every group under 20 already withheld.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyNumbers>>> PartyNumbersAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken);

@@ -148,6 +148,16 @@ public interface IAccountData
 /// <summary>A Seimas bill as the Appeals module refers to it: by its number, the natural key (design 3).</summary>
 public sealed record BillFacts(string Number, string Title);
 
+/// <summary>
+/// The rejections the Appeals module no longer counts because a moderator reopened the bill's record after them (design 8.1 step
+/// 6), for what Parliament decides by a bill's end (the proposals to it, design 8.33.2). Implemented by the Appeals module.
+/// </summary>
+public interface IHandledRejections
+{
+    /// <summary>Of the given bills, those whose record is not closed though a rejection was handled on it, each with when that rejection was held.</summary>
+    Task<IReadOnlyDictionary<string, DateTimeOffset>> ReopenedAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+}
+
 /// <summary>Looks up bills by number. Implemented by the Parliament module.</summary>
 public interface IBillCatalogue
 {
@@ -216,7 +226,11 @@ public sealed record BillFinalVote(long VoteId, DateTimeOffset HeldAt);
 /// The Seimas rejected the bill (design 7.2, "How a bill ended"): the vote, when it was held and its page on lrs.lt; for a
 /// rejection only e-seimas's status tells of, no vote, the start of the day it names and the bill's e-seimas page.
 /// </summary>
-public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string SourceUrl);
+public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string SourceUrl)
+{
+    /// <summary>Whether it was held by <paramref name="now"/> and no close or reopen of the bill's record has handled it (<paramref name="handledAt"/>).</summary>
+    public bool IsPending(DateTimeOffset? handledAt, DateTimeOffset now) => HeldAt <= now && !(HeldAt <= handledAt);
+}
 
 /// <summary>
 /// A bill's planned date on the Seimas agenda (design 5.1 planned_item, 8.4): from the lrs.lt agenda pages, entered by staff

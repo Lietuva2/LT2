@@ -393,7 +393,8 @@ agenda's numbering is not entered (`planned_item` keeps none), so the list fills
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 
 **Proposals to bills (design 7.2, 8.12.1; owner 2026-12-14).** From data.gov.lt dataset 2611 (agents/seimas-data.md):
-`bill_proposal` (id = the row's `_id`, revision, date, e-seimas link, withdrawn, institution unless the Seimas) and
+`bill_proposal` (id = the row's `_id`, or `source_id` when that differs: `ProposalRules.Match` ties a row to a proposal by id, bill and document;
+revision, date, e-seimas link, withdrawn, institution unless the Seimas; `gone_at` while unlisted: every read filters it) and
 `bill_proposal_author` (position, name as given, MP when matched). `IParliamentQueries.ProposalsAsync` (one command for a
 bill with none). On the MP's profile (design 7.3, owner 2026-12-15): `IParliamentQueries.MpProposalsAsync` (one command,
 grouped by bill in memory), `GET /api/v1/mps/{slug}/proposals?limit=` (`GetMpProposalsEndpoint`,
@@ -404,7 +405,7 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 
 **Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
 (`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
-`ProposalRules.IsOpen`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
+`ProposalRules.IsOpen`; the bill's end by `BillRejection.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
 (`Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
 `ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
 retries and the answer's reading; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
@@ -418,7 +419,7 @@ support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: und
 the moderators' `ProposalDescriptionForm.razor`, and `SideProposalLine.razor` in `SideFigures` (`#proposal-for`,
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
 `ProposalRows` island a bill, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
-`DigestProposalRules` (`Digest:ProposalMinimum`, at most three, described before preparation), `digest_item.proposals`,
+`DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
 `MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
@@ -1706,8 +1707,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `DigestRules.WeeklyItems(…, inCommittee)` and `ForEveryone`; `digest_item.committee*` columns; `SendingRules.ItemsForMp`
   and `OrderForMp`; `MpDigestBill.InYourCommittee` ("Jūsų komitete" / "Kiti projektai" in `MpMailTemplates`).
 - Before a committee's sitting (8.32.5, 8.33.5): kind `DigestRules.BeforeCommittee`, a block of `DigestService.RunDueAsync` (one run a
-  committee day, `sitting_date` that day, all items `committee_only`), the pure `BeforeCommitteeItems`, `BroughtByProposal`,
-  `StillOnCommitteeAgenda`; settings `Digest:BeforeCommittee`, `Digest:ProposalBringsBill`; left out of `MarkSummarisedAsync` and
+  committee day, `sitting_date` that day, all items `committee_only`), the pure `BeforeCommitteeItems`, `BroughtByProposal`;
+  who had the bill on Monday, member by member: `DigestService.MondayView`, `SendingRules.HadSummary`, `MissedSummary`; what leaves a
+  prepared summary, for the sending and the moderators' screen: `DigestRules.Leaves` (`DigestLeaving` codes); settings `Digest:BeforeCommittee`, `Digest:ProposalBringsBill`; left out of `MarkSummarisedAsync` and
   `LastParticipantsAsync`. Tests: `DigestRuleTests`, `MpSendingTests`, `ProposalSupportTests`.
 - Followers (8.32.6): `Follows/CommitteeNotices.cs` (kind `committee`, `FollowRules.CommitteeKey`, `CommitteeStillHolds`),
   `email.follow-committee` (`FollowCommitteeEmail`, `FollowTemplates.Committee`/`CommitteePart`, part order 15).

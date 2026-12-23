@@ -82,6 +82,10 @@ else
                         {
                             <span class="tag">@L["DigMod.Gone"]</span>
                         }
+                        @if (prepared && item.Leaves is DigestLeaving.Moved or DigestLeaving.Support)
+                        {
+                            <span class="tag" id="digmod-leaves-@run.Id-@item.RecordId">@L[item.Leaves == DigestLeaving.Moved ? "DigMod.Leaves.moved" : "DigMod.Leaves.support"]</span>
+                        }
                     </div>
                     <p class="small num" id="digmod-numbers-@run.Id-@item.RecordId">
                         @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days)) <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />

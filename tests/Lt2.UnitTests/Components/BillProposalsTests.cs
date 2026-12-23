@@ -113,6 +113,32 @@ public sealed class BillProposalsTests : BunitContext
         _proposals.Calls.ShouldContain("WithdrawAsync");
     }
 
+    /// <summary>The closed section names the most supported one as it is after the reader's own press, though the rows keep their order.</summary>
+    [Fact]
+    public void The_closed_section_names_the_most_supported_one_now()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true, First));
+        _proposals.On("WithdrawAsync", ApiResult<ProposalSupportResponse>.Ok(new ProposalSupportResponse(0, null)));
+        _proposals.On("SupportAsync", ApiResult<ProposalSupportResponse>.Ok(new ProposalSupportResponse(1, null)));
+        BillProposalResponse[] rows = [Proposal(First, "Mažesnis tarifas", 1), Proposal(Second, "Didesnė riba")];
+        var section = Section(new BillProposalsResponse(rows, 2) { Support = 1 });
+        section.Find("#proposals-top").TextContent.ShouldEndWith("Mažesnis tarifas");
+
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(new BillProposalsResponse([Proposal(First, "Mažesnis tarifas")], 2)));
+        section.Find($"#support-{First}").Click(new MouseEventArgs { Detail = 1 });
+
+        section.WaitForAssertion(() => section.FindAll("#proposals-top").ShouldBeEmpty("nobody supports any"));
+        section.Find("#proposals-summary").TextContent.ShouldBe("Svarstomi pasiūlymai: 2");
+
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(new BillProposalsResponse([Proposal(Second, "Didesnė riba", 1)], 2) { Support = 1 }));
+        section.Find($"#support-{Second}").Click(new MouseEventArgs { Detail = 1 });
+
+        section.WaitForAssertion(() => section.Find("#proposals-top").TextContent.ShouldBe("Labiausiai palaikomas: Didesnė riba"));
+        section.FindAll(".tl-items > li, [id^='support-']").First(e => e.Id?.StartsWith("support-", StringComparison.Ordinal) == true).Id
+            .ShouldBe($"support-{First}", "the rows stay where they are");
+    }
+
     [Fact]
     public void Without_the_positions_consent_the_form_opens_under_the_proposal_and_confirming_it_supports()
     {

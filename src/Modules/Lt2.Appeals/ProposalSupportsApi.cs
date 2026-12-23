@@ -32,4 +32,7 @@ public interface IProposalSupports
 
     /// <summary>The counts of the given proposals; one nobody supports, or whose bill's record is hidden, is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken);
+
+    /// <summary>The same with <paramref name="sideMinimum"/> in place of the setting <c>Proposals:SideMinimum</c>: a prepared summary keeps its own.</summary>
+    Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, int sideMinimum, CancellationToken cancellationToken);
 }

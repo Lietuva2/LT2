@@ -1,17 +1,25 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Lt2.Parliament.Import.Debates;
 using Lt2.Parliament.Import.Parsing;
 
 namespace Lt2.Parliament.Domain;
 
 /// <summary>
 /// <c>parliament.bill_proposal</c> (design 5.1, 7.2): a proposal made to a bill, from data.gov.lt's dataset of proposals to
-/// draft acts. Keyed by the dataset's own row id; deleted when the source stops listing it.
+/// draft acts: one document made to one bill. Never deleted: a proposal the source stops listing is gone (<see cref="GoneAt"/>)
+/// and comes back as itself, with its description, what a moderator decided on it and the support it was given.
 /// </summary>
 internal sealed class BillProposal
 {
-    /// <summary>The dataset's row id (<c>_id</c>).</summary>
+    /// <summary>The dataset's row id (<c>_id</c>), unless <see cref="SourceId"/> has it.</summary>
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// The dataset's row id when it is not <see cref="Id"/>: the source gave the same proposal another id, or moved a row to
+    /// another bill or document, which is another proposal here (<see cref="ProposalRules.Match"/>). Null: they are the same.
+    /// </summary>
+    public Guid? SourceId { get; set; }
 
     public Guid BillId { get; set; }
 
@@ -28,6 +36,9 @@ internal sealed class BillProposal
 
     /// <summary>The institution or organisation that sent it, for a proposal from outside the Seimas; null for MPs' proposals.</summary>
     public string? Institution { get; set; }
+
+    /// <summary>When the source stopped listing it, or made its row another proposal; null while it is listed. Shown nowhere then.</summary>
+    public DateTimeOffset? GoneAt { get; set; }
 }
 
 /// <summary><c>parliament.bill_proposal_author</c>: one MP who made a proposal, in the source's order.</summary>
@@ -158,13 +169,13 @@ internal static partial class ProposalDescriptionRules
         : null;
 
     /// <summary>
-    /// The answer read: a title on the first line, an empty line, the text; or that the document was not enough. Anything else is
-    /// neither: nothing is cut or guessed.
+    /// The answer read: a title on the first line, an empty line, the text in one paragraph; or that the document was not enough,
+    /// also when that sentence stands in place of the title or in the text. Anything else is neither: nothing is cut or guessed.
     /// </summary>
     public static (string? Title, string? Text, bool NotEnough) Read(string? answer)
     {
         var whole = (answer ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-        if (whole.Trim('„', '“', '"').Trim() == NotEnoughAnswer)
+        if (Breaks().Replace(whole, " ").Contains(NotEnoughAnswer.TrimEnd('.'), StringComparison.OrdinalIgnoreCase))
         {
             return (null, null, true);
         }
@@ -177,9 +188,13 @@ internal static partial class ProposalDescriptionRules
 
         var title = parts[0].Trim();
         title = title.EndsWith('.') ? title[..^1].TrimEnd() : title;
-        var text = Breaks().Replace(parts[1].Trim(), " ");
-        return !parts[1].StartsWith('\n') || Check(title, text) is not null ? (null, null, false) : (title, text, false);
+        var body = parts[1].Trim();
+        var text = Breaks().Replace(body, " ");
+        return !parts[1].StartsWith('\n') || EmptyLine().IsMatch(body) || Check(title, text) is not null ? (null, null, false) : (title, text, false);
     }
+
+    [GeneratedRegex(@"\n[^\S\n]*\n", RegexOptions.CultureInvariant)]
+    private static partial Regex EmptyLine();
 
     [GeneratedRegex(@"\s*\n\s*", RegexOptions.CultureInvariant)]
     private static partial Regex Breaks();
@@ -216,8 +231,34 @@ internal static partial class ProposalRules
     private static partial Regex WithdrawnMark();
 
     /// <summary>
+    /// Which stored proposal each listed row is (design 7.2), or null for one not seen before. A proposal is a document made to a
+    /// bill: a row is the stored one with its id only when bill and document agree, and one whose id is new is the stored one with
+    /// the same bill and document, when exactly one stored and one listed row are left with them.
+    /// </summary>
+    public static IReadOnlyList<BillProposal?> Match(IReadOnlyCollection<BillProposal> stored, IReadOnlyList<(Guid SourceId, Guid BillId, string Url)> listed)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(listed);
+        static (Guid Bill, string Document) Key(Guid bill, string url) => (bill, (StenogramParts.DocumentId(url) ?? url).ToUpperInvariant());
+
+        var bySource = stored.ToLookup(p => p.SourceId ?? p.Id);
+        var matched = listed.Select(l => bySource[l.SourceId].FirstOrDefault(p => Key(p.BillId, p.Url) == Key(l.BillId, l.Url))).ToArray();
+        var taken = matched.OfType<BillProposal>().ToHashSet();
+        var storedLeft = stored.Where(p => !taken.Contains(p)).ToLookup(p => Key(p.BillId, p.Url));
+        foreach (var left in Enumerable.Range(0, listed.Count).Where(i => matched[i] is null).ToLookup(i => Key(listed[i].BillId, listed[i].Url)))
+        {
+            if (left.Count() == 1 && storedLeft[left.Key].Take(2).ToList() is [var only])
+            {
+                matched[left.Single()] = only;
+            }
+        }
+
+        return matched;
+    }
+
+    /// <summary>
     /// Whether the Seimas can still accept the proposal (design 8.33.2): not withdrawn, the bill not ended (adopted, or rejected
-    /// as e-seimas says), and no stage result of Svarstymas or Priėmimas on or after the day it was registered.
+    /// with nothing after it), and no stage result of Svarstymas or Priėmimas on or after the day it was registered.
     /// </summary>
     public static bool IsOpen(bool withdrawn, DateOnly registeredOn, bool billEnded, DateOnly? lastDecisionOn) =>
         !withdrawn && !billEnded && !(lastDecisionOn >= registeredOn);

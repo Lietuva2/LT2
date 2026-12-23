@@ -11,6 +11,20 @@ namespace Lt2.Parliament.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "gone_at",
+                schema: "parliament",
+                table: "bill_proposal",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "source_id",
+                schema: "parliament",
+                table: "bill_proposal",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "proposal_attempt",
                 schema: "parliament",
@@ -60,6 +74,12 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "ix_bill_proposal_source_id",
+                schema: "parliament",
+                table: "bill_proposal",
+                column: "source_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_proposal_attempt_tried_at",
                 schema: "parliament",
                 table: "proposal_attempt",
@@ -76,6 +96,21 @@ namespace Lt2.Parliament.Infrastructure.Migrations
             migrationBuilder.DropTable(
                 name: "proposal_description",
                 schema: "parliament");
+
+            migrationBuilder.DropIndex(
+                name: "ix_bill_proposal_source_id",
+                schema: "parliament",
+                table: "bill_proposal");
+
+            migrationBuilder.DropColumn(
+                name: "gone_at",
+                schema: "parliament",
+                table: "bill_proposal");
+
+            migrationBuilder.DropColumn(
+                name: "source_id",
+                schema: "parliament",
+                table: "bill_proposal");
         }
     }
 }

@@ -159,11 +159,27 @@ internal static class SendingRules
             .ToList();
 
     /// <summary>
-    /// The bills of a summary one MP gets (design 8.32.5): every bill, except a bill there only for its committee day, which only
-    /// that committee's members get (<paramref name="mpsCommittees"/>, by address).
+    /// Whether one MP gets a bill of a summary (design 8.32.5): every bill, except one there only for its committee day
+    /// (<paramref name="onlyFor"/>, the committee's address), which only that committee's members get
+    /// (<paramref name="mpsCommittees"/>), and in a summary before a committee's sitting not one the MP already had on Monday
+    /// (<paramref name="hadOnMonday"/>, by bill number).
     /// </summary>
-    public static IReadOnlyList<DigestItemInfo> ItemsForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> mpsCommittees) =>
-        items.Where(i => i.Committee is not { Only: true } c || mpsCommittees.Contains(c.Committee)).ToList();
+    public static bool Gets(string bill, string? onlyFor, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> hadOnMonday) =>
+        (onlyFor is null || mpsCommittees.Contains(onlyFor)) && !hadOnMonday.Contains(bill);
+
+    /// <summary>The bills of a summary one MP gets (<see cref="Gets"/>).</summary>
+    public static IReadOnlyList<DigestItemInfo> ItemsForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> hadOnMonday) =>
+        items.Where(i => Gets(i.BillNumber, i.Committee is { Only: true } c ? c.Committee : null, mpsCommittees, hadOnMonday)).ToList();
+
+    /// <summary>Whether an MP with this delivery of Monday's summary had its bills: it went, or would have in a dry run.</summary>
+    public static bool HadSummary(string? delivery) => delivery is DeliveryStatuses.Queued or DeliveryStatuses.DryRun;
+
+    /// <summary>
+    /// Whether an MP missed Monday's summary though they want it: they were not among its recipients (no delivery), or the
+    /// introduction letter went in its place. One it was kept from by their own choice, the ceiling or a refused address did not:
+    /// those keep the next one from them too.
+    /// </summary>
+    public static bool MissedSummary(string? delivery) => delivery is null or DeliveryStatuses.Introduced;
 
     /// <summary>The extra recipient's address as the page takes it: one plain address, at most 254 characters.</summary>
     public static bool IsAddress(string? address) =>

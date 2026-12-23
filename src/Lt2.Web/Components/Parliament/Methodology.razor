@@ -96,7 +96,7 @@
                 @* Design 8.14.4: the organisations named under each bill. *@
                 <dt id="organisations-in-summaries">@A["Method.Digests.Organisations"]</dt><dd>@A["Method.Digests.OrganisationsValue"]</dd>
                 @* Design 8.33.5: the proposals named, and the one beside each side's number. *@
-                <dt id="proposals-in-summaries">@A["Method.Digests.Proposals"]</dt><dd class="num">@A.Format("Method.Digests.ProposalsValue", Display.Number(r.ProposalsPerBill), Display.Number(r.ProposalMinimum), Display.Number(Math.Max(r.ProposalMinimum, r.ProposalSideMinimum)))</dd>
+                <dt id="proposals-in-summaries">@A["Method.Digests.Proposals"]</dt><dd class="num">@A.Format("Method.Digests.ProposalsValue", Display.Number(r.ProposalsPerBill), Display.Number(r.ProposalMinimum), Display.Number(r.ProposalSideMinimum))</dd>
                 <dt>@A["Method.Digests.Surge"]</dt><dd class="num">@A.Format("Method.Digests.SurgeValue", Display.Number((int)Math.Round(r.SurgeMinimumShare * 100)), Display.Number(r.SurgeWindowHours), Display.Number(r.SurgeMinimumAccounts))</dd>
                 @* Design 8.4 (owner, 2026-11-17): the setting Digest:PartyGroupMinimum; 0 and 1 both show any group of one or more. *@
                 <dt id="groups">@A["Method.Digests.Groups"]</dt><dd class="num" id="group-minimum">@(r.GroupMinimum <= 1 ? A["Method.Digests.GroupsAny"] : A.Format("Method.Digests.GroupsValue", Display.Number(r.GroupMinimum)))</dd>

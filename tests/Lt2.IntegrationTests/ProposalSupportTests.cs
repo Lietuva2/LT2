@@ -412,4 +412,204 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             await Database.ClearCommitteesAsync();
         }
     }
+
+    /// <summary>
+    /// Design 7.2, 8.33.2: while the source leaves a proposal out it is shown nowhere and nobody can support it, but whoever did can
+    /// take it back; when it returns the rest of its support is there. Support given to a proposal stays with it when the source
+    /// makes its row another bill's.
+    /// </summary>
+    [Fact]
+    public async Task Support_of_a_proposal_the_source_left_out_can_be_taken_back_and_never_moves_to_another()
+    {
+        var (first, email) = await Factory.MemberAsync();
+        var (second, _) = await Factory.MemberAsync();
+        using var _1 = first;
+        using var _2 = second;
+        using var visitor = NewBrowser();
+        await CountsAsync(SupportAsync(first, 1));
+        await CountsAsync(SupportAsync(second, 1));
+        await Database.ExecuteAsync(
+            """
+            UPDATE parliament.bill_proposal SET gone_at = now() WHERE id = @id;
+            INSERT INTO parliament.bill_proposal (id, source_id, bill_id, revision, registered_on, url, withdrawn, institution)
+            SELECT '00000000-0000-4000-8000-000000009609', @id, id, @other, date '2026-11-02', 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/kitas', false, 'Pavyzdinė asociacija'
+            FROM parliament.bill WHERE number = @other;
+            """, ("id", Id(1)), ("other", Other));
+
+        (await OfBillAsync(visitor)).Items.ShouldNotContain(p => p.Id == Id(1));
+        var moved = (await visitor.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber(Other))).Items.Single(p => p.Id == Id(9));
+        (moved.Title, moved.Supporters).ShouldBe(((string?)null, 0));
+        await (await SupportAsync(second, 1)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "proposal.not-found");
+
+        await CountsAsync(WithdrawAsync(first, 1));
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.proposal_support WHERE user_id = @u", ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
+        await (await WithdrawAsync(first, 1)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "proposal.not-found");
+
+        await Database.ExecuteAsync("UPDATE parliament.bill_proposal SET gone_at = NULL WHERE id = @id", ("id", Id(1)));
+        (await OfBillAsync(visitor)).Items.Single(p => p.Id == Id(1)).Supporters.ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Design 8.33.2, 8.1 step 6: a rejection with a later vote on the bill ends nothing, one that holds closes its proposals, and a
+    /// moderator who reopens the bill's record opens them again.
+    /// </summary>
+    [Fact]
+    public async Task Proposals_are_open_and_closed_as_the_rest_of_the_site_reads_a_rejection()
+    {
+        const long later = 99199881;
+        var moderator = (await ModeratorAsync()).Browser;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+        async Task<(int, int)> OpenAndDecidedAsync()
+        {
+            var page = await OfBillAsync(visitor);
+            return (page.Total, page.DecidedTotal);
+        }
+
+        Task RejectedOnAsync(DateOnly day) => Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, 'rejected', @d, 0 FROM parliament.bill WHERE number = @b
+            ON CONFLICT (bill_id) DO UPDATE SET decided_on = excluded.decided_on
+            """, ("b", Bill), ("d", day));
+        try
+        {
+            var record = await Database.PrepareBillAsync(member, moderator, Bill, "against");
+            await Database.ExecuteAsync(
+                """
+                UPDATE parliament.bill SET e_seimas_url = 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000aaaa11f1aaaa000000009871' WHERE number = @b;
+                INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, kind, stage, is_consensus, has_result)
+                SELECT @v, v.agenda_item_id, b.id, timestamptz '2026-10-20 12:00Z', 'Pritarta – dėl pritarimo po pateikimo', 'StageResult', 'Presentation', false, false
+                FROM parliament.vote v, parliament.bill b WHERE v.id = 99100102 AND b.number = @b;
+                INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @v ON CONFLICT DO NOTHING;
+                """, ("b", Bill), ("v", later));
+
+            await RejectedOnAsync(new DateOnly(2026, 10, 10));
+            (await OpenAndDecidedAsync()).ShouldBe((4, 0), "the bill was voted on after that rejection");
+            await CountsAsync(SupportAsync(member, 1));
+
+            await RejectedOnAsync(new DateOnly(2026, 11, 20));
+            (await OpenAndDecidedAsync()).ShouldBe((0, 4));
+            await (await SupportAsync(member, 2)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
+
+            await using (var scope = Factory.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<Lt2.Appeals.IAppealsMaintenance>().CloseFinishedAsync(CancellationToken.None);
+            }
+
+            (await OpenAndDecidedAsync()).ShouldBe((0, 4), "closed on it");
+            using (var reopened = await moderator.PostAsync(AppealRoutes.With(AppealRoutes.ReopenRecord, record.Id), new StatementRequest { Statement = "Uždaryta per klaidą." }))
+            {
+                reopened.IsSuccessStatusCode.ShouldBeTrue(await reopened.Content.ReadAsStringAsync());
+            }
+
+            (await OpenAndDecidedAsync()).ShouldBe((4, 0));
+            await CountsAsync(SupportAsync(member, 2));
+
+            await RejectedOnAsync(new DateOnly(2026, 11, 25));
+            (await OpenAndDecidedAsync()).ShouldBe((0, 4), "a rejection after the one it was reopened from");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @v", ("v", later));
+        }
+    }
+
+    /// <summary>
+    /// Design 8.4, 8.19.2: a prepared summary names proposals by the numbers set when it was prepared, and the moderators' screen
+    /// decides as its sending does: a bill whose supported proposal lost its support, or its committee's day, is marked so and has
+    /// nobody to go to.
+    /// </summary>
+    [Fact]
+    public async Task A_prepared_summary_keeps_its_numbers_and_the_moderators_see_what_would_leave_it()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
+        await Database.ForgetPreparedAsync();
+        var sitting = ReasonsToComeSteps.MondayInWeeks(77).AddDays(2); // no other test makes summaries there
+        var (first, _) = await Factory.MemberAsync();
+        var (second, _) = await Factory.MemberAsync();
+        using var _1 = first;
+        using var _2 = second;
+        async Task<DigestReviewRunResponse> ScreenAsync() =>
+            (await moderator.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation)).Runs.Single(r => r.Status == "prepared");
+        try
+        {
+            await Database.PlanInCommitteeAsync(Bill, budget, sitting);
+            await CountsAsync(SupportAsync(first, 1));
+            await CountsAsync(SupportAsync(second, 1));
+            await CountsAsync(SupportAsync(first, 2));
+            await using (await admin.WithSettingAsync("Digest:ProposalBringsBill", 2))
+            await using (await admin.WithSettingAsync("Digest:ProposalMinimum", 2))
+            {
+                (await Factory.RunDueAsync(MpSendingSteps.At(sitting.AddDays(-2), 12, 5))).ShouldHaveSingleItem().Status.ShouldBe("prepared");
+            }
+
+            foreach (var minimum in new[] { 1, 40 })
+            {
+                await using var _m = await admin.WithSettingAsync("Digest:ProposalMinimum", minimum);
+                var run = await ScreenAsync();
+                run.MpCount.ShouldBeGreaterThan(0);
+                var item = run.Items.ShouldHaveSingleItem();
+                item.Leaves.ShouldBeNull();
+                item.Proposals.ShouldNotBeNull().Named.ShouldHaveSingleItem($"two supporters as when it was prepared, whatever the setting now: {minimum}").Id.ShouldBe(Id(1));
+            }
+
+            await Database.ClearCommitteesAsync();
+            var moved = await ScreenAsync();
+            (moved.MpCount, moved.Items.ShouldHaveSingleItem().Leaves).ShouldBe((0, "moved"));
+
+            await Database.PlanInCommitteeAsync(Bill, budget, sitting);
+            (await ScreenAsync()).Items.ShouldHaveSingleItem().Leaves.ShouldBeNull();
+            await CountsAsync(WithdrawAsync(second, 1));
+            var unsupported = await ScreenAsync();
+            (unsupported.MpCount, unsupported.Items.ShouldHaveSingleItem().Leaves).ShouldBe((0, "support"));
+            (await Factory.RunDueAsync(MpSendingSteps.At(sitting.AddDays(-1), 12, 5))).ShouldHaveSingleItem().Status.ShouldBe("dropped");
+        }
+        finally
+        {
+            await Database.ForgetPreparedAsync();
+            await Database.ClearCommitteesAsync();
+        }
+    }
+
+    /// <summary>Design 8.33.4, 8.12.5: after two hundred bills the list goes on at another address, and that page grows from where it starts.</summary>
+    [Fact]
+    public async Task The_list_goes_on_past_two_hundred_bills_without_javascript()
+    {
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill (id, number, title) SELECT gen_random_uuid(), 'XVP-987' || lpad(n::text, 3, '0'), 'Bandomoji pataisa ' || n FROM generate_series(1, 251) AS n;
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn)
+            SELECT gen_random_uuid(), id, number, date '2026-12-01', 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/daug' || number, false FROM parliament.bill WHERE number LIKE 'XVP-987___';
+            INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at)
+            SELECT p.id, 'Pataisa', 'Kas keistųsi.', 'ai', now(), now() FROM parliament.bill_proposal p JOIN parliament.bill b ON b.id = p.bill_id WHERE b.number LIKE 'XVP-987___';
+            """);
+        using var visitor = NewBrowser();
+        async Task<(List<string> Bills, string? More, string? Further)> PageAsync(string address)
+        {
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(address));
+            string? Href(string id) =>
+                System.Text.RegularExpressions.Regex.Match(html, $"<a [^>]*id=\"{id}\"[^>]*>") is { Success: true } a
+                    ? System.Text.RegularExpressions.Regex.Match(a.Value, "href=\"([^\"]+)\"").Groups[1].Value : null;
+            return (System.Text.RegularExpressions.Regex.Matches(html, "id=\"bill-(XV?I?P-[0-9]+)\"").Select(m => m.Groups[1].Value).ToList(), Href("more"), Href("further"));
+        }
+
+        var seen = new List<string>();
+        for (var address = "/projektai/pasiulymai?rikiuoti=naujausi&aktualus=visi&rodyti=200"; address is not null;)
+        {
+            var page = await PageAsync(address);
+            while (page.More is { } more)
+            {
+                more.ShouldContain("rikiuoti=naujausi");
+                page = await PageAsync(more);
+            }
+
+            seen.AddRange(page.Bills);
+            address = page.Further;
+        }
+
+        seen.ShouldBeUnique();
+        seen.Count(b => b.StartsWith("XVP-987", StringComparison.Ordinal) && b.Length == 10).ShouldBe(251);
+    }
 }

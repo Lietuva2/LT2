@@ -57,7 +57,7 @@ internal sealed class ProposalDescriptionWrites(IDbContextFactory<ParliamentDb> 
         await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM parliament.bill_proposal WHERE id = {proposalId} FOR UPDATE").ToListAsync(cancellationToken);
         var bill = await (from p in db.BillProposals
                           join b in db.Bills on p.BillId equals b.Id
-                          where p.Id == proposalId
+                          where p.Id == proposalId && p.GoneAt == null
                           select b.Number).FirstOrDefaultAsync(cancellationToken);
         if (bill is null)
         {
@@ -68,7 +68,8 @@ internal sealed class ProposalDescriptionWrites(IDbContextFactory<ParliamentDb> 
         var before = current?.Source;
         change(db, current);
 
-        // The day's count of the provider's asks is kept: only what is tried again changes.
+        // The day's count of the provider's asks is kept (the reader adds its own when it was asking just now): only what is
+        // tried again changes.
         var attempt = await db.ProposalAttempts.FirstOrDefaultAsync(a => a.ProposalId == proposalId, cancellationToken);
         if (attempt is null)
         {

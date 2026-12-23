@@ -150,7 +150,8 @@ public sealed record DigestReviewItem(
     int? ForReasonCount = null,
     int? AgainstReasonCount = null,
     IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
-    Lt2.SharedKernel.DigestProposals? Proposals = null);
+    Lt2.SharedKernel.DigestProposals? Proposals = null,
+    string? Leaves = null);
 
 /// <summary>
 /// A summary as the moderators' screen shows it (design 8.19.2, owner 2026-11-17): the common text once, as MPs read it. A

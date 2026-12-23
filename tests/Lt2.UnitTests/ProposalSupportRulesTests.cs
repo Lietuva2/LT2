@@ -55,6 +55,9 @@ public sealed class ProposalSupportRulesTests
     [Theory]
     [InlineData("Iš pateikto teksto neaišku, ką pasiūlymas keistų.")]
     [InlineData("„Iš pateikto teksto neaišku, ką pasiūlymas keistų.“")]
+    [InlineData("Mažesnis tarifas\n\nIš pateikto teksto neaišku, ką pasiūlymas keistų.")]
+    [InlineData("Mažesnis tarifas\n\nBūtų taikomas 15 % tarifas. Iš pateikto teksto\nneaišku, ką pasiūlymas keistų.")]
+    [InlineData("Iš pateikto teksto neaišku, ką pasiūlymas keistų\n\nTekstas.")]
     public void The_not_enough_sentence_is_recognised_and_is_the_prompts_own(string answer)
     {
         ProposalDescriptionRules.Read(answer).ShouldBe((null, null, true));
@@ -67,8 +70,29 @@ public sealed class ProposalSupportRulesTests
     [InlineData("Tik pavadinimas")]
     [InlineData("Pavadinimas\nTekstas be tuščios eilutės.")]
     [InlineData("Pavadinimas\n\n")]
+    [InlineData("Pavadinimas\n\nBūtų taikomas 15 % tarifas.\n\nPastaba: dokumentas trumpas.")]
+    [InlineData("Pavadinimas\n\nBūtų taikomas 15 % tarifas.\n \nPastaba.")]
     public void An_answer_in_another_form_is_not_kept(string? answer) =>
         ProposalDescriptionRules.Read(answer).ShouldBe((null, null, false));
+
+    [Fact]
+    public void A_listed_row_is_the_stored_proposal_with_the_same_bill_and_document_whatever_its_id()
+    {
+        static string Document(int n) => $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/0a1b2c3d4e5f11f1aaaa00000000000{n}";
+        var (bill, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var (x, y, fresh) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var first = new BillProposal { Id = x, BillId = bill, Url = Document(1) };
+        var second = new BillProposal { Id = y, BillId = bill, Url = Document(2) };
+        IReadOnlyList<BillProposal?> Match(params (Guid, Guid, string)[] listed) => ProposalRules.Match([first, second], listed);
+
+        Match((x, bill, Document(1) + "?jfwid=x"), (y, bill, Document(2))).ShouldBe([first, second]);
+        Match((x, bill, Document(3))).ShouldBe([null], "another document");
+        Match((x, other, Document(1))).ShouldBe([null], "another bill");
+        Match((fresh, bill, Document(1)), (y, bill, Document(2))).ShouldBe([first, second], "only the id changed");
+        Match((y, bill, Document(1)), (x, bill, Document(2))).ShouldBe([first, second], "the ids changed places");
+        Match((x, bill, Document(1)), (fresh, bill, Document(1))).ShouldBe([first, null], "a document listed twice");
+        Match((fresh, bill, Document(1)), (Guid.NewGuid(), bill, Document(1))).ShouldBe([null, null], "which of the two it is cannot be told");
+    }
 
     [Fact]
     public void Too_long_a_title_or_text_is_not_cut_but_refused()

@@ -26,6 +26,7 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
                (SELECT string_agg(a.name || CASE WHEN a.person_id IS NULL THEN '' ELSE '*' END, ', ' ORDER BY a.position)
                 FROM parliament.bill_proposal_author a WHERE a.proposal_id = p.id)
         FROM parliament.bill_proposal p JOIN parliament.bill b ON b.id = p.bill_id
+        WHERE p.gone_at IS NULL
         ORDER BY p.registered_on
         """);
 
@@ -63,7 +64,7 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task The_answer_is_asked_again_after_six_hours_and_a_proposal_no_longer_listed_is_deleted()
+    public async Task The_answer_is_asked_again_after_six_hours_and_a_proposal_no_longer_listed_is_gone()
     {
         var responses = StandInFixture.Responses();
         await using var import = new ImportHarness(database, responses, On);
@@ -82,7 +83,8 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
 
         var json = Encoding.UTF8.GetString(responses.Proposals!);
         responses.Proposals = Encoding.UTF8.GetBytes(json.Replace("Jonas Petraitis", "Jonas  Petraitis", StringComparison.Ordinal)
-            .Replace("\"00000000-0000-4000-8000-000000000006\"", "\"00000000-0000-4000-8000-0000000000ff\"", StringComparison.Ordinal));
+            .Replace("\"00000000-0000-4000-8000-000000000006\"", "\"00000000-0000-4000-8000-0000000000ff\"", StringComparison.Ordinal)
+            .Replace("TAK/00000000000000000000000000000006", "TAK/000000000000000000000000000000ff", StringComparison.Ordinal));
         import.Clock.Advance(TimeSpan.FromHours(6));
         (await import.RunAsync()).Status.ShouldBe("succeeded");
 
@@ -90,9 +92,67 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
         after.Count.ShouldBe(5);
         after.ShouldContain(r => r.EndsWith("| Jonas Petraitis*", StringComparison.Ordinal), "spaces in a name do not lose the MP");
         (await database.ScalarAsync<long>(
-            "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000006'")).ShouldBe(0);
+            "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000006' AND gone_at IS NOT NULL")).ShouldBe(1, "kept, but gone");
         (await database.ScalarAsync<long>(
             "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-0000000000ff'")).ShouldBe(1);
+    }
+
+    /// <summary>
+    /// A proposal the source leaves out for a while comes back as itself: its description, what a moderator decided and the support
+    /// it was given (kept by its id) are its own still. A row the source moves to another document or bill is another proposal.
+    /// </summary>
+    [Fact]
+    public async Task A_proposal_that_comes_back_is_the_same_one_and_a_row_moved_to_another_document_or_bill_is_not()
+    {
+        const string row = "00000000-0000-4000-8000-000000000001";
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        var original = Encoding.UTF8.GetString(responses.Proposals!);
+        await database.RowsAsync($"""
+            WITH t AS (INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider) VALUES ('{row}', now(), 'moderator', false) RETURNING 1) SELECT 1 FROM t
+            """);
+        async Task ReadAsync(string json)
+        {
+            responses.Proposals = Encoding.UTF8.GetBytes(json);
+            import.Clock.Advance(TimeSpan.FromHours(7));
+            (await import.RunAsync()).Status.ShouldBe("succeeded");
+        }
+
+        Task<List<string>> ListedAsync() => database.RowsAsync($"""
+            SELECT (p.id = '{row}')::text, b.number, (a.outcome IS NOT NULL)::text FROM parliament.bill_proposal p JOIN parliament.bill b ON b.id = p.bill_id
+            LEFT JOIN parliament.proposal_attempt a ON a.proposal_id = p.id
+            WHERE p.gone_at IS NULL AND coalesce(p.source_id, p.id) = '{row}'
+            """);
+
+        var array = System.Text.Json.Nodes.JsonNode.Parse(original)!;
+        string With(Action<System.Text.Json.Nodes.JsonArray, System.Text.Json.Nodes.JsonNode> change)
+        {
+            var copy = array.DeepClone();
+            var rows = copy["_data"]!.AsArray();
+            change(rows, rows.Single(r => (string?)r!["_id"] == row)!);
+            return copy.ToJsonString();
+        }
+
+        var number = (await ListedAsync()).ShouldHaveSingleItem().Split(" | ")[1];
+        await ReadAsync(With((rows, r) => rows.Remove(r)));
+        (await ListedAsync()).ShouldBeEmpty("the source left it out");
+        await ReadAsync(original);
+        (await ListedAsync()).ShouldBe([$"true | {number} | true"], "the moderator's decision is still its own");
+
+        await ReadAsync(With((_, r) => r["nuoroda"] = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/ffffffffaaaa11f1aaaa000000000001"));
+        (await ListedAsync()).ShouldBe([$"false | {number} | false"], "another document is another proposal");
+        await ReadAsync(With((_, r) => r["reg_nr"] = "XVP-0618"));
+        (await ListedAsync()).ShouldBe(["false | XVP-0618 | false"], "and so is one to another bill");
+        await ReadAsync(original);
+        (await ListedAsync()).ShouldBe([$"true | {number} | true"]);
+
+        const string renamed = "00000000-0000-4000-8000-0000000000a1";
+        await ReadAsync(With((_, r) => r["_id"] = renamed));
+        (await database.RowsAsync($"SELECT id::text FROM parliament.bill_proposal WHERE gone_at IS NULL AND source_id = '{renamed}'"))
+            .ShouldBe([row], "the same bill and document under another id is the same proposal, with all that is kept by its own id");
+        await ReadAsync(original);
+        (await ListedAsync()).ShouldBe([$"true | {number} | true"]);
     }
 
     [Fact]

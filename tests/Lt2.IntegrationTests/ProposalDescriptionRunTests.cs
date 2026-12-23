@@ -26,6 +26,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
     private readonly Documents _documents = new();
     private readonly Assistant _assistant = new();
+    private readonly Reopened _reopened = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -101,7 +102,31 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
             "INSERT INTO parliament.proposal_attempt (proposal_id, tried_at, outcome, asked_provider, next_at) VALUES (@id, now(), 'moderator', false, NULL)", ("id", Older));
         (await RunAsync()).ShouldBeEmpty();
         (await StoredAsync(Older)).ShouldBeNull();
-        (await AttemptAsync(Older)).ShouldBe("moderator false -");
+        (await AttemptAsync(Older)).ShouldBe("moderator true -", "theirs stays, and the ask is counted");
+
+        _assistant.Before = null;
+        await Database.ExecuteAsync("DELETE FROM parliament.proposal_description WHERE proposal_id = @id; UPDATE parliament.proposal_attempt SET outcome = 'failed', next_at = now() WHERE proposal_id = @id", ("id", Newer));
+        await using (await admin.WithSettingAsync("Ai:ProposalsPerDay", 2))
+        {
+            (await RunAsync()).ShouldBeEmpty("two were asked about today, the moderated one too");
+        }
+
+        (await RunAsync()).ShouldHaveSingleItem().ProposalId.ShouldBe(Newer);
+    }
+
+    /// <summary>Design 8.33.2: a proposal to a rejected bill is not described, unless a moderator reopened the bill after that rejection.</summary>
+    [Fact]
+    public async Task Proposals_to_a_rejected_bill_wait_until_the_rejection_is_undone()
+    {
+        await Database.ExecuteAsync(
+            """
+            UPDATE parliament.bill SET e_seimas_url = 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000aaaa11f1aaaa000000009800' WHERE number = @b;
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, 'rejected', date '2026-12-01', 0 FROM parliament.bill WHERE number = @b;
+            """, ("b", Bill));
+        (await RunAsync()).ShouldBeEmpty();
+
+        _reopened.Bills[Bill] = VilniusTime.StartOf(new DateOnly(2026, 12, 1));
+        (await RunAsync()).Count.ShouldBe(2);
     }
 
     [Fact]
@@ -129,12 +154,22 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         _assistant.IsConfigured = configured;
         services.RemoveAll<IAiAssistant>();
         services.AddSingleton<IAiAssistant>(_assistant);
+        services.AddSingleton<IHandledRejections>(_reopened);
         services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => _documents)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IProposalDescriptionRun>().RunAsync(CancellationToken.None);
+    }
+
+    /// <summary>The rejections a moderator reopened the bill's record after (Appeals keeps them).</summary>
+    private sealed class Reopened : IHandledRejections
+    {
+        public Dictionary<string, DateTimeOffset> Bills { get; } = [];
+
+        public Task<IReadOnlyDictionary<string, DateTimeOffset>> ReopenedAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<string, DateTimeOffset>>(Bills);
     }
 
     /// <summary>The AI provider: one answer for every proposal.</summary>

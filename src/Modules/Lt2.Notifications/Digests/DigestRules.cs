@@ -151,11 +151,21 @@ internal static class DigestRules
     public static bool BroughtByProposal(DigestProposals? proposals, int minimum) => proposals is { Named: [var most, ..] } && most.Supporters >= minimum;
 
     /// <summary>
-    /// Whether a bill of a summary before a committee's sitting still belongs in it when it goes: the committee still has it on
-    /// that day's agenda, and it is over its threshold or still has a proposal to name.
+    /// Why a bill of a prepared summary does not go with it, as things are now (<see cref="DigestLeaving"/>; null: it goes). The
+    /// summary's sending and the moderators' screen both decide by this (design 8.19.2, 8.32.5): the record is no longer open
+    /// (<paramref name="now"/> is null) or held; a before-vote summary's bill is no longer planned for its sitting; a
+    /// before-committee one's committee no longer has it that day (<paramref name="plan"/>), or it is below its threshold with no
+    /// proposal left to name.
     /// </summary>
-    public static bool StillOnCommitteeAgenda(DigestCommitteePlan? plan, string? committee, DateOnly day, bool reachedThreshold, DigestProposals? proposals) =>
-        plan is { } p && p.Day == day && p.Committee == committee && (reachedThreshold || proposals is { Named.Count: > 0 });
+    public static string? Leaves(string kind, DateOnly? sitting, DigestCandidate? now, string? committee, DigestCommitteePlan? plan, DigestProposals? proposals) =>
+        now is null ? DigestLeaving.Closed
+        : now.Held ? DigestLeaving.Held
+        : sitting is not { } day ? null
+        : kind == BeforeVote ? (StillOnSitting(now.Planned, day) ? null : DigestLeaving.Moved)
+        : kind != BeforeCommittee ? null
+        : !(plan is { } p && p.Day == day && p.Committee == committee) ? DigestLeaving.Moved
+        : now.ReachedThreshold || proposals is { Named.Count: > 0 } ? null
+        : DigestLeaving.Support;
 
     /// <summary>
     /// Most relevant first (design 8.4): bills on the agenda in the coming days by date, then the rest by participation.

@@ -208,11 +208,29 @@ public sealed class DigestRuleTests
         var day = Monday.AddDays(2);
         var plan = new DigestCommitteePlan("biudzeto", "Biudžeto ir finansų komitetas", day, null);
 
-        DigestRules.StillOnCommitteeAgenda(plan, "biudzeto", day, reachedThreshold: true, null).ShouldBeTrue();
-        DigestRules.StillOnCommitteeAgenda(plan, "biudzeto", day, reachedThreshold: false, Supported(48)).ShouldBeTrue("still named, whatever left since");
-        DigestRules.StillOnCommitteeAgenda(plan, "biudzeto", day, reachedThreshold: false, null).ShouldBeFalse("its proposal is no longer considered");
-        DigestRules.StillOnCommitteeAgenda(null, "biudzeto", day, reachedThreshold: true, null).ShouldBeFalse("off the agenda");
-        DigestRules.StillOnCommitteeAgenda(plan with { Committee = "teises" }, "biudzeto", day, true, null).ShouldBeFalse("another committee's now");
+        string? Leaves(bool reached, DigestProposals? proposals, DigestCommitteePlan? now) =>
+            DigestRules.Leaves(DigestRules.BeforeCommittee, day, Candidate("XVP-0412", reached: reached), "biudzeto", now, proposals);
+
+        Leaves(true, null, plan).ShouldBeNull();
+        Leaves(false, Supported(48), plan).ShouldBeNull("still named, whatever left since");
+        Leaves(false, null, plan).ShouldBe("support", "its proposal is no longer considered");
+        Leaves(true, null, null).ShouldBe("moved", "off the agenda");
+        Leaves(true, null, plan with { Committee = "teises" }).ShouldBe("moved", "another committee's now");
+    }
+
+    [Fact]
+    public void A_bill_closed_or_held_leaves_any_prepared_summary_and_one_off_its_sitting_only_the_before_vote_one()
+    {
+        var sitting = Monday.AddDays(3);
+        var bill = Candidate("XVP-0412");
+        foreach (var kind in new[] { "weekly", "before-vote", "before-committee", "urgent" })
+        {
+            DigestRules.Leaves(kind, sitting, null, null, null, null).ShouldBe("closed");
+            DigestRules.Leaves(kind, sitting, bill with { Held = true }, null, null, null).ShouldBe("held");
+        }
+
+        DigestRules.Leaves("before-vote", sitting, bill, null, null, null).ShouldBe("moved");
+        DigestRules.Leaves("weekly", null, bill, null, null, null).ShouldBeNull();
     }
 
     [Fact]

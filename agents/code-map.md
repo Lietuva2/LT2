@@ -104,7 +104,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            events, the follow kinds; Rhythm/: how often a member's emails come, design 8.24). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
                            IPlannedAgenda, IMpDirectory, IMpMailAddresses (the one way an official address leaves
                            Parliament, for sending), IDigestSource, IPartySupporters, IAccountData (one per module),
-                           IPositionErasure, IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
+                           IPositionErasure, IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
                            gives the organisations' statements for a summary's line; Digests.cs holds its pure rule,
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,

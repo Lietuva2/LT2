@@ -39,8 +39,9 @@ public static class ParliamentModule
         services.AddScoped<IVoteClassifications, Application.VoteCorrections>();
         services.AddScoped<IDebateSummaries, Application.DebateWrites>();
 
-        // Design 8.33: proposals as the Appeals module and the host need them, and a moderator's description of one.
-        services.AddScoped<IBillProposals, Infrastructure.BillProposalReads>();
+        // Design 8.33: proposals as the Appeals module and the host need them (needs IHandledRejections from Appeals), and a moderator's description of one.
+        services.AddScoped<Infrastructure.BillProposalReads>();
+        services.AddScoped<IBillProposals>(sp => sp.GetRequiredService<Infrastructure.BillProposalReads>());
         services.AddScoped<IProposalDescriptions, Application.ProposalDescriptionWrites>();
 
         // Design 8.4: staff enter a sitting day's agenda (needs IAuditLog).

@@ -155,9 +155,10 @@ internal sealed class DigestSource(
     }
 
     public async Task<IReadOnlyDictionary<string, DigestProposals>> ProposalsAsync(
-        IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, DigestProposalMinimums minimums, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(billNumbers);
+        ArgumentNullException.ThrowIfNull(minimums);
         var result = new Dictionary<string, DigestProposals>(StringComparer.OrdinalIgnoreCase);
         var open = (await proposals.OfBillsAsync(billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList(), cancellationToken)).Where(p => p.Open).ToList();
         if (open.Count == 0)
@@ -165,8 +166,8 @@ internal sealed class DigestSource(
             return result;
         }
 
-        var minimum = await settings.GetAsync(SettingKeys.DigestProposalMinimum, cancellationToken);
-        var counts = await supports.CountsAsync(open.Where(p => p.Described).Select(p => p.Id).ToList(), cancellationToken);
+        var minimum = minimums.Named;
+        var counts = await supports.CountsAsync(open.Where(p => p.Described).Select(p => p.Id).ToList(), minimums.Side, cancellationToken);
         var named = open.GroupBy(p => p.BillNumber).ToDictionary(
             g => g.Key,
             g => DigestProposalRules.Named(
