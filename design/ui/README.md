@@ -17,7 +17,7 @@ once the real components exist.
 | `pavadinimai-*.html`, `pavadinimai/` | The readable title of a bill (design 8.13.1, designed 2026-11-24): Projektai (`-sarasas`), a search that finds a bill by its readable title (`-paieska`), the bill's page with the moderator's form, dashed (`-projektas`), and the same row in the agenda, the votes, the front page and closed bills: the tags above, the readable title as the link, the official title in fine print under it. Made from the local site's served pages (the agenda's day from its component's markup) on its own stylesheet, opened like the two above, with invented bills; `pavadinimai/` holds their screenshots, one at phone width. |
 | `lt2-theme.js` | The theme switch (system, light, dark) used by every page. |
 | `fonts/` | The three font families as `woff2`, their `@font-face` rules (`fonts.css`) and licence texts. |
-| `lt2-logo-spin.js` | The turning logo, copied unchanged from the `docs` branch (`docs/lt2-logo-spin.js`). |
+| `lt2-logo-spin.js` | The turning logo. Edge-on it is a politician at a rostrum, then a parent lifting a child; the man and the woman swap roles on every full turn (owner, 2026-12-23). The site's copy (`src/Lt2.Web/wwwroot/js/`) differs only as its header says; the `docs` branch has an earlier version with other figures. |
 
 ## Look at it
 
