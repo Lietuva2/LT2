@@ -36,6 +36,26 @@ public sealed partial class ReasonsToComeTests : E2ETest
         await Assertions.Expect(page.Locator("#not-a-poll")).ToHaveCountAsync(0);
     }
 
+    /// <summary>Design 8.11.1: the agenda opens with the bills marked "Aktualus daugeliui", and its switch leads to every bill, without script.</summary>
+    [E2EFact]
+    public async Task Without_javascript_the_agenda_opens_with_the_marked_bills_and_leads_to_every_bill()
+    {
+        var browser = await E2ERun.BrowserAsync();
+        await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", JavaScriptEnabled = false });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Base + "/darbotvarke");
+        await Assertions.Expect(page.Locator("#interest-marked[aria-current=page]")).ToHaveCountAsync(1, new() { Timeout = E2ESteps.Slow });
+        var rows = page.Locator("#agenda-coming li.tl-item");
+        var marked = await rows.CountAsync();
+        marked.ShouldBeGreaterThan(0);
+        (await page.Locator("#agenda-coming li.tl-item:has([data-broad-interest])").CountAsync()).ShouldBe(marked, "every row is of a marked bill");
+
+        await page.Locator("#interest-all").ClickAsync();
+        await page.WaitForURLAsync(Base + "/darbotvarke?aktualus=visi", new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#interest-all[aria-current=page]")).ToHaveCountAsync(1);
+        (await rows.CountAsync()).ShouldBeGreaterThan(marked);
+    }
+
     /// <summary>
     /// Owner, 2026-11-18: with a real-sized parliament the lists are cut, and every way to the rest works without script: a
     /// day of the agenda fetches its other rows by the address (<c>?diena=</c>), <c>/projektai</c> grows by the address, and a bill's side of arguments grows by the address (<c>?argumentai-uz=</c>).
@@ -50,21 +70,22 @@ public sealed partial class ReasonsToComeTests : E2ETest
         });
         var page = await context.NewPageAsync();
 
+        // Every bill, as the page opens with the marked ones (design 8.11.1) and those are few.
         // The stand-in's sitting days hold about forty bills each: ten show, and the shared "Rodyti daugiau" (owner,
         // 2026-11-19) grows the day by fifty by the address (the hidden rows are not in the page).
-        await page.GotoAsync(Base + "/darbotvarke");
+        await page.GotoAsync(Base + "/darbotvarke?aktualus=visi");
         var dayMore = page.Locator("#agenda-coming section.tl-day a.show-more__link").First;
         await Assertions.Expect(dayMore).ToHaveCountAsync(1, new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(dayMore).ToHaveTextAsync("Rodyti daugiau");
         var href = (await dayMore.GetAttributeAsync("href"))!;
-        var link = Regex.Match(href, @"^/darbotvarke\?diena=(\d{4}-\d{2}-\d{2}):60$");
+        var link = Regex.Match(href, @"^/darbotvarke\?aktualus=visi&diena=(\d{4}-\d{2}-\d{2}):60$");
         link.Success.ShouldBeTrue(href);
         var dayId = "day-" + link.Groups[1].Value;
         var dayRows = page.Locator($"#{dayId} li.tl-item");
         (await dayRows.CountAsync()).ShouldBe(10, "ten rows of a long day, and no more in the page");
         await Assertions.Expect(page.Locator($"#{dayId}-shown")).ToHaveTextAsync(new Regex(@"^Rodoma 10 iš \d+$"));
         await dayMore.ClickAsync();
-        await page.WaitForURLAsync(new Regex("diena=[^#]*:60$"), new() { Timeout = E2ESteps.Slow });
+        await page.WaitForURLAsync(new Regex(@"\?aktualus=visi&diena=[^#]*:60$"), new() { Timeout = E2ESteps.Slow });
         (await dayRows.CountAsync()).ShouldBeGreaterThan(10, "the day grown");
         (await dayRows.CountAsync()).ShouldBeLessThanOrEqualTo(60, "by fifty");
         await E2ESteps.NoSidewaysScrollAsync(page, "/darbotvarke grown at 390");

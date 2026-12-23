@@ -87,13 +87,13 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
                 again.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
             }
 
-            // The same answer whether or not the address pledged; withdrawing takes a code too.
-            using (var withdraw = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true }))
+            // The same answer whether or not the address pledged; withdrawing takes a code too, and names the campaign.
+            using (var withdraw = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, CampaignId = after.Id }))
             {
                 withdraw.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }
 
-            using (var nobody = await NewBrowser().PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = TestData.Email("niekas"), Withdraw = true }))
+            using (var nobody = await NewBrowser().PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = TestData.Email("niekas"), Withdraw = true, CampaignId = after.Id }))
             {
                 nobody.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }
@@ -177,7 +177,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             var other = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (other.Sum, other.Mine).ShouldBe((30L, (MyPledgeResponse?)null));
 
-            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw))
+            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = first.Id }))
             {
                 withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent);
             }
@@ -587,7 +587,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
                     before = (int)(await read.ExecuteScalarAsync())!;
                 }
 
-                var withdraw = member.PostAsync(PledgeRoutes.Withdraw);
+                var withdraw = member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = id });
                 await WaitForCampaignLockAsync(id, withdraw);
                 await using (var write = new Npgsql.NpgsqlCommand("UPDATE identity.pledge_campaign SET received = @r WHERE id = @c", connection, transaction))
 #pragma warning restore CA2100
@@ -638,7 +638,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await member.Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("id=\"pledge-member-withdraw-form\"");
             (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldContain("id=\"pledge-visitor-withdraw-form\"");
 
-            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw))
+            using (var withdrawn = await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = id }))
             {
                 withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent, await withdrawn.Content.ReadAsStringAsync());
             }
@@ -647,7 +647,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Mine.ShouldBeNull();
             (await Database.ScalarAsync<int>("SELECT received FROM identity.pledge_campaign WHERE id = @c", ("c", id))).ShouldBe(30, "what was paid stays counted");
 
-            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true }))
+            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, CampaignId = id }))
             {
                 asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
             }
@@ -773,7 +773,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
 
             await PledgeAsync();
             (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(first), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, CampaignId = first })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
             var code = (await CodeAsync(email))!;
             var second = await OpenAsync(admin.Browser, Campaign(goal: 500));
             (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = code })).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -871,6 +871,65 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>
+    /// Design 8.30.6: a withdrawal names its campaign. One that does not, or names it by a field the API does not know, is
+    /// refused, and no campaign's pledge goes, for a member by either address and for a visitor.
+    /// </summary>
+    [Fact]
+    public async Task A_withdrawal_that_names_no_campaign_is_refused_and_withdraws_nothing()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var (member, _) = await Factory.MemberAsync("Neįvardijusi Narė");
+            using var _m = member;
+            using var visitor = NewBrowser();
+            var email = TestData.Email("neivardijo");
+            async Task<Guid> PledgedAsync()
+            {
+                var id = await OpenAsync(admin.Browser, Campaign(goal: 50));
+                (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 30, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+                (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+                (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! })).StatusCode.ShouldBe(HttpStatusCode.OK);
+                return id;
+            }
+
+            var earlier = await PledgedAsync();
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(earlier), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var open = await PledgedAsync();
+            var requests = await RequestsAsync(email);
+
+            foreach (var (browser, url, body) in new (TestBrowser, string, object)[]
+            {
+                (member, PledgeRoutes.Pledge, new { withdraw = true, withdrawFrom = earlier }),
+                (member, PledgeRoutes.Pledge, new { withdraw = true }),
+                (member, PledgeRoutes.Withdraw, new { withdrawFrom = earlier }),
+                (visitor, PledgeRoutes.Pledge, new { email, withdraw = true, withdrawFrom = earlier }),
+            })
+            {
+                using var refused = await browser.PostAsync(url, body);
+                refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest, url);
+                (await refused.Content.ReadAsStringAsync()).ShouldContain("campaignId");
+            }
+
+            using (var empty = await member.PostAsync(PledgeRoutes.Withdraw))
+            {
+                empty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            }
+
+            (await PledgesOfAsync(earlier), await PledgesOfAsync(open)).ShouldBe((2, 2));
+            (await RequestsAsync(email)).ShouldBe(requests, "no code was asked for");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    private async Task<long> RequestsAsync(string email) =>
+        await Database.ScalarAsync<long>("SELECT count(*) FROM identity.pledge_request WHERE normalized_email = @e", ("e", email));
+
     /// <summary>What a form of the page sends by itself: its hidden fields.</summary>
     private static Dictionary<string, string> HiddenFields(string page, string formId)
     {
@@ -899,13 +958,13 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).State.ShouldBe("awaiting");
             await (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 25, Kind = "once" }))
                 .ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
-            (await member.PostAsync(PledgeRoutes.Withdraw)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = id })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await PledgesOfAsync(id)).ShouldBe(0);
 
             (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
             (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = "not-reached" })).StatusCode
                 .ShouldBe(HttpStatusCode.NoContent);
-            await (await member.PostAsync(PledgeRoutes.Withdraw)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
+            await (await member.PostAsync(PledgeRoutes.Withdraw, new PledgeWithdrawRequest { CampaignId = id })).ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
             (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldNotContain("pledge-visitor-withdraw-form");
         }
         finally

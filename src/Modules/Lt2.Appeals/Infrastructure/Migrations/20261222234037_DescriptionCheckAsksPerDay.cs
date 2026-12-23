@@ -16,11 +16,6 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                 schema: "appeals",
                 table: "description_check_attempt");
 
-            migrationBuilder.DropColumn(
-                name: "asked_provider",
-                schema: "appeals",
-                table: "description_check_attempt");
-
             migrationBuilder.AddColumn<DateOnly>(
                 name: "asked_on",
                 schema: "appeals",
@@ -35,6 +30,19 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                 type: "integer",
                 nullable: false,
                 defaultValue: 0);
+
+            // The provider was asked: that day's number stays used, so a deploy does not give the day a second one.
+            migrationBuilder.Sql(
+                """
+                UPDATE appeals.description_check_attempt
+                SET asked_on = (tried_at AT TIME ZONE 'Europe/Vilnius')::date, asks = 1
+                WHERE asked_provider;
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "asked_provider",
+                schema: "appeals",
+                table: "description_check_attempt");
 
             migrationBuilder.CreateIndex(
                 name: "ix_description_check_attempt_asked_on",

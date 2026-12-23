@@ -54,7 +54,7 @@ public sealed record MyPledgeResponse(int Amount, string Kind, int Months, strin
 /// </summary>
 public sealed record EarlierPledgeResponse(Guid CampaignId, string Title, DateOnly ClosedOn, MyPledgeResponse? Mine);
 
-/// <summary>A member's withdrawal: from <c>CampaignId</c>, or from the current campaign when none is named.</summary>
+/// <summary>A member's withdrawal from <c>CampaignId</c>, which is always named: withdrawing cannot be undone (design 8.30.6).</summary>
 public sealed record PledgeWithdrawRequest
 {
     public Guid? CampaignId { get; init; }
@@ -90,8 +90,8 @@ public sealed record PledgePayLinkResponse(int Sent);
 /// <summary>
 /// A pledge, or a request for one. A member's is applied at once (the address is the account's; <c>Email</c> is ignored). A
 /// visitor's emails a code to <c>Email</c> and carries the solved bot check (design 6.4); <c>Withdraw</c> asks for the code that
-/// withdraws the address's pledge instead. <c>CampaignId</c> is the campaign meant, the current one when none is named: a
-/// pledge to one no longer open is refused.
+/// withdraws the address's pledge instead. <c>CampaignId</c> is the campaign meant: a withdrawal always names it, a pledge means
+/// the current one when it names none and is refused when the one named is no longer open.
 /// </summary>
 public sealed record PledgeRequest
 {
@@ -288,10 +288,17 @@ public sealed class PledgePayRequestValidator : AbstractValidator<PledgePayReque
     }
 }
 
+public sealed class PledgeWithdrawRequestValidator : AbstractValidator<PledgeWithdrawRequest>
+{
+    public PledgeWithdrawRequestValidator(IStringLocalizer<ValidationMessages> l) =>
+        RuleFor(x => x.CampaignId).NotNull().WithMessage(l["Pledge.WithdrawCampaign"]);
+}
+
 public sealed class PledgeRequestValidator : AbstractValidator<PledgeRequest>
 {
     public PledgeRequestValidator(IStringLocalizer<ValidationMessages> l)
     {
+        RuleFor(x => x.CampaignId).NotNull().When(x => x.Withdraw).WithMessage(l["Pledge.WithdrawCampaign"]);
         When(x => !x.Withdraw, () =>
         {
             RuleFor(x => x.Amount).InclusiveBetween(1, PledgeLimits.AmountMax).WithMessage(l["Pledge.Amount"]);

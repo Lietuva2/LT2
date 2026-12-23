@@ -776,15 +776,13 @@ internal sealed partial class PledgeHandlers(
     }
 
     /// <summary>
-    /// The campaign whose pledges may be withdrawn (design 8.30.2, owner 2026-12-14): <paramref name="campaignId"/>, or the
-    /// current one when none is named, while it is not closed (open or awaiting its outcome), or once it closed reached; none
-    /// after an unreached closing, whose pledges are gone.
+    /// The campaign whose pledges may be withdrawn (design 8.30.2, owner 2026-12-14): <paramref name="campaignId"/>, while
+    /// it is not closed (open or awaiting its outcome), or once it closed reached; none after an unreached closing, whose
+    /// pledges are gone. None when no campaign is named: a withdrawal cannot be undone, so it is never guessed.
     /// </summary>
     private static async Task<PledgeCampaign?> WithdrawableCampaignAsync(IdentityDb db, Guid? campaignId, CancellationToken ct)
     {
-        var campaign = campaignId is { } id
-            ? await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct)
-            : await CurrentCampaignAsync(db, ct);
+        var campaign = campaignId is { } id ? await db.PledgeCampaigns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct) : null;
         return campaign is not null && PledgeRules.MayWithdraw(campaign.ClosedAt, campaign.Outcome) ? campaign : null;
     }
 

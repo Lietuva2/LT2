@@ -57,8 +57,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var recent = p.RecentVotes.Select(v => v.ToResponse()).ToList();
-        var words = await RowWordsAsync(recent.Select(v => v.Vote), ct);
+        var words = await RowWordsAsync(p.RecentVotes.Select(v => v.Vote.ToResponse()), ct);
 
         // The MP's Seimas identifier, read once for the two other modules' parts (the profile's own read does not carry it).
         var seimasPersonId = (await mps.FindMpAsync(slug, ct))?.SeimasPersonId;
@@ -69,7 +68,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 p.Memberships.Select(m => m.ToResponse()).ToList(),
                 p.Contacts.Select(c => c.ToResponse()).ToList(),
                 p.Statistics?.ToResponse(),
-                recent.Select(v => v with { Vote = Worded(v.Vote, words) }).ToList(),
+                p.RecentVotes.Select(v => v.ToResponse() with { Vote = Worded(v.Vote, words) }).ToList(),
                 await ManagedSinceAsync(seimasPersonId, ct),
                 await FollowersAsync(seimasPersonId, ct));
     }
@@ -93,6 +92,13 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
     {
         var titled = Titled(v, words.Titles);
         return titled.Bill is { } b && words.Marked.Contains(b.Number) ? titled with { Bill = b with { BroadInterest = true } } : titled;
+    }
+
+    /// <summary>A row of a list by vote: a vote on several bills also says which of them are marked, as the row names only one.</summary>
+    private static VoteLink Worded(VoteRef v, RowWords words)
+    {
+        var marked = v.Bills.Count > 1 ? v.Bills.Select(b => b.Number).Where(words.Marked.Contains).ToList() : [];
+        return Worded(v.ToResponse(), words) with { MarkedBills = marked.Count > 0 ? marked : null };
     }
 
     private async Task<IReadOnlyDictionary<string, string>> PlainTitlesAsync(IEnumerable<string> bills, CancellationToken ct)
@@ -145,11 +151,10 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var items = page.Items.Select(v => v.ToResponse()).ToList();
-        var words = await RowWordsAsync(items.Select(i => i.Vote), ct);
+        var words = await RowWordsAsync(page.Items.Select(v => v.Vote.ToResponse()), ct);
         var c = page.Counts;
         return new MpVotesResponse(
-            items.Select(i => i with { Vote = Worded(i.Vote, words) }).ToList(), page.Total,
+            page.Items.Select(v => v.ToResponse() with { Vote = Worded(v.Vote, words) }).ToList(), page.Total,
             new MpVoteCounts(c.All, c.For, c.Against, c.Abstain, c.DidNotVote), page.NextCursor, page.Lists.All, page.Lists.Marked);
     }
 
@@ -163,13 +168,12 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             return NotFound;
         }
 
-        var recent = b.RecentVotes.Select(v => v.ToResponse()).ToList();
-        var words = await RowWordsAsync(recent.Select(v => v.Vote), ct);
+        var words = await RowWordsAsync(b.RecentVotes.Select(v => v.Vote.ToResponse()), ct);
         var response = new BodyResponse(
             b.Body.ToResponse(),
             b.Term.ToResponse(),
             b.Members.Select(m => m.ToResponse()).ToList(),
-            recent.Select(v => v with { Vote = Worded(v.Vote, words) }).ToList());
+            b.RecentVotes.Select(v => v.ToResponse() with { Vote = Worded(v.Vote, words) }).ToList());
         if (kind != BodyKinds.Committee)
         {
             return response;
