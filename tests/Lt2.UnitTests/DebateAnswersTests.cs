@@ -1,3 +1,4 @@
+using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Debates;
 using Lt2.Vocabulary;
 
@@ -125,5 +126,16 @@ public sealed class DebateAnswersTests
         DebateSummaryRules.NextAt(DebateAttemptOutcomes.Failed, now).ShouldBe(now.AddDays(1));
         DebateSummaryRules.NextAt(DebateAttemptOutcomes.NotFound, now).ShouldBe(now.AddDays(7));
         DebateSummaryRules.NextAt(DebateAttemptOutcomes.Saved, now).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Older_summaries_are_written_again_in_at_most_two_tries()
+    {
+        var first = DebateRules.AnswersSince.AddDays(1);
+        DebateSummaryRules.MayRewrite(null, null, first).ShouldBeTrue("a browser agent wrote them: the server never tried");
+        DebateSummaryRules.MayRewrite(DebateRules.AnswersSince.AddDays(-1), null, first).ShouldBeTrue("the server's own first summaries");
+        DebateSummaryRules.MayRewrite(first, first.AddDays(1), first.AddHours(1)).ShouldBeFalse("it waits");
+        DebateSummaryRules.MayRewrite(first, first.AddDays(1), first.AddDays(1)).ShouldBeTrue("the second try");
+        DebateSummaryRules.MayRewrite(first.AddDays(1), null, first.AddDays(9)).ShouldBeFalse("no third");
     }
 }

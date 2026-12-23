@@ -525,7 +525,9 @@ answered goes between its text and the speaker's key through `DebateSpeakerNames
 finds the item by `BillNumbers.All` and `StagesOf`), asks `IAiAssistant.SummariseDebateAsync` (a default method answering
 "not configured"; `ClaudeDebateMapping` with the public prompt `Lt2.Appeals/Ai/debate-summary.prompt.md`, model
 `Ai:DraftModel`), reads the answer with `DebateAnswers` and saves with `IDebateSummaries.SaveAsync(..., moderator: null)`
-(the system: refused with `debate.exists` over saved summaries). `parliament.debate_attempt` holds each item's last try
+(the system: refused with `debate.exists` over saved summaries). After the queue it rewrites older AI summaries that hold
+questions without answers: `DebateRules.IsRewritten`, `IDebateSummaries.RewritesAsync` and `RewriteAsync`,
+`DebateSummaryRules.MayRewrite` (two tries at most). `parliament.debate_attempt` holds each item's last try
 (`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`). Tests: unit `DebateRulesTests`, `DebateAnswersTests`,
 `ClaudeDraftMappingTests`; import
 `ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`,

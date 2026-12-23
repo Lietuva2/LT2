@@ -25,6 +25,16 @@ internal static class DebateSummaryRules
         _ => now.AddDays(1),
     };
 
+    /// <summary>
+    /// Whether summaries that hold questions without answers may be written again now: at most two tries, the second when
+    /// <see cref="NextAt"/> says, so a debate whose answers cannot be read keeps the summaries it has.
+    /// </summary>
+    public static bool MayRewrite(DateTimeOffset? lastTriedAt, DateTimeOffset? nextAt, DateTimeOffset now) =>
+        !WasRewriteTried(lastTriedAt) || nextAt <= now;
+
+    /// <summary>The last try was already a rewrite: every try before the answers came was for the first summaries.</summary>
+    public static bool WasRewriteTried(DateTimeOffset? lastTriedAt) => lastTriedAt >= DebateRules.AnswersSince;
+
     /// <summary>A stage as the stenogram writes it, for the prompt.</summary>
     public static string? StageWord(string? stage) => stage switch
     {
@@ -40,7 +50,8 @@ internal static class DebateSummaryRules
 /// sitting's stenogram from e-seimas once a run (its address from the open data, <c>sitting.stenogram_url</c>), finds the
 /// item's part by its bill's number and stage, asks the AI provider for each speaker's summary, motive and answer with the public
 /// prompt <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
-/// · žmonių neperžiūrėta"), never over summaries someone saved. Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
+/// · žmonių neperžiūrėta"), never over summaries someone saved. After them, with what is left of the run, it writes again the
+/// AI summaries from before answers stood under their questions (<see cref="DebateRules.IsRewritten"/>). Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
 /// configured or <c>Ai:SummariesPerDay</c> is 0; at most that many asks a Vilnius day, counted with nothing else.
 /// </summary>
 internal sealed class DebateSummaryReader(
@@ -66,7 +77,10 @@ internal sealed class DebateSummaryReader(
             return [];
         }
 
-        var queue = await debates.QueueAsync(cancellationToken);
+        // New debates first, then the older summaries to write again.
+        var queue = (await debates.QueueAsync(cancellationToken)).Select(q => (Item: q, Rewrite: (DebateRewriteItem?)null))
+            .Concat((await debates.RewritesAsync(cancellationToken)).Select(r => (Item: r.Debate, Rewrite: (DebateRewriteItem?)r)))
+            .ToList();
         if (queue.Count == 0)
         {
             return [];
@@ -82,7 +96,7 @@ internal sealed class DebateSummaryReader(
             return [];
         }
 
-        var voteIds = queue.Select(q => q.VoteId).ToList();
+        var voteIds = queue.Select(q => q.Item.VoteId).ToList();
         var rows = (await (from v in db.Votes.AsNoTracking()
                            join i in db.AgendaItems on v.AgendaItemId equals i.Id
                            join s in db.Sittings on i.SittingId equals s.Id
@@ -96,21 +110,28 @@ internal sealed class DebateSummaryReader(
         var outcomes = new List<DebateSummaryOutcome>();
         var notes = new List<ReadingProblemNote>();
         var asked = 0;
-        foreach (var item in queue)
+        foreach (var (item, rewrite) in queue)
         {
             if (asked >= left)
             {
                 break;
             }
 
-            if (!rows.TryGetValue(item.VoteId, out var row)
-                || (attempts.TryGetValue(row.ItemId, out var last) && (last.NextAt is null || last.NextAt > now)))
+            if (!rows.TryGetValue(item.VoteId, out var row))
             {
                 continue;
             }
 
+            var last = attempts.GetValueOrDefault(row.ItemId);
+            if (rewrite is null ? last is not null && (last.NextAt is null || last.NextAt > now) : !DebateSummaryRules.MayRewrite(last?.TriedAt, last?.NextAt, now))
+            {
+                continue;
+            }
+
+            var again = rewrite is null || !DebateSummaryRules.WasRewriteTried(last?.TriedAt);
+
             // The stenogram is published the next working day or so; until the open data links it, the item waits.
-            if (StenogramParts.DocumentId(row.StenogramUrl) is not { } stenogramId)
+            if (StenogramParts.DocumentId(row.StenogramUrl ?? rewrite?.StenogramUrl) is not { } stenogramId)
             {
                 outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, null, null));
                 continue;
@@ -137,8 +158,12 @@ internal sealed class DebateSummaryReader(
             var part = item.BillNumber is { } number ? StenogramParts.Find(parts, number, item.Stage) : null;
             if (part is null || part.Length > StenogramParts.MaxLength)
             {
-                notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.NoPart, item.BillNumber));
-                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.NoPart, askedProvider: false, now, cancellationToken);
+                if (rewrite is null)
+                {
+                    notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.NoPart, item.BillNumber));
+                }
+
+                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.NoPart, askedProvider: false, again, now, cancellationToken);
                 outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, ReadingProblems.NoPart, item.BillNumber));
                 continue;
             }
@@ -155,32 +180,32 @@ internal sealed class DebateSummaryReader(
                 new DebateSource(item.AgendaItemTitle, DebateSummaryRules.StageWord(item.Stage), speakers.Select(s => new DebateSourceSpeaker(s.Name, s.Role)).ToList(), part),
                 cancellationToken);
             var read = answer.IsSuccess ? DebateAnswers.Read(answer.Value, speakers.Count) : DebateAnswer.Invalid;
-            if (read.Kind != DebateAnswerKind.Valid)
+            // Summaries written again for their answers are kept as they are when no answer is found.
+            if (read.Kind != DebateAnswerKind.Valid || (rewrite is not null && read.Lines.All(l => l.Reply is null)))
             {
                 var outcome = read.Kind == DebateAnswerKind.NotFound ? DebateAttemptOutcomes.NotFound : DebateAttemptOutcomes.Failed;
                 logger.LogWarning("Debate summaries for vote {Vote} not made: {Outcome}", item.VoteId, outcome);
-                await AttemptAsync(db, row.ItemId, outcome, askedProvider: true, now, cancellationToken);
+                await AttemptAsync(db, row.ItemId, outcome, askedProvider: true, again, now, cancellationToken);
                 outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, outcome, null));
                 continue;
             }
 
             var keys = speakers.Select(s => s.Key).ToList();
-            var saved = await debates.SaveAsync(
-                item.VoteId,
-                portal,
-                keys.Select((key, i) => new DebateSpeakerSummary(key, read.Lines[i].Motive, read.Lines[i].Text, read.Lines[i].Reply?.Text, read.Lines[i].Reply?.KeyIn(keys))).ToList(),
-                writtenByAi: true,
-                moderator: null,
-                cancellationToken);
+            var summaries = keys
+                .Select((key, i) => new DebateSpeakerSummary(key, read.Lines[i].Motive, read.Lines[i].Text, read.Lines[i].Reply?.Text, read.Lines[i].Reply?.KeyIn(keys)))
+                .ToList();
+            var saved = rewrite is null
+                ? await debates.SaveAsync(item.VoteId, portal, summaries, writtenByAi: true, moderator: null, cancellationToken)
+                : await debates.RewriteAsync(item.VoteId, rewrite.WrittenAt, portal, summaries, cancellationToken);
             if (!saved.IsSuccess)
             {
                 logger.LogWarning("Debate summaries for vote {Vote} not saved: {Error}", item.VoteId, saved.Error!.Code);
-                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: true, now, cancellationToken);
+                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: true, again, now, cancellationToken);
                 outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Failed, DebateAttemptOutcomes.Failed, saved.Error.Code));
                 continue;
             }
 
-            await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Saved, askedProvider: true, now, cancellationToken);
+            await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Saved, askedProvider: true, again, now, cancellationToken);
             outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Saved, null, null));
         }
 
@@ -215,7 +240,8 @@ internal sealed class DebateSummaryReader(
         }
     }
 
-    private static async Task AttemptAsync(ParliamentDb db, long itemId, string outcome, bool askedProvider, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <param name="again">Whether a try that failed may be followed by another.</param>
+    private static async Task AttemptAsync(ParliamentDb db, long itemId, string outcome, bool askedProvider, bool again, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var attempt = await db.DebateAttempts.FirstOrDefaultAsync(a => a.AgendaItemId == itemId, cancellationToken);
         if (attempt is null)
@@ -227,7 +253,7 @@ internal sealed class DebateSummaryReader(
         attempt.TriedAt = now;
         attempt.Outcome = outcome;
         attempt.AskedProvider = askedProvider;
-        attempt.NextAt = DebateSummaryRules.NextAt(outcome, now);
+        attempt.NextAt = again ? DebateSummaryRules.NextAt(outcome, now) : null;
         await db.SaveChangesAsync(cancellationToken);
     }
 }

@@ -36,8 +36,18 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             : new DebateModerationState(voteId, row.Value.ItemId, SittingPage + row.Value.SittingId.ToString(CultureInfo.InvariantCulture), debate);
     }
 
-    public async Task<Result<Unit>> SaveAsync(
-        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, CancellationToken cancellationToken)
+    public Task<Result<Unit>> SaveAsync(
+        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, CancellationToken cancellationToken) =>
+        WriteAsync(voteId, stenogramUrl, speakers, writtenByAi, moderator, rewritten: null, cancellationToken);
+
+    public Task<Result<Unit>> RewriteAsync(
+        long voteId, DateTimeOffset writtenAt, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, CancellationToken cancellationToken) =>
+        WriteAsync(voteId, stenogramUrl, speakers, writtenByAi: true, moderator: null, writtenAt, cancellationToken);
+
+    /// <param name="rewritten">When the summaries the server writes over were written; null when it may write over none.</param>
+    private async Task<Result<Unit>> WriteAsync(
+        long voteId, string? stenogramUrl, IReadOnlyList<DebateSpeakerSummary> speakers, bool writtenByAi, StaffActor? moderator, DateTimeOffset? rewritten,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(speakers);
         if (!DebateRules.IsStenogramUrl(stenogramUrl))
@@ -83,10 +93,11 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
                 return Error.Validation("debate.reply-invalid", "speakers");
             }
 
-            // The server's reader never writes over summaries someone saved while it was reading (design 8.29.4).
-            if (moderator is null && debate is not null)
+            // The server's reader never writes over summaries someone saved, or in place of ones removed, while it was reading
+            // (design 8.29.4).
+            if (moderator is null && debate?.WrittenAt != rewritten)
             {
-                return Error.Conflict("debate.exists");
+                return Error.Conflict(debate is null ? "debate.no-summaries" : "debate.exists");
             }
 
             var source = DebateRules.SourceAfterSave(debate?.Source, writtenByAi);
@@ -145,6 +156,30 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
                                && db.Speeches.Any(x => x.AgendaItemId == i.Id)
                                && !db.Debates.Any(d => d.AgendaItemId == i.Id)
                            select new { i.Id, i.Title }).ToListAsync(cancellationToken);
+        return (await QueueItemsAsync(db, items.Select(i => (i.Id, i.Title)).ToList(), cancellationToken)).Select(q => q.Item).ToList();
+    }
+
+    public async Task<IReadOnlyList<DebateRewriteItem>> RewritesAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var written = await (from d in db.Debates.AsNoTracking()
+                             join i in db.AgendaItems on d.AgendaItemId equals i.Id
+                             where d.Source == DescriptionSources.Ai && d.WrittenAt < DebateRules.AnswersSince
+                                 && db.Speeches.Any(x => x.AgendaItemId == i.Id)
+                             select new { i.Id, i.Title, d.Source, d.WrittenAt, d.StenogramUrl }).ToListAsync(cancellationToken);
+        var writtenIds = written.Select(w => w.Id).ToList();
+        var texts = (await db.DebateSpeakers.AsNoTracking().Where(s => writtenIds.Contains(s.AgendaItemId)).ToListAsync(cancellationToken))
+            .ToLookup(s => s.AgendaItemId, s => (s.Text, s.Reply));
+        var rewritten = written.Where(w => DebateRules.IsRewritten(w.Source, w.WrittenAt, texts[w.Id].ToList())).ToDictionary(w => w.Id);
+        return (await QueueItemsAsync(db, rewritten.Values.Select(w => (w.Id, w.Title)).ToList(), cancellationToken))
+            .Select(q => new DebateRewriteItem(q.Item, rewritten[q.ItemId].WrittenAt, rewritten[q.ItemId].StenogramUrl))
+            .ToList();
+    }
+
+    /// <summary>The agenda items that have a vote, each with its stage-result vote if there is one, otherwise its latest; newest first.</summary>
+    private static async Task<List<(long ItemId, DebateQueueItem Item)>> QueueItemsAsync(
+        ParliamentDb db, List<(long Id, string Title)> items, CancellationToken cancellationToken)
+    {
         if (items.Count == 0)
         {
             return [];
@@ -164,9 +199,9 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             {
                 var vote = votes[i.Id].OrderBy(v => v.Kind == VoteKind.StageResult ? 0 : 1).ThenByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).First();
                 var count = DebateRules.Speakers(speeches[i.Id].Select(Line)).Count;
-                return new DebateQueueItem(vote.Id, vote.HeldAt, i.Title, vote.Number, Codes.Of(vote.Stage), count);
+                return (ItemId: i.Id, Item: new DebateQueueItem(vote.Id, vote.HeldAt, i.Title, vote.Number, Codes.Of(vote.Stage), count));
             })
-            .OrderByDescending(q => q.HeldAt).ThenByDescending(q => q.VoteId)
+            .OrderByDescending(q => q.Item.HeldAt).ThenByDescending(q => q.Item.VoteId)
             .ToList();
     }
 

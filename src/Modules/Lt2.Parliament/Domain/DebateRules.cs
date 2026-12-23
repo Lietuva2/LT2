@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Lt2.Parliament.Domain;
 
@@ -15,7 +16,7 @@ internal sealed record SpeechLine(long? SeimasPersonId, string Name, string? Rol
 internal sealed record DebateSpeakerLine(string Key, long? SeimasPersonId, string Name, string? Role, DateTimeOffset? FirstAt, DateTimeOffset? LastAt, int Speeches);
 
 /// <summary>The counted rules of a debate on a vote's page (design 8.29): speakers, their keys and their places.</summary>
-internal static class DebateRules
+internal static partial class DebateRules
 {
     /// <summary>A speaker's summary: one to three sentences (design 8.29.2).</summary>
     public const int TextMaxLength = 600;
@@ -28,7 +29,17 @@ internal static class DebateRules
     /// <summary>How far back "Kalbos be santraukų" looks (design 8.29.4).</summary>
     public const int QueueDays = 30;
 
+    /// <summary>
+    /// Since when a summary carries the answer to its question (design 8.29.2, on the trial): an AI's summaries written before
+    /// it may be rewritten (<see cref="IsRewritten"/>).
+    /// </summary>
+    public static readonly DateTimeOffset AnswersSince = new(2026, 12, 22, 12, 30, 0, TimeSpan.Zero);
+
     private const string MpPrefix = "mp:";
+
+    /// <summary>A summary saying that its speaker asked something.</summary>
+    [GeneratedRegex(@"\b(?:pa)?klausė\b|\bteiravosi\b|\bdomėjosi\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Question();
 
     /// <summary>An MP by their <c>asm_id</c>, anyone else by the name as given (trimmed, inner spaces single).</summary>
     public static string SpeakerKey(long? seimasPersonId, string name) =>
@@ -60,6 +71,18 @@ internal static class DebateRules
 
         return !string.IsNullOrWhiteSpace(reply) && !string.IsNullOrWhiteSpace(repliedBy) && !string.IsNullOrWhiteSpace(text)
             && repliedBy != key && repliedBy.Length <= SpeakerKeyMaxLength && (speakers.Contains(repliedBy) || NameOf(repliedBy) is not null);
+    }
+
+    /// <summary>
+    /// Design 8.29.4, "Rewriting the older summaries": the server writes a debate's summaries again only when an AI wrote them
+    /// and no person changed them, before answers stood under their questions, and somebody asked something but no answer is
+    /// shown.
+    /// </summary>
+    public static bool IsRewritten(string source, DateTimeOffset writtenAt, IReadOnlyCollection<(string Text, string? Reply)> summaries)
+    {
+        ArgumentNullException.ThrowIfNull(summaries);
+        return source == DescriptionSources.Ai && writtenAt < AnswersSince
+            && summaries.All(s => string.IsNullOrWhiteSpace(s.Reply)) && summaries.Any(s => Question().IsMatch(s.Text));
     }
 
     /// <summary>
