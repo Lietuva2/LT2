@@ -69,6 +69,22 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
         await Database.FreeBillAsync(Bill);
     }
 
+    /// <summary>blazor.web.js compares the header with "allow" exactly; with another case every kept page was a full page load (found 2026-12-23).</summary>
+    [Fact]
+    public async Task A_kept_page_lets_blazor_patch_it_in_as_a_rendered_one_does()
+    {
+        await using var factory = new CachingFactory(Database);
+        using var visitor = factory.NewBrowser();
+        for (var i = 0; i < 2; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/metodika");
+            request.Headers.TryAddWithoutValidation("Accept", "text/html; blazor-enhanced-nav=on");
+            using var response = await visitor.Client.SendAsync(request, Ct);
+            response.Headers.Age.HasValue.ShouldBe(i == 1, "the second is the kept copy");
+            response.Headers.GetValues("blazor-enhanced-nav").Single().ShouldBe("allow");
+        }
+    }
+
     [Fact]
     public async Task A_kept_page_still_carries_the_security_headers_and_another_query_is_another_copy()
     {

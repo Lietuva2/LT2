@@ -4,12 +4,12 @@
 @inject IParliamentApi Parliament
 @inject IProposalsApi Proposals
 
-@* A moderator has the server's AI describe every proposal of the bill that has no description, the decided ones too (design
-   8.33.3): one request after another, so the page says how far it is and can be stopped; what is not done stays as it was. *@
+@* A moderator has everything a bill's proposals lack brought in at once (design 8.33.3): the main committee's conclusions are looked
+   up and read, then the server's AI describes every proposal that has no description, the decided ones too: one request after another, so the page says how far it is and can be stopped; what is not done stays as it was. *@
 <div class="row" id="proposals-ai">
     @if (_running)
     {
-        <span class="small num" role="status" id="proposals-ai-progress">@L.Format("Proposals.Ai.Progress", Display.Number(_done), Display.Number(_all))</span>
+        <span class="small num" role="status" id="proposals-ai-progress">@(_all == 0 ? L["Proposals.Ai.Conclusions"].Value : L.Format("Proposals.Ai.Progress", Display.Number(_done), Display.Number(_all)))</span>
         <button type="button" class="linkish small" id="proposals-ai-stop" disabled="@_stop" @onclick="() => _stop = true">@L["Proposals.Ai.Stop"]</button>
     }
     else
@@ -40,61 +40,75 @@
 
     private Task DescribeAsync() => RunAsync(async () =>
     {
-        var read = await Parliament.GetBillProposalsAsync(BillNumber, ProposalLimits.Max);
-        if (!Succeeded(read))
-        {
-            return;
-        }
-
-        // Withdrawn ones have nothing left to explain; a moderator can still ask for one in its row.
-        var missing = read.Value!.Items.Concat(read.Value.Decided).Where(p => p.Title is null && !p.Withdrawn).ToList();
-        if (missing.Count == 0)
-        {
-            Info = L["Proposals.Ai.None"];
-            return;
-        }
-
-        (_running, _stop, _done, _all) = (true, false, 0, missing.Count);
+        (_running, _stop, _done, _all) = (true, false, 0, 0);
+        ApiResult<BillConclusionsResponse>? conclusions = null;
         string? last = null;
         try
         {
-            var lost = 0;
-            foreach (var proposal in missing)
+            StateHasChanged();
+            conclusions = await Proposals.LookUpConclusionsAsync(BillNumber);
+            var read = await Parliament.GetBillProposalsAsync(BillNumber, ProposalLimits.Max);
+            if (!Succeeded(read))
             {
-                if (_stop || lost == MaxLost)
-                {
-                    break;
-                }
-
-                StateHasChanged();
-                var answer = await Proposals.DescribeByAiAsync(proposal.Id);
-                if (answer.IsSuccess)
-                {
-                    (_done, lost) = (_done + 1, 0);
-                    continue;
-                }
-
-                last = answer.Problem?.Detail;
-                lost = answer.Problem?.Code == "proposal-ai.not-fetched" ? lost + 1 : 0;
-                if (!OfOne.Contains(answer.Problem?.Code))
-                {
-                    break;
-                }
+                return;
             }
+
+            // Withdrawn ones have nothing left to explain; a moderator can still ask for one in its row.
+            var missing = read.Value!.Items.Concat(read.Value.Decided).Where(p => p.Title is null && !p.Withdrawn).ToList();
+            _all = missing.Count;
+            last = await DescribeAsync(missing);
         }
         finally
         {
             _running = false;
-            if (_done > 0)
+            if (_done > 0 || conclusions?.Value is { Read: > 0 })
             {
                 await OnDescribed.InvokeAsync();
             }
         }
 
-        Info = L.Format("Proposals.Ai.Done", Display.Number(_done), Display.Number(_all));
-        if (_done < _all && last is not null)
+        var described = _all == 0 ? L["Proposals.Ai.None"].Value : L.Format("Proposals.Ai.Done", Display.Number(_done), Display.Number(_all));
+        Info = conclusions.Value switch
         {
-            Message = L.Format("Proposals.Ai.Why", last);
+            null => described,
+            { Found: 0 } => described + " " + L["Proposals.Ai.Conclusions.None"],
+            var c => described + " " + L.Format("Proposals.Ai.Conclusions.Read", Display.Number(c.Read), Display.Number(c.Found)),
+        };
+        string?[] why = [_done < _all && last is not null ? L.Format("Proposals.Ai.Why", last) : null, conclusions.Problem?.Detail];
+        if (why.OfType<string>().ToList() is { Count: > 0 } reasons)
+        {
+            Message = string.Join(" ", reasons);
         }
     });
+
+    /// <summary>Has each described in turn; the last refusal's reason, null when there was none.</summary>
+    private async Task<string?> DescribeAsync(List<BillProposalResponse> missing)
+    {
+        string? last = null;
+        var lost = 0;
+        foreach (var proposal in missing)
+        {
+            if (_stop || lost == MaxLost)
+            {
+                break;
+            }
+
+            StateHasChanged();
+            var answer = await Proposals.DescribeByAiAsync(proposal.Id);
+            if (answer.IsSuccess)
+            {
+                (_done, lost) = (_done + 1, 0);
+                continue;
+            }
+
+            last = answer.Problem?.Detail;
+            lost = answer.Problem?.Code == "proposal-ai.not-fetched" ? lost + 1 : 0;
+            if (!OfOne.Contains(answer.Problem?.Code))
+            {
+                break;
+            }
+        }
+
+        return last;
+    }
 }

@@ -17,7 +17,8 @@ namespace Lt2.Web.Endpoints.Parliament;
 /// <c>GET /api/v1/proposals?q=</c>. A member's own: <c>GET /api/v1/me/proposals</c>, and <c>PUT</c> and <c>DELETE</c> of
 /// <c>/bills/{number}/proposals/{id}/support</c>, which answer the counts as they are now. A moderator's: <c>PUT</c> and
 /// <c>DELETE</c> of <c>/moderation/proposals/{id}/description</c>, and <c>POST</c> of its <c>/ai</c>, which has the server's AI
-/// write it now; audited without the text.
+/// write it now; audited without the text; and <c>POST /moderation/bills/{number}/conclusions</c>, which has the main committee's
+/// conclusions on the bill looked up and read now.
 /// </summary>
 internal static class ProposalEndpoints
 {
@@ -51,6 +52,9 @@ internal static class ProposalEndpoints
             .WithName("DescribeProposalByAi").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        api.MapPost(ApiEndpoints.Relative(ParliamentRoutes.BillConclusions), LookUpConclusionsAsync)
+            .WithName("LookUpBillConclusions").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
+            .Produces<BillConclusionsResponse>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<IResult> OfBillAsync(HttpContext http, ProposalReads reads, ErrorMapper errors, string number, string? limit, CancellationToken ct) =>
@@ -76,6 +80,13 @@ internal static class ProposalEndpoints
 
     private static Task<IResult> DescribeByAiAsync(Guid id, HttpContext context, IProposalAiDescriptions descriptions, CancellationToken ct) =>
         ModeratorEndpoint.ActAsync(context, m => descriptions.DescribeAsync(id, m, ct));
+
+    private static async Task<IResult> LookUpConclusionsAsync(
+        string number, HttpContext context, IBillConclusions conclusions, ErrorMapper errors, CancellationToken ct)
+    {
+        var result = await conclusions.LookUpAsync(number, await ModeratorEndpoint.ModeratorAsync(context), ct);
+        return result.IsSuccess ? TypedResults.Ok(new BillConclusionsResponse(result.Value.Found, result.Value.Read)) : errors.ToResult(result.Error!);
+    }
 
     private static IResult Counts(ErrorMapper errors, Result<ProposalSupportCount> result) =>
         result.IsSuccess ? TypedResults.Ok(new ProposalSupportResponse(result.Value.Supporters, result.Value.Against)) : errors.ToResult(result.Error!);

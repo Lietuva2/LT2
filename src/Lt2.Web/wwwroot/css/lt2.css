@@ -588,7 +588,7 @@ body > .page { width: 100%; }
 /* An action that reads as a link (resend the code, switch form). */
 .linkish {
   padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; color: var(--link);
+  font: inherit; color: var(--link); text-align: start;
   text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
 }
 .linkish:hover { text-decoration-thickness: 3px; }

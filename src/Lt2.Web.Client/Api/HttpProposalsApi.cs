@@ -32,4 +32,7 @@ internal sealed class HttpProposalsApi(ApiHttp http) : IProposalsApi
 
     public Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, ParliamentRoutes.ProposalAiDescriptionOf(id), null, cancellationToken);
+
+    public Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default) =>
+        http.SendAsync<BillConclusionsResponse>(HttpMethod.Post, ParliamentRoutes.BillConclusionsOf(billNumber), null, cancellationToken);
 }

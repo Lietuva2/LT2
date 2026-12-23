@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.RegularExpressions;
 using Lt2.Parliament.Import.Parsing;
 
@@ -13,6 +12,9 @@ internal sealed record ConclusionParse(
     string? Failure, string? Detail = null)
 {
     public bool Succeeded => Failure is null;
+
+    /// <summary>A "papildoma išvada", on what came after the committee's conclusion: often it decides only on each proposal.</summary>
+    public bool Additional { get; init; }
 }
 
 /// <summary>
@@ -21,29 +23,21 @@ internal sealed record ConclusionParse(
 /// committee ("LIETUVOS RESPUBLIKOS SEIMO aplinkos apsaugos komitetas PAGRINDINIO KOMITETO IŠVADA DĖL … PROJEKTO NR.
 /// XVP-1810"), then the date ("2026-11-11 Nr. 107-P-50"); "Sprendimas:" holds the decision ("pritarti" in any wording,
 /// "grąžinti iniciatoriams tobulinti", "atmesti": the first of the three words) and "Balsavimo rezultatai:" the vote
-/// ("už – 7, prieš – 0, susilaikė – 0", or "bendru sutarimu", at times after "pritarta"). The number may be in small letters.
+/// ("už – 7, prieš – 0, susilaikė – 0", or "bendru sutarimu", at times after "pritarta"). As the documents are written (2026-12-23): the
+/// number may be in small letters, "SEIMO" may be missing from the heading, a dash before a number, and the colon after "7.2. Sprendimas".
 /// </summary>
 internal static partial class ConclusionParser
 {
-    [GeneratedRegex(@"(?is)<(script|style)\b.*?</\1>", RegexOptions.CultureInvariant)]
-    private static partial Regex ScriptOrStyle();
-
-    [GeneratedRegex(@"<[^>]+>", RegexOptions.CultureInvariant)]
-    private static partial Regex Tag();
-
-    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
-    private static partial Regex Space();
-
-    [GeneratedRegex(@"(?i)\bSEIMO\s+(?<committee>[\p{L} ,-]{3,120}?\s+(komitetas|komisija))\s+PAGRINDINIO\s+KOMITETO\s+(PAPILDOMA\s+)?IŠVADA\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?i)\b(?:RESPUBLIKOS\s+SEIMO|SEIMO|RESPUBLIKOS)\s+(?<committee>[\p{L} ,-]{3,120}?\s+(komitetas|komisija))\s+PAGRINDINIO\s+KOMITETO\s+(?<additional>PAPILDOMA\s+)?IŠVADA\b", RegexOptions.CultureInvariant)]
     private static partial Regex Heading();
 
     [GeneratedRegex(@"(?<date>\d{4}-\d{2}-\d{2})\s+Nr\.", RegexOptions.CultureInvariant)]
     private static partial Regex DateLine();
 
-    [GeneratedRegex(@"(?i)\bSprendimas\s*:", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?i)\bSprendimas\s*:|\b\d\.\d\.?\s+Sprendimas\b", RegexOptions.CultureInvariant)]
     private static partial Regex DecisionLabel();
 
-    [GeneratedRegex(@"(?i)\bBalsavimo\s+rezultatai\s*:\s*(?:(?:pritarta\s+)?(?<consensus>bendru\s+sutarimu)|už\s*[-–—]\s*(?<for>\d{1,2})\s*[,;]\s*prieš\s*[-–—]\s*(?<against>\d{1,2})\s*[,;]\s*susilaikė\s*[-–—]\s*(?<abstain>\d{1,2}))", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?i)\bBalsavimo\s+rezultatai\s*:\s*(?:(?:pritarta\s+)?(?<consensus>bendru\s+sutarimu)|už\s*[-–—]?\s*(?<for>\d{1,2})\s*[,;]\s*prieš\s*[-–—]?\s*(?<against>\d{1,2})\s*[,;]\s*susilaikė\s*[-–—]?\s*(?<abstain>\d{1,2}))", RegexOptions.CultureInvariant)]
     private static partial Regex Result();
 
     [GeneratedRegex(@"(?i)\b(?<word>pritarti|grąžinti|atmesti)\b", RegexOptions.CultureInvariant)]
@@ -55,7 +49,7 @@ internal static partial class ConclusionParser
     public static ConclusionParse Parse(string html)
     {
         ArgumentNullException.ThrowIfNull(html);
-        var text = Space().Replace(WebUtility.HtmlDecode(Tag().Replace(ScriptOrStyle().Replace(html, " "), " ")), " ").Trim();
+        var text = ConclusionText.Of(ConclusionText.WithoutScripts(html));
         if (Heading().Match(text) is not { Success: true } heading)
         {
             return Failed(ReadingProblems.NoHeading);
@@ -72,14 +66,16 @@ internal static partial class ConclusionParser
             return Failed(ReadingProblems.NoDate) with { Committee = committee, BillNumber = bill };
         }
 
-        var result = Result().Match(text, afterHeading);
-        if (!result.Success)
+        var additional = heading.Groups["additional"].Success;
+        var results = Result().Matches(text, afterHeading);
+        if (results.Count == 0)
         {
-            return new ConclusionParse(committee, bill, day, null, false, null, null, null, ReadingProblems.NoResult);
+            return new ConclusionParse(committee, bill, day, null, false, null, null, null, ReadingProblems.NoResult) { Additional = additional };
         }
 
-        // The decision is the last "Sprendimas:" before the vote: the proposals' table above it has its own "Pritarti".
-        var label = DecisionLabel().Matches(text[..result.Index]).LastOrDefault(m => m.Index > afterHeading);
+        // The decision is the last "Sprendimas:" with a vote after it: the proposals' tables above it have their own "Pritarti" and votes.
+        var label = DecisionLabel().Matches(text, afterHeading).LastOrDefault(m => m.Index < results[^1].Index);
+        var result = label is null ? results[0] : results.First(r => r.Index > label.Index);
         var decision = label is null ? null : DecisionWord().Match(text[(label.Index + label.Length)..result.Index]) is { Success: true } word
             ? word.Groups["word"].Value.ToLowerInvariant() switch
             {
@@ -90,7 +86,7 @@ internal static partial class ConclusionParser
             : null;
         if (decision is null)
         {
-            return new ConclusionParse(committee, bill, day, null, false, null, null, null, ReadingProblems.NoDecision);
+            return new ConclusionParse(committee, bill, day, null, false, null, null, null, ReadingProblems.NoDecision) { Additional = additional };
         }
 
         return result.Groups["consensus"].Success

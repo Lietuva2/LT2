@@ -204,4 +204,7 @@ internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors
 
     public Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IProposalsApi>();
+
+    public Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
 }

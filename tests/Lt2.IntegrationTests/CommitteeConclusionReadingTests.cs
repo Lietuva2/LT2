@@ -1,10 +1,13 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,6 +52,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     [Fact]
     public async Task A_conclusion_is_read_once_and_saved_by_the_system_as_the_bills_conclusion()
     {
+        var since = DateTimeOffset.UtcNow; // the audit log keeps what the other tests of this class saved
         _text.Html = Conclusion("biudžeto ir finansų komitetas", "XVP-9301(2)", "grąžinti iniciatoriams tobulinti", "už – 5, prieš – 2, susilaikė – 1");
 
         var outcome = (await RunAsync()).ShouldHaveSingleItem();
@@ -62,7 +66,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
                 """))
             .ShouldBe($"biudzeto-ir-finansu-komitetas {Day:yyyy-MM-dd} return false 5/2/1 {Portal} system");
         (await Database.ScalarAsync<long>(
-                "SELECT count(*) FROM audit.event WHERE action = 'committee-conclusion.entered' AND target = 'bill:XVP-9301' AND actor_user_id IS NULL"))
+                "SELECT count(*) FROM audit.event WHERE action = 'committee-conclusion.entered' AND target = 'bill:XVP-9301' AND actor_user_id IS NULL AND occurred_at >= @s", ("s", since)))
             .ShouldBe(1, "audited by the system");
         (await Database.ScalarAsync<bool>("SELECT body IS NOT NULL FROM parliament.conclusion_document WHERE id = @i", ("i", Id))).ShouldBeTrue("its text kept raw");
 
@@ -158,7 +162,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     [Fact]
     public async Task An_additional_conclusion_only_on_proposals_is_kept_and_not_noted_as_unread()
     {
-        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu").Replace("KOMITETO IŠVADA", "KOMITETO PAPILDOMA IŠVADA", StringComparison.Ordinal);
         _text.Html = _text.Html[.._text.Html.IndexOf("<p>7.", StringComparison.Ordinal)]
             + "<table><tr><td>Pasiūlymo teikėjas, data</td><td>Siūloma keisti</td><td>Komiteto sprendimas</td><td>Argumentai</td></tr>"
             + $"<tr><td>Seimo narė Ona Jonaitienė, {Day:yyyy-MM-dd}</td><td>4</td><td>Nepritarti.</td><td>Balsavimo rezultatai: už – 1, prieš – 0, susilaikė – 9.</td></tr></table></body></html>";
@@ -197,6 +201,87 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
         (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE address = @u", ("u", Search))).ShouldBe("search-failed no-results");
         await RunAsync();
         _text.Searches.ShouldBe(2);
+    }
+
+    /// <summary>
+    /// Design 8.33.3 (owner, 2026-12-23): a moderator has one bill's conclusions looked up and read now, over HTTP, whatever became of
+    /// the bill; within the hour nothing is asked again; one the worker gave up on is read; and it is audited.
+    /// </summary>
+    [Fact]
+    public async Task A_moderator_has_a_bills_conclusions_looked_up_and_read_now()
+    {
+        var since = DateTimeOffset.UtcNow;
+        await using var host = new WebHost(Database, _text);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        var path = ParliamentRoutes.BillConclusionsOf("XVP-9301");
+        await Database.ExecuteAsync("DELETE FROM parliament.conclusion_document WHERE id = @i", ("i", Id));
+        await Database.ExecuteAsync("UPDATE parliament.bill SET conclusions_sought_at = now() - interval '2 hours' WHERE number = 'XVP-9301'");
+        (_text.Found, _text.Status) = (Id, HttpStatusCode.NotFound);
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+
+        await (await moderator.Browser.SendAsync(HttpMethod.Post, path)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "conclusions.not-fetched");
+        await Database.ExecuteAsync("UPDATE parliament.conclusion_document SET status = 'failed', attempts = 5 WHERE id = @i", ("i", Id));
+        _text.Status = HttpStatusCode.OK;
+        for (var i = 0; i < 2; i++)
+        {
+            var response = await moderator.Browser.SendAsync(HttpMethod.Post, path);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await response.Content.ReadFromJsonAsync<BillConclusionsResponse>(TestContext.Current.CancellationToken)).ShouldBe(new BillConclusionsResponse(1, 1));
+        }
+
+        (_text.Searches, _text.Asked).ShouldBe((1, 2), "searched once within the hour, and read once it was given");
+        (await Database.ScalarAsync<long>(
+                "SELECT count(*) FROM parliament.committee_conclusion c JOIN parliament.bill b ON b.id = c.bill_id WHERE b.number = 'XVP-9301' AND c.decision = 'approve'")).ShouldBe(1);
+        (await Database.ScalarAsync<string>("SELECT string_agg(details::text, ';' ORDER BY occurred_at) FROM audit.event WHERE action = 'moderation.conclusions.look-up' AND target = 'bill:XVP-9301' AND actor_user_id IS NOT NULL AND occurred_at >= @s", ("s", since)))
+            .ShouldBe("""{"read": 0, "found": 1};{"read": 1, "found": 1};{"read": 1, "found": 1}""");
+        await (await moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.BillConclusionsOf("XVP-9399"))).ShouldBeProblemAsync(HttpStatusCode.NotFound, "bill.not-found");
+    }
+
+    /// <summary>The worker and a moderator do not read the same bill's conclusions at once: whoever comes second leaves them.</summary>
+    [Fact]
+    public async Task One_run_at_a_time_reads_a_bills_conclusions()
+    {
+        await using var host = new WebHost(Database, _text);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        await using (var other = new NpgsqlConnection(Database.WorkerConnectionString))
+        {
+            await other.OpenAsync(TestContext.Current.CancellationToken);
+            await using var take = new NpgsqlCommand("SELECT pg_advisory_lock(hashtextextended('parliament.conclusions:XVP-9301', 0))", other);
+            await take.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+
+            await (await moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.BillConclusionsOf("XVP-9301"))).ShouldBeProblemAsync(HttpStatusCode.Conflict, "conclusions.busy");
+            (await RunAsync()).ShouldBeEmpty();
+            _text.Asked.ShouldBe(0);
+            await using var give = new NpgsqlCommand("SELECT pg_advisory_unlock(hashtextextended('parliament.conclusions:XVP-9301', 0))", other);
+            await give.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        (await RunAsync()).ShouldHaveSingleItem().Status.ShouldBe(ConclusionDocumentStatuses.Saved);
+    }
+
+    [Fact]
+    public async Task Only_a_moderator_has_conclusions_looked_up_and_without_e_seimas_it_is_refused()
+    {
+        var path = ParliamentRoutes.BillConclusionsOf("XVP-9301");
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        (await member.SendAsync(HttpMethod.Post, path)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        await (await (await ModeratorAsync()).Browser.SendAsync(HttpMethod.Post, path)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "conclusions.off");
+        _text.Asked.ShouldBe(0);
+    }
+
+    /// <summary>The web application that reads e-seimas, a stand-in.</summary>
+    private sealed class WebHost(DatabaseFixture database, Text text) : Lt2Factory(database)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("ESeimas:BaseAddress", "https://e-seimas.lrs.lt/");
+            builder.ConfigureTestServices(services => services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => text)
+                .SetHandlerLifetime(Timeout.InfiniteTimeSpan));
+        }
     }
 
     private async Task<IReadOnlyList<ConclusionOutcome>> RunAsync()

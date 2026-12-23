@@ -4,27 +4,43 @@
  * person may open one on the prerendered page before its island has started; when WebAssembly starts, Blazor replaces the
  * prerendered markup and the new <details> comes up closed. This remembers which disclosures the person opened or closed
  * (by id, or by position among the page's disclosures when one has no id) and gives the replacement the same state.
- * It never opens anything the person did not open, and does nothing on a page without disclosures. The memory is of the
- * page being read only: it is emptied whenever the page's path changes (a link followed, Back or Forward by Blazor's
- * enhanced navigation), so coming back to a page opens nothing of an earlier visit (owner, 2026-11-17: Back to a bill's page
- * reopened an "Aptarimas" while the page was patched, which moved the page under the reader).
+ * It never opens anything the person did not open, and does nothing on a page without disclosures. A page reached by a link
+ * starts with nothing remembered. Back and Forward give a page the disclosures it had open when it was left (owner, 2026-12-23:
+ * the bill's proposals were closed again after Back, with the page in another place), once Blazor has patched it in and before
+ * it is painted, so the place lt2-return.js puts the reader at is the one they left. Only those with an id: a position
+ * may be another disclosure's by then. What the page being left has open is not taken for the page that comes (owner,
+ * 2026-11-17). In memory only: a page loaded again starts closed.
  */
 (function () {
   'use strict';
 
   var opened = new Set();
+  // Per path, the ids that were open when the page was left.
+  var left = new Map();
   var page = window.location.pathname;
+  // The address is the next page's already, the document still the last one's: nothing that happens in it counts.
+  var arriving = false;
   var SELECTOR = 'details.more, details.discuss, details.props';
 
   function all() {
     return document.querySelectorAll(SELECTOR);
   }
 
-  // Another page than the one remembered for: nothing of the old one counts.
-  function samePage() {
+  // Blazor went to another page: what the one left had open is put away, and nothing of it counts.
+  function leave() {
     if (window.location.pathname === page) return;
+    if (!arriving) left.set(page, Array.from(opened).filter(function (key) { return key.indexOf('id:') === 0; }));
     page = window.location.pathname;
     opened.clear();
+    arriving = true;
+  }
+
+  function reopen() {
+    if (opened.size === 0) return;
+    var list = all();
+    for (var i = 0; i < list.length; i++) {
+      if (!list[i].open && opened.has(keyOf(list[i]))) list[i].open = true;
+    }
   }
 
   function keyOf(details) {
@@ -36,12 +52,16 @@
   document.addEventListener('toggle', function (event) {
     var details = event.target;
     if (!(details instanceof HTMLDetailsElement) || !details.matches(SELECTOR)) return;
-    samePage();
+    if (arriving) return;
     if (details.open) opened.add(keyOf(details));
     else opened.delete(keyOf(details));
   }, true);
 
-  window.addEventListener('popstate', samePage);
+  window.addEventListener('popstate', function () {
+    if (window.location.pathname === page) return;
+    leave();
+    opened = new Set(left.get(page) || []);
+  });
 
   function hasDisclosure(node) {
     return node.nodeType === 1 && (node.matches(SELECTOR) || node.querySelector(SELECTOR) !== null);
@@ -58,23 +78,37 @@
     }
   }
 
-  new MutationObserver(function (records) {
-    // A page patched in by enhanced navigation is a new page: what is taken out of the old one is not remembered.
-    var moved = window.location.pathname !== page;
-    samePage();
+  var observer = new MutationObserver(function (records) {
+    if (arriving) return;
     var added = false;
     for (var i = 0; i < records.length; i++) {
-      for (var r = 0; r < records[i].removedNodes.length && !moved; r++) {
+      for (var r = 0; r < records[i].removedNodes.length; r++) {
         rememberRemoved(records[i].removedNodes[r]);
       }
       for (var j = 0; j < records[i].addedNodes.length && !added; j++) {
         if (hasDisclosure(records[i].addedNodes[j])) added = true;
       }
     }
-    if (!added || opened.size === 0) return;
-    var list = all();
-    for (var k = 0; k < list.length; k++) {
-      if (!list[k].open && opened.has(keyOf(list[k]))) list[k].open = true;
-    }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+    if (added) reopen();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  // The next page is patched in: its changes so far are the patch's, not the person's. Loaded after blazor.web.js and before
+  // lt2-return.js (App.razor), so what is reopened stands when the reader's place is taken.
+  if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+    // A link followed. An address an island only replaces (a tab of "Moderavimas") stays the same document's.
+    var pushState = window.history.pushState;
+    window.history.pushState = function () {
+      var result = pushState.apply(window.history, arguments);
+      leave();
+      return result;
+    };
+    window.Blazor.addEventListener('enhancedload', function () {
+      page = window.location.pathname; // a redirect, or an island replaced it
+      if (!arriving) return;
+      observer.takeRecords();
+      arriving = false;
+      reopen();
+    });
+  }
 })();
