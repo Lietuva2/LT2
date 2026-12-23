@@ -49,6 +49,19 @@ public sealed class ConclusionOpinionTests
         Read("<p>negauta.</p>").ShouldBeEmpty();
     }
 
+    /// <summary>XVP-2151, 2026-12-21: a second table goes on without a heading; one of another width is another table.</summary>
+    [Fact]
+    public void A_table_that_goes_on_in_another_without_a_heading_keeps_its_columns()
+    {
+        string[] first = ["1.", "Seimo narys Jonas Petraitis, 2026-12-18", "4", "", "", "Pasiūlymas: …", "Nepritarti.", ""];
+        string[] second = ["1.", "Seimo narė Ona Jonaitienė, 2026-12-18", "5", "", "", "Pasiūlymas: …", "Pritarti.", ""];
+        string Bare(params string[] row) => "<table><tr>" + string.Concat(row.Select(c => Cell(c))) + "</tr></table>";
+
+        Read(Table(false, "Komiteto sprendimas", first) + Bare(second)).Select(l => (l.Makers, l.Opinion))
+            .ShouldBe([("Seimo narys Jonas Petraitis", "rejected"), ("Seimo narė Ona Jonaitienė", "accepted")]);
+        Read(Table(false, "Komiteto sprendimas", first) + Bare(second[1..])).Count.ShouldBe(1);
+    }
+
     /// <summary>A proposal's text may hold a table of its own, and a cell may go on over the rows below.</summary>
     [Fact]
     public void A_table_inside_a_cell_and_a_cell_over_several_rows_do_not_move_the_columns()

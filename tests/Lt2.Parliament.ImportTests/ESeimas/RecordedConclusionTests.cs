@@ -63,6 +63,50 @@ public sealed class RecordedConclusionTests
         ConclusionParser.Parse(Conclusion("Biudžeto ir finansų komitetas", "xvp-0412", "pritarti", "pritarta bendru sutarimu (balsavo 10 iš 12 komiteto narių)"))
             .ShouldSatisfyAllConditions(p => p.Succeeded.ShouldBeTrue(), p => p.BillNumber.ShouldBe("XVP-0412"), p => p.Consensus.ShouldBeTrue());
 
+    /// <summary>
+    /// How the eleven conclusions not read on 2026-12-23 were written, with invented names: no dash before "0", no colon after "7.2. Sprendimas",
+    /// "SEIMO" missing from the heading, "Nr." before the bill's number too, and a date that Word split in its middle.
+    /// </summary>
+    [Theory]
+    [InlineData("susilaikė – 0.", "susilaikė 0.")]
+    [InlineData("7.2. Sprendimas:", "7.2. Sprendimas")]
+    [InlineData("RESPUBLIKOS SEIMO", "RESPUBLIKOS")]
+    [InlineData("PROJEKTO NR. XVP", "PROJEKTO XVP")]
+    [InlineData("<p>2026-12-09 Nr.", "<p><a name=T1><span lang=LT>202</span></a><span>6</span><span>-12-<a>09</a> Nr.")]
+    [InlineData("2026-12-09 Nr.", "2026<span lang=\"LT\">-12-09 Nr.")]
+    public void What_a_committee_wrote_a_little_differently_is_read_the_same(string usual, string written)
+    {
+        var html = Conclusion("Ekonomikos ir inovacijų komitetas", "XVP-0412(2)", "pritarti komiteto patobulintam projektui", "už – 8 , prieš – 1, susilaikė – 0.");
+        html.ShouldContain(usual);
+
+        ConclusionParser.Parse(html.Replace(usual, written, StringComparison.Ordinal)).ShouldBe(ConclusionParser.Parse(html));
+        ConclusionParser.Parse(html).ShouldSatisfyAllConditions(
+            p => p.Succeeded.ShouldBeTrue(), p => p.Committee.ShouldBe("Ekonomikos ir inovacijų komitetas"), p => p.Day.ShouldBe(new DateOnly(2026, 12, 9)),
+            p => (p.For, p.Against, p.Abstain).ShouldBe((8, 1, 0)));
+    }
+
+    /// <summary>A committee may vote on a proposal in its table too; the bill's vote is the one after the last "Sprendimas:".</summary>
+    [Fact]
+    public void A_vote_on_a_proposal_in_the_table_is_not_the_bills()
+    {
+        var html = Conclusion("Kultūros komitetas", "XVP-0412", "atmesti", "už – 7, prieš – 1, susilaikė – 2")
+            .Replace("<td>Pritarti</td>", "<td>Pritarti</td><td>Balsavimo rezultatai: už – 1, prieš – 0, susilaikė – 9.</td>", StringComparison.Ordinal);
+
+        ConclusionParser.Parse(html).ShouldSatisfyAllConditions(p => p.Decision.ShouldBe(CommitteeDecisions.Reject), p => p.For.ShouldBe(7));
+    }
+
+    /// <summary>XVP-2198, XVP-2151 and others of 2026-12-21: only the proposals made since are decided on, each in the table.</summary>
+    [Theory]
+    [InlineData("Balsavimo rezultatai: už – 10, prieš – 0, susilaikė – 0.", ReadingProblems.NoDecision)]
+    [InlineData("", ReadingProblems.NoResult)]
+    public void An_additional_conclusion_may_decide_only_on_each_proposal(string vote, string problem)
+    {
+        var parse = ConclusionParser.Parse("<p>LIETUVOS RESPUBLIKOS SEIMO KULTŪROS KOMITETAS</p><p>PAGRINDINIO KOMITETO PAPILDOMA IŠVADA (2)</p><p>DĖL GAUTŲ NAUJŲ PASIŪLYMŲ DĖL PROJEKTO Nr. XVP-0412(3)</p>"
+            + $"<p>2026-12-21 Nr. 109-P-56</p><table><tr><td>Komiteto sprendimas</td><td>Argumentai</td></tr><tr><td>Pritarti</td><td>{vote}</td></tr></table>");
+
+        (parse.Additional, parse.Failure, parse.BillNumber).ShouldBe((true, (string?)problem, (string?)"XVP-0412"));
+    }
+
     [Fact]
     public void An_additional_conclusion_is_read_the_same_way() =>
         ConclusionParser.Parse(Conclusion("Teisės ir teisėtvarkos komitetas", "XVP-0412", "pritarti", "bendru sutarimu", "PAGRINDINIO KOMITETO PAPILDOMA IŠVADA"))

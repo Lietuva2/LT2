@@ -187,9 +187,9 @@ internal sealed class ConclusionReader(
             return null;
         }
 
-        if (parse.Failure == ReadingProblems.NoDecision && opinions.Count > 0)
+        if (parse is { Additional: true, Failure: ReadingProblems.NoDecision or ReadingProblems.NoResult })
         {
-            // An additional conclusion only on proposals made since: it decides on each of them and on the bill nothing.
+            // Only on what came since the committee's conclusion: it decides on each proposal and on the bill nothing.
             (document.Status, document.Problem) = (ConclusionDocumentStatuses.Skipped, null);
             return new ConclusionOutcome(document.Id, document.BillNumber, parse.Day, ConclusionDocumentStatuses.Skipped, null, null);
         }

@@ -158,7 +158,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     [Fact]
     public async Task An_additional_conclusion_only_on_proposals_is_kept_and_not_noted_as_unread()
     {
-        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu").Replace("KOMITETO IŠVADA", "KOMITETO PAPILDOMA IŠVADA", StringComparison.Ordinal);
         _text.Html = _text.Html[.._text.Html.IndexOf("<p>7.", StringComparison.Ordinal)]
             + "<table><tr><td>Pasiūlymo teikėjas, data</td><td>Siūloma keisti</td><td>Komiteto sprendimas</td><td>Argumentai</td></tr>"
             + $"<tr><td>Seimo narė Ona Jonaitienė, {Day:yyyy-MM-dd}</td><td>4</td><td>Nepritarti.</td><td>Balsavimo rezultatai: už – 1, prieš – 0, susilaikė – 9.</td></tr></table></body></html>";
