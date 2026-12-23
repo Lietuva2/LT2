@@ -36,7 +36,7 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   "Awaiting the owner", 8.31).
 
 - 8.32: additional committees' agendas and conclusions.
-- 8.33: telling a member what became of one they supported (8.33.7).
+- 8.33: telling a member what became of one they supported (8.33.8).
 
 ## Where the code does not do what a rule says
 
@@ -279,7 +279,8 @@ for the lawyer).
 ## Awaiting a native speaker
 
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
-  and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`)
+  and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), naming a proposal in an argument or a comment
+  (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)
   (`AppealUi` `Proposals.*`, `Proposal.*`, `Sides.Proposal`, `Digest.Proposals*`), the list (`AppealText` `ProposalList.*`,
   `List.Tab.Proposals`), the methodology (`Method.Proposals*`, `Method.Digests.Proposals*`), the summaries (`EmailTemplates`
   `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-23 with the account page's

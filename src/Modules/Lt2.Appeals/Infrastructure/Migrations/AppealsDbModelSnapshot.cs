@@ -339,6 +339,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organisation_id");
 
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
                     b.Property<long?>("SeimasPersonId")
                         .HasColumnType("bigint")
                         .HasColumnName("seimas_person_id");
@@ -381,6 +385,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_comment_created_at");
+
+                    b.HasIndex("ProposalId")
+                        .HasDatabaseName("ix_comment_proposal_id")
+                        .HasFilter("proposal_id IS NOT NULL");
 
                     b.HasIndex("TargetKind", "TargetId", "CreatedAt")
                         .HasDatabaseName("ix_comment_target_kind_target_id_created_at");
@@ -1249,6 +1257,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("merged_into_id");
 
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
                     b.Property<Guid>("RecordId")
                         .HasColumnType("uuid")
                         .HasColumnName("record_id");
@@ -1284,6 +1296,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 
                     b.HasIndex("MergedIntoId")
                         .HasDatabaseName("ix_reason_merged_into_id");
+
+                    b.HasIndex("ProposalId")
+                        .HasDatabaseName("ix_reason_proposal_id")
+                        .HasFilter("proposal_id IS NOT NULL");
 
                     b.HasIndex("RecordId", "AuthorUserId")
                         .HasDatabaseName("ix_reason_record_id_author_user_id");

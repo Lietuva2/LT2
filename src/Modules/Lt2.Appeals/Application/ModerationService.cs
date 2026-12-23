@@ -186,6 +186,7 @@ internal sealed class ModerationService(
         var endorsements = await AppealReads.EndorsementCountsAsync(db, allReasons.Select(r => r.Id).Distinct().ToList(), ct);
         var billFacts = await reads.BillsAsync(recordOf.Values.Select(a => a.BillNumber).Distinct().ToList(), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, reasons.Select(r => r.Id).ToList(), ct);
+        var named = await reads.NamedProposalsAsync(reasons.Select(r => r.ProposalId), ct);
 
         // Each text folded and split once for the call, not once for every pair it is compared in.
         var prepared = candidates.Select(c => (Item: c, Text: ReasonSimilarity.Prepare(c.Text))).ToList();
@@ -210,7 +211,7 @@ internal sealed class ModerationService(
                     .Select(c => AppealReads.ToInfo(c, names, endorsements))
                     .ToList(),
             r.CreatedAt,
-            recordOf[r.RecordId].Status) { Comments = comments.GetValueOrDefault(r.Id) }).ToList();
+            recordOf[r.RecordId].Status) { Comments = comments.GetValueOrDefault(r.Id), Proposal = named.Of(r.ProposalId) }).ToList();
     }
 
     public Task<Result<Unit>> KeepRecordAsync(Guid recordId, string? statement, StaffActor moderator, CancellationToken cancellationToken) =>

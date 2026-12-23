@@ -194,7 +194,7 @@ public static class DemoAppeal
         new(OrganisationMember(3), $"demo.org3@{InventedMembers.Domain}", "Eglė S.", now.AddDays(-120)),
     ];
 
-    private static Guid OrganisationMember(int n) => new($"0193b000-0412-7000-9000-{n:D12}");
+    internal static Guid OrganisationMember(int n) => new($"0193b000-0412-7000-9000-{n:D12}");
 
     /// <summary>
     /// Three invented organisations on <see cref="Bill"/> (design 8.14.14): one confirmed by an invented domain asking to

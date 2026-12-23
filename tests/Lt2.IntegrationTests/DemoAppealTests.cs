@@ -192,8 +192,9 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
             "already there", 0, "already there", 0, ClosedBill: "not imported yet",
             ClosedBills: "0 created and closed, 0 already there, 0 left as they are, 30 not imported yet; invented positions written: 0"));
 
-        // Design 8.23.6: invented comments with "Sutinku" under an argument and a statement, once whatever the runs.
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.comment WHERE bill_number = @b", ("b", DemoAppeal.Bill))).ShouldBe(3);
+        // Design 8.23.6: invented comments with "Sutinku" under an argument and a statement, once whatever the runs; and the three
+        // that name a proposal (8.33.7).
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.comment WHERE bill_number = @b", ("b", DemoAppeal.Bill))).ShouldBe(6);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.comment_agreement a JOIN appeals.comment c ON c.id = a.comment_id WHERE c.bill_number = @b", ("b", DemoAppeal.Bill))).ShouldBe(3);
 
         using var stranger = NewBrowser();
@@ -202,6 +203,7 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         var proposals = await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillProposalsResponse>(Lt2.Api.Contracts.ParliamentRoutes.BillProposalsByNumber(DemoAppeal.Bill));
         proposals.Support.ShouldBe(700);
         proposals.For.ShouldNotBeNull().Supporters.ShouldBe(640);
+        proposals.Items.ShouldHaveSingleItem().Mentions.ShouldNotBeNull().Comments.ShouldBe(1, "one invented comment names it (8.33.7)");
         await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000004'");
 
         // Design 8.13: the second bill has an invented AI summary nobody has read, with its label, address and day.

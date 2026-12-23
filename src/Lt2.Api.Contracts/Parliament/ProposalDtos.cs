@@ -1,5 +1,6 @@
 using FluentValidation;
 using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Comments;
 using Microsoft.Extensions.Localization;
 
 namespace Lt2.Api.Contracts.Parliament;
@@ -21,6 +22,14 @@ public static class ProposalLimits
 
     /// <summary>How many of a bill's proposals the list of all proposals shows (design 8.33.4).</summary>
     public const int PerBill = 3;
+
+    /// <summary>
+    /// How many of the texts that name a proposal its row lists (design 8.33.7), the newest: the first few, and for the one an
+    /// address or a reader asks for, up to <see cref="AllMentions"/>.
+    /// </summary>
+    public const int Mentions = 5;
+
+    public const int AllMentions = 200;
 
     /// <summary>A whole number from 1 up, at most <see cref="Max"/>; <see cref="First"/> for anything else.</summary>
     public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : First;
@@ -58,7 +67,22 @@ public sealed record BillProposalResponse(
 
     /// <summary>For one still open: the day the Seimas approved the bill after Svarstymas, when no vote says what became of this proposal then.</summary>
     public DateOnly? ConsideredOn { get; init; }
+
+    /// <summary>The arguments and comments that name it (design 8.33.7); null when none does.</summary>
+    public ProposalMentionsResponse? Mentions { get; init; }
 }
+
+/// <summary>
+/// How many shown arguments and comments name a proposal (design 8.33.7), and the newest of them
+/// (<see cref="ProposalLimits.Mentions"/>, or <see cref="ProposalLimits.AllMentions"/> of the one asked for). No support, and no side.
+/// </summary>
+public sealed record ProposalMentionsResponse(int Reasons, int Comments, IReadOnlyList<ProposalMentionResponse> Latest)
+{
+    public int Total => Reasons + Comments;
+}
+
+/// <summary>One of them: <paramref name="Kind"/> is one of <see cref="MemberTextKinds"/>; the name it is shown under, its beginning and when it was published.</summary>
+public sealed record ProposalMentionResponse(string Kind, Guid Id, CommentAuthorResponse Author, string Excerpt, DateTimeOffset PublishedAt);
 
 /// <summary>
 /// A decision of the Seimas on a proposal: <paramref name="Outcome"/> is one of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>,
@@ -89,6 +113,9 @@ public sealed record BillProposalsResponse(IReadOnlyList<BillProposalResponse> I
 
     /// <summary>How many are decided or withdrawn in all.</summary>
     public int DecidedTotal { get; init; }
+
+    /// <summary>How many of all of them have a description, and so may be named in an argument or a comment (design 8.33.7).</summary>
+    public int Described { get; init; }
 
     /// <summary>The support of every proposal still considered, added up: of support given, not of people.</summary>
     public int Support { get; init; }

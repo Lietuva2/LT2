@@ -13,7 +13,8 @@ namespace Lt2.Web.Endpoints.Parliament;
 
 /// <summary>
 /// Proposals to bills (design 8.33.6). Public, the same for everyone, answered with an ETag and revalidated each time, as their
-/// counts change by the minute: <c>GET /api/v1/bills/{number}/proposals?limit=</c> (<see cref="ProposalLimits"/>) and
+/// counts change by the minute: <c>GET /api/v1/bills/{number}/proposals?limit=&amp;proposal=</c> (<see cref="ProposalLimits"/>; <c>proposal</c>: one
+/// to hold wherever it stands) and
 /// <c>GET /api/v1/proposals?q=</c>. A member's own: <c>GET /api/v1/me/proposals</c>, and <c>PUT</c> and <c>DELETE</c> of
 /// <c>/bills/{number}/proposals/{id}/support</c>, which answer the counts as they are now. A moderator's: <c>PUT</c> and
 /// <c>DELETE</c> of <c>/moderation/proposals/{id}/description</c>, and <c>POST</c> of its <c>/ai</c>, which has the server's AI
@@ -57,8 +58,8 @@ internal static class ProposalEndpoints
             .Produces<BillConclusionsResponse>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<IResult> OfBillAsync(HttpContext http, ProposalReads reads, ErrorMapper errors, string number, string? limit, CancellationToken ct) =>
-        PublicJson.From(http, errors, await reads.OfBillAsync(number, VoteListQuery.Number(limit), ct), maxAgeSeconds: 0);
+    private static async Task<IResult> OfBillAsync(HttpContext http, ProposalReads reads, ErrorMapper errors, string number, string? limit, string? proposal, CancellationToken ct) =>
+        PublicJson.From(http, errors, await reads.OfBillAsync(number, VoteListQuery.Number(limit), BillTextLinks.Parse(proposal), ct), maxAgeSeconds: 0);
 
     private static async Task<IResult> ListAsync(
         HttpContext http, ProposalReads reads, ErrorMapper errors, string? q, string? sort, bool? broadInterest, string? limit, string? cursor, CancellationToken ct) =>

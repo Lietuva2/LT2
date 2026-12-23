@@ -60,6 +60,16 @@ public static class BillTextLinks
     public static string ToProposals(string billNumber, int shown = 5) =>
         Page(billNumber) + "?" + ProposalsParameter + "=" + shown.ToString(CultureInfo.InvariantCulture) + "#" + ProposalListElement;
 
+    /// <summary>The page's parameter naming one proposal (design 8.33.7): its section is served opened, with that proposal's row in it.</summary>
+    public const string ProposalParameter = "pasiulymas";
+
+    /// <summary>The element id of a proposal's row on the page.</summary>
+    public static string ProposalElement(Guid proposalId) => "proposal-" + proposalId.ToString("D", CultureInfo.InvariantCulture);
+
+    /// <summary><c>/seimas/{number}?pasiulymas={id}#proposal-{id}</c>.</summary>
+    public static string ToProposal(string billNumber, Guid proposalId) =>
+        Page(billNumber) + "?" + ProposalParameter + "=" + proposalId.ToString("N", CultureInfo.InvariantCulture) + "#" + ProposalElement(proposalId);
+
     /// <summary>The id an address parameter names; null for anything that is not one.</summary>
     public static Guid? Parse(string? value) =>
         !string.IsNullOrEmpty(value) && (Guid.TryParseExact(value, "N", out var id) || Guid.TryParseExact(value, "D", out id)) ? id : null;

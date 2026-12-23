@@ -801,6 +801,9 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
    children: a paragraph and the .fine link under it would touch. Give them the stack's gap as a margin instead. */
 .more.stack > :not(summary) + :not(summary) { margin-top: var(--sp-5); }
 .more.stack--tight > :not(summary) + :not(summary) { margin-top: var(--sp-3); }
+/* Design 8.33.7: under a proposal, the texts that name it. Quiet as the line of its makers, and closed it adds no gap. */
+.mentions > summary { font-size: var(--fs-1); }
+.mentions:not([open]) { gap: 0; }
 .report-visitor > .linkish { display: inline; }
 .report-visitor[open] > p { margin-top: var(--sp-2); }
 /* "Rodyti daugiau" under a long list (owner, 2026-11-19, ShowMore.razor): one line under the list, "Rodoma N iš M" and the
@@ -1768,11 +1771,11 @@ a.said__name { color: inherit; font-weight: 700; }
 .agreed__all { margin: var(--sp-1) 0 0; }
 .comment__agreed:has(> details:not([open])) + .agreed__all { display: none; }
 .comment:has(.comment__agree) .comment__agreed--count { display: none; }
-/* Design 8.23.6: the comment or argument a link leads to (?komentaras=, ?argumentas=), marked by the server, no script; it
+/* Design 8.23.6, 8.33.7: the comment, argument or proposal a link leads to (?komentaras=, ?argumentas=, ?pasiulymas=), marked by the server, no script; it
    stops below the sticky header when the browser scrolls to it. */
 .comment--linked { border-left-color: var(--brand); background: var(--brand-tint); padding-inline-end: var(--sp-2); }
-.said--linked { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
-.comment--linked, .said--linked { scroll-margin-top: var(--sp-6); }
+.said--linked, .tl-item--linked { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
+.comment, .said, .tl-item--linked { scroll-margin-top: var(--sp-6); }
 /* Owner, 2026-11-17: the author's own hidden argument or comment, in its place for them only, quiet, with the moderator's
    explanation under it; the island draws it from the author's own answer. */
 .said--hidden, .comment--hidden { opacity: 0.6; }

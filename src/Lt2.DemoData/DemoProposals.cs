@@ -1,5 +1,6 @@
 using Lt2.Appeals.Application;
 using Lt2.Appeals.Domain;
+using Lt2.Appeals.Infrastructure;
 using Lt2.Parliament;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -61,8 +62,53 @@ internal static class DemoProposals
             written += supporters.Count;
         }
 
+        await NameAsync(db, now, cancellationToken);
         return written;
 
         IEnumerable<Guid> Of(string side, int count) => people.Positions.Where(p => p.Side == side).Select(p => p.UserId).Take(count);
+    }
+
+    /// <summary>
+    /// Design 8.33.7: the first proposal is named by the invented argument about selling a family business and by two invented
+    /// comments under the bill's first argument, the second proposal by a third comment there. Repeatable.
+    /// </summary>
+    private static async Task NameAsync(AppealsDb db, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (family, later) = (Proposals[0].Id, Proposals[1].Id);
+        var reasons = await (from r in db.Reasons
+                             join a in db.BillRecords on r.RecordId equals a.Id
+                             where a.BillNumber == DemoAppeal.Bill && r.Status == ReasonStatuses.Published
+                             orderby r.CreatedAt, r.Id
+                             select r).ToListAsync(cancellationToken);
+        if (reasons.Count == 0)
+        {
+            return;
+        }
+
+        if (reasons.Find(r => r.Text.Contains("šeimos verslo pardavimą", StringComparison.Ordinal)) is { } about)
+        {
+            about.ProposalId = family;
+        }
+
+        var comments = new (int N, int Author, Guid Proposal, string Text)[]
+        {
+            (1, 2, family, "Su šiuo pakeitimu projektas būtų priimtinas: vienkartinis verslo pardavimas nėra nuolatinės pajamos."),
+            (2, 3, family, "Dešimties metų riba per griežta, daug įmonių gyvuoja trumpiau. Gal pakaktų penkerių?"),
+            (3, 1, later, "Metai pasiruošti būtų naudingi ir buhalteriams, ir „Sodrai“."),
+        };
+        foreach (var (n, author, proposal, text) in comments)
+        {
+            var id = new Guid($"0193b000-0412-7000-b000-{n:D12}");
+            if (!await db.Comments.AnyAsync(c => c.Id == id, cancellationToken))
+            {
+                db.Comments.Add(new Comment
+                {
+                    Id = id, TargetKind = CommentKinds.Reason, TargetId = reasons[0].Id, BillNumber = DemoAppeal.Bill, SpeaksAs = CommentVoices.Person,
+                    AuthorUserId = DemoAppeal.OrganisationMember(author), Text = text, ProposalId = proposal, CreatedAt = now.AddHours(-20 + n),
+                });
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

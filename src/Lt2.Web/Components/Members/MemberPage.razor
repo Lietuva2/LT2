@@ -77,7 +77,7 @@ else if (_profile is { } p)
                     <ol class="rows" id="member-arguments">
                         @foreach (var a in texts.Items)
                         {
-                            var comment = a.Kind == Lt2.SharedKernel.MemberTextKinds.Comment;
+                            var comment = a.Kind == MemberTextKinds.Comment;
                             <li class="member-text" id="@((comment ? "member-comment-" : "member-argument-") + a.Id)" @key="a.Id">
                                 <span class="small"><a href="/seimas/@Uri.EscapeDataString(a.Bill.Number)"><span class="num">@a.Bill.Number</span> · @a.Bill.Title</a></span>
                                 @if (comment)

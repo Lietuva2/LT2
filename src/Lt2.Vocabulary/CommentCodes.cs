@@ -27,3 +27,11 @@ public static class CommentStatuses
     /// <summary>Hidden by a moderator: shown nowhere, nothing in its place; its "Sutinku" went with the hiding (design 8.23.8).</summary>
     public const string Hidden = "hidden";
 }
+
+/// <summary>The kinds of a member's own texts (design 8.25.2): an argument, or a comment written in their own voice (8.23.2).</summary>
+public static class MemberTextKinds
+{
+    public const string Argument = "argument";
+
+    public const string Comment = "comment";
+}

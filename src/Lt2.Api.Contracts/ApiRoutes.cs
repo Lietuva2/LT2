@@ -201,8 +201,10 @@ public static class ParliamentRoutes
 
     public static string BillByNumber(string number) => $"{Bills}/{Uri.EscapeDataString(number)}";
 
-    public static string BillProposalsByNumber(string number, int? limit = null) =>
-        $"{BillByNumber(number)}/proposals" + (limit is { } n ? $"?limit={n.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : "");
+    /// <param name="proposal">One the answer is to hold wherever it stands, with all the texts that name it (design 8.33.7).</param>
+    public static string BillProposalsByNumber(string number, int? limit = null, Guid? proposal = null) =>
+        $"{BillByNumber(number)}/proposals" + (limit is { } n ? $"?limit={n.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : "")
+        + (proposal is { } id ? $"{(limit is null ? '?' : '&')}proposal={id:D}" : "");
 
     public static string VoteById(long id) => $"{ApiRoutes.Prefix}/votes/{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 

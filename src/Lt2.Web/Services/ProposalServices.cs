@@ -54,15 +54,17 @@ internal static class ProposalOrder
 /// </summary>
 internal sealed class ProposalReads(
     IBillProposals proposals, IParliamentQueries queries, IProposalSupports supports, IBillCatalogue bills, IPlannedAgenda agenda, IAppealsModule appeals,
-    RecordOfRequest record, IHttpContextAccessor accessor)
+    IProposalMentions mentions, IMpDirectory mps, RecordOfRequest record, IHttpContextAccessor accessor)
 {
     private static readonly Error NotFound = Error.NotFound("not-found");
 
     /// <summary>
     /// A bill's proposals (design 8.33.1); the limit as <see cref="ProposalLimits"/> reads it. When the record is closed, what was
-    /// still considered is decided too: a bill rejected or withdrawn without a vote the open data shows.
+    /// still considered is decided too: a bill rejected or withdrawn without a vote the open data shows. The one
+    /// <paramref name="asked"/> for (a link to it, design 8.33.7) is among those answered, on the list's own pages, with all the
+    /// texts that name it; one the bill does not have changes nothing.
     /// </summary>
-    public async Task<Result<BillProposalsResponse>> OfBillAsync(string number, int? limit, CancellationToken ct)
+    public async Task<Result<BillProposalsResponse>> OfBillAsync(string number, int? limit, Guid? asked, CancellationToken ct)
     {
         if (await bills.FindAsync(number, ct) is not { } bill)
         {
@@ -79,13 +81,21 @@ internal sealed class ProposalReads(
         var closed = facts.Any(f => f.Open) && await record.GetAsync(bill.Number, ct) is { IsSuccess: true, Value.Status: BillRecordStatuses.Closed };
         var open = ProposalOrder.Open(counted.Where(p => p.Facts.Open && !closed));
         var decided = ProposalOrder.Decided(counted.Where(p => !p.Facts.Open || closed));
+        var place = Math.Max(Place(open, asked), Place(decided, asked));
         var shown = ProposalLimits.Of(limit);
+        if (place > shown)
+        {
+            shown = Math.Min(ListPaging.Through(place, ProposalLimits.First, ListPaging.RowStep), ProposalLimits.Max);
+        }
+
         var (openShown, decidedShown) = (open.Take(shown).ToList(), decided.Take(shown).ToList());
         var infos = await queries.ProposalsAsync(openShown.Concat(decidedShown).Select(p => p.Facts.Id).ToList(), ct);
-        return new BillProposalsResponse(Responses(openShown, infos), open.Count)
+        var named = await MentionsAsync(infos.Keys, place > 0 ? asked : null, ct);
+        return new BillProposalsResponse(Responses(openShown, infos, named), open.Count)
         {
-            Decided = Responses(decidedShown, infos),
+            Decided = Responses(decidedShown, infos, named),
             DecidedTotal = decided.Count,
+            Described = facts.Count(f => f.Described),
             Support = open.Sum(p => p.Support.Supporters),
             For = SideProposalRules.Top(open.Select(p => (p.Facts, p.Support.For))).ToResponse(),
             Against = SideProposalRules.Top(open.Select(p => (p.Facts, p.Support.Against))).ToResponse(),
@@ -115,12 +125,13 @@ internal sealed class ProposalReads(
         var titles = pageNumbers.Count == 0 ? new Dictionary<string, BillFacts>() : await bills.FindManyAsync(pageNumbers, ct);
         var openOf = (await proposals.OfBillsAsync(pageNumbers, ct)).Where(f => f.Open).GroupBy(f => f.BillNumber).ToDictionary(g => g.Key, g => g.Count());
         var infos = await queries.ProposalsAsync(page.SelectMany(b => b.Proposals.Take(ProposalLimits.PerBill)).Select(p => p.Facts.Id).ToList(), ct);
+        var named = await MentionsAsync(infos.Keys, null, ct);
         return new ProposalBillsResponse(
             page.Select(b => new ProposalBillResponse(
                 new BillLink(b.Number, titles.GetValueOrDefault(b.Number)?.Title ?? b.Number, states[b.Number].PlainTitle),
                 AppealMapping.Map(planned.GetValueOrDefault(b.Number)),
                 states[b.Number].BroadInterest,
-                Responses(b.Proposals.Take(ProposalLimits.PerBill), infos),
+                Responses(b.Proposals.Take(ProposalLimits.PerBill), infos, named),
                 openOf.GetValueOrDefault(b.Number))).ToList(),
             kept.Count,
             offset + page.Count < kept.Count ? (offset + page.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
@@ -176,8 +187,31 @@ internal sealed class ProposalReads(
         return facts.Select(f => new SupportedProposal(f, counts.GetValueOrDefault(f.Id) ?? ProposalSupportCount.None)).ToList();
     }
 
-    private static List<BillProposalResponse> Responses(IEnumerable<SupportedProposal> shown, IReadOnlyDictionary<Guid, ProposalInfo> infos) =>
-        shown.Where(p => infos.ContainsKey(p.Facts.Id)).Select(p => infos[p.Facts.Id].ToResponse(p.Facts, p.Support)).ToList();
+    /// <summary>The place of the proposal in a list, from 1; 0 for none.</summary>
+    private static int Place(IReadOnlyList<SupportedProposal> proposals, Guid? id) =>
+        id is null ? 0 : proposals.Select((p, i) => p.Facts.Id == id ? i + 1 : 0).FirstOrDefault(n => n > 0);
+
+    /// <summary>The texts that name the given proposals (design 8.33.7): the newest few of each, and all of the one <paramref name="whole"/> names.</summary>
+    private async Task<Dictionary<Guid, ProposalMentionsResponse>> MentionsAsync(IEnumerable<Guid> ids, Guid? whole, CancellationToken ct)
+    {
+        var found = new Dictionary<Guid, ProposalMentions>(await mentions.OfAsync(ids.ToList(), ProposalLimits.Mentions, ct));
+        if (whole is { } one && found.TryGetValue(one, out var few) && few.Reasons + few.Comments > few.Latest.Count
+            && (await mentions.OfAsync([one], ProposalLimits.AllMentions, ct)).TryGetValue(one, out var all))
+        {
+            found[one] = all;
+        }
+
+        var people = found.Values.SelectMany(m => m.Latest).Select(m => m.Author.SeimasPersonId).OfType<long>().Distinct().ToList();
+        var names = people.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(people, ct);
+        return found.ToDictionary(m => m.Key, m => new ProposalMentionsResponse(
+            m.Value.Reasons, m.Value.Comments,
+            m.Value.Latest.Select(t => new ProposalMentionResponse(t.Kind, t.Id, CommentReads.Map(t.Author, names), t.Excerpt, t.PublishedAt)).ToList()));
+    }
+
+    private static List<BillProposalResponse> Responses(
+        IEnumerable<SupportedProposal> shown, IReadOnlyDictionary<Guid, ProposalInfo> infos, IReadOnlyDictionary<Guid, ProposalMentionsResponse> named) =>
+        shown.Where(p => infos.ContainsKey(p.Facts.Id))
+            .Select(p => infos[p.Facts.Id].ToResponse(p.Facts, p.Support) with { Mentions = named.GetValueOrDefault(p.Facts.Id) }).ToList();
 }
 
 /// <summary>Server-side <see cref="IProposalsApi"/> for the server-rendered pages: <see cref="ProposalReads"/>, in-process; every write is the browser's.</summary>

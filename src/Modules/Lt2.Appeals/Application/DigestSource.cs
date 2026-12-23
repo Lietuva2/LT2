@@ -121,11 +121,15 @@ internal sealed class DigestSource(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var published = await db.Reasons.AsNoTracking()
             .Where(r => ids.Contains(r.RecordId) && r.Status == ReasonStatuses.Published && r.FirstPublicAt != null && r.FirstPublicAt <= by)
-            .Select(r => new { r.Id, r.RecordId, r.Side, r.Text, PublishedAt = r.FirstPublicAt!.Value })
+            .Select(r => new { r.Id, r.RecordId, r.Side, r.Text, r.ProposalId, PublishedAt = r.FirstPublicAt!.Value })
             .ToListAsync(cancellationToken);
         var endorsements = await AppealReads.EndorsementCountsAsync(db, published.Select(r => r.Id).ToList(), cancellationToken);
+        var named = await reads.NamedProposalsAsync(published.Select(r => r.ProposalId), cancellationToken);
         return published
-            .Select(r => new DigestPoolReason(r.Id, r.RecordId, r.Side, r.Text, endorsements.GetValueOrDefault(r.Id), r.PublishedAt))
+            .Select(r => new DigestPoolReason(r.Id, r.RecordId, r.Side, r.Text, endorsements.GetValueOrDefault(r.Id), r.PublishedAt)
+            {
+                Proposal = named.Of(r.ProposalId) is { } p ? new DigestReasonProposal(p.Title, p.ByAi) : null,
+            })
             .ToList();
     }
 

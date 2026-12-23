@@ -41,12 +41,12 @@
             }
             @if (_page.Total > 0)
             {
-                <ProposalRows Id="proposals-open" BillNumber="@Number" Items="_page.Items" Decided="Closed" Moderator="Moderator" OnSupport="CountedAsync" OnDescribed="ReadAsync" />
+                <ProposalRows Id="proposals-open" BillNumber="@Number" Items="_page.Items" Decided="Closed" Moderator="Moderator" Linked="_whole" OnSupport="CountedAsync" OnDescribed="ReadAsync" OnMentions="WholeAsync" />
                 @More("proposals-more", "proposals-open", _page.Items.Count, _page.Total)
             }
             @if (_page.Total > 0 && _page.DecidedTotal > 0)
             {
-                <details class="more stack stack--tight" id="proposals-decided">
+                <details class="more stack stack--tight" id="proposals-decided" open="@(_page.Decided.Any(p => p.Id == Linked))">
                     <summary class="linkish small">@L.Format("Proposals.Decided", Display.Number(_page.DecidedTotal))</summary>
                     @DecidedRows
                 </details>
@@ -80,9 +80,15 @@
 
     [Parameter] public bool Moderator { get; set; }
 
+    /// <summary>The proposal the address names (design 8.33.7): among those given wherever it stands, marked, with all the texts that name it.</summary>
+    [Parameter] public Guid? Linked { get; set; }
+
     private BillProposalsResponse? _given;
     private BillProposalsResponse _page = default!;
     private int _limit;
+
+    /// <summary>The proposal whose texts are all listed: the address's, or the last one the reader asked more of.</summary>
+    private Guid? _whole;
 
     /// <summary>The most supported one now, for the closed section: the rows keep their order while the reader presses, so it is not always the first of them.</summary>
     private BillProposalResponse? _top;
@@ -94,6 +100,8 @@
             _given = _page = Proposals;
             _top = _page.Items.FirstOrDefault();
             _limit = Math.Max(ProposalLimits.First, Math.Max(_page.Items.Count, _page.Decided.Count));
+            _whole = Linked;
+            State.OfferProposals(Number, _page.Described > 0);
         }
     }
 
@@ -102,10 +110,35 @@
         if (RendererInfo.IsInteractive && await IsSignedInAsync())
         {
             State.Changed += OnChanged;
+            State.ProposalNamed += OnNamed;
         }
     }
 
-    public void Dispose() => State.Changed -= OnChanged;
+    public void Dispose()
+    {
+        State.Changed -= OnChanged;
+        State.ProposalNamed -= OnNamed;
+    }
+
+    /// <summary>The caller's own argument or comment names a proposal, or no longer does (design 8.33.7).</summary>
+    private void OnNamed(string number)
+    {
+        if (string.Equals(number, Number, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await ReadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    /// <summary>"Rodyti daugiau" under a proposal's texts: all of them, in place.</summary>
+    private Task WholeAsync(Guid proposal)
+    {
+        _whole = proposal;
+        return ReadAsync();
+    }
 
     /// <summary>
     /// The caller took, changed or withdrew a side: how many supporters ask to vote against the bill may differ, so the rows are
@@ -149,11 +182,12 @@
 
     private Task ReadAsync(int limit) => RunAsync(async () =>
     {
-        var read = await Parliament.GetBillProposalsAsync(Number, limit);
+        var read = await Parliament.GetBillProposalsAsync(Number, limit, _whole);
         if (Succeeded(read))
         {
             (_page, _limit) = (read.Value!, limit);
             _top = _page.Items.FirstOrDefault();
+            State.OfferProposals(Number, _page.Described > 0);
             State.TellProposals(Number, _page);
         }
     });
@@ -172,7 +206,7 @@
 
     private RenderFragment DecidedRows =>
         @<text>
-            <ProposalRows Id="proposals-decided-list" BillNumber="@Number" Items="_page.Decided" Decided="true" Moderator="Moderator" OnDescribed="ReadAsync" />
+            <ProposalRows Id="proposals-decided-list" BillNumber="@Number" Items="_page.Decided" Decided="true" Moderator="Moderator" Linked="_whole" OnDescribed="ReadAsync" OnMentions="WholeAsync" />
             @More("proposals-decided-more", "proposals-decided-list", _page.Decided.Count, _page.DecidedTotal)
         </text>;
 

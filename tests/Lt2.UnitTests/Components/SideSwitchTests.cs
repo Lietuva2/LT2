@@ -38,6 +38,7 @@ public sealed class SideSwitchTests : BunitContext
         var moderation = DispatchProxy.Create<IModerationApi, ApiFake>();
         ((ApiFake)(object)moderation).On("GetBillAsync", ApiResult<ModerationBillResponse>.Fail(new ApiProblem { Status = 403, Code = "forbidden" }));
         Services.AddSingleton(moderation);
+        Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Parliament.IParliamentApi, ApiFake>());
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));

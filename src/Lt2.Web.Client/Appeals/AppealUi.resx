@@ -1482,6 +1482,21 @@
 <data name="Proposal.Supported" xml:space="preserve"><value>{0} palaikė</value></data>
 <data name="Proposal.Support.Press" xml:space="preserve"><value>Palaikau</value></data>
 <data name="Proposal.Support.Of" xml:space="preserve"><value>Palaikau: {0}</value></data>
+<data name="Named.About" xml:space="preserve"><value>Apie pasiūlymą:</value></data>
+<data name="Named.Open" xml:space="preserve"><value>Paminėti pasiūlymą</value></data>
+<data name="Named.Label" xml:space="preserve"><value>Apie kurį pasiūlymą rašote?</value></data>
+<data name="Named.Filter" xml:space="preserve"><value>Ieškoti pasiūlymo</value></data>
+<data name="Named.None" xml:space="preserve"><value>Pasirinkite pasiūlymą</value></data>
+<data name="Named.Considered" xml:space="preserve"><value>Svarstomi</value></data>
+<data name="Named.Decided" xml:space="preserve"><value>Nebesvarstomi</value></data>
+<data name="Named.Remove" xml:space="preserve"><value>Neminėti pasiūlymo</value></data>
+<data name="Mentions.Arguments" xml:space="preserve"><value>Aptariama argumentuose ({0})</value></data>
+<data name="Mentions.Comments" xml:space="preserve"><value>Aptariama komentaruose ({0})</value></data>
+<data name="Mentions.Both" xml:space="preserve"><value>Aptariama argumentuose ({0}) ir komentaruose ({1})</value></data>
+<data name="Mentions.Argument" xml:space="preserve"><value>argumentas</value></data>
+<data name="Mentions.Comment" xml:space="preserve"><value>komentaras</value></data>
+<data name="Digest.ReasonProposal" xml:space="preserve"><value>Apie pasiūlymą: „{0}“</value></data>
+<data name="Digest.ReasonProposal.Ai" xml:space="preserve"><value>Apie pasiūlymą: „{0}“ (pavadinimą sukūrė DI)</value></data>
 <data name="Proposal.Mod.Write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Proposal.Mod.Correct" xml:space="preserve"><value>Taisyti aprašymą</value></data>
 <data name="Proposal.Mod.Ai" xml:space="preserve"><value>Parengti su DI</value></data>

@@ -41,6 +41,31 @@ public sealed class MpMailTemplateTests
         recipient == "official" ? null : MpMailPaths.StopCopies(Token),
         new DeliveryRef(Guid.NewGuid(), "laima-uosyte", recipient));
 
+    /// <summary>Design 8.33.7: an argument about a proposal to the bill says which in both parts, and that AI wrote the title when it did.</summary>
+    [Fact]
+    public void An_argument_about_a_proposal_says_which_one()
+    {
+        var plain = Bill("XVP-0412");
+        var bill = plain with
+        {
+            Item = plain.Item with
+            {
+                Reasons =
+                [
+                    new DigestReason("for", "Šiuo atveju apmokestinimas būtų teisingas.", 12) { Proposal = new DigestReasonProposal("Mažesnis tarifas parduodant šeimos verslą", true) },
+                    new DigestReason("against", "Įsigaliojimas per ankstyvas.", 9) { Proposal = new DigestReasonProposal("Pataisa įsigaliotų metais vėliau", false) },
+                ],
+            },
+        };
+
+        var email = Templates().Digest(Email() with { Bills = [bill] });
+
+        email.TextBody.ShouldContain("Šiuo atveju apmokestinimas būtų teisingas. (12)\n    Apie pasiūlymą: „Mažesnis tarifas parduodant šeimos verslą“ (pavadinimą sukūrė DI)");
+        email.TextBody.ShouldContain("Apie pasiūlymą: „Pataisa įsigaliotų metais vėliau“\n");
+        System.Net.WebUtility.HtmlDecode(email.HtmlBody)!.ShouldContain("Apie pasiūlymą: „Pataisa įsigaliotų metais vėliau“</span>");
+        Templates().Digest(Email()).TextBody.ShouldNotContain("Apie pasiūlymą");
+    }
+
     [Fact]
     public void The_summary_has_both_sides_with_the_30_day_counts_and_the_arguments_without_authors()
     {

@@ -101,8 +101,8 @@ internal sealed class MemberTexts(IDbContextFactory<AppealsDb> contexts, IBillCa
         return shown.Take(wanted).ToList();
     }
 
-    /// <summary>Of <paramref name="rows"/>, in their order, the comments the bill's page shows.</summary>
-    private static async Task<List<Comment>> ShownOfAsync(AppealsDb db, List<Comment> rows, CancellationToken ct)
+    /// <summary>Of <paramref name="rows"/>, in their order, the comments the bill's page shows; it reads none of their texts.</summary>
+    internal static async Task<List<Comment>> ShownOfAsync(AppealsDb db, List<Comment> rows, CancellationToken ct)
     {
         if (rows.Count == 0)
         {

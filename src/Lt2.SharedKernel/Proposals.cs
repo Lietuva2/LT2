@@ -46,6 +46,13 @@ public sealed record ProposalOpinionPart(string Opinion, string? Part);
 /// <summary>Who made a proposal: the MPs' names in the source's order, or the sending institution.</summary>
 public sealed record ProposalMakers(IReadOnlyList<string> Names, string? Institution);
 
+/// <summary>
+/// A listed, described proposal by its short title, as a text that names it (design 8.33.7) shows it: read live, so a corrected
+/// title is corrected there too.
+/// </summary>
+/// <param name="DescribedAt">When it first had a description; a correction keeps it.</param>
+public sealed record ProposalTitle(Guid Id, string BillNumber, string Title, bool ByAi, DateTimeOffset DescribedAt);
+
 /// <summary>Proposals to bills (design 7.2, 8.33). Implemented by the Parliament module, which owns them.</summary>
 public interface IBillProposals
 {
@@ -54,6 +61,12 @@ public interface IBillProposals
 
     /// <summary>Every proposal of the given bills, the newest first; a bill without one, or unknown, has none.</summary>
     Task<IReadOnlyList<ProposalFacts>> OfBillsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The titles of the given proposals (design 8.33.7), whether or not they are still considered; one the source no longer lists,
+    /// one without a description and an unknown one are missing. One cheap read: nothing is worked out about their state.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ProposalTitle>> TitlesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>Every open proposal that has a description, the newest first (design 8.33.4).</summary>
     Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken);

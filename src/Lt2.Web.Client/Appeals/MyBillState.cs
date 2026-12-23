@@ -20,6 +20,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     private readonly Components.PageCache<BillRecordResponse> records = new();
     private readonly Components.PageCache<ModerationBillResponse> moderated = new();
     private Task<MyRestrictionResponse?>? restriction;
+    private readonly HashSet<string> offered = new(StringComparer.OrdinalIgnoreCase);
     private int shownPage;
 
     private Dictionary<string, MyBillRecordResponse>? carriedMine;
@@ -69,6 +70,29 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public event Action<string, Lt2.Api.Contracts.Parliament.BillProposalsResponse>? ProposalsRead;
 
     public void TellProposals(string number, Lt2.Api.Contracts.Parliament.BillProposalsResponse read) => ProposalsRead?.Invoke(number, read);
+
+    /// <summary>
+    /// The bill's proposals as the page shows them (design 8.33.7): whether any has a description, so that a text about the bill may
+    /// name one. Told by their island, asked by the writing boxes (<c>ProposalPick</c>), so nothing is read for it.
+    /// </summary>
+    public void OfferProposals(string number, bool any)
+    {
+        if (any)
+        {
+            offered.Add(number);
+        }
+        else
+        {
+            offered.Remove(number);
+        }
+    }
+
+    public bool OffersProposals(string number) => offered.Contains(number);
+
+    /// <summary>The caller wrote, changed or took back a text that names a proposal to the bill, or did: what stands under the proposals is read again.</summary>
+    public event Action<string>? ProposalNamed;
+
+    public void TellProposalNamed(string number) => ProposalNamed?.Invoke(number);
 
     /// <summary>
     /// Forgets every answer about the bill and tells every other island of the page to read its part again; <paramref name="byModerator"/>:

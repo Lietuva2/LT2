@@ -7,7 +7,14 @@ namespace Lt2.Api.Contracts.Digests;
 // dropped only on the moderators' screen): a dry run is made and published, never sent. Kind weekly | before-vote | urgent. No
 // MP-specific figures, no person, and never which MPs a summary went to.
 
-public sealed record DigestReasonResponse(string Side, string Text, int Endorsements);
+public sealed record DigestReasonResponse(string Side, string Text, int Endorsements)
+{
+    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one.</summary>
+    public DigestReasonProposalResponse? Proposal { get; init; }
+}
+
+/// <summary>The proposal an argument in a summary is about: its short title, and whether AI wrote that.</summary>
+public sealed record DigestReasonProposalResponse(string Title, bool TitleByAi);
 
 /// <summary>
 /// An organisation named in a summary under a bill (design 8.14.4): its stance (<c>for</c>, <c>against</c>, <c>remarks</c>), its
@@ -107,7 +114,11 @@ public sealed record RecordSummaryResponse(string Kind, DateOnly Day);
 /// An argument of a summary on the moderators' screen (design 8.19.2): <paramref name="Id"/> while the summary is prepared (for
 /// "Paslėpti"), null once gone; <paramref name="Replacement"/>: it came in for a hidden one ("Įtrauktas vietoj paslėpto").
 /// </summary>
-public sealed record DigestReviewReasonResponse(Guid? Id, string Side, string Text, int Endorsements, bool Replacement);
+public sealed record DigestReviewReasonResponse(Guid? Id, string Side, string Text, int Endorsements, bool Replacement)
+{
+    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one.</summary>
+    public DigestReasonProposalResponse? Proposal { get; init; }
+}
 
 /// <summary>
 /// A bill of a summary on the moderators' screen: for a prepared summary its numbers now, <paramref name="Held"/> (it drops out
