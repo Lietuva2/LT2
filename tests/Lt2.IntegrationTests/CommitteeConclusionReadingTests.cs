@@ -52,6 +52,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     [Fact]
     public async Task A_conclusion_is_read_once_and_saved_by_the_system_as_the_bills_conclusion()
     {
+        var since = DateTimeOffset.UtcNow; // the audit log keeps what the other tests of this class saved
         _text.Html = Conclusion("biudžeto ir finansų komitetas", "XVP-9301(2)", "grąžinti iniciatoriams tobulinti", "už – 5, prieš – 2, susilaikė – 1");
 
         var outcome = (await RunAsync()).ShouldHaveSingleItem();
@@ -65,7 +66,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
                 """))
             .ShouldBe($"biudzeto-ir-finansu-komitetas {Day:yyyy-MM-dd} return false 5/2/1 {Portal} system");
         (await Database.ScalarAsync<long>(
-                "SELECT count(*) FROM audit.event WHERE action = 'committee-conclusion.entered' AND target = 'bill:XVP-9301' AND actor_user_id IS NULL"))
+                "SELECT count(*) FROM audit.event WHERE action = 'committee-conclusion.entered' AND target = 'bill:XVP-9301' AND actor_user_id IS NULL AND occurred_at >= @s", ("s", since)))
             .ShouldBe(1, "audited by the system");
         (await Database.ScalarAsync<bool>("SELECT body IS NOT NULL FROM parliament.conclusion_document WHERE id = @i", ("i", Id))).ShouldBeTrue("its text kept raw");
 
@@ -209,6 +210,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
     [Fact]
     public async Task A_moderator_has_a_bills_conclusions_looked_up_and_read_now()
     {
+        var since = DateTimeOffset.UtcNow;
         await using var host = new WebHost(Database, _text);
         using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
         var path = ParliamentRoutes.BillConclusionsOf("XVP-9301");
@@ -230,7 +232,7 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
         (_text.Searches, _text.Asked).ShouldBe((1, 2), "searched once within the hour, and read once it was given");
         (await Database.ScalarAsync<long>(
                 "SELECT count(*) FROM parliament.committee_conclusion c JOIN parliament.bill b ON b.id = c.bill_id WHERE b.number = 'XVP-9301' AND c.decision = 'approve'")).ShouldBe(1);
-        (await Database.ScalarAsync<string>("SELECT string_agg(details::text, ';' ORDER BY occurred_at) FROM audit.event WHERE action = 'moderation.conclusions.look-up' AND target = 'bill:XVP-9301' AND actor_user_id IS NOT NULL AND occurred_at > now() - interval '5 minutes'"))
+        (await Database.ScalarAsync<string>("SELECT string_agg(details::text, ';' ORDER BY occurred_at) FROM audit.event WHERE action = 'moderation.conclusions.look-up' AND target = 'bill:XVP-9301' AND actor_user_id IS NOT NULL AND occurred_at >= @s", ("s", since)))
             .ShouldBe("""{"read": 0, "found": 1};{"read": 1, "found": 1};{"read": 1, "found": 1}""");
         await (await moderator.Browser.SendAsync(HttpMethod.Post, ParliamentRoutes.BillConclusionsOf("XVP-9399"))).ShouldBeProblemAsync(HttpStatusCode.NotFound, "bill.not-found");
     }
