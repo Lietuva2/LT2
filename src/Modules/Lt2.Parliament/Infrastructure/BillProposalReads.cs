@@ -56,6 +56,30 @@ internal sealed class BillProposalReads(
         return rows.ToDictionary(r => r.Id, r => new ProposalMakers(r.Names, r.Institution));
     }
 
+    public async Task<VotedProposalFact?> OfVoteAsync(long voteId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var vote = await db.Votes.AsNoTracking().Where(v => v.Id == voteId && v.Kind == VoteKind.Amendment)
+            .Select(v => new { v.Wording, v.BillId, Bills = db.VoteBills.Where(vb => vb.VoteId == v.Id).Select(vb => vb.BillId).ToList() })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (vote is null || vote.Bills.Count == 0 || ProposalVoteRules.Read(vote.Wording) is null)
+        {
+            return null;
+        }
+
+        var (listed, amendments, considered) = await ToMatchAsync(db, vote.Bills, cancellationToken);
+        if (ProposalVoteRules.VotedOn(listed, amendments, considered).GetValueOrDefault(voteId) is not { } on)
+        {
+            return null;
+        }
+
+        // One document listed for several bills: the described one, of the bill the vote's page leads with when it can be.
+        var ids = on.Select(o => o.ProposalId).ToList();
+        var (facts, _) = (await FactsAsync(db, p => ids.Contains(p.Id), cancellationToken))
+            .OrderByDescending(f => f.Facts.Described).ThenByDescending(f => f.BillId == vote.BillId).ThenBy(f => f.Facts.BillNumber, StringComparer.Ordinal).FirstOrDefault();
+        return facts is null ? null : new VotedProposalFact(facts, on.First(o => o.ProposalId == facts.Id).Part);
+    }
+
     /// <summary>
     /// The listed proposals <paramref name="which"/> finds, the newest first, each with its bill's id: one command for them, one
     /// for their bills' stage results, which bills ended (<see cref="EndedAsync"/>), what the Seimas decided on each
@@ -120,6 +144,14 @@ internal sealed class BillProposalReads(
     /// </summary>
     private static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ProposalDecisionFact>>> DecisionsAsync(ParliamentDb db, List<Guid> billIds, CancellationToken cancellationToken)
     {
+        var (listed, amendments, considered) = await ToMatchAsync(db, billIds, cancellationToken);
+        return ProposalVoteRules.Decisions(listed, amendments, considered);
+    }
+
+    /// <summary>What <see cref="ProposalVoteRules"/> matches for the given bills: the proposals, the votes on amendments and the days of Svarstymas.</summary>
+    private static async Task<(IReadOnlyList<ProposalToSettle> Listed, IReadOnlyList<AmendmentVote> Votes, IReadOnlyDictionary<Guid, DateOnly> ConsideredOn)> ToMatchAsync(
+        ParliamentDb db, List<Guid> billIds, CancellationToken cancellationToken)
+    {
         var votes = await db.Votes.AsNoTracking()
             .Where(v => v.Kind == VoteKind.Amendment && (v.Stage == BillStage.Consideration || v.Stage == BillStage.Adoption)
                         && db.VoteBills.Any(vb => vb.VoteId == v.Id && billIds.Contains(vb.BillId)))
@@ -129,13 +161,13 @@ internal sealed class BillProposalReads(
             .Select(v => new AmendmentVote(v.Id, v.Bills, v.Stage!.Value, VilniusTime.DateOf(v.HeldAt), v.HeldAt, v.Wording)).ToList();
         if (amendments.Count == 0)
         {
-            return new Dictionary<Guid, IReadOnlyList<ProposalDecisionFact>>();
+            return ([], [], new Dictionary<Guid, DateOnly>());
         }
 
         var of = amendments.SelectMany(v => v.BillIds).Distinct().ToList();
         var listed = await ListedAsync(db, of, cancellationToken);
         var considered = (await StageResultsAsync(db, of, cancellationToken)).Where(v => v.Key.Stage == BillStage.Consideration).ToDictionary(v => v.Key.BillId, v => v.Value);
-        return ProposalVoteRules.Decisions(listed, amendments, considered);
+        return (listed, amendments, considered);
     }
 
     /// <summary>

@@ -33,6 +33,15 @@ internal static class ParliamentMapping
             ConsideredOn = facts.ConsideredOn,
         };
 
+    /// <summary>The proposal a vote was on (design 8.18).</summary>
+    public static VoteProposalResponse ToResponse(this ProposalInfo p, SharedKernel.VotedProposalFact voted) =>
+        new(p.Id, voted.Proposal.BillNumber, voted.Part, p.RegisteredOn, p.Url, p.Authors.Select(a => new ProposalAuthorResponse(a.Name, a.Mp?.ToResponse())).ToList(), p.Institution)
+        {
+            Title = voted.Proposal.Title,
+            Text = voted.Proposal.Text,
+            Source = voted.Proposal.Source,
+        };
+
     public static SideProposalResponse? ToResponse(this SharedKernel.SideProposal? p) => p is null ? null : new(p.Id, p.Title, p.TitleByAi, p.Supporters);
 
     /// <summary>Design 8.29.3: a vote's debate as its page and the API give it.</summary>

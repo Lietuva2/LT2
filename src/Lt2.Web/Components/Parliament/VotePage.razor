@@ -25,7 +25,7 @@
     <PageTitle>@F.T["Vote.Label"] · @(plainTitle ?? heading) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5 (owner, 2026-11-26): the day and the Seimas's numbers with the bill's description, and the seat map as
        the image, drawn when first asked for (Previews/VotePreviewImages); a vote without ballots keeps the site's image. *@
-    <LinkPreview Title="@($"{F.T["Vote.Label"]} · {Lt2.Web.Previews.VotePreview.TitleOf(v, _reported)}")" Description="@Lt2.Web.Previews.VotePreview.Description(v, _billDescription, P)"
+    <LinkPreview Title="@($"{F.T["Vote.Label"]} · {Lt2.Web.Previews.VotePreview.TitleOf(v, _reported)}")" Description="@Lt2.Web.Previews.VotePreview.Description(v, v.Proposal?.Text ?? _billDescription, P)"
                  DrawnImage="@_preview?.Path" ImageAlt="@_preview?.Alt(P)" />
 
     <div class="stack">
@@ -79,6 +79,28 @@
                         {
                             <p class="small" id="vote-outcome-note">@(v.Summary.AdoptedByStatus ? F.T["Vote.AdoptedByStatus"] : F.T["Vote.AdoptedDespiteWording"])</p>
                         }
+                    }
+                    @if (v.Proposal is { } proposal)
+                    {
+                        @* Design 8.18 (owner, 2026-12-23): the proposal the vote was on, in place of the bill's description. *@
+                        <div class="stack stack--tight" id="vote-proposal">
+                            <h3 class="label">@F.T["Vote.Proposal"]</h3>
+                            @if (proposal.Title is { } proposed)
+                            {
+                                <p class="tl-item__title" id="vote-proposal-title">@proposed</p>
+                                <p>@proposal.Text</p>
+                            }
+                            @if (proposal.Part is { } part)
+                            {
+                                <p id="vote-proposal-part">@F.T.Format("Vote.Proposal.Part", part)</p>
+                            }
+                            <p class="small"><Lt2.Web.Client.Appeals.ProposalMakersLine Authors="proposal.Authors" Institution="@proposal.Institution" /> · <time class="num" datetime="@Display.Day(proposal.RegisteredOn)">@Display.Day(proposal.RegisteredOn)</time> · <Lt2.Web.Client.Components.OfficialLink Href="@proposal.Url">@F.T["Vote.Proposal.Document"]</Lt2.Web.Client.Components.OfficialLink></p>
+                            @if (proposal.Source == DescriptionSources.Ai)
+                            {
+                                <p class="fine"><span class="tag">@A["What.Source.ai"]</span></p>
+                            }
+                            <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
+                        </div>
                     }
                     @if (_billDescription is { } about)
                     {
@@ -227,6 +249,12 @@
             var record = (await Appeals.GetRecordDescriptionAsync(bill.Number)).Value;
             (_reported, _billDescription) = Lt2.Web.Previews.VotePreview.FromRecord(record);
             _descriptionSource = record?.DescriptionSource;
+
+            // Design 8.18 (owner, 2026-12-23): a vote on a proposal is not on what the whole bill is about; the link to the bill is enough.
+            if (_vote.Summary.Vote.Kind == VoteKinds.Amendment)
+            {
+                _billDescription = null;
+            }
         }
 
         _preview = Lt2.Web.Previews.VotePreview.Of(_vote, _reported, F, P);

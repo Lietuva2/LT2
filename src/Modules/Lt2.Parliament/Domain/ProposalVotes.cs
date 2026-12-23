@@ -21,7 +21,11 @@ internal sealed record NamedAuthor(char Initial, string Surname);
 /// it was on ("3 straipsnis", null for the whole), whose proposal, whether others made it too, and whether the wording says that
 /// the same MPs made more than one ("antro pasiūlymo", "pasiūlymo (32)").
 /// </summary>
-internal sealed record ReadProposalVote(string? Outcome, string? Part, IReadOnlyList<NamedAuthor> Authors, bool AndOthers, bool OneOfSeveral);
+/// <param name="Unclear">It names somebody, but not in a form that says it was on a proposal of theirs.</param>
+internal sealed record ReadProposalVote(string? Outcome, string? Part, IReadOnlyList<NamedAuthor> Authors, bool AndOthers, bool OneOfSeveral, bool Unclear = false);
+
+/// <summary>A proposal a vote was on, and the part the vote names ("3 straipsnis", null for the whole).</summary>
+internal sealed record ProposalVotedOn(Guid ProposalId, string? Part);
 
 /// <summary>
 /// Design 8.33.2 as pure functions (owner, 2026-12-23): what the Seimas decided on each proposal, from the plenary votes the open
@@ -72,7 +76,7 @@ internal static partial class ProposalVoteRules
         {
             // It names somebody, but what it was on is not clear: nothing is then said of that MP's proposals.
             var named = Names(motion);
-            return named.Count == 0 || motion.Contains("svarstyti", StringComparison.Ordinal) ? null : new ReadProposalVote(null, null, named, true, false);
+            return named.Count == 0 || motion.Contains("svarstyti", StringComparison.Ordinal) ? null : new ReadProposalVote(null, null, named, true, false, true);
         }
 
         if (read.Groups["consider"].Success && passed.Value)
@@ -115,6 +119,46 @@ internal static partial class ProposalVoteRules
     /// <param name="listed">Every listed, not withdrawn proposal of every bill the votes are on.</param>
     /// <param name="consideredOn">The days the Seimas approved each bill after Svarstymas: a vote at Priėmimas is on a proposal registered since.</param>
     public static IReadOnlyDictionary<Guid, IReadOnlyList<ProposalDecisionFact>> Decisions(
+        IReadOnlyCollection<ProposalToSettle> listed, IEnumerable<AmendmentVote> votes, IReadOnlyDictionary<Guid, DateOnly> consideredOn)
+    {
+        var decided = new Dictionary<Guid, IReadOnlyList<ProposalDecisionFact>>();
+        foreach (var (id, on) in Matched(listed, votes, consideredOn))
+        {
+            // One doubtful vote, or two that say different things of the same, and nothing is said.
+            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id, v.Vote.Stage == BillStage.Adoption))).ToList();
+            var whole = facts.Exists(f => f.Fact.Part is null);
+            if (facts.TrueForAll(f => f.Told) && facts.GroupBy(f => f.Fact.Part).All(g => g.DistinctBy(f => f.Fact.Outcome).Count() == 1)
+                && (!whole || facts.DistinctBy(f => f.Fact.Outcome).Count() == 1))
+            {
+                decided[id] = facts.Select(f => f.Fact).Where(f => !whole || f.Part is null).GroupBy(f => f.Part).Select(g => g.Last()).ToList();
+            }
+        }
+
+        return decided;
+    }
+
+    /// <summary>
+    /// Which proposal each vote was on (design 8.18), for the votes it can be told of; the others are missing. More than one entry
+    /// is one document listed for several bills. It is told also when the outcome is not ("a refusal of the whole where the
+    /// committee agreed with a part"), and not when a vote on that proposal hints that the same MPs made another, which is not listed.
+    /// </summary>
+    /// <param name="listed">As in <see cref="Decisions"/>.</param>
+    /// <param name="consideredOn">As in <see cref="Decisions"/>.</param>
+    public static IReadOnlyDictionary<long, IReadOnlyList<ProposalVotedOn>> VotedOn(
+        IReadOnlyCollection<ProposalToSettle> listed, IEnumerable<AmendmentVote> votes, IReadOnlyDictionary<Guid, DateOnly> consideredOn)
+    {
+        var sure = Matched(listed, votes, consideredOn)
+            .Where(f => !f.Value.Exists(v => v.Read.OneOfSeveral || v.Read.Unclear)
+                        && f.Value.Where(v => v.Told).GroupBy(v => v.Read.Part).All(g => g.DistinctBy(v => v.Read.Outcome).Count() == 1));
+        return sure.SelectMany(f => f.Value.Where(v => v.Vote.Id != 0).Select(v => (Vote: v.Vote.Id, On: new ProposalVotedOn(f.Key, v.Read.Part))))
+            .GroupBy(v => v.Vote).ToDictionary(g => g.Key, IReadOnlyList<ProposalVotedOn> (g) => g.Select(v => v.On).ToList());
+    }
+
+    /// <summary>
+    /// The votes on each proposal, the first first: <c>Told</c> when the vote says what became of it, a vote's id 0 when the
+    /// proposal was among several and which vote was on which is not known.
+    /// </summary>
+    private static Dictionary<Guid, List<(AmendmentVote Vote, ReadProposalVote Read, bool Told)>> Matched(
         IReadOnlyCollection<ProposalToSettle> listed, IEnumerable<AmendmentVote> votes, IReadOnlyDictionary<Guid, DateOnly> consideredOn)
     {
         ArgumentNullException.ThrowIfNull(listed);
@@ -166,20 +210,7 @@ internal static partial class ProposalVoteRules
             }
         }
 
-        var decided = new Dictionary<Guid, IReadOnlyList<ProposalDecisionFact>>();
-        foreach (var (id, on) in found)
-        {
-            // One doubtful vote, or two that say different things of the same, and nothing is said.
-            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id, v.Vote.Stage == BillStage.Adoption))).ToList();
-            var whole = facts.Exists(f => f.Fact.Part is null);
-            if (facts.TrueForAll(f => f.Told) && facts.GroupBy(f => f.Fact.Part).All(g => g.DistinctBy(f => f.Fact.Outcome).Count() == 1)
-                && (!whole || facts.DistinctBy(f => f.Fact.Outcome).Count() == 1))
-            {
-                decided[id] = facts.Select(f => f.Fact).Where(f => !whole || f.Part is null).GroupBy(f => f.Part).Select(g => g.Last()).ToList();
-            }
-        }
-
-        return decided;
+        return found;
 
         List<(AmendmentVote, ReadProposalVote, bool)> Of(Guid id) => found.TryGetValue(id, out var list) ? list : found[id] = [];
     }

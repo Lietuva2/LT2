@@ -168,4 +168,25 @@ public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choi
 /// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29.3); null when nobody spoke.</param>
 public sealed record VoteResponse(
     VoteSummaryResponse Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplitResponse> Factions, IReadOnlyList<BallotResponse> Ballots,
-    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null, DebateResponse? Debate = null);
+    bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null, DebateResponse? Debate = null)
+{
+    /// <summary>For a vote on an amendment, the proposal it was on (design 8.18); null when the vote may have been on another one.</summary>
+    public VoteProposalResponse? Proposal { get; init; }
+}
+
+/// <summary>
+/// The proposal a vote was on: its bill, day, e-seimas document and makers as in <see cref="BillProposalResponse"/>, and its short
+/// description when it has one.
+/// </summary>
+/// <param name="Part">The part of it the vote names ("3 straipsnis"); null for the whole.</param>
+public sealed record VoteProposalResponse(
+    Guid Id, string BillNumber, string? Part, DateOnly RegisteredOn, string Url, IReadOnlyList<ProposalAuthorResponse> Authors, string? Institution)
+{
+    /// <summary>What it would change, in a short title; null, with <see cref="Text"/>, while nobody has described it.</summary>
+    public string? Title { get; init; }
+
+    public string? Text { get; init; }
+
+    /// <summary>Who wrote the description: <c>ai</c> or <c>moderator</c>; null without one.</summary>
+    public string? Source { get; init; }
+}

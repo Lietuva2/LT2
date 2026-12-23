@@ -31,6 +31,9 @@ public sealed record ProposalFacts(
 /// </summary>
 public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false);
 
+/// <summary>The proposal a vote of the Seimas was on, and the part of it the vote names ("3 straipsnis", null for the whole).</summary>
+public sealed record VotedProposalFact(ProposalFacts Proposal, string? Part);
+
 /// <summary>
 /// The main committee's opinion of a proposal: one for the whole of it, or one for each part its conclusion names, and the
 /// conclusion's address on e-seimas.
@@ -54,6 +57,9 @@ public interface IBillProposals
 
     /// <summary>Every open proposal that has a description, the newest first (design 8.33.4).</summary>
     Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken);
+
+    /// <summary>The proposal a vote was on (design 8.18); null for a vote on something else, and when it may have been on another.</summary>
+    Task<VotedProposalFact?> OfVoteAsync(long voteId, CancellationToken cancellationToken);
 
     /// <summary>Who made each of the given proposals; an unknown one is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);

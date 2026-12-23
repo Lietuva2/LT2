@@ -633,6 +633,26 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             html.ShouldContain(">įtrauktas</a>");
             html.ShouldContain("Projektas svarstytas 2026-11-20.");
 
+            // Design 8.18: the page of each of those votes names the proposal in place of the bill's description.
+            Task<VoteResponse> VoteOfAsync(long id) => visitor.GetJsonAsync<VoteResponse>(ParliamentRoutes.VoteById(id));
+            async Task<string> VotePageAsync(long id) => WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/seimas/balsavimai/{id}"));
+            (await VoteOfAsync(99199883)).Proposal.ShouldNotBeNull().ShouldSatisfyAllConditions(
+                p => (p.Id, p.BillNumber, p.Part).ShouldBe((Id(2), Bill, "3 straipsnis")),
+                p => p.Authors.Select(a => a.Name).ShouldBe(["Ona Jonaitienė", "Jonas Petraitis"]),
+                p => p.Title.ShouldBe(page.Items.Single(i => i.Id == Id(2)).Title));
+            (await VoteOfAsync(99199884)).Proposal.ShouldBeNull("a stage's result is on the bill");
+            var votePage = await VotePageAsync(99199883);
+            votePage.ShouldContain("Pasiūlymas, dėl kurio balsuota");
+            votePage.ShouldContain($"id=\"vote-proposal-title\">{page.Items.Single(i => i.Id == Id(2)).Title}</p>");
+            votePage.ShouldContain("Balsuota tik dėl šios pasiūlymo dalies: 3 straipsnis.");
+            votePage.ShouldContain($"href=\"/seimas/{Bill}?pasiulymai=5#proposals-list\"");
+            votePage.ShouldNotContain("id=\"vote-bill-about\"");
+            (await VotePageAsync(99199884)).ShouldNotContain("id=\"vote-proposal\"");
+            await Database.ExecuteAsync("UPDATE parliament.bill_proposal_author SET name = 'Jonas Petraitis' WHERE proposal_id = @c", ("c", Id(4)));
+            (await VoteOfAsync(99199882)).Proposal.ShouldBeNull("it may have been on either of two");
+            (await VotePageAsync(99199882)).ShouldSatisfyAllConditions(p => p.ShouldNotContain("id=\"vote-proposal\""), p => p.ShouldNotContain("id=\"vote-bill-about\""));
+            await Database.ExecuteAsync("UPDATE parliament.bill_proposal_author SET name = 'Marius Ąžuolaitis' WHERE proposal_id = @c", ("c", Id(4)));
+
             await VoteAsync(99199885, "Pritarta – dėl šio įstatymo priėmimo", "StageResult", "Adoption", "2026-11-27 10:00Z");
             page = await OfBillAsync(visitor);
             (page.Total, page.DecidedTotal).ShouldBe((0, 4), "the final vote ends them all");
