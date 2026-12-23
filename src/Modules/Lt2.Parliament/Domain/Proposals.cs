@@ -105,8 +105,11 @@ internal static class ProposalAttemptOutcomes
     /// <summary>The document does not say what would change.</summary>
     public const string NotEnough = "not-enough";
 
-    /// <summary>The document could not be read.</summary>
+    /// <summary>The proposal's address is of no e-seimas document.</summary>
     public const string NoText = "no-text";
+
+    /// <summary>e-seimas did not give the document.</summary>
+    public const string NotFetched = "not-fetched";
 
     public const string TooLong = "too-long";
 
@@ -154,9 +157,14 @@ internal static partial class ProposalDescriptionRules
             .ThenBy(p => p.Id)
             .ToList();
 
-    /// <summary>When a proposal may be tried again after a try that ended so (null: not again).</summary>
-    public static DateTimeOffset? NextAt(string outcome, DateTimeOffset now) => outcome switch
+    /// <summary>
+    /// When a proposal may be tried again after a try that ended so (null: not again). A document e-seimas did not give is asked
+    /// for again at the next run, and after a day when the try before (<paramref name="previous"/>) ended so too: its outages are
+    /// often minutes long, and a document it never gives must not take a place in every run.
+    /// </summary>
+    public static DateTimeOffset? NextAt(string outcome, string? previous, DateTimeOffset now) => outcome switch
     {
+        ProposalAttemptOutcomes.NotFetched when previous != ProposalAttemptOutcomes.NotFetched => now,
         ProposalAttemptOutcomes.Saved or ProposalAttemptOutcomes.Moderator or ProposalAttemptOutcomes.TooLong => null,
         ProposalAttemptOutcomes.NotEnough => now.AddDays(7),
         _ => now.AddDays(1),

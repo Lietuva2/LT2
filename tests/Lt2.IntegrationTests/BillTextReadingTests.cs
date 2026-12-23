@@ -132,6 +132,24 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.bill WHERE number = 'XVP-9402' AND e_seimas_url IS NULL")).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData("</tr>")] // after the first revision's row
+    [InlineData("XVP-9402(2)")] // inside the second's
+    public async Task A_search_answer_cut_before_the_latest_revision_is_a_failed_search_and_the_whole_one_gives_that_revision(string cutAt)
+    {
+        _eSeimas.Found = [("00000000cccc11f1cccc000000009404", "XVP-9402"), (BillId, "XVP-9402(2)")];
+        _eSeimas.CutAt = cutAt;
+
+        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldBeNull();
+
+        (await SearchProblemsAsync()).ShouldBe(1);
+        (await Source().HasAddressAsync("XVP-9402", CancellationToken.None)).ShouldBeFalse();
+
+        _eSeimas.CutAt = null;
+        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldNotBeNull();
+        (await Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = 'XVP-9402'")).ShouldBe(BillPortal);
+    }
+
     private Task<long> SearchProblemsAsync() =>
         Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND code = 'search-failed' AND detail = 'no-results'");
 
@@ -207,6 +225,9 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         /// <summary>The bills' texts the search lists, by id and registration number; null: its answer has no results table.</summary>
         public IReadOnlyList<(string Id, string Number)>? Found { get; set; } = [];
 
+        /// <summary>The search's answer ends right after this text, the first time it holds it; null: it is whole.</summary>
+        public string? CutAt { get; set; }
+
         public int Searches { get; private set; }
 
         public string SearchForm { get; private set; } = "";
@@ -260,7 +281,9 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
                 var rows = string.Concat((Found ?? []).Select(f =>
                     $"<tr data-ri=\"0\" data-rk=\"{f.Id}\"><td>1</td><td>Įstatymo projektas</td><td><a href=\"/portal/legalAct/lt?documentId={f.Id}&amp;category=TAP\">Projektas</a></td><td> {f.Number} </td></tr>"));
                 var table = Found is null ? "" : $"<tbody id=\"searchCompositeComponent:contentForm:resultsTable_data\">{rows}</tbody>";
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"<partial-response>{table}</partial-response>", Encoding.UTF8, "text/xml") };
+                var answer = $"<partial-response>{table}</partial-response>";
+                answer = CutAt is { } cut ? answer[..(answer.IndexOf(cut, StringComparison.Ordinal) + cut.Length)] : answer;
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer, Encoding.UTF8, "text/xml") };
             }
 
             var text = url switch

@@ -56,4 +56,7 @@ public static class DigestLeaving
 
     /// <summary>Below its own threshold, and no proposal is supported enough to be named any more (design 8.33.5).</summary>
     public const string Support = "support";
+
+    /// <summary>There only for its committee day, and no member of the committee is left to get it (design 8.32.5).</summary>
+    public const string Recipients = "recipients";
 }

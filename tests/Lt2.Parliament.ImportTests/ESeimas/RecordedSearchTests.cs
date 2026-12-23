@@ -69,11 +69,20 @@ public sealed class RecordedSearchTests
 
     [Theory]
     [InlineData("bill-search-XVP-2200.html.gz", "XVP-2200", "68c67840f4a311f19c7ded9c3cba75ff")]
-    [InlineData("bill-search-XVP-1810.html.gz", "XVP-1810", "4427a570e1c211f181e8d535060c517b")]
     [InlineData("bill-search-XVP-2200.html.gz", "XVP-22", null)]
     [InlineData("bill-search-none.html.gz", "XVP-9999", null)]
     public void A_bill_s_search_gives_the_bill_s_own_text_not_its_note_or_conclusions(string recorded, string number, string? id) =>
         BillSearch.Document(RecordedAgendaTests.Recorded(recorded), number).ShouldBe((true, id));
+
+    [Fact]
+    public void A_cut_answer_is_a_failed_search_even_when_it_lists_the_bill_s_text()
+    {
+        // The recording ends after the fourth of eleven rows, so nothing says whether a later revision followed.
+        var cut = RecordedAgendaTests.Recorded("bill-search-XVP-1810.html.gz");
+
+        BillSearch.Document(cut, "XVP-1810").ShouldBe((false, null));
+        BillSearch.Document(cut + "</tbody>", "XVP-1810").ShouldBe((true, "4427a570e1c211f181e8d535060c517b"), "were these all the rows");
+    }
 
     [Fact]
     public void Of_a_bill_s_several_texts_the_latest_revision_s_is_taken_whatever_the_order()
@@ -84,6 +93,13 @@ public sealed class RecordedSearchTests
 
         BillSearch.Document(answer, "XVP-1810").ShouldBe((true, Second));
         BillSearch.Document("<partial-response></partial-response>", "XVP-1810").ShouldBe((false, null));
+        BillSearch.Document(answer, "XVP-1811").ShouldBe((true, null), "a whole table without the number is an ordinary miss");
+
+        // Cut after the first revision's row, inside the second's, and right before the table's end: a failed search, not the older text.
+        foreach (var end in new[] { answer.IndexOf("</tr>", StringComparison.Ordinal) + 5, answer.IndexOf("XVP-1810(2)", StringComparison.Ordinal), answer.IndexOf("</tbody>", StringComparison.Ordinal) })
+        {
+            BillSearch.Document(answer[..end], "XVP-1810").ShouldBe((false, null));
+        }
 
         static string Row(string id, string number) =>
             $"<tr data-ri=\"0\" data-rk=\"{id}\"><td>1</td><td>Įstatymo projektas</td><td><a href=\"/portal/legalAct/lt?documentId={id}&amp;category=TAP\">Projektas</a></td><td>\n {number}\n </td></tr>";

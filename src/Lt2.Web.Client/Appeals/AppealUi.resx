@@ -504,7 +504,7 @@
 <data name="Admin.Setting.Digest:ProposalMinimum" xml:space="preserve"><value>Mažiausias pasiūlymo palaikytojų skaičius</value></data>
 <data name="Admin.Help.Digest:ProposalMinimum" xml:space="preserve"><value>Seimo nario suvestinėje pasiūlymas, kaip keisti projektą, nurodomas tik tada, kai iš viso jį palaiko bent tiek naudotojų. Prie pusės skaičiaus jis rašomas, kai jį palaiko dar ir bent tiek tos pusės dalyvių, kiek nurodyta nustatyme „Mažiausia vienos pusės palaikytojų grupė“.</value></data>
 <data name="Admin.Setting.Digest:ProposalBringsBill" xml:space="preserve"><value>Palaikytojai, su kuriais pasiūlymas įtraukia projektą</value></data>
-<data name="Admin.Help.Digest:ProposalBringsBill" xml:space="preserve"><value>Kai svarstomą pasiūlymą palaiko bent tiek naudotojų, jo projektas patenka į suvestinę prieš komiteto posėdį, net jei projektas savo ribos nepasiekė.</value></data>
+<data name="Admin.Help.Digest:ProposalBringsBill" xml:space="preserve"><value>Kai svarstomą pasiūlymą palaiko bent tiek naudotojų, jo projektas patenka į suvestinę prieš komiteto posėdį, net jei projektas savo ribos nepasiekė. Jei „Mažiausias pasiūlymo palaikytojų skaičius“ didesnis, taikomas jis.</value></data>
 <data name="Admin.Unit.Digest:ProposalMinimum" xml:space="preserve"><value>žmonės</value></data>
 <data name="Admin.Unit.Digest:ProposalBringsBill" xml:space="preserve"><value>žmonės</value></data>
 <data name="Admin.Setting.Proposals:SideMinimum" xml:space="preserve"><value>Mažiausia vienos pusės palaikytojų grupė</value></data>
@@ -1209,6 +1209,7 @@
   <data name="DigMod.Held" xml:space="preserve"><value>Siuntimas sulaikytas: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Leaves.moved" xml:space="preserve"><value>Posėdžio darbotvarkėje nebėra: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Leaves.support" xml:space="preserve"><value>Neliko pakankamai palaikomo pasiūlymo: į šią suvestinę nepateks</value></data>
+  <data name="DigMod.Leaves.recipients" xml:space="preserve"><value>Komitete neliko, kam siųsti: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Gone" xml:space="preserve"><value>Dalyvavimas uždarytas: į šią suvestinę nepateks</value></data>
   <data name="DigMod.For" xml:space="preserve"><value>Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
   <data name="DigMod.Against" xml:space="preserve"><value>Prašo balsuoti prieš: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>

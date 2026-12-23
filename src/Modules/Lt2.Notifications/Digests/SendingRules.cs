@@ -161,25 +161,24 @@ internal static class SendingRules
     /// <summary>
     /// Whether one MP gets a bill of a summary (design 8.32.5): every bill, except one there only for its committee day
     /// (<paramref name="onlyFor"/>, the committee's address), which only that committee's members get
-    /// (<paramref name="mpsCommittees"/>), and in a summary before a committee's sitting not one the MP already had on Monday
-    /// (<paramref name="hadOnMonday"/>, by bill number).
+    /// (<paramref name="mpsCommittees"/>), and in a summary before a committee's sitting not one Monday's held for the MP
+    /// (<paramref name="coveredOnMonday"/>, by bill number; <see cref="MissedSummary"/>).
     /// </summary>
-    public static bool Gets(string bill, string? onlyFor, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> hadOnMonday) =>
-        (onlyFor is null || mpsCommittees.Contains(onlyFor)) && !hadOnMonday.Contains(bill);
+    public static bool Gets(string bill, string? onlyFor, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> coveredOnMonday) =>
+        (onlyFor is null || mpsCommittees.Contains(onlyFor)) && !coveredOnMonday.Contains(bill);
 
     /// <summary>The bills of a summary one MP gets (<see cref="Gets"/>).</summary>
-    public static IReadOnlyList<DigestItemInfo> ItemsForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> hadOnMonday) =>
-        items.Where(i => Gets(i.BillNumber, i.Committee is { Only: true } c ? c.Committee : null, mpsCommittees, hadOnMonday)).ToList();
-
-    /// <summary>Whether an MP with this delivery of Monday's summary had its bills: it went, or would have in a dry run.</summary>
-    public static bool HadSummary(string? delivery) => delivery is DeliveryStatuses.Queued or DeliveryStatuses.DryRun;
+    public static IReadOnlyList<DigestItemInfo> ItemsForMp(IEnumerable<DigestItemInfo> items, IReadOnlySet<string> mpsCommittees, IReadOnlySet<string> coveredOnMonday) =>
+        items.Where(i => Gets(i.BillNumber, i.Committee is { Only: true } c ? c.Committee : null, mpsCommittees, coveredOnMonday)).ToList();
 
     /// <summary>
-    /// Whether an MP missed Monday's summary though they want it: they were not among its recipients (no delivery), or the
-    /// introduction letter went in its place. One it was kept from by their own choice, the ceiling or a refused address did not:
-    /// those keep the next one from them too.
+    /// Whether an MP missed Monday's summary though they want it, so that the one before their committee's sitting brings its
+    /// bills (design 8.32.5): they were not among its recipients (no delivery), the introduction letter went in its place, or
+    /// its sending was given up. One that waits to be sent or was sent they had; one it was kept from by their own choice, the
+    /// ceiling or a refused address did not miss it: those keep the next one from them too. Which bills a member gets and
+    /// which bills have anyone left to go to are both decided by this.
     /// </summary>
-    public static bool MissedSummary(string? delivery) => delivery is null or DeliveryStatuses.Introduced;
+    public static bool MissedSummary(string? delivery) => delivery is null or DeliveryStatuses.Introduced or DeliveryStatuses.Failed;
 
     /// <summary>The extra recipient's address as the page takes it: one plain address, at most 254 characters.</summary>
     public static bool IsAddress(string? address) =>

@@ -23,7 +23,7 @@ internal static partial class BillSearch
 
     /// <summary>
     /// The id of the bill's text in the search's answer, null when it lists none. <c>Read</c> is false when the answer has no
-    /// results table (the session was not kept, or the layout changed).
+    /// complete results table (the session was not kept, the layout changed, or the answer was cut).
     /// </summary>
     public static (bool Read, string? Id) Document(string answer, string billNumber)
     {
