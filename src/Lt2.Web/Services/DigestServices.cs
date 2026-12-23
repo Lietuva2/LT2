@@ -45,7 +45,7 @@ internal static class DigestMapping
 
     private static DigestProposalsResponse? Map(DigestProposals? proposals) =>
         proposals is null ? null : new(
-            proposals.Named.Select(p => new DigestProposalResponse(p.Id, p.Title, p.TitleByAi, p.Names, p.Institution, p.Supporters, p.Against, p.RefusedOn, p.RefusedPart)).ToList(),
+            proposals.Named.Select(p => new DigestProposalResponse(p.Id, p.Title, p.TitleByAi, p.Names, p.Institution, p.Supporters, p.Against, p.Refused?.Select(r => new DigestRefusalResponse(r.On, r.Parts)).ToList())).ToList(),
             proposals.Open, proposals.For.ToResponse(), proposals.Against.ToResponse());
 }
 

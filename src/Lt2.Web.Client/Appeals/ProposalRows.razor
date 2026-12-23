@@ -55,7 +55,7 @@
                 {
                     <span class="fine" id="proposal-considered-@p.Id">@L.Format("Proposal.Considered", Display.Day(considered))</span>
                 }
-                @if (!Decided && p.Decisions.Any(d => d.Outcome == Lt2.Vocabulary.ProposalOutcomes.Rejected))
+                @if (!Decided && p.Decisions.Any(d => d.Outcome == Lt2.Vocabulary.ProposalOutcomes.Rejected && !d.AtAdoption))
                 {
                     <span class="fine" id="proposal-again-@p.Id">@L["Proposal.Again"]</span>
                 }

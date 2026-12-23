@@ -15,17 +15,11 @@ namespace Lt2.Parliament.Import.Conclusions;
 internal static partial class ConclusionOpinionParser
 {
     /// <summary>Raised when the reading changes: a stored conclusion read by an older one is read again.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const int MakersMaxLength = 2000;
 
     public const int PartMaxLength = 40;
-
-    [GeneratedRegex(@"(?i)<(?<end>/)?(?<tag>table|tr|td|th)\b(?<attributes>[^>]*)>", RegexOptions.CultureInvariant)]
-    private static partial Regex TableTag();
-
-    [GeneratedRegex(@"(?i)\b(?<name>rowspan|colspan)\s*=\s*[""']?\s*(?<n>\d{1,3})", RegexOptions.CultureInvariant)]
-    private static partial Regex Span();
 
     /// <summary>"2026 m. gruodžio 18 d." or "2026-12-18".</summary>
     [GeneratedRegex(@"(?<y>\d{4})\s*(?:m\.\s*(?<month>\p{L}+)\s+(?<d>\d{1,2})\s*d\.?|-(?<m>\d{2})-(?<d>\d{2}))", RegexOptions.CultureInvariant)]
@@ -44,7 +38,7 @@ internal static partial class ConclusionOpinionParser
         var lines = new List<ConclusionOpinion>();
         (int Makers, int Article, int Opinion)? columns = null;
         var width = 0;
-        foreach (var rows in Tables(ConclusionText.WithoutScripts(html)))
+        foreach (var (_, _, rows) in ConclusionTables.Of(ConclusionText.WithoutScripts(html)))
         {
             // A table may go on in another without a heading of its own (XVP-2151, 2026-12-21): the same columns, when as many.
             if (columns is not null && rows.Any(r => r.Count != width))
@@ -109,122 +103,4 @@ internal static partial class ConclusionOpinionParser
         row.FindIndex(c => c.StartsWith(heading, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i ? i : null;
 
     private static string Cut(string text, int length) => text.Length <= length ? text : text[..length];
-
-    /// <summary>
-    /// Every table's rows as their cells' texts, a cell that spans rows or columns repeated in each, as the page shows it. A table
-    /// inside a cell is that cell's text and a table of its own.
-    /// </summary>
-    private static List<List<List<string>>> Tables(string html)
-    {
-        var tables = new List<List<List<string>>>();
-        var open = new Stack<Grid>();
-        foreach (Match tag in TableTag().Matches(html))
-        {
-            var end = tag.Groups["end"].Success;
-            switch (tag.Groups["tag"].Value.ToLowerInvariant())
-            {
-                case "table" when !end:
-                    open.Push(new Grid());
-                    break;
-                case "table" when open.Count > 0:
-                    var closed = open.Pop();
-                    closed.EndCell(html, tag.Index);
-                    tables.Add(closed.Rows);
-                    break;
-                case "tr" when open.Count > 0:
-                    open.Peek().EndCell(html, tag.Index);
-                    if (!end)
-                    {
-                        open.Peek().NewRow();
-                    }
-
-                    break;
-                case "td" or "th" when open.Count > 0:
-                    open.Peek().EndCell(html, tag.Index);
-                    if (!end)
-                    {
-                        open.Peek().BeginCell(tag.Index + tag.Length, tag.Groups["attributes"].Value);
-                    }
-
-                    break;
-            }
-        }
-
-        return tables;
-    }
-
-    private sealed class Grid
-    {
-        /// <summary>The cells above that go on into the row being read, by column: their text and in how many rows more.</summary>
-        private readonly Dictionary<int, (string Text, int Left)> _down = [];
-
-        private int? _start;
-        private int _rows;
-        private int _columns;
-
-        public List<List<string>> Rows { get; } = [];
-
-        public void NewRow()
-        {
-            Rows.Add([]);
-            FromAbove();
-        }
-
-        public void BeginCell(int start, string attributes)
-        {
-            if (Rows.Count == 0)
-            {
-                NewRow();
-            }
-
-            (_start, _rows, _columns) = (start, 1, 1);
-            foreach (Match span in Span().Matches(attributes))
-            {
-                var n = Math.Max(1, int.Parse(span.Groups["n"].Value, CultureInfo.InvariantCulture));
-                if (span.Groups["name"].Value.StartsWith("r", StringComparison.OrdinalIgnoreCase))
-                {
-                    _rows = n;
-                }
-                else
-                {
-                    _columns = n;
-                }
-            }
-        }
-
-        public void EndCell(string html, int end)
-        {
-            if (_start is not { } start)
-            {
-                return;
-            }
-
-            _start = null;
-            var text = ConclusionText.Of(html[start..end]);
-            for (var i = 0; i < _columns; i++)
-            {
-                if (_rows > 1)
-                {
-                    _down[Rows[^1].Count] = (text, _rows - 1);
-                }
-
-                Rows[^1].Add(text);
-            }
-
-            FromAbove();
-        }
-
-        private void FromAbove()
-        {
-            while (_down.Remove(Rows[^1].Count, out var above))
-            {
-                if (above.Left > 1)
-                {
-                    _down[Rows[^1].Count] = (above.Text, above.Left - 1);
-                }
-
-                Rows[^1].Add(above.Text);
-            }
-        }
-    }
 }

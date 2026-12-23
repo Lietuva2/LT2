@@ -101,14 +101,22 @@ public sealed class RecordedConclusionTests
 
     /// <summary>XVP-2198, XVP-2151 and others of 2026-12-21: only the proposals made since are decided on, each in the table.</summary>
     [Theory]
-    [InlineData("Balsavimo rezultatai: už – 10, prieš – 0, susilaikė – 0.", ReadingProblems.NoDecision)]
-    [InlineData("", ReadingProblems.NoResult)]
-    public void An_additional_conclusion_may_decide_only_on_each_proposal(string vote, string problem)
+    [InlineData("Komiteto sprendimas", "Balsavimo rezultatai: už – 10, prieš – 0, susilaikė – 0.")]
+    [InlineData("Komiteto sprendimas", "")]
+    [InlineData("Komiteto sprendimas:", "Balsavimo rezultatai: už 10, prieš 0, susilaikė 0")]
+    [InlineData("Komiteto nuomonė", "7.2. Sprendimas: pritarti. Balsavimo rezultatai: bendru sutarimu")]
+    public void An_additional_conclusion_may_decide_only_on_each_proposal(string heading, string vote)
     {
-        var parse = ConclusionParser.Parse("<p>LIETUVOS RESPUBLIKOS SEIMO KULTŪROS KOMITETAS</p><p>PAGRINDINIO KOMITETO PAPILDOMA IŠVADA (2)</p><p>DĖL GAUTŲ NAUJŲ PASIŪLYMŲ DĖL PROJEKTO Nr. XVP-0412(3)</p>"
-            + $"<p>2026-12-21 Nr. 109-P-56</p><table><tr><td>Komiteto sprendimas</td><td>Argumentai</td></tr><tr><td>Pritarti</td><td>{vote}</td></tr></table>");
+        // The table goes on in another without a heading of its own (XVP-2151).
+        var html = "<p>LIETUVOS RESPUBLIKOS SEIMO KULTŪROS KOMITETAS</p><p>PAGRINDINIO KOMITETO PAPILDOMA IŠVADA (2)</p><p>DĖL GAUTŲ NAUJŲ PASIŪLYMŲ DĖL PROJEKTO Nr. XVP-0412(3)</p>"
+            + $"<p>2026-12-21 Nr. 109-P-56</p><table><tr><td>{heading}</td><td>Argumentai</td></tr><tr><td>Pritarti</td><td>{vote}</td></tr></table>"
+            + $"<table><tr><td>Sprendimas: pritarti</td><td>{vote}</td></tr></table>";
 
-        (parse.Additional, parse.Failure, parse.BillNumber).ShouldBe((true, (string?)problem, (string?)"XVP-0412"));
+        var parse = ConclusionParser.Parse(html);
+        (parse.Additional, parse.Failure, parse.BillNumber).ShouldBe((true, (string?)ReadingProblems.NoResult, (string?)"XVP-0412"));
+
+        ConclusionParser.Parse(html + "<p>7.2. Sprendimas atmesti projektą.</p><p>8. Balsavimo rezultatai: už 6, prieš 3, susilaikė 1</p>").ShouldSatisfyAllConditions(
+            p => p.Succeeded.ShouldBeTrue(), p => p.Decision.ShouldBe(CommitteeDecisions.Reject), p => (p.For, p.Against, p.Abstain).ShouldBe((6, 3, 1)));
     }
 
     [Fact]

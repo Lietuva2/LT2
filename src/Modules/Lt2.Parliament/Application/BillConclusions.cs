@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Lt2.Parliament.Import.Conclusions;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.SharedKernel;
@@ -17,7 +16,18 @@ internal sealed class BillConclusions(ConclusionReader reader, IAuditLog audit) 
         }
 
         var number = BillNumbers.First((billNumber ?? "").Trim());
-        var looked = number is null ? new ConclusionLookup(0, 0, ConclusionLookupRefusals.NoBill) : await reader.LookUpAsync(number, cancellationToken);
+        if (number is null)
+        {
+            return Error.NotFound("bill.not-found");
+        }
+
+        // Audited before anything changes: what is found and read is saved piece by piece, and the moderator may leave meanwhile.
+        var looked = await reader.LookUpAsync(
+            number,
+            token => audit.WriteAsync(
+                new AuditEntry("moderation.conclusions.look-up", moderator.UserId, moderator.Role, "bill:" + number, IpHash: moderator.IpHash),
+                cancellationToken: token),
+            cancellationToken);
         if (looked.Refusal is ConclusionLookupRefusals.NoBill)
         {
             return Error.NotFound("bill.not-found");
@@ -28,10 +38,6 @@ internal sealed class BillConclusions(ConclusionReader reader, IAuditLog audit) 
             return Error.Conflict("conclusions.busy");
         }
 
-        await audit.WriteAsync(
-            new AuditEntry("moderation.conclusions.look-up", moderator.UserId, moderator.Role, "bill:" + number,
-                JsonSerializer.SerializeToElement(new { found = looked.Found, read = looked.Read }, JsonSerializerOptions.Web), moderator.IpHash),
-            cancellationToken: cancellationToken);
         return looked.Refusal is null ? new BillConclusionsFound(looked.Found, looked.Read) : Error.Conflict("conclusions.not-fetched");
     }
 }

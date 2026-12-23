@@ -24,6 +24,7 @@ internal sealed record ConclusionParse(
 /// XVP-1810"), then the date ("2026-11-11 Nr. 107-P-50"); "Sprendimas:" holds the decision ("pritarti" in any wording,
 /// "grąžinti iniciatoriams tobulinti", "atmesti": the first of the three words) and "Balsavimo rezultatai:" the vote
 /// ("už – 7, prieš – 0, susilaikė – 0", or "bendru sutarimu", at times after "pritarta"). As the documents are written (2026-12-23): the
+/// proposals' tables are left out, each proposal having its own decision and vote there (<see cref="ConclusionTables.WithoutProposals"/>); the
 /// number may be in small letters, "SEIMO" may be missing from the heading, a dash before a number, and the colon after "7.2. Sprendimas".
 /// </summary>
 internal static partial class ConclusionParser
@@ -49,7 +50,7 @@ internal static partial class ConclusionParser
     public static ConclusionParse Parse(string html)
     {
         ArgumentNullException.ThrowIfNull(html);
-        var text = ConclusionText.Of(ConclusionText.WithoutScripts(html));
+        var text = ConclusionText.Of(ConclusionTables.WithoutProposals(ConclusionText.WithoutScripts(html)));
         if (Heading().Match(text) is not { Success: true } heading)
         {
             return Failed(ReadingProblems.NoHeading);
@@ -73,7 +74,7 @@ internal static partial class ConclusionParser
             return new ConclusionParse(committee, bill, day, null, false, null, null, null, ReadingProblems.NoResult) { Additional = additional };
         }
 
-        // The decision is the last "Sprendimas:" with a vote after it: the proposals' tables above it have their own "Pritarti" and votes.
+        // The decision is the last "Sprendimas:" with a vote after it: another table above it may have its own "Pritarti" and votes.
         var label = DecisionLabel().Matches(text, afterHeading).LastOrDefault(m => m.Index < results[^1].Index);
         var result = label is null ? results[0] : results.First(r => r.Index > label.Index);
         var decision = label is null ? null : DecisionWord().Match(text[(label.Index + label.Length)..result.Index]) is { Success: true } word

@@ -51,8 +51,11 @@ internal sealed class ProposalDescriber(
     TimeProvider clock,
     ILogger<ProposalDescriber> logger)
 {
-    /// <summary>The detail of a document without text: the provider was not asked.</summary>
-    private const string Empty = "empty";
+    /// <summary>
+    /// A place taken in the day's number: when (which also tells this try from a later one of the same proposal), how many changes
+    /// moderators had made by then, and how the try before it ended.
+    /// </summary>
+    private sealed record Place(DateTimeOffset TakenAt, int ModeratorChanges, string? Previous);
 
     /// <summary>Whether there is an e-seimas to read and a provider to ask.</summary>
     public bool CanDescribe => options.Value.BaseAddress is not null && assistant.IsConfigured;
@@ -67,15 +70,26 @@ internal sealed class ProposalDescriber(
     /// <summary>Describes one proposal; <paramref name="moderator"/> is who asked for it, null for the worker's own run.</summary>
     public async Task<ProposalTry> RunAsync(ProposalToRead item, int perDay, StaffActor? moderator, CancellationToken cancellationToken)
     {
-        var (refusal, previous) = await ReserveAsync(item, perDay, moderator, cancellationToken);
-        if (refusal is not null)
+        var (refusal, place) = await ReserveAsync(item, perDay, moderator, cancellationToken);
+        if (place is null)
         {
             return new ProposalTry(null, null, refusal);
         }
 
-        var (outcome, detail, title, text) = await ReadAsync(item, cancellationToken);
-        var asked = outcome is not (ProposalAttemptOutcomes.NoText or ProposalAttemptOutcomes.NotFetched or ProposalAttemptOutcomes.TooLong) && detail != Empty;
-        return await StoreAsync(item.Id, outcome, title, text, asked, previous, cancellationToken) is { } taken
+        var (outcome, detail, document) = await DocumentAsync(item, cancellationToken);
+        string? title = null, text = null;
+        if (document is not null)
+        {
+            (refusal, place) = await KeepAsync(item.Id, place, perDay, cancellationToken);
+            if (place is null)
+            {
+                return new ProposalTry(null, null, refusal);
+            }
+
+            (outcome, detail, title, text) = await AskAsync(item, document, cancellationToken);
+        }
+
+        return await StoreAsync(item.Id, outcome, title, text, document is not null, place, cancellationToken) is { } taken
             ? new ProposalTry(null, null, taken)
             : new ProposalTry(outcome, detail, null);
     }
@@ -83,14 +97,14 @@ internal sealed class ProposalDescriber(
     /// <summary>
     /// Takes the proposal's place in the day's number before anything is read, under the number's advisory lock, so that the
     /// worker and moderators together never ask more than it; given back when the provider was not asked after all. A moderator's
-    /// ask is audited here. Returns why not, or how the try before it ended.
+    /// ask is audited here. Returns the place, or why there is none.
     /// </summary>
-    private async Task<(string? Refusal, string? Previous)> ReserveAsync(ProposalToRead item, int perDay, StaffActor? moderator, CancellationToken cancellationToken)
+    private async Task<(string? Refusal, Place? Place)> ReserveAsync(ProposalToRead item, int perDay, StaffActor? moderator, CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended('parliament.proposal-asks', 0))", cancellationToken);
+        await LockAsksAsync(db, cancellationToken);
+        var now = Now();
         if (!await LockAsync(db, item.Id, cancellationToken))
         {
             return (ProposalAskRefusals.Moderated, null);
@@ -143,19 +157,74 @@ internal sealed class ProposalDescriber(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return (null, previous);
+        return (null, new Place(now, attempt.ModeratorChanges, previous));
     }
+
+    /// <summary>
+    /// Just before the provider is asked: whether the place still holds, since the document may have taken long to come. It is given
+    /// back when the proposal was described, or a moderator changed its description, meanwhile. Taken before midnight, it moves to
+    /// the new Vilnius day, when that has one left: the ask counts towards the day it is made on.
+    /// </summary>
+    private async Task<(string? Refusal, Place? Place)> KeepAsync(Guid id, Place place, int perDay, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockAsksAsync(db, cancellationToken);
+        var now = Now();
+        if (!await LockAsync(db, id, cancellationToken) || await db.ProposalAttempts.FirstOrDefaultAsync(a => a.ProposalId == id, cancellationToken) is not { } attempt)
+        {
+            return (ProposalAskRefusals.Moderated, null);
+        }
+
+        if (attempt.TriedAt != place.TakenAt)
+        {
+            return (ProposalAskRefusals.AskedToday, null); // another try took it on the new day
+        }
+
+        var otherDay = VilniusTime.DateOf(place.TakenAt) != VilniusTime.DateOf(now);
+        var refusal = await db.ProposalDescriptions.AnyAsync(d => d.ProposalId == id, cancellationToken) ? ProposalAskRefusals.Described
+            : attempt.ModeratorChanges != place.ModeratorChanges ? ProposalAskRefusals.Moderated
+            : otherDay && await AskedTodayAsync(db, now, cancellationToken) >= perDay ? ProposalAskRefusals.Limit
+            : null;
+        if (refusal is not null)
+        {
+            attempt.AskedProvider = false;
+            if (refusal == ProposalAskRefusals.Limit && attempt.NextAt is not null)
+            {
+                attempt.NextAt = now; // nothing was tried: due as before
+            }
+        }
+        else if (otherDay)
+        {
+            attempt.TriedAt = now;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return refusal is not null ? (refusal, null) : (null, place with { TakenAt = attempt.TriedAt });
+    }
+
+    /// <summary>Now, as the database keeps it (whole microseconds), so that a stored time equals the one held.</summary>
+    private DateTimeOffset Now()
+    {
+        var now = clock.GetUtcNow();
+        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+    }
+
+    /// <summary>The day's number is counted by one at a time.</summary>
+    private static Task<int> LockAsksAsync(ParliamentDb db, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended('parliament.proposal-asks', 0))", cancellationToken);
 
     private static async Task<bool> LockAsync(ParliamentDb db, Guid id, CancellationToken cancellationToken) =>
         (await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM parliament.bill_proposal WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken)).Count > 0;
 
-    /// <summary>The document and the provider's answer to it; a document e-seimas did not give is noted for <c>/seimo-duomenys</c>.</summary>
-    private async Task<(string Outcome, string? Detail, string? Title, string? Text)> ReadAsync(ProposalToRead item, CancellationToken cancellationToken)
+    /// <summary>The document's text to ask the provider about, or how the try ends without one; a document e-seimas did not give is noted for <c>/seimo-duomenys</c>.</summary>
+    private async Task<(string Outcome, string? Detail, string? Document)> DocumentAsync(ProposalToRead item, CancellationToken cancellationToken)
     {
         // Proposals and stenograms are both e-seimas TAK documents.
         if (options.Value.BaseAddress is not { } baseAddress || StenogramParts.DocumentId(item.Url) is not { } document)
         {
-            return (ProposalAttemptOutcomes.NoText, "address", null, null);
+            return (ProposalAttemptOutcomes.NoText, "address", null);
         }
 
         string text;
@@ -172,20 +241,18 @@ internal sealed class ProposalDescriber(
             logger.LogWarning("Proposal {Address}: {Problem} {Detail}", note.Address, note.Code, note.Detail);
             await using var db = await contexts.CreateDbContextAsync(cancellationToken);
             await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.ProposalText, [note], cancellationToken);
-            return (ProposalAttemptOutcomes.NotFetched, note.Detail, null, null);
+            return (ProposalAttemptOutcomes.NotFetched, note.Detail, null);
         }
 
-        if (text.Length == 0)
-        {
-            return (ProposalAttemptOutcomes.NotEnough, Empty, null, null);
-        }
+        return text.Length == 0 ? (ProposalAttemptOutcomes.NotEnough, "empty", null)
+            : text.Length > ProposalDescriptionRules.DocumentMaxLength ? (ProposalAttemptOutcomes.TooLong, null, null)
+            : ("", null, text);
+    }
 
-        if (text.Length > ProposalDescriptionRules.DocumentMaxLength)
-        {
-            return (ProposalAttemptOutcomes.TooLong, null, null, null);
-        }
-
-        var answer = await assistant.DescribeProposalAsync(new ProposalSource(item.BillNumber, item.BillTitle, text), cancellationToken);
+    /// <summary>The provider's answer to the document.</summary>
+    private async Task<(string Outcome, string? Detail, string? Title, string? Text)> AskAsync(ProposalToRead item, string document, CancellationToken cancellationToken)
+    {
+        var answer = await assistant.DescribeProposalAsync(new ProposalSource(item.BillNumber, item.BillTitle, document), cancellationToken);
         if (!answer.IsSuccess)
         {
             logger.LogWarning("Proposal {Proposal} of {Bill} not described: {Error}", item.Id, item.BillNumber, answer.Error!.Code);
@@ -200,9 +267,10 @@ internal sealed class ProposalDescriber(
 
     /// <summary>
     /// The try and, when it succeeded, the description, in one transaction under the proposal's row lock; a refusal when a
-    /// moderator wrote or removed its description meanwhile: theirs stays, and only the provider's ask is counted for the day.
+    /// moderator wrote or removed its description meanwhile, or another try took its place on a new day: theirs stays. An ask counts
+    /// towards the day it was made on, whenever the answer came.
     /// </summary>
-    private async Task<string?> StoreAsync(Guid id, string outcome, string? title, string? text, bool asked, string? previous, CancellationToken cancellationToken)
+    private async Task<string?> StoreAsync(Guid id, string outcome, string? title, string? text, bool asked, Place place, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -212,19 +280,23 @@ internal sealed class ProposalDescriber(
             return ProposalAskRefusals.Moderated;
         }
 
+        if (attempt.TriedAt != place.TakenAt)
+        {
+            return ProposalAskRefusals.AskedToday;
+        }
+
         attempt.AskedProvider = asked;
-        attempt.TriedAt = now;
         var described = await db.ProposalDescriptions.AnyAsync(d => d.ProposalId == id, cancellationToken);
         var moderated = attempt.Outcome == ProposalAttemptOutcomes.Moderator;
         string? taken = described ? ProposalAskRefusals.Described
-            : moderated && previous != ProposalAttemptOutcomes.Moderator ? ProposalAskRefusals.Moderated
+            : attempt.ModeratorChanges != place.ModeratorChanges ? ProposalAskRefusals.Moderated
             : null;
 
         // One a moderator removed stays theirs when the try they asked for gave nothing: the worker leaves it alone.
         if (taken is null && (!moderated || outcome == ProposalAttemptOutcomes.Saved))
         {
             attempt.Outcome = outcome;
-            attempt.NextAt = ProposalDescriptionRules.NextAt(outcome, previous, now);
+            attempt.NextAt = ProposalDescriptionRules.NextAt(outcome, place.Previous, now);
         }
 
         if (taken is null && outcome == ProposalAttemptOutcomes.Saved)

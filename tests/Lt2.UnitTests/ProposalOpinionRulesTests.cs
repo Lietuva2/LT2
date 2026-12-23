@@ -81,6 +81,8 @@ public sealed class ProposalOpinionRulesTests
         var (alone, together) = (By(Dated, "Jonas Petraitis", "Ona Jonaitienė"), By(Dated, "Marius Ąžuolaitis", "Ona Jonaitienė", "Jonas Petraitis"));
 
         Opinions([alone, together], Line("Seimo nariai J.Petraitis, O.Jonaitienė ir kt.", "rejected")).Keys.ShouldBe([together.Id]);
+        Opinions([alone], Line("Seimo nariai J.Petraitis, O.Jonaitienė ir kt.", "rejected")).ShouldBeEmpty("a proposal of more MPs is not listed");
+        Opinions([together], Line("Seimo narys J.Petraitis", "rejected")).Keys.ShouldBe([together.Id], "a line may leave names out");
         Opinions([alone, together], Line("Seimo nariai J.Petraitis ir O.Jonaitienė", "rejected")).Keys.ShouldBe([alone.Id]);
         Opinions([alone], Line("Seimo narių grupė", "rejected")).ShouldBeEmpty("nobody is named");
     }
@@ -94,5 +96,18 @@ public sealed class ProposalOpinionRulesTests
         ProposalOpinionRules.Opinions([proposal], [("pirma", Said("rejected")), ("antra", Said("accepted"))])[proposal.Id]
             .ShouldSatisfyAllConditions(o => o.Url.ShouldBe("antra"), o => o.Parts.Single().Opinion.ShouldBe("accepted"));
         ProposalOpinionRules.Opinions([proposal], [("pirma", Said("rejected")), ("antra", Said(null))]).ShouldBeEmpty();
+    }
+
+    /// <summary>A later conclusion whose lines may be on either of two proposals takes the earlier opinion away, and leaves the others'.</summary>
+    [Fact]
+    public void A_later_conclusion_in_doubt_takes_the_earlier_opinion_away()
+    {
+        var (first, second, other) = (By(Dated, "Jonas Petraitis"), By(Dated.AddDays(1), "Jonas Petraitis"), By(Dated, "Ona Jonaitienė"));
+        ConclusionOpinion[] earlier = [Line("Seimo narys J.Petraitis", "accepted", on: Dated.AddDays(-3)), Line("Seimo narė O.Jonaitienė", "rejected")];
+        ConclusionOpinion[] later = [Line("Seimo narys J.Petraitis", "rejected"), Line("Seimo narys J.Petraitis", "accepted", on: Dated.AddDays(1))];
+
+        ProposalOpinionRules.Opinions([first, second, other], [("pirma", earlier)]).Keys.ShouldBe([first.Id, other.Id], ignoreOrder: true);
+        ProposalOpinionRules.Opinions([first, second, other], [("pirma", earlier), ("antra", later)]).ShouldHaveSingleItem()
+            .ShouldSatisfyAllConditions(o => o.Key.ShouldBe(other.Id), o => o.Value.Url.ShouldBe("pirma"));
     }
 }

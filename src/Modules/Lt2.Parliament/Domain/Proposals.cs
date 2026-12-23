@@ -86,6 +86,7 @@ internal sealed class ProposalAttempt
 {
     public Guid ProposalId { get; set; }
 
+    /// <summary>When the try was made: of one that asked the provider, on the day the ask counts towards. It tells one try from the next.</summary>
     public DateTimeOffset TriedAt { get; set; }
 
     /// <summary>One of <see cref="ProposalAttemptOutcomes"/>.</summary>
@@ -95,6 +96,9 @@ internal sealed class ProposalAttempt
 
     /// <summary>When it may be tried again; null: not again.</summary>
     public DateTimeOffset? NextAt { get; set; }
+
+    /// <summary>How many times a moderator wrote or removed the description: an answer asked for before the last of them is not stored.</summary>
+    public int ModeratorChanges { get; set; }
 }
 
 /// <summary>How a try at a proposal's description ended (<see cref="ProposalAttempt.Outcome"/>).</summary>

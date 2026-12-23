@@ -3,7 +3,8 @@
  * sometimes lands scrolled to the bottom"). Blazor's enhanced navigation does not load the page again on Back: it fetches it
  * and patches the page that is there (the one just left) into it. The browser restores the scroll position at once, on the
  * old content, and while the patch moves nodes around, the browser's scroll anchoring follows whichever node it had picked,
- * which may end up far down the bill's page. This keeps, per address, where the reader last stood (in memory only: nothing
+ * which may end up far down the bill's page. This keeps, per visit (the browser's own key of the history entry: a page opened again
+ * later by a link is another visit; per address in a browser without it), where the reader last stood (in memory only: nothing
  * is stored in the browser, design 8.22.1), and on Back or Forward holds that place while the page is patched: scroll
  * anchoring off, and back to the place whenever anything moves it. Once Blazor says the page has loaded it goes there once
  * more and gives scroll anchoring back, so islands that grow afterwards keep the reader's place as usual. A person who
@@ -36,11 +37,18 @@
 (function () {
   'use strict';
 
+  // The visit the browser is at: its history entry.
+  function visitNow() {
+    var entry = window.navigation && window.navigation.currentEntry;
+    return entry ? entry.key : window.location.href;
+  }
+
+  // Per visit, where the reader last stood.
   var places = new Map();
   // How long after the page has loaded the followed link is kept in its place while islands fill in.
   var KEEP = 3000;
 
-  // Per address, the link the reader followed from it: its href as written, the ids of the elements around it (nearest
+  // Per visit, the link the reader followed from it: its href as written, the ids of the elements around it (nearest
   // first), which of the links with both it was, where it stood on the screen, and where each element around it stood.
   var followed = new Map();
   var holding = null;
@@ -124,7 +132,7 @@
   function remember() {
     // The address is already the one Back went to, the page is not: its scrolling is no place of that address.
     if (holding === null && pending !== null) return;
-    if (holding === null) places.set(window.location.href, window.scrollY);
+    if (holding === null) places.set(visitNow(), window.scrollY);
     else hold();
   }
 
@@ -186,6 +194,7 @@
     }
     press = {
       from: window.location.href,
+      visit: visitNow(),
       link: { href: href, parts: parts, nth: linksTo(href, parts).indexOf(link), top: link.getBoundingClientRect().top, around: tops }
     };
   }, true);
@@ -199,7 +208,7 @@
     press = null;
     if (!pressed || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (event.defaultPrevented && window.location.href === pressed.from) return;
-    followed.set(pressed.from, pressed.link);
+    followed.set(pressed.visit, pressed.link);
   });
 
   function pageOf(href) {
@@ -210,10 +219,11 @@
   var shown = pageOf(window.location.href);
 
   window.addEventListener('popstate', function () {
-    var place = places.get(window.location.href);
+    var visit = visitNow();
+    var place = places.get(visit);
     keeping = null;
-    anchor = followed.get(window.location.href) || null;
-    followed.delete(window.location.href);
+    anchor = followed.get(visit) || null;
+    followed.delete(visit);
     var page = pageOf(window.location.href);
     var samePage = page === shown;
     shown = page;

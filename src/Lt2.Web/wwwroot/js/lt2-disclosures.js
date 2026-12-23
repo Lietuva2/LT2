@@ -8,16 +8,28 @@
  * starts with nothing remembered. Back and Forward give a page the disclosures it had open when it was left (owner, 2026-12-23:
  * the bill's proposals were closed again after Back, with the page in another place), once Blazor has patched it in and before
  * it is painted, so the place lt2-return.js puts the reader at is the one they left. Only those with an id: a position
- * may be another disclosure's by then. What the page being left has open is not taken for the page that comes (owner,
+ * may be another disclosure's by then. Kept per visit, not per address: a bill opened again later by a link is another visit, and
+ * what is open there says nothing of the first (the browser's own key of the history entry, which stays when an island replaces the
+ * address; a browser without it keeps the last visit's per path). What the page being left has open is not taken for the page that comes (owner,
  * 2026-11-17). In memory only: a page loaded again starts closed.
  */
 (function () {
   'use strict';
 
+  // The visit the browser is at: its history entry.
+  function visitNow() {
+    var entry = window.navigation && window.navigation.currentEntry;
+    return entry ? entry.key : window.location.pathname;
+  }
+
   var opened = new Set();
-  // Per path, the ids that were open when the page was left.
+  // Those that were closed when the visit Back or Forward went to was left, until the person opens them: when the page between
+  // had not come yet, Blazor keeps the island of the other visit to the same page as it stands.
+  var shut = new Set();
+  // Per visit, whether each disclosure with an id was open when the page was left.
   var left = new Map();
   var page = window.location.pathname;
+  var visit = visitNow();
   // The address is the next page's already, the document still the last one's: nothing that happens in it counts.
   var arriving = false;
   var SELECTOR = 'details.more, details.discuss, details.props';
@@ -28,18 +40,24 @@
 
   // Blazor went to another page: what the one left had open is put away, and nothing of it counts.
   function leave() {
-    if (window.location.pathname === page) return;
-    if (!arriving) left.set(page, Array.from(opened).filter(function (key) { return key.indexOf('id:') === 0; }));
+    if (!arriving) {
+      left.set(visit, Array.prototype.filter.call(all(), function (details) { return details.id; })
+        .map(function (details) { return { key: keyOf(details), open: details.open }; }));
+    }
     page = window.location.pathname;
+    visit = visitNow();
     opened.clear();
+    shut.clear();
     arriving = true;
   }
 
   function reopen() {
-    if (opened.size === 0) return;
+    if (opened.size === 0 && shut.size === 0) return;
     var list = all();
     for (var i = 0; i < list.length; i++) {
-      if (!list[i].open && opened.has(keyOf(list[i]))) list[i].open = true;
+      var key = keyOf(list[i]);
+      if (!list[i].open && opened.has(key)) list[i].open = true;
+      else if (list[i].open && shut.has(key)) list[i].open = false;
     }
   }
 
@@ -53,14 +71,23 @@
     var details = event.target;
     if (!(details instanceof HTMLDetailsElement) || !details.matches(SELECTOR)) return;
     if (arriving) return;
-    if (details.open) opened.add(keyOf(details));
-    else opened.delete(keyOf(details));
+    if (details.open) {
+      opened.add(keyOf(details));
+      shut.delete(keyOf(details));
+    } else {
+      opened.delete(keyOf(details));
+    }
   }, true);
 
   window.addEventListener('popstate', function () {
-    if (window.location.pathname === page) return;
+    // On the same page (a fragment, another filter) what is open stays, unless this is an earlier visit to it.
+    var to = visitNow();
+    if (window.location.pathname === page && (to === visit || !left.has(to))) {
+      visit = to;
+      return;
+    }
     leave();
-    opened = new Set(left.get(page) || []);
+    (left.get(visit) || []).forEach(function (was) { (was.open ? opened : shut).add(was.key); });
   });
 
   function hasDisclosure(node) {
@@ -74,7 +101,7 @@
     if (node.nodeType !== 1) return;
     var list = node.matches(SELECTOR) ? [node] : node.querySelectorAll(SELECTOR);
     for (var i = 0; i < list.length; i++) {
-      if (list[i].open && list[i].id) opened.add('id:' + list[i].id);
+      if (list[i].open && list[i].id && !shut.has('id:' + list[i].id)) opened.add('id:' + list[i].id);
     }
   }
 
@@ -100,14 +127,17 @@
     var pushState = window.history.pushState;
     window.history.pushState = function () {
       var result = pushState.apply(window.history, arguments);
-      leave();
+      if (window.location.pathname === page) visit = visitNow();
+      else leave();
       return result;
     };
     window.Blazor.addEventListener('enhancedload', function () {
       page = window.location.pathname; // a redirect, or an island replaced it
+      visit = visitNow();
       if (!arriving) return;
       observer.takeRecords();
       arriving = false;
+      left.delete(visit); // kept until now: the reader may go on before the page they went back to has come
       reopen();
     });
   }

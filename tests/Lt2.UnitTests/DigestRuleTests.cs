@@ -194,6 +194,22 @@ public sealed class DigestRuleTests
     private static DigestProposals Supported(int supporters) =>
         new([new DigestProposal(Guid.NewGuid(), "Vėlesnė įsigaliojimo data", true, [], "Pavyzdinė asociacija", supporters, null)], 1);
 
+    /// <summary>Design 8.33.5: each refused part with its own day, and only what was refused at Svarstymas and can still come back.</summary>
+    [Fact]
+    public void A_summary_says_of_each_day_what_the_Seimas_refused_at_the_consideration_and_not_what_it_refused_at_the_adoption()
+    {
+        var (first, second) = (new DateOnly(2026, 11, 18), new DateOnly(2026, 11, 20));
+        ProposalDecisionFact Said(string outcome, string? part, DateOnly on, bool atAdoption = false) => new(outcome, part, on, 1, atAdoption);
+
+        DigestProposalRules.Refused(
+            [Said("rejected", "5 straipsnis", second), Said("rejected", "preambulė", first), Said("rejected", "3 straipsnis", second), Said("accepted", "4 straipsnis", second),
+             Said("rejected", "6 straipsnis", second.AddDays(7), atAdoption: true)])
+            .ShouldBe([new DigestRefusal(first, "preambulė"), new DigestRefusal(second, "5 straipsnis, 3 straipsnis")]);
+        DigestProposalRules.Refused([Said("rejected", null, second)]).ShouldBe([new DigestRefusal(second, null)]);
+        DigestProposalRules.Refused([Said("rejected", "3 straipsnis", second, atAdoption: true)]).ShouldBeNull();
+        DigestProposalRules.Refused([]).ShouldBeNull();
+    }
+
     [Fact]
     public void A_proposal_brings_its_bill_from_the_settings_number_of_supporters()
     {

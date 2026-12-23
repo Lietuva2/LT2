@@ -1,3 +1,5 @@
+using Lt2.Vocabulary;
+
 namespace Lt2.SharedKernel;
 
 /// <summary>An argument as it goes into a summary: its side, words and "Man svarbu" count. No author: a summary holds no person.</summary>
@@ -105,12 +107,14 @@ public static class DigestOrganisationRules
 /// <summary>
 /// A supported proposal named under a bill in a summary (design 8.33.5): its title and whether AI wrote it, who made it (the
 /// MPs' names or the institution), how many support it, and how many of them ask to vote against the bill (null when too few to
-/// say); and for one the Seimas already refused, which can still be proposed again (design 8.33.2), the day and the parts refused
-/// ("3 straipsnis", null for the whole).
+/// say); and for one the Seimas already refused at Svarstymas, which can still be proposed again (design 8.33.2), when.
 /// </summary>
 public sealed record DigestProposal(
     Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against,
-    DateOnly? RefusedOn = null, string? RefusedPart = null);
+    IReadOnlyList<DigestRefusal>? Refused = null);
+
+/// <summary>A day the Seimas refused a proposal at Svarstymas, and the parts it refused that day ("3 straipsnis, 5 straipsnis"; null for the whole).</summary>
+public sealed record DigestRefusal(DateOnly On, string? Parts);
 
 /// <summary>
 /// A bill's part on proposals in a summary: those named, how many the Seimas is considering in all, and beside each side's
@@ -142,6 +146,17 @@ public static class DigestProposalRules
             .ThenBy(p => p.Id)
             .Take(Most)
             .ToList();
+
+    /// <summary>
+    /// When the Seimas refused an open proposal at Svarstymas, the earliest day first; null when it did not. A part refused at
+    /// Priėmimas is left out: it cannot be put to a vote again.
+    /// </summary>
+    public static IReadOnlyList<DigestRefusal>? Refused(IEnumerable<ProposalDecisionFact> decisions)
+    {
+        var refused = decisions.Where(d => d.Outcome == ProposalOutcomes.Rejected && !d.AtAdoption).GroupBy(d => d.On).OrderBy(g => g.Key)
+            .Select(g => new DigestRefusal(g.Key, g.Any(d => d.Part is null) ? null : string.Join(", ", g.Select(d => d.Part)))).ToList();
+        return refused.Count == 0 ? null : refused;
+    }
 }
 
 /// <summary>
