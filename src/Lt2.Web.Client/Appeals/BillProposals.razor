@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject IParliamentApi Parliament
 @inject MyBillState State
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 @* "Pasiūlymai, kaip keisti projektą" on the bill's page (design 8.33.1; owner, 2026-12-23: closed at first, with how many and
    how much support). The browser's own disclosure, so it opens without JavaScript; the island never opens or closes it itself
@@ -157,6 +158,18 @@
         }
     });
 
+    /// <summary>
+    /// "Rodyti daugiau": the address follows, so Back to the page from one of the further rows still has that row.
+    /// </summary>
+    private async Task GrowAsync(int limit)
+    {
+        await ReadAsync(limit);
+        if (_limit == limit)
+        {
+            await JS.InvokeVoidAsync("history.replaceState", null, "", Lt2.Vocabulary.BillTextLinks.ToProposals(Number, limit).Split('#')[0]);
+        }
+    }
+
     private RenderFragment DecidedRows =>
         @<text>
             <ProposalRows Id="proposals-decided-list" BillNumber="@Number" Items="_page.Decided" Decided="true" Moderator="Moderator" OnDescribed="ReadAsync" />
@@ -170,7 +183,7 @@
         {
             var next = Lt2.Vocabulary.ListPaging.Next(_limit, Lt2.Vocabulary.ListPaging.RowStep, ProposalLimits.Max);
             <ShowMore Id="@id" Shown="shown" Total="total" Controls="@list" Href="@Lt2.Vocabulary.BillTextLinks.ToProposals(Number, next)"
-                      OnMore="() => ReadAsync(next)" />
+                      OnMore="() => GrowAsync(next)" />
         }
     };
 }

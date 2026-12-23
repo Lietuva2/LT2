@@ -219,6 +219,19 @@ public sealed class BillProposalsTests : BunitContext
         section.FindAll($"#proposal-again-{Second}").ShouldBeEmpty();
     }
 
+    /// <summary>Owner, 2026-12-23: Back to the page from a further row still has that row, since the address says how many are shown.</summary>
+    [Fact]
+    public void Showing_more_puts_the_number_in_the_address()
+    {
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(new BillProposalsResponse([Proposal(First, "Mažesnis tarifas"), Proposal(Second, "Didesnė riba")], 2)));
+        var section = Section(new BillProposalsResponse([Proposal(First, "Mažesnis tarifas")], 2));
+
+        section.Find("#proposals-more").Click(new MouseEventArgs { Detail = 1 });
+
+        section.WaitForAssertion(() => section.FindAll("#proposals-open > li").Count.ShouldBe(2));
+        section.WaitForAssertion(() => JSInterop.Invocations["history.replaceState"].Single().Arguments[2].ShouldBe("/seimas/XVP-0412?pasiulymai=55"));
+    }
+
     /// <summary>Design 8.33.3: one after another, the decided ones too; a refusal of one proposal alone does not stop the round, the day's number does.</summary>
     [Fact]
     public void A_moderator_has_every_undescribed_proposal_described_and_is_told_what_is_left_and_why()

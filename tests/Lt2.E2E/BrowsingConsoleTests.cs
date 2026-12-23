@@ -85,4 +85,35 @@ public sealed class BrowsingConsoleTests : E2ETest
         await BackAsync("vote page of the bill's Seimas panel");
         await BackAsync("bill");
     }
+
+    /// <summary>
+    /// Owner, 2026-12-23: the bill's proposals are open after Back as they were when the reader left by a link in them, with that
+    /// link on the screen; reached by a link, the page has them closed as at first.
+    /// </summary>
+    [E2EFact]
+    public async Task Back_to_a_bill_finds_its_proposals_open_at_the_link_that_was_followed()
+    {
+        await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
+        await PasskeyTests.RegisterAsync(member.Page, "Grįžtanti Narė");
+        var page = member.Page;
+        var details = page.Locator("#proposals-details");
+        await page.GotoAsync(Base + "/seimas/XVP-0412");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await details.Locator("> summary").ClickAsync();
+        var author = details.Locator("a[href^='/p/']").Last;
+
+        await author.ClickAsync();
+        await page.WaitForURLAsync("**/p/**");
+        await page.GoBackAsync();
+
+        await Assertions.Expect(author).ToBeInViewportAsync(new() { Timeout = E2ESteps.Slow });
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Assertions.Expect(details).ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(author).ToBeInViewportAsync();
+
+        await page.Locator("a[href='/projektai']").Locator("visible=true").First.ClickAsync();
+        await page.Locator("main a[href='/seimas/XVP-0412']").First.ClickAsync();
+        await page.WaitForURLAsync("**/seimas/XVP-0412");
+        await Assertions.Expect(page.Locator("#proposals-details:not([open])")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+    }
 }

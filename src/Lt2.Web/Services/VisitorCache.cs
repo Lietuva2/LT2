@@ -76,6 +76,9 @@ internal static class VisitorCache
         }
     }
 
+    /// <summary>Blazor's answer to its enhanced navigation: "allow", in small letters.</summary>
+    private const string EnhancedNavigation = "blazor-enhanced-nav";
+
     private sealed class VisitorPagePolicy(TimeSpan lifetime) : IOutputCachePolicy
     {
         public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation)
@@ -109,7 +112,24 @@ internal static class VisitorCache
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask ServeFromCacheAsync(OutputCacheContext context, CancellationToken cancellation) => ValueTask.CompletedTask;
+        /// <summary>
+        /// The kept copy gives common header values back in the framework's own case, "Allow" for the "allow" Blazor wrote, and
+        /// blazor.web.js compares it exactly: it then loaded the kept page anew, and Back to the page before it opened at its top.
+        /// </summary>
+        public ValueTask ServeFromCacheAsync(OutputCacheContext context, CancellationToken cancellation)
+        {
+            var response = context.HttpContext.Response;
+            response.OnStarting(() =>
+            {
+                if (response.Headers.ContainsKey(EnhancedNavigation))
+                {
+                    response.Headers[EnhancedNavigation] = "allow";
+                }
+
+                return Task.CompletedTask;
+            });
+            return ValueTask.CompletedTask;
+        }
 
         public ValueTask ServeResponseAsync(OutputCacheContext context, CancellationToken cancellation)
         {

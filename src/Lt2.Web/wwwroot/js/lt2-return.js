@@ -17,7 +17,7 @@
  * taken from elsewhere on the page (owner, 2026-11-30: a bill opened from "Jūsų projektai" came back as its row in the
  * agenda), and for a few seconds the link is kept in its place whenever the page changes, since islands above it grow
  * the page (owner, 2026-11-29: Back from the first day's last bill landed at the end of the second day), until the
- * reader scrolls. While the link is not there, the nearest element with an id around it that is (in the same place of the
+ * reader scrolls, also when the island that holds it starts meanwhile and brings it anew (owner, 2026-12-23). While the link is not there, the nearest element with an id around it that is (in the same place of the
  * page) is kept where it stood instead, and the link takes over when it comes: a link the reader took away on the page it
  * led to (owner, 2026-12-03: a bill unfollowed on its page is gone from "Jūsų projektai" on Back, and the page landed on
  * the agenda below it, since the distance was held while the panel had not filled in and the panel then grew above it)
@@ -75,7 +75,13 @@
   function keep() {
     if (keeping === null) return;
     if (!keeping.link.isConnected || performance.now() > keeping.until) {
+      // An island that starts replaces the markup the link was found in: looked for again in what it brought.
+      var lost = keeping.link.isConnected ? null : keeping.anchor;
       keeping = null;
+      if (lost && anchor === null) {
+        anchor = lost;
+        toAnchor();
+      }
       return;
     }
     var delta = keeping.link.getBoundingClientRect().top - keeping.top;
@@ -103,7 +109,7 @@
     var links = linksTo(anchor.href, anchor.parts);
     var link = links[anchor.nth] || links[0];
     if (link) {
-      keeping = { link: link, top: anchor.top, until: anchor.until, level: 0 };
+      keeping = { link: link, top: anchor.top, until: anchor.until, level: 0, anchor: anchor };
       anchor = null;
     } else {
       // Still looked for: an island may bring the link later.
