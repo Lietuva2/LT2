@@ -13,13 +13,13 @@ public sealed record CommentedBill(string Number, Guid ReasonId, Guid StatementI
 /// <summary>Steps with comments (design 8.23) as a browser takes them. Texts and names invented.</summary>
 public static class CommentSteps
 {
-    public static Task<HttpResponseMessage> CommentAsync(this TestBrowser browser, string kind, Guid targetId, string text) =>
-        browser.PostAsync(CommentRoutes.ThreadOf(kind, targetId), new CommentRequest { Text = text });
+    public static Task<HttpResponseMessage> CommentAsync(this TestBrowser browser, string kind, Guid targetId, string text, Guid? proposal = null) =>
+        browser.PostAsync(CommentRoutes.ThreadOf(kind, targetId), new CommentRequest { Text = text, ProposalId = proposal });
 
     /// <summary>Writes a comment and asserts it was published; its id.</summary>
-    public static async Task<Guid> CommentOkAsync(this TestBrowser browser, string kind, Guid targetId, string text)
+    public static async Task<Guid> CommentOkAsync(this TestBrowser browser, string kind, Guid targetId, string text, Guid? proposal = null)
     {
-        using var response = await browser.CommentAsync(kind, targetId, text);
+        using var response = await browser.CommentAsync(kind, targetId, text, proposal);
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.ReadAsync<CommentCreatedResponse>()).Id;
     }

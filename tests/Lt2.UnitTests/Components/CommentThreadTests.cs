@@ -39,6 +39,7 @@ public sealed class CommentThreadTests : BunitContext
         ((ApiFake)(object)appeals).On("GetMyRestrictionAsync", ApiResult<MyRestrictionResponse>.Ok(new MyRestrictionResponse(false, null, null)));
         Services.AddSingleton(appeals);
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
+        Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Parliament.IParliamentApi, ApiFake>());
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 

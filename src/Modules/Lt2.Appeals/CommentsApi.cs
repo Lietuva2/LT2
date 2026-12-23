@@ -25,7 +25,11 @@ public sealed record CommentAuthor(string Voice, string? DisplayName, string? Or
 public sealed record CommentAgreer(string? Name, string? ProfileId);
 
 /// <summary>A shown comment: who, when, the text, and who agreed (oldest agreement first).</summary>
-public sealed record CommentView(Guid Id, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreer> AgreedBy);
+public sealed record CommentView(Guid Id, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreer> AgreedBy)
+{
+    /// <summary>The proposal it is about (design 8.33.7), while that can be shown.</summary>
+    public ProposalTitle? Proposal { get; init; }
+}
 
 /// <summary>
 /// The shown comments of one target, oldest first (design 8.23.6). <c>Count</c>: all shown; <c>Items</c>: the first
@@ -76,6 +80,10 @@ public sealed record MyComments(
 /// <summary>One's own hidden comment: under which target, its text and time, and the moderator's statement when there is one.</summary>
 public sealed record MyHiddenComment(Guid Id, string Kind, Guid TargetId, string Text, DateTimeOffset CreatedAt, string? Statement);
 
+/// <summary>A comment as sent.</summary>
+/// <param name="ProposalId">The proposal to the bill it is about (design 8.33.7), when the author names one.</param>
+public sealed record CommentDraft(string Text, Guid? ProposalId = null);
+
 public sealed record CommentCreated(Guid Id);
 
 /// <summary>A shown comment's place (design 8.23.6): its target's kind and id, its bill, and its position among the target's shown comments (1-based).</summary>
@@ -87,7 +95,11 @@ public sealed record CommentContext(string Kind, Guid TargetId, string? Text, st
 /// <summary>A comment as a moderator sees it: in the list (reported), on the bill's page, or among the hidden ones. Never who reported.</summary>
 public sealed record QueueComment(
     Guid Id, BillFacts Bill, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, string Status, IReadOnlyList<QueueReport> Reports,
-    CommentContext Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement);
+    CommentContext Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement)
+{
+    /// <summary>The proposal it is about (design 8.33.7), while that can be shown.</summary>
+    public ProposalTitle? Proposal { get; init; }
+}
 
 public sealed record CommentModerationItems(IReadOnlyList<QueueComment> Reported, IReadOnlyList<QueueComment> Hidden)
 {
@@ -131,7 +143,7 @@ public interface IComments
 
     Task<Result<MyComments>> MineAsync(Guid userId, string billNumber, CommentSpeaker? speaker, CancellationToken cancellationToken);
 
-    Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, string text, CommentSpeaker? speaker, CancellationToken cancellationToken);
+    Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken);
 
     Task<Result<Unit>> DeleteAsync(Guid userId, Guid commentId, CommentSpeaker? speaker, CancellationToken cancellationToken);
 
@@ -139,7 +151,7 @@ public interface IComments
     /// The author edits their comment while nobody has said "Sutinku" (design 8.23.3, owner 2026-11-17), by the rules of writing
     /// it: <c>comment.reacted</c> after a "Sutinku"; <c>comment.edit-author-only</c> for someone else's.
     /// </summary>
-    Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, string text, CommentSpeaker? speaker, CancellationToken cancellationToken);
+    Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken);
 
     Task<Result<Unit>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
 

@@ -1,0 +1,40 @@
+@using Lt2.Api.Contracts.Parliament
+@using Lt2.Web.Client.Comments
+@inject IStringLocalizer<AppealUi> L
+
+@* Under a proposal, the arguments and comments that name it (design 8.33.7): "Aptariama komentaruose (3)" opens the newest of them,
+   each a link to its place on the bill's page, where the discussion is. The browser's own disclosure, so it works without
+   JavaScript. Nothing for a proposal nobody names. *@
+@if (Mentions is { Total: > 0 } mentions)
+{
+    <details class="more mentions stack stack--tight" id="proposal-mentions-@ProposalId" open="@Opened">
+        <summary class="linkish small">@ProposalWords.Mentioned(L, mentions)</summary>
+        <ul class="small stack stack--tight" id="proposal-mentions-list-@ProposalId">
+            @foreach (var m in mentions.Latest)
+            {
+                var comment = m.Kind == MemberTextKinds.Comment;
+                <li @key="m.Id"><a href="@(comment ? BillTextLinks.ToComment(BillNumber, m.Id) : BillTextLinks.ToReason(BillNumber, m.Id))">„@m.Excerpt“</a><br />
+                    <span class="fine">@CommentWords.Author(L, m.Author) · @L[comment ? "Mentions.Comment" : "Mentions.Argument"] · <time datetime="@Display.Day(m.PublishedAt)">@Display.Day(m.PublishedAt)</time></span></li>
+            }
+        </ul>
+        @if (mentions.Total > mentions.Latest.Count && mentions.Latest.Count < ProposalLimits.AllMentions)
+        {
+            <ShowMore Id="@($"proposal-mentions-more-{ProposalId}")" Shown="mentions.Latest.Count" Total="mentions.Total" Controls="@($"proposal-mentions-list-{ProposalId}")"
+                      Href="@BillTextLinks.ToProposal(BillNumber, ProposalId)" OnMore="OnMore" />
+        }
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
+    [Parameter, EditorRequired] public Guid ProposalId { get; set; }
+
+    [Parameter] public ProposalMentionsResponse? Mentions { get; set; }
+
+    /// <summary>The address names this proposal, as "Rodyti daugiau" without JavaScript does.</summary>
+    [Parameter] public bool Opened { get; set; }
+
+    /// <summary>The bill page's own read of all of them; without it "Rodyti daugiau" leads to the bill's page.</summary>
+    [Parameter] public EventCallback OnMore { get; set; }
+}

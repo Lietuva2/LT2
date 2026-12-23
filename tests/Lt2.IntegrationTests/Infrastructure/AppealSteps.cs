@@ -102,8 +102,8 @@ public static class AppealSteps
         return all;
     }
 
-    public static Task<HttpResponseMessage> WriteReasonAsync(this TestBrowser browser, string number, string side, string text) =>
-        browser.PostAsync(AppealRoutes.ReasonsOf(number), new ReasonRequest { Side = side, Text = text });
+    public static Task<HttpResponseMessage> WriteReasonAsync(this TestBrowser browser, string number, string side, string text, Guid? proposal = null) =>
+        browser.PostAsync(AppealRoutes.ReasonsOf(number), new ReasonRequest { Side = side, Text = text, ProposalId = proposal });
 
     /// <summary>
     /// A freed bill with its record (design 8.12.1), the state most tests start from. The moderator writes the standard

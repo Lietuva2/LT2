@@ -102,6 +102,9 @@ public sealed record ThresholdResponse(int Value, string SetBy, string? Note, in
 /// <summary>A bill as a row or a heading names it: its number, the official title and, when its record has one, the readable title (design 8.13.1).</summary>
 public sealed record BillRefResponse(string Number, string Title, string? PlainTitle = null);
 
+/// <summary>The proposal an argument or a comment is about (design 8.33.7), as its line under the text shows it: a link by its short title.</summary>
+public sealed record NamedProposalResponse(Guid Id, string Title);
+
 /// <summary>
 /// An argument. <c>AuthorProfileId</c> is the public profile id of an author who switched "Viešas profilis" on (design 8.25.4):
 /// the name links to <c>/nariai/{id}</c>; null for everyone else.
@@ -110,6 +113,9 @@ public sealed record ReasonResponse(Guid Id, string Side, string Text, string? A
 {
     /// <summary>How many comments the argument shows ("Aptarimas (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
     public int Comments { get; init; }
+
+    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
+    public NamedProposalResponse? Proposal { get; init; }
 }
 
 /// <summary>The card beside a public profile's name (design 8.25.4): once per person in a bill's answer; no follower number.</summary>
@@ -358,6 +364,9 @@ public sealed record ReasonRequest
     public string Side { get; init; } = "";
 
     public string Text { get; init; } = "";
+
+    /// <summary>The proposal to the bill it is about (design 8.33.7); null for none, which takes away one an edited argument had.</summary>
+    public Guid? ProposalId { get; init; }
 }
 
 /// <summary>A report (design 8.3, Digital Services Act notice and action) on a bill's description or an argument.</summary>

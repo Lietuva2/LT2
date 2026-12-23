@@ -1,0 +1,169 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IParliamentApi Parliament
+@inject MyBillState State
+
+@* In the writing box of an argument or a comment (design 8.33.7): one quiet link, "Paminėti pasiūlymą", for whoever writes about
+   one of the proposals to the bill; pressed, the browser's own list of them stands in its place. Not there at all on a bill
+   without described proposals. The proposals are read only when it is pressed, or when the text being edited names one. *@
+@if (!_open)
+{
+    @if (State.OffersProposals(Number))
+    {
+        <p><button type="button" class="linkish small" id="@(Id + "-open")" disabled="@(Disabled || Locked)" @ref="_button" @onclick="OpenAsync">@L["Named.Open"]</button></p>
+    }
+}
+else if (_proposals is null)
+{
+    @if (Busy)
+    {
+        <p class="small">@L["Loading"]</p>
+    }
+}
+else
+{
+    <div class="field">
+        <label for="@Id">@L["Named.Label"]</label>
+        @if (_proposals.Count > FilterFrom)
+        {
+            @* "form" names no form on purpose: Enter in this field narrows the list and does not publish the text. *@
+            <input class="input" type="search" id="@(Id + "-filter")" form="@(Id + "-no-form")" placeholder="@L["Named.Filter"]" aria-label="@L["Named.Filter"]" aria-controls="@Id"
+                   autocomplete="off" @bind="_filter" @bind:event="oninput" disabled="@Disabled" />
+        }
+        <select class="input" id="@Id" value="@(Value?.ToString("D") ?? "")" @onchange="ChooseAsync" disabled="@Disabled" @ref="_select">
+            <option value="">@L["Named.None"]</option>
+            @Group(L["Named.Considered"], _proposals.Where(p => p.Open))
+            @Group(L["Named.Decided"], _proposals.Where(p => !p.Open))
+        </select>
+        <p><button type="button" class="linkish small" id="@(Id + "-remove")" disabled="@Disabled" @onclick="RemoveAsync">@L["Named.Remove"]</button></p>
+    </div>
+}
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    /// <summary>From this many proposals on, a field narrows the list by words.</summary>
+    private const int FilterFrom = 15;
+
+    /// <summary>The list's element id; the button is <c>{Id}-open</c>.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>The proposal named, or null.</summary>
+    [Parameter] public Guid? Value { get; set; }
+
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+    /// <summary>The box is sending its text.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    private sealed record Choice(Guid Id, string Label, string Words, bool Open);
+
+    private bool _open;
+    private List<Choice>? _proposals;
+    private string _filter = "";
+    private ElementReference _button;
+    private ElementReference _select;
+    private bool _focusSelect;
+    private bool _focusButton;
+
+    /// <summary>The text being edited names one: the list stands open on it.</summary>
+    protected override Task OnInitializedAsync() => Value is null ? Task.CompletedTask : ReadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_focusSelect && _open && _proposals is not null && !Busy)
+        {
+            _focusSelect = false;
+            await FocusAsync(_select);
+        }
+        else if (_focusButton && !_open)
+        {
+            _focusButton = false;
+            await FocusAsync(_button);
+        }
+    }
+
+    private static async Task FocusAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync(preventScroll: true);
+        }
+        catch (JSException)
+        {
+            // Gone meanwhile: nothing to focus.
+        }
+    }
+
+    private async Task OpenAsync()
+    {
+        _focusSelect = true;
+        await ReadAsync();
+    }
+
+    private Task ReadAsync() => RunAsync(async () =>
+    {
+        _open = true;
+        if (_proposals is not null)
+        {
+            return;
+        }
+
+        var read = await Parliament.GetBillProposalsAsync(Number, ProposalLimits.Max);
+        if (Succeeded(read))
+        {
+            _proposals = Choices(read.Value!.Items, open: true).Concat(Choices(read.Value.Decided, open: false)).ToList();
+        }
+        else
+        {
+            // The message says why; what the text names stays as it was, and the button may be pressed again.
+            _open = false;
+        }
+    });
+
+    private static IEnumerable<Choice> Choices(IEnumerable<BillProposalResponse> proposals, bool open) =>
+        proposals.Where(p => p.Title is not null).Select(p => new Choice(
+            p.Id, $"{p.Title} · {Display.Day(p.RegisteredOn)}",
+            Fold($"{p.Title} {p.Text} {string.Join(' ', p.Authors.Select(a => a.Name))} {p.Institution}"), open));
+
+    private RenderFragment Group(string label, IEnumerable<Choice> choices) => __builder =>
+    {
+        // The one chosen stays in the list whatever the words.
+        var words = Fold(_filter).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var shown = choices.Where(c => c.Id == Value || words.All(w => c.Words.Contains(w, StringComparison.Ordinal))).ToList();
+        if (shown.Count > 0)
+        {
+            <optgroup label="@label">
+                @foreach (var c in shown)
+                {
+                    <option value="@c.Id.ToString("D")" @key="c.Id">@c.Label</option>
+                }
+            </optgroup>
+        }
+    };
+
+    private Task ChooseAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(BillTextLinks.Parse(e.Value?.ToString()));
+
+    private async Task RemoveAsync()
+    {
+        _open = false;
+        _filter = "";
+        _focusButton = true;
+        await ValueChanged.InvokeAsync(null);
+    }
+
+    /// <summary>Small letters without their Lithuanian marks, so "seimos" finds "Šeimos" (the browser has no tables to do it with).</summary>
+    private static string Fold(string text) => string.Concat(text.ToLowerInvariant().Select(c => c switch
+    {
+        'ą' => 'a',
+        'č' => 'c',
+        'ę' or 'ė' => 'e',
+        'į' => 'i',
+        'š' => 's',
+        'ų' or 'ū' => 'u',
+        'ž' => 'z',
+        _ => c,
+    }));
+}

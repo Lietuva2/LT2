@@ -20,7 +20,10 @@ internal static class AppealMapping
 
     public static BillRefResponse Map(BillFacts b) => new(b.Number, b.Title);
 
-    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments };
+    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, Proposal = Map(r.Proposal) };
+
+    /// <summary>The proposal a text is about (design 8.33.7).</summary>
+    public static NamedProposalResponse? Map(ProposalTitle? p) => p is null ? null : new(p.Id, p.Title);
 
     public static BillRecordResponse Map(BillRecordInfo a) => new(
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
@@ -70,7 +73,7 @@ internal static class AppealMapping
 
     public static QueueReasonResponse Map(QueueReason r) => new(
         r.Id, r.RecordId, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.Status, r.Seen, r.Flags, r.Reports.Select(Map).ToList(),
-        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments };
+        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments, Proposal = Map(r.Proposal) };
 
     public static ModerationQueueResponse Map(ModerationItems q) => new(
         q.Records.Select(a => new QueueRecordResponse(
@@ -101,7 +104,7 @@ internal static class AppealMapping
         h.Reasons.Select(r => new HiddenReasonResponse(
             r.Id, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.HiddenAt, r.HiddenBy, r.Statement, r.Restorable)).ToList());
 
-    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text);
+    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text, r.ProposalId);
 
     public static NewReport ToModule(ReportRequest r) => new(r.TargetKind, r.TargetId, r.Ground, r.Text);
 

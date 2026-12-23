@@ -53,6 +53,7 @@
                             <NewMark Number="@Number" Id="c.Id" />
                         </p>
                         <LongText Text="@c.Text" BubbleClass="bubble bubble--people comment__text" Links="true" Id="@($"{id}-more")" />
+                        <NamedProposalLine Number="@Number" Proposal="c.Proposal" Id="@($"{id}-about")" />
                         @* Owner, 2026-11-30: one small line under the bubble, the voice's mark, the time and who agreed: "Sutinka: A, B
                            ir dar 5" by display names only (members without one are counted in "ir dar", never listed as
                            "Lietuva 2.0 naudotojas" again and again); "ir dar 5" opens the full list, oldest agreement first. With
@@ -132,6 +133,7 @@
                                                   aria-describedby="@DescribedBy("text", $"{id}-edit-text", $"{id}-edit-hint")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
                                         <p class="field__hint num" id="@id-edit-hint">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
                                     </div>
+                                    <ProposalPick Id="@($"{id}-edit-proposal")" Number="@Number" @bind-Value="_editProposal" Disabled="Locked" />
                                     <div class="row">
                                         <button type="submit" class="btn" id="@id-edit-save" disabled="@(Locked || string.IsNullOrWhiteSpace(_editText))">@L["Comments.Save"]</button>
                                         <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelEditing">@L["Cancel"]</button>
@@ -214,6 +216,9 @@
     private bool _loading;
     private bool _writing;
     private string _text = "";
+
+    /// <summary>The proposal the comment being written is about (design 8.33.7), when its author names one.</summary>
+    private Guid? _proposal;
     private int? _maxLength;
     private Guid? _reporting;
     private Guid? _deleting;
@@ -617,6 +622,7 @@
                 <p class="field__hint num" id="comment-hint-@Key">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
                 <TextLayoutHint Id="@($"comment-layout-{Key}")" />
             </div>
+            <ProposalPick Id="@($"comment-proposal-{Key}")" Number="@Number" @bind-Value="_proposal" Disabled="Locked" />
             <div class="row">
                 <button type="submit" class="btn" id="comment-submit-@Key" disabled="@(Locked || string.IsNullOrWhiteSpace(_text))">@L["Comments.Submit"]</button>
                 <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Cancel">@L["Cancel"]</button>
@@ -638,12 +644,14 @@
     {
         _writing = false;
         _text = "";
+        _proposal = null;
         Errors = NoErrors();
     }
 
     private Task SubmitAsync() => RunAsync(async () =>
     {
-        var written = await Comments.WriteAsync(Kind, TargetId, new CommentRequest { Text = _text });
+        var request = new CommentRequest { Text = _text, ProposalId = _proposal };
+        var written = await Comments.WriteAsync(Kind, TargetId, request);
         if (!Succeeded(written, "text"))
         {
             return;
@@ -652,7 +660,19 @@
         Cancel();
         Info = L["Comments.Published"];
         await ReloadCoreAsync(all: true);
+        Named(request.ProposalId is not null);
     });
+
+    /// <summary>A comment of the caller's that names a proposal, or named one, changed: the proposals say so at once (design 8.33.7).</summary>
+    private void Named(bool any)
+    {
+        if (any)
+        {
+            BillState.TellProposalNamed(Number);
+        }
+    }
+
+    private bool Names(Guid commentId) => _thread?.Items.FirstOrDefault(c => c.Id == commentId)?.Proposal is not null;
 
     /// <summary>
     /// "Pranešti" (owner, 2026-11-17): never on one's own comment (in any voice: written, the organisation one represents, the MP
@@ -667,6 +687,7 @@
     /// <summary>The comment whose edit form is open below its row ("⋯" → "Redaguoti").</summary>
     private Guid? _editingComment;
     private string _editText = "";
+    private Guid? _editProposal;
 
     /// <summary>
     /// "Redaguoti" on one's own comment (design 8.23.3, owner 2026-11-17): only while the server says it may be edited (nobody said
@@ -680,6 +701,7 @@
         _maxLength ??= (await Appeals.GetRulesAsync()).Value?.TextMaxLength;
         _editingComment = comment.Id;
         _editText = comment.Text;
+        _editProposal = comment.Proposal?.Id;
         _deleting = null;
         _reporting = null;
         Errors = NoErrors();
@@ -689,12 +711,14 @@
     {
         _editingComment = null;
         _editText = "";
+        _editProposal = null;
         Errors = NoErrors();
     }
 
     private Task SaveEditAsync(Guid id) => RunAsync(async () =>
     {
-        var saved = await Comments.EditAsync(id, new CommentRequest { Text = _editText });
+        var named = _editProposal is not null || Names(id);
+        var saved = await Comments.EditAsync(id, new CommentRequest { Text = _editText, ProposalId = _editProposal });
         if (!Succeeded(saved, "text"))
         {
             if (saved.Problem?.Code == "comment.reacted")
@@ -710,6 +734,7 @@
         CancelEditing();
         Info = L["Comments.Edited"];
         await ReloadCoreAsync(all: false);
+        Named(named);
     });
 
     private Task AgreeAsync(Guid id, bool agreed)
@@ -741,6 +766,7 @@
 
     private Task DeleteAsync(Guid id) => RunAsync(async () =>
     {
+        var named = Names(id);
         if (!Succeeded(await Comments.DeleteAsync(id)))
         {
             return;
@@ -749,6 +775,7 @@
         _deleting = null;
         Info = L["Comments.Deleted"];
         await ReloadCoreAsync(all: false);
+        Named(named);
     });
 
     /// <summary>After a moderator's action: the thread and the answers again.</summary>

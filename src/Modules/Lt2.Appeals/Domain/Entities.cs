@@ -310,6 +310,9 @@ internal sealed class Reason
 
     public string Text { get; set; } = "";
 
+    /// <summary>The proposal to the same bill it is about (design 8.33.7), when its author named one; the Parliament module's id.</summary>
+    public Guid? ProposalId { get; set; }
+
     /// <summary>See <see cref="ReasonStatuses"/>.</summary>
     public string Status { get; set; } = ReasonStatuses.Published;
 

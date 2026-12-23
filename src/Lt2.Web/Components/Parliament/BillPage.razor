@@ -347,6 +347,12 @@
     /// </summary>
     [SupplyParameterFromQuery(Name = Lt2.Vocabulary.BillTextLinks.ProposalsParameter)] public string? ShownProposals { get; set; }
 
+    /// <summary>A link to one proposal (design 8.33.7): <c>?pasiulymas={id}</c>, made by <c>BillTextLinks.ToProposal</c>.</summary>
+    [SupplyParameterFromQuery(Name = Lt2.Vocabulary.BillTextLinks.ProposalParameter)] public string? LinkedProposal { get; set; }
+
+    /// <summary>The linked proposal, when the address names one of the bill's; any other opens nothing.</summary>
+    private Guid? _linkedProposal;
+
     /// <summary>The bill's proposals as far as shown (design 7.2, 8.33.1); null when they could not be read.</summary>
     private BillProposalsResponse? _proposals;
 
@@ -379,7 +385,8 @@
         }
 
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
-        _proposals = (await Api.GetBillProposalsAsync(bill.Number, ProposalLimits.Of(VoteListQuery.Number(ShownProposals)))).Value;
+        _proposals = (await Api.GetBillProposalsAsync(bill.Number, ProposalLimits.Of(VoteListQuery.Number(ShownProposals)), Lt2.Vocabulary.BillTextLinks.Parse(LinkedProposal))).Value;
+        _linkedProposal = Lt2.Vocabulary.BillTextLinks.Parse(LinkedProposal) is { } proposal && _proposals?.Items.Concat(_proposals.Decided).Any(p => p.Id == proposal) == true ? proposal : null;
         _followers = (await Follows.GetBillFollowersAsync(bill.Number)).Value?.Followers ?? 0;
 
         // The empty open state for an active bill nobody took part in; nothing for a finished one (the bill only).
@@ -423,7 +430,7 @@
             @if (_proposals is { } proposals && proposals.Total + proposals.DecidedTotal > 0)
             {
                 <BillProposals Number="@b.Number" Proposals="proposals" Closed="@(_record is { Status: BillRecordStatuses.Rejected })"
-                               Opened="@(VoteListQuery.Number(ShownProposals) is not null)" Moderator="_moderator" @rendermode="Islands.Mode" />
+                               Opened="@(VoteListQuery.Number(ShownProposals) is not null || _linkedProposal is not null)" Linked="_linkedProposal" Moderator="_moderator" @rendermode="Islands.Mode" />
             }
         </text>;
 

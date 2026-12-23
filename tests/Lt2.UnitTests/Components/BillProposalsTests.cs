@@ -68,6 +68,66 @@ public sealed class BillProposalsTests : BunitContext
     private IRenderedComponent<BillProposals> Section(BillProposalsResponse? page = null) =>
         Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page ?? Page()));
 
+    private static readonly Guid Argument = Guid.Parse("0193a1b2-0000-7000-8000-0000000000a1");
+    private static readonly Guid Comment = Guid.Parse("0193a1b2-0000-7000-8000-0000000000c1");
+
+    private static ProposalMentionResponse Mention(string kind, Guid id, string excerpt) =>
+        new(kind, id, new Lt2.Api.Contracts.Comments.CommentAuthorResponse("person", "Rūta Mockutė", null, null, null), excerpt, new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
+
+    /// <summary>
+    /// Design 8.33.7: under a proposal, how many arguments and comments name it, closed at first, each a link to its place in the
+    /// discussion; nothing under one nobody names; "Rodyti daugiau" brings them all in place, and the caller's own text naming one
+    /// is there at once.
+    /// </summary>
+    [Fact]
+    public void The_texts_that_name_a_proposal_are_listed_under_it()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        var argument = Mention("argument", Argument, "Vienkartinis pardavimas nėra nuolatinės pajamos.");
+        var comment = Mention("comment", Comment, "Gal pakaktų penkerių metų?");
+        BillProposalsResponse With(params ProposalMentionResponse[] latest) => new(
+            [Proposal(First, "Mažesnis tarifas") with { Mentions = new ProposalMentionsResponse(1, 1, latest) }, Proposal(Second, "Didesnė riba")], 2) { Described = 2 };
+        var section = Section(With(comment));
+
+        var list = section.Find($"#proposal-mentions-{First}");
+        list.HasAttribute("open").ShouldBeFalse();
+        list.QuerySelector("summary")!.TextContent.ShouldBe("Aptariama argumentuose (1) ir komentaruose (1)");
+        var link = list.QuerySelector("li a")!;
+        (link.TextContent, link.GetAttribute("href")).ShouldBe(("„Gal pakaktų penkerių metų?“", $"/seimas/{Bill}?komentaras={Comment:N}#comment-{Comment:N}"));
+        list.QuerySelector("li")!.TextContent.ShouldContain("Rūta Mockutė · komentaras · 2026-12-01");
+        section.FindAll($"#proposal-mentions-{Second}").ShouldBeEmpty();
+        var more = section.Find($"#proposal-mentions-more-{First}");
+        more.GetAttribute("href").ShouldBe($"/seimas/{Bill}?pasiulymas={First:N}#proposal-{First}", "it works without JavaScript too");
+
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(With(comment, argument)));
+        more.Click();
+        section.WaitForAssertion(() => section.FindAll($"#proposal-mentions-{First} li a").Select(a => a.GetAttribute("href"))
+            .ShouldContain($"/seimas/{Bill}?argumentas={Argument:N}#reason-{Argument}"));
+        _parliament.Arguments[^1][2].ShouldBe(First);
+        section.FindAll($"#proposal-mentions-more-{First}").ShouldBeEmpty();
+
+        var state = Services.GetRequiredService<MyBillState>();
+        state.OffersProposals(Bill).ShouldBeTrue("the writing boxes offer to name one");
+        _parliament.Calls.Clear();
+        section.InvokeAsync(() => state.TellProposalNamed(Bill));
+        section.WaitForAssertion(() => _parliament.Calls.ShouldContain("GetBillProposalsAsync"));
+    }
+
+    /// <summary>Design 8.33.7: a link to one proposal serves the section opened, that proposal's row marked, and the decided ones opened when it is among them.</summary>
+    [Fact]
+    public void The_proposal_an_address_names_is_marked_in_an_opened_section()
+    {
+        var page = new BillProposalsResponse([Proposal(First, "Mažesnis tarifas")], 1) { Decided = [Proposal(Second, "Didesnė riba")], DecidedTotal = 1, Described = 2 };
+        var section = Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page).Add(c => c.Opened, true).Add(c => c.Linked, Second));
+
+        section.Find("#proposals-details").HasAttribute("open").ShouldBeTrue();
+        section.Find("#proposals-decided").HasAttribute("open").ShouldBeTrue();
+        section.Find($"#proposal-{Second}").ClassList.ShouldContain("tl-item--linked");
+        section.Find($"#proposal-{First}").ClassList.ShouldNotContain("tl-item--linked");
+        Section(page).Find("#proposals-decided").HasAttribute("open").ShouldBeFalse();
+    }
+
     private void SignedIn() => _account.SetAuthorized("member@pavyzdys.test");
 
     [Fact]

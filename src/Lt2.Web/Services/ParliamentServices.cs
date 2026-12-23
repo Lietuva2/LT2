@@ -484,8 +484,8 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ProposalReads p
     public async Task<ApiResult<BillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
 
-    public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await proposals.OfBillAsync(number, limit, cancellationToken));
+    public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, Guid? proposal = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await proposals.OfBillAsync(number, limit, proposal, cancellationToken));
 
     public async Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpProposalsAsync(slug, limit, cancellationToken));

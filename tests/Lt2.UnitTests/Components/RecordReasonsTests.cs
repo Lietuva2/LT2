@@ -21,6 +21,7 @@ public sealed class RecordReasonsTests : BunitContext
     private static readonly Guid Second = Guid.Parse("0193a1b2-0000-7000-8000-00000000000b");
 
     private readonly ApiFake _appeals;
+    private readonly ApiFake _parliament;
 
     private readonly ApiFake _me;
 
@@ -38,6 +39,9 @@ public sealed class RecordReasonsTests : BunitContext
         var moderation = DispatchProxy.Create<IModerationApi, ApiFake>();
         Services.AddSingleton(appeals);
         Services.AddSingleton(moderation);
+        var parliament = DispatchProxy.Create<Lt2.Api.Contracts.Parliament.IParliamentApi, ApiFake>();
+        _parliament = (ApiFake)(object)parliament;
+        Services.AddSingleton(parliament);
         Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Me.IProfilesApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Auth.IAuthApi, ApiFake>());
         _auth = AddAuthorization();
@@ -321,6 +325,61 @@ public sealed class RecordReasonsTests : BunitContext
         var request = (ReasonRequest)sent[1]!;
         ((Guid)sent[0]!, request.Side, request.Text).ShouldBe((Second, "against", "Pataisytas argumentas."));
         _appeals.Calls.Skip(_appeals.Calls.LastIndexOf("EditReasonAsync")).ShouldContain("GetRecordAsync", "read again in place");
+    }
+
+    /// <summary>
+    /// Design 8.33.7: whoever writes may name a proposal to the bill: one quiet button, only on a bill with described proposals, that
+    /// reads them when pressed; the text then says which. Whoever does not press it sends none.
+    /// </summary>
+    [Fact]
+    public void Writing_an_argument_may_name_a_proposal_to_the_bill()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
+        _appeals.On("FindSimilarAsync", ApiResult<IReadOnlyList<ReasonResponse>>.Ok([]));
+        _appeals.On("WriteReasonAsync", ApiResult<ReasonCreatedResponse>.Ok(new ReasonCreatedResponse(First, "published")));
+        var (open, decided) = (Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"));
+        Lt2.Api.Contracts.Parliament.BillProposalResponse Proposal(Guid id, string? title) =>
+            new(id, new DateOnly(2026, 11, 10), Bill, "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pavyzdys", false, [], "Pavyzdinė asociacija") { Title = title };
+        _parliament.On("GetBillProposalsAsync", ApiResult<Lt2.Api.Contracts.Parliament.BillProposalsResponse>.Ok(
+            new([Proposal(open, "Mažesnis tarifas"), Proposal(Guid.NewGuid(), null)], 2) { Decided = [Proposal(decided, "Didesnė riba")], DecidedTotal = 1, Described = 2 }));
+        var state = Services.GetRequiredService<MyBillState>();
+        var named = 0;
+        state.ProposalNamed += _ => named++;
+
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+        reasons.Find("#add-reason").Click();
+        reasons.FindAll("#reason-proposal-open").ShouldBeEmpty("no described proposals on the bill");
+        reasons.Find("#write-reason button[type=button].btn--plain").Click();
+
+        state.OfferProposals(Bill, any: true);
+        reasons.Find("#add-reason").Click();
+        _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
+        reasons.Find("#reason-proposal-open").TextContent.ShouldBe("Paminėti pasiūlymą");
+        reasons.Find("#reason-proposal-open").Click();
+        reasons.WaitForAssertion(() => reasons.FindAll("#reason-proposal option").Select(o => o.TextContent)
+            .ShouldBe(["Pasirinkite pasiūlymą", "Mažesnis tarifas · 2026-11-10", "Didesnė riba · 2026-11-10"], "the described ones"));
+        reasons.FindAll("#reason-proposal optgroup").Select(g => g.GetAttribute("label")).ShouldBe(["Svarstomi", "Nebesvarstomi"]);
+        reasons.FindAll("#reason-proposal-filter").ShouldBeEmpty("too few to search");
+
+        ReasonRequest Sent()
+        {
+            reasons.Find("#reason-text").Input("Argumentas apie pasiūlymą, kurį verta aptarti.");
+            reasons.Find("#write-reason").Submit();
+            reasons.WaitForAssertion(() => reasons.FindAll("#write-reason").ShouldBeEmpty());
+            return (ReasonRequest)_appeals.Arguments[_appeals.Calls.LastIndexOf("WriteReasonAsync")][1]!;
+        }
+
+        reasons.Find("#reason-side-for").Change(true);
+        reasons.Find("#reason-proposal").Change(open.ToString("D"));
+        Sent().ProposalId.ShouldBe(open);
+        named.ShouldBe(1, "the proposals' own list follows");
+
+        reasons.Find("#add-reason").Click();
+        reasons.Find("#reason-side-for").Change(true);
+        reasons.FindAll("#reason-proposal").ShouldBeEmpty("a new text starts without one");
+        Sent().ProposalId.ShouldBeNull();
+        named.ShouldBe(1);
     }
 
     /// <summary>

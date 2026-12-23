@@ -332,6 +332,7 @@ internal sealed class AppealsService(
         var names = await reads.NamesAsync([userId], cancellationToken);
         var mineIds = mine.Select(r => r.Id).ToList();
         var endorsements = await AppealReads.EndorsementCountsAsync(db, mineIds, cancellationToken);
+        var named = await reads.NamedProposalsAsync(mine.Select(r => r.ProposalId), cancellationToken);
 
         // Owner, 2026-11-18: the person's own marks that do not count now (no side, or the other side's argument), for the
         // short note beside them; only ever the caller's own.
@@ -346,7 +347,7 @@ internal sealed class AppealsService(
             side,
             endorsed,
             AppealRules.Left(endorsed.Count, endorsementLimit),
-            mine.Select(r => AppealReads.ToInfo(r, names, endorsements)).ToList(),
+            mine.Select(r => AppealReads.ToInfo(r, names, endorsements, named: named)).ToList(),
             AppealRules.Left(mine.Count(r => AppealRules.CountedReasonStatuses.Contains(r.Status)), reasonLimit),
             facts?.HasPositionConsent == true)
         {
@@ -536,7 +537,8 @@ internal sealed class AppealsService(
         var similar = ReasonSimilarity.MostSimilar(AppealRules.NormaliseText(request.Text), existing, r => r.Text);
         var names = await reads.NamesAsync(similar.Select(r => r.AuthorUserId), cancellationToken);
         var endorsements = await AppealReads.EndorsementCountsAsync(db, similar.Select(r => r.Id).ToList(), cancellationToken);
-        return Result<IReadOnlyList<ReasonInfo>>.Success(similar.Select(r => AppealReads.ToInfo(r, names, endorsements)).ToList());
+        var named = await reads.NamedProposalsAsync(similar.Select(r => r.ProposalId), cancellationToken);
+        return Result<IReadOnlyList<ReasonInfo>>.Success(similar.Select(r => AppealReads.ToInfo(r, names, endorsements, named: named)).ToList());
     }
 
     /// <summary>
@@ -605,6 +607,11 @@ internal sealed class AppealsService(
             return record.Error!;
         }
 
+        if (await reads.NamedProposalRefusalAsync(request.ProposalId, record.Value.BillNumber, cancellationToken) is { } noProposal)
+        {
+            return noProposal;
+        }
+
         // Either side, whatever the author's own (design 8.2): the position is not read, and writing never stores one.
         var counted = AppealRules.CountedReasonStatuses.ToList();
         var written = await db.Reasons.CountAsync(r => r.RecordId == record.Value.Id && r.AuthorUserId == userId && counted.Contains(r.Status), cancellationToken);
@@ -621,6 +628,7 @@ internal sealed class AppealsService(
             Side = request.Side,
             AuthorUserId = userId,
             Text = text,
+            ProposalId = request.ProposalId,
             Status = flags.Count > 0 ? ReasonStatuses.Pending : ReasonStatuses.Published,
             ScreeningFlags = [.. flags],
             CreatedAt = clock.GetUtcNow(),
@@ -639,7 +647,7 @@ internal sealed class AppealsService(
     }
 
     /// <summary>
-    /// The author edits their argument's text and side (design 8.2, owner 2026-11-17) while the record is open and nobody has
+    /// The author edits their argument's text, side and named proposal (design 8.2, 8.33.7, owner 2026-11-17) while the record is open and nobody has
     /// reacted to it (<see cref="AppealRules.CheckEdit"/>), checked under the argument's lock, which "Man svarbu" and a comment
     /// under it take too. The new text keeps the rules of writing (the length, pre-screening: a flagged edit waits for a
     /// moderator again); the moderator's "seen" goes, since nobody has seen these words; the similar arguments are not asked
@@ -700,9 +708,15 @@ internal sealed class AppealsService(
             return RuleErrors.Of(reacted);
         }
 
+        if (await reads.NamedProposalRefusalAsync(request.ProposalId, record.BillNumber, cancellationToken) is { } noProposal)
+        {
+            return noProposal;
+        }
+
         var now = clock.GetUtcNow();
         reason.Side = request.Side;
         reason.Text = text;
+        reason.ProposalId = request.ProposalId;
         reason.ScreeningFlags = [.. flags];
         reason.Status = AppealRules.StatusAfterEdit(reason.Status, flags.Count > 0);
         reason.SeenAt = null;
@@ -1260,7 +1274,8 @@ internal sealed class AppealsService(
         var names = await reads.NamesAsync(reasons.Select(r => r.AuthorUserId), ct);
         var profiles = await reads.ProfilesAsync(reasons.Select(r => r.AuthorUserId), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, ids, ct);
-        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles) with { Comments = comments.GetValueOrDefault(r.Id) }).ToList();
+        var named = await reads.NamedProposalsAsync(reasons.Select(r => r.ProposalId), ct);
+        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, named) with { Comments = comments.GetValueOrDefault(r.Id) }).ToList();
         var cards = profiles.Values.OrderBy(p => p.ProfileId, StringComparer.Ordinal).Select(p => new AuthorCard(p.ProfileId, p.DisplayName, p.About)).ToList();
         return (items, cards);
     }

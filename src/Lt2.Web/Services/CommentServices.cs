@@ -99,7 +99,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
             return Error.Unauthorized("auth.required");
         }
 
-        var written = await comments.WriteAsync(id, kind, targetId, request.Text, await SpeakerAsync(user, ct), ct);
+        var written = await comments.WriteAsync(id, kind, targetId, new CommentDraft(request.Text, request.ProposalId), await SpeakerAsync(user, ct), ct);
         return written.IsSuccess ? new CommentCreatedResponse(written.Value!.Id) : written.Error!;
     }
 
@@ -107,7 +107,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         user.UserId() is { } id ? await comments.DeleteAsync(id, commentId, await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<Unit>> EditAsync(ClaimsPrincipal user, Guid commentId, CommentRequest request, CancellationToken ct) =>
-        user.UserId() is { } id ? await comments.EditAsync(id, commentId, request.Text, await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
+        user.UserId() is { } id ? await comments.EditAsync(id, commentId, new CommentDraft(request.Text, request.ProposalId), await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<CommentModerationResponse>> ModerationAsync(CancellationToken ct)
     {
@@ -174,7 +174,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         return ids.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(ids, ct);
     }
 
-    private static CommentAuthorResponse Map(CommentAuthor a, IReadOnlyDictionary<long, MpFacts> names) => a.Voice switch
+    internal static CommentAuthorResponse Map(CommentAuthor a, IReadOnlyDictionary<long, MpFacts> names) => a.Voice switch
     {
         CommentVoices.Organisation => new CommentAuthorResponse(a.Voice, a.OrganisationName, a.OrganisationSlug, a.Label is { } l ? new OrganisationLabelResponse(l.ConfirmedBy, l.Domain) : null, null),
         CommentVoices.Mp => new CommentAuthorResponse(a.Voice, null, null, null, Mp(a.SeimasPersonId, names)),
@@ -187,12 +187,12 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         : new MpResponderResponse("", "", p.ToString(System.Globalization.CultureInfo.InvariantCulture), null);
 
     private static CommentResponse Map(CommentView v, IReadOnlyDictionary<long, MpFacts> names) =>
-        new(v.Id, Map(v.Author, names), v.Text, v.CreatedAt, v.AgreedBy.Select(x => new CommentAgreerResponse(x.Name, x.ProfileId)).ToList());
+        new(v.Id, Map(v.Author, names), v.Text, v.CreatedAt, v.AgreedBy.Select(x => new CommentAgreerResponse(x.Name, x.ProfileId)).ToList()) { Proposal = AppealMapping.Map(v.Proposal) };
 
     private static QueueCommentResponse Map(QueueComment q, IReadOnlyDictionary<long, MpFacts> names) => new(
         q.Id, AppealMapping.Map(q.Bill), Map(q.Author, names), q.Text, q.CreatedAt, q.Status, q.Reports.Select(AppealMapping.Map).ToList(),
         new CommentContextResponse(q.Target.Kind, q.Target.TargetId, q.Target.Text, q.Target.AuthorName, q.Target.OrganisationName, Mp(q.Target.SeimasPersonId, names), q.Target.Shown),
-        q.HiddenAt, q.HiddenBy, q.HideStatement);
+        q.HiddenAt, q.HiddenBy, q.HideStatement) { Proposal = AppealMapping.Map(q.Proposal) };
 }
 
 /// <summary>

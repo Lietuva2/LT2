@@ -52,6 +52,19 @@ public static class ProposalWords
         };
     }
 
+    /// <summary>"Aptariama argumentuose (1) ir komentaruose (3)": how many texts on the bill's page name the proposal (design 8.33.7).</summary>
+    public static string Mentioned(IStringLocalizer<AppealUi> l, ProposalMentionsResponse mentions)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        ArgumentNullException.ThrowIfNull(mentions);
+        return (mentions.Reasons, mentions.Comments) switch
+        {
+            (var reasons, 0) => l.Format("Mentions.Arguments", Display.Number(reasons)),
+            (0, var comments) => l.Format("Mentions.Comments", Display.Number(comments)),
+            var (reasons, comments) => l.Format("Mentions.Both", Display.Number(reasons), Display.Number(comments)),
+        };
+    }
+
     /// <summary>"nepritarti", or "pritarti (3 straipsnis), nepritarti (5 straipsnis, kita dalis)": what the main committee thought.</summary>
     public static string Opinion(IStringLocalizer<AppealUi> l, ProposalOpinionResponse opinion)
     {

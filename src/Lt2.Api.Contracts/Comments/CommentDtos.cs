@@ -126,7 +126,11 @@ public sealed record CommentAuthorResponse(string Voice, string? Name, string? O
 public sealed record CommentAgreerResponse(string? Name, string? ProfileId = null);
 
 /// <summary>A shown comment: its name, time, text and who agreed (oldest first).</summary>
-public sealed record CommentResponse(Guid Id, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreerResponse> AgreedBy);
+public sealed record CommentResponse(Guid Id, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreerResponse> AgreedBy)
+{
+    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
+    public NamedProposalResponse? Proposal { get; init; }
+}
 
 /// <summary>
 /// The shown comments of one target, oldest first: <see cref="Count"/> in all, one page of them in <see cref="Items"/>, and
@@ -173,6 +177,9 @@ public sealed record MyHiddenCommentResponse(Guid Id, string Kind, Guid TargetId
 public sealed record CommentRequest
 {
     public string Text { get; init; } = "";
+
+    /// <summary>The proposal to the bill it is about (design 8.33.7); null for none, which takes away one an edited comment had.</summary>
+    public Guid? ProposalId { get; init; }
 }
 
 public sealed record CommentCreatedResponse(Guid Id);
@@ -183,7 +190,11 @@ public sealed record CommentContextResponse(string Kind, Guid TargetId, string? 
 /// <summary>A comment as a moderator sees it (design 8.23.8). Never who reported it.</summary>
 public sealed record QueueCommentResponse(
     Guid Id, BillRefResponse Bill, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, string Status, IReadOnlyList<QueueReportResponse> Reports,
-    CommentContextResponse Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement);
+    CommentContextResponse Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement)
+{
+    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
+    public NamedProposalResponse? Proposal { get; init; }
+}
 
 public sealed record CommentModerationResponse(
     IReadOnlyList<QueueCommentResponse> Reported, IReadOnlyList<QueueCommentResponse> Hidden, int ReportedTotal = 0, int HiddenTotal = 0);

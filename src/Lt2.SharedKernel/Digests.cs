@@ -1,7 +1,14 @@
 namespace Lt2.SharedKernel;
 
 /// <summary>An argument as it goes into a summary: its side, words and "Man svarbu" count. No author: a summary holds no person.</summary>
-public sealed record DigestReason(string Side, string Text, int Endorsements);
+public sealed record DigestReason(string Side, string Text, int Endorsements)
+{
+    /// <summary>The proposal the argument is about (design 8.33.7), so its words are understood without the page; null for most.</summary>
+    public DigestReasonProposal? Proposal { get; init; }
+}
+
+/// <summary>The proposal an argument in a summary is about: its short title, and whether AI wrote that.</summary>
+public sealed record DigestReasonProposal(string Title, bool ByAi);
 
 /// <summary>
 /// The rule for "(iš N)" beside a side's arguments in a summary (design 8.4, owner 2026-11-20): the number of published
@@ -167,7 +174,11 @@ public sealed record DigestCandidate(
 /// An argument a summary may hold (design 8.4, 8.19.2, owner 2026-11-17): published and not hidden, with its "Man svarbu" count
 /// now and when it first became public. No author.
 /// </summary>
-public sealed record DigestPoolReason(Guid Id, Guid RecordId, string Side, string Text, int Endorsements, DateTimeOffset PublishedAt);
+public sealed record DigestPoolReason(Guid Id, Guid RecordId, string Side, string Text, int Endorsements, DateTimeOffset PublishedAt)
+{
+    /// <summary>The proposal it is about (design 8.33.7), while that can be shown.</summary>
+    public DigestReasonProposal? Proposal { get; init; }
+}
 
 /// <summary>
 /// How many on each side said they support a party (design 8.4, 5.2 party_support). Only ever published for groups of at

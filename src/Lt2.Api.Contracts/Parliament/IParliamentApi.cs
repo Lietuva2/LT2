@@ -66,9 +66,10 @@ public interface IParliamentApi
 
     /// <summary>
     /// Design 7.2, 8.33.1: a bill's proposals, those still considered (the most supported first) and those decided (the newest
-    /// first), <paramref name="limit"/> of each (<see cref="ProposalLimits"/>).
+    /// first), <paramref name="limit"/> of each (<see cref="ProposalLimits"/>); the one <paramref name="proposal"/> names is among them
+    /// wherever it stands, with every text that names it (8.33.7).
     /// </summary>
-    Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default);
+    Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, Guid? proposal = null, CancellationToken cancellationToken = default);
 
     /// <summary>Design 7.3: the bills an MP made proposals to, latest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>
     Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default);

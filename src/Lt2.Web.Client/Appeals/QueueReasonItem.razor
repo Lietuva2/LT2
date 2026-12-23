@@ -21,6 +21,7 @@
     <div class="said">
         <div class="said__by"><b>@(Reason.AuthorName ?? L["Reasons.Anonymous"])</b></div>
         <TypedText Text="@Reason.Text" Class="bubble bubble--people voice" />
+        <NamedProposalLine Number="@Reason.Bill.Number" Proposal="Reason.Proposal" Id="@($"{(Panel ? "panel" : "queue")}-about-{Reason.Id}")" />
     </div>
     <Reports Items="Reason.Reports" />
     <ModerationActions Id="Reason.Id" Kind="@ReportTargets.Reason" Status="@Reason.Status" RecordStatus="@Reason.RecordStatus" MergeCandidates="Reason.MergeCandidates" Comments="Reason.Comments" IdPrefix="@(Panel ? "panel-" : "")"

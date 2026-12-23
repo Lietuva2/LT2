@@ -1,0 +1,16 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* "Apie pasiūlymą: „…“" under an argument or a comment that names a proposal to the bill (design 8.33.7): a link to the
+   proposal's row on the bill's page. Nothing for a text that names none, as most do not. *@
+@if (Proposal is { } proposal)
+{
+    <p class="small" id="@Id">@L["Named.About"] <a href="@BillTextLinks.ToProposal(Number, proposal.Id)">„@proposal.Title“</a></p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    [Parameter] public NamedProposalResponse? Proposal { get; set; }
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+}

@@ -95,14 +95,6 @@ public interface IFollowerCounts
     Task<int> MemberAsync(string profileId, CancellationToken cancellationToken);
 }
 
-/// <summary>The kinds of a member's own texts (design 8.25.2): an argument, or a comment written in their own voice (8.23.2).</summary>
-public static class MemberTextKinds
-{
-    public const string Argument = "argument";
-
-    public const string Comment = "comment";
-}
-
 /// <summary>
 /// A published text as a member's public page lists it (design 8.25.2): an argument with the side it was written for (public
 /// anyway beside it), or a comment in the member's own voice with the kind of text it stands under (<c>reason</c>,

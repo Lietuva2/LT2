@@ -126,7 +126,11 @@ public sealed record DigestSending(string Mode, string Setting, string? Lock);
 /// An argument of a summary on the moderators' screen (design 8.19.2): its id while the summary is prepared (for "Paslėpti"),
 /// null in one gone; <paramref name="Replacement"/>: it came in for a hidden one ("Įtrauktas vietoj paslėpto").
 /// </summary>
-public sealed record DigestReviewReason(Guid? Id, string Side, string Text, int Endorsements, bool Replacement);
+public sealed record DigestReviewReason(Guid? Id, string Side, string Text, int Endorsements, bool Replacement)
+{
+    /// <summary>The proposal it is about (design 8.33.7).</summary>
+    public DigestReasonProposal? Proposal { get; init; }
+}
 
 /// <summary>
 /// A bill of a summary on the moderators' screen: for a prepared one its numbers now, whether a moderator holds it

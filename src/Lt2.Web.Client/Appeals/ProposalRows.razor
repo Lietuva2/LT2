@@ -17,7 +17,7 @@
     @foreach (var p in Items)
     {
         var count = CountOf(p);
-        <li class="tl-item" id="proposal-@p.Id" @key="p.Id">
+        <li class="tl-item @(!OnList && Linked == p.Id ? "tl-item--linked" : null)" id="@Lt2.Vocabulary.BillTextLinks.ProposalElement(p.Id)" @key="p.Id">
             <div class="tl-item__main">
                 <span class="row">
                     <time class="tag num" datetime="@Display.Day(p.RegisteredOn)">@Display.Day(p.RegisteredOn)</time>
@@ -59,6 +59,7 @@
                 {
                     <span class="fine" id="proposal-again-@p.Id">@L["Proposal.Again"]</span>
                 }
+                <ProposalMentionsList BillNumber="@BillNumber" ProposalId="p.Id" Mentions="p.Mentions" Opened="@(Linked == p.Id)" OnMore="@MoreOf(p.Id)" />
                 @if (Moderator)
                 {
                     <ProposalDescriptionForm Proposal="p" BillNumber="@BillNumber" OnSaved="OnDescribed" />
@@ -120,6 +121,12 @@
     /// <summary>A moderator may write, correct and remove a description (design 8.33.3).</summary>
     [Parameter] public bool Moderator { get; set; }
 
+    /// <summary>The proposal whose texts are all listed (design 8.33.7), marked.</summary>
+    [Parameter] public Guid? Linked { get; set; }
+
+    /// <summary>All the texts that name the given proposal are asked for; without it "Rodyti daugiau" leads to the bill's page.</summary>
+    [Parameter] public EventCallback<Guid> OnMentions { get; set; }
+
     /// <summary>How much a bill's support in all changed by the caller's press.</summary>
     [Parameter] public EventCallback<int> OnSupport { get; set; }
 
@@ -136,6 +143,8 @@
     private bool _reading = true;
     private Guid? _consentFor;
     private Guid? _refocus;
+
+    private EventCallback MoreOf(Guid id) => OnMentions.HasDelegate ? EventCallback.Factory.Create(this, () => OnMentions.InvokeAsync(id)) : default;
 
     private string SignInHref => LandingPath.SignInLink(LandingPath.PathOf(Navigation.Uri, Navigation.BaseUri));
 

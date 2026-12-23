@@ -37,7 +37,7 @@ internal static class RecordQueries
 /// </summary>
 internal sealed class AppealReads(
     IParticipants participants, IPublicProfiles profiles, IBillCatalogue bills, IReadableTitles titles, ISettings settings, IAiAssistant assistant, IBillTextSource texts,
-    TimeProvider clock)
+    IBillProposals proposals, TimeProvider clock)
 {
     public async Task<int> MinimumAsync(CancellationToken ct) => await settings.GetAsync(SettingKeys.DigestThresholdMinimum, ct);
 
@@ -246,10 +246,28 @@ internal sealed class AppealReads(
                 .Select(g => new { g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
+    /// <summary>
+    /// The proposals the given texts are about (design 8.33.7), by id; one that cannot be shown is missing. Nothing is read when no
+    /// text names one, as most do not.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> NamedProposalsAsync(IEnumerable<Guid?> ids, CancellationToken ct) =>
+        await proposals.TitlesAsync(ids.OfType<Guid>().Distinct().ToList(), ct);
+
+    /// <summary>
+    /// Whether a text on <paramref name="billNumber"/> may name <paramref name="proposalId"/> (design 8.33.7): none, or a listed and
+    /// described proposal to the same bill, still considered or not; anything else is <c>proposal.not-found</c>.
+    /// </summary>
+    public async Task<Error?> NamedProposalRefusalAsync(Guid? proposalId, string billNumber, CancellationToken ct) =>
+        proposalId is { } id && (await proposals.TitlesAsync([id], ct)).GetValueOrDefault(id)?.BillNumber != billNumber ? Error.NotFound("proposal.not-found") : null;
+
     public static ReasonInfo ToInfo(
-        Reason r, IReadOnlyDictionary<Guid, string?> names, IReadOnlyDictionary<Guid, int> endorsements, IReadOnlyDictionary<Guid, PublicProfileFacts>? profiles = null) =>
+        Reason r, IReadOnlyDictionary<Guid, string?> names, IReadOnlyDictionary<Guid, int> endorsements, IReadOnlyDictionary<Guid, PublicProfileFacts>? profiles = null,
+        IReadOnlyDictionary<Guid, ProposalTitle>? named = null) =>
         new(r.Id, r.Side, r.Text, names.GetValueOrDefault(r.AuthorUserId), endorsements.GetValueOrDefault(r.Id), r.Status, r.CreatedAt,
-            profiles?.GetValueOrDefault(r.AuthorUserId)?.ProfileId);
+            profiles?.GetValueOrDefault(r.AuthorUserId)?.ProfileId)
+        {
+            Proposal = named.Of(r.ProposalId),
+        };
 
     /// <summary>The bill's record (open, closed or hidden), at most one (design 8.12.1); null while the bill has none.</summary>
     public static Task<BillRecord?> FindRecordAsync(AppealsDb db, string billNumber, bool tracking, CancellationToken ct)
@@ -260,6 +278,13 @@ internal sealed class AppealReads(
     }
 
     public static string NormaliseBillNumber(string number) => number.Trim().ToUpperInvariant();
+}
+
+internal static class NamedProposals
+{
+    /// <summary>The proposal a text names, among those read (<see cref="AppealReads.NamedProposalsAsync"/>); null for none.</summary>
+    public static ProposalTitle? Of(this IReadOnlyDictionary<Guid, ProposalTitle>? named, Guid? proposalId) =>
+        proposalId is { } id ? named?.GetValueOrDefault(id) : null;
 }
 
 /// <summary>

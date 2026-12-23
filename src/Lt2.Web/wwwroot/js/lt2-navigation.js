@@ -12,7 +12,10 @@
  *     Blazor's to scroll to). A link within the same page, a form and Back or Forward keep Blazor's own scrolling
  *     (lt2-return.js holds the place on Back and Forward);
  *   - a link inside data-keep-place (the views of "Projektai", ProjectViews.razor; owner, 2026-12-05) leads to another
- *     page as if it were the same one: the reader stays where they stood, as with the filters' form.
+ *     page as if it were the same one: the reader stays where they stood, as with the filters' form;
+ *   - on a link whose fragment the patched page does not show yet, goes there when it does: a signed-in member's islands
+ *     bring an argument or a comment further down the list, or open its discussion, only after the page is patched
+ *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins.
  * Nothing is stored. Without Blazor (no script, a full page load) nothing here runs.
  */
 (function () {
@@ -26,7 +29,12 @@
 
   var showTimer = 0;
   var giveUpTimer = 0;
+  // How long an island may take to show what the link leads to.
+  var ARRIVES = 5000;
+
   var toTop = false;
+  var toFragment = false;
+  var stopWaiting = null;
   var press = null;
 
   function bar() {
@@ -68,6 +76,41 @@
     return link;
   }
 
+  function fragment() {
+    var el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    return el && el.getClientRects().length > 0 ? el : null;
+  }
+
+  function waitForFragment() {
+    if (window.location.hash.length <= 1) return;
+    var there = fragment();
+    if (there) {
+      there.scrollIntoView(); // Blazor may have looked for it a moment before the island had it
+      return;
+    }
+
+    var place = window.location.href;
+    var observer = new MutationObserver(function () {
+      var el = window.location.href === place ? fragment() : null;
+      if (!el && window.location.href === place) return;
+      stopWaiting();
+      if (el) el.scrollIntoView();
+    });
+    var timer = window.setTimeout(function () { stopWaiting(); }, ARRIVES);
+    var acts = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+    stopWaiting = function () {
+      stopWaiting = null;
+      observer.disconnect();
+      window.clearTimeout(timer);
+      acts.forEach(function (name) { window.removeEventListener(name, given, true); });
+    };
+    function given() {
+      if (stopWaiting) stopWaiting();
+    }
+    acts.forEach(function (name) { window.addEventListener(name, given, { capture: true, passive: true }); });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'id'] });
+  }
+
   // Capture on the window runs before Blazor's listener on the document; the bubbling listener on the window runs after it.
   window.addEventListener('click', function () {
     press = { href: window.location.href, y: window.scrollY };
@@ -83,6 +126,7 @@
     var to = new URL(window.location.href);
     if (from.pathname === to.pathname && from.search === to.search) return; // a fragment on the same page
     start();
+    toFragment = true;
     if (from.pathname !== to.pathname) {
       toTop = to.hash.length <= 1 && !link.closest('[data-keep-place]');
       if (Math.abs(window.scrollY - before.y) > 1) window.scrollTo(0, before.y);
@@ -94,12 +138,14 @@
     if (!event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-enhance')) return;
     if (form.getAttribute('data-enhance') === 'false') return;
     toTop = false;
+    toFragment = false;
     start();
   });
 
   window.addEventListener('popstate', function () {
     if (pageOf(window.location.href) === shown) return; // a fragment on the same page
     toTop = false;
+    toFragment = false;
     start();
   });
 
@@ -109,6 +155,11 @@
     if (toTop) {
       toTop = false;
       window.scrollTo(0, 0);
+    }
+    if (stopWaiting) stopWaiting();
+    if (toFragment) {
+      toFragment = false;
+      waitForFragment();
     }
   });
 })();
