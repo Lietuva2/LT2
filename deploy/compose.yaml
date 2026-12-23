@@ -27,7 +27,7 @@ x-dotnet-hardening: &dotnet-hardening
 
 services:
   caddy:
-    image: caddy:2.10
+    image: caddy:2.11
     restart: unless-stopped
     # Caddy listens on the published ports themselves (http_port in the Caddyfile, the HTTPS port in its site address), so
     # its redirects are right.
@@ -275,7 +275,7 @@ services:
 
   # Local only: catches every email; web UI and API on http://localhost:8025.
   mailpit:
-    image: axllent/mailpit:v1.34
+    image: axllent/mailpit:v1.35
     profiles: [local, mailpit]
     restart: unless-stopped
     ports:
