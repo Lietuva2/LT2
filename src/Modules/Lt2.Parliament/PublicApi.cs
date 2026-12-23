@@ -139,6 +139,19 @@ public interface IProposalAiDescriptions
     Task<Result<Unit>> DescribeAsync(Guid proposalId, StaffActor moderator, CancellationToken cancellationToken);
 }
 
+/// <summary>The main committee's conclusions on a bill the site knows, and how many of them are read.</summary>
+public sealed record BillConclusionsFound(int Found, int Read);
+
+/// <summary>
+/// Design 8.33.3: the main committee's conclusions on one bill are looked up on e-seimas and read now, because a moderator asked;
+/// audited. Refused with <c>conclusions.off</c> while <see cref="ICommitteeConclusions"/> is off, <c>conclusions.busy</c> while
+/// another run reads them, and <c>conclusions.not-fetched</c> when e-seimas did not give them all.
+/// </summary>
+public interface IBillConclusions
+{
+    Task<Result<BillConclusionsFound>> LookUpAsync(string billNumber, StaffActor moderator, CancellationToken cancellationToken);
+}
+
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
 /// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one (<see cref="ReadingProblems"/>, with its detail).</summary>
 public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem, string? Detail = null);

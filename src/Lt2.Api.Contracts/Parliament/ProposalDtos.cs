@@ -116,6 +116,9 @@ public sealed record ProposalBillsResponse(IReadOnlyList<ProposalBillResponse> I
 /// <summary>The caller's own (design 8.33.2): the proposals they support, and whether they have given the positions consent (6.5).</summary>
 public sealed record MyProposalsResponse(IReadOnlyList<Guid> Supported, bool HasPositionConsent);
 
+/// <summary>The main committee's conclusions on a bill (design 8.33.3): how many the site knows, and how many of them it has read.</summary>
+public sealed record BillConclusionsResponse(int Found, int Read);
+
 /// <summary>A moderator's description of a proposal (design 8.33.3): one line, and one or two sentences on what would change.</summary>
 public sealed record ProposalDescriptionRequest
 {
@@ -168,4 +171,7 @@ public interface IProposalsApi
 
     /// <summary>POST, moderator: the server's AI reads the proposal's document and describes it now; it answers once that is done.</summary>
     Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>POST, moderator: the server looks up and reads the main committee's conclusions on the bill now; it answers once that is done.</summary>
+    Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default);
 }

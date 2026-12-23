@@ -4,7 +4,7 @@
 @inject FluentValidation.IValidator<ProposalDescriptionRequest> Validator
 
 @* A moderator writes, corrects or removes a proposal's description (design 8.33.3), in its row on the bill's page, or has the
-   server's AI write a missing one ("Parengti su DI", half a minute or so). The server checks the role again and keeps an audit
+   server's AI write a missing one ("Parengti su DI", half a minute or so; the main committee's conclusions on the bill are looked up with it). The server checks the role again and keeps an audit
    entry without the text. *@
 @if (!_open)
 {
@@ -45,6 +45,8 @@ else
 @code {
     [Parameter, EditorRequired] public BillProposalResponse Proposal { get; set; } = default!;
 
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
     [Parameter] public EventCallback OnSaved { get; set; }
 
     private bool _open;
@@ -68,7 +70,11 @@ else
 
     private Task AskAiAsync() => RunAsync(async () =>
     {
-        if (Succeeded(await Proposals.DescribeByAiAsync(Proposal.Id)))
+        var described = await Proposals.DescribeByAiAsync(Proposal.Id);
+
+        // The committee's opinion of the proposal belongs to it as well; when it cannot be had now, the worker looks it up later.
+        var conclusions = await Proposals.LookUpConclusionsAsync(BillNumber);
+        if (Succeeded(described) || conclusions.Value is { Read: > 0 })
         {
             await DoneAsync();
         }

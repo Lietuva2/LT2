@@ -168,6 +168,11 @@ public static class ParliamentRoutes
     /// <summary>POST, moderator: the server's AI describes the proposal now (design 8.33.3).</summary>
     public const string ProposalAiDescription = ProposalDescription + "/ai";
 
+    /// <summary>POST, moderator: the main committee's conclusions on the bill are looked up on e-seimas and read now (design 8.33.3).</summary>
+    public const string BillConclusions = ApiRoutes.Prefix + "/moderation/bills/{number}/conclusions";
+
+    public static string BillConclusionsOf(string number) => $"{ApiRoutes.Prefix}/moderation/bills/{Uri.EscapeDataString(number)}/conclusions";
+
     public static string ProposalSupportOf(string number, Guid id) => $"{BillByNumber(number)}/proposals/{id:D}/support";
 
     public static string ProposalDescriptionOf(Guid id) => $"{ApiRoutes.Prefix}/moderation/proposals/{id:D}/description";

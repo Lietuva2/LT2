@@ -27,6 +27,9 @@ internal static class ConclusionRules
     /// <summary>How long after a bill's conclusions were looked up they are again: the daily open data may have missed one.</summary>
     public static readonly TimeSpan SeekAgainAfter = TimeSpan.FromDays(14);
 
+    /// <summary>The same for a moderator who asks: pressed for one proposal after another, a bill's conclusions are looked up once.</summary>
+    public static readonly TimeSpan AskAgainAfter = TimeSpan.FromHours(1);
+
     /// <summary>
     /// The current committee whose name is <paramref name="written"/> (the conclusion's heading, any case and spacing), or
     /// null.
@@ -38,13 +41,29 @@ internal static class ConclusionRules
         string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
 }
 
+/// <summary>What a look-up of one bill's conclusions gave: how many are known, how many of them are read, and why it could not be done in full.</summary>
+internal sealed record ConclusionLookup(int Found, int Read, string? Refusal);
+
+/// <summary>Why a bill's conclusions were not looked up, or not all of them (design 8.33.3).</summary>
+internal static class ConclusionLookupRefusals
+{
+    public const string NoBill = "no-bill";
+
+    /// <summary>Another run is reading this bill's conclusions.</summary>
+    public const string Busy = "busy";
+
+    /// <summary>e-seimas did not answer the search or did not give a conclusion.</summary>
+    public const string NotFetched = "not-fetched";
+}
+
 /// <summary>
-/// Design 8.32.3, "Reading the conclusions", run by the worker: reads each main committee's conclusion the import found
+/// Design 8.32.3, "Reading the conclusions", run by the worker, and for one bill when a moderator asks (<see cref="LookUpAsync"/>): reads each main committee's conclusion the import found
 /// linked to a bill (<see cref="ConclusionDocument"/>) from e-seimas once, keeps its text raw, and saves it as the bill's
 /// conclusion by the system (<see cref="ICommitteeWork.SaveConclusionAsync"/> with no staff member) when it names the bill,
 /// a current committee, its date, one of the three decisions and the vote. A conclusion it cannot read or match is noted
 /// for <c>/seimo-duomenys</c> and changes nothing. Its lines on MPs' proposals are read with it (<see cref="ConclusionOpinionParser"/>,
 /// design 8.33.2), whether or not the rest could be; and first the older conclusions of the bills with proposals are looked up.
+/// One bill's conclusions are looked up and read by one run at a time (<see cref="BillLock"/>).
 /// </summary>
 internal sealed class ConclusionReader(
     IHttpClientFactory http,
@@ -77,20 +96,18 @@ internal sealed class ConclusionReader(
         var outcomes = new List<ConclusionOutcome>();
         foreach (var document in pending)
         {
-            if (await ReadAsync(db, baseAddress, document, current, cancellationToken) is not { } outcome)
+            await using var held = await BillLock.TryTakeAsync(db, document.BillNumber, cancellationToken);
+            if (held is null)
             {
-                await db.SaveChangesAsync(cancellationToken); // only its lines on proposals were read again
-                continue;
+                continue; // a moderator has it read right now
             }
 
-            outcomes.Add(outcome);
-            if (outcome.Problem is { } problem)
+            await db.Entry(document).ReloadAsync(cancellationToken);
+            if ((document.Status == ConclusionDocumentStatuses.Pending || document.Body is not null && document.OpinionsVersion < ConclusionOpinionParser.Version)
+                && await ReadAndNoteAsync(db, baseAddress, document, current, notes, cancellationToken) is { } outcome)
             {
-                notes.Add(new ReadingProblemNote(AgendaDocumentReader.PortalAddress(document.Id), outcome.Day, problem, outcome.Detail));
-                logger.LogError("Committee conclusion {Document} for {Bill}: {Problem} {Detail}", document.Id, document.BillNumber, problem, outcome.Detail);
+                outcomes.Add(outcome);
             }
-
-            await db.SaveChangesAsync(cancellationToken);
         }
 
         await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.CommitteeConclusion, notes, cancellationToken);
@@ -99,10 +116,73 @@ internal sealed class ConclusionReader(
         return outcomes;
     }
 
+    /// <summary>Whether there is an e-seimas to read.</summary>
+    public bool CanRead => options.Value.BaseAddress is not null;
+
+    /// <summary>
+    /// Design 8.33.3: one bill's conclusions now, whatever became of the bill: looked up by its number, unless that was done within the
+    /// hour, and every one not read yet is read, also one whose fetches failed for good.
+    /// </summary>
+    public async Task<ConclusionLookup> LookUpAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        var baseAddress = options.Value.BaseAddress ?? throw new InvalidOperationException("No e-seimas to read.");
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await db.Bills.FirstOrDefaultAsync(b => b.Number == billNumber, cancellationToken) is not { } bill)
+        {
+            return new ConclusionLookup(0, 0, ConclusionLookupRefusals.NoBill);
+        }
+
+        await using var held = await BillLock.TryTakeAsync(db, bill.Number, cancellationToken);
+        if (held is null)
+        {
+            return new ConclusionLookup(0, 0, ConclusionLookupRefusals.Busy);
+        }
+
+        await db.Entry(bill).ReloadAsync(cancellationToken);
+        var notes = new List<ReadingProblemNote>();
+        var searched = true;
+        if (bill.ConclusionsSoughtAt is not { } sought || sought < clock.GetUtcNow() - ConclusionRules.AskAgainAfter)
+        {
+            using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+            searched = await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken);
+        }
+
+        var due = await db.ConclusionDocuments
+            .Where(d => d.BillNumber == bill.Number
+                && (d.Status == ConclusionDocumentStatuses.Pending || (d.Body == null ? d.Status == ConclusionDocumentStatuses.Failed : d.OpinionsVersion < ConclusionOpinionParser.Version)))
+            .OrderBy(d => d.FoundAt).Take(ConclusionRules.PerRun).ToListAsync(cancellationToken);
+        var current = due.Count == 0 ? [] : await committees.CommitteesAsync(cancellationToken);
+        foreach (var document in due)
+        {
+            await ReadAndNoteAsync(db, baseAddress, document, current, notes, cancellationToken);
+        }
+
+        await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.CommitteeConclusion, notes, cancellationToken);
+        var read = await db.ConclusionDocuments.Where(d => d.BillNumber == bill.Number)
+            .Select(d => d.Body != null || d.Status == ConclusionDocumentStatuses.Saved || d.Status == ConclusionDocumentStatuses.Skipped).ToListAsync(cancellationToken);
+        return new ConclusionLookup(read.Count, read.Count(r => r), searched && read.TrueForAll(r => r) ? null : ConclusionLookupRefusals.NotFetched);
+    }
+
+    /// <summary>Reads one conclusion and stores what became of it; a problem goes to <paramref name="notes"/>. Null as <see cref="ReadAsync"/>.</summary>
+    private async Task<ConclusionOutcome?> ReadAndNoteAsync(
+        ParliamentDb db, Uri baseAddress, ConclusionDocument document, IReadOnlyList<CommitteeRef> current, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
+    {
+        var outcome = await ReadAsync(db, baseAddress, document, current, cancellationToken);
+        if (outcome?.Problem is { } problem)
+        {
+            notes.Add(new ReadingProblemNote(AgendaDocumentReader.PortalAddress(document.Id), outcome.Day, problem, outcome.Detail));
+            logger.LogError("Committee conclusion {Document} for {Bill}: {Problem} {Detail}", document.Id, document.BillNumber, problem, outcome.Detail);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return outcome;
+    }
+
     /// <summary>
     /// Design 8.33.2: looks up the conclusions of the bills with proposals of the MPs that the Seimas has not voted on finally, by
     /// their number in e-seimas's document search, and notes those not known yet as the import does. The open data names only a
-    /// day's changed documents, so the older are found only so. The bills planned soonest go first; a failed search ends the round.
+    /// day's changed documents, so the older are found only so. The bills planned soonest go first, then those with the newest
+    /// proposal, as the descriptions do (design 8.33.3); a failed search ends the round.
     /// </summary>
     private async Task SeekAsync(ParliamentDb db, Uri baseAddress, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
     {
@@ -111,31 +191,46 @@ internal sealed class ConclusionReader(
             .Where(b => (b.ConclusionsSoughtAt == null || b.ConclusionsSoughtAt < now - ConclusionRules.SeekAgainAfter)
                 && db.BillProposals.Any(p => p.BillId == b.Id && p.GoneAt == null && !p.Withdrawn && db.BillProposalAuthors.Any(a => a.ProposalId == p.Id))
                 && !db.VoteBills.Any(vb => vb.BillId == b.Id && db.Votes.Any(v => v.Id == vb.VoteId && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption)))
+            .Select(b => new { Bill = b, Newest = db.BillProposals.Where(p => p.BillId == b.Id && p.GoneAt == null && !p.Withdrawn).Max(p => p.RegisteredOn) })
             .ToListAsync(cancellationToken);
         if (due.Count == 0)
         {
             return;
         }
 
-        var planned = await agenda.ForBillsAsync(due.Select(b => b.Number).ToList(), cancellationToken);
+        var planned = await agenda.ForBillsAsync(due.Select(b => b.Bill.Number).ToList(), cancellationToken);
         using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
-        foreach (var bill in due.OrderBy(b => planned.TryGetValue(b.Number, out var date) ? date.Date : DateOnly.MaxValue)
-                     .ThenBy(b => b.ConclusionsSoughtAt ?? DateTimeOffset.MinValue).ThenBy(b => b.Number, StringComparer.Ordinal).Take(ConclusionRules.SoughtPerRun))
+        foreach (var bill in due.OrderBy(b => planned.TryGetValue(b.Bill.Number, out var date) ? date.Date : DateOnly.MaxValue)
+                     .ThenBy(b => b.Bill.ConclusionsSoughtAt ?? DateTimeOffset.MinValue).ThenByDescending(b => b.Newest)
+                     .ThenBy(b => b.Bill.Number, StringComparer.Ordinal).Select(b => b.Bill).Take(ConclusionRules.SoughtPerRun))
         {
-            var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, bill.Number), cancellationToken);
-            if ((problem is null ? BillSearch.Conclusions(answer, bill.Number) : null) is not { } found)
+            await using var held = await BillLock.TryTakeAsync(db, bill.Number, cancellationToken);
+            if (held is not null && !await SeekBillAsync(db, client, baseAddress, bill, notes, cancellationToken))
             {
-                problem ??= "no-results";
-                logger.LogWarning("Conclusions on {Bill}: the search failed: {Problem}", bill.Number, problem);
-                notes.Add(new ReadingProblemNote(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, ReadingProblems.SearchFailed, problem));
                 break;
             }
-
-            var known = await db.ConclusionDocuments.Where(d => found.Contains(d.Id)).Select(d => d.Id).ToListAsync(cancellationToken);
-            db.ConclusionDocuments.AddRange(found.Except(known).Select(id => new ConclusionDocument { Id = id, BillNumber = bill.Number, FoundAt = now }));
-            bill.ConclusionsSoughtAt = now;
-            await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>Looks up one bill's conclusions by its number and keeps those not known yet as pending; false, with a note, when the search failed.</summary>
+    private async Task<bool> SeekBillAsync(
+        ParliamentDb db, HttpClient client, Uri baseAddress, Bill bill, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
+    {
+        var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, bill.Number), cancellationToken);
+        if ((problem is null ? BillSearch.Conclusions(answer, bill.Number) : null) is not { } found)
+        {
+            problem ??= "no-results";
+            logger.LogWarning("Conclusions on {Bill}: the search failed: {Problem}", bill.Number, problem);
+            notes.Add(new ReadingProblemNote(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, ReadingProblems.SearchFailed, problem));
+            return false;
+        }
+
+        var now = clock.GetUtcNow();
+        var known = await db.ConclusionDocuments.Where(d => found.Contains(d.Id)).Select(d => d.Id).ToListAsync(cancellationToken);
+        db.ConclusionDocuments.AddRange(found.Except(known).Select(id => new ConclusionDocument { Id = id, BillNumber = bill.Number, FoundAt = now }));
+        bill.ConclusionsSoughtAt = now;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>
@@ -236,5 +331,43 @@ internal sealed class ConclusionReader(
         document.Status = ConclusionDocumentStatuses.Failed;
         document.Problem = problem;
         return new ConclusionOutcome(document.Id, document.BillNumber, day, ConclusionDocumentStatuses.Failed, problem, detail);
+    }
+
+    /// <summary>
+    /// One bill's conclusions are looked up and read by one run at a time, the worker's or a moderator's: a PostgreSQL session
+    /// advisory lock on the context's own connection, given back when disposed; null when another holds it.
+    /// </summary>
+    private sealed class BillLock(ParliamentDb db, string name) : IAsyncDisposable
+    {
+        public static async Task<BillLock?> TryTakeAsync(ParliamentDb db, string billNumber, CancellationToken cancellationToken)
+        {
+            var name = "parliament.conclusions:" + billNumber;
+            await db.Database.OpenConnectionAsync(cancellationToken);
+            var taken = false;
+            try
+            {
+                taken = (await db.Database.SqlQuery<bool>($"SELECT pg_try_advisory_lock(hashtextextended({name}, 0)) AS \"Value\"").ToListAsync(cancellationToken))[0];
+                return taken ? new BillLock(db, name) : null;
+            }
+            finally
+            {
+                if (!taken)
+                {
+                    await db.Database.CloseConnectionAsync();
+                }
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_unlock(hashtextextended({name}, 0))", CancellationToken.None);
+            }
+            finally
+            {
+                await db.Database.CloseConnectionAsync();
+            }
+        }
     }
 }

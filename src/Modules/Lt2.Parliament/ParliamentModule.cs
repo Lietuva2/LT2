@@ -213,12 +213,14 @@ public static class ParliamentModule
         return services;
     }
 
-    /// <summary>A moderator's ask for a proposal's description (design 8.33.3), from e-seimas behind <c>ESeimas:BaseAddress</c>. Web only.</summary>
+    /// <summary>A moderator's ask for a proposal's description and for the bill's conclusions (design 8.33.3), from e-seimas behind <c>ESeimas:BaseAddress</c>. Web only.</summary>
     public static IServiceCollection AddParliamentProposalTexts(this IServiceCollection services, IConfiguration configuration)
     {
         AddESeimasClient(services, configuration);
         services.TryAddScoped<Import.Proposals.ProposalDescriber>();
         services.AddScoped<IProposalAiDescriptions, Application.ProposalAiDescriptions>();
+        services.TryAddScoped<Import.Conclusions.ConclusionReader>();
+        services.AddScoped<IBillConclusions, Application.BillConclusions>();
         return services;
     }
 

@@ -232,6 +232,47 @@ public sealed class BillProposalsTests : BunitContext
         section.WaitForAssertion(() => JSInterop.Invocations["history.replaceState"].Single().Arguments[2].ShouldBe("/seimas/XVP-0412?pasiulymai=55"));
     }
 
+    /// <summary>Design 8.33.3 (owner, 2026-12-23): with nothing left to describe, the committee's conclusion is still looked up and the rows read again.</summary>
+    [Fact]
+    public void A_moderator_has_the_committees_conclusion_looked_up_when_every_proposal_is_described()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        var page = new BillProposalsResponse([Proposal(First, "Mažesnis tarifas")], 1);
+        var after = new BillProposalsResponse([Proposal(First, "Mažesnis tarifas") with { Opinion = new ProposalOpinionResponse([new ProposalOpinionPartResponse("rejected", null)], "https://e-seimas.lrs.lt/x") }], 1);
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(after));
+        _proposals.On("LookUpConclusionsAsync", ApiResult<BillConclusionsResponse>.Ok(new BillConclusionsResponse(1, 1)));
+        var section = Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page).Add(c => c.Moderator, true));
+
+        section.Find("#proposals-ai-all").Click();
+
+        section.WaitForAssertion(() => section.Markup.ShouldContain("Visi šio projekto pasiūlymai jau aprašyti. Perskaityta pagrindinio komiteto išvadų: 1 iš 1."));
+        section.Find($"#proposal-opinion-{First}").TextContent.ShouldContain("nepritarti");
+        _proposals.Calls.ShouldNotContain("DescribeByAiAsync");
+
+        _proposals.On("LookUpConclusionsAsync", ApiResult<BillConclusionsResponse>.Ok(new BillConclusionsResponse(0, 0)));
+        section.Find("#proposals-ai-all").Click();
+        section.WaitForAssertion(() => section.Markup.ShouldContain("Pagrindinio komiteto išvados e. Seime nerasta."));
+    }
+
+    /// <summary>"Parengti su DI" of one proposal looks up the bill's conclusions too; a description that fails says why all the same.</summary>
+    [Fact]
+    public void One_proposals_ask_looks_up_the_bills_conclusions_with_it()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(Page()));
+        _proposals.On("DescribeByAiAsync", ApiResult.Fail(new ApiProblem { Code = "proposal-ai.not-enough", Detail = "Neaišku." }));
+        _proposals.On("LookUpConclusionsAsync", ApiResult<BillConclusionsResponse>.Ok(new BillConclusionsResponse(1, 1)));
+        var section = Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, Page()).Add(c => c.Moderator, true));
+
+        section.Find($"#describe-ai-{Second}").Click();
+
+        section.WaitForAssertion(() => section.Markup.ShouldContain("Neaišku."));
+        _proposals.Calls.ShouldContain("LookUpConclusionsAsync");
+        section.WaitForAssertion(() => _parliament.Calls.ShouldContain("GetBillProposalsAsync"));
+    }
+
     /// <summary>Design 8.33.3: one after another, the decided ones too; a refusal of one proposal alone does not stop the round, the day's number does.</summary>
     [Fact]
     public void A_moderator_has_every_undescribed_proposal_described_and_is_told_what_is_left_and_why()
@@ -243,6 +284,7 @@ public sealed class BillProposalsTests : BunitContext
         _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(page));
         ApiResult Refused(string code, string why) => ApiResult.Fail(new ApiProblem { Code = code, Detail = why });
         _proposals.On("DescribeByAiAsync", Refused("proposal-ai.not-enough", "Neaišku."));
+        _proposals.On("LookUpConclusionsAsync", ApiResult<BillConclusionsResponse>.Fail(new ApiProblem { Code = "conclusions.not-fetched", Detail = "Išvados nepateiktos." }));
         var section = Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page).Add(c => c.Moderator, true));
         section.FindAll($"#describe-ai-{First}").ShouldBeEmpty("it has a description");
         section.Find($"#describe-ai-{Second}").TextContent.ShouldBe("Parengti su DI");
@@ -250,7 +292,7 @@ public sealed class BillProposalsTests : BunitContext
         section.Find("#proposals-ai-all").Click();
 
         section.WaitForAssertion(() => section.Markup.ShouldContain("Aprašyta pasiūlymų: 0 iš 2."));
-        section.Markup.ShouldContain("Paskutinė priežastis: Neaišku.");
+        section.Markup.ShouldContain("Paskutinė priežastis: Neaišku. Išvados nepateiktos.");
         _proposals.Calls.Count(c => c == "DescribeByAiAsync").ShouldBe(2, "the withdrawn one is left out");
 
         _proposals.On("DescribeByAiAsync", Refused("proposal-ai.limit", "Skaičius išnaudotas."));

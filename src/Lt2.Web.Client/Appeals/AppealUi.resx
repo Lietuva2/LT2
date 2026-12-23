@@ -1446,7 +1446,10 @@
 <data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
 <data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
 <data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
-<data name="Proposals.Ai.All" xml:space="preserve"><value>Parengti trūkstamus aprašymus su DI</value></data>
+<data name="Proposals.Ai.All" xml:space="preserve"><value>Parengti trūkstamus aprašymus su DI ir rasti komiteto išvadą</value></data>
+<data name="Proposals.Ai.Conclusions" xml:space="preserve"><value>E. Seime ieškoma pagrindinio komiteto išvados. Neuždarykite puslapio.</value></data>
+<data name="Proposals.Ai.Conclusions.Read" xml:space="preserve"><value>Perskaityta pagrindinio komiteto išvadų: {0} iš {1}.</value></data>
+<data name="Proposals.Ai.Conclusions.None" xml:space="preserve"><value>Pagrindinio komiteto išvados e. Seime nerasta.</value></data>
 <data name="Proposals.Ai.Progress" xml:space="preserve"><value>Rengiama su DI: {0} iš {1}. Neuždarykite puslapio.</value></data>
 <data name="Proposals.Ai.Stop" xml:space="preserve"><value>Stabdyti</value></data>
 <data name="Proposals.Ai.Done" xml:space="preserve"><value>Aprašyta pasiūlymų: {0} iš {1}.</value></data>

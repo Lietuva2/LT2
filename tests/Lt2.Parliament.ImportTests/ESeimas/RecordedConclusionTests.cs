@@ -74,6 +74,10 @@ public sealed class RecordedConclusionTests
     [InlineData("PROJEKTO NR. XVP", "PROJEKTO XVP")]
     [InlineData("<p>2026-12-09 Nr.", "<p><a name=T1><span lang=LT>202</span></a><span>6</span><span>-12-<a>09</a> Nr.")]
     [InlineData("2026-12-09 Nr.", "2026<span lang=\"LT\">-12-09 Nr.")]
+    [InlineData("2026-12-09 Nr.", "2026-<span lang=EN-US>12</span>-09&nbsp; Nr.")]
+    [InlineData("XVP-0412(2)", "XVP-<span>0412</span>")]
+    [InlineData("XVP-0412(2)", "XVP</span></b><b>-0412")]
+    [InlineData("7.2. Sprendimas:", "7.2.Sprendimas:")]
     public void What_a_committee_wrote_a_little_differently_is_read_the_same(string usual, string written)
     {
         var html = Conclusion("Ekonomikos ir inovacijų komitetas", "XVP-0412(2)", "pritarti komiteto patobulintam projektui", "už – 8 , prieš – 1, susilaikė – 0.");
