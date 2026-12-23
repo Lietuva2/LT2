@@ -101,6 +101,11 @@ public sealed class FakeBillTexts : IBillTextSource
     public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) =>
         Task.FromResult(Texts.GetValueOrDefault(billNumber));
 
+    /// <summary>The bills whose text has no known address; every other bill has one.</summary>
+    public ConcurrentDictionary<string, bool> WithoutAddress { get; } = new(StringComparer.Ordinal);
+
+    public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(!WithoutAddress.ContainsKey(billNumber));
+
     public static BillDocument Note(string bill) =>
         new(BillDocumentKinds.ExplanatoryNote,
             $"Aiškinamasis raštas ({bill}). Projektu siūloma leisti savivaldybėms nustatyti rinkliavų dydį pagal sąnaudas.",
@@ -433,6 +438,33 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         {
             Summaries.Texts.Clear();
             Summaries.Assistant.Answers.Clear();
+            await FreshAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_bill_without_an_address_is_tried_again_the_next_day_and_described_once_it_has_one()
+    {
+        await FreshAsync();
+        try
+        {
+            Summaries.TextSource.WithoutAddress[AppealSteps.SecondBill] = true;
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 0, 0));
+            (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", AppealSteps.SecondBill))).ShouldBe("no-address");
+            (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", AppealSteps.ThirdBill))).ShouldBe("unavailable");
+
+            Summaries.TextSource.WithoutAddress.Clear();
+            Summaries.Texts[AppealSteps.SecondBill] = [FakeBillTexts.Note(AppealSteps.SecondBill)];
+            Summaries.Texts[AppealSteps.ThirdBill] = [FakeBillTexts.Note(AppealSteps.ThirdBill)];
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 0, 0), "not the same day");
+            await AgeAttemptsAsync(1);
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 1, 1), "the other bill's text was unavailable, so it waits seven days");
+            (await Database.ScalarAsync<string>("SELECT description_source FROM appeals.bill_record WHERE bill_number = @b", ("b", AppealSteps.SecondBill))).ShouldBe("ai");
+        }
+        finally
+        {
+            Summaries.TextSource.WithoutAddress.Clear();
+            Summaries.Texts.Clear();
             await FreshAsync();
         }
     }

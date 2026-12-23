@@ -533,7 +533,7 @@ that save's text against the day's save before it; `#agenda-days-{day}-changes` 
 
 **The server reads the draft agenda documents (design 8.4 "Reading the draft agenda", owner 2026-12-21).**
 `Import/Agenda/AgendaDocumentReader` (`IAgendaDocuments`, run by `AgendaDocumentsJob` `agenda-documents`, hourly at :25,
-07–22 Vilnius) first runs the e-seimas document search (`AgendaSearch`: GET `portal/documentSearch/lt`, the form read as a
+07–22 Vilnius) first runs the e-seimas document search (`DocumentSearch`, `AgendaSearch`: GET `portal/documentSearch/lt`, the form read as a
 browser leaves it, kind `clsDHSSort.181` and title words filled by the end of the field name, PrimeFaces partial POST with
 the GET's cookies, sent by hand since the `e-seimas` client has `UseCookies` off; hits = TAK rows whose title is a sitting
 day's agenda, a day once), then reads each upcoming day's newest found document, and the TAK document of each day's last
@@ -817,7 +817,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
-  set. Tests: `RecordedBillTextTests` (import, on the recorded e-seimas pages), `BillTextReadingTests` (integration, a
+  set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP
+  row of the latest revision) and the address stored; `HasAddressAsync` tells the job which wait applies. Tests:
+  `RecordedSearchTests`, `RecordedBillTextTests` (import, on the recorded e-seimas pages), `BillTextReadingTests` (integration, a
   stand-in e-seimas); the job and the draft use stand-in readers.
 - **An AI agent in the moderator's form** (design 8.13, owner 2026-11-25): "describe" has a checkbox
   `#describe-by-ai-{Key}` (`name=writtenByAi`, `tabindex=-1`) inside `.visually-hidden` `#describe-by-ai-box-{Key}`, label
@@ -857,9 +859,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `AnalyticsTests` (integration); `BillTitleLinkTests`, `ModerationActionsTests` (unit).
 - **The summary job** (worker, every five minutes, 07–22; `DescriptionSummaries`): the bills on "Projektai be aprašymo" are its
   queue (`UndescribedBillReads.OrderedAsync`, the list's order, a finished bill members asked about too; owner, 2026-12-22),
-  then the other active bills without a description, planned first (soonest first); at most `Ai:SummariesPerDay` a Vilnius
+  then the other active bills without a description, planned first (soonest first), then the newest by number (`SummaryRules.Order`); at most `Ai:SummariesPerDay` a Vilnius
   day (30; 0 = off), a third of it kept for the list (`SummaryRules.LeftForUnlisted`); the text comes only through `IBillTextSource`
-  (e-seimas, when `ESeimas:BaseAddress` is set; otherwise nothing is read and it says so once in the log). An unavailable or insufficient text waits seven days. Audited per summary with the system as
+  (e-seimas, when `ESeimas:BaseAddress` is set; otherwise nothing is read and it says so once in the log). An unavailable or insufficient text waits seven days, a failure or a bill without an address (`no-address`) one. Audited per summary with the system as
   the actor, never the text. Only the bill's number, title and official text go to the provider.
 - **Moderation after the fact:** nothing waits for approval except arguments flagged by pre-screening or reports. Hiding
   a bill's record closes taking part on it (sides and arguments kept unseen; "Atkurti" brings them back). A moderator

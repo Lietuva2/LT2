@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Lt2.SharedKernel;
 
 namespace Lt2.Appeals.Domain;
@@ -6,7 +8,7 @@ namespace Lt2.Appeals.Domain;
 /// Design 8.13 as pure functions: which bills the summary job takes, in which order, how many a day, and when a bill is
 /// tried again.
 /// </summary>
-internal static class SummaryRules
+internal static partial class SummaryRules
 {
     /// <summary>A bill whose official text was unavailable or not enough is tried again after this, not sooner.</summary>
     public static readonly TimeSpan RetryWhenNoText = TimeSpan.FromDays(7);
@@ -16,6 +18,12 @@ internal static class SummaryRules
     /// may well be fine.
     /// </summary>
     public static readonly TimeSpan RetryWhenFailed = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// A bill the Seimas data and e-seimas's search give no address for is tried again the next day: asking costs one search,
+    /// and the address may come with the next agenda.
+    /// </summary>
+    public static readonly TimeSpan RetryWhenNoAddress = TimeSpan.FromDays(1);
 
     /// <summary>
     /// What both public prompts (<c>Ai/description-summary.prompt.md</c>, the job's, and <c>Ai/description-draft.prompt.md</c>)
@@ -42,13 +50,42 @@ internal static class SummaryRules
 
     /// <summary>
     /// The order the bills nobody asked about or took part in are taken in, after those on "Projektai be aprašymo" (design
-    /// 8.13): those with a planned date first, soonest first; then by number, so the order is the same on every run.
+    /// 8.13): those with a planned date first, soonest first; then the newest, by their registration number: the later term
+    /// first ("XVP" before "XIVP"), and in a term the higher number.
     /// </summary>
     public static IReadOnlyList<T> Order<T>(IEnumerable<T> items, Func<T, DateOnly?> planned, Func<T, string> number) =>
-        items.OrderBy(i => planned(i) is null ? 1 : 0)
-            .ThenBy(i => planned(i) ?? DateOnly.MaxValue)
-            .ThenBy(number, StringComparer.Ordinal)
+        items.Select(i => (Item: i, Planned: planned(i), Number: number(i), Registered: Registered(number(i))))
+            .OrderBy(i => i.Planned is null ? 1 : 0)
+            .ThenBy(i => i.Planned ?? DateOnly.MaxValue)
+            .ThenByDescending(i => i.Registered)
+            .ThenBy(i => i.Number, StringComparer.Ordinal)
+            .Select(i => i.Item)
             .ToList();
+
+    /// <summary>
+    /// A registration number's term and place in it: "XVP-2236" is (15, 2236), "XIVP-4178GR" (14, 4178); (0, 0) for a number
+    /// of another shape, which so comes last.
+    /// </summary>
+    private static (int Term, int Place) Registered(string number)
+    {
+        if (RegistrationNumber().Match(number) is not { Success: true } m)
+        {
+            return (0, 0);
+        }
+
+        var term = 0;
+        var before = 0;
+        foreach (var digit in m.Groups["term"].Value.Reverse().Select(c => c switch { 'X' => 10, 'V' => 5, _ => 1 }))
+        {
+            term += digit < before ? -digit : digit;
+            before = Math.Max(before, digit);
+        }
+
+        return (term, int.Parse(m.Groups["place"].ValueSpan, CultureInfo.InvariantCulture));
+    }
+
+    [GeneratedRegex(@"^(?<term>[IVX]{1,5})P-(?<place>\d{1,5})", RegexOptions.CultureInvariant)]
+    private static partial Regex RegistrationNumber();
 
     /// <summary>How many more the provider may be asked for today: <c>Ai:SummariesPerDay</c> less those asked already; 0 = off.</summary>
     public static int LeftToday(int perDay, int askedToday) => Math.Max(0, perDay - askedToday);
@@ -61,7 +98,12 @@ internal static class SummaryRules
 
     /// <summary>When a bill may be tried again after a try that ended so.</summary>
     public static DateTimeOffset RetryAfter(string outcome, DateTimeOffset triedAt) =>
-        triedAt + (outcome == SummaryOutcomes.Failed ? RetryWhenFailed : RetryWhenNoText);
+        triedAt + outcome switch
+        {
+            SummaryOutcomes.Failed => RetryWhenFailed,
+            SummaryOutcomes.NoAddress => RetryWhenNoAddress,
+            _ => RetryWhenNoText,
+        };
 
     /// <summary>The model's answer says the source is not enough (the prompt's fixed sentence, with or without quotes).</summary>
     public static bool IsNotEnough(string answer) =>

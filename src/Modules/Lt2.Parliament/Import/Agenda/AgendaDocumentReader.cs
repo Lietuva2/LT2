@@ -45,9 +45,6 @@ internal sealed partial class AgendaDocumentReader(
 {
     public const string HttpClientName = "e-seimas";
 
-    /// <summary>e-seimas's document search page, relative to the base address.</summary>
-    public const string SearchPath = "portal/documentSearch/lt";
-
     /// <summary>An e-seimas document of the kind TAK (the agendas, stenograms, protocols): its portal or text address.</summary>
     [GeneratedRegex(@"^https://e-seimas\.lrs\.lt/(?:portal/legalAct/lt|rs/legalact)/TAK/(?<id>[0-9a-fA-F]{32})/?$", RegexOptions.CultureInvariant)]
     private static partial Regex TakAddress();
@@ -71,7 +68,7 @@ internal sealed partial class AgendaDocumentReader(
         var (found, problem) = await SearchAsync(baseAddress, cancellationToken);
         if (problem is not null)
         {
-            outcomes.Add(new AgendaDocumentOutcome(new Uri(baseAddress, SearchPath).ToString(), null, AgendaDocumentStatuses.Failed, ReadingProblems.SearchFailed, problem));
+            outcomes.Add(new AgendaDocumentOutcome(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, AgendaDocumentStatuses.Failed, ReadingProblems.SearchFailed, problem));
         }
 
         foreach (var (id, day) in Documents(found.Where(h => h.Day >= today).ToList(), await EnteredAsync(today, cancellationToken)))
@@ -134,52 +131,15 @@ internal sealed partial class AgendaDocumentReader(
     }
 
     /// <summary>
-    /// Runs e-seimas's document search for the kind "Darbotvarkė" and the words "posėdžių darbotvarkė" as a browser runs it
-    /// (<see cref="AgendaSearch"/>): the search page, whose session cookies go back with the partial request that presses
-    /// the search button. Gives the sitting days' agendas found, or why the search failed. Its answers are not kept: they
-    /// only point to the documents, which are.
+    /// Runs e-seimas's document search (<see cref="DocumentSearch"/>) for the kind "Darbotvarkė" and the words "posėdžių
+    /// darbotvarkė". Gives the sitting days' agendas found, or why the search failed. Its answers are not kept: they only
+    /// point to the documents, which are.
     /// </summary>
     private async Task<(IReadOnlyList<AgendaSearchHit> Found, string? Problem)> SearchAsync(Uri baseAddress, CancellationToken cancellationToken)
     {
-        try
-        {
-            using var client = http.CreateClient(HttpClientName);
-            string page;
-            List<string> cookies;
-            using (var response = await client.GetAsync(new Uri(baseAddress, SearchPath), cancellationToken))
-            {
-                response.EnsureSuccessStatusCode();
-                page = await response.Content.ReadAsStringAsync(cancellationToken);
-                cookies = response.Headers.TryGetValues("Set-Cookie", out var set)
-                    ? set.Select(c => c.Split(';')[0].Trim()).Where(c => c.Contains('=', StringComparison.Ordinal)).ToList()
-                    : [];
-            }
-
-            if (AgendaSearch.Form(page) is not { } form)
-            {
-                return ([], "no-form");
-            }
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseAddress, form.Action.TrimStart('/')))
-            {
-                Content = new FormUrlEncodedContent(AgendaSearch.Request(form)),
-            };
-            request.Headers.Add("Faces-Request", "partial/ajax");
-            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
-            if (cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", cookies));
-            }
-
-            using var answer = await client.SendAsync(request, cancellationToken);
-            answer.EnsureSuccessStatusCode();
-            var hits = AgendaSearch.Hits(await answer.Content.ReadAsStringAsync(cancellationToken));
-            return hits is null ? ([], "no-results") : (hits, null);
-        }
-        catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
-        {
-            return ([], Reason(ex));
-        }
+        using var client = http.CreateClient(HttpClientName);
+        var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, AgendaSearch.Request, cancellationToken);
+        return problem is not null ? ([], problem) : AgendaSearch.Hits(answer) is { } hits ? (hits, null) : ([], "no-results");
     }
 
     private async Task<AgendaDocumentOutcome> ReadAsync(Uri baseAddress, string id, DateOnly? expectedDay, DateOnly today, CancellationToken cancellationToken)

@@ -4,7 +4,7 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// Design 8.13: the summary job takes the bills on "Projektai be aprašymo" first, in that list's order (a finished one members
-/// asked about too), then the other active bills without a description, planned ones first (soonest first); at most <c>Ai:SummariesPerDay</c> a day; a bill without usable text waits seven days; a description
+/// asked about too), then the other active bills without a description, planned ones first (soonest first), then the newest; at most <c>Ai:SummariesPerDay</c> a day; a bill without usable text waits seven days; a description
 /// a person ever wrote, corrected or removed is never written over. A moderator confirms an AI summary or removes any
 /// description.
 /// </summary>
@@ -15,19 +15,28 @@ public sealed class SummaryRuleTests
     private sealed record Bill(string Number, DateOnly? Planned);
 
     [Fact]
-    public void Among_bills_nobody_touched_those_with_a_planned_date_come_first_soonest_first_then_by_number()
+    public void Among_bills_nobody_touched_those_with_a_planned_date_come_first_soonest_first_then_the_newest()
     {
         var bills = new[]
         {
-            new Bill("XVP-0006", null),
-            new Bill("XVP-0002", new DateOnly(2026, 11, 20)),
             new Bill("XVP-0001", null),
-            new Bill("XVP-0005", new DateOnly(2026, 11, 17)),
+            new Bill("XVP-0002", new DateOnly(2026, 11, 20)),
+            new Bill("XVP-0006", null),
             new Bill("XVP-0004", new DateOnly(2026, 11, 17)),
+            new Bill("XVP-0005", new DateOnly(2026, 11, 17)),
         };
 
         SummaryRules.Order(bills, b => b.Planned, b => b.Number).Select(b => b.Number)
-            .ShouldBe(["XVP-0004", "XVP-0005", "XVP-0002", "XVP-0001", "XVP-0006"]);
+            .ShouldBe(["XVP-0005", "XVP-0004", "XVP-0002", "XVP-0006", "XVP-0001"]);
+    }
+
+    [Fact]
+    public void The_newest_bill_is_the_later_term_s_and_in_a_term_the_higher_number_not_the_later_text()
+    {
+        var bills = new[] { "XIVP-4178GR", "XVP-97", "kita", "XVP-2236", "XIXP-1", "XIVP-50", "XVP-1000" }.Select(n => new Bill(n, null));
+
+        SummaryRules.Order(bills, b => b.Planned, b => b.Number).Select(b => b.Number)
+            .ShouldBe(["XIXP-1", "XVP-2236", "XVP-1000", "XVP-97", "XIVP-4178GR", "XIVP-50", "kita"]);
     }
 
     [Fact]
@@ -87,6 +96,10 @@ public sealed class SummaryRuleTests
     [Fact]
     public void A_bill_on_which_the_provider_failed_is_tried_again_the_next_day() =>
         SummaryRules.RetryAfter(SummaryOutcomes.Failed, Now).ShouldBe(Now.AddDays(1));
+
+    [Fact]
+    public void A_bill_without_an_e_seimas_address_is_tried_again_the_next_day() =>
+        SummaryRules.RetryAfter(SummaryOutcomes.NoAddress, Now).ShouldBe(Now.AddDays(1));
 
     [Theory]
     [InlineData(30, 0, 30)]

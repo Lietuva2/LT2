@@ -38,7 +38,9 @@ Read before touching the Parliament module's client or import. The design is [07
 - `p2b.tais_docs` (design 7.2) is read last in the walk, at most hourly (`ImportSchedule.IsProjectsDue`), and no manual
   job forces it: it only creates bills and fills a missing title or e-seimas link, never links an agenda item
   (`SeimasParsers.Projects`, `ParliamentImporter.ApplyProjects`). A document is a bill when its whole
-  `projectRegistrationNo` is a number (`BillNumbers.Whole`); of several revisions of one bill the highest wins. Seen
+  `projectRegistrationNo` is a number (`BillNumbers.Whole`); of several revisions of one bill the highest wins. A
+  bill it missed has no link until an agenda gives one, so the texts' reader finds it by e-seimas's document search
+  (`BillSearch`; "Registracijos Nr." matches the number whole, revisions included, checked 2026-12-23). Seen
   2026-11-25: root `TAISProjEvents` (`eventsDate`, `creationDate`), `Events/Event`, and `Documents/Document` with
   `projectRegistrationNo`, `title`, `url`, `currentStatus`, `itemType`; about one in six documents is a Seimas bill
   (`XVP-…`, revisions as `XVP-1334(2)`). The parser reads only `Document` and its number, title and url.
