@@ -59,6 +59,11 @@ public sealed class DescriptionCheckAnswerTests
     [InlineData("Netikslumų nėra.")]
     [InlineData("<verdict>changes</verdict>")]
     [InlineData("<verdict>accurate</verdict><verdict>unsure</verdict>")]
+    [InlineData("<verdict>accurate</verdict>\n<change>\n<where>description</where>\n<old>800")]
+    [InlineData("<verdict>accurate</verdict>\nTačiau dydis įstatyme kitas.")]
+    [InlineData("Palyginau abu tekstus.\n<verdict>accurate</verdict>")]
+    [InlineData("<verdict>accurate</verdict>\n<note>Patikrinta</note>")]
+    [InlineData("<verdict>unsure</verdict>\n</change>")]
     public void Anything_not_in_the_form_is_no_answer(string answer) =>
         DescriptionCheckAnswers.Read(answer, Title, Text).Verdict.ShouldBe(CheckVerdict.Invalid);
 
@@ -72,6 +77,9 @@ public sealed class DescriptionCheckAnswerTests
         Read(good, Change("Pakeitimai", "Pakeitimai")).Verdict.ShouldBe(CheckVerdict.Invalid, "changes nothing");
         Read(good, Change("Pakeitimai", "Nuostatos", why: " ")).Verdict.ShouldBe(CheckVerdict.Invalid, "says no reason");
         Read(good, "<change><where>description</where><old>Pakeitimai</old>").Verdict.ShouldBe(CheckVerdict.Invalid, "cut off");
+        Read(good, "Kitos vietos tikslios.").Verdict.ShouldBe(CheckVerdict.Invalid, "words after the changes");
+        Read(good, "</change>").Verdict.ShouldBe(CheckVerdict.Invalid, "unexpected markup");
+        DescriptionCheckAnswers.Read(good + "<verdict>changes</verdict>", Title, Text).Verdict.ShouldBe(CheckVerdict.Invalid, "the verdict stands first");
         DescriptionCheckAnswers.Read("<verdict>accurate</verdict>" + good, Title, Text).Verdict.ShouldBe(CheckVerdict.Invalid, "contradicts itself");
     }
 

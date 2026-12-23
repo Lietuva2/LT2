@@ -53,22 +53,50 @@ internal static class BillOutcomeWrites
                 continue;
             }
 
-            var votes = votesOf[bill].ToDictionary(v => v.Id);
-            if (BillOutcomeRules.AdoptingVote(outcome.DecidedOn, votes.Values.Select(Facts)) is { } id)
+            var votes = votesOf[bill].ToList();
+            if (!MarkAdoption(votes, outcome.DecidedOn) && !known && !votes.Any(v => v is { Kind: VoteKind.StageResult, Stage: BillStage.Adoption }))
             {
-                var vote = votes[id];
-                vote.AdoptedByStatus = true;
-                var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage: null, vote.Totals, vote.AdoptedByStatus);
-                var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
-                vote.Kind = effective.Kind;
-                vote.Stage = effective.Stage;
-            }
-            else if (!known && !votes.Values.Any(v => v is { Kind: VoteKind.StageResult, Stage: BillStage.Adoption }))
-            {
-                // The bill stays open: a record closes on a vote, and the open data has none that could be the adoption.
+                // The bill stays open: a record closes on a vote, and the open data has none that could be the adoption. One read
+                // later is marked then (MarkStoredAsync).
                 logger.LogWarning("Bill {BillId} was adopted on {Day} by its e-seimas status, but no vote of that day is on its adoption", bill, outcome.DecidedOn);
             }
         }
+    }
+
+    /// <summary>
+    /// The adoptions stored before their vote was: the open data can tell of the status first. Marks each one's vote now that it
+    /// is there, by the same rule; the caller saves.
+    /// </summary>
+    public static async Task MarkStoredAsync(ParliamentDb db, CancellationToken cancellationToken)
+    {
+        var stored = await (from o in db.BillOutcomes
+                            join l in db.VoteBills on o.BillId equals l.BillId
+                            join v in db.Votes on l.VoteId equals v.Id
+                            where o.Outcome == BillOutcomeKinds.Adopted && o.DecidedOn != null
+                                && db.VoteBills.Any(x => x.BillId == o.BillId
+                                    && db.Votes.Any(w => w.Id == x.VoteId && !w.AdoptedByStatus && EF.Functions.ILike(w.Wording, "sprendimas nepriimtas%")))
+                            select new { o.BillId, Day = o.DecidedOn!.Value, Vote = v }).ToListAsync(cancellationToken);
+        foreach (var bill in stored.GroupBy(r => (r.BillId, r.Day)))
+        {
+            MarkAdoption(bill.Select(r => r.Vote).ToList(), bill.Key.Day);
+        }
+    }
+
+    /// <summary>Makes the vote <see cref="BillOutcomeRules.AdoptingVote"/> names the bill's adoption; false when it names none.</summary>
+    private static bool MarkAdoption(IReadOnlyList<Vote> votes, DateOnly day)
+    {
+        if (BillOutcomeRules.AdoptingVote(day, votes.Select(Facts)) is not { } id)
+        {
+            return false;
+        }
+
+        var vote = votes.First(v => v.Id == id);
+        vote.AdoptedByStatus = true;
+        var (kind, stage) = VoteRules.Classify(vote.Wording, itemStage: null, vote.Totals, vote.AdoptedByStatus);
+        var effective = VoteClassification.Effective(new Classification(kind, stage), VoteClassification.CorrectionOf(vote.KindOverride, vote.StageOverride));
+        vote.Kind = effective.Kind;
+        vote.Stage = effective.Stage;
+        return true;
     }
 
     public static OutcomeVote Facts(Vote v)

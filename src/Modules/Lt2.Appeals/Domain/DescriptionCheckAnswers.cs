@@ -29,7 +29,8 @@ internal sealed record CheckAnswer(CheckVerdict Verdict, IReadOnlyList<CheckChan
 /// <summary>
 /// Design 8.13.3 as pure functions: reads what <c>Ai/description-check.prompt.md</c> asks for and changes a description only at
 /// the places it names. Each old text must be found exactly once and no two may overlap; the result keeps the description's
-/// and the title's limits. Anything else is invalid, never half applied.
+/// and the title's limits. The verdict stands first and nothing but the changes follows it. Anything else is invalid, never
+/// half applied.
 /// </summary>
 internal static partial class DescriptionCheckAnswers
 {
@@ -39,19 +40,27 @@ internal static partial class DescriptionCheckAnswers
     public static CheckAnswer Read(string? answer, string? title, string description)
     {
         var whole = (answer ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-        if (Verdict().Matches(whole) is not { Count: 1 } verdicts)
+        var form = Form().Match(whole);
+        if (!form.Success)
         {
             return CheckAnswer.Of(CheckVerdict.Invalid);
         }
 
-        var blocks = Change().Matches(whole);
-        switch (verdicts[0].Groups["verdict"].Value.ToLowerInvariant())
+        // Words beside the changes, one cut off, or a second verdict: the answer does not say one thing.
+        var after = form.Groups["changes"].Value;
+        var blocks = Change().Matches(after);
+        if (!string.IsNullOrWhiteSpace(Change().Replace(after, "")))
+        {
+            return CheckAnswer.Of(CheckVerdict.Invalid);
+        }
+
+        switch (form.Groups["verdict"].Value.ToLowerInvariant())
         {
             case "accurate" when blocks.Count == 0:
                 return CheckAnswer.Of(CheckVerdict.Accurate);
             case "unsure" when blocks.Count == 0:
                 return CheckAnswer.Of(CheckVerdict.Unsure);
-            case "changes" when blocks.Count > 0 && blocks.Count == ChangeStart().Count(whole):
+            case "changes" when blocks.Count > 0 && blocks.Count == ChangeStart().Count(after):
                 break;
             default:
                 return CheckAnswer.Of(CheckVerdict.Invalid);
@@ -129,8 +138,8 @@ internal static partial class DescriptionCheckAnswers
         return line.Length <= WhyMaxLength ? line : line[..(WhyMaxLength - 1)].TrimEnd() + "…";
     }
 
-    [GeneratedRegex(@"<verdict>\s*(?<verdict>\w+)\s*</verdict>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex Verdict();
+    [GeneratedRegex(@"^<verdict>\s*(?<verdict>\w+)\s*</verdict>(?<changes>.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex Form();
 
     [GeneratedRegex(@"<change>\s*<where>\s*(?<where>title|description)\s*</where>\s*<old>(?<old>.*?)</old>\s*<new>(?<new>.*?)</new>\s*<why>(?<why>.*?)</why>\s*</change>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Change();

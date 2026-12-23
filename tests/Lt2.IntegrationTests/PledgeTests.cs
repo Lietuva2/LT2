@@ -726,12 +726,12 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
 
             // The same answer for an address that pledged nothing.
             using (var nobody = await NewBrowser().PostAsync(
-                PledgeRoutes.Pledge, new PledgeRequest { Email = TestData.Email("niekas-anksciau"), Withdraw = true, WithdrawFrom = earlier }))
+                PledgeRoutes.Pledge, new PledgeRequest { Email = TestData.Email("niekas-anksciau"), Withdraw = true, CampaignId = earlier }))
             {
                 nobody.StatusCode.ShouldBe(HttpStatusCode.Accepted, await nobody.Content.ReadAsStringAsync());
             }
 
-            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, WithdrawFrom = earlier }))
+            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, CampaignId = earlier }))
             {
                 asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
             }
@@ -785,7 +785,7 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             (await visitor.GetJsonAsync<List<EarlierPledgeResponse>>(PledgeRoutes.Earlier)).ShouldBeEmpty();
             foreach (var refused in new[] { second, Guid.NewGuid() })
             {
-                using var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, WithdrawFrom = refused });
+                using var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Withdraw = true, CampaignId = refused });
                 await asked.ShouldBeProblemAsync(HttpStatusCode.Conflict, "pledge.not-open");
             }
         }
@@ -793,6 +793,93 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         {
             await NoOpenCampaignAsync();
         }
+    }
+
+    /// <summary>
+    /// Design 8.30.2: the page's forms name the campaign they were shown with, so one sent after another campaign opened never
+    /// reaches that one: a withdrawal withdraws from its own, a pledge is refused.
+    /// </summary>
+    [Fact]
+    public async Task Forms_shown_with_one_campaign_never_reach_another_opened_since()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var first = await OpenAsync(admin.Browser, Campaign(goal: 50));
+            var (member, _) = await Factory.MemberAsync("Seno Puslapio Narė");
+            using var _m = member;
+            var (late, _) = await Factory.MemberAsync("Vėluojanti Narė");
+            using var _l = late;
+            var email = TestData.Email("senas-puslapis");
+            using var visitor = NewBrowser();
+            async Task PledgeInBothWaysAsync()
+            {
+                (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 30, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+                (await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 40, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+                (await visitor.PostAsync(PledgeRoutes.Confirm, new PledgeConfirmRequest { Email = email, Code = (await CodeAsync(email))! })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            }
+
+            await PledgeInBothWaysAsync();
+            var ofMember = await member.Client.GetStringAsync(PledgeRoutes.Page);
+            var ofLate = await late.Client.GetStringAsync(PledgeRoutes.Page);
+            var ofVisitor = await visitor.Client.GetStringAsync(PledgeRoutes.Page);
+            (await late.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var ofLatePledged = await late.Client.GetStringAsync(PledgeRoutes.Page);
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(first), new PledgeCloseRequest { Outcome = "reached" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var second = await OpenAsync(admin.Browser, Campaign(goal: 500));
+            await PledgeInBothWaysAsync();
+
+            async Task<string> SendAsync(TestBrowser browser, string page, string form, params (string Name, string Value)[] typed)
+            {
+                var fields = HiddenFields(page, form);
+                foreach (var (name, value) in typed)
+                {
+                    fields[name] = value;
+                }
+
+                using var answer = await browser.Client.PostAsync(PledgeRoutes.Page, new FormUrlEncodedContent(fields));
+                var html = await answer.Content.ReadAsStringAsync();
+                answer.StatusCode.ShouldBe(HttpStatusCode.OK, html);
+                return WebUtility.HtmlDecode(html);
+            }
+
+            // A member with pledges in both, and one with a pledge only in the first.
+            await SendAsync(member, ofMember, "pledge-member-withdraw-form");
+            ((await PledgesOfAsync(first)), await PledgesOfAsync(second)).ShouldBe((2, 2));
+            var gone = await SendAsync(late, ofLatePledged, "pledge-member-withdraw-form");
+            ((await PledgesOfAsync(first)), await PledgesOfAsync(second)).ShouldBe((1, 2));
+            gone.ShouldNotContain("id=\"pledge-member-withdraw-form\"");
+
+            // The visitor's code is asked for the first campaign, and its form shows with it.
+            var coded = await SendAsync(
+                visitor, ofVisitor, "pledge-visitor-withdraw-form", ("VisitorWithdraw.Email", email), ("VisitorWithdraw.BotCheck", await visitor.SolveAsync()));
+            await SendAsync(visitor, coded, "pledge-code-form", ("Code.Code", (await CodeAsync(email))!));
+            ((await PledgesOfAsync(first)), await PledgesOfAsync(second)).ShouldBe((0, 2));
+
+            // A pledge meant for the first campaign is not made on the second.
+            const string NotOpen = "Šiuo metu šiai kampanijai paramos pažadėti negalima.";
+            (await SendAsync(late, ofLate, "pledge-member-form", ("Member.Choice", "20"), ("Member.Kind", "once"))).ShouldContain(NotOpen);
+            (await SendAsync(
+                visitor, ofVisitor, "pledge-visitor-form",
+                ("Visitor.Email", TestData.Email("pavelavo")), ("Visitor.Choice", "20"), ("Visitor.Kind", "once"), ("Visitor.BotCheck", await visitor.SolveAsync()))).ShouldContain(NotOpen);
+            (await PledgesOfAsync(second)).ShouldBe(2);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>What a form of the page sends by itself: its hidden fields.</summary>
+    private static Dictionary<string, string> HiddenFields(string page, string formId)
+    {
+        var form = Regex.Match(page, $"<form[^>]*id=\"{formId}\".*?</form>", RegexOptions.Singleline).Value;
+        form.ShouldNotBeEmpty(formId);
+        return Regex.Matches(form, "<input[^>]*type=\"hidden\"[^>]*>")
+            .Select(i => (Name: Regex.Match(i.Value, "name=\"([^\"]*)\"").Groups[1].Value, Value: Regex.Match(i.Value, "value=\"([^\"]*)\"").Groups[1].Value))
+            .Where(f => f.Name.Length > 0)
+            .ToDictionary(f => f.Name, f => WebUtility.HtmlDecode(f.Value));
     }
 
     /// <summary>Owner, 2026-12-14: while the campaign awaits its outcome a pledge is withdrawn, not made; after an unreached closing there is none.</summary>

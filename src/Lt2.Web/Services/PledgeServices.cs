@@ -70,7 +70,7 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
         var pledge = request.Withdraw ? null : new NewPledge(request.Amount, request.Kind, request.Months);
         if (IsMember(user) && user!.UserId() is { } userId)
         {
-            var done = pledge is null ? await pledges.WithdrawAsMemberAsync(userId, request.WithdrawFrom, ct) : await pledges.PledgeAsMemberAsync(userId, pledge, ct);
+            var done = pledge is null ? await pledges.WithdrawAsMemberAsync(userId, request.CampaignId, ct) : await pledges.PledgeAsMemberAsync(userId, pledge, request.CampaignId, ct);
             return done.IsSuccess ? true : done.Error!;
         }
 
@@ -79,7 +79,7 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             return Error.Validation("email.invalid", "email");
         }
 
-        var asked = await pledges.RequestAsync(request.Email, pledge, request.WithdrawFrom, request.BotCheck, ct);
+        var asked = await pledges.RequestAsync(request.Email, pledge, request.CampaignId, request.BotCheck, ct);
         return asked.IsSuccess ? false : asked.Error!;
     }
 

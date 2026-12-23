@@ -237,7 +237,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(s => s.BillNumber).HasMaxLength(40);
             e.Property(s => s.Outcome).HasMaxLength(20);
             e.Property(s => s.Findings).HasMaxLength(DescriptionCheckTexts.FindingsMaxLength);
-            e.HasIndex(s => s.TriedAt);
+            e.HasIndex(s => s.AskedOn);
         });
 
         modelBuilder.Entity<DailyStat>(e =>

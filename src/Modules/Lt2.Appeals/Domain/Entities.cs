@@ -200,8 +200,11 @@ internal sealed class DescriptionCheckAttempt
     /// <summary>See <see cref="DescriptionCheckOutcomes"/>.</summary>
     public string Outcome { get; set; } = "";
 
-    /// <summary>Whether the provider was asked: only those tries count towards <c>Ai:DescriptionChecksPerDay</c>.</summary>
-    public bool AskedProvider { get; set; }
+    /// <summary>The Vilnius day the provider was last asked about the bill; null when it never was.</summary>
+    public DateOnly? AskedOn { get; set; }
+
+    /// <summary>How many times it was asked on <see cref="AskedOn"/>: each counts towards <c>Ai:DescriptionChecksPerDay</c>, whatever later tries come to.</summary>
+    public int Asks { get; set; }
 
     /// <summary>When it may be tried again short of a later point; null: only after one.</summary>
     public DateTimeOffset? RetryAfter { get; set; }

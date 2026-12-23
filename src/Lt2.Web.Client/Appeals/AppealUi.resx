@@ -282,6 +282,8 @@
 <data name="DebateMod.Motive.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="DebateMod.Text" xml:space="preserve"><value>Ką pasakė: {0}</value></data>
 <data name="DebateMod.RepliedBy" xml:space="preserve"><value>Kas atsakė (klausė: {0})</value></data>
+<data name="DebateMod.RepliedBy.Several" xml:space="preserve"><value>Tokį vardą turi keli kalbėtojai: {0}. Pasirinkite vieną iš siūlomų.</value></data>
+<data name="DebateMod.Numbered" xml:space="preserve"><value>kalbėtojas Nr. {0}</value></data>
 <data name="DebateMod.Reply" xml:space="preserve"><value>Ką atsakė (klausė: {0})</value></data>
 <data name="DebateMod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šias santraukas parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jos bus rodomos su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jų nepataisys.</value></data>
 <data name="DebateMod.Save" xml:space="preserve"><value>Išsaugoti</value></data>
@@ -579,7 +581,7 @@
 <data name="Admin.Help.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>Daugiausia tiek aprašymų per dieną DI palygina su naujausiu projekto tekstu po svarstymo arba su paskelbtu įstatymu. Netikslias savo parengto teksto vietas DI pataiso, o žmogaus rašyto ar peržiūrėto teksto nekeičia: ką rado, parodo sąraše „Tikrintini aprašymai“. 0 išjungia. Skaičiuojama atskirai nuo DI santraukų.</value></data>
 <data name="Admin.Unit.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>aprašymai per dieną</value></data>
 <data name="Admin.Setting.Ai:BroadInterestPerDay" xml:space="preserve"><value>DI vertinamų projektų per dieną („Aktualūs daugeliui“)</value></data>
-<data name="Admin.Help.Ai:BroadInterestPerDay" xml:space="preserve"><value>Daugiausia tiek projektų per dieną DI pagal aprašymą įvertina, ar jie tikriausiai rūpės daugeliui; vienoje užklausoje – iki 20 projektų. Kiekvienas vertinamas vieną kartą, o moderatoriaus sprendimo DI nekeičia. 0 išjungia; jau suteiktos žymos lieka.</value></data>
+<data name="Admin.Help.Ai:BroadInterestPerDay" xml:space="preserve"><value>Daugiausia tiek projektų per dieną DI pagal pavadinimą ir aprašymą įvertina, ar jie tikriausiai rūpės daugeliui; vienoje užklausoje – iki 20 projektų. Kiekvienas vertinamas vieną kartą, o moderatoriaus sprendimo DI nekeičia. 0 išjungia; jau suteiktos žymos lieka.</value></data>
 <data name="Admin.Unit.Ai:BroadInterestPerDay" xml:space="preserve"><value>projektai per dieną</value></data>
 <data name="Admin.Setting.Ai:DraftModel" xml:space="preserve"><value>DI modelis</value></data>
 <data name="Admin.Help.Ai:DraftModel" xml:space="preserve"><value>Claude modelio pavadinimas, kuriuo rengiami juodraščiai bei santraukos, tikrinami aprašymai ir vertinama, ar projektai aktualūs daugeliui, pvz., claude-sonnet-5-6. Keiskite tik žinodami, kad modelis palaiko tas pačias užklausos parinktis.</value></data>

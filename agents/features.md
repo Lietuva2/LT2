@@ -484,7 +484,8 @@ audited `debate.summary.written`/`removed` with the vote and the source, never a
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) and `VoteDebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
-`Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`) and `DebateQueueList` (tab `kalbos`). The skill
+`Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who
+answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill
 `.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
 `DebateSummaryJob` `debate-summaries`, hourly at :50, 10–22 Vilnius) reads `sitting.stenogram_url` (parsed from
@@ -934,7 +935,8 @@ The line of what the approval changed, on the agenda page and the front page (de
 - **The server's checks of that list (design 8.13.3 "The check job", owner 2026-12-22).** `DescriptionCheckJob`
   `description-checks` (worker, hourly at :10, 07–22 Vilnius) calls `IDescriptionCheckRun` (`Application/DescriptionCheckRun`):
   the due rows (`DescriptionCheckReads.DueAsync`, never the unread ones), at most `Ai:DescriptionChecksPerDay` asked of the
-  provider a Vilnius day (30; 0 = off), apart from the summaries. The text comes through `INewestBillTexts`
+  provider a Vilnius day (30; 0 = off; counted by the attempt's `asked_on` and `asks`), apart from the summaries. An answer is
+  stored only while the same check is still due (`DescriptionCheckReads.IsSameAsync`: the same point, the same act). The text comes through `INewestBillTexts`
   (`NewestBillTextReader`: e-seimas after Svarstymas, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
   The provider answers `Ai/description-check.prompt.md` through `IAiAssistant.CheckDescriptionAsync`;
   `DescriptionCheckAnswers.Read` applies the named places exactly or refuses the whole answer, `DescriptionCheckTexts` writes
@@ -1008,7 +1010,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillStatusJob` `bill-statuses`, hourly at :45, 07–22; the page is parsed by `BillStatusPage`; problems go to
   `reading_problem`, source `bill-status`). An adoption sets `vote.adopted_by_status`, which every caller of
   `VoteRules.Classify` passes; `VoteSummaryResponse.AdoptedByStatus` picks the vote page's note (`#vote-outcome-note`,
-  `Vote.AdoptedByStatus`). `LegalActLookup` takes the act by its number first. Tests: `BillOutcomeRuleTests` (unit),
+  `Vote.AdoptedByStatus`); one stored before its vote was read is marked by `BillOutcomeWrites.MarkStoredAsync`, in every
+  import after the votes. `LegalActLookup` takes the act by its number first. Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
 - **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit
@@ -1613,6 +1616,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   Contracts and validators: `Lt2.Api.Contracts/Pledges/PledgeDtos.cs` (`PledgeRoutes`, `PledgeLimits`); kinds, states and
   outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.
 - Pages: `Components/Pledges/PledgePage.razor` (`/parama`, server-rendered forms on the `ServerWriteTests` list;
+  every pledge and withdrawal form carries its campaign's id (`CampaignId`), so a page kept open never writes to a later campaign;
   `wwwroot/js/lt2-pledge.js` solves the bot check on submit; the shared fields are named after their form's model, or
   they would not bind on post), `PledgeStrip` at the top of every page (in `MainLayout`; hidden once a member pledged; the campaign is read through `PledgeCampaignMemo`, 10 s, cleared by every pledge write), `Lt2.Web.Client/Components/PledgeBar.razor` (SVG in
   tenths of a percent, integers only: the browser has no culture data), `Lt2.Web.Client/Pages/PledgeAdmin.razor`

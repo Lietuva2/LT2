@@ -712,18 +712,18 @@ public interface IPledges
     /// </summary>
     Task<IReadOnlyList<EarlierPledgeInfo>> EarlierAsync(Guid? userId, CancellationToken cancellationToken);
 
-    /// <summary>A member pledges, or replaces their pledge, on the open campaign.</summary>
-    Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, CancellationToken cancellationToken);
+    /// <summary>A member pledges, or replaces their pledge, on the open campaign; refused when the campaign named is not the open one.</summary>
+    Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, Guid? campaignId, CancellationToken cancellationToken);
 
     /// <summary>A member withdraws their pledge on the campaign, the current one when none is named (no pledge is no error).</summary>
     Task<Result<Unit>> WithdrawAsMemberAsync(Guid userId, Guid? campaignId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A visitor asks for the code that applies <paramref name="pledge"/> (or, null, withdraws the address's pledge
-    /// on <paramref name="withdrawFrom"/>, the current campaign when none is named): checked by the bot check first, then sent
+    /// A visitor asks for the code that applies <paramref name="pledge"/> (or, null, withdraws the address's pledge) on
+    /// <paramref name="campaignId"/>, the current campaign when none is named: checked by the bot check first, then sent
     /// within the address's limits. The answer is the same whether a code went or not.
     /// </summary>
-    Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, Guid? withdrawFrom, string? botCheck, CancellationToken cancellationToken);
+    Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, Guid? campaignId, string? botCheck, CancellationToken cancellationToken);
 
     /// <summary>
     /// The code typed: the newest request of the address applies. One answer for every failure. The pledge's payment code, or

@@ -112,7 +112,7 @@ internal sealed partial class PledgeHandlers(
             .ToList();
     }
 
-    public async Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> PledgeAsMemberAsync(Guid userId, NewPledge pledge, Guid? campaignId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pledge);
         if (PledgeRules.CheckPledge(pledge.Amount, pledge.Kind, pledge.Months) is { } refused)
@@ -128,7 +128,7 @@ internal sealed partial class PledgeHandlers(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.EmailAddressAsync(db, address.Normalized, cancellationToken);
-        if (await LockOpenCampaignAsync(db, cancellationToken) is not { } campaign)
+        if (await LockOpenCampaignAsync(db, cancellationToken) is not { } campaign || (campaignId ?? campaign.Id) != campaign.Id)
         {
             return NotOpen;
         }
@@ -166,7 +166,7 @@ internal sealed partial class PledgeHandlers(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, Guid? withdrawFrom, string? botCheckSolution, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> RequestAsync(string email, NewPledge? pledge, Guid? campaignId, string? botCheckSolution, CancellationToken cancellationToken)
     {
         // Design 6.4: the bot check before anything about the address is looked up.
         if (await botCheck.CheckAsync(botCheckSolution, cancellationToken) is { } notChecked)
@@ -189,8 +189,9 @@ internal sealed partial class PledgeHandlers(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Design 8.30.2 (owner, 2026-12-14): a pledge only while the campaign is open; a withdrawal also while it awaits its
-        // outcome and after it closed reached, an earlier campaign's by its id.
-        if (await (pledge is null ? WithdrawableCampaignAsync(db, withdrawFrom, cancellationToken) : OpenCampaignAsync(db, cancellationToken)) is not { } campaign)
+        // outcome and after it closed reached, an earlier campaign's by its id. Never another campaign than the one named.
+        if (await (pledge is null ? WithdrawableCampaignAsync(db, campaignId, cancellationToken) : OpenCampaignAsync(db, cancellationToken)) is not { } campaign
+            || (campaignId ?? campaign.Id) != campaign.Id)
         {
             return NotOpen;
         }

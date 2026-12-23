@@ -490,9 +490,13 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("bill_number");
 
-                    b.Property<bool>("AskedProvider")
-                        .HasColumnType("boolean")
-                        .HasColumnName("asked_provider");
+                    b.Property<DateOnly?>("AskedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("asked_on");
+
+                    b.Property<int>("Asks")
+                        .HasColumnType("integer")
+                        .HasColumnName("asks");
 
                     b.Property<string>("Findings")
                         .HasMaxLength(4000)
@@ -516,8 +520,8 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasKey("BillNumber")
                         .HasName("pk_description_check_attempt");
 
-                    b.HasIndex("TriedAt")
-                        .HasDatabaseName("ix_description_check_attempt_tried_at");
+                    b.HasIndex("AskedOn")
+                        .HasDatabaseName("ix_description_check_attempt_asked_on");
 
                     b.ToTable("description_check_attempt", "appeals");
                 });

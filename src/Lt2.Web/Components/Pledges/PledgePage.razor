@@ -125,6 +125,7 @@
                     @if (_member)
                     {
                         <EditForm Model="Member" FormName="pledge-member" OnSubmit="PledgeAsMemberAsync" class="stack" id="pledge-member-form">
+                            <input type="hidden" name="Member.CampaignId" value="@campaign.Id" />
                             @Fields(Member!, "member", nameof(Member))
                             <p class="small">@T["Form.MemberAddress"]</p>
                             @Error("member")
@@ -149,6 +150,7 @@
                                 <InputText id="pledge-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="Visitor!.Email" aria-describedby="pledge-email-hint" />
                                 <p class="field__hint" id="pledge-email-hint">@T["Form.EmailHint"]</p>
                             </div>
+                            <input type="hidden" name="Visitor.CampaignId" value="@campaign.Id" />
                             @Fields(Visitor!, "visitor", nameof(Visitor))
                             <InputText type="hidden" data-botcheck-field @bind-Value="Visitor!.BotCheck" />
                             <p class="small" id="pledge-consent">@T["Form.Consent"]</p>
@@ -160,7 +162,7 @@
                         <details class="more stack stack--tight" id="pledge-visitor-change" open="@(_errorAt == "withdraw")">
                             <summary class="linkish">@T["Visitor.Change"]</summary>
                             <p class="small">@T["Visitor.ChangeText"]</p>
-                            @VisitorWithdrawStep()
+                            @VisitorWithdrawStep(campaign)
                         </details>
                     }
                     </div>
@@ -190,10 +192,17 @@
                     <summary class="linkish">@T["Form.WithdrawOpen"]</summary>
                     <p class="small">@T[WithdrawTextKey(campaign)]</p>
                     <p class="small">@T["Visitor.WithdrawText"]</p>
-                    @VisitorWithdrawStep()
+                    @VisitorWithdrawStep(campaign)
                 </details>
             }
         </div>
+    }
+
+    @if (_withdrawPosted && campaign.Mine is null)
+    {
+        @* A member's withdrawal posted from a page shown before this campaign opened: the form has to be on the page for the post
+           to reach it. Gone from the answer. *@
+        <div hidden>@MemberWithdrawStep(campaign)</div>
     }
 
     @if (_earlier.Count > 0)
@@ -275,6 +284,9 @@
     private string? _reference;
     private bool _codeWithdraws;
 
+    /// <summary>A member's withdrawal was posted and not handled yet.</summary>
+    private bool _withdrawPosted;
+
     /// <summary>The earlier campaign the code withdraws a pledge from, so its form shows in that section.</summary>
     private Guid? _codeCampaign;
 
@@ -296,7 +308,7 @@
 
     [SupplyParameterFromForm(FormName = "pledge-member")] public PledgeForm? Member { get; set; }
 
-    [SupplyParameterFromForm(FormName = "pledge-member-withdraw")] public EmptyForm? MemberWithdraw { get; set; }
+    [SupplyParameterFromForm(FormName = "pledge-member-withdraw")] public EarlierForm? MemberWithdraw { get; set; }
 
     [SupplyParameterFromForm(FormName = "pledge-visitor")] public PledgeForm? Visitor { get; set; }
 
@@ -334,7 +346,8 @@
     protected override async Task OnInitializedAsync()
     {
         Member ??= new PledgeForm();
-        MemberWithdraw ??= new EmptyForm();
+        MemberWithdraw ??= new EarlierForm();
+        _withdrawPosted = MemberWithdraw.CampaignId is not null;
         Visitor ??= new PledgeForm();
         VisitorWithdraw ??= new PledgeForm();
         MemberEarlier ??= new EarlierForm();
@@ -375,7 +388,7 @@
             return;
         }
 
-        var result = await Pledges.PledgeAsync(new PledgeRequest { Amount = amount, Kind = Member.Kind, Months = Member.Months });
+        var result = await Pledges.PledgeAsync(new PledgeRequest { CampaignId = Member.CampaignId, Amount = amount, Kind = Member.Kind, Months = Member.Months });
         if (Done(result, "member"))
         {
             _info = T["Form.Saved"];
@@ -385,9 +398,11 @@
         await LoadAsync();
     }
 
+    /// <summary>From the campaign the form showed, also when another has opened since (design 8.30.2).</summary>
     private async Task WithdrawAsMemberAsync()
     {
-        if (Done(await Pledges.WithdrawAsync(new PledgeWithdrawRequest()), "member"))
+        _withdrawPosted = false;
+        if (Done(await Pledges.WithdrawAsync(new PledgeWithdrawRequest { CampaignId = MemberWithdraw!.CampaignId }), "member"))
         {
             _info = T["Form.Withdrawn"];
             _done = true;
@@ -427,7 +442,7 @@
 
         var result = await Pledges.PledgeAsync(new PledgeRequest
         {
-            Email = Visitor.Email?.Trim(), Amount = amount, Kind = Visitor.Kind, Months = Visitor.Months, BotCheck = Visitor.BotCheck,
+            CampaignId = Visitor.CampaignId, Email = Visitor.Email?.Trim(), Amount = amount, Kind = Visitor.Kind, Months = Visitor.Months, BotCheck = Visitor.BotCheck,
         });
         if (Done(result, "visitor"))
         {
@@ -437,10 +452,15 @@
 
     private async Task RequestWithdrawAsync()
     {
-        var result = await Pledges.PledgeAsync(new PledgeRequest { Email = VisitorWithdraw!.Email?.Trim(), Withdraw = true, BotCheck = VisitorWithdraw.BotCheck });
+        var id = VisitorWithdraw!.CampaignId;
+        var result = await Pledges.PledgeAsync(new PledgeRequest
+        {
+            Email = VisitorWithdraw.Email?.Trim(), Withdraw = true, CampaignId = id, BotCheck = VisitorWithdraw.BotCheck,
+        });
         if (Done(result, "withdraw"))
         {
-            ShowCode(VisitorWithdraw.Email!.Trim(), withdraw: true);
+            // The code's form stands with its campaign's: another may have opened since the page was shown.
+            ShowCode(VisitorWithdraw.Email!.Trim(), withdraw: true, id == _campaign?.Id ? null : id);
         }
     }
 
@@ -454,7 +474,7 @@
 
         var result = await Pledges.PledgeAsync(new PledgeRequest
         {
-            Email = VisitorEarlier.Email?.Trim(), Withdraw = true, WithdrawFrom = id, BotCheck = VisitorEarlier.BotCheck,
+            Email = VisitorEarlier.Email?.Trim(), Withdraw = true, CampaignId = id, BotCheck = VisitorEarlier.BotCheck,
         });
         if (Done(result, EarlierError))
         {
@@ -607,6 +627,7 @@
         <details class="more stack stack--tight" id="pledge-member-withdraw-more" open="@(_errorAt == "member" && campaign.State != CampaignStates.Open)">
             <summary class="linkish">@T["Form.WithdrawOpen"]</summary>
             <EditForm Model="MemberWithdraw" FormName="pledge-member-withdraw" OnSubmit="WithdrawAsMemberAsync" class="stack stack--tight" id="pledge-member-withdraw-form">
+                <input type="hidden" name="MemberWithdraw.CampaignId" value="@campaign.Id" />
                 <p class="small">@T[WithdrawTextKey(campaign)]</p>
                 @if (campaign.State != CampaignStates.Open)
                 {
@@ -647,9 +668,10 @@
     };
 
     /// <summary>A visitor's withdrawal: the address, and a code sent to it (the bot check as for a pledge).</summary>
-    private RenderFragment VisitorWithdrawStep() => __builder =>
+    private RenderFragment VisitorWithdrawStep(PledgeCampaignResponse campaign) => __builder =>
     {
         <EditForm Model="VisitorWithdraw" FormName="pledge-visitor-withdraw" OnSubmit="RequestWithdrawAsync" class="stack stack--tight" id="pledge-visitor-withdraw-form" data-botcheck="@ApiRoutes.BotCheck.Challenge">
+            <input type="hidden" name="VisitorWithdraw.CampaignId" value="@campaign.Id" />
             <div class="field">
                 <label for="pledge-withdraw-email">@T["Form.Email"]</label>
                 <InputText id="pledge-withdraw-email" class="input" type="email" autocomplete="email" maxlength="254" @bind-Value="VisitorWithdraw!.Email" />
@@ -805,6 +827,9 @@
     {
         public const string Other = "other";
 
+        /// <summary>The campaign the form showed.</summary>
+        public Guid? CampaignId { get; set; }
+
         public string? Email { get; set; }
 
         public string? Choice { get; set; } = "10";
@@ -846,7 +871,7 @@
         public Guid? CampaignId { get; set; }
     }
 
-    /// <summary>A withdrawal from an earlier campaign; the address and the bot check only from a visitor.</summary>
+    /// <summary>A withdrawal from the campaign named; the address and the bot check only from a visitor.</summary>
     public sealed class EarlierForm
     {
         public Guid? CampaignId { get; set; }
@@ -855,8 +880,6 @@
 
         public string? BotCheck { get; set; }
     }
-
-    public sealed class EmptyForm;
 
     /// <summary>The box "Rodyti ženklą „Rėmėjas“" after a counted payment.</summary>
     public sealed class SupporterForm

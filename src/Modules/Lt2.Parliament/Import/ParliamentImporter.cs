@@ -272,6 +272,13 @@ internal sealed class ParliamentImporter(
                 ct);
         }
 
+        // Design 7.2, "How a bill ended": an adoption e-seimas's status named before its vote was read here.
+        await BillOutcomeWrites.MarkStoredAsync(db, ct);
+        _run.Changes += CountDataChanges();
+        Note(ImportChangeNotes.Of(db.ChangeTracker.Entries()));
+        await db.SaveChangesAsync(ct);
+        db.ChangeTracker.Clear();
+
         // The committees' sittings and the agendas of those ahead (design 8.32.1, 8.32.2): at most hourly, after the votes and
         // before the TAIS projects; a forced run of the sittings reads them too. Then each committee day they decide.
         await ImportAsync(

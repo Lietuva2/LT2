@@ -39,9 +39,9 @@
                 </div>
                 <FieldError Errors="Errors" Field="speakers" For="debate-speakers" />
                 <datalist id="debate-names">
-                    @foreach (var row in _rows)
+                    @foreach (var name in _names)
                     {
-                        <option value="@row.Name"></option>
+                        <option value="@name.Label"></option>
                     }
                 </datalist>
                 <ol class="stack" id="debate-speakers">
@@ -68,9 +68,11 @@
                                 <label for="debate-text-@index">@L.Format("DebateMod.Text", row.Name)</label>
                                 <textarea class="textarea" id="debate-text-@index" rows="3" maxlength="@DebateLimits.TextMaxLength" @bind="row.Text" @bind:event="oninput" disabled="@Locked"></textarea>
                             </div>
-                            <div class="field">
+                            <div class="field @ErrorClass(RepliedByField(index))">
                                 <label for="debate-replied-by-@index">@L.Format("DebateMod.RepliedBy", row.Name)</label>
-                                <input class="input" id="debate-replied-by-@index" type="text" maxlength="200" list="debate-names" autocomplete="off" @bind="row.RepliedBy" @bind:event="oninput" disabled="@Locked" />
+                                <input class="input" id="debate-replied-by-@index" type="text" maxlength="200" list="debate-names" autocomplete="off" @bind="row.RepliedBy" @bind:event="oninput" disabled="@Locked"
+                                       aria-invalid="@Invalid(RepliedByField(index))" aria-describedby="@DescribedBy(RepliedByField(index), $"debate-replied-by-{index}")" />
+                                <FieldError Errors="Errors" Field="@RepliedByField(index)" For="@($"debate-replied-by-{index}")" />
                             </div>
                             <div class="field">
                                 <label for="debate-reply-@index">@L.Format("DebateMod.Reply", row.Name)</label>
@@ -126,6 +128,7 @@
     private string _stenogramUrl = "";
     private bool _writtenByAi;
     private List<Row> _rows = [];
+    private IReadOnlyList<DebateSpeakerName> _names = [];
 
     [Parameter, EditorRequired] public long VoteId { get; set; }
 
@@ -159,8 +162,13 @@
         _open = "edit";
         _writtenByAi = false;
         _stenogramUrl = state.Debate.StenogramUrl ?? "";
+        _names = DebateSpeakerNames.Of(
+            state.Debate.Speakers.Select(s => (s.Key, s.Name, s.FactionLabel ?? s.Role)).ToList(), number => L.Format("DebateMod.Numbered", number));
         _rows = state.Debate.Speakers
-            .Select(s => new Row(s.Key, s.Name, s.FactionLabel ?? s.Role) { Motive = s.Motive, Text = s.Text ?? "", RepliedBy = s.Reply?.Name ?? "", Reply = s.Reply?.Text ?? "" })
+            .Zip(_names, (s, name) => new Row(name, s.Reply is { } reply ? (reply.Key, DebateSpeakerNames.LabelOf(_names, reply.Key, reply.Name)) : null)
+            {
+                Motive = s.Motive, Text = s.Text ?? "", Reply = s.Reply?.Text ?? "",
+            })
             .ToList();
     }
 
@@ -182,18 +190,29 @@
             Motive = r.Motive,
             Text = Typed(r.Text),
             Reply = Typed(r.Reply),
-            RepliedBy = Typed(r.RepliedBy) is { } name ? KeyOf(name) : null,
+            RepliedBy = RepliedByKey(r),
         }).ToList(),
     };
 
     private static string? Typed(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    /// <summary>The speaker of that name, otherwise someone the open data does not list, by name (design 8.29.2, "The answer").</summary>
-    private string KeyOf(string name) =>
-        _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))?.Key ?? DebateSpeakerKeys.OfName(name);
+    private static string RepliedByField(int row) => $"repliedBy{row}";
+
+    /// <summary>Who answered: the one stored while the field is as it was loaded, otherwise the speaker typed; null for nobody, and for a name several have.</summary>
+    private string? RepliedByKey(Row row) =>
+        Typed(row.RepliedBy) is not { } typed ? null
+            : row.Stored is { } stored && stored.Label == typed ? stored.Key
+            : DebateSpeakerNames.KeyOf(_names, typed);
 
     private Task SaveAsync() => RunAsync(async () =>
     {
+        var unclear = _rows.FindIndex(r => Typed(r.RepliedBy) is not null && RepliedByKey(r) is null);
+        if (unclear >= 0)
+        {
+            FieldFails(RepliedByField(unclear), L.Format("DebateMod.RepliedBy.Several", Typed(_rows[unclear].RepliedBy)!));
+            return;
+        }
+
         var request = Request();
         if (!Valid(Validator.Validate(request)))
         {
@@ -226,20 +245,22 @@
         Navigation.Refresh();
     }
 
-    /// <summary>One speaker's line of the form: the key, the name and the faction or post, and what is typed.</summary>
-    private sealed class Row(string key, string name, string? detail)
+    /// <summary>One speaker's line of the form: the key, the name and the faction or post, who is stored as answering them, and what is typed.</summary>
+    private sealed class Row(DebateSpeakerName speaker, (string Key, string Label)? stored)
     {
-        public string Key { get; } = key;
+        public string Key { get; } = speaker.Key;
 
-        public string Name { get; } = name;
+        public string Name { get; } = speaker.Name;
 
-        public string? Detail { get; } = detail;
+        public string? Detail { get; } = speaker.Detail;
+
+        public (string Key, string Label)? Stored { get; } = stored;
 
         public string? Motive { get; set; }
 
         public string Text { get; set; } = "";
 
-        public string RepliedBy { get; set; } = "";
+        public string RepliedBy { get; set; } = stored?.Label ?? "";
 
         public string Reply { get; set; } = "";
     }

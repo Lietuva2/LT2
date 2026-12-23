@@ -81,6 +81,13 @@ internal sealed class DescriptionCheckReads(
         return Due(record, points.GetValueOrDefault(record.BillNumber));
     }
 
+    /// <summary>Whether the record is still due the very check taken: the same point and, for a published act, the same act.</summary>
+    public async Task<bool> IsSameAsync(DueCheck taken, BillRecord record, CancellationToken cancellationToken)
+    {
+        var points = (await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken)).GetValueOrDefault(record.BillNumber);
+        return Due(record, points) == taken.Due && (taken.Due.Checkpoint != DescriptionCheckpoints.Act || points?.ActId == taken.Points.ActId);
+    }
+
     /// <summary>What the check job said of a description still due a check, for the bill's "Moderavimas" panel; null when nothing.</summary>
     public async Task<(string Note, string? Findings)?> NoteAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
     {
