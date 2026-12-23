@@ -177,6 +177,9 @@ internal static class SummaryOutcomes
     /// <summary>The official text could not be read (or was longer than the provider is given).</summary>
     public const string Unavailable = "unavailable";
 
+    /// <summary>No e-seimas address of the bill's text is known, so there was nothing to read.</summary>
+    public const string NoAddress = "no-address";
+
     /// <summary>The provider said the text is not enough to tell what the bill changes; nothing was stored.</summary>
     public const string Insufficient = "insufficient";
 

@@ -37,11 +37,11 @@ internal sealed class SummaryJobNotices
 /// <summary>
 /// The summary job (design 8.13): the bills on "Projektai be aprašymo" are its queue (<see cref="UndescribedBillReads"/>, in the
 /// list's order, a finished bill members asked about too; owner, 2026-12-22), then the other active bills without a
-/// description, those with a planned date first (soonest first). For each it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
+/// description, those with a planned date first (soonest first), then the newest. For each it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
 /// for two to four sentences with its own public prompt (<c>Ai/description-summary.prompt.md</c>); at most <c>Ai:SummariesPerDay</c> asked a Vilnius day. A summary is
 /// stored as the bill's description with the source <c>ai</c>, shown at once, in the public history, audited with the
 /// system as the actor and never with its text. A bill whose text is unavailable or not enough is tried again after seven
-/// days. A description a person ever wrote, corrected or removed is never written over.
+/// days, one without an address the next day. A description a person ever wrote, corrected or removed is never written over.
 /// </summary>
 internal sealed class DescriptionSummaries(
     IDbContextFactory<AppealsDb> contexts,
@@ -100,8 +100,10 @@ internal sealed class DescriptionSummaries(
             var documents = AiDraftRules.Sendable(await texts.ReadAsync(bill.Number, cancellationToken));
             if (documents.Count == 0)
             {
-                // Over-long text is not cut (design 8.11.4); like a missing one, it waits seven days.
-                await AttemptAsync(bill.Number, SummaryOutcomes.Unavailable, askedProvider: false, cancellationToken);
+                // Over-long text is not cut (design 8.11.4); like a missing one, it waits seven days. A bill whose address nobody
+                // knows yet waits one: the address may come with the next agenda.
+                var outcome = await texts.HasAddressAsync(bill.Number, cancellationToken) ? SummaryOutcomes.Unavailable : SummaryOutcomes.NoAddress;
+                await AttemptAsync(bill.Number, outcome, askedProvider: false, cancellationToken);
                 continue;
             }
 

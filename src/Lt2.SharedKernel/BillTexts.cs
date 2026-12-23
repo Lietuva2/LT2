@@ -32,9 +32,13 @@ public interface IBillTextSource
 
     /// <summary>
     /// The bill's official documents that could be read now, the explanatory note first; empty or null when none could (the
-    /// job tries the bill again after seven days).
+    /// job tries the bill again after seven days, or the next day while the bill has no address). A bill without an address is
+    /// looked up by its number first.
     /// </summary>
     Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>Whether the address of the bill's text is known; asked after a read that gave nothing.</summary>
+    Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken);
 }
 
 /// <summary>

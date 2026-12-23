@@ -15,7 +15,7 @@ namespace Lt2.IntegrationTests;
 /// <summary>
 /// Design 8.13, "Reading the official texts": a bill's explanatory note and text read from e-seimas (a stand-in handler here:
 /// nothing calls e-seimas), the note first, each with its portal address; a list or text that cannot be read is noted for
-/// /seimo-duomenys and left out; a bill without an e-seimas address gives nothing. Invented XVP-94xx only, removed after each
+/// /seimo-duomenys and left out; a bill without an e-seimas address is looked up by its number. Invented XVP-94xx only, removed after each
 /// test.
 /// </summary>
 public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
@@ -89,12 +89,51 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
     }
 
     [Fact]
-    public async Task A_bill_without_an_e_seimas_address_gives_nothing_and_asks_nothing()
+    public async Task A_bill_without_an_address_is_found_by_its_number_its_address_stored_and_its_texts_read()
     {
-        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldBeNull();
-        (await Source().ReadAsync("XVP-9499", CancellationToken.None)).ShouldBeNull();
-        _eSeimas.Asked.ShouldBe(0);
+        _eSeimas.Found = [(BillId, "XVP-9402")];
+        var source = Source();
+        (await source.HasAddressAsync("XVP-9402", CancellationToken.None)).ShouldBeFalse();
+
+        var documents = (await source.ReadAsync("XVP-9402", CancellationToken.None)).ShouldNotBeNull();
+
+        documents.Select(d => d.Address).ShouldBe([NotePortal, BillPortal]);
+        _eSeimas.SearchForm.ShouldContain("f%3AparamAdoptionNo=XVP-9402");
+        _eSeimas.Searches.ShouldBe(1);
+        (await Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = 'XVP-9402'")).ShouldBe(BillPortal);
+        (await source.HasAddressAsync("XVP-9402", CancellationToken.None)).ShouldBeTrue();
+
+        (await source.ReadAsync("XVP-9402", CancellationToken.None)).ShouldNotBeNull();
+        _eSeimas.Searches.ShouldBe(1, "the stored address is used from then on");
     }
+
+    [Fact]
+    public async Task A_bill_the_search_does_not_list_gives_nothing_and_a_number_no_bill_has_is_not_searched_for()
+    {
+        _eSeimas.Found = [(BillId, "XVP-94021")];
+
+        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldBeNull();
+        (await Source().HasAddressAsync("XVP-9402", CancellationToken.None)).ShouldBeFalse();
+        (await SearchProblemsAsync()).ShouldBe(0, "not found is not a failure");
+
+        var asked = _eSeimas.Asked;
+        (await Source().ReadAsync("XVP-9499", CancellationToken.None)).ShouldBeNull();
+        _eSeimas.Asked.ShouldBe(asked);
+    }
+
+    [Fact]
+    public async Task A_search_that_cannot_be_read_is_noted_and_stores_no_address()
+    {
+        _eSeimas.Found = null;
+
+        (await Source().ReadAsync("XVP-9402", CancellationToken.None)).ShouldBeNull();
+
+        (await SearchProblemsAsync()).ShouldBe(1);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.bill WHERE number = 'XVP-9402' AND e_seimas_url IS NULL")).ShouldBe(1);
+    }
+
+    private Task<long> SearchProblemsAsync() =>
+        Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND code = 'search-failed' AND detail = 'no-results'");
 
     [Fact]
     public void Without_an_e_seimas_address_nothing_reads_and_the_reader_takes_the_unavailable_source_s_place()
@@ -142,7 +181,7 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
 
     private async Task ForgetAsync()
     {
-        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'");
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE source = 'bill-text' AND (address LIKE '%cccc11f1cccc%' OR code = 'search-failed')");
         await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-94%'");
         await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-94%'");
     }
@@ -152,9 +191,11 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         public bool CanRead => false;
 
         public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<BillDocument>?>(null);
+
+        public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
-    /// <summary>e-seimas: the bill's portal page (with session cookies), its related-documents tab, and the two texts.</summary>
+    /// <summary>e-seimas: the bill's portal page (with session cookies), its related-documents tab, the two texts, and the document search.</summary>
     private sealed class ESeimas : HttpMessageHandler
     {
         public string Answer { get; set; } = BillTextReadingTests.Answer(
@@ -163,11 +204,23 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
 
         public HttpStatusCode TextStatus { get; set; } = HttpStatusCode.OK;
 
+        /// <summary>The bills' texts the search lists, by id and registration number; null: its answer has no results table.</summary>
+        public IReadOnlyList<(string Id, string Number)>? Found { get; set; } = [];
+
+        public int Searches { get; private set; }
+
+        public string SearchForm { get; private set; } = "";
+
         public int Asked { get; private set; }
 
         public string? Cookie { get; private set; }
 
         public string Form { get; private set; } = "";
+
+        private const string SearchPage =
+            "<form id=\"searchCompositeComponent:contentForm\" method=\"post\" action=\"/portal/documentSearch/lt?buildNumber=b1\">"
+            + "<input type=\"hidden\" name=\"jakarta.faces.ViewState\" value=\"v1\" /><input name=\"f:paramAdoptionNo\" type=\"text\" /><input name=\"f:paramTitle\" type=\"text\" />"
+            + "<select name=\"f:sortDropdown_input\"><option value=\"\">Visi</option></select><button name=\"f:searchParamPane:searchButton\" type=\"submit\">Ieškoti</button></form>";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -192,6 +245,22 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
                 Cookie = request.Headers.TryGetValues("Cookie", out var cookie) ? string.Join("; ", cookie) : null;
                 Form = await request.Content!.ReadAsStringAsync(cancellationToken);
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Answer, Encoding.UTF8, "text/xml") };
+            }
+
+            const string Search = "https://e-seimas.lrs.lt/portal/documentSearch/lt";
+            if (url == Search)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(SearchPage, Encoding.UTF8, "text/html") };
+            }
+
+            if (url == Search + "?buildNumber=b1" && request.Method == HttpMethod.Post)
+            {
+                Searches++;
+                SearchForm = await request.Content!.ReadAsStringAsync(cancellationToken);
+                var rows = string.Concat((Found ?? []).Select(f =>
+                    $"<tr data-ri=\"0\" data-rk=\"{f.Id}\"><td>1</td><td>Įstatymo projektas</td><td><a href=\"/portal/legalAct/lt?documentId={f.Id}&amp;category=TAP\">Projektas</a></td><td> {f.Number} </td></tr>"));
+                var table = Found is null ? "" : $"<tbody id=\"searchCompositeComponent:contentForm:resultsTable_data\">{rows}</tbody>";
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"<partial-response>{table}</partial-response>", Encoding.UTF8, "text/xml") };
             }
 
             var text = url switch

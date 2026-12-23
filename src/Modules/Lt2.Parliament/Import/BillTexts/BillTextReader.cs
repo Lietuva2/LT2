@@ -15,8 +15,10 @@ namespace Lt2.Parliament.Import.BillTexts;
 /// (<c>parliament.bill.e_seimas_url</c>, the latest revision the open data linked) names its text; its explanatory note is
 /// the "Aiškinamasis raštas" its portal page's related-documents tab lists. Both are read as the browser skill reads them,
 /// the note first, each with its portal address; nothing is kept. A request that fails, or a page whose form or list is
-/// not where it was, is noted for <c>/seimo-duomenys</c> and leaves that document out; a bill with no e-seimas address, or
-/// none of whose documents could be read, gives nothing (the summary job tries it again after seven days).
+/// not where it was, is noted for <c>/seimo-duomenys</c> and leaves that document out; a bill none of whose documents could
+/// be read gives nothing (the summary job tries it again after seven days). A bill the Seimas data gave no address for is
+/// looked up by its number in e-seimas's document search (<see cref="BillSearch"/>) and the address is stored with the bill;
+/// one the search does not find gives nothing (the job tries it again the next day).
 /// </summary>
 internal sealed class BillTextReader(
     IHttpClientFactory http,
@@ -39,8 +41,10 @@ internal sealed class BillTextReader(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var address = await db.Bills.Where(b => b.Number == billNumber).Select(b => b.ESeimasUrl).FirstOrDefaultAsync(cancellationToken);
-        if (BillTextPages.BillDocumentId(address) is not { } id)
+        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+        var (known, document) = await AddressedAsync(db, billNumber, cancellationToken);
+        document ??= known ? await FindAsync(db, client, baseAddress, billNumber, cancellationToken) : null;
+        if (document is not { } id)
         {
             logger.LogInformation("Official texts of {Bill}: no e-seimas address to read them from", billNumber);
             return null;
@@ -49,7 +53,6 @@ internal sealed class BillTextReader(
         var portal = PortalAddress(id);
         var problems = new List<ReadingProblemNote>();
         var documents = new List<BillDocument>();
-        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
 
         var (noteId, relatedProblem) = await ExplanatoryNoteAsync(client, baseAddress, id, cancellationToken);
         if (relatedProblem is not null)
@@ -93,6 +96,48 @@ internal sealed class BillTextReader(
 
         logger.LogInformation("Official texts of {Bill}: {Documents} read", billNumber, documents.Count);
         return documents.Count == 0 ? null : documents;
+    }
+
+    public async Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumber);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await AddressedAsync(db, billNumber, cancellationToken) is (_, not null);
+    }
+
+    /// <summary>Whether a bill has the number, and the id of the document its stored address names.</summary>
+    private static async Task<(bool Known, string? Id)> AddressedAsync(ParliamentDb db, string billNumber, CancellationToken cancellationToken)
+    {
+        var bill = await db.Bills.Where(b => b.Number == billNumber).Select(b => new { b.ESeimasUrl }).FirstOrDefaultAsync(cancellationToken);
+        return (bill is not null, BillTextPages.BillDocumentId(bill?.ESeimasUrl));
+    }
+
+    /// <summary>
+    /// The id of the bill's text as e-seimas's search finds it by the bill's number, its address stored with the bill unless the
+    /// import stored one meanwhile; null when the search does not list the bill, or failed (noted for <c>/seimo-duomenys</c>).
+    /// </summary>
+    private async Task<string?> FindAsync(ParliamentDb db, HttpClient client, Uri baseAddress, string billNumber, CancellationToken cancellationToken)
+    {
+        var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, billNumber), cancellationToken);
+        var (read, id) = problem is null ? BillSearch.Document(answer, billNumber) : default;
+        if (!read)
+        {
+            problem ??= "no-results";
+            logger.LogWarning("Address of {Bill}: the search failed: {Problem}", billNumber, problem);
+            await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.BillText,
+                [new ReadingProblemNote(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, ReadingProblems.SearchFailed, problem)], cancellationToken);
+            return null;
+        }
+
+        if (id is not null)
+        {
+            var portal = PortalAddress(id);
+            await db.Bills.Where(b => b.Number == billNumber && (b.ESeimasUrl == null || b.ESeimasUrl == ""))
+                .ExecuteUpdateAsync(b => b.SetProperty(x => x.ESeimasUrl, portal), cancellationToken);
+            logger.LogInformation("Address of {Bill}: found by its number, {Address}", billNumber, portal);
+        }
+
+        return id;
     }
 
     /// <summary>A document's text as plain paragraphs, or how its fetch failed.</summary>

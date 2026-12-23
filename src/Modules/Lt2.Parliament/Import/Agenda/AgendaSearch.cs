@@ -6,6 +6,9 @@ namespace Lt2.Parliament.Import.Agenda;
 /// <summary>e-seimas's document search form as its page left it: where it posts, and every field a browser would send.</summary>
 internal sealed record AgendaSearchForm(string Action, IReadOnlyList<KeyValuePair<string, string>> Fields, string Button);
 
+/// <summary>A document in the search's results table: its id, its category (TAK, TAP or TAD), its title and the row's HTML.</summary>
+internal sealed record SearchRow(string Id, string Category, string Title, string Html);
+
 /// <summary>A sitting day's draft agenda the search found: its TAK document id and the day its title names.</summary>
 internal sealed record AgendaSearchHit(string Id, DateOnly Day);
 
@@ -146,14 +149,25 @@ internal static partial class AgendaSearch
     }
 
     /// <summary>The fields of the partial request that presses the search button with the kind and title words filled in.</summary>
-    public static IReadOnlyList<KeyValuePair<string, string>> Request(AgendaSearchForm form)
+    public static IReadOnlyList<KeyValuePair<string, string>> Request(AgendaSearchForm form) =>
+        Request(form, (KindSuffix, AgendaKind), (TitleSuffix, TitleWords));
+
+    /// <summary>The fields of the partial request that presses the search button, the fields whose names end so filled in.</summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> Request(AgendaSearchForm form, params ReadOnlySpan<(string Suffix, string Value)> filled)
     {
         ArgumentNullException.ThrowIfNull(form);
-        var fields = form.Fields
-            .Select(f => f.Key.EndsWith(KindSuffix, StringComparison.Ordinal) ? new KeyValuePair<string, string>(f.Key, AgendaKind)
-                : f.Key.EndsWith(TitleSuffix, StringComparison.Ordinal) ? new KeyValuePair<string, string>(f.Key, TitleWords)
-                : f)
-            .ToList();
+        var fields = new List<KeyValuePair<string, string>>();
+        foreach (var field in form.Fields)
+        {
+            var value = field.Value;
+            foreach (var (suffix, given) in filled)
+            {
+                value = field.Key.EndsWith(suffix, StringComparison.Ordinal) ? given : value;
+            }
+
+            fields.Add(new(field.Key, value));
+        }
+
         fields.Add(new("jakarta.faces.partial.ajax", "true"));
         fields.Add(new("jakarta.faces.source", form.Button));
         fields.Add(new("jakarta.faces.partial.execute", "@all"));
@@ -168,6 +182,28 @@ internal static partial class AgendaSearch
     /// </summary>
     public static IReadOnlyList<AgendaSearchHit>? Hits(string answer)
     {
+        if (Rows(answer) is not { } rows)
+        {
+            return null;
+        }
+
+        var hits = new List<AgendaSearchHit>();
+        foreach (var row in rows.Where(r => r.Category == "TAK"))
+        {
+            if (SittingAgendaTitle().Match(row.Title) is { Success: true } heading
+                && AgendaParser.DateOf(heading.Groups["date"].Value) is { } day
+                && hits.All(h => h.Day != day))
+            {
+                hits.Add(new AgendaSearchHit(row.Id, day));
+            }
+        }
+
+        return hits;
+    }
+
+    /// <summary>The documents in the search's answer, in its order; none when it found nothing, null when it has no results table.</summary>
+    public static IReadOnlyList<SearchRow>? Rows(string answer)
+    {
         ArgumentNullException.ThrowIfNull(answer);
         var start = ResultsStart().Match(answer);
         if (!start.Success)
@@ -177,27 +213,22 @@ internal static partial class AgendaSearch
 
         var end = ResultsEnd().Match(answer, start.Index);
         var table = answer[start.Index..(end.Success ? end.Index : answer.Length)];
-        var rows = ResultRow().Matches(table);
-        var hits = new List<AgendaSearchHit>();
-        for (var r = 0; r < rows.Count; r++)
+        var starts = ResultRow().Matches(table);
+        var rows = new List<SearchRow>();
+        for (var r = 0; r < starts.Count; r++)
         {
-            var row = table[rows[r].Index..(r + 1 < rows.Count ? rows[r + 1].Index : table.Length)];
-            if (TitleLink().Match(row) is not { Success: true } link || link.Groups["category"].Value != "TAK")
+            var row = table[starts[r].Index..(r + 1 < starts.Count ? starts[r + 1].Index : table.Length)];
+            if (TitleLink().Match(row) is { Success: true } link)
             {
-                continue;
-            }
-
-            var title = Space().Replace(WebUtility.HtmlDecode(Tag().Replace(link.Groups["title"].Value, " ")), " ").Trim();
-            if (SittingAgendaTitle().Match(title) is { Success: true } heading
-                && AgendaParser.DateOf(heading.Groups["date"].Value) is { } day
-                && hits.All(h => h.Day != day))
-            {
-                hits.Add(new AgendaSearchHit(rows[r].Groups["id"].Value, day));
+                rows.Add(new SearchRow(starts[r].Groups["id"].Value, link.Groups["category"].Value, Text(link.Groups["title"].Value), row));
             }
         }
 
-        return hits;
+        return rows;
     }
+
+    /// <summary>What a piece of the answer's HTML says: without tags, runs of spaces one space.</summary>
+    public static string Text(string html) => Space().Replace(WebUtility.HtmlDecode(Tag().Replace(html, " ")), " ").Trim();
 
     private static Dictionary<string, string?> Attributes(string tag)
     {
