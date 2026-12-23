@@ -9,6 +9,7 @@ internal static class DigestRules
 {
     public const string Weekly = "weekly";
     public const string BeforeVote = "before-vote";
+    public const string BeforeCommittee = "before-committee";
     public const string Urgent = "urgent";
 
     /// <summary>How far ahead the next summary is looked for: the sittings the agenda knows (about 10–12 days) and a little more.</summary>
@@ -64,7 +65,7 @@ internal static class DigestRules
         FromVilnius(TimeZoneInfo.ConvertTime(sendAt, VilniusTime.Zone).DateTime.AddHours(-reviewHours));
 
     /// <summary>
-    /// A weekly or before-vote summary is decided once, by the first pass at or after its preparation time, until its sending
+    /// A weekly, before-vote or before-committee summary is decided once, by the first pass at or after its preparation time, until its sending
     /// day ends in Vilnius (design 8.19.2): <see cref="OnPreparation"/> then prepares it or records it dropped, and either counts
     /// as made. One first found after its sending time (the worker was down) is decided then, and if prepared goes in the same pass.
     /// </summary>
@@ -131,6 +132,30 @@ internal static class DigestRules
     public static IReadOnlyList<DigestCandidate> BeforeVoteItems(
         IEnumerable<DigestCandidate> candidates, DateOnly sitting, IReadOnlySet<Guid> coveredByMonday) =>
         Order(candidates.Where(c => Eligible(c) && c.Planned is { } p && p.Date == sitting && p.Stage is not null && !coveredByMonday.Contains(c.RecordId)));
+
+    /// <summary>
+    /// The summary before a committee's sitting (design 8.32.5, owner 2026-12-23): the bills on their main committee's agenda that
+    /// day (<paramref name="onAgenda"/>, by bill number) that are eligible or that a well supported proposal brings in
+    /// (<paramref name="broughtByProposal"/>, by bill number), unless that week's Monday summary already went to that
+    /// committee's members with them (<paramref name="coveredByMonday"/>). A held bill is in no summary.
+    /// </summary>
+    public static IReadOnlyList<DigestCandidate> BeforeCommitteeItems(
+        IEnumerable<DigestCandidate> candidates, IReadOnlySet<string> onAgenda, IReadOnlySet<string> broughtByProposal, IReadOnlySet<Guid> coveredByMonday) =>
+        Order(candidates.Where(c => !c.Held && onAgenda.Contains(c.BillNumber) && !coveredByMonday.Contains(c.RecordId)
+            && (c.ReachedThreshold || broughtByProposal.Contains(c.BillNumber))));
+
+    /// <summary>
+    /// Whether a bill's most supported named proposal brings it into the summary before its committee's sitting although the
+    /// bill is below its own threshold (<c>Digest:ProposalBringsBill</c>, design 8.33.5).
+    /// </summary>
+    public static bool BroughtByProposal(DigestProposals? proposals, int minimum) => proposals is { Named: [var most, ..] } && most.Supporters >= minimum;
+
+    /// <summary>
+    /// Whether a bill of a summary before a committee's sitting still belongs in it when it goes: the committee still has it on
+    /// that day's agenda, and it is over its threshold or still has a proposal to name.
+    /// </summary>
+    public static bool StillOnCommitteeAgenda(DigestCommitteePlan? plan, string? committee, DateOnly day, bool reachedThreshold, DigestProposals? proposals) =>
+        plan is { } p && p.Day == day && p.Committee == committee && (reachedThreshold || proposals is { Named.Count: > 0 });
 
     /// <summary>
     /// Most relevant first (design 8.4): bills on the agenda in the coming days by date, then the rest by participation.
@@ -211,7 +236,7 @@ internal static class DigestRules
         alreadyThisWeek < maxPerWeek || (urgent && alreadyThisWeek < maxPerWeek + 1);
 }
 
-/// <summary>What the pass that decides a weekly or before-vote summary does with it (<see cref="DigestRules.OnPreparation"/>).</summary>
+/// <summary>What the pass that decides a weekly, before-vote or before-committee summary does with it (<see cref="DigestRules.OnPreparation"/>).</summary>
 internal enum DigestPreparation
 {
     /// <summary>Its bills and arguments are fixed and it goes at its time.</summary>

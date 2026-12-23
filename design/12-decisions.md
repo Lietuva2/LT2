@@ -679,7 +679,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 ## 8.32 Committees
 
 - Main committees only for now; the main committee's conclusion is recorded; the committee's bills go into the Monday
-  summary for its members, with no email of their own (2026-12-04).
+  summary for its members (2026-12-04).
+- A committee's members get an email the working day before their sitting about the bills Monday's summary did not hold,
+  and a well supported proposal brings its bill into it below the bill's threshold (8.32.5, 8.33.5, 2026-12-23).
 - The server reads what the browser agents entered wherever the open data or e-seimas allow, and the staff forms and
   skills stay as the fallback (2026-12-21): the committee sittings and their agendas from the open data's committee
   sittings list and each sitting's agenda (8.32.1, 8.32.2), the conclusions from e-seimas (8.32.3).

@@ -288,7 +288,8 @@ for the lawyer).
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the
   committee page's "Artimiausi posėdžiai" and "Komiteto išvados", the methodology's `#committees`, the staff page's texts
   (`AppealUi` `CommitteeEntry.*`, `CommitteeConclusion.*`), the summary's "Jūsų komitete", "Kiti projektai" and
-  "Komitete planuojama …", the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
+  "Komitete planuojama …", the summary before a committee's sitting (`Digests.Kind.before-committee`, `Digest.SubjectBeforeCommittee`,
+  `Method.Digests.BeforeCommittee*`, its two settings' help, the choice "Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus"), the follower email (`EmailTemplates` `Follow.Committee.*`, `Gathered.Committee.*`), and the
   import log's group "Įvestos komitetų darbotvarkės" (`ParliamentText` `ImportLog.Entry.committee-agenda-entered`).
 - 8.13.4: "Aktualūs": the filter and its hint (`AppealText` `List.BroadInterest*`), the switch over the lists (`Interest.Switch*`, `Interest.Mine*`, `Interest.All`, `Interest.ToAll*`), the agenda's days (`PageText` `Agenda.BillsOf.*`, `Agenda.DayFilteredNone`, `Agenda.CommitteesFilteredNone`), the bill page's tag (`Interest.*`), the
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy

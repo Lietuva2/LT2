@@ -47,6 +47,7 @@
 <data name="Digests.DryRun" xml:space="preserve"><value>Bandymas: suvestinės sudaromos, bet Seimo nariams nesiunčiamos.</value></data>
 <data name="Digests.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
 <data name="Digests.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
+<data name="Digests.Kind.before-committee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
 <data name="Digests.Kind.urgent" xml:space="preserve"><value>Skubi suvestinė</value></data>
 <data name="Digests.Status.dry-run" xml:space="preserve"><value>Nesiųsta</value></data>
 <data name="Digests.Mps" xml:space="preserve"><value>Seimo narių: {0}</value></data>
@@ -81,6 +82,8 @@
 <data name="Method.Digests.NotableValue" xml:space="preserve"><value>tos savaitės darbotvarkės projektai. Kiti projektai įtraukiami, jei dar nebuvo suvestinėje arba jei nuo paskutinės suvestinės, į kurią buvo įtraukti, dalyvių skaičius pasikeitė bent {0} %</value></data>
 <data name="Method.Digests.BeforeVote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
   <data name="Method.Digests.BeforeVoteValue" xml:space="preserve"><value>darbo dieną prieš posėdį, {0}, kai darbotvarkėje yra ribą pasiekęs projektas</value></data>
+  <data name="Method.Digests.BeforeCommittee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
+  <data name="Method.Digests.BeforeCommitteeValue" xml:space="preserve"><value>darbo dieną prieš pagrindinio komiteto posėdį, {0}, tik to komiteto nariams, kai jo darbotvarkėje yra ribą pasiekęs projektas arba projektas, kurio pasiūlymą palaiko bent {1} naudotojų, ir pirmadienio suvestinėje jo nebuvo</value></data>
 <data name="Method.Digests.Off" xml:space="preserve"><value>išjungta</value></data>
 <data name="Method.Digests.Ceiling" xml:space="preserve"><value>Daugiausia per savaitę</value></data>
 <data name="Method.Digests.CeilingValue" xml:space="preserve"><value>savaitės riba vienam Seimo nariui: {0}. Papildomai galima išsiųsti vieną skubią suvestinę</value></data>
@@ -269,7 +272,7 @@
   <data name="MpMail.Lead" xml:space="preserve"><value>Seimo narys: {0}. Čia pasirenkate, kaip dažnai gauti Lietuva 2.0 suvestines.</value></data>
   <data name="MpMail.Unknown" xml:space="preserve"><value>Ši nuoroda neveikia. Naudokite nuorodą iš naujausio Lietuva 2.0 laiško.</value></data>
   <data name="MpMail.Frequency" xml:space="preserve"><value>Kaip dažnai siųsti</value></data>
-  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę ir prieš balsavimus</value></data>
+  <data name="MpMail.Frequency.default" xml:space="preserve"><value>Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus</value></data>
   <data name="MpMail.Frequency.weekly" xml:space="preserve"><value>Tik kas savaitę</value></data>
   <data name="MpMail.Frequency.before-vote" xml:space="preserve"><value>Tik prieš balsavimus</value></data>
   <data name="MpMail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>

@@ -102,7 +102,8 @@ internal static class SendingRules
     /// <summary>
     /// The MP's choice against a summary's kind (design 8.19.4): the default lets everything through; "Tik kas savaitę" the
     /// weekly one; "Tik prieš balsavimus" the before-vote and urgent ones (an urgent summary counts as one before votes);
-    /// "Nesiųsti" nothing. The introduction letter goes unless the MP stopped.
+    /// the summary before a committee's sitting goes only with the default; "Nesiųsti" nothing. The introduction letter goes
+    /// unless the MP stopped.
     /// </summary>
     public static bool PreferenceAllows(string frequency, string kind) => frequency switch
     {

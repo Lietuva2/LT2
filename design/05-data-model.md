@@ -99,7 +99,7 @@ ASP.NET Core Identity tables (`user`, `role`, claims, logins, tokens, `user_pass
 | `outbox` | Kind, `jsonb` payload, recipient (the address the email goes to, in lower case), the members' public profiles the message is about, due time, attempts, last attempt, error, failed time, claimed until. Written in the same transaction as the change, the recipient and the profiles with it; claimed for a dispatcher with `FOR UPDATE SKIP LOCKED` and a lease (6.8). The outbox forgets an address by its recipient (6.8) and a switched-off or deleted profile by its profiles (8.25.1), never by reading payloads. |
 | `stream_send` | One row per email sent: its stream (`codes`, `notices`, `mp`) and the time; no address, no kind. Counted over 24 hours for the streams' daily ceilings (8.19.3), purged after two days. |
 | `mailbox_refusal_run` | Per stream, the mailbox refusals in a row since its last successful send and when the count last changed; no address. Read by the dispatcher so that the fifth in a row on the MP stream suppresses nobody (8.19.6). |
-| `digest_run` | Kind (`weekly`, `before-vote`, `urgent`, `introduction`), the day it goes and the sitting it is for, created and due times, status (`prepared`, `dry-run`, `sent`, `cancelled`, `dropped`), who approved or declined it and when, the statement when declined, how many MPs, when it went, the introduction letter's version. |
+| `digest_run` | Kind (`weekly`, `before-vote`, `before-committee`, `urgent`, `introduction`), the day it goes and the sitting it is for, created and due times, status (`prepared`, `dry-run`, `sent`, `cancelled`, `dropped`), who approved or declined it and when, the statement when declined, how many MPs, when it went, the introduction letter's version. |
 | `digest_choice` | Per run: an argument chosen for a prepared summary, its side and place, whether it came in for a hidden one, and when it left (8.19.2). No author. |
 | `digest_item` | Per run and bill's record (`record_id`): bill number and title, stage, planned date, counts per side, counts for accounts older than 30 days, the surge note's share and window, top reasons (text and "Man svarbu" count, without the author's name), the published arguments per side (`for_reason_count`, `against_reason_count`), the organisations named (`organisations`, JSON: stance, organisation id, slug, name, the statement linked; never its text; 8.14.4), and in a weekly summary the main committee's day that week (`committee`, `committee_name`, `committee_day`, `committee_starts_at`; `committee_only` when the bill is there only for that day, so only that committee's members get it; 8.32.5). A frozen snapshot: what MPs were told; null columns in an older one show nothing. |
 | `digest_delivery` | Per run, MP and recipient (`official`, `extra`, or `office` with the office member's account): status (`dry-run`, `queued`, `sent`, `failed`, `bounced`, `skipped-ceiling`, `skipped-preference`, `suppressed`, `introduced`) and the MP-specific party numbers. Holds no address. |
@@ -161,10 +161,12 @@ without a deploy:
   describe a day (`Ai:ProposalsPerDay`, 100; 0 = off, 8.33.3).
 - **Summaries** (8.4): whether they really go to MPs (`Digest:Sending`, `off` or `automatic`, 8.19.1), the hours they
   are prepared before their time (`Digest:ReviewHours`, 24), the weekly and before-vote times (`Digest:Weekly`, 07:00;
-  `Digest:BeforeVote`, 12:00; each may be `off`), the ceiling per MP a week (`Digest:MaxPerWeek`, 2), the share of
+  `Digest:BeforeVote`, 12:00) and the one before a committee's sitting (`Digest:BeforeCommittee`, 12:00; 8.32.5; each may be
+  `off`), the ceiling per MP a week (`Digest:MaxPerWeek`, 2), the share of
   change that counts as "changed notably" (`Digest:NotableChange`, 10 %), and the smallest party group whose number a
   summary shows (`Digest:PartyGroupMinimum`, 10; 0 = no floor), the fewest supporters of a proposal a summary names
-  (`Digest:ProposalMinimum`, 10; 8.33.5) and the fewest of one side whose support of a proposal is said, there and on the
+  (`Digest:ProposalMinimum`, 10; 8.33.5), the supporters with which a proposal brings its bill into the summary before the
+  committee's sitting (`Digest:ProposalBringsBill`, 50; 8.33.5) and the fewest of one side whose support of a proposal is said, there and on the
   bill's page (`Proposals:SideMinimum`, 10; 8.33.2).
 - **Follow emails:** the morning time of the day's email of MPs' answers (`Follows:ResponsesAt`, 08:00; 8.20.1).
 - **Surge note** (6.6): `Surge:MinimumShare` (30 %), `Surge:MinimumAccounts` (50), `Surge:WindowHours` (72).

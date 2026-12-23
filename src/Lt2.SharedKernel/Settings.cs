@@ -129,6 +129,12 @@ public static class SettingKeys
     /// <summary>The before-vote summary: on the working day before the sitting at this Vilnius time, or "off" (design 8.4).</summary>
     public static readonly SettingKey<string> DigestBeforeVote = new("Digest:BeforeVote", "12:00", IsTimeOrOff);
 
+    /// <summary>
+    /// The summary before a committee's sitting, to that committee's members (design 8.32.5, owner 2026-12-23): on the working day
+    /// before at this Vilnius time, or "off".
+    /// </summary>
+    public static readonly SettingKey<string> DigestBeforeCommittee = new("Digest:BeforeCommittee", "12:00", IsTimeOrOff);
+
     /// <summary>Most summaries an MP receives in a week (design 8.4).</summary>
     public static readonly SettingKey<int> DigestMaxPerWeek = new("Digest:MaxPerWeek", 2, v => v is > 0 and <= 7);
 
@@ -161,6 +167,12 @@ public static class SettingKeys
 
     /// <summary>The fewest supporters with which a proposal is named in a summary to MPs (design 8.33.5).</summary>
     public static readonly SettingKey<int> DigestProposalMinimum = new("Digest:ProposalMinimum", 10, v => v is >= 1 and <= 1000);
+
+    /// <summary>
+    /// The supporters with which a proposal brings its bill into the summary before its committee's sitting although the bill is
+    /// below its own threshold (design 8.33.5); never fewer than <c>Digest:ProposalMinimum</c>, as only a named proposal does.
+    /// </summary>
+    public static readonly SettingKey<int> DigestProposalBringsBill = new("Digest:ProposalBringsBill", 50, v => v is >= 1 and <= 100_000);
 
     /// <summary>
     /// Arguments one person may write on one bill (design 8.2); 0 = no limit, the default (decided by the owner on
@@ -296,12 +308,14 @@ public static class SettingKeys
         DigestThresholdMinimum,
         DigestWeekly,
         DigestBeforeVote,
+        DigestBeforeCommittee,
         DigestMaxPerWeek,
         DigestNotableChange,
         DigestSending,
         DigestReviewHours,
         DigestPartyGroupMinimum,
         DigestProposalMinimum,
+        DigestProposalBringsBill,
         ProposalsSideMinimum,
         AppealsReasonsPerPerson,
         AppealsMinReasonWords,

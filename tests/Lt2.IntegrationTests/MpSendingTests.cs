@@ -276,6 +276,53 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
     }
 
     /// <summary>
+    /// Design 8.32.5 (owner, 2026-12-23): the summary before a committee's sitting goes, in a week without a plenary too, only to
+    /// that committee's members who kept the default choice, says so in its subject, and does not make the bill one MPs were told
+    /// of. Nothing qualifying is decided once.
+    /// </summary>
+    [Fact]
+    public async Task The_summary_before_a_committees_sitting_goes_to_its_members_only_and_leaves_the_bill_not_yet_summarised()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        await Database.ResetMpMailAsync();
+        var (_, admin, bill, monday) = await SummaryWeekAsync(75);
+        try
+        {
+            await Database.UnplanAsync(AppealSteps.ThirdBill);
+            await admin.IntroduceAsync();
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE kind = ANY(@k)", ("k", MpSendingSteps.MpMailKinds));
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            await Database.PlanInCommitteeAsync(AppealSteps.ThirdBill, budget, monday.AddDays(2));
+
+            var gone = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 12, 5))).Single();
+            (gone.Kind, gone.Status).ShouldBe(("before-committee", "sent"));
+            var strangers = await Database.ScalarAsync<long>(
+                """
+                SELECT count(*) FROM notify.digest_delivery d WHERE d.run_id = @r AND NOT EXISTS (
+                    SELECT 1 FROM parliament.membership m JOIN parliament.person p ON p.id = m.person_id JOIN parliament.body b ON b.id = m.body_id
+                    WHERE p.seimas_person_id = d.seimas_person_id AND b.slug = @s)
+                """,
+                ("r", gone.Id), ("s", budget));
+            strangers.ShouldBe(0);
+            gone.SentCount.ShouldBeGreaterThan(0);
+            var mail = await Database.MpMailAsync();
+            mail.Count.ShouldBe(gone.SentCount);
+            (await Database.ScalarAsync<DateTime?>("SELECT first_summarised_at FROM appeals.bill_record WHERE id = @r", ("r", bill.Id))).ShouldBeNull("one committee's members had it");
+
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 12, 20))).ShouldBeEmpty("once a committee day");
+
+            // Thursday has no committee's bill at its preparation: decided then, so one entered later that day waits.
+            await Database.PlanInCommitteeAsync(AppealSteps.ThirdBill, budget, monday.AddDays(3));
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 13))).ShouldBeEmpty("nothing goes without its review");
+        }
+        finally
+        {
+            await Database.ClearCommitteesAsync();
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
     /// Design 8.19.2: a prepared summary goes on its sending day only. One still prepared when the worker comes back the next
     /// day does not go: it is dropped, audited with why, and has no public copy.
     /// </summary>

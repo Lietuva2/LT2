@@ -492,6 +492,9 @@
 <data name="Admin.Setting.Digest:BeforeVote" xml:space="preserve"><value>Suvestinės prieš posėdį laikas</value></data>
 <data name="Admin.Help.Digest:BeforeVote" xml:space="preserve"><value>Darbo dieną prieš posėdį, kurio darbotvarkėje yra projektas, suvestinė siunčiama nurodytą valandą Vilniaus laiku. Įrašius off, ji nesiunčiama.</value></data>
 <data name="Admin.Unit.Digest:BeforeVote" xml:space="preserve"><value>HH:mm arba off</value></data>
+<data name="Admin.Setting.Digest:BeforeCommittee" xml:space="preserve"><value>Suvestinės prieš komiteto posėdį laikas</value></data>
+<data name="Admin.Help.Digest:BeforeCommittee" xml:space="preserve"><value>Darbo dieną prieš pagrindinio komiteto posėdį jo nariams nurodytą valandą Vilniaus laiku siunčiama suvestinė apie projektus, kurių nebuvo pirmadienio suvestinėje. Įrašius off, ji nesiunčiama.</value></data>
+<data name="Admin.Unit.Digest:BeforeCommittee" xml:space="preserve"><value>HH:mm arba off</value></data>
 <data name="Admin.Setting.Digest:MaxPerWeek" xml:space="preserve"><value>Suvestinių Seimo nariui per savaitę</value></data>
 <data name="Admin.Help.Digest:MaxPerWeek" xml:space="preserve"><value>Kiek daugiausia suvestinių Seimo narys gali gauti per savaitę. Papildomai jis gali gauti vieną skubią suvestinę. Jei laiškų per daug, sumažinkite ribą.</value></data>
 <data name="Admin.Unit.Digest:MaxPerWeek" xml:space="preserve"><value>suvestinės</value></data>
@@ -500,7 +503,10 @@
 <data name="Admin.Unit.Digest:NotableChange" xml:space="preserve"><value>dalis (0.10 = 10 %)</value></data>
 <data name="Admin.Setting.Digest:ProposalMinimum" xml:space="preserve"><value>Mažiausias pasiūlymo palaikytojų skaičius</value></data>
 <data name="Admin.Help.Digest:ProposalMinimum" xml:space="preserve"><value>Seimo nario suvestinėje pasiūlymas, kaip keisti projektą, nurodomas tik tada, kai jį palaiko bent tiek naudotojų; prie pusės skaičiaus – kai jį palaiko bent tiek tos pusės dalyvių.</value></data>
+<data name="Admin.Setting.Digest:ProposalBringsBill" xml:space="preserve"><value>Palaikytojai, su kuriais pasiūlymas įtraukia projektą</value></data>
+<data name="Admin.Help.Digest:ProposalBringsBill" xml:space="preserve"><value>Kai svarstomą pasiūlymą palaiko bent tiek naudotojų, jo projektas patenka į suvestinę prieš komiteto posėdį, net jei projektas savo ribos nepasiekė.</value></data>
 <data name="Admin.Unit.Digest:ProposalMinimum" xml:space="preserve"><value>žmonės</value></data>
+<data name="Admin.Unit.Digest:ProposalBringsBill" xml:space="preserve"><value>žmonės</value></data>
 <data name="Admin.Setting.Proposals:SideMinimum" xml:space="preserve"><value>Mažiausia vienos pusės palaikytojų grupė</value></data>
 <data name="Admin.Help.Proposals:SideMinimum" xml:space="preserve"><value>Kiek pasiūlymo palaikytojų prašo balsuoti už ar prieš projektą, rašoma tik tada, kai jų yra bent tiek. Galioja projekto puslapyje ir suvestinėse.</value></data>
 <data name="Admin.Unit.Proposals:SideMinimum" xml:space="preserve"><value>žmonės</value></data>
@@ -960,6 +966,7 @@
   <data name="DigMod.None" xml:space="preserve"><value>Suvestinių dar nėra.</value></data>
   <data name="DigMod.Kind.weekly" xml:space="preserve"><value>Savaitinė suvestinė</value></data>
   <data name="DigMod.Kind.before-vote" xml:space="preserve"><value>Suvestinė prieš posėdį</value></data>
+  <data name="DigMod.Kind.before-committee" xml:space="preserve"><value>Suvestinė prieš komiteto posėdį</value></data>
   <data name="DigMod.Kind.urgent" xml:space="preserve"><value>Skubi suvestinė</value></data>
   <data name="DigMod.Line.dry-run" xml:space="preserve"><value>Bandomoji suvestinė: niekam nesiųsta · būtų gavę Seimo narių: {0}</value></data>
   <data name="DigMod.Line.sent" xml:space="preserve"><value>Išsiųsta Seimo nariams: {0} · {1}</value></data>
@@ -1192,7 +1199,7 @@
   <data name="Reasons.EndorseWhat" xml:space="preserve"><value>Kas yra „Man svarbu“?</value></data>
   <data name="Reasons.EndorseAnswer" xml:space="preserve"><value>Galite pažymėti bet kurios pusės argumentus, išskyrus savo. Sudarant suvestines skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų. Į suvestines Seimo nariams patenka daugiausia tokių žymų surinkę argumentai.</value></data>
   <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Prieš kiek valandų parengti suvestinę</value></data>
-  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Likus nurodytam valandų skaičiui iki savaitinės ar prieš posėdį siunčiamos suvestinės, atrenkami projektai ir argumentai. Apie tai pranešama moderatoriams. Dalyvių skaičiai nustatomi siuntimo metu.</value></data>
+  <data name="Admin.Help.Digest:ReviewHours" xml:space="preserve"><value>Likus nurodytam valandų skaičiui iki savaitinės, prieš posėdį ar prieš komiteto posėdį siunčiamos suvestinės, atrenkami projektai ir argumentai. Apie tai pranešama moderatoriams. Dalyvių skaičiai nustatomi siuntimo metu.</value></data>
   <data name="Admin.Unit.Digest:ReviewHours" xml:space="preserve"><value>val.</value></data>
   <data name="DigMod.Line.prepared" xml:space="preserve"><value>Numatoma siųsti {0}. Numatomas gavėjų skaičius: {1}.</value></data>
   <data name="DigMod.Approved" xml:space="preserve"><value>Patvirtinta {0}</value></data>

@@ -130,7 +130,12 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         blocks.AddRange(Closing(copy ? null : model.PreferencesPath, copy ? model.CopyStopPath : null, model.PublicCopyPath));
-        return (l.Format(copy ? "Digest.CopySubject" : "Digest.Subject", day), blocks);
+        // The one before a committee's sitting names that sitting's day (design 8.32.5).
+        var subject = copy ? l.Format("Digest.CopySubject", day)
+            : model.Kind == DigestRules.BeforeCommittee && model.Bills.Select(b => b.Item.Committee?.Day).FirstOrDefault() is { } sitting
+                ? l.Format("Digest.SubjectBeforeCommittee", sitting.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            : l.Format("Digest.Subject", day);
+        return (subject, blocks);
     }
 
     private static EmailBlock Heading(string heading) =>

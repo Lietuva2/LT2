@@ -346,4 +346,70 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
         }
     }
+
+
+    /// <summary>
+    /// Design 8.33.5 (owner, 2026-12-23): a well supported proposal brings its bill into the summary before its committee's
+    /// sitting although the bill is below its threshold; one with fewer supporters does not. The bill's threshold stays unreached,
+    /// and a bill the committee takes off that day does not go.
+    /// </summary>
+    [Fact]
+    public async Task A_well_supported_proposal_brings_its_bill_into_the_summary_before_its_committees_sitting()
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        var admin = (await AdministratorAsync()).Browser;
+        await using var _d = await admin.WithSettingAsync("Digest:ProposalMinimum", 1);
+        await using var _b = await admin.WithSettingAsync("Digest:ProposalBringsBill", 2);
+        var sitting = ReasonsToComeSteps.MondayInWeeks(72).AddDays(2); // no other test makes summaries there
+        async Task<IReadOnlyList<DigestRunInfo>> DueAsync(DateOnly day, int hour)
+        {
+            var local = day.ToDateTime(new TimeOnly(hour, 5));
+            await using var scope = Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IDigests>()
+                .RunDueAsync(new DateTimeOffset(local, Lt2.SharedKernel.VilniusTime.Zone.GetUtcOffset(local)), CancellationToken.None);
+        }
+
+        try
+        {
+            foreach (var bill in new[] { Bill, Other })
+            {
+                await Database.PlanInCommitteeAsync(bill, budget, sitting);
+                await Database.PlanInCommitteeAsync(bill, budget, sitting.AddDays(7));
+            }
+
+            var (first, _) = await Factory.MemberAsync();
+            var (second, _) = await Factory.MemberAsync();
+            using var _1 = first;
+            using var _2 = second;
+            await CountsAsync(SupportAsync(first, 1));
+            await CountsAsync(SupportAsync(second, 1));
+            await CountsAsync(SupportAsync(first, 5, Other));
+
+            var prepared = (await DueAsync(sitting.AddDays(-2), 12)).ShouldHaveSingleItem();
+            (prepared.Kind, prepared.Status, prepared.RunDate, prepared.SittingDate).ShouldBe(("before-committee", "prepared", sitting.AddDays(-1), sitting));
+            var gone = (await DueAsync(sitting.AddDays(-1), 12)).ShouldHaveSingleItem();
+            gone.Status.ShouldBe("dry-run");
+            var item = gone.Items.ShouldHaveSingleItem();
+            (item.BillNumber, item.For, item.Against).ShouldBe((Bill, 0, 0));
+            item.Proposals.ShouldNotBeNull().Named.ShouldHaveSingleItem().Supporters.ShouldBe(2);
+            var committee = item.Committee.ShouldNotBeNull();
+            (committee.Committee, committee.Day, committee.Only).ShouldBe((budget, sitting, true));
+            var members = await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_delivery WHERE run_id = @r", ("r", gone.Id));
+            members.ShouldBe(gone.MpCount);
+            members.ShouldBeInRange(1, 40, "only the committee's members");
+
+            using var visitor = NewBrowser();
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + sitting.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+            html.ShouldContain("Suvestinė prieš komiteto posėdį");
+
+            // A week later it is prepared again, and the committee takes the bill off the day before the summary's time.
+            (await DueAsync(sitting.AddDays(5), 12)).ShouldHaveSingleItem().Status.ShouldBe("prepared");
+            await Database.ClearCommitteesAsync();
+            (await DueAsync(sitting.AddDays(6), 12)).ShouldHaveSingleItem().Status.ShouldBe("dropped");
+        }
+        finally
+        {
+            await Database.ClearCommitteesAsync();
+        }
+    }
 }

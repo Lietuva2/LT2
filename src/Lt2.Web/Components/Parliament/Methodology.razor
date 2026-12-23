@@ -86,6 +86,8 @@
                 <dt>@A["Method.Digests.Weekly"]</dt><dd class="num">@(r.Weekly == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.WeeklyValue", r.Weekly))</dd>
                 <dt>@A["Method.Digests.Notable"]</dt><dd class="num">@A.Format("Method.Digests.NotableValue", Display.Number((int)Math.Round(r.NotableChange * 100)))</dd>
                 <dt>@A["Method.Digests.BeforeVote"]</dt><dd class="num">@(r.BeforeVote == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.BeforeVoteValue", r.BeforeVote))</dd>
+                @* Design 8.32.5: to one committee's members, on the working day before its sitting. *@
+                <dt id="before-committee">@A["Method.Digests.BeforeCommittee"]</dt><dd class="num">@(r.BeforeCommittee == "off" ? A["Method.Digests.Off"] : A.Format("Method.Digests.BeforeCommitteeValue", r.BeforeCommittee, Display.Number(r.ProposalBringsBill)))</dd>
                 @* Design 8.19.2 (owner, 2026-11-17): prepared Digest:ReviewHours earlier for review; the numbers are as at sending. *@
                 <dt id="review">@A["Method.Digests.Review"]</dt><dd class="num" id="digest-review">@A.Format("Method.Digests.ReviewValue", Display.Number(r.ReviewHours))</dd>
                 <dt>@A["Method.Digests.Ceiling"]</dt><dd class="num">@A.Format("Method.Digests.CeilingValue", Display.Number(r.MaxPerWeek))</dd>

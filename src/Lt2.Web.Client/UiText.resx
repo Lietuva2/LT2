@@ -217,7 +217,7 @@
 <data name="MpOffice.ToAccount" xml:space="preserve"><value>Į paskyrą</value></data>
   <data name="Mp.Mail.Title" xml:space="preserve"><value>Suvestinės el. paštu</value></data>
   <data name="Mp.Mail.Lead" xml:space="preserve"><value>Kaip dažnai Seimo narys gauna Lietuva 2.0 suvestines:</value></data>
-  <data name="Mp.Mail.Frequency.default" xml:space="preserve"><value>Kas savaitę ir prieš balsavimus</value></data>
+  <data name="Mp.Mail.Frequency.default" xml:space="preserve"><value>Kas savaitę, prieš komiteto posėdžius ir prieš balsavimus</value></data>
   <data name="Mp.Mail.Frequency.weekly" xml:space="preserve"><value>Tik kas savaitę</value></data>
   <data name="Mp.Mail.Frequency.before-vote" xml:space="preserve"><value>Tik prieš balsavimus</value></data>
   <data name="Mp.Mail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>

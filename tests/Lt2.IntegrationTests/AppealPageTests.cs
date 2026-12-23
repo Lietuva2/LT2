@@ -683,7 +683,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
             // Design 8.33.5: which supported proposals a summary names.
             ProposalMinimum = 10,
             ProposalSideMinimum = 10,
-            ProposalsPerBill = 3,
+            ProposalsPerBill = 3, BeforeCommittee = "12:00", ProposalBringsBill = 50,
         });
     }
 

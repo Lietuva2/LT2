@@ -28,6 +28,30 @@ public static class ReasonsToComeSteps
             ("b", bill), ("d", date), ("s", stage), ("p", (object?)position ?? DBNull.Value));
     }
 
+    /// <summary>The bill is on this committee's agenda that day, as its main committee (design 8.32.2).</summary>
+    public static async Task PlanInCommitteeAsync(this DatabaseFixture database, string bill, string committee, DateOnly day)
+    {
+        await database.ExecuteAsync(
+            """
+            WITH c AS (SELECT id FROM parliament.body WHERE slug = @slug), b AS (SELECT id FROM parliament.bill WHERE number = @bill),
+            e AS (INSERT INTO parliament.committee_entry (id, body_id, day, source_url, body, entered_at, entered_by, rows, added, changed, removed, created_bills)
+                  SELECT gen_random_uuid(), c.id, @d, 'https://www.lrs.lt/sip/portal.show?p_r=35763', @bill, now(), gen_random_uuid(), 1, 1, 0, 0, 0 FROM c RETURNING id, body_id)
+            INSERT INTO parliament.committee_item (id, body_id, day, bill_id, stage, position, source_url, entry_id, first_seen)
+            SELECT gen_random_uuid(), e.body_id, @d, b.id, 'consideration', 1, 'https://www.lrs.lt/sip/portal.show?p_r=35763', e.id, now() FROM e, b
+            """,
+            ("slug", committee), ("bill", bill), ("d", day));
+        await database.ExecuteAsync(
+            "UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = @slug) WHERE number = @bill", ("slug", committee), ("bill", bill));
+    }
+
+    /// <summary>No committee has any bill on its agenda, and no bill has a main committee.</summary>
+    public static async Task ClearCommitteesAsync(this DatabaseFixture database)
+    {
+        await database.ExecuteAsync("DELETE FROM parliament.committee_item");
+        await database.ExecuteAsync("DELETE FROM parliament.committee_entry");
+        await database.ExecuteAsync("UPDATE parliament.bill SET lead_committee_id = NULL WHERE lead_committee_id IS NOT NULL");
+    }
+
     /// <summary>
     /// The heading row (design 8.16.5: <c>div.row.list-head</c>, kept at the top of the screen) that holds the heading with this
     /// id, from its start to its end: the heading and the link beside it.

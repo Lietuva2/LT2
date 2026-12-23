@@ -141,6 +141,8 @@ public static class DemoEmailSet
         Add(MessageKinds.DigestReviewEmail, "digest-review-weekly", to => new DigestReviewEmail(to, "weekly", now.AddDays(2), 6, 21, "/moderavimas/suvestines"));
         Add(MessageKinds.DigestReviewEmail, "digest-review-before-vote", to => new DigestReviewEmail(to, "before-vote", now.AddDays(1), 1, 2, "/moderavimas/suvestines"));
 
+        Add(MessageKinds.DigestReviewEmail, "digest-review-before-committee", to => new DigestReviewEmail(to, "before-committee", now.AddDays(1), 2, 5, "/moderavimas/suvestines"));
+
         // Notices stream: organisations and the MP's own notices.
         foreach (var notice in OrganisationNotices.All)
         {
@@ -311,6 +313,17 @@ public static class DemoEmailSet
         Add(MpMailKinds.Digest, "mp-digest-official", to => Digest(to, Recipients.Official, "weekly", MpMailPaths.Preferences(Token), MpMailPaths.OneClick(Token), null));
         Add(MpMailKinds.Digest, "mp-digest-extra-copy", to => Digest(to, Recipients.Extra, "before-vote", null, null, MpMailPaths.StopCopies(Token)));
         Add(MpMailKinds.Digest, "mp-digest-office-copy", to => Digest(to, Recipients.Office, "weekly", null, MpMailPaths.OneClick(Token), MpMailPaths.StopCopies(Token)));
+
+        Add(MpMailKinds.Digest, "mp-digest-before-committee", to =>
+        {
+            var bill = First();
+            var committee = new DigestItemCommittee("biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas", monday.AddDays(2), new DateTimeOffset(monday.AddDays(2).ToDateTime(new TimeOnly(8, 0)), TimeSpan.Zero), true);
+            return Digest(to, Recipients.Official, "before-committee", MpMailPaths.Preferences(Token), MpMailPaths.OneClick(Token), null) with
+            {
+                RunDate = monday.AddDays(1),
+                Bills = [bill with { Item = bill.Item with { PlannedDate = null, Stage = BillStages.Consideration, Committee = committee }, InYourCommittee = true }],
+            };
+        });
 
         const string letter = "Gerbiama Seimo nare,\n\nLietuva 2.0 yra savanorių sukurta platforma, kurioje gyventojai pasako, ko prašo iš Seimo narių ir kodėl.\n\nKiekvieną savaitę atsiųsime suvestinę:\n- kiek žmonių prašo balsuoti už ir prieš kiekvieną projektą;\n- kokie argumentai dažniausi.\n\nBūsime dėkingi už Jūsų atsiliepimą.";
         Add(MpMailKinds.Introduction, "mp-introduction", to => new MpIntroductionEmail(

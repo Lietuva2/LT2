@@ -190,6 +190,12 @@ public sealed record DigestRulesResponse(
     /// <summary>The setting <c>Proposals:SideMinimum</c> (design 8.33.2): the fewest of one side who support a proposal for their number to be said.</summary>
     public int ProposalSideMinimum { get; init; }
 
+    /// <summary>The setting <c>Digest:BeforeCommittee</c> (design 8.32.5): "HH:mm" on the working day before a committee's sitting, or "off".</summary>
+    public string BeforeCommittee { get; init; } = "off";
+
+    /// <summary>The setting <c>Digest:ProposalBringsBill</c> (design 8.33.5): the supporters with which a proposal brings its bill into that summary.</summary>
+    public int ProposalBringsBill { get; init; }
+
     /// <summary>How many proposals a bill's part names at most.</summary>
     public int ProposalsPerBill { get; init; }
 }
