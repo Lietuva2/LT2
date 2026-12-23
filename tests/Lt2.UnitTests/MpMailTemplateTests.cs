@@ -352,5 +352,15 @@ public sealed class MpMailTemplateTests
         text.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
         text.ShouldContain("https://lt2.test/seimas/XVP-0412?pasiulymai=5#proposals-list");
         Templates().Digest(Email()).TextBody.ShouldNotContain("pasiūlym", Case.Insensitive, "a bill without them says nothing");
+
+        // Owner, 2026-12-23: before a committee's sitting the list stands under the numbers, before the arguments; once.
+        const string List = "Labiausiai palaikomi pasiūlymai";
+        text.IndexOf(List, StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("argumentai prieš", StringComparison.Ordinal));
+        var committee = Templates().Digest(withProposals with { Kind = "before-committee" });
+        foreach (var part in new[] { committee.TextBody, committee.HtmlBody! })
+        {
+            part.Split(List).Length.ShouldBe(2);
+            part.IndexOf(List, StringComparison.Ordinal).ShouldBeLessThan(part.IndexOf("argumentai už", StringComparison.Ordinal));
+        }
     }
 }

@@ -96,6 +96,11 @@
                                 </div>
                             </div>
                             <SplitBar For="item.For" Against="item.Against" Abstain="0" Small="true" />
+                            @* Design 8.33.5: the supported proposals named under the bill; before a committee's sitting under the numbers. *@
+                            @if (run.Kind == DigestKinds.BeforeCommittee)
+                            {
+                                <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digest-proposals-{run.Id:N}-{item.BillNumber}")" />
+                            }
                             @if (item.SurgeSharePercent is { } share)
                             {
                                 <p class="note">@U.Format("Surge.Note", Display.Number(item.SurgeWindowHours), Display.Number(share))</p>
@@ -124,8 +129,10 @@
                             </div>
                             @* Design 8.14.4: the organisations named under the bill, as in the MPs' email, frozen with the summary. *@
                             <Lt2.Web.Client.Organisations.DigestOrganisationLine BillNumber="@item.BillNumber" Organisations="item.Organisations" Id="@($"digest-orgs-{run.Id:N}-{item.BillNumber}")" />
-                            @* Design 8.33.5: the supported proposals named under the bill. *@
-                            <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digest-proposals-{run.Id:N}-{item.BillNumber}")" />
+                            @if (run.Kind != DigestKinds.BeforeCommittee)
+                            {
+                                <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digest-proposals-{run.Id:N}-{item.BillNumber}")" />
+                            }
                         </section>
                     }
                 </section>

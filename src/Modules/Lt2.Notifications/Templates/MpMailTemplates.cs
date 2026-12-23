@@ -225,6 +225,13 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             .Append(Figure(l["Digest.AgainstLabel"], item.Against, item.AgainstOlderThan30Days, AgainstColour, "0 0 0 8px", SideProposal(item.Proposals?.Against)))
             .Append("</tr></table>").Append(Bar(item.For, item.Against));
 
+        // A committee decides on the proposals, so before its sitting they stand right under the numbers (design 8.33.5).
+        var proposalsFirst = model.Kind == DigestRules.BeforeCommittee;
+        if (proposalsFirst)
+        {
+            Proposals(item, Line, html, first: true);
+        }
+
         var party = new List<string>();
         if (bill.Party is { } mine)
         {
@@ -287,7 +294,10 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         Organisations(item, Line, html);
-        Proposals(item, Line, html);
+        if (!proposalsFirst)
+        {
+            Proposals(item, Line, html, first: false);
+        }
 
         // One action: the response with the way to change it, or the button to answer. The bill's page is linked once in the
         // text part, as the line's address (the heading carries it in the HTML part too).
@@ -359,11 +369,12 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     }
 
     /// <summary>
-    /// The supported proposals under the organisations' line (design 8.33.5): a heading with how many the Seimas is considering,
+    /// The supported proposals under the organisations' line, or right under the numbers (<paramref name="first"/>) before a
+    /// committee's sitting (design 8.33.5): a heading with how many the Seimas is considering,
     /// then each with its support, how many of its supporters ask to vote against the bill when that may be said, and who made
     /// it; that AI wrote the titles, when it wrote one; and one link to the bill's proposals. Nothing when none is named.
     /// </summary>
-    private void Proposals(DigestItemInfo item, Action<string> line, StringBuilder html)
+    private void Proposals(DigestItemInfo item, Action<string> line, StringBuilder html, bool first)
     {
         if (item.Proposals is not { Named.Count: > 0 } proposals)
         {
@@ -372,8 +383,8 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
 
         var heading = l.Format("Digest.Proposals", N(proposals.Open));
         line("  " + heading);
-        html.Append("<div style=\"margin:16px 0 0;padding-top:10px;border-top:1px solid #e2e8f0\">")
-            .Append("<p style=\"margin:0 0 6px;font-size:14px;line-height:1.5;color:#64748b\">").Append(EmailLayout.Encode(heading)).Append("</p>");
+        html.Append(first ? "<div style=\"margin:14px 0 14px\">" : "<div style=\"margin:16px 0 0;padding-top:10px;border-top:1px solid #e2e8f0\">")
+            .Append(first ? "<p style=\"margin:0 0 6px;font-size:15px;line-height:1.4;font-weight:700\">" : "<p style=\"margin:0 0 6px;font-size:14px;line-height:1.5;color:#64748b\">").Append(EmailLayout.Encode(heading)).Append("</p>");
         foreach (var p in proposals.Named)
         {
             var support = p.Against is { } against

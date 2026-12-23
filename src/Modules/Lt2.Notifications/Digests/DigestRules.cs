@@ -7,10 +7,10 @@ namespace Lt2.Notifications.Digests;
 /// </summary>
 internal static class DigestRules
 {
-    public const string Weekly = "weekly";
-    public const string BeforeVote = "before-vote";
-    public const string BeforeCommittee = "before-committee";
-    public const string Urgent = "urgent";
+    public const string Weekly = DigestKinds.Weekly;
+    public const string BeforeVote = DigestKinds.BeforeVote;
+    public const string BeforeCommittee = DigestKinds.BeforeCommittee;
+    public const string Urgent = DigestKinds.Urgent;
 
     /// <summary>How far ahead the next summary is looked for: the sittings the agenda knows (about 10–12 days) and a little more.</summary>
     public const int SittingsKnownDays = 21;

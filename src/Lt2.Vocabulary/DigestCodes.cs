@@ -30,3 +30,14 @@ public static class RowSummaryKinds
     /// <summary>"suvestinė išsiųsta {day}": the day the last summary really sent to MPs that held the bill went.</summary>
     public const string Sent = "sent";
 }
+
+/// <summary>A summary's kind (design 8.4, 8.32.5); the introduction letter's run is its own (<c>introduction</c>).</summary>
+public static class DigestKinds
+{
+    public const string Weekly = "weekly";
+    public const string BeforeVote = "before-vote";
+
+    /// <summary>To one committee's members before its sitting; the supported proposals stand under the numbers in it (design 8.33.5).</summary>
+    public const string BeforeCommittee = "before-committee";
+    public const string Urgent = "urgent";
+}
