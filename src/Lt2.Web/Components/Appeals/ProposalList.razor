@@ -82,7 +82,7 @@
                                 <BroadInterestTag />
                             }
                         </span>
-                        <h2 class="tl-item__title"><a href="/seimas/@Uri.EscapeDataString(bill.Number)">@(bill.PlainTitle ?? bill.Title)</a></h2>
+                        <h2 class="prop-group__title"><a class="tl-item__title" href="/seimas/@Uri.EscapeDataString(bill.Number)">@(bill.PlainTitle ?? bill.Title)</a></h2>
                         @if (bill.PlainTitle is not null)
                         {
                             <span class="fine tl-item__official">@bill.Title</span>
