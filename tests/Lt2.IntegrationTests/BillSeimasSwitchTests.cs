@@ -66,8 +66,7 @@ public sealed class BillSeimasSwitchTests(DatabaseFixture database) : ApiTest(da
         panel.ShouldContain("class=\"figure__num\">44</span>");
         panel.ShouldContain("class=\"figure__num\">10</span>");
         panel.ShouldContain("<svg class=\"splitbar ");
-        panel.ShouldContain("<a href=\"/seimas/balsavimai/99100006#ballots\" id=\"each-mp\">Kaip balsavo kiekvienas Seimo narys</a>");
-        panel.ShouldContain("<a href=\"/seimas/XVP-0412#h-votes\" id=\"all-votes\">Visi balsavimai dėl projekto</a>");
+        Regex.Count(panel, "<a [^>]*href=\"/seimas/").ShouldBe(1, "one link, to the top of the vote's page (owner, 2026-12-23)");
 
         // The seat map comes from an island, read when the switch is first turned to the Seimas; the page holds no ballot.
         Regex.Count(html, "<rect [^>]*class=\"seat ").ShouldBe(0);
@@ -89,8 +88,6 @@ public sealed class BillSeimasSwitchTests(DatabaseFixture database) : ApiTest(da
         panel.ShouldContain("data-majority=\"consensus\"");
         panel.ShouldContain("Atskirų Seimo narių balsų nėra");
         panel.ShouldNotContain("figure__num");
-        panel.ShouldNotContain("id=\"each-mp\"");
-        panel.ShouldContain("id=\"all-votes\"");
         panel.ShouldContain("id=\"seimas-vote-page\"");
     }
 

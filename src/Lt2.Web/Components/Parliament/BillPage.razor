@@ -477,7 +477,7 @@
     /// <summary>
     /// The switch's "Seimas" panel (design 8.12.1, 8.18): the bill's latest stage result as the Seimas voted it, from the
     /// votes the page already has. The majority of those who voted, the totals with their bar and the Seimas's own note,
-    /// the vote's page and the list of votes; the seat map follows once the switch is turned to it (an island that reads
+    /// and one link, to the top of the vote's page (its factions and the list of MPs' ballots, design 8.17); the seat map follows once the switch is turned to it (an island that reads
     /// the vote then, never on page load). A consensus vote has no numbers and no ballots, and one with no result yet says so.
     /// </summary>
     private RenderFragment SeimasSide(BillResponse b, VoteSummaryResponse result) =>
@@ -507,14 +507,6 @@
                     <p class="note note--quiet" id="seimas-note">@officialNote</p>
                 }
             }
-            <p class="small">
-                @if (result.Vote is { HasResult: true, IsConsensus: false })
-                {
-                    @* Design 8.17: the list of each MP's ballot lives only on the vote's page. *@
-                    <a href="@(VoteLinks.Page(result.Vote.Id))#ballots" id="each-mp">@A["Closed.EachMp"]</a>@(" · ")
-                }
-                <a href="/seimas/@Uri.EscapeDataString(b.Number)#h-votes" id="all-votes">@F.T["Bill.Votes"]</a>
-            </p>
             @if (result.Vote is { HasResult: true, IsConsensus: false })
             {
                 <Lt2.Web.Client.Parliament.SeimasSeatMap VoteId="result.Vote.Id" @rendermode="Islands.Mode" />
