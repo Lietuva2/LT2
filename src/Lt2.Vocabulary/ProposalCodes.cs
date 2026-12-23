@@ -14,3 +14,23 @@ public static class ProposalSorts
 
     public static IReadOnlyList<string> All { get; } = [Planned, Supported, Newest];
 }
+
+/// <summary>
+/// What the Seimas decided on a proposal, or on a part of it, in a vote of its own (design 8.33.2), <c>outcome</c> of a
+/// proposal's <c>decisions</c>; and, said of its <c>opinion</c>, what the main committee thought of it, which decides nothing.
+/// </summary>
+public static class ProposalOutcomes
+{
+    public const string Accepted = "accepted";
+
+    /// <summary>In the main committee's wording, which took over a part of it.</summary>
+    public const string Partly = "partly";
+
+    public const string Rejected = "rejected";
+}
+
+/// <summary>What a part of a proposal is called when the main committee's conclusion names no article for it.</summary>
+public static class ProposalParts
+{
+    public const string Other = "other";
+}

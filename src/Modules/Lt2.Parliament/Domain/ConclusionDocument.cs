@@ -27,6 +27,12 @@ internal sealed class ConclusionDocument
     /// <summary>The text as e-seimas gave it, gzip; null until read.</summary>
     public byte[]? Body { get; set; }
 
+    /// <summary>The day it is dated, when its text gave one: of two that speak of a proposal the later counts (design 8.33.2).</summary>
+    public DateOnly? Day { get; set; }
+
+    /// <summary>The <c>ConclusionOpinionParser.Version</c> its lines on MPs' proposals were read with; 0 until they are.</summary>
+    public int OpinionsVersion { get; set; }
+
     /// <summary>Why it failed (<see cref="ReadingProblems"/>); null otherwise.</summary>
     public string? Problem { get; set; }
 }

@@ -14,16 +14,14 @@ public sealed class ProposalSupportRulesTests
     private static readonly DateOnly Day = new(2026, 11, 10);
     private static readonly DateTimeOffset Now = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
 
+    /// <summary>One whose outcome is not known stays open until the final vote (owner, 2026-12-23).</summary>
     [Theory]
-    [InlineData(false, false, null, true)]
-    [InlineData(false, false, "2026-11-09", true)]
-    [InlineData(false, false, "2026-11-10", false)]
-    [InlineData(false, false, "2026-11-12", false)]
-    [InlineData(true, false, null, false)]
-    [InlineData(false, true, null, false)]
-    public void A_proposal_is_open_until_it_is_withdrawn_the_bill_ends_or_a_stage_is_decided_on_or_after_its_day(
-        bool withdrawn, bool ended, string? decided, bool open) =>
-        ProposalRules.IsOpen(withdrawn, Day, ended, decided is null ? null : DateOnly.Parse(decided, System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(open);
+    [InlineData(false, false, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(false, false, true, false)]
+    public void A_proposal_is_open_until_it_is_withdrawn_the_bill_ends_or_it_is_settled(bool withdrawn, bool ended, bool settled, bool open) =>
+        ProposalRules.IsOpen(withdrawn, ended, settled).ShouldBe(open);
 
     [Fact]
     public void Proposals_on_the_bills_planned_soonest_are_described_first_then_the_newest()

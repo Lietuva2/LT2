@@ -3,11 +3,17 @@
 @inject IProposalsApi Proposals
 @inject FluentValidation.IValidator<ProposalDescriptionRequest> Validator
 
-@* A moderator writes, corrects or removes a proposal's description (design 8.33.3), in its row on the bill's page. The server
-   checks the role again and keeps an audit entry without the text. *@
+@* A moderator writes, corrects or removes a proposal's description (design 8.33.3), in its row on the bill's page, or has the
+   server's AI write a missing one ("Parengti su DI", half a minute or so). The server checks the role again and keeps an audit
+   entry without the text. *@
 @if (!_open)
 {
-    <span class="row"><button type="button" class="linkish small" id="describe-@Proposal.Id" disabled="@Locked" @onclick="Open">@(Proposal.Title is null ? L["Proposal.Mod.Write"] : L["Proposal.Mod.Correct"])</button></span>
+    <span class="row"><button type="button" class="linkish small" id="describe-@Proposal.Id" disabled="@Locked" @onclick="Open">@(Proposal.Title is null ? L["Proposal.Mod.Write"] : L["Proposal.Mod.Correct"])</button>
+        @if (Proposal.Title is null)
+        {
+            <button type="button" class="linkish small" id="describe-ai-@Proposal.Id" disabled="@Locked" @onclick="AskAiAsync">@(Busy ? L["Proposal.Mod.Ai.Waiting"] : L["Proposal.Mod.Ai"])</button>
+        }
+    </span>
 }
 else
 {
@@ -55,6 +61,14 @@ else
     {
         var request = new ProposalDescriptionRequest { Title = _title, Text = _text };
         if (Valid(await Validator.ValidateAsync(request)) && Succeeded(await Proposals.DescribeAsync(Proposal.Id, request), "title", "text"))
+        {
+            await DoneAsync();
+        }
+    });
+
+    private Task AskAiAsync() => RunAsync(async () =>
+    {
+        if (Succeeded(await Proposals.DescribeByAiAsync(Proposal.Id)))
         {
             await DoneAsync();
         }

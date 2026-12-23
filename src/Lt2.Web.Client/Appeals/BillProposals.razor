@@ -34,6 +34,10 @@
         </summary>
         <div class="stack props__body" id="@Lt2.Vocabulary.BillTextLinks.ProposalListElement">
             <p>@L["Proposals.Lead"] <Hint Id="proposals-what" Text="@L["Proposals.What"]" Answer="@L["Proposals.What.Answer"]" More="/metodika#proposals" /></p>
+            @if (Moderator)
+            {
+                <ProposalAiAll BillNumber="@Number" OnDescribed="ReadAsync" />
+            }
             @if (_page.Total > 0)
             {
                 <ProposalRows Id="proposals-open" BillNumber="@Number" Items="_page.Items" Decided="Closed" Moderator="Moderator" OnSupport="CountedAsync" OnDescribed="ReadAsync" />

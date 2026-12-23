@@ -8,11 +8,11 @@ namespace Lt2.Web.Client.Api;
 internal sealed class HttpProposalsApi(ApiHttp http) : IProposalsApi
 {
     public Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
         http.SendAsync<ProposalBillsResponse>(
             HttpMethod.Get,
             ParliamentRoutes.Proposals + HttpParliamentApi.Query(
-                ("sort", sort), ("broadInterest", broadInterest ? "true" : null), ("limit", limit?.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor)),
+                ("q", query), ("sort", sort), ("broadInterest", broadInterest ? "true" : null), ("limit", limit?.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor)),
             null, cancellationToken);
 
     public Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
@@ -29,4 +29,7 @@ internal sealed class HttpProposalsApi(ApiHttp http) : IProposalsApi
 
     public Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Delete, ParliamentRoutes.ProposalDescriptionOf(id), null, cancellationToken);
+
+    public Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, ParliamentRoutes.ProposalAiDescriptionOf(id), null, cancellationToken);
 }

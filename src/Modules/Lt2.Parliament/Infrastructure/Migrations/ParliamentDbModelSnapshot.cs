@@ -172,6 +172,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ConclusionsSoughtAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("conclusions_sought_at");
+
                     b.Property<string>("ESeimasUrl")
                         .HasColumnType("text")
                         .HasColumnName("e_seimas_url");
@@ -671,9 +675,17 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("body");
 
+                    b.Property<DateOnly?>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
                     b.Property<DateTimeOffset>("FoundAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("found_at");
+
+                    b.Property<int>("OpinionsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("opinions_version");
 
                     b.Property<string>("Problem")
                         .HasMaxLength(32)
@@ -693,10 +705,50 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_conclusion_document");
 
+                    b.HasIndex("BillNumber")
+                        .HasDatabaseName("ix_conclusion_document_bill_number");
+
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_conclusion_document_status");
 
                     b.ToTable("conclusion_document", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ConclusionOpinion", b =>
+                {
+                    b.Property<string>("DocumentId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("document_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Makers")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("makers");
+
+                    b.Property<string>("Opinion")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("opinion");
+
+                    b.Property<string>("Part")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("part");
+
+                    b.Property<DateOnly>("ProposedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("proposed_on");
+
+                    b.HasKey("DocumentId", "Position")
+                        .HasName("pk_conclusion_opinion");
+
+                    b.ToTable("conclusion_opinion", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Contact", b =>
@@ -2001,6 +2053,16 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_committee_sitting_body_body_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ConclusionOpinion", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.ConclusionDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conclusion_opinion_conclusion_document_document_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Contact", b =>

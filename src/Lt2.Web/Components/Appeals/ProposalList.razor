@@ -24,6 +24,14 @@
     {
         <Lt2.Web.Client.Components.NeedsScript />
     }
+    @* The search looks in every bill's proposals, not only in "Aktualūs" (as the other lists' searches, design 8.12.5). *@
+    <form class="list-filters" method="get" action="@MenuSections.ProposalsPath" data-enhance role="search" id="proposal-search">
+        @if (Order != Orders[0])
+        {
+            <input type="hidden" name="rikiuoti" value="@Order" />
+        }
+        <SearchBar Id="q" Label="@T["ProposalList.Search"]" Value="@Q" MaxLength="QueryMaxLength" ClearHref="@(Searching ? Link(Order, true, query: "") : null)" ClearId="proposal-clear" />
+    </form>
     <p class="small" id="sort">
         @T["List.Sort"]@(" ")
         @for (var i = 0; i < Orders.Length; i++)
@@ -49,7 +57,7 @@
                     Href="part => Link(Order, part == ListPart.Marked)" />
         @if (page.Items.Count == 0)
         {
-            <p id="no-proposals">@T["ProposalList.None"]</p>
+            <p id="no-proposals">@T[Searching ? "ProposalList.NotFound" : "ProposalList.None"]</p>
         }
         else
         {
@@ -95,7 +103,7 @@
                 }
             </Lt2.Web.Client.Components.ShowMore>
         }
-        @if (_marked && page.AllTotal > page.Total)
+        @if (_marked && !Searching && page.AllTotal > page.Total)
         {
             <p class="num"><a href="@Link(Order, false)" id="to-all">@T.Format("ProposalList.ToAll", Display.Number(page.AllTotal))</a></p>
         }
@@ -118,6 +126,10 @@
     private int _offset;
     private bool _marked;
 
+    private const int QueryMaxLength = 200;
+
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
     [SupplyParameterFromQuery(Name = "rikiuoti")] public string? SortParameter { get; set; }
 
     [SupplyParameterFromQuery(Name = BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
@@ -125,6 +137,8 @@
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
     [SupplyParameterFromQuery(Name = "nuo")] public string? From { get; set; }
+
+    private bool Searching => !string.IsNullOrWhiteSpace(Q);
 
     private string Order => Orders.Contains(SortParameter) ? SortParameter! : Orders[0];
 
@@ -142,13 +156,13 @@
         _ => T["List.Sort.data"],
     };
 
-    /// <summary>Opens with the marked bills, as the other lists do (design 8.12.5), and with every one while none is marked.</summary>
+    /// <summary>Opens with the marked bills, as the other lists do (design 8.12.5), and with every one while none is marked or for a search.</summary>
     protected override async Task OnParametersSetAsync()
     {
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
         var asked = BroadInterestOnly.Read(BroadInterestFlag);
-        var marked = asked ?? true;
+        var marked = asked ?? !Searching;
         var page = await ReadAsync(marked);
         if (marked && asked is null && page is { BroadInterestTotal: 0 })
         {
@@ -160,33 +174,39 @@
     }
 
     private async Task<ProposalBillsResponse?> ReadAsync(bool marked) =>
-        (await Proposals.GetProposalsAsync(ApiSort, marked, _shown, From)).Value;
+        (await Proposals.GetProposalsAsync(Q, ApiSort, marked, _shown, From)).Value;
 
     /// <summary>The list in an order and a part of it, from the first bill unless <paramref name="from"/> says where this page starts.</summary>
-    private string Link(string order, bool marked, int? shown = null, int from = 0)
+    private string Link(string order, bool marked, int? shown = null, int from = 0, string? query = null)
     {
-        var query = new List<string>();
-        if (order != Orders[0])
+        var search = (query ?? Q)?.Trim() ?? "";
+        var parts = new List<string>();
+        if (search.Length > 0)
         {
-            query.Add("rikiuoti=" + order);
+            parts.Add("q=" + Uri.EscapeDataString(search));
         }
 
-        // Only what the page does not show by itself; with no marked bill at all it needs nothing either.
-        if (!marked && _page is { BroadInterestTotal: > 0 })
+        if (order != Orders[0])
         {
-            query.Add(BroadInterestOnly.Part(false));
+            parts.Add("rikiuoti=" + order);
+        }
+
+        // Only what the page does not show by itself: every bill for a search, the marked ones without; with no marked bill at all it needs nothing either.
+        if (marked == search.Length > 0 && _page is { BroadInterestTotal: > 0 })
+        {
+            parts.Add(BroadInterestOnly.Part(marked));
         }
 
         if (shown is { } n && n != BillListPaging.First)
         {
-            query.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            parts.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         if (from > 0)
         {
-            query.Add("nuo=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            parts.Add("nuo=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        return query.Count == 0 ? MenuSections.ProposalsPath : MenuSections.ProposalsPath + "?" + string.Join("&", query);
+        return parts.Count == 0 ? MenuSections.ProposalsPath : MenuSections.ProposalsPath + "?" + string.Join("&", parts);
     }
 }

@@ -1442,14 +1442,37 @@
 <data name="Proposals.Hide" xml:space="preserve"><value>Slėpti pasiūlymus</value></data>
 <data name="Proposals.Lead" xml:space="preserve"><value>Šias pataisas pateikė Seimo nariai ir organizacijos. Palaikykite tas, kurioms Seimas turėtų pritarti: galite kelias, kad ir ko prašote dėl viso projekto. Jūsų pasirinkimas nebus viešas.</value></data>
 <data name="Proposals.What" xml:space="preserve"><value>Kas tai?</value></data>
-<data name="Proposals.What.Answer" xml:space="preserve"><value>Projekto pataisos, užregistruotos Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas; šis sąrašas to nerodo.</value></data>
+<data name="Proposals.What.Answer" xml:space="preserve"><value>Projekto pataisos, užregistruotos Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas. „Įtrauktas“ arba „atmestas“ rašome tik tada, kai tai rodo Seimo balsavimas dėl paties pasiūlymo. Kai nerodo, pasiūlymą galima palaikyti iki galutinio balsavimo dėl projekto.</value></data>
 <data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
 <data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
 <data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
+<data name="Proposals.Ai.All" xml:space="preserve"><value>Parengti trūkstamus aprašymus su DI</value></data>
+<data name="Proposals.Ai.Progress" xml:space="preserve"><value>Rengiama su DI: {0} iš {1}. Neuždarykite puslapio.</value></data>
+<data name="Proposals.Ai.Stop" xml:space="preserve"><value>Stabdyti</value></data>
+<data name="Proposals.Ai.Done" xml:space="preserve"><value>Aprašyta pasiūlymų: {0} iš {1}.</value></data>
+<data name="Proposals.Ai.Why" xml:space="preserve"><value>Dalis liko neaprašyta. Paskutinė priežastis: {0}</value></data>
+<data name="Proposals.Ai.None" xml:space="preserve"><value>Visi šio projekto pasiūlymai jau aprašyti.</value></data>
 <data name="Proposal.By" xml:space="preserve"><value>Siūlo:</value></data>
 <data name="Proposal.Others" xml:space="preserve"><value>ir dar {0}</value></data>
 <data name="Proposal.Document" xml:space="preserve"><value>Visas tekstas e. Seime</value></data>
 <data name="Proposal.Withdrawn" xml:space="preserve"><value>atsiimtas</value></data>
+<data name="Proposal.Accepted" xml:space="preserve"><value>įtrauktas</value></data>
+<data name="Proposal.Partly" xml:space="preserve"><value>įtrauktas iš dalies</value></data>
+<data name="Proposal.Rejected" xml:space="preserve"><value>atmestas</value></data>
+<data name="Proposal.Refused" xml:space="preserve"><value>Seimas nepritarė</value></data>
+<data name="Proposal.RefusedOn" xml:space="preserve"><value>Seimas nepritarė {0}</value></data>
+<data name="Proposal.RefusedOn.Part" xml:space="preserve"><value>Seimas nepritarė {0}: {1}</value></data>
+<data name="Proposal.Opinion" xml:space="preserve"><value>Pagrindinio komiteto nuomonė</value></data>
+<data name="Proposal.Opinion.Accepted" xml:space="preserve"><value>pritarti</value></data>
+<data name="Proposal.Opinion.Partly" xml:space="preserve"><value>pritarti iš dalies</value></data>
+<data name="Proposal.Opinion.Rejected" xml:space="preserve"><value>nepritarti</value></data>
+<data name="Proposal.Opinion.Other" xml:space="preserve"><value>kita dalis</value></data>
+<data name="Proposal.Again" xml:space="preserve"><value>Pataisą dar galima pateikti iš naujo: priimant projektą dėl jos būtų balsuojama, jei ją paremtų bent penktadalis Seimo narių.</value></data>
+<data name="Proposal.Accepted.Part" xml:space="preserve"><value>Seimas pritarė: {0}</value></data>
+<data name="Proposal.Partly.Part" xml:space="preserve"><value>Seimas iš dalies pritarė: {0}</value></data>
+<data name="Proposal.Rejected.Part" xml:space="preserve"><value>Seimas nepritarė: {0}</value></data>
+<data name="Proposal.Vote" xml:space="preserve"><value>Seimo balsavimas {0}</value></data>
+<data name="Proposal.Considered" xml:space="preserve"><value>Projektas svarstytas {0}. Ar šis pasiūlymas į jį įtrauktas, balsavimų duomenys nerodo.</value></data>
 <data name="Proposal.NoDescription" xml:space="preserve"><value>Trumpo aprašymo nėra, todėl palaikyti šio pasiūlymo negalima.</value></data>
 <data name="Proposal.Support" xml:space="preserve"><value>{0} palaiko</value></data>
 <data name="Proposal.Support.Against" xml:space="preserve"><value>{0} palaiko, iš jų {1} prašo balsuoti prieš projektą</value></data>
@@ -1458,6 +1481,8 @@
 <data name="Proposal.Support.Of" xml:space="preserve"><value>Palaikau: {0}</value></data>
 <data name="Proposal.Mod.Write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Proposal.Mod.Correct" xml:space="preserve"><value>Taisyti aprašymą</value></data>
+<data name="Proposal.Mod.Ai" xml:space="preserve"><value>Parengti su DI</value></data>
+<data name="Proposal.Mod.Ai.Waiting" xml:space="preserve"><value>Rengiama, palaukite…</value></data>
 <data name="Proposal.Mod.Title" xml:space="preserve"><value>Trumpas pavadinimas</value></data>
 <data name="Proposal.Mod.Text" xml:space="preserve"><value>Ką pasiūlymas keistų projekte</value></data>
 <data name="Proposal.Mod.Save" xml:space="preserve"><value>Išsaugoti</value></data>

@@ -21,7 +21,7 @@ internal sealed record ConclusionParse(
 /// committee ("LIETUVOS RESPUBLIKOS SEIMO aplinkos apsaugos komitetas PAGRINDINIO KOMITETO IŠVADA DĖL … PROJEKTO NR.
 /// XVP-1810"), then the date ("2026-11-11 Nr. 107-P-50"); "Sprendimas:" holds the decision ("pritarti" in any wording,
 /// "grąžinti iniciatoriams tobulinti", "atmesti": the first of the three words) and "Balsavimo rezultatai:" the vote
-/// ("už – 7, prieš – 0, susilaikė – 0", or "bendru sutarimu").
+/// ("už – 7, prieš – 0, susilaikė – 0", or "bendru sutarimu", at times after "pritarta"). The number may be in small letters.
 /// </summary>
 internal static partial class ConclusionParser
 {
@@ -43,7 +43,7 @@ internal static partial class ConclusionParser
     [GeneratedRegex(@"(?i)\bSprendimas\s*:", RegexOptions.CultureInvariant)]
     private static partial Regex DecisionLabel();
 
-    [GeneratedRegex(@"(?i)\bBalsavimo\s+rezultatai\s*:\s*(?:(?<consensus>bendru\s+sutarimu)|už\s*[-–—]\s*(?<for>\d{1,2})\s*[,;]\s*prieš\s*[-–—]\s*(?<against>\d{1,2})\s*[,;]\s*susilaikė\s*[-–—]\s*(?<abstain>\d{1,2}))", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?i)\bBalsavimo\s+rezultatai\s*:\s*(?:(?:pritarta\s+)?(?<consensus>bendru\s+sutarimu)|už\s*[-–—]\s*(?<for>\d{1,2})\s*[,;]\s*prieš\s*[-–—]\s*(?<against>\d{1,2})\s*[,;]\s*susilaikė\s*[-–—]\s*(?<abstain>\d{1,2}))", RegexOptions.CultureInvariant)]
     private static partial Regex Result();
 
     [GeneratedRegex(@"(?i)\b(?<word>pritarti|grąžinti|atmesti)\b", RegexOptions.CultureInvariant)]
@@ -65,7 +65,7 @@ internal static partial class ConclusionParser
         var afterHeading = heading.Index + heading.Length;
         var head = text[afterHeading..Math.Min(text.Length, afterHeading + HeadWindow)];
         var date = DateLine().Match(head);
-        var bill = BillNumbers.First(date.Success ? head[..date.Index] : head);
+        var bill = BillNumbers.First((date.Success ? head[..date.Index] : head).ToUpperInvariant());
         if (!date.Success || !DateOnly.TryParseExact(date.Groups["date"].Value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var day))
         {

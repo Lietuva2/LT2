@@ -33,6 +33,50 @@ public static class ProposalWords
         return names.Count > NamesShown ? named + " " + l.Format("Proposal.Others", Display.Number(names.Count - NamesShown)) : named;
     }
 
+    /// <summary>
+    /// "atmestas", or "Seimas nepritarė: 3 straipsnis" when the vote names a part: it says nothing of the rest. A refused one that
+    /// is still <paramref name="open"/> is "Seimas nepritarė", since it can be proposed again.
+    /// </summary>
+    public static string Decision(IStringLocalizer<AppealUi> l, ProposalDecisionResponse decision, bool open)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        ArgumentNullException.ThrowIfNull(decision);
+        return (decision.Outcome, decision.Part) switch
+        {
+            (ProposalOutcomes.Accepted, null) => l["Proposal.Accepted"],
+            (ProposalOutcomes.Partly, null) => l["Proposal.Partly"],
+            (_, null) => open ? l["Proposal.Refused"] : l["Proposal.Rejected"],
+            (ProposalOutcomes.Accepted, { } part) => l.Format("Proposal.Accepted.Part", part),
+            (ProposalOutcomes.Partly, { } part) => l.Format("Proposal.Partly.Part", part),
+            (_, { } part) => l.Format("Proposal.Rejected.Part", part),
+        };
+    }
+
+    /// <summary>"nepritarti", or "pritarti (3 straipsnis), nepritarti (5 straipsnis, kita dalis)": what the main committee thought.</summary>
+    public static string Opinion(IStringLocalizer<AppealUi> l, ProposalOpinionResponse opinion)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        ArgumentNullException.ThrowIfNull(opinion);
+        return string.Join(", ", opinion.Parts.GroupBy(p => p.Opinion).Select(g =>
+        {
+            var said = g.Key switch
+            {
+                ProposalOutcomes.Accepted => l["Proposal.Opinion.Accepted"].Value,
+                ProposalOutcomes.Partly => l["Proposal.Opinion.Partly"].Value,
+                _ => l["Proposal.Opinion.Rejected"].Value,
+            };
+            var parts = g.Where(p => p.Part is not null).Select(p => p.Part == ProposalParts.Other ? l["Proposal.Opinion.Other"].Value : p.Part!).ToList();
+            return parts.Count == 0 ? said : $"{said} ({string.Join(", ", parts)})";
+        }));
+    }
+
+    /// <summary>"Seimas nepritarė 2026-12-17", with the parts when the votes were on parts, for one that can still be proposed again.</summary>
+    public static string Refused(IStringLocalizer<AppealUi> l, DateOnly on, string? part)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        return part is null ? l.Format("Proposal.RefusedOn", Display.Day(on)) : l.Format("Proposal.RefusedOn.Part", Display.Day(on), part);
+    }
+
     /// <summary>Whether a shown description is an AI's nobody has corrected, so the label "Sukurta DI" stands with the rows.</summary>
     public static bool AnyByAi(IEnumerable<BillProposalResponse> proposals) => proposals.Any(p => p.Source == DescriptionSources.Ai);
 }

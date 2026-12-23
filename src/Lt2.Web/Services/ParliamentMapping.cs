@@ -27,6 +27,10 @@ internal static class ParliamentMapping
             Source = facts.Source,
             Supporters = support.Supporters,
             Against = support.Against,
+            Decisions = facts.Decisions.Select(d => new ProposalDecisionResponse(d.Outcome, d.Part, d.On, d.VoteId)).ToList(),
+            Opinion = facts.Opinion is { } o
+                ? new ProposalOpinionResponse(o.Parts.Select(p => new ProposalOpinionPartResponse(p.Opinion, p.Part)).ToList(), o.Url) : null,
+            ConsideredOn = facts.ConsideredOn,
         };
 
     public static SideProposalResponse? ToResponse(this SharedKernel.SideProposal? p) => p is null ? null : new(p.Id, p.Title, p.TitleByAi, p.Supporters);

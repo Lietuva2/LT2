@@ -61,6 +61,7 @@ internal static class WebHost
         // Design 8.13: the bill's official texts for a moderator's AI draft, from e-seimas when ESeimas:BaseAddress is set
         // (its host then joins the allowlist the same way).
         services.AddParliamentBillTexts(configuration);
+        services.AddParliamentProposalTexts(configuration); // design 8.33.3: "Parengti su DI" for a proposal
 
         // Design 8.30.5: paying pledges through Paysera, only when its project and client are configured; its API's host then
         // joins the allowlist the same way.

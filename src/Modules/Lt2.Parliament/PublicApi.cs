@@ -130,6 +130,15 @@ public interface IProposalDescriptions
     Task<Result<Unit>> RemoveAsync(Guid proposalId, StaffActor moderator, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Design 8.33.3: the server's AI describes one proposal now, because a moderator asked; audited. Refused with
+/// <c>proposal-ai.off</c> while <see cref="IProposalDescriptionRun"/> is off, and <c>proposal-ai.limit</c> once the day's number is used up.
+/// </summary>
+public interface IProposalAiDescriptions
+{
+    Task<Result<Unit>> DescribeAsync(Guid proposalId, StaffActor moderator, CancellationToken cancellationToken);
+}
+
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did
 /// (<see cref="AgendaDocumentStatuses"/>) and why, for a held or failed one (<see cref="ReadingProblems"/>, with its detail).</summary>
 public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string Status, string? Problem, string? Detail = null);

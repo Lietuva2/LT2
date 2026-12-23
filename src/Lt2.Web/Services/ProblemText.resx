@@ -296,4 +296,12 @@
 <data name="proposal.not-described" xml:space="preserve"><value>Šis pasiūlymas neturi trumpo aprašymo, todėl jo palaikyti negalima.</value></data>
 <data name="proposal-title.invalid" xml:space="preserve"><value>Trumpas pavadinimas turi tilpti vienoje eilutėje ir būti ne ilgesnis kaip 90 ženklų.</value></data>
 <data name="proposal-text.invalid" xml:space="preserve"><value>Parašykite, ką pasiūlymas keistų, ne ilgiau kaip 400 ženklų.</value></data>
+<data name="proposal-ai.off" xml:space="preserve"><value>DI aprašymai šioje svetainėje išjungti. Aprašymą galite parašyti patys.</value></data>
+<data name="proposal-ai.limit" xml:space="preserve"><value>Šios dienos DI aprašymų skaičius išnaudotas. Bandykite rytoj arba parašykite aprašymą patys.</value></data>
+<data name="proposal-ai.asked-today" xml:space="preserve"><value>Dėl šio pasiūlymo DI šiandien jau klausta. Bandykite rytoj arba parašykite aprašymą patys.</value></data>
+<data name="proposal-ai.described" xml:space="preserve"><value>Šis pasiūlymas jau turi aprašymą. Įkelkite puslapį iš naujo.</value></data>
+<data name="proposal-ai.not-fetched" xml:space="preserve"><value>E. Seimas nepateikė pasiūlymo dokumento. Bandykite vėliau.</value></data>
+<data name="proposal-ai.not-enough" xml:space="preserve"><value>Iš pasiūlymo dokumento neaišku, ką jis keistų. Aprašymą galite parašyti patys.</value></data>
+<data name="proposal-ai.too-long" xml:space="preserve"><value>Pasiūlymo dokumentas per ilgas. Aprašymą galite parašyti patys.</value></data>
+<data name="proposal-ai.failed" xml:space="preserve"><value>DI aprašymo parengti nepavyko. Bandykite rytoj arba parašykite aprašymą patys.</value></data>
 </root>

@@ -303,7 +303,7 @@ public static class ConclusionDocumentStatuses
     /// <summary>Read and saved as the bill's conclusion.</summary>
     public const string Saved = "saved";
 
-    /// <summary>Read, but older than a conclusion can be entered: nothing to save.</summary>
+    /// <summary>Read, but older than a conclusion can be entered, or only on proposals to the bill: nothing to save.</summary>
     public const string Skipped = "skipped";
 
     /// <summary>Could not be read or matched; noted for <c>/seimo-duomenys</c>, not tried again.</summary>

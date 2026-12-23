@@ -336,7 +336,7 @@ public sealed class MpMailTemplateTests
                     Proposals = new DigestProposals(
                         [
                             new DigestProposal(family.Id, family.Title, true, ["Ona Jonaitienė", "Marius Ąžuolaitis", "Eglė Beržinytė", "Laima Uosytė"], null, 1240, 310),
-                            new DigestProposal(later.Id, later.Title, false, [], "Pavyzdinė asociacija", 700, null),
+                            new DigestProposal(later.Id, later.Title, false, [], "Pavyzdinė asociacija", 700, null, new DateOnly(2026, 11, 20)),
                         ],
                         3, later, family),
                 },
@@ -348,7 +348,7 @@ public sealed class MpMailTemplateTests
         text.ShouldContain("Prašo balsuoti prieš: 4 280 (iš jų 3 900 – paskyros senesnės nei 30 d.)\n  iš jų 310 palaiko pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“");
         text.ShouldContain("Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: 3):");
         text.ShouldContain("· Mažesnis tarifas parduodant šeimos verslą: 1 240 palaiko, iš jų 310 prašo balsuoti prieš projektą. Siūlo: Ona Jonaitienė, Marius Ąžuolaitis, Eglė Beržinytė ir dar 1.");
-        text.ShouldContain("· Pataisa įsigaliotų metais vėliau: 700 palaiko. Siūlo: Pavyzdinė asociacija.");
+        text.ShouldContain("· Pataisa įsigaliotų metais vėliau: 700 palaiko. Siūlo: Pavyzdinė asociacija. Svarstydamas projektą Seimas nepritarė (2026-11-20).");
         text.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
         text.ShouldContain("https://lt2.test/seimas/XVP-0412?pasiulymai=5#proposals-list");
         Templates().Digest(Email()).TextBody.ShouldNotContain("pasiūlym", Case.Insensitive, "a bill without them says nothing");

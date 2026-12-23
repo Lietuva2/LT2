@@ -10,7 +10,7 @@
         <ul class="small stack stack--tight">
             @foreach (var p in proposals.Named)
             {
-                <li><strong>@p.Title</strong><br /><span class="num">@ProposalWords.Support(L, p.Supporters, p.Against)</span> · @ProposalWords.By(L, p.Names, p.Institution)</li>
+                <li><strong>@p.Title</strong><br /><span class="num">@ProposalWords.Support(L, p.Supporters, p.Against)</span> · @ProposalWords.By(L, p.Names, p.Institution)@(p.RefusedOn is { } on ? " · " + ProposalWords.Refused(L, on, p.RefusedPart) : "")</li>
             }
         </ul>
         @if (proposals.Named.Any(p => p.TitleByAi) || proposals.For?.TitleByAi == true || proposals.Against?.TitleByAi == true)

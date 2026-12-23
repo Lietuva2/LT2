@@ -94,14 +94,15 @@ internal sealed class ProposalReads(
 
     /// <summary>
     /// The bills with described proposals still considered (design 8.33.4); a bill whose record is closed or hidden has none to
-    /// support, so it is not listed.
+    /// support, so it is not listed. With a <paramref name="query"/>, only the proposals it finds, and every number is of them.
     /// </summary>
-    public async Task<Result<ProposalBillsResponse>> BillsAsync(string? sort, bool broadInterest, int limit, string? cursor, CancellationToken ct)
+    public async Task<Result<ProposalBillsResponse>> BillsAsync(string? query, string? sort, bool broadInterest, int limit, string? cursor, CancellationToken ct)
     {
-        var described = await SupportedAsync(await proposals.OpenDescribedAsync(ct), ct);
-        var byBill = described.GroupBy(p => p.Facts.BillNumber).ToDictionary(g => g.Key, ProposalOrder.Open);
-        var numbers = byBill.Keys.ToList();
+        var open = await proposals.OpenDescribedAsync(ct);
+        var numbers = open.Select(p => p.BillNumber).Distinct().ToList();
         var states = numbers.Count == 0 ? new Dictionary<string, BillRecordState>() : await appeals.BillStatesAsync(numbers, ct);
+        var described = await SupportedAsync(await FoundAsync(open, numbers, states, SearchText.Words(query), ct), ct);
+        var byBill = described.GroupBy(p => p.Facts.BillNumber).ToDictionary(g => g.Key, ProposalOrder.Open);
         var planned = numbers.Count == 0 ? new Dictionary<string, PlannedDate>() : await agenda.ForBillsAsync(numbers, ct);
         var all = byBill.Where(b => states.GetValueOrDefault(b.Key) is { Status: BillRecordStatuses.Open })
             .Select(b => new ProposalBill(b.Key, planned.GetValueOrDefault(b.Key)?.Date, b.Value)).ToList();
@@ -125,6 +126,30 @@ internal sealed class ProposalReads(
             offset + page.Count < kept.Count ? (offset + page.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
             all.Count,
             marked.Count);
+    }
+
+    /// <summary>
+    /// The proposals <paramref name="words"/> find (design 8.33.4): every word is in the bill's number or titles, or in the
+    /// proposal's own title, text or makers, as the search of bills folds them (<see cref="SearchText"/>). All of them for no words.
+    /// </summary>
+    private async Task<IReadOnlyList<ProposalFacts>> FoundAsync(
+        IReadOnlyList<ProposalFacts> open, IReadOnlyCollection<string> numbers, IReadOnlyDictionary<string, BillRecordState> states, IReadOnlyList<string> words, CancellationToken ct)
+    {
+        if (words.Count == 0 || open.Count == 0)
+        {
+            return open;
+        }
+
+        var titles = await bills.FindManyAsync(numbers, ct);
+        var makers = await proposals.MakersAsync(open.Select(p => p.Id).ToList(), ct);
+        var ofBill = numbers.ToDictionary(n => n, n => SearchText.Fold($"{n} {titles.GetValueOrDefault(n)?.Title} {states.GetValueOrDefault(n)?.PlainTitle}"));
+        var folded = words.Select(SearchText.Fold).ToList();
+        return open.Where(p =>
+        {
+            var by = makers.GetValueOrDefault(p.Id);
+            var own = SearchText.Fold($"{p.Title} {p.Text} {string.Join(' ', by?.Names ?? [])} {by?.Institution}");
+            return folded.TrueForAll(w => ofBill[p.BillNumber].Contains(w, StringComparison.Ordinal) || own.Contains(w, StringComparison.Ordinal));
+        }).ToList();
     }
 
     /// <summary>The caller's own support (design 8.33.2): <c>auth.required</c> for a visitor, <c>forbidden</c> without a member's session.</summary>
@@ -159,8 +184,8 @@ internal sealed class ProposalReads(
 internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors) : IProposalsApi
 {
     public async Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BillsAsync(sort, broadInterest, BillListLimits.Of(limit), cursor, cancellationToken));
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillsAsync(query, sort, broadInterest, BillListLimits.Of(limit), cursor, cancellationToken));
 
     public async Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));
@@ -175,5 +200,8 @@ internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors
         throw ServerWrites.BrowserOnly<IProposalsApi>();
 
     public Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IProposalsApi>();
+
+    public Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IProposalsApi>();
 }

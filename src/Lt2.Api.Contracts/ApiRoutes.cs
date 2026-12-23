@@ -165,9 +165,14 @@ public static class ParliamentRoutes
     /// <summary>Design 8.33.3, moderator: a proposal's description written (<c>PUT</c>) or removed (<c>DELETE</c>).</summary>
     public const string ProposalDescription = ApiRoutes.Prefix + "/moderation/proposals/{id:guid}/description";
 
+    /// <summary>POST, moderator: the server's AI describes the proposal now (design 8.33.3).</summary>
+    public const string ProposalAiDescription = ProposalDescription + "/ai";
+
     public static string ProposalSupportOf(string number, Guid id) => $"{BillByNumber(number)}/proposals/{id:D}/support";
 
     public static string ProposalDescriptionOf(Guid id) => $"{ApiRoutes.Prefix}/moderation/proposals/{id:D}/description";
+
+    public static string ProposalAiDescriptionOf(Guid id) => ProposalDescriptionOf(id) + "/ai";
     public const string Votes = ApiRoutes.Prefix + "/votes";
     public const string Vote = Votes + "/{id:long}";
     public const string Imports = ApiRoutes.Prefix + "/meta/imports";

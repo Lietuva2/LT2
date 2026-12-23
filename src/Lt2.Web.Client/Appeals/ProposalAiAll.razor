@@ -1,0 +1,100 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@implements IDisposable
+@inject IParliamentApi Parliament
+@inject IProposalsApi Proposals
+
+@* A moderator has the server's AI describe every proposal of the bill that has no description, the decided ones too (design
+   8.33.3): one request after another, so the page says how far it is and can be stopped; what is not done stays as it was. *@
+<div class="row" id="proposals-ai">
+    @if (_running)
+    {
+        <span class="small num" role="status" id="proposals-ai-progress">@L.Format("Proposals.Ai.Progress", Display.Number(_done), Display.Number(_all))</span>
+        <button type="button" class="linkish small" id="proposals-ai-stop" disabled="@_stop" @onclick="() => _stop = true">@L["Proposals.Ai.Stop"]</button>
+    }
+    else
+    {
+        <button type="button" class="linkish small" id="proposals-ai-all" disabled="@Locked" @onclick="DescribeAsync">@L["Proposals.Ai.All"]</button>
+    }
+</div>
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    /// <summary>The refusals that are of the proposal alone: the next one may still be described. Any other stops the round.</summary>
+    private static readonly string[] OfOne =
+        ["proposal-ai.asked-today", "proposal-ai.described", "proposal-ai.not-fetched", "proposal-ai.not-enough", "proposal-ai.too-long", "proposal-ai.failed", "proposal.not-found"];
+
+    /// <summary>e-seimas is down when so many in a row are not given.</summary>
+    private const int MaxLost = 3;
+
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
+    [Parameter] public EventCallback OnDescribed { get; set; }
+
+    private bool _running;
+    private bool _stop;
+    private int _done;
+    private int _all;
+
+    public void Dispose() => _stop = true;
+
+    private Task DescribeAsync() => RunAsync(async () =>
+    {
+        var read = await Parliament.GetBillProposalsAsync(BillNumber, ProposalLimits.Max);
+        if (!Succeeded(read))
+        {
+            return;
+        }
+
+        // Withdrawn ones have nothing left to explain; a moderator can still ask for one in its row.
+        var missing = read.Value!.Items.Concat(read.Value.Decided).Where(p => p.Title is null && !p.Withdrawn).ToList();
+        if (missing.Count == 0)
+        {
+            Info = L["Proposals.Ai.None"];
+            return;
+        }
+
+        (_running, _stop, _done, _all) = (true, false, 0, missing.Count);
+        string? last = null;
+        try
+        {
+            var lost = 0;
+            foreach (var proposal in missing)
+            {
+                if (_stop || lost == MaxLost)
+                {
+                    break;
+                }
+
+                StateHasChanged();
+                var answer = await Proposals.DescribeByAiAsync(proposal.Id);
+                if (answer.IsSuccess)
+                {
+                    (_done, lost) = (_done + 1, 0);
+                    continue;
+                }
+
+                last = answer.Problem?.Detail;
+                lost = answer.Problem?.Code == "proposal-ai.not-fetched" ? lost + 1 : 0;
+                if (!OfOne.Contains(answer.Problem?.Code))
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _running = false;
+            if (_done > 0)
+            {
+                await OnDescribed.InvokeAsync();
+            }
+        }
+
+        Info = L.Format("Proposals.Ai.Done", Display.Number(_done), Display.Number(_all));
+        if (_done < _all && last is not null)
+        {
+            Message = L.Format("Proposals.Ai.Why", last);
+        }
+    });
+}
