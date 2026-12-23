@@ -138,10 +138,13 @@ public sealed record MpProposals(IReadOnlyList<MpProposalBill> Items, int Total)
 public sealed record BallotInfo(MpRef Mp, string? FactionLabel, string Choice);
 
 /// <param name="ClassificationCorrected">A moderator corrected the vote's kind or stage (design 7.2); the page says so, never who.</param>
-/// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29); null when nobody spoke.</param>
+/// <param name="Debate">
+/// Who spoke on the vote's agenda item and what they said (design 8.29); null when nobody spoke, or when the debate stands on
+/// another of the item's votes, <paramref name="DebateVote"/>.
+/// </param>
 public sealed record VoteDetail(
     VoteSummary Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplit> Factions, IReadOnlyList<BallotInfo> Ballots,
-    bool ClassificationCorrected = false, DebateInfo? Debate = null);
+    bool ClassificationCorrected = false, DebateInfo? Debate = null, VoteRef? DebateVote = null);
 
 /// <summary>
 /// A vote's debate (design 8.29.3): the first speech's start and the last one's end, the stenogram's address, the summaries'
@@ -241,7 +244,7 @@ public sealed record ImportLogAgenda(int Rows, int Added, int Changed, int Remov
 /// One thing entered from e-seimas on the day (design 7.2, "What each run brought"), never who: a day's agenda
 /// (<see cref="ImportLogEntryKinds.AgendaEntered"/>, with <see cref="Day"/> and <see cref="Agenda"/>), a committee's day's agenda
 /// (<see cref="ImportLogEntryKinds.CommitteeAgendaEntered"/>, also with the <see cref="Committee"/>) or a debate's summaries
-/// (<see cref="ImportLogEntryKinds.DebateSummaries"/>, with the latest <see cref="Vote"/> of its item and the
+/// (<see cref="ImportLogEntryKinds.DebateSummaries"/>, with the <see cref="Vote"/> of its item that it stands on and the
 /// <see cref="Source"/>, one of <c>DescriptionSources</c>). The host adds the descriptions, which are the Appeals module's.
 /// </summary>
 public sealed record ImportLogEntry(

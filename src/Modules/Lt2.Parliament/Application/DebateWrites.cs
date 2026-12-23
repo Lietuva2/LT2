@@ -176,7 +176,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             .ToList();
     }
 
-    /// <summary>The agenda items that have a vote, each with its stage-result vote if there is one, otherwise its latest; newest first.</summary>
+    /// <summary>The agenda items that have a vote, each with the vote its debate stands on (<see cref="DebateRules.VoteOf"/>); newest first.</summary>
     private static async Task<List<(long ItemId, DebateQueueItem Item)>> QueueItemsAsync(
         ParliamentDb db, List<(long Id, string Title)> items, CancellationToken cancellationToken)
     {
@@ -197,7 +197,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
             .Where(i => votes[i.Id].Any())
             .Select(i =>
             {
-                var vote = votes[i.Id].OrderBy(v => v.Kind == VoteKind.StageResult ? 0 : 1).ThenByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).First();
+                var vote = DebateRules.VoteOf(votes[i.Id], v => (v.Kind, v.HeldAt, v.Id));
                 var count = DebateRules.Speakers(speeches[i.Id].Select(Line)).Count;
                 return (ItemId: i.Id, Item: new DebateQueueItem(vote.Id, vote.HeldAt, i.Title, vote.Number, Codes.Of(vote.Stage), count));
             })

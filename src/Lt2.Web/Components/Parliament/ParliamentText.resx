@@ -231,6 +231,8 @@
   <data name="Debate.How" xml:space="preserve"><value>Kaip tai parengta?</value></data>
   <data name="Debate.How.Answer" xml:space="preserve"><value>Kalbėtojų sąrašą gauname iš Seimo atvirųjų duomenų. Santraukos rengiamos pagal posėdžio stenogramą: glaustai perteikiama, ką kiekvienas kalbėtojas pasakė, be vertinimų. Atsakymas į klausimą rodomas po klausimu. Prie santraukų nurodyta, kas jas parengė. Kalbėtojai grupuojami pagal posėdžio pirmininko paskelbtus motyvus už ar prieš. Jei motyvai nenurodyti, atsižvelgiama į tai, kaip kalbėtojas balsavo.</value></data>
   <data name="Debate.NoSummaries" xml:space="preserve"><value>Kalbų santraukų dar nėra: jos rengiamos iš posėdžio stenogramos.</value></data>
+  <data name="Debate.Elsewhere" xml:space="preserve"><value>Kalbėta apie visą darbotvarkės klausimą. Kalbos rodomos prie balsavimo:</value></data>
+  <data name="Debate.WholeItem" xml:space="preserve"><value>Kalbėta apie visą darbotvarkės klausimą, ne tik apie šį balsavimą.</value></data>
   <data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
   <data name="Debate.RepliedBy" xml:space="preserve"><value>Atsakė</value></data>
   <data name="Debate.RepliesElsewhere" xml:space="preserve"><value>Atsakymai į klausimus rodomi po klausimais.</value></data>

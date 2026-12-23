@@ -28,6 +28,10 @@
             <p class="small" id="debate-none">@F.T["Debate.NoSummaries"]</p>
         }
     </div>
+    @if (Kind == VoteKinds.Amendment)
+    {
+        <p class="small" id="debate-whole-item">@F.T["Debate.WholeItem"]</p>
+    }
     @if (Sides is { Length: > 0 } sides)
     {
         @* Two sides stand beside each other; one alone takes the width, its cards beside each other. *@
@@ -69,6 +73,9 @@
 
     /// <summary>The vote's stage (<c>BillStages</c>), when it has one.</summary>
     [Parameter] public string? Stage { get; set; }
+
+    /// <summary>The vote's kind (<c>VoteKinds</c>): at a vote on an amendment or a date, a line says the speeches are about the whole item.</summary>
+    [Parameter] public string? Kind { get; set; }
 
     private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
 

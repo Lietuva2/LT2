@@ -317,6 +317,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             v.Debate?.ToResponse())
         {
             Proposal = summary.Vote.Kind == VoteKinds.Amendment ? await ProposalOfAsync(id, ct) : null,
+            DebateVote = v.DebateVote?.ToResponse(),
         };
     }
 

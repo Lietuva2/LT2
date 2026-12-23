@@ -509,7 +509,8 @@ re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Do
 (`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
 recorded from the stenogram, then an MP's ballot, otherwise "Pranešėjai ir kiti"), `SourceAfterSave` (as descriptions:
 `ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
-into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech). Writes: `IDebateSummaries`
+into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech), on one of the item's votes only
+(`DebateRules.VoteOf`: the stage result, else the latest); the others have it as `DebateVote` and a link (`#debate-elsewhere`). Writes: `IDebateSummaries`
 (`Application/DebateWrites`; `parliament.debate` and `debate_speaker`, saved all at once under the item's row lock,
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as

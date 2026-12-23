@@ -430,6 +430,8 @@ for the lawyer).
   rasti"'s group names "Meniu" and "Puslapio apačioje" and the line under "Projektai" ("Keturi puslapiai apie tai, ką
   svarsto Seimas:", from the mock-up); the form's "Nieko neišsaugota: pataisykite pažymėtus laukus." and `party.none`,
   "Pirmiausia pasirinkite, kurią partiją palaikote." (`UiText`, `ProblemText`).
+- 8.29.3: "Kalbėta apie visą darbotvarkės klausimą. Kalbos rodomos prie balsavimo:" and "Kalbėta apie visą darbotvarkės
+  klausimą, ne tik apie šį balsavimą." (`ParliamentText` `Debate.Elsewhere`, `Debate.WholeItem`).
 - Appendix A: the summary email's texts, above all "Iš nurodžiusių, kad palaiko {party}:" with the party's name not
   declined.
 

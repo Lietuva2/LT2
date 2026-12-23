@@ -169,7 +169,15 @@
             @if (v.Debate is { } debate)
             {
                 @* Design 8.29.3: who spoke on the vote's item and what they said, after the result. *@
-                <VoteDebate Debate="debate" Stage="@vote.Stage" />
+                <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
+            }
+            else if (v.DebateVote is { } stands)
+            {
+                @* Design 8.29.3, "On one vote": beside an amendment or a date the sides would read as being on that. *@
+                <section class="sheet stack stack--tight" id="debate-elsewhere" aria-labelledby="h-debate">
+                    <h2 id="h-debate">@F.T["Debate.Title"]</h2>
+                    <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
+                </section>
             }
 
             @if (v.Ballots.Count > 0)
@@ -304,6 +312,10 @@
 
         return (null, w);
     }
+
+    /// <summary>The vote the debate stands on: its motion, or without a wording its kind, and the time it was held.</summary>
+    private string DebateVoteName(VoteLink stands) =>
+        (string.IsNullOrWhiteSpace(stands.Wording) ? F.Kind(stands.Kind) : Motion(stands.Wording).Motion.TrimEnd('.')) + ", " + Display.Time(stands.HeldAt);
 
     /// <summary>Whether the vote is an adoption that the open data words as no decision (design 7.2), and is classified as one.</summary>
     internal static bool IsAdoption(VoteSummaryResponse summary) =>

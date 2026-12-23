@@ -664,6 +664,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - An answer stands under its question, in the asker's card, not in the card of the one who answered (2026-12-22).
 - The server writes again the older AI summaries that hold questions and no answers; the others stay as they are
   (2026-12-23).
+- A debate stands on one vote of its agenda item, the stage's result or else the latest; the item's other votes link to it
+  (2026-12-24).
 - A side nobody spoke on has no heading, and those on no side stand apart from the sides, without a side's mark
   (2026-12-23).
 
