@@ -82,9 +82,9 @@ else
                         {
                             <span class="tag">@L["DigMod.Gone"]</span>
                         }
-                        @if (prepared && item.Leaves is DigestLeaving.Moved or DigestLeaving.Support)
+                        @if (prepared && item.Leaves is DigestLeaving.Moved or DigestLeaving.Support or DigestLeaving.Recipients)
                         {
-                            <span class="tag" id="digmod-leaves-@run.Id-@item.RecordId">@L[item.Leaves == DigestLeaving.Moved ? "DigMod.Leaves.moved" : "DigMod.Leaves.support"]</span>
+                            <span class="tag" id="digmod-leaves-@run.Id-@item.RecordId">@LeavesText(item.Leaves)</span>
                         }
                     </div>
                     <p class="small num" id="digmod-numbers-@run.Id-@item.RecordId">
@@ -217,6 +217,13 @@ else
     private bool _refused;
 
     [PersistentState(AllowUpdates = true)] public DigestModerationResponse? Data { get; set; }
+
+    private string LeavesText(string leaves) => leaves switch
+    {
+        DigestLeaving.Moved => L["DigMod.Leaves.moved"],
+        DigestLeaving.Support => L["DigMod.Leaves.support"],
+        _ => L["DigMod.Leaves.recipients"],
+    };
 
     protected override async Task OnInitializedAsync()
     {

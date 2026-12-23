@@ -178,7 +178,7 @@ internal static partial class AgendaSearch
 
     /// <summary>
     /// The sitting days' draft agendas in the search's answer, newest first, a day once (its newest document), or null when
-    /// the answer has no results table (the session was not kept, or the layout changed).
+    /// the answer has no complete results table (the session was not kept, the layout changed, or the answer was cut).
     /// </summary>
     public static IReadOnlyList<AgendaSearchHit>? Hits(string answer)
     {
@@ -201,18 +201,18 @@ internal static partial class AgendaSearch
         return hits;
     }
 
-    /// <summary>The documents in the search's answer, in its order; none when it found nothing, null when it has no results table.</summary>
+    /// <summary>The documents in the search's answer, in its order; none when it found nothing, null when it has no complete results
+    /// table: an answer cut before the table's end may lack the very document looked for.</summary>
     public static IReadOnlyList<SearchRow>? Rows(string answer)
     {
         ArgumentNullException.ThrowIfNull(answer);
         var start = ResultsStart().Match(answer);
-        if (!start.Success)
+        if (!start.Success || ResultsEnd().Match(answer, start.Index) is not { Success: true } end)
         {
             return null;
         }
 
-        var end = ResultsEnd().Match(answer, start.Index);
-        var table = answer[start.Index..(end.Success ? end.Index : answer.Length)];
+        var table = answer[start.Index..end.Index];
         var starts = ResultRow().Matches(table);
         var rows = new List<SearchRow>();
         for (var r = 0; r < starts.Count; r++)

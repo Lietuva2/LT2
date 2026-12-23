@@ -347,6 +347,58 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         }
     }
 
+    /// <summary>
+    /// Design 8.33.5: beside a side's number stands the proposal it supports most of all that have enough supporters, so it may
+    /// be one the list of three leaves out; the methodology says so.
+    /// </summary>
+    [Fact]
+    public async Task The_proposal_beside_a_sides_number_may_be_one_the_list_of_three_leaves_out()
+    {
+        const string Fourth = "Ketvirta pagal palaikymą";
+        var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
+        var monday = ReasonsToComeSteps.MondayInWeeks(85); // no other test makes summaries there
+        await using var _t = await admin.WithSettingAsync("Digest:ThresholdMinimum", 1);
+        await using var _d = await admin.WithSettingAsync("Digest:ProposalMinimum", 1);
+        await using var _s = await admin.WithSettingAsync("Proposals:SideMinimum", 1);
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at) VALUES (@p, @t, 'Kas keistųsi.', 'ai', now(), now())",
+            ("p", Id(4)), ("t", Fourth));
+        await Database.PlanAsync(Bill, monday.AddDays(3));
+        var members = new List<TestBrowser>();
+        try
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                members.Add((await Factory.MemberAsync()).Browser);
+            }
+
+            // One asks to vote for the bill and supports the fourth; the other proposals have more supporters, who took no side.
+            await Database.PrepareBillAsync(members[0], moderator, Bill, "for", threshold: 1);
+            await CountsAsync(SupportAsync(members[0], 4));
+            foreach (var (proposal, supporters) in new[] { (1, 4), (2, 3), (3, 2) })
+            {
+                foreach (var member in members.Skip(1).Take(supporters))
+                {
+                    await CountsAsync(SupportAsync(member, proposal));
+                }
+            }
+
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).SelectMany(r => r.Items).ShouldContain(i => i.BillNumber == Bill);
+            using var visitor = NewBrowser();
+            var item = (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill);
+            var proposals = item.Proposals.ShouldNotBeNull();
+            proposals.Named.Select(p => p.Id).ShouldBe([Id(1), Id(2), Id(3)]);
+            proposals.For.ShouldNotBeNull().Id.ShouldBe(Id(4));
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
+                .ShouldContain($"„{Fourth}“</a>", customMessage: "beside the number of those for");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("jo gali nebūti tarp 3 išvardytų");
+        }
+        finally
+        {
+            members.ForEach(m => m.Dispose());
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
 
     /// <summary>
     /// Design 8.33.5 (owner, 2026-12-23): a well supported proposal brings its bill into the summary before its committee's
@@ -406,6 +458,13 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             (await DueAsync(sitting.AddDays(5), 12)).ShouldHaveSingleItem().Status.ShouldBe("prepared");
             await Database.ClearCommitteesAsync();
             (await DueAsync(sitting.AddDays(6), 12)).ShouldHaveSingleItem().Status.ShouldBe("dropped");
+
+            // A number under the one to be named brings nothing more in: two named, one enough to bring, and the other bill's has one.
+            await using var _n = await admin.WithSettingAsync("Digest:ProposalMinimum", 2);
+            await using var _o = await admin.WithSettingAsync("Digest:ProposalBringsBill", 1);
+            await Database.PlanInCommitteeAsync(Bill, budget, sitting.AddDays(14));
+            await Database.PlanInCommitteeAsync(Other, budget, sitting.AddDays(14));
+            (await DueAsync(sitting.AddDays(12), 12)).ShouldHaveSingleItem().Items.ShouldHaveSingleItem().BillNumber.ShouldBe(Bill);
         }
         finally
         {

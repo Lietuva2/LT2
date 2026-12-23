@@ -136,12 +136,12 @@ internal static class DigestRules
     /// <summary>
     /// The summary before a committee's sitting (design 8.32.5, owner 2026-12-23): the bills on their main committee's agenda that
     /// day (<paramref name="onAgenda"/>, by bill number) that are eligible or that a well supported proposal brings in
-    /// (<paramref name="broughtByProposal"/>, by bill number), unless that week's Monday summary already went to that
-    /// committee's members with them (<paramref name="coveredByMonday"/>). A held bill is in no summary.
+    /// (<paramref name="broughtByProposal"/>, by bill number), except those no member of the committee is left to get
+    /// (<paramref name="withoutRecipient"/>: Monday's summary held them for all). A held bill is in no summary.
     /// </summary>
     public static IReadOnlyList<DigestCandidate> BeforeCommitteeItems(
-        IEnumerable<DigestCandidate> candidates, IReadOnlySet<string> onAgenda, IReadOnlySet<string> broughtByProposal, IReadOnlySet<Guid> coveredByMonday) =>
-        Order(candidates.Where(c => !c.Held && onAgenda.Contains(c.BillNumber) && !coveredByMonday.Contains(c.RecordId)
+        IEnumerable<DigestCandidate> candidates, IReadOnlySet<string> onAgenda, IReadOnlySet<string> broughtByProposal, IReadOnlySet<Guid> withoutRecipient) =>
+        Order(candidates.Where(c => !c.Held && onAgenda.Contains(c.BillNumber) && !withoutRecipient.Contains(c.RecordId)
             && (c.ReachedThreshold || broughtByProposal.Contains(c.BillNumber))));
 
     /// <summary>
@@ -155,17 +155,18 @@ internal static class DigestRules
     /// summary's sending and the moderators' screen both decide by this (design 8.19.2, 8.32.5): the record is no longer open
     /// (<paramref name="now"/> is null) or held; a before-vote summary's bill is no longer planned for its sitting; a
     /// before-committee one's committee no longer has it that day (<paramref name="plan"/>), or it is below its threshold with no
-    /// proposal left to name.
+    /// proposal left to name; or, there only for its committee day, it has no member of the committee left to go to
+    /// (<paramref name="hasRecipient"/> is false).
     /// </summary>
-    public static string? Leaves(string kind, DateOnly? sitting, DigestCandidate? now, string? committee, DigestCommitteePlan? plan, DigestProposals? proposals) =>
+    public static string? Leaves(
+        string kind, DateOnly? sitting, DigestCandidate? now, string? committee, DigestCommitteePlan? plan, DigestProposals? proposals, bool hasRecipient) =>
         now is null ? DigestLeaving.Closed
         : now.Held ? DigestLeaving.Held
-        : sitting is not { } day ? null
-        : kind == BeforeVote ? (StillOnSitting(now.Planned, day) ? null : DigestLeaving.Moved)
-        : kind != BeforeCommittee ? null
-        : !(plan is { } p && p.Day == day && p.Committee == committee) ? DigestLeaving.Moved
-        : now.ReachedThreshold || proposals is { Named.Count: > 0 } ? null
-        : DigestLeaving.Support;
+        : kind == BeforeVote && sitting is { } vote && !StillOnSitting(now.Planned, vote) ? DigestLeaving.Moved
+        : kind == BeforeCommittee && sitting is { } day && !(plan is { } p && p.Day == day && p.Committee == committee) ? DigestLeaving.Moved
+        : kind == BeforeCommittee && !now.ReachedThreshold && proposals is not { Named.Count: > 0 } ? DigestLeaving.Support
+        : hasRecipient ? null
+        : DigestLeaving.Recipients;
 
     /// <summary>
     /// Most relevant first (design 8.4): bills on the agenda in the coming days by date, then the rest by participation.

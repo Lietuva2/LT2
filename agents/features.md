@@ -1711,7 +1711,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   and `OrderForMp`; `MpDigestBill.InYourCommittee` ("Jūsų komitete" / "Kiti projektai" in `MpMailTemplates`).
 - Before a committee's sitting (8.32.5, 8.33.5): kind `DigestRules.BeforeCommittee`, a block of `DigestService.RunDueAsync` (one run a
   committee day, `sitting_date` that day, all items `committee_only`), the pure `BeforeCommitteeItems`, `BroughtByProposal`;
-  who had the bill on Monday, member by member: `DigestService.MondayView`, `SendingRules.HadSummary`, `MissedSummary`; what leaves a
+  who had the bill on Monday, member by member: `DigestService.MondayView`, `SendingRules.MissedSummary` (one rule for who gets a bill and whether it stays); what leaves a
   prepared summary, for the sending and the moderators' screen: `DigestRules.Leaves` (`DigestLeaving` codes); settings `Digest:BeforeCommittee`, `Digest:ProposalBringsBill`; left out of `MarkSummarisedAsync` and
   `LastParticipantsAsync`. Tests: `DigestRuleTests`, `MpSendingTests`, `ProposalSupportTests`.
 - Followers (8.32.6): `Follows/CommitteeNotices.cs` (kind `committee`, `FollowRules.CommitteeKey`, `CommitteeStillHolds`),

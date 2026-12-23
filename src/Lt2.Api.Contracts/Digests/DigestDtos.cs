@@ -132,7 +132,7 @@ public sealed record DigestReviewItemResponse(
     /// <summary>The supported proposals named under the bill (design 8.33.5), for a prepared summary as it would go now; null when none is.</summary>
     public DigestProposalsResponse? Proposals { get; init; }
 
-    /// <summary>Why it would not go with the prepared summary now (<c>DigestLeaving</c>: <c>closed</c>, <c>held</c>, <c>moved</c>, <c>support</c>); null when it would.</summary>
+    /// <summary>Why it would not go with the prepared summary now (<c>DigestLeaving</c>: <c>closed</c>, <c>held</c>, <c>moved</c>, <c>support</c>, <c>recipients</c>); null when it would.</summary>
     public string? Leaves { get; init; }
 }
 

@@ -225,15 +225,18 @@ public sealed class SendingRuleTests
     }
 
     [Theory]
-    [InlineData("queued", true, false)]
-    [InlineData("dry-run", true, false)]
-    [InlineData("introduced", false, true)] // the letter went in its place
-    [InlineData(null, false, true)] // not among its recipients
-    [InlineData("skipped-preference", false, false)]
-    [InlineData("skipped-ceiling", false, false)]
-    [InlineData("suppressed", false, false)]
-    public void An_mp_missed_mondays_summary_only_when_they_were_no_recipient_or_got_the_letter_in_its_place(string? delivery, bool had, bool missed) =>
-        (SendingRules.HadSummary(delivery), SendingRules.MissedSummary(delivery)).ShouldBe((had, missed));
+    [InlineData("queued", false)]
+    [InlineData("sent", false)] // the mail server took it
+    [InlineData("dry-run", false)]
+    [InlineData("introduced", true)] // the letter went in its place
+    [InlineData("failed", true)] // given up, so nothing reached them
+    [InlineData(null, true)] // not among its recipients
+    [InlineData("skipped-preference", false)]
+    [InlineData("skipped-ceiling", false)]
+    [InlineData("suppressed", false)]
+    [InlineData("bounced", false)] // the address refuses the next one too
+    public void An_mp_missed_mondays_summary_when_they_were_no_recipient_got_the_letter_in_its_place_or_its_sending_was_given_up(string? delivery, bool missed) =>
+        SendingRules.MissedSummary(delivery).ShouldBe(missed);
 
     [Theory]
     [InlineData("padejeja@pavyzdys.test", true)]

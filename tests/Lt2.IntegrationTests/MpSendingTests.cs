@@ -362,6 +362,11 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             (await Database.DeliveryAsync(weekly.Id, members[1])).ShouldBeNull("not on the committee when it was prepared");
             weekly.SentCount.ShouldBeGreaterThan(0, "the members since before had it");
 
+            // The mail server takes Monday's emails, so by Tuesday the deliveries say sent, not queued.
+            await DispatchAllAsync(new MessageRefusingTransport("niekas@pavyzdys.test"));
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_delivery WHERE run_id = @r AND status = 'sent'", ("r", weekly.Id))).ShouldBe(weekly.SentCount);
+            (await Database.DeliveryAsync(weekly.Id, members[0])).ShouldBe("introduced");
+
             var before = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(1), 12, 5))).Single();
             (before.Kind, before.Status, before.SentCount).ShouldBe(("before-committee", "sent", 2));
             foreach (var member in members)
@@ -375,6 +380,82 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         {
             await Database.ExecuteAsync(joined, ("d", since), ("p", members[1]), ("s", budget));
             await Database.ClearCommitteesAsync();
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.32.5: a bill of the summary before a committee's sitting goes only while a member of the committee is left to get
+    /// it. When the only one who missed it on Monday loses the official address after the preparation, the moderators see it
+    /// would leave; alone, it takes the summary with it and nothing is public; beside a bill the members get, only that one goes.
+    /// </summary>
+    [Theory]
+    [InlineData(81, false)]
+    [InlineData(83, true)]
+    public async Task A_committees_bill_nobody_is_left_to_get_does_not_go_and_is_in_no_public_copy(int week, bool withAnother)
+    {
+        const string budget = "biudzeto-ir-finansu-komitetas";
+        const string another = AppealSteps.SecondBill;
+        await Database.ResetMpMailAsync();
+        var (moderator, admin, bill, monday) = await SummaryWeekAsync(week);
+        var tuesday = monday.AddDays(1);
+        var member = await Database.ScalarAsync<long>(
+            """
+            SELECT p.seimas_person_id FROM parliament.membership m JOIN parliament.person p ON p.id = m.person_id JOIN parliament.body b ON b.id = m.body_id
+            WHERE b.slug = @s ORDER BY p.seimas_person_id LIMIT 1
+            """, ("s", budget));
+        const string moved = "UPDATE parliament.contact SET value = @v WHERE kind = 'El. p.' AND person_id = (SELECT id FROM parliament.person WHERE seimas_person_id = @p)";
+        var address = await Database.ScalarAsync<string>(
+            "SELECT c.value FROM parliament.contact c JOIN parliament.person p ON p.id = c.person_id WHERE c.kind = 'El. p.' AND p.seimas_person_id = @p", ("p", member));
+        try
+        {
+            await admin.IntroduceAsync();
+            await Database.ExecuteAsync("DELETE FROM notify.digest_delivery WHERE seimas_person_id = @p", ("p", member));
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Single();
+            (await Database.DeliveryAsync(weekly.Id, member)).ShouldBe("introduced", "the only one who missed the bill");
+
+            await Database.PlanInCommitteeAsync(bill.Number, budget, monday.AddDays(2));
+            if (withAnother)
+            {
+                using var author = (await Factory.MemberAsync()).Browser;
+                await Database.PrepareBillAsync(author, moderator.Browser, another, "for", threshold: 1);
+                await Database.PlanInCommitteeAsync(another, budget, monday.AddDays(2));
+            }
+
+            var prepared = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 12, 5))).Single();
+            prepared.Items.Count.ShouldBe(withAnother ? 2 : 1);
+            async Task<DigestReviewRunResponse> ScreenAsync() =>
+                (await moderator.Browser.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation)).Runs.Single(r => r.Id == prepared.Id);
+            (await ScreenAsync()).Items.Single(i => i.BillNumber == bill.Number).Leaves.ShouldBeNull("the member is still there to get it");
+
+            await Database.ExecuteAsync(moved, ("v", "pavyzdys@pavyzdys.test"), ("p", member));
+            var screen = await ScreenAsync();
+            screen.Items.Single(i => i.BillNumber == bill.Number).Leaves.ShouldBe("recipients");
+            (screen.MpCount > 0).ShouldBe(withAnother);
+
+            var gone = (await Factory.RunDueAsync(MpSendingSteps.At(tuesday, 12, 5))).Single();
+            using var stranger = NewBrowser();
+            if (withAnother)
+            {
+                gone.Status.ShouldBe("sent");
+                gone.SentCount.ShouldBe(screen.MpCount);
+                (await stranger.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(tuesday))).ShouldHaveSingleItem().Items.ShouldHaveSingleItem().BillNumber.ShouldBe(another);
+                (await Database.DeliveryAsync(gone.Id, member)).ShouldBeNull();
+            }
+            else
+            {
+                gone.Status.ShouldBe("dropped");
+                using var copy = await stranger.Client.GetAsync(DigestRoutes.DigestOn(tuesday));
+                copy.StatusCode.ShouldBe(HttpStatusCode.NotFound, "no public copy");
+                (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.digest_delivery WHERE run_id = @r", ("r", gone.Id))).ShouldBe(0);
+            }
+        }
+        finally
+        {
+            await Database.ExecuteAsync(moved, ("v", address!), ("p", member));
+            await Database.ClearCommitteesAsync();
+            await Database.FreeBillAsync(another);
             await CleanUpAsync(admin);
         }
     }
