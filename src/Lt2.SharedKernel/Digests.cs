@@ -103,6 +103,39 @@ public static class DigestOrganisationRules
 }
 
 /// <summary>
+/// A supported proposal named under a bill in a summary (design 8.33.5): its title and whether AI wrote it, who made it (the
+/// MPs' names or the institution), how many support it, and how many of them ask to vote against the bill (null when too few to
+/// say).
+/// </summary>
+public sealed record DigestProposal(Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against);
+
+/// <summary>
+/// A bill's part on proposals in a summary: those named, how many the Seimas is considering in all, and beside each side's
+/// number the proposal most of that side supports (design 8.33.2; null when too few to say).
+/// </summary>
+public sealed record DigestProposals(IReadOnlyList<DigestProposal> Named, int Open, SideProposal? For = null, SideProposal? Against = null);
+
+/// <summary>An open proposal as the summaries' rule sees it.</summary>
+public sealed record DigestProposalFacts(Guid Id, DateOnly RegisteredOn, DateTimeOffset? DescribedAt, int Supporters);
+
+/// <summary>
+/// The rule for a bill's proposals in a summary (design 8.33.5): of the open ones, those described before the summary was
+/// prepared with at least <c>Digest:ProposalMinimum</c> supporters, the most supported first, at most three.
+/// </summary>
+public static class DigestProposalRules
+{
+    public const int Most = 3;
+
+    public static IReadOnlyList<DigestProposalFacts> Named(IEnumerable<DigestProposalFacts> open, int minimum, DateTimeOffset preparedAt) =>
+        open.Where(p => p.DescribedAt <= preparedAt && p.Supporters > 0 && p.Supporters >= minimum)
+            .OrderByDescending(p => p.Supporters)
+            .ThenByDescending(p => p.RegisteredOn)
+            .ThenBy(p => p.Id)
+            .Take(Most)
+            .ToList();
+}
+
+/// <summary>
 /// A record as the summaries see it now (design 8.4): both sides with the counts for accounts older than 30 days, the
 /// threshold, the surge note and the planned date. Its arguments come from <see cref="IDigestSource.ReasonPoolAsync"/>.
 /// </summary>
@@ -157,6 +190,12 @@ public interface IDigestSource
     /// the line under each bill (<see cref="DigestOrganisationRules"/> decides which are named). Never a text or a person.
     /// </summary>
     Task<IReadOnlyList<DigestStatementFacts>> OrganisationStatementsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The supported proposals to name under each of the given bills (design 8.33.5, <see cref="DigestProposalRules"/>), by bill
+    /// number, compared without case; a bill with none to name is missing. No person.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, DigestProposals>> ProposalsAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, CancellationToken cancellationToken);
 
     /// <summary>Per record and party, the supporters on each side, with every group under 20 already withheld.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyNumbers>>> PartyNumbersAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken);

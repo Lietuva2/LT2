@@ -31,6 +31,7 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Mps.IMpResponseModerationApi, HttpMpResponseModerationApi>();
         services.AddScoped<Lt2.Api.Contracts.Comments.ICommentsApi, HttpCommentsApi>();
         services.AddScoped<Lt2.Api.Contracts.Parliament.IParliamentApi, HttpParliamentApi>();
+        services.AddScoped<Lt2.Api.Contracts.Parliament.IProposalsApi, HttpProposalsApi>();
         services.AddScoped<Lt2.Api.Contracts.Parliament.IVoteModerationApi, HttpVoteModerationApi>();
         services.AddScoped<Lt2.Api.Contracts.Parliament.IDebateModerationApi, HttpDebateModerationApi>();
         services.AddScoped<Lt2.Api.Contracts.Parliament.IAgendaEntryApi, HttpAgendaEntryApi>();
@@ -70,6 +71,7 @@ public static class ClientServices
         // all its islands (MyBillState.CarriedMine), on the server and in the browser alike.
         Microsoft.AspNetCore.Components.Infrastructure.RegisterPersistentComponentStateServiceCollectionExtensions
             .AddPersistentServiceRegistration<Appeals.MyBillState>(services, Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveWebAssembly);
+        services.AddScoped<Appeals.MyProposalState>();
         services.AddScoped<Agenda.MyAgendaState>();
         services.AddScoped<Comments.CommentState>();
         services.AddScoped<Components.MyAccountState>();

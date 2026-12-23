@@ -131,3 +131,7 @@ Read before touching the Parliament module's client or import. The design is [07
   list regardless of the daily rule (`ResultsWaitingForMembersAsync`: an unparsed result whose stored answer was first
   fetched no earlier than the list); once the list was fetched after the answer's `first_fetched_at`, the row is skipped and
   the result parsed.
+- **A proposal's document** (design 8.33.3) is an e-seimas TAK document, read as `rs/legalact/TAK/{id}/` by the worker only
+  (`ProposalDescriptionReader`; failures under `ReadingSources.ProposalText`). An MP's is one table (article, "Argumentai",
+  "Pasiūlymas") whose deleted wording is `<s>` and added wording mostly `<b>`, sometimes `<strong>`, beside it; an
+  organisation's is a free-form letter. The dataset itself has no text.

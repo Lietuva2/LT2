@@ -395,16 +395,32 @@ agenda's numbering is not entered (`planned_item` keeps none), so the list fills
 **Proposals to bills (design 7.2, 8.12.1; owner 2026-12-14).** From data.gov.lt dataset 2611 (agents/seimas-data.md):
 `bill_proposal` (id = the row's `_id`, revision, date, e-seimas link, withdrawn, institution unless the Seimas) and
 `bill_proposal_author` (position, name as given, MP when matched). `IParliamentQueries.ProposalsAsync` (one command for a
-bill with none), `GET /api/v1/bills/{number}/proposals?limit=` (`ProposalLimits`: 5, at most 2000; `GetBillProposalsEndpoint`,
-`ParliamentReads.BillProposalsAsync`), a separate read so the bill's cached answer is untouched. `BillPage` shows them in
-"Stadijos Seime" after `#together` as `#proposals` ("Pasiūlymai projektui (N):", date, the first three authors with MPs
-linked and "ir dar N", the institution, "atsiimtas", "e. Seime"), "Rodyti daugiau" by `?pasiulymai=`, hint and source
-(CC BY 4.0). On the MP's profile (design 7.3, owner 2026-12-15): `IParliamentQueries.MpProposalsAsync` (one command,
+bill with none). On the MP's profile (design 7.3, owner 2026-12-15): `IParliamentQueries.MpProposalsAsync` (one command,
 grouped by bill in memory), `GET /api/v1/mps/{slug}/proposals?limit=` (`GetMpProposalsEndpoint`,
 `ParliamentReads.MpProposalsAsync`, `MpProposalsResponse`: per bill the latest date, count, withdrawn, joint; total = bills),
 `MpProfile` section `#proposals` "Pasiūlymai projektams" after the votes, `?pasiulymai=`; no total of proposals, no
 ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, import `ProposalImportTests`, integration
-`ProposalsTests`; `BillPageReadTests` counts its one query.
+`ProposalsTests`; `BillPageReadTests` counts its queries.
+
+**Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
+(`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
+`ProposalRules.IsOpen`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
+(`Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
+`ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
+retries and the answer's reading; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
+support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: under the person's lock, the refusals of a side;
+`CountsAsync` gives each side's number only from `Proposals:SideMinimum`). The host composes them in `ProposalReads`
+(`Services/ProposalServices.cs`, orders in the pure `ProposalOrder`), called by `ProposalEndpoints`, `ServerParliamentApi` and
+`ServerProposalsApi`; the client is `IProposalsApi`. `SideProposalRules.Top` picks the line beside a side's number
+(`BillProposalsResponse.For`/`Against`). On `BillPage`: `Appeals/BillProposals.razor` (`#proposals`, the disclosure
+`#proposals-details.props`, `#proposals-summary`, `#proposals-list`; opened by `?pasiulymai=`, so links are
+`BillTextLinks.ToProposals`), its rows `ProposalRows.razor` (`#proposal-{id}`, `#support-{id}`, `#proposal-count-{id}`),
+the moderators' `ProposalDescriptionForm.razor`, and `SideProposalLine.razor` in `SideFigures` (`#proposal-for`,
+`#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
+`ProposalRows` island a bill, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
+`DigestProposalRules` (`Digest:ProposalMinimum`, at most three, described before preparation), `digest_item.proposals`,
+`MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `BillProposalsTests`,
+`MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data
 portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, kind, title, adopted, published, TAR code,
@@ -709,7 +725,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   rest (`TextExcerpt`, one file in Lt2.Vocabulary; `Components/LongText`): an argument
   about 300 characters, a statement or a response about 1 500; the moderators' queue keeps texts whole.
 - "Man svarbu" endorses a reason of either side, with or without a side of one's own, never one you wrote, and needs the
-  positions consent, whose text names the marks since version 2026-11-18 (`PositionConsent.TextVersion`, `Consent.*` in
+  positions consent, whose text (version 2026-12-23) names the marks and the supported proposals (`PositionConsent.TextVersion`, `Consent.*` in
   `AppealUi`, `PositionConsent.*` in `UiText`; a consent to an older text counts as none: `CurrentPositionConsent.Of`;
   the account page shows any not withdrawn, `CurrentPositionConsent.Live`, with its withdrawal, and for an older text
   (`MeResponse.PositionConsentOutdated`, owner 2026-11-19) the line `#consent-outdated` and the text in force in place,

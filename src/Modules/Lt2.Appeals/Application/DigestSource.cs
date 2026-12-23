@@ -10,7 +10,8 @@ namespace Lt2.Appeals.Application;
 /// summary chooses from (design 8.4, 8.19.2); no author, no person.
 /// </summary>
 internal sealed class DigestSource(
-    IDbContextFactory<AppealsDb> contexts, AppealReads reads, BillRecords records, IBillCatalogue bills, IPlannedAgenda agenda, IPartySupporters supporters, ISettings settings) : IDigestSource
+    IDbContextFactory<AppealsDb> contexts, AppealReads reads, BillRecords records, IBillCatalogue bills, IPlannedAgenda agenda, IPartySupporters supporters, ISettings settings,
+    IBillProposals proposals, IProposalSupports supports) : IDigestSource
 {
     public async Task<IReadOnlyList<MpStance>> PublishedResponsesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {
@@ -151,6 +152,44 @@ internal sealed class DigestSource(
                 r.Id, r.OrganisationId, r.Slug, r.Name, r.BillNumber, r.Stance, r.Status, r.OrganisationStatus, r.ConfirmedBy is not null,
                 r.KeptOutOfSummariesAt is not null, r.OrganisationSeenAt is not null, r.FirstPublicAt, r.PublishedAt))
             .ToList();
+    }
+
+    public async Task<IReadOnlyDictionary<string, DigestProposals>> ProposalsAsync(
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset preparedAt, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumbers);
+        var result = new Dictionary<string, DigestProposals>(StringComparer.OrdinalIgnoreCase);
+        var open = (await proposals.OfBillsAsync(billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList(), cancellationToken)).Where(p => p.Open).ToList();
+        if (open.Count == 0)
+        {
+            return result;
+        }
+
+        var minimum = await settings.GetAsync(SettingKeys.DigestProposalMinimum, cancellationToken);
+        var counts = await supports.CountsAsync(open.Where(p => p.Described).Select(p => p.Id).ToList(), cancellationToken);
+        var named = open.GroupBy(p => p.BillNumber).ToDictionary(
+            g => g.Key,
+            g => DigestProposalRules.Named(
+                g.Select(p => new DigestProposalFacts(p.Id, p.RegisteredOn, p.DescribedAt, counts.GetValueOrDefault(p.Id)?.Supporters ?? 0)), minimum, preparedAt));
+        var facts = open.ToDictionary(p => p.Id);
+        var makers = await proposals.MakersAsync(named.Values.SelectMany(n => n).Select(p => p.Id).ToList(), cancellationToken);
+        foreach (var (bill, chosen) in named.Where(n => n.Value.Count > 0))
+        {
+            // A side's line names only a proposal old enough to be in the prepared summary and supported enough to be named.
+            var mayName = open.Where(p => p.BillNumber == bill && p.DescribedAt <= preparedAt && counts.GetValueOrDefault(p.Id)?.Supporters >= minimum).ToList();
+            result[bill] = new DigestProposals(
+                chosen.Select(p =>
+                {
+                    var maker = makers.GetValueOrDefault(p.Id);
+                    return new DigestProposal(
+                        p.Id, facts[p.Id].Title!, facts[p.Id].Source == DescriptionSources.Ai, maker?.Names ?? [], maker?.Institution, p.Supporters, counts[p.Id].Against);
+                }).ToList(),
+                open.Count(p => p.BillNumber == bill),
+                SideProposalRules.Top(mayName.Select(p => (p, counts[p.Id].For))),
+                SideProposalRules.Top(mayName.Select(p => (p, counts[p.Id].Against))));
+        }
+
+        return result;
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyNumbers>>> PartyNumbersAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken)

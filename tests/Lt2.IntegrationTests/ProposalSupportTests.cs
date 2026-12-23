@@ -1,0 +1,349 @@
+using System.Net;
+using System.Text.Json;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Digests;
+using Lt2.Api.Contracts.Me;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Notifications;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.33 (owner, 2026-12-22, 2026-12-23) over HTTP: members support proposals to bills, whatever they ask for the whole bill;
+/// only counts are public, and how many of one side support a proposal only from <c>Proposals:SideMinimum</c>; the support goes
+/// with the consent and the account; moderators write the descriptions; the list of every bill's proposals; and the lines in the
+/// summaries to MPs. Each test invents a bill with three described proposals and one without a description.
+/// </summary>
+public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    private const string Bill = "XVP-9871";
+    private const string Other = "XVP-9872";
+    private const string Family = "Mažesnis tarifas parduodant šeimos verslą";
+    private const string Later = "Pataisa įsigaliotų metais vėliau";
+
+    private static Guid Id(int n) => Guid.Parse($"00000000-0000-4000-8000-00000000960{n}");
+
+    public async ValueTask InitializeAsync()
+    {
+        await CleanAsync();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill (id, number, title) VALUES
+                (gen_random_uuid(), @bill, 'Bandomoji pataisa su palaikomais pasiūlymais'), (gen_random_uuid(), @other, 'Kita bandomoji pataisa');
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+            SELECT ('00000000-0000-4000-8000-00000000960' || n)::uuid, (SELECT id FROM parliament.bill WHERE number = CASE WHEN n = 5 THEN @other ELSE @bill END),
+                   @bill, date '2026-11-01' + n, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/palaikomas' || n, false, 'Pavyzdinė asociacija'
+            FROM generate_series(1, 5) AS n;
+            INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at)
+            SELECT ('00000000-0000-4000-8000-00000000960' || n)::uuid, (ARRAY[@family, @later, 'Didesnė riba', NULL, 'Kitas tarifas'])[n], 'Kas keistųsi ' || n || '.', 'ai', now(), now()
+            FROM unnest(ARRAY[1, 2, 3, 5]) AS n;
+            """,
+            ("bill", Bill), ("other", Other), ("family", Family), ("later", Later));
+        await Database.RefreshBillCardsAsync();
+    }
+
+    public async ValueTask DisposeAsync() => await CleanAsync();
+
+    private async Task CleanAsync()
+    {
+        await Database.FreeBillAsync(Bill);
+        await Database.FreeBillAsync(Other);
+        await Database.DeleteBillsAsync("XVP-987%");
+    }
+
+    private static Task<HttpResponseMessage> SupportAsync(TestBrowser browser, int n, string bill = Bill) =>
+        browser.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(bill, Id(n)));
+
+    private static Task<HttpResponseMessage> WithdrawAsync(TestBrowser browser, int n) =>
+        browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.ProposalSupportOf(Bill, Id(n)));
+
+    private static async Task<ProposalSupportResponse> CountsAsync(Task<HttpResponseMessage> request)
+    {
+        using var response = await request;
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.ReadAsync<ProposalSupportResponse>();
+    }
+
+    private static Task<BillProposalsResponse> OfBillAsync(TestBrowser browser) => browser.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber(Bill));
+
+    [Fact]
+    public async Task A_member_supports_any_number_of_proposals_whatever_their_side_and_takes_it_back()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+
+        (await CountsAsync(SupportAsync(member, 1))).ShouldBe(new ProposalSupportResponse(1, null));
+        (await CountsAsync(SupportAsync(member, 1))).Supporters.ShouldBe(1, "again changes nothing");
+        (await CountsAsync(SupportAsync(member, 2))).Supporters.ShouldBe(1);
+
+        var mine = await member.MineAsync(Bill);
+        mine.SupportedProposals.ShouldBe([Id(1), Id(2)], ignoreOrder: true);
+        mine.Side.ShouldBeNull("supporting a proposal takes no side");
+        var record = await visitor.RecordAsync(Bill);
+        (record.Counts.For, record.Counts.Against).ShouldBe((0, 0), "and is no participation");
+        var page = await OfBillAsync(visitor);
+        (page.Total, page.Support).ShouldBe((4, 2));
+        page.Items.Select(p => p.Id).ShouldBe([Id(2), Id(1), Id(4), Id(3)], "the most supported first, then the newest");
+        (await member.GetJsonAsync<MyProposalsResponse>(ParliamentRoutes.MyProposals)).Supported.ShouldBe([Id(1), Id(2)], ignoreOrder: true);
+
+        (await CountsAsync(WithdrawAsync(member, 1))).Supporters.ShouldBe(0);
+        (await CountsAsync(WithdrawAsync(member, 1))).Supporters.ShouldBe(0, "taking back what is not given changes nothing");
+        (await member.MineAsync(Bill)).SupportedProposals.ShouldBe([Id(2)]);
+    }
+
+    [Fact]
+    public async Task Who_may_not_support_and_what_may_not_be_supported_is_refused()
+    {
+        using (var visitor = NewBrowser())
+        {
+            using var refused = await SupportAsync(visitor, 1);
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            (await visitor.Client.GetAsync(ParliamentRoutes.MyProposals)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var (without, _) = await Factory.MemberAsync(consent: false);
+        using var _w = without;
+        await (await SupportAsync(without, 1)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "consent.required");
+        (await without.GetJsonAsync<MyProposalsResponse>(ParliamentRoutes.MyProposals)).HasPositionConsent.ShouldBeFalse();
+
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await (await SupportAsync(member, 4)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.not-described");
+        await (await SupportAsync(member, 9)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "proposal.not-found");
+        await (await SupportAsync(member, 5)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "proposal.not-found");
+
+        (await CountsAsync(SupportAsync(member, 1))).Supporters.ShouldBe(1);
+        await Database.ExecuteAsync("UPDATE parliament.bill_proposal SET withdrawn = true WHERE id = @id", ("id", Id(1)));
+        await (await SupportAsync(member, 1)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
+        await (await WithdrawAsync(member, 1)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
+        using var stranger = NewBrowser();
+        (await OfBillAsync(stranger)).Decided.ShouldHaveSingleItem().Supporters.ShouldBe(1, "the count stays");
+    }
+
+    [Fact]
+    public async Task An_mps_own_account_supports_nothing()
+    {
+        using var mp = await Factory.MpAccountAsync(MpSteps.Kadagyte);
+        try
+        {
+            await (await SupportAsync(mp.Browser, 1)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "mp.takes-no-part");
+        }
+        finally
+        {
+            await mp.Browser.DeleteAccountAsync();
+        }
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-23: beside a side's number stands the proposal most of that side support, from the setting's number of
+    /// people on; under it nothing says there are any.
+    /// </summary>
+    [Fact]
+    public async Task How_many_of_a_side_support_a_proposal_is_said_only_from_the_settings_minimum_and_beside_the_sides_number()
+    {
+        var admin = (await AdministratorAsync()).Browser;
+        await using var _s = await admin.WithSettingAsync("Proposals:SideMinimum", 2);
+        var members = new List<TestBrowser>();
+        for (var i = 0; i < 5; i++)
+        {
+            members.Add((await Factory.MemberAsync()).Browser);
+        }
+
+        using var visitor = NewBrowser();
+        try
+        {
+            // Two against, both for "Family"; three for, all for "Later", one of them for "Family" too.
+            for (var i = 0; i < 5; i++)
+            {
+                (await members[i].TakeSideAsync(Bill, i < 2 ? "against" : "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            (await CountsAsync(SupportAsync(members[0], 1))).ShouldBe(new ProposalSupportResponse(1, null));
+            var page = await OfBillAsync(visitor);
+            (page.For, page.Against).ShouldBe((null, null));
+
+            (await CountsAsync(SupportAsync(members[1], 1))).ShouldBe(new ProposalSupportResponse(2, 2));
+            (await CountsAsync(SupportAsync(members[2], 1))).ShouldBe(new ProposalSupportResponse(3, 2));
+            foreach (var i in new[] { 2, 3, 4 })
+            {
+                (await CountsAsync(SupportAsync(members[i], 2))).Against.ShouldBeNull();
+            }
+
+            page = await OfBillAsync(visitor);
+            page.For.ShouldBe(new SideProposalResponse(Id(2), Later, true, 3));
+            page.Against.ShouldBe(new SideProposalResponse(Id(1), Family, true, 2));
+            page.Items.Single(p => p.Id == Id(1)).Against.ShouldBe(2);
+
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
+            LineOf(html, "proposal-for").ShouldBe($"iš jų 3 palaiko pasiūlymą „{Later}“");
+            LineOf(html, "proposal-against").ShouldBe($"iš jų 2 palaiko pasiūlymą „{Family}“");
+            html.ShouldContain("3 palaiko, iš jų 2 prašo balsuoti prieš projektą");
+            html.ShouldNotContain("1 prašo balsuoti");
+
+            // A side that changes changes the lines: counted by the sides held now.
+            (await members[1].TakeSideAsync(Bill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await OfBillAsync(visitor)).Against.ShouldBeNull("one is too few to say");
+        }
+        finally
+        {
+            members.ForEach(m => m.Dispose());
+        }
+    }
+
+    private static string LineOf(string html, string id)
+    {
+        var start = html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        start.ShouldBeGreaterThan(0, id);
+        var inner = html[(html.IndexOf('>', start) + 1)..html.IndexOf("</span>", start, StringComparison.Ordinal)];
+        return System.Text.RegularExpressions.Regex.Replace(inner, "<[^>]+>", "").Trim();
+    }
+
+    [Fact]
+    public async Task The_support_is_in_the_export_and_goes_with_the_consent_and_with_the_account()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        await CountsAsync(SupportAsync(member, 1));
+        using (var export = JsonDocument.Parse(await member.Client.GetStringAsync(ApiRoutes.Me.Export)))
+        {
+            var given = export.RootElement.GetProperty("appeals").GetProperty("supportedProposals").EnumerateArray().ShouldHaveSingleItem();
+            (given.GetProperty("proposal").GetGuid(), given.GetProperty("bill").GetString()).ShouldBe((Id(1), Bill));
+        }
+
+        var user = await Database.UserIdAsync(email);
+        Task<long> RowsAsync() => Database.ScalarAsync<long>("SELECT count(*) FROM appeals.proposal_support WHERE user_id = @u", ("u", user));
+        (await RowsAsync()).ShouldBe(1);
+        (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.PositionConsent)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await RowsAsync()).ShouldBe(0, "withdrawing the consent deletes it");
+
+        (await member.SendAsync(HttpMethod.Put, ApiRoutes.Me.PositionConsent, new PositionConsentRequest { TextVersion = PositionConsentText.Version }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await CountsAsync(SupportAsync(member, 1));
+        await member.DeleteAccountAsync();
+        (await RowsAsync()).ShouldBe(0, "and so does deleting the account");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE target LIKE '%' || @p || '%' OR details::text LIKE '%' || @p || '%'", ("p", Id(1).ToString())))
+            .ShouldBe(0, "nothing records who supported what");
+    }
+
+    [Fact]
+    public async Task A_moderator_writes_corrects_and_removes_a_description_and_the_audit_holds_no_text()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+        var request = new ProposalDescriptionRequest { Title = " Lengvata daugiavaikėms šeimoms ", Text = "Daugiavaikėms šeimoms būtų taikoma lengvata." };
+        var path = ParliamentRoutes.ProposalDescriptionOf(Id(4));
+
+        (await member.SendAsync(HttpMethod.Put, path, request)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await moderator.SendAsync(HttpMethod.Put, path, request with { Title = "" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await moderator.SendAsync(HttpMethod.Put, path, request with { Text = new string('a', 401) })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await moderator.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalDescriptionOf(Id(9)), request)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await moderator.SendAsync(HttpMethod.Put, path, request)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var written = (await OfBillAsync(visitor)).Items.Single(p => p.Id == Id(4));
+        (written.Title, written.Source).ShouldBe(("Lengvata daugiavaikėms šeimoms", "moderator"));
+        (await CountsAsync(SupportAsync(member, 4))).Supporters.ShouldBe(1);
+        (await Database.ScalarAsync<string>("SELECT string_agg(action || ' ' || details::text, ';') FROM audit.event WHERE target = @t", ("t", "proposal:" + Id(4))))
+            .ShouldBe($"moderation.proposal.describe {{\"bill\": \"{Bill}\", \"before\": null}}");
+
+        (await moderator.SendAsync(HttpMethod.Delete, path)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var removed = (await OfBillAsync(visitor)).Items.Single(p => p.Id == Id(4));
+        (removed.Title, removed.Supporters).ShouldBe(((string?)null, 1), "the support stays");
+        (await Database.ScalarAsync<bool>("SELECT outcome = 'moderator' AND next_at IS NULL FROM parliament.proposal_attempt WHERE proposal_id = @id", ("id", Id(4))))
+            .ShouldBeTrue("the AI does not write it again");
+    }
+
+    [Fact]
+    public async Task The_list_of_all_proposals_has_every_open_bill_with_described_ones_in_three_orders()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+        await CountsAsync(SupportAsync(member, 1));
+        await CountsAsync(SupportAsync(member, 5, Other));
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, (now() + interval '3 days')::date, 'adoption', 'agenda', now(), now())", ("b", Bill));
+        try
+        {
+            async Task<List<string>> NumbersAsync(string sort) =>
+                (await visitor.GetJsonAsync<ProposalBillsResponse>($"{ParliamentRoutes.Proposals}?sort={sort}&limit=200")).Items.Select(i => i.Bill.Number).Where(n => n is Bill or Other).ToList();
+
+            (await NumbersAsync("planned")).ShouldBe([Bill, Other], "the soonest planned first");
+            (await NumbersAsync("newest")).ShouldBe([Other, Bill]);
+            (await NumbersAsync("supported")).ShouldBe([Other, Bill], "of equals the one with the newest proposal");
+            var item = (await visitor.GetJsonAsync<ProposalBillsResponse>(ParliamentRoutes.Proposals + "?limit=200")).Items.Single(i => i.Bill.Number == Bill);
+            (item.Proposals.Count, item.Open).ShouldBe((3, 4), "the three described ones of the four considered");
+            item.Proposals[0].Id.ShouldBe(Id(1));
+
+            var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/pasiulymai?rodyti=200"));
+            page.ShouldContain($"id=\"bill-{Bill}\"");
+            page.ShouldContain(Family);
+            page.ShouldContain("Visi projekto pasiūlymai: 4");
+            page.ShouldContain($"href=\"/seimas/{Bill}?pasiulymai=5#proposals-list\"");
+            page.ShouldContain("id=\"tab-proposals\"");
+            page.ShouldNotContain("id=\"sort-data\" href");
+
+            // A closed record has nothing left to support.
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET status = 'closed' WHERE bill_number = @b", ("b", Other));
+            (await NumbersAsync("planned")).ShouldBe([Bill]);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
+    /// <summary>
+    /// Design 8.33.5: a summary names the proposals with enough supporters, and beside each side's number the one it supports
+    /// most, in its public copy as in the email; frozen as it went.
+    /// </summary>
+    [Fact]
+    public async Task A_summary_names_the_supported_proposals_and_keeps_them_as_they_were()
+    {
+        var (moderator, admin) = ((await ModeratorAsync()).Browser, (await AdministratorAsync()).Browser);
+        var monday = ReasonsToComeSteps.MondayInWeeks(70); // no other test makes summaries there
+        await using var _t = await admin.WithSettingAsync("Digest:ThresholdMinimum", 1);
+        await using var _d = await admin.WithSettingAsync("Digest:ProposalMinimum", 1);
+        await using var _s = await admin.WithSettingAsync("Proposals:SideMinimum", 1);
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            ("b", Bill), ("d", monday.AddDays(3)));
+        try
+        {
+            var (member, _) = await Factory.MemberAsync();
+            using var _m = member;
+            await Database.PrepareBillAsync(member, moderator, Bill, "against", threshold: 1);
+            await CountsAsync(SupportAsync(member, 1));
+
+            var local = monday.ToDateTime(new TimeOnly(7, 5));
+            await using var scope = Factory.Services.CreateAsyncScope();
+            var runs = await scope.ServiceProvider.GetRequiredService<IDigests>()
+                .RunDueAsync(new DateTimeOffset(local, Lt2.SharedKernel.VilniusTime.Zone.GetUtcOffset(local)), CancellationToken.None);
+            runs.SelectMany(r => r.Items).ShouldContain(i => i.BillNumber == Bill);
+
+            using var visitor = NewBrowser();
+            var item = (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill);
+            var proposals = item.Proposals.ShouldNotBeNull();
+            proposals.Open.ShouldBe(4);
+            var named = proposals.Named.ShouldHaveSingleItem();
+            (named.Title, named.Institution, named.Supporters, named.Against).ShouldBe((Family, "Pavyzdinė asociacija", 1, 1));
+            proposals.Against.ShouldNotBeNull().Title.ShouldBe(Family);
+            proposals.For.ShouldBeNull();
+
+            await CountsAsync(WithdrawAsync(member, 1));
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+            html.ShouldContain("Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: 4):");
+            html.ShouldContain($"„{Family}“</a>", customMessage: "beside the number of those against");
+            html.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+}

@@ -85,6 +85,8 @@
   <data name="Mp.ProposalCount" xml:space="preserve"><value>Pasiūlymų: {0}</value></data>
   <data name="Mp.ProposalWithdrawn" xml:space="preserve"><value>atsiimta: {0}</value></data>
   <data name="Mp.ProposalJoint" xml:space="preserve"><value>kartu su kitais</value></data>
+  <data name="Mp.ProposalsHint" xml:space="preserve"><value>Kas tai?</value></data>
+  <data name="Mp.ProposalsSource" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
   <data name="Mp.ProposalsAnswer" xml:space="preserve"><value>Projektai, kuriems per šią kadenciją užregistruota pasiūlymų, tarp kurių autorių yra šis Seimo narys ar narė; viršuje – naujausi. Šaltinis neskelbia pasiūlymų teksto ir to, ar komitetas jiems pritarė, todėl sąrašas to nerodo. Rodomi tik svetainėje esantys projektai.</value></data>
   <data name="Mp.NoVotes" xml:space="preserve"><value>Balsavimų mandato metu dar nėra.</value></data>
   <data name="Mp.NoRecordedChoices" xml:space="preserve"><value>Nėra balsavimų, kuriuose užfiksuotas šio Seimo nario balsas.</value></data>
@@ -286,6 +288,7 @@
   <data name="ImportLog.Reading.no-decision" xml:space="preserve"><value>išvadoje nerastas sprendimas (pritarti, grąžinti tobulinti ar atmesti)</value></data>
   <data name="ImportLog.Reading.no-result" xml:space="preserve"><value>išvadoje nerasti balsavimo rezultatai</value></data>
   <data name="ImportLog.Source.bill-text" xml:space="preserve"><value>Projekto dokumentai</value></data>
+  <data name="ImportLog.Source.proposal-text" xml:space="preserve"><value>Pasiūlymo dokumentas</value></data>
   <data name="ImportLog.Reading.no-related" xml:space="preserve"><value>nepavyko gauti projekto susijusių dokumentų sąrašo</value></data>
   <data name="ImportLog.Cause.no-list" xml:space="preserve"><value>atsakyme nerasta dokumentų sąrašo</value></data>
   <data name="ImportLog.Source.bill-status" xml:space="preserve"><value>Projekto būsena</value></data>
@@ -338,13 +341,6 @@
   <data name="ImportLog.AgendaRemoved" xml:space="preserve"><value>išbraukta: {0}</value></data>
   <data name="ImportLog.AgendaSame" xml:space="preserve"><value>be pokyčių</value></data>
   <data name="Bill.Together" xml:space="preserve"><value>Seimo darbotvarkėje kartu su:</value></data>
-  <data name="Bill.Proposals" xml:space="preserve"><value>Pasiūlymai projektui ({0}):</value></data>
-  <data name="Bill.ProposalOthers" xml:space="preserve"><value>ir dar {0}</value></data>
-  <data name="Bill.ProposalWithdrawn" xml:space="preserve"><value>atsiimtas</value></data>
-  <data name="Bill.ProposalLink" xml:space="preserve"><value>e. Seime</value></data>
-  <data name="Bill.ProposalsHint" xml:space="preserve"><value>Kas tai?</value></data>
-  <data name="Bill.ProposalsAnswer" xml:space="preserve"><value>Projekto pataisos, kurias Seimo nariai ar kitos institucijos pateikė ir užregistravo e. Seime. Ar joms pritarta, sprendžia komitetas; šis sąrašas to nerodo.</value></data>
-  <data name="Bill.ProposalsSource" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
   <data name="Bill.InForceStage" xml:space="preserve"><value>Įsigaliojimas</value></data>
   <data name="Bill.ActName" xml:space="preserve"><value>{0} Nr. {1}</value></data>
   <data name="Bill.ActPublished" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>

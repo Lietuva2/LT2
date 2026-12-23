@@ -159,6 +159,9 @@ public static class SettingKeys
     /// </summary>
     public static readonly SettingKey<int> DigestPartyGroupMinimum = new("Digest:PartyGroupMinimum", 10, v => v is >= 0 and <= 1000);
 
+    /// <summary>The fewest supporters with which a proposal is named in a summary to MPs (design 8.33.5).</summary>
+    public static readonly SettingKey<int> DigestProposalMinimum = new("Digest:ProposalMinimum", 10, v => v is >= 1 and <= 1000);
+
     /// <summary>
     /// Arguments one person may write on one bill (design 8.2); 0 = no limit, the default (decided by the owner on
     /// 2026-11-13: limits are switched on when the need shows).
@@ -215,6 +218,17 @@ public static class SettingKeys
     /// request; 0 switches it off, the marks given stay. Used only when a provider is configured.
     /// </summary>
     public static readonly SettingKey<int> AiBroadInterestPerDay = new("Ai:BroadInterestPerDay", 200, v => v is >= 0 and <= 1000);
+
+    /// <summary>
+    /// Proposals the AI may be asked to describe in one Vilnius day (design 8.33.3); 0 switches it off. Used only when a provider is
+    /// configured and e-seimas can be read.
+    /// </summary>
+    public static readonly SettingKey<int> AiProposalsPerDay = new("Ai:ProposalsPerDay", 100, v => v is >= 0 and <= 1000);
+
+    /// <summary>
+    /// Supporters of a proposal who ask to vote against its bill (design 8.33.2): the fewest for which their number is said.
+    /// </summary>
+    public static readonly SettingKey<int> ProposalsSideMinimum = new("Proposals:SideMinimum", 10, v => v is >= 1 and <= 1000);
 
     /// <summary>
     /// Organisations one account may register (design 8.14.14, stage A): keeps one person from flooding the list. Counts
@@ -287,6 +301,8 @@ public static class SettingKeys
         DigestSending,
         DigestReviewHours,
         DigestPartyGroupMinimum,
+        DigestProposalMinimum,
+        ProposalsSideMinimum,
         AppealsReasonsPerPerson,
         AppealsMinReasonWords,
         TextsMaxLength,
@@ -304,6 +320,7 @@ public static class SettingKeys
         AiSummariesPerDay,
         AiDescriptionChecksPerDay,
         AiBroadInterestPerDay,
+        AiProposalsPerDay,
         SurgeMinimumShare,
         SurgeMinimumAccounts,
         SurgeWindowHours,

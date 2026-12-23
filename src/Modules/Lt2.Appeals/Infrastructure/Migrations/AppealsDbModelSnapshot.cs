@@ -1192,6 +1192,36 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Lt2.Appeals.Domain.ProposalSupport", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("record_id");
+
+                    b.HasKey("ProposalId", "UserId")
+                        .HasName("pk_proposal_support");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_proposal_support_user_id");
+
+                    b.HasIndex("RecordId", "UserId")
+                        .HasDatabaseName("ix_proposal_support_record_id_user_id");
+
+                    b.ToTable("proposal_support", "appeals");
+                });
+
             modelBuilder.Entity("Lt2.Appeals.Domain.Reason", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1559,6 +1589,16 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_position_bill_record_record_id");
+                });
+
+            modelBuilder.Entity("Lt2.Appeals.Domain.ProposalSupport", b =>
+                {
+                    b.HasOne("Lt2.Appeals.Domain.BillRecord", null)
+                        .WithMany()
+                        .HasForeignKey("RecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_support_bill_record_record_id");
                 });
 
             modelBuilder.Entity("Lt2.Appeals.Domain.Reason", b =>

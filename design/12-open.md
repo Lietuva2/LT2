@@ -36,6 +36,7 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   "Awaiting the owner", 8.31).
 
 - 8.32: additional committees' agendas and conclusions.
+- 8.33: what became of each proposal, and telling a member who supported it (8.33.7).
 
 ## Where the code does not do what a rule says
 
@@ -277,6 +278,11 @@ for the lawyer).
 
 ## Awaiting a native speaker
 
+- 8.33: the proposals' copy: the bill page's section and its rows, the line beside a side's number, the moderators' form
+  (`AppealUi` `Proposals.*`, `Proposal.*`, `Sides.Proposal`, `Digest.Proposals*`), the list (`AppealText` `ProposalList.*`,
+  `List.Tab.Proposals`), the methodology (`Method.Proposals*`, `Method.Digests.Proposals*`), the summaries (`EmailTemplates`
+  `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-23 with the account page's
+  part (`Consent.*`, `PositionConsent.*`) and the privacy notice (`Privacy.Positions.*`), and the titles and texts the AI writes.
 - 8.32: the committees' copy: the row tag "Komitete planuojama {month} {day} d.", the bill page's committee block and its
   hint, the agenda's sheet "Komitetų posėdžiai" with its filter ("Komitetas", "Visi komitetai", "Šis komitetas per
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the

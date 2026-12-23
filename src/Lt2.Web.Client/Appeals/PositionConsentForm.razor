@@ -2,7 +2,7 @@
 
 @* The positions consent before a first side or a first "Man svarbu" (design 6.5; owner 2026-11-18 for the mark): the same
    title, text, checkbox and buttons wherever a side is taken or an argument marked, on the bill's page (SidePicker,
-   RecordReasons) and in a row of the front page (MyAgendaSide). The component that shows it gives the consent and takes
+   RecordReasons, ProposalRows), on the list of proposals and in a row of the front page (MyAgendaSide). The component that shows it gives the consent and takes
    the side or gives the mark when "Sutinku ir …" is pressed; nothing is saved before that, and "Atšaukti" only closes
    it. On the account page (ForAccount; owner 2026-11-19) the same text is read and accepted by a person whose consent was
    given to an older text: its own title one level down, and "Sutinku" alone. A quiet sheet: it opens within the content
@@ -24,8 +24,8 @@
         <span>@L["Consent.Check"]</span>
     </label>
     <div class="row">
-        <button type="button" class="btn @(ForMark || ForAccount ? null : Side == Sides.For ? "btn--for" : "btn--against")" id="@(IdPrefix)consent-submit" disabled="@(Locked || !checkedBox)"
-                @onclick="OnConfirm">@(ForAccount ? L["Consent.Submit.account"] : ForMark ? L["Consent.Submit.mark"] : L["Consent.Submit." + Side])</button>
+        <button type="button" class="btn @(ForMark || ForProposal || ForAccount ? null : Side == Sides.For ? "btn--for" : "btn--against")" id="@(IdPrefix)consent-submit" disabled="@(Locked || !checkedBox)"
+                @onclick="OnConfirm">@(ForAccount ? L["Consent.Submit.account"] : ForMark ? L["Consent.Submit.mark"] : ForProposal ? L["Consent.Submit.proposal"] : L["Consent.Submit." + Side])</button>
         <button type="button" class="btn btn--plain" id="@(IdPrefix)consent-cancel" disabled="@Locked" @onclick="OnCancel">@L["Cancel"]</button>
     </div>
 </div>
@@ -33,7 +33,7 @@
 @code {
     private bool checkedBox;
 
-    /// <summary>The side the person pressed: <c>for</c> or <c>against</c>; unused with <see cref="ForMark"/> or <see cref="ForAccount"/>.</summary>
+    /// <summary>The side the person pressed: <c>for</c> or <c>against</c>; unused with <see cref="ForMark"/>, <see cref="ForProposal"/> or <see cref="ForAccount"/>.</summary>
     [Parameter, EditorRequired] public string Side { get; set; } = "";
 
     /// <summary>
@@ -41,6 +41,9 @@
     /// says "Sutinku ir pažymėti" in the neutral look; <see cref="Side"/> is then the argument's side, unused.
     /// </summary>
     [Parameter] public bool ForMark { get; set; }
+
+    /// <summary>Asked before a first "Palaikau" on a proposal (design 8.33.2): the button says so in the neutral look; <see cref="Side"/> is unused.</summary>
+    [Parameter] public bool ForProposal { get; set; }
 
     /// <summary>
     /// On the account page, for a consent given to an older text (design 6.5, owner 2026-11-19): the text in force is read

@@ -1,0 +1,145 @@
+using FluentValidation;
+using Lt2.Api.Contracts.Appeals;
+using Microsoft.Extensions.Localization;
+
+namespace Lt2.Api.Contracts.Parliament;
+
+/// <summary>
+/// How many proposals one read of a bill gives (design 8.33.1), of those still considered and of those decided each: the page
+/// shows <see cref="First"/> and grows by <see cref="Lt2.Vocabulary.ListPaging.RowStep"/>; a limit out of range is the default.
+/// </summary>
+public static class ProposalLimits
+{
+    public const int First = 5;
+
+    public const int Max = 2000;
+
+    /// <summary>The longest title and text of a proposal's description (design 8.33.3), in characters.</summary>
+    public const int TitleMaxLength = 90;
+
+    public const int TextMaxLength = 400;
+
+    /// <summary>How many of a bill's proposals the list of all proposals shows (design 8.33.4).</summary>
+    public const int PerBill = 3;
+
+    /// <summary>A whole number from 1 up, at most <see cref="Max"/>; <see cref="First"/> for anything else.</summary>
+    public static int Of(int? limit) => limit is { } n && n >= 1 ? Math.Min(n, Max) : First;
+}
+
+/// <summary>One author of a proposal (design 7.2): the name as the source writes it, and the MP's profile when it matches one.</summary>
+public sealed record ProposalAuthorResponse(string Name, MpLink? Mp);
+
+/// <summary>
+/// A proposal made to a bill (design 7.2, 8.33): its date, the revision it is made to (<c>XVP-0412(2)</c>), its e-seimas
+/// document, whether it was withdrawn, and who made it: the MPs, or the sending institution (<paramref name="Institution"/>).
+/// </summary>
+public sealed record BillProposalResponse(
+    Guid Id, DateOnly RegisteredOn, string Revision, string Url, bool Withdrawn, IReadOnlyList<ProposalAuthorResponse> Authors, string? Institution)
+{
+    /// <summary>What it would change, in a short title; null, with <see cref="Text"/>, while nobody has described it (design 8.33.3).</summary>
+    public string? Title { get; init; }
+
+    public string? Text { get; init; }
+
+    /// <summary>Who wrote the description: <c>ai</c> or <c>moderator</c>; null without one.</summary>
+    public string? Source { get; init; }
+
+    /// <summary>How many support it (design 8.33.2).</summary>
+    public int Supporters { get; init; }
+
+    /// <summary>How many of them ask to vote against the bill; null when there are too few to say so.</summary>
+    public int? Against { get; init; }
+}
+
+/// <summary>
+/// Beside a side's number, the proposal still considered that most of that side support (design 8.33.2): its title, whether AI
+/// wrote it, and how many of the side support it.
+/// </summary>
+public sealed record SideProposalResponse(Guid Id, string Title, bool TitleByAi, int Supporters);
+
+/// <summary>A bill's proposals (design 8.33.1): those still considered, the most supported first.</summary>
+/// <param name="Total">How many are still considered in all.</param>
+public sealed record BillProposalsResponse(IReadOnlyList<BillProposalResponse> Items, int Total)
+{
+    /// <summary>Those the Seimas has decided on and those withdrawn, the newest first.</summary>
+    public IReadOnlyList<BillProposalResponse> Decided { get; init; } = [];
+
+    /// <summary>How many are decided or withdrawn in all.</summary>
+    public int DecidedTotal { get; init; }
+
+    /// <summary>The support of every proposal still considered, added up: of support given, not of people.</summary>
+    public int Support { get; init; }
+
+    /// <summary>The proposal most of those asking to vote for the bill support; null when too few to say, or none.</summary>
+    public SideProposalResponse? For { get; init; }
+
+    /// <summary>The same for those asking to vote against it.</summary>
+    public SideProposalResponse? Against { get; init; }
+}
+
+/// <summary>How many support a proposal now (design 8.33.2), the answer to supporting it or taking the support back.</summary>
+public sealed record ProposalSupportResponse(int Supporters, int? Against);
+
+/// <summary>
+/// A bill on the list of proposals (design 8.33.4): its next planned date, up to <see cref="ProposalLimits.PerBill"/> of its
+/// described proposals still considered, the most supported first, and how many are still considered in all (<paramref name="Open"/>).
+/// </summary>
+public sealed record ProposalBillResponse(BillLink Bill, PlannedDateResponse? Planned, bool BroadInterest, IReadOnlyList<BillProposalResponse> Proposals, int Open);
+
+/// <param name="Total">How many bills the list has in all.</param>
+/// <param name="AllTotal">How many it has without <c>broadInterest</c>.</param>
+/// <param name="BroadInterestTotal">How many of <paramref name="AllTotal"/> are marked "Aktualus daugeliui" (design 8.13.4).</param>
+public sealed record ProposalBillsResponse(IReadOnlyList<ProposalBillResponse> Items, int Total, string? NextCursor, int AllTotal, int BroadInterestTotal);
+
+/// <summary>The caller's own (design 8.33.2): the proposals they support, and whether they have given the positions consent (6.5).</summary>
+public sealed record MyProposalsResponse(IReadOnlyList<Guid> Supported, bool HasPositionConsent);
+
+/// <summary>A moderator's description of a proposal (design 8.33.3): one line, and one or two sentences on what would change.</summary>
+public sealed record ProposalDescriptionRequest
+{
+    public string Title { get; init; } = "";
+
+    public string Text { get; init; } = "";
+}
+
+public sealed class ProposalDescriptionRequestValidator : AbstractValidator<ProposalDescriptionRequest>
+{
+    public ProposalDescriptionRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Title).Cascade(CascadeMode.Stop)
+            .Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage(l["ProposalTitle.Required"])
+            .Must(t => !t.Contains('\r') && !t.Contains('\n')).WithMessage(l["PlainTitle.Multiline"])
+            .Must(t => t.Trim().Length <= ProposalLimits.TitleMaxLength).WithMessage(l["PlainTitle.TooLong"])
+            .OverridePropertyName("title");
+        RuleFor(x => x.Text).Cascade(CascadeMode.Stop)
+            .Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage(l["ProposalText.Required"])
+            .Must(t => t.Trim().Length <= ProposalLimits.TextMaxLength).WithMessage(l["ProposalText.TooLong"])
+            .OverridePropertyName("text");
+    }
+}
+
+/// <summary>Design 8.33: supporting proposals to bills, the list of them, and the moderators' descriptions.</summary>
+public interface IProposalsApi
+{
+    /// <summary>
+    /// Public (design 8.33.4): the bills with described proposals still considered, in the order <paramref name="sort"/>
+    /// (<see cref="Lt2.Vocabulary.ProposalSorts"/>), <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on.
+    /// </summary>
+    Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
+        string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default);
+
+    /// <summary>The caller's own support, never cached.</summary>
+    Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>PUT: supports the proposal; again, it changes nothing.</summary>
+    Task<ApiResult<ProposalSupportResponse>> SupportAsync(string billNumber, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>DELETE: takes the support back.</summary>
+    Task<ApiResult<ProposalSupportResponse>> WithdrawAsync(string billNumber, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>PUT, moderator: writes or corrects a proposal's description.</summary>
+    Task<ApiResult> DescribeAsync(Guid id, ProposalDescriptionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>DELETE, moderator: removes it.</summary>
+    Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default);
+}

@@ -204,10 +204,20 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         Line(l.Format("Digest.For", N(item.For), N(item.ForOlderThan30Days)));
+        if (SideProposal(item.Proposals?.For) is { } ofFor)
+        {
+            Line("  " + ofFor);
+        }
+
         Line(l.Format("Digest.Against", N(item.Against), N(item.AgainstOlderThan30Days)));
+        if (SideProposal(item.Proposals?.Against) is { } ofAgainst)
+        {
+            Line("  " + ofAgainst);
+        }
+
         html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;margin:0 0 10px\"><tr>")
-            .Append(Figure(l["Digest.ForLabel"], item.For, item.ForOlderThan30Days, ForColour, "0 8px 0 0"))
-            .Append(Figure(l["Digest.AgainstLabel"], item.Against, item.AgainstOlderThan30Days, AgainstColour, "0 0 0 8px"))
+            .Append(Figure(l["Digest.ForLabel"], item.For, item.ForOlderThan30Days, ForColour, "0 8px 0 0", SideProposal(item.Proposals?.For)))
+            .Append(Figure(l["Digest.AgainstLabel"], item.Against, item.AgainstOlderThan30Days, AgainstColour, "0 0 0 8px", SideProposal(item.Proposals?.Against)))
             .Append("</tr></table>").Append(Bar(item.For, item.Against));
 
         var party = new List<string>();
@@ -272,6 +282,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         Organisations(item, Line, html);
+        Proposals(item, Line, html);
 
         // One action: the response with the way to change it, or the button to answer. The bill's page is linked once in the
         // text part, as the line's address (the heading carries it in the HTML part too).
@@ -342,12 +353,59 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         html.Append("</div>");
     }
 
-    /// <summary>One side's figure in the pair (as the page's <c>figure</c>): the label, the number large in the side's colour, the older-than-30-days figure as a small note.</summary>
-    private string Figure(string label, int count, int older, string colour, string padding) =>
+    /// <summary>
+    /// The supported proposals under the organisations' line (design 8.33.5): a heading with how many the Seimas is considering,
+    /// then each with its support, how many of its supporters ask to vote against the bill when that may be said, and who made
+    /// it; that AI wrote the titles, when it wrote one; and one link to the bill's proposals. Nothing when none is named.
+    /// </summary>
+    private void Proposals(DigestItemInfo item, Action<string> line, StringBuilder html)
+    {
+        if (item.Proposals is not { Named.Count: > 0 } proposals)
+        {
+            return;
+        }
+
+        var heading = l.Format("Digest.Proposals", N(proposals.Open));
+        line("  " + heading);
+        html.Append("<div style=\"margin:16px 0 0;padding-top:10px;border-top:1px solid #e2e8f0\">")
+            .Append("<p style=\"margin:0 0 6px;font-size:14px;line-height:1.5;color:#64748b\">").Append(EmailLayout.Encode(heading)).Append("</p>");
+        foreach (var p in proposals.Named)
+        {
+            var support = p.Against is { } against
+                ? l.Format("Digest.Proposals.SupportAgainst", N(p.Supporters), N(against))
+                : l.Format("Digest.Proposals.Support", N(p.Supporters));
+            var makers = p.Institution ?? string.Join(", ", p.Names.Take(NamedMakers)) + (p.Names.Count > NamedMakers ? " " + l.Format("Digest.Proposals.More", p.Names.Count - NamedMakers) : "");
+            line("  · " + p.Title + ": " + support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : ""));
+            html.Append("<p style=\"margin:0 0 8px;font-size:15px;line-height:1.5\">").Append(EmailLayout.Encode(p.Title))
+                .Append("<br><span style=\"font-size:14px;color:#64748b\">").Append(EmailLayout.Encode(support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : ""))).Append("</span></p>");
+        }
+
+        if (proposals.Named.Any(p => p.TitleByAi) || proposals.For?.TitleByAi == true || proposals.Against?.TitleByAi == true)
+        {
+            var ai = l["Digest.Proposals.Ai"].Value;
+            line("  " + ai);
+            html.Append("<p style=\"margin:0 0 6px;font-size:13px;line-height:1.5;color:#64748b\">").Append(EmailLayout.Encode(ai)).Append("</p>");
+        }
+
+        var url = Link(BillTextLinks.ToProposals(item.BillNumber));
+        line("  " + l.Format("Digest.Proposals.Link", url));
+        html.Append("<p style=\"margin:0;font-size:14px\">").Append(EmailLayout.ActionAnchor(url, l["Digest.Proposals.LinkLabel"])).Append("</p></div>");
+    }
+
+    /// <summary>A proposal's makers named before "ir dar N", as on the site.</summary>
+    private const int NamedMakers = 3;
+
+    /// <summary>One side's figure in the pair (as the page's <c>figure</c>): the label, the number large in the side's colour, the older-than-30-days figure as a small note, and the proposal most of the side support.</summary>
+    private string Figure(string label, int count, int older, string colour, string padding, string? proposal) =>
         $"<td width=\"50%\" valign=\"top\" style=\"width:50%;padding:{padding}\">"
         + $"<div style=\"font-size:13px;line-height:1.3;color:#475569\">{EmailLayout.Encode(label)}</div>"
         + $"<div style=\"font-size:30px;line-height:1.2;font-weight:700;color:{colour}\">{EmailLayout.Encode(N(count))}</div>"
-        + $"<div style=\"font-size:12px;line-height:1.4;color:#64748b\">{EmailLayout.Encode(l.Format("Digest.Older", N(older)))}</div></td>";
+        + $"<div style=\"font-size:12px;line-height:1.4;color:#64748b\">{EmailLayout.Encode(l.Format("Digest.Older", N(older)))}</div>"
+        + (proposal is null ? "" : $"<div style=\"font-size:13px;line-height:1.4;color:#475569;margin-top:4px\">{EmailLayout.Encode(proposal)}</div>")
+        + "</td>";
+
+    /// <summary>"iš jų 300 palaiko pasiūlymą „…“" (design 8.33.2); null when too few to say.</summary>
+    private string? SideProposal(Lt2.SharedKernel.SideProposal? p) => p is null ? null : l.Format("Digest.SideProposal", N(p.Supporters), p.Title);
 
     /// <summary>The proportion bar (the page's <c>SplitBar</c>): a table whose two cells have the shares of the two sides; none when nobody has taken a side.</summary>
     private static string Bar(int forCount, int againstCount)

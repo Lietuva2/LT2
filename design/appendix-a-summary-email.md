@@ -13,7 +13,8 @@ per tą patį laiką. Skaičius „senesnės nei 30 d.“ jų neapima." under th
 characters is cut with "…" and followed by "Visas argumentas: {link}" to it on the public copy. After the arguments, the
 organisations' line (8.14.4) has one sentence per stance with organisations named ("Organizacijos, prašančios balsuoti
 už: …", "… prieš: …", "Pastabų atsiuntė: …"), each name's address to its statement on its own line under it; in the HTML
-part the names are the links; a bill with no organisation named has no line.
+part the names are the links; a bill with no organisation named has no line. Then the supported proposals (8.33.5), and under
+each side's count the proposal it supports most; a bill without enough support for any has neither.
 
 ```
 Tema: Lietuva 2.0 suvestinė Seimo nariams, 2026-09-21
@@ -25,7 +26,9 @@ projektų šioje suvestinėje: 2. Dėl jų į Seimo narius kreipiasi Lietuva 2.0
 XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa
 Priėmimas · planuojama rugsėjo 24 d.
   Prašo balsuoti už: 6 800 (iš jų 6 150 – paskyros senesnės nei 30 d.)
+  iš jų 640 palaiko pasiūlymą „Pataisa įsigaliotų metais vėliau“
   Prašo balsuoti prieš: 4 280 (iš jų 3 900 – paskyros senesnės nei 30 d.)
+  iš jų 740 palaiko pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“
   Iš nurodžiusių, kad palaiko Reformų partija: 410 prašo balsuoti už.
   Iš nurodžiusių, kad palaiko Reformų partija: 520 prašo balsuoti prieš.
   Dažniausi argumentai už (iš 14):
@@ -36,6 +39,11 @@ Priėmimas · planuojama rugsėjo 24 d.
   · Skatina įmonių steigėjus keisti mokestinę rezidavimo vietą. (970)
   Organizacijos, prašančios balsuoti už: Pavyzdinė mokesčių aiškumo asociacija.
     Pavyzdinė mokesčių aiškumo asociacija: https://lietuva2.lt/seimas/XVP-0412#statement-0193a1b2-0000-7000-8000-0000000000d1
+  Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: 3):
+  · Mažesnis tarifas parduodant šeimos verslą: 1 240 palaiko, iš jų 740 prašo balsuoti prieš projektą. Siūlo: Ona Jonaitienė.
+  · Pataisa įsigaliotų metais vėliau: 700 palaiko, iš jų 60 prašo balsuoti prieš projektą. Siūlo: Pavyzdinis darbdavių susivienijimas.
+  Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.
+  Projekto pasiūlymai: https://lietuva2.lt/seimas/XVP-0412?pasiulymai=5#proposals-list
   Jūsų atsakymas: balsuosiu prieš (2026-09-18). Keisti arba papildyti: https://lietuva2.lt/seimas/XVP-0412
 
 XVP-1811 · …

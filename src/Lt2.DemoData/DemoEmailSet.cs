@@ -288,7 +288,15 @@ public static class DemoEmailSet
                     new DigestOrganisation(StatementStances.For, Guid.Parse("0193a1b2-0000-7000-8000-0000000000c2"), "pavyzdine-dirbanciuju-bendrija", "Pavyzdinė dirbančiųjų bendrija", Guid.Parse("0193a1b2-0000-7000-8000-0000000000d2")),
                     new DigestOrganisation(StatementStances.Against, Guid.Parse("0193a1b2-0000-7000-8000-0000000000c3"), "pavyzdinis-darbdaviu-forumas", "Pavyzdinis darbdavių forumas", Guid.Parse("0193a1b2-0000-7000-8000-0000000000d3")),
                     new DigestOrganisation(StatementStances.Remarks, Guid.Parse("0193a1b2-0000-7000-8000-0000000000c4"), "pavyzdine-viesuju-finansu-stebesena", "Pavyzdinė viešųjų finansų stebėsena", Guid.Parse("0193a1b2-0000-7000-8000-0000000000d4")),
-                ]),
+                ],
+                Proposals: new DigestProposals(
+                    [
+                        new DigestProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, ["Ona Jonaitienė", "Jonas Petraitis"], null, 1240, 310),
+                        new DigestProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"), "Pataisa įsigaliotų metais vėliau", true, [], "Pavyzdinis darbdavių forumas", 162, null),
+                    ],
+                    3,
+                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"), "Pataisa įsigaliotų metais vėliau", true, 120),
+                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, 310))),
             new DeliveryParty(Bill, "Reformų partija", 410, 520),
             null);
         MpDigestBill Second() => new(

@@ -1,0 +1,29 @@
+@using Lt2.Api.Contracts.Digests
+@inject IStringLocalizer<AppealUi> L
+
+@* The supported proposals under a bill in a summary (design 8.33.5), on its public copy and the moderators' screen as in the
+   MPs' email. Plain markup, so it reads without JavaScript; nothing when none is named. *@
+@if (Proposals is { Named.Count: > 0 } proposals)
+{
+    <div class="stack stack--tight" id="@Id">
+        <p class="small"><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(BillNumber)">@L.Format("Digest.Proposals", Display.Number(proposals.Open))</a></p>
+        <ul class="small stack stack--tight">
+            @foreach (var p in proposals.Named)
+            {
+                <li><strong>@p.Title</strong><br /><span class="num">@ProposalWords.Support(L, p.Supporters, p.Against)</span> · @ProposalWords.By(L, p.Names, p.Institution)</li>
+            }
+        </ul>
+        @if (proposals.Named.Any(p => p.TitleByAi) || proposals.For?.TitleByAi == true || proposals.Against?.TitleByAi == true)
+        {
+            <p class="fine">@L["Digest.Proposals.Ai"]</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
+    [Parameter] public DigestProposalsResponse? Proposals { get; set; }
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+}

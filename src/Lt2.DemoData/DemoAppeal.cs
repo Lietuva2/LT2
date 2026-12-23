@@ -48,9 +48,10 @@ public static class DemoAppeal
     /// <summary>
     /// What happened, for the console. <c>AiDescription</c>: <c>created</c>, <c>already there</c> or <c>left as it is</c>.
     /// <c>Organisations</c>: how many of the invented organisations on <see cref="Bill"/> were created (design 8.14.14).
+    /// <c>ProposalSupports</c>: invented supports of the invented proposals to bills written now (design 8.33).
     /// <c>PositionConsentsGiven</c>: invented accounts made before the positions consent's newest text that gave it now (6.5).
     /// </summary>
-    public sealed record Outcome(string Status, int AccountsCreated, string AiDescription, int Organisations = 0, int TermsAccepted = 0, string ClosedBill = "left as it is", string ClosedBills = "", int PositionConsentsGiven = 0);
+    public sealed record Outcome(string Status, int AccountsCreated, string AiDescription, int Organisations = 0, int TermsAccepted = 0, string ClosedBill = "left as it is", string ClosedBills = "", int PositionConsentsGiven = 0, int ProposalSupports = 0);
 
     public static async Task<Outcome> RunAsync(IConfiguration configuration, string connectionString, TimeProvider clock, CancellationToken cancellationToken)
     {
@@ -84,8 +85,8 @@ public static class DemoAppeal
         // now, so re-running this command brings an existing local database up to date.
         var termsAccepted = await InventedMembers.AcceptTermsAsync(modules, people.Members, cancellationToken);
 
-        // Design 6.5: likewise the positions consent's newest text (2026-11-18: it covers "Man svarbu" too), so the invented
-        // sides and marks rest on the consent in force and the closed bills still find these accounts.
+        // Design 6.5: likewise the positions consent's newest text (2026-12-23: it covers "Man svarbu" and supported proposals
+        // too), so the invented sides, marks and supports rest on the consent in force and the closed bills still find these accounts.
         var consentsGiven = await InventedMembers.GivePositionConsentAsync(modules, people.Members, cancellationToken);
         var outcome = await InventedRecord.SeedAsync(modules, people.Record, cancellationToken);
         if (outcome == InventedRecordOutcome.BillTaken)
@@ -109,6 +110,9 @@ public static class DemoAppeal
         // invented representatives as persons, so "Aptarimas" and its controls can be seen and walked before the islands start.
         await SeedCommentsAsync(modules, now, cancellationToken);
 
+        // Design 8.33: invented descriptions of the stand-in's proposals to bills, and support for them.
+        var supports = await DemoProposals.SeedAsync(modules, people.Record, new StaffActor(OrganisationMember(1), Roles.Moderator, null), now, cancellationToken);
+
         // Design 8.26.5: a bill the Seimas voted on finally, with invented positions, so the analytics page's comparison can be seen.
         var (closedBill, closedCreated, closedTerms, closedConsents) = await SeedClosedBillAsync(modules, cancellationToken);
         created += closedCreated;
@@ -130,7 +134,8 @@ public static class DemoAppeal
             termsAccepted,
             closedBill,
             closedBills.ToString(),
-            consentsGiven);
+            consentsGiven,
+            supports);
     }
 
     /// <summary>Two comments under the bill's first published argument and one under its first statement, with "Sutinku"; repeatable.</summary>

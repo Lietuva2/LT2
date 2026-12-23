@@ -1,0 +1,153 @@
+using System.Reflection;
+using Bunit;
+using Bunit.TestDoubles;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Me;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.Web.Client;
+using Lt2.Web.Client.Appeals;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lt2.UnitTests.Components;
+
+/// <summary>
+/// Design 8.33.1, 8.33.2: the bill page's proposals, closed at first with how many and how much support; "Palaikau" and taking it
+/// back in place; the consent asked first; and the line beside each side's number, which follows the reader's own press.
+/// </summary>
+public sealed class BillProposalsTests : BunitContext
+{
+    private const string Bill = "XVP-0412";
+    private static readonly Guid First = Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1");
+    private static readonly Guid Second = Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2");
+
+    private readonly ApiFake _parliament;
+    private readonly ApiFake _proposals;
+    private readonly ApiFake _appeals;
+    private readonly ApiFake _me;
+    private readonly BunitAuthorizationContext _account;
+
+    public BillProposalsTests()
+    {
+        Services.AddLocalization();
+        Services.AddLt2Validators();
+        Services.AddLt2ClientComponents();
+        _me = MeFakes.Add(Services);
+        _parliament = Fake<IParliamentApi>();
+        _proposals = Fake<IProposalsApi>();
+        _appeals = Fake<IAppealsApi>();
+        Fake<IMyBillsApi>();
+        Fake<IModerationApi>();
+        _account = AddAuthorization();
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+    }
+
+    private ApiFake Fake<T>()
+        where T : class
+    {
+        var api = DispatchProxy.Create<T, ApiFake>();
+        Services.AddSingleton(api);
+        return (ApiFake)(object)api;
+    }
+
+    private static BillProposalResponse Proposal(Guid id, string? title, int supporters = 0, int? against = null) =>
+        new(id, new DateOnly(2026, 11, 10), Bill, "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pavyzdys", false, [new ProposalAuthorResponse("Ona Jonaitienė", null)], null)
+        {
+            Title = title, Text = title is null ? null : "Kas keistųsi.", Source = title is null ? null : "ai", Supporters = supporters, Against = against,
+        };
+
+    private static BillProposalsResponse Page(int supporters = 1240, SideProposalResponse? against = null) =>
+        new([Proposal(First, "Mažesnis tarifas parduodant šeimos verslą", supporters, 310), Proposal(Second, null)], 2) { Support = supporters, Against = against };
+
+    private static ApiResult<MyBillRecordResponse> Mine(bool consent, params Guid[] supported) =>
+        ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(null, [], null, [], null, consent) { SupportedProposals = supported });
+
+    private IRenderedComponent<BillProposals> Section(BillProposalsResponse? page = null) =>
+        Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page ?? Page()));
+
+    private void SignedIn() => _account.SetAuthorized("member@pavyzdys.test");
+
+    [Fact]
+    public void The_section_is_closed_at_first_and_says_how_many_how_much_support_and_the_most_supported_one()
+    {
+        var section = Section();
+
+        section.Find("#proposals-details").HasAttribute("open").ShouldBeFalse();
+        section.Find("#proposals-summary").TextContent.ShouldBe("Svarstomi pasiūlymai: 2 · palaikymų iš viso: 1\u00A0240");
+        section.Find("#proposals-top").TextContent.ShouldBe("Labiausiai palaikomas: Mažesnis tarifas parduodant šeimos verslą");
+        section.Find($"#proposal-count-{First}").TextContent.ShouldBe("1\u00A0240 palaiko, iš jų 310 prašo balsuoti prieš projektą");
+        section.Find($"#proposal-{First} .tl-item__side a").GetAttribute("href")!.ShouldStartWith("/prisijungti");
+        section.FindAll($"#proposal-{Second} .tl-item__side a, #proposal-{Second} button").ShouldBeEmpty("nobody supports what the page cannot explain");
+        section.Find($"#proposal-{Second}").TextContent.ShouldContain("palaikyti šio pasiūlymo negalima");
+    }
+
+    [Fact]
+    public void Palaikau_shows_the_new_count_the_sum_and_the_line_beside_the_sides_number_in_place()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: true));
+        _proposals.On("SupportAsync", ApiResult<ProposalSupportResponse>.Ok(new ProposalSupportResponse(1241, 311)));
+        _proposals.On("WithdrawAsync", ApiResult<ProposalSupportResponse>.Ok(new ProposalSupportResponse(1240, 310)));
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(Page(1241, new SideProposalResponse(First, "Mažesnis tarifas parduodant šeimos verslą", true, 311))));
+        var line = Render<SideProposalLine>(p => p.Add(c => c.BillNumber, Bill).Add(c => c.Side, "against")
+            .Add(c => c.Given, new SideProposalResponse(First, "Mažesnis tarifas parduodant šeimos verslą", true, 310)));
+        line.Markup.ShouldContain("iš jų 310 palaiko pasiūlymą");
+        line.Find("a").GetAttribute("href").ShouldBe("/seimas/XVP-0412?pasiulymai=5#proposals-list");
+        var section = Section();
+        var button = section.Find($"#support-{First}");
+        button.GetAttribute("aria-pressed").ShouldBe("false");
+
+        button.Click(new MouseEventArgs { Detail = 1 });
+
+        section.WaitForAssertion(() => section.Find($"#support-{First}").GetAttribute("aria-pressed").ShouldBe("true"));
+        section.Find($"#proposal-count-{First}").TextContent.ShouldBe("1\u00A0241 palaiko, iš jų 311 prašo balsuoti prieš projektą");
+        section.Find("#proposals-summary").TextContent.ShouldEndWith("palaikymų iš viso: 1\u00A0241");
+        line.WaitForAssertion(() => line.Markup.ShouldContain("iš jų 311 palaiko pasiūlymą"));
+
+        section.Find($"#support-{First}").Click(new MouseEventArgs { Detail = 1 });
+
+        section.WaitForAssertion(() => section.Find($"#support-{First}").GetAttribute("aria-pressed").ShouldBe("false"));
+        _proposals.Calls.ShouldContain("WithdrawAsync");
+    }
+
+    [Fact]
+    public void Without_the_positions_consent_the_form_opens_under_the_proposal_and_confirming_it_supports()
+    {
+        SignedIn();
+        _appeals.On("GetMineAsync", Mine(consent: false));
+        _me.On("GivePositionConsentAsync", ApiResult.Ok());
+        _proposals.On("SupportAsync", ApiResult<ProposalSupportResponse>.Ok(new ProposalSupportResponse(1241, null)));
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(Page()));
+        var section = Section();
+
+        section.Find($"#support-{First}").Click(new MouseEventArgs { Detail = 1 });
+
+        var prefix = $"#proposal-{First}-consent";
+        section.Find(prefix + "-submit").TextContent.ShouldBe("Sutinku ir palaikau");
+        _proposals.Calls.ShouldNotContain("SupportAsync");
+        section.Find($"#proposal-{First} label.check input").Change(true);
+        section.Find(prefix + "-submit").Click();
+        section.WaitForAssertion(() => _proposals.Calls.ShouldContain("SupportAsync"));
+        section.WaitForAssertion(() => section.FindAll(prefix + "-submit").ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void A_line_with_too_few_to_tell_is_not_there()
+    {
+        Render<SideProposalLine>(p => p.Add(c => c.BillNumber, Bill).Add(c => c.Side, "for")).Markup.Trim().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Decided_proposals_keep_their_counts_and_have_no_button()
+    {
+        SignedIn();
+        var section = Section(new BillProposalsResponse([], 0) { Decided = [Proposal(First, "Mažesnis tarifas", 12)], DecidedTotal = 1 });
+
+        section.Find("#proposals-summary").TextContent.ShouldBe("Seimas svarstė pasiūlymų: 1");
+        section.Find($"#proposal-count-{First}").TextContent.ShouldBe("12 palaikė");
+        section.FindAll($"#support-{First}").ShouldBeEmpty();
+    }
+}

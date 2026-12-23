@@ -1,0 +1,76 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IProposalsApi Proposals
+@inject FluentValidation.IValidator<ProposalDescriptionRequest> Validator
+
+@* A moderator writes, corrects or removes a proposal's description (design 8.33.3), in its row on the bill's page. The server
+   checks the role again and keeps an audit entry without the text. *@
+@if (!_open)
+{
+    <span class="row"><button type="button" class="linkish small" id="describe-@Proposal.Id" disabled="@Locked" @onclick="Open">@(Proposal.Title is null ? L["Proposal.Mod.Write"] : L["Proposal.Mod.Correct"])</button></span>
+}
+else
+{
+    <form class="sheet sheet--quiet stack stack--tight" @onsubmit="SaveAsync" novalidate>
+        <div class="field @ErrorClass("title")">
+            <label for="@TitleId">@L["Proposal.Mod.Title"]</label>
+            <input class="input" id="@TitleId" type="text" maxlength="@ProposalLimits.TitleMaxLength" @bind="_title" disabled="@Locked"
+                   aria-invalid="@Invalid("title")" aria-describedby="@DescribedBy("title", TitleId)" />
+            <FieldError Errors="Errors" Field="title" For="@TitleId" />
+        </div>
+        <div class="field @ErrorClass("text")">
+            <label for="@TextId">@L["Proposal.Mod.Text"]</label>
+            <textarea class="textarea" id="@TextId" maxlength="@ProposalLimits.TextMaxLength" @bind="_text" disabled="@Locked"
+                      aria-invalid="@Invalid("text")" aria-describedby="@DescribedBy("text", TextId)"></textarea>
+            <FieldError Errors="Errors" Field="text" For="@TextId" />
+        </div>
+        <div class="row">
+            <button type="submit" class="btn btn--compact" id="describe-save-@Proposal.Id" disabled="@Locked">@L["Proposal.Mod.Save"]</button>
+            @if (Proposal.Title is not null)
+            {
+                <button type="button" class="btn btn--plain btn--compact" id="describe-remove-@Proposal.Id" disabled="@Locked" @onclick="RemoveAsync">@L["Proposal.Mod.Remove"]</button>
+            }
+            <button type="button" class="linkish small" disabled="@Locked" @onclick="() => _open = false">@L["Cancel"]</button>
+        </div>
+    </form>
+}
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    [Parameter, EditorRequired] public BillProposalResponse Proposal { get; set; } = default!;
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private bool _open;
+    private string _title = "";
+    private string _text = "";
+
+    private string TitleId => "describe-title-" + Proposal.Id;
+
+    private string TextId => "describe-text-" + Proposal.Id;
+
+    private void Open() => (_open, _title, _text) = (true, Proposal.Title ?? "", Proposal.Text ?? "");
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var request = new ProposalDescriptionRequest { Title = _title, Text = _text };
+        if (Valid(await Validator.ValidateAsync(request)) && Succeeded(await Proposals.DescribeAsync(Proposal.Id, request), "title", "text"))
+        {
+            await DoneAsync();
+        }
+    });
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        if (Succeeded(await Proposals.RemoveDescriptionAsync(Proposal.Id)))
+        {
+            await DoneAsync();
+        }
+    });
+
+    private async Task DoneAsync()
+    {
+        _open = false;
+        await OnSaved.InvokeAsync();
+    }
+}

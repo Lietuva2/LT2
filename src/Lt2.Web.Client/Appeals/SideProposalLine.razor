@@ -1,0 +1,58 @@
+@using Lt2.Api.Contracts.Parliament
+@implements IDisposable
+@inject IStringLocalizer<AppealUi> L
+@inject MyBillState State
+
+@* "iš jų 300 palaiko pasiūlymą „…“" beside a side's number (design 8.33.2; owner, 2026-12-23): the proposal most of that side
+   support, linked to the bill's proposals; nothing when too few to say. On the bill's page and in the summaries. On the bill's page it
+   follows the reader's own presses: the proposals' island says what it read again (MyBillState.ProposalsRead). *@
+@if (Shown is { } p)
+{
+    <span class="small num" id="@Id">@L.Format("Sides.Proposal", Display.Number(p.Supporters)) <a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(BillNumber)">„@p.Title“</a></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string BillNumber { get; set; } = "";
+
+    /// <summary><c>for</c> or <c>against</c>.</summary>
+    [Parameter, EditorRequired] public string Side { get; set; } = "";
+
+    [Parameter] public SideProposalResponse? Given { get; set; }
+
+    [Parameter] public string? Id { get; set; }
+
+    private SideProposalResponse? _given;
+    private BillProposalsResponse? _live;
+
+    private SideProposalResponse? Shown => _live is null ? Given : Side == Sides.For ? _live.For : _live.Against;
+
+    protected override void OnInitialized()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            State.ProposalsRead += OnRead;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!Equals(_given, Given))
+        {
+            (_given, _live) = (Given, null);
+        }
+    }
+
+    public void Dispose() => State.ProposalsRead -= OnRead;
+
+    private void OnRead(string number, BillProposalsResponse read)
+    {
+        if (string.Equals(number, BillNumber, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = InvokeAsync(() =>
+            {
+                _live = read;
+                StateHasChanged();
+            });
+        }
+    }
+}

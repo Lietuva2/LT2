@@ -1,0 +1,181 @@
+@page "/projektai/pasiulymai"
+@using Lt2.Api.Contracts.Parliament
+@using Lt2.Vocabulary
+@using Lt2.Web.Client.Appeals
+@using Lt2.Web.Client.Parliament
+@inject Lt2.Web.Services.Islands Islands
+@inject IProposalsApi Proposals
+@inject IStringLocalizer<AppealText> T
+@inject IStringLocalizer<AppealUi> U
+@inject Formats F
+
+@* The proposals to active bills (design 8.33.4, GET /proposals), under their bill, since one bill may have hundreds and most have
+   one: the bill's tags and titles as in every list of bills, then its three most supported proposals, the bill page's own rows
+   (ProposalRows, one island a bill), with "Palaikau". Server-rendered and readable without JavaScript; the orders, "Aktualūs" and
+   "Rodyti daugiau" are plain links, the address in Lithuanian. *@
+<PageTitle>@T["ProposalList.Title"] · Lietuva 2.0</PageTitle>
+<LinkPreview Title="@T["ProposalList.Title"]" Description="@T["ProposalList.Lead"]" />
+
+<SeimasHead Current="SeimasTab.Projects" />
+<div class="stack page-head__rest">
+    <ProjectViews Current="ProjectView.Proposals" />
+    <p class="lead">@T["ProposalList.Lead"]</p>
+    @if (Islands.On)
+    {
+        <Lt2.Web.Client.Components.NeedsScript />
+    }
+    <p class="small" id="sort">
+        @T["List.Sort"]@(" ")
+        @for (var i = 0; i < Orders.Length; i++)
+        {
+            var (name, words) = (Orders[i], Words(Orders[i]));
+            @(i > 0 ? " · " : "")
+            @if (name == Order)
+            {
+                <b aria-current="true" id="sort-@name">@words</b>
+            }
+            else
+            {
+                <a href="@Link(name, _marked)" id="sort-@name">@words</a>
+            }
+        }
+    </p>
+</div>
+
+@if (_page is { } page)
+{
+    <div class="sheet stack" id="proposal-results">
+        <ListSwitch Shown="@(_marked ? ListPart.Marked : ListPart.All)" Marked="page.BroadInterestTotal" All="page.AllTotal" OffersMine="false"
+                    Href="part => Link(Order, part == ListPart.Marked)" />
+        @if (page.Items.Count == 0)
+        {
+            <p id="no-proposals">@T["ProposalList.None"]</p>
+        }
+        else
+        {
+            <p class="small num" role="status" id="found">@T.Format("ProposalList.Found", Display.Number(page.Total))</p>
+            <div id="proposal-bills">
+                @foreach (var item in page.Items)
+                {
+                    var bill = item.Bill;
+                    <section class="stack stack--tight prop-group" id="bill-@bill.Number" @key="bill.Number" aria-label="@(bill.PlainTitle ?? bill.Title)">
+                        <span class="row">
+                            <a class="tag tag--ink num" href="/seimas/@Uri.EscapeDataString(bill.Number)">@bill.Number</a>
+                            @if (item.Planned is { } plan)
+                            {
+                                @if (plan.Stage is { } stage)
+                                {
+                                    <span class="tag">@F.Stage(stage)</span>
+                                }
+                                <span class="tag">@T.Format("Planned", F.T["Month." + plan.Date.Month], plan.Date.Day)</span>
+                            }
+                            @if (item.BroadInterest)
+                            {
+                                <BroadInterestTag />
+                            }
+                        </span>
+                        <h2 class="tl-item__title"><a href="/seimas/@Uri.EscapeDataString(bill.Number)">@(bill.PlainTitle ?? bill.Title)</a></h2>
+                        @if (bill.PlainTitle is not null)
+                        {
+                            <span class="fine tl-item__official">@bill.Title</span>
+                        }
+                        <ProposalRows Id="@($"proposals-{bill.Number}")" BillNumber="@bill.Number" Items="item.Proposals" OnList="true" @rendermode="Islands.Mode" />
+                        @if (item.Open > item.Proposals.Count)
+                        {
+                            <p class="small num"><a href="@BillTextLinks.ToProposals(bill.Number)">@T.Format("ProposalList.All", Display.Number(item.Open))</a></p>
+                        }
+                    </section>
+                }
+            </div>
+            <Lt2.Web.Client.Components.ShowMore Id="more" StatusId="shown" Shown="_offset + page.Items.Count" Total="page.Total" Controls="proposal-bills"
+                Href="@(BillListPaging.More(_shown, _offset, page.Total) is { } more ? Link(Order, _marked, more) : null)" />
+        }
+        @if (_marked && page.AllTotal > page.Total)
+        {
+            <p class="num"><a href="@Link(Order, false)" id="to-all">@T.Format("ProposalList.ToAll", Display.Number(page.AllTotal))</a></p>
+        }
+        <p class="fine">
+            @if (page.Items.Any(i => ProposalWords.AnyByAi(i.Proposals)))
+            {
+                <span class="tag">@U["Mod.Source.ai"]</span>@(" · ")
+            }
+            @T["ProposalList.Source"] <a href="/atsiliepimai">@U["Proposals.Report"]</a>
+        </p>
+    </div>
+}
+
+@code {
+    /// <summary>The orders in the address; the first is the default, and any other value falls back to it.</summary>
+    private static readonly string[] Orders = ["data", "palaikymas", "naujausi"];
+
+    private ProposalBillsResponse? _page;
+    private int _shown = BillListPaging.First;
+    private int _offset;
+    private bool _marked;
+
+    [SupplyParameterFromQuery(Name = "rikiuoti")] public string? SortParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
+
+    [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
+
+    [SupplyParameterFromQuery(Name = "nuo")] public string? From { get; set; }
+
+    private string Order => Orders.Contains(SortParameter) ? SortParameter! : Orders[0];
+
+    private string ApiSort => Order switch
+    {
+        "palaikymas" => ProposalSorts.Supported,
+        "naujausi" => ProposalSorts.Newest,
+        _ => ProposalSorts.Planned,
+    };
+
+    private string Words(string order) => order switch
+    {
+        "palaikymas" => T["ProposalList.Sort.palaikymas"],
+        "naujausi" => T["ProposalList.Sort.naujausi"],
+        _ => T["List.Sort.data"],
+    };
+
+    /// <summary>Opens with the marked bills, as the other lists do (design 8.12.5), and with every one while none is marked.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        _shown = BillListPaging.Shown(Show);
+        _offset = BillListPaging.Offset(From);
+        var asked = BroadInterestOnly.Read(BroadInterestFlag);
+        var marked = asked ?? true;
+        var page = await ReadAsync(marked);
+        if (marked && asked is null && page is { BroadInterestTotal: 0 })
+        {
+            marked = false;
+            page = await ReadAsync(false);
+        }
+
+        (_marked, _page) = (marked, page);
+    }
+
+    private async Task<ProposalBillsResponse?> ReadAsync(bool marked) =>
+        (await Proposals.GetProposalsAsync(ApiSort, marked, _shown, From)).Value;
+
+    private string Link(string order, bool marked, int? shown = null)
+    {
+        var query = new List<string>();
+        if (order != Orders[0])
+        {
+            query.Add("rikiuoti=" + order);
+        }
+
+        // Only what the page does not show by itself; with no marked bill at all it needs nothing either.
+        if (!marked && _page is { BroadInterestTotal: > 0 })
+        {
+            query.Add(BroadInterestOnly.Part(false));
+        }
+
+        if (shown is { } n && n != BillListPaging.First)
+        {
+            query.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        return query.Count == 0 ? MenuSections.ProposalsPath : MenuSections.ProposalsPath + "?" + string.Join("&", query);
+    }
+}

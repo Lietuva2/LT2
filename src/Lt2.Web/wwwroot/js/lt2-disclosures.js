@@ -1,6 +1,6 @@
 /*
  * Design 8.15: a re-render must not close what the person opened. A <details class="more"> (and an action row's "Aptarimas",
- * <details class="discuss">, design 8.16.1) works without script, so a
+ * <details class="discuss">, design 8.16.1, and the bill page's proposals, <details class="props">, 8.33.1) works without script, so a
  * person may open one on the prerendered page before its island has started; when WebAssembly starts, Blazor replaces the
  * prerendered markup and the new <details> comes up closed. This remembers which disclosures the person opened or closed
  * (by id, or by position among the page's disclosures when one has no id) and gives the replacement the same state.
@@ -14,7 +14,7 @@
 
   var opened = new Set();
   var page = window.location.pathname;
-  var SELECTOR = 'details.more, details.discuss';
+  var SELECTOR = 'details.more, details.discuss, details.props';
 
   function all() {
     return document.querySelectorAll(SELECTOR);

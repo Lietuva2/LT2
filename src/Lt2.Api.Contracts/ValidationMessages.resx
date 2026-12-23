@@ -106,4 +106,7 @@
   <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
   <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą eurais be centų. Jei taisote klaidą, įveskite skirtumą su minuso ženklu.</value></data>
   <data name="Pledge.ReceivedNote" xml:space="preserve"><value>Įrašykite, iš kur ši suma, iki 200 ženklų.</value></data>
+  <data name="ProposalTitle.Required" xml:space="preserve"><value>Vienu sakiniu parašykite, ką pasiūlymas keistų.</value></data>
+  <data name="ProposalText.Required" xml:space="preserve"><value>Vienu ar dviem sakiniais parašykite, ką pasiūlymas keistų projekte.</value></data>
+  <data name="ProposalText.TooLong" xml:space="preserve"><value>Aprašymas per ilgas: ne daugiau kaip 400 ženklų.</value></data>
 </root>

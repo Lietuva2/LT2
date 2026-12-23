@@ -67,6 +67,10 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<BillProposalAuthor> BillProposalAuthors => Set<BillProposalAuthor>();
 
+    public DbSet<ProposalDescription> ProposalDescriptions => Set<ProposalDescription>();
+
+    public DbSet<ProposalAttempt> ProposalAttempts => Set<ProposalAttempt>();
+
     public DbSet<BillOutcome> BillOutcomes => Set<BillOutcome>();
 
     public DbSet<LegalAct> LegalActs => Set<LegalAct>();
@@ -235,6 +239,25 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<BillProposal>().WithMany().HasForeignKey(x => x.ProposalId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.PersonId);
+        });
+
+        modelBuilder.Entity<ProposalDescription>(e =>
+        {
+            e.ToTable("proposal_description", t => t.HasCheckConstraint("ck_proposal_description_source", "source IN ('ai', 'moderator')"));
+            e.HasKey(x => x.ProposalId);
+            e.Property(x => x.Title).HasMaxLength(ProposalDescriptionRules.TitleMaxLength);
+            e.Property(x => x.Text).HasMaxLength(ProposalDescriptionRules.TextMaxLength);
+            e.Property(x => x.Source).HasMaxLength(16);
+            e.HasOne<BillProposal>().WithOne().HasForeignKey<ProposalDescription>(x => x.ProposalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProposalAttempt>(e =>
+        {
+            e.ToTable("proposal_attempt");
+            e.HasKey(x => x.ProposalId);
+            e.Property(x => x.Outcome).HasMaxLength(16);
+            e.HasOne<BillProposal>().WithOne().HasForeignKey<ProposalAttempt>(x => x.ProposalId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.TriedAt);
         });
 
         modelBuilder.Entity<BillOutcome>(e =>

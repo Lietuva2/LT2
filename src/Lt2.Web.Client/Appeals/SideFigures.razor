@@ -1,7 +1,7 @@
 @using Lt2.Api.Contracts.Appeals
 @inherits LiveRecordBase
 
-@* The two sides' counts on the bill's page (design 8.12.1), each with the accounts older than 30 days, the bar, on an open
+@* The two sides' counts on the bill's page (design 8.12.1), each with the accounts older than 30 days, the proposal most of that side support (8.33.2), the bar, on an open
    bill nobody took part in one line saying so, a closed record's note and the surge note (design 6.6). The server's numbers
    at first; after a side is taken, changed or withdrawn on the page, the bill's live numbers, without reloading the page. *@
 <div class="pair pair--keep">
@@ -9,11 +9,13 @@
         <span class="label">@L["Sides.for"]</span>
         <span class="figure__num">@Display.Number(Shown.For)</span>
         <span class="small num">@L.Format("Sides.Older", Display.Number(Shown.ForOlderThan30Days))</span>
+        <SideProposalLine BillNumber="@Number" Side="for" Given="ForProposal" Id="proposal-for" />
     </div>
     <div class="figure figure--against" id="count-against">
         <span class="label">@L["Sides.against"]</span>
         <span class="figure__num">@Display.Number(Shown.Against)</span>
         <span class="small num">@L.Format("Sides.Older", Display.Number(Shown.AgainstOlderThan30Days))</span>
+        <SideProposalLine BillNumber="@Number" Side="against" Given="AgainstProposal" Id="proposal-against" />
     </div>
 </div>
 <SplitBar For="Shown.For" Against="Shown.Against" Abstain="0" />
@@ -38,6 +40,11 @@
 
     /// <summary>The surge note's numbers as the page read them (design 6.6); null: no note.</summary>
     [Parameter] public SurgeResponse? Surge { get; set; }
+
+    /// <summary>The proposal most of each side support, as the page read it (design 8.33.2); null: none, or too few to say.</summary>
+    [Parameter] public Lt2.Api.Contracts.Parliament.SideProposalResponse? ForProposal { get; set; }
+
+    [Parameter] public Lt2.Api.Contracts.Parliament.SideProposalResponse? AgainstProposal { get; set; }
 
     /// <summary>A closed record's note, worded by the page (<c>Closed.Frozen</c>, with the date in words); null for an open one.</summary>
     [Parameter] public string? Frozen { get; set; }

@@ -94,13 +94,13 @@ public static class PositionConsent
     /// <summary>
     /// The version of the consent text in force. The text itself is in the client's resources under this version; a new
     /// wording gets a new version, and consents given to an older one are asked again. 2026-11-18 (owner): the text covers the
-    /// "Man svarbu" marks as well as the sides (2026-11-13: sides only).
+    /// "Man svarbu" marks as well as the sides (2026-11-13: sides only); 2026-12-23 (design 8.33.2): and the support of proposals.
     /// </summary>
-    public const string TextVersion = "2026-11-18";
+    public const string TextVersion = "2026-12-23";
 }
 
 /// <summary>
-/// Deletes a person's positions and their "Man svarbu" marks, inside the caller's transaction: withdrawing the consent
+/// Deletes a person's positions, their "Man svarbu" marks and their support of proposals (design 8.33.2), inside the caller's transaction: withdrawing the consent
 /// deletes the positions (design 6.5), and so will deleting the account. Implemented by the Appeals module.
 /// </summary>
 public interface IPositionErasure

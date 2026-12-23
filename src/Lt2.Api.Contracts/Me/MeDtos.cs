@@ -127,7 +127,7 @@ public sealed record TermsAcceptanceRequest
 /// <summary>The version of the consent text the client shows (design 6.5); the server accepts consent to this one only.</summary>
 public static class PositionConsentText
 {
-    public const string Version = "2026-11-18";
+    public const string Version = "2026-12-23";
 }
 
 /// <summary>

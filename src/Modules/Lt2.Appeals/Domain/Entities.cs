@@ -345,6 +345,23 @@ internal sealed class Endorsement
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>
+/// <c>appeals.proposal_support</c> (design 5.3, 8.33.2): one person supports one proposal to a bill ("Palaikau"). Special-category
+/// data, kept as a position is: no history, never shown for a person.
+/// </summary>
+internal sealed class ProposalSupport
+{
+    /// <summary>The proposal, a row of the Parliament module's.</summary>
+    public Guid ProposalId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    /// <summary>The bill's record, beside which the person's side is read (how many supporters ask to vote against).</summary>
+    public Guid RecordId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 /// <summary><c>appeals.report</c>: notice and action under the Digital Services Act (design 5.3, 8.3).</summary>
 internal sealed class Report
 {

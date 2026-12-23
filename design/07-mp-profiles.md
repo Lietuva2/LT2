@@ -371,7 +371,7 @@ GET /api/v1/factions            GET /api/v1/factions/{slug}
 GET /api/v1/committees          GET /api/v1/committees/{slug}
 GET /api/v1/bills?q=&cursor=                 bills with votes, latest vote first
 GET /api/v1/bills/{number}                   with the act adopted from it (7.2), when one matches
-GET /api/v1/bills/{number}/proposals?limit=  its proposals (7.2), newest first, 5 by default, at most 2000, with the total
+GET /api/v1/bills/{number}/proposals?limit=  its proposals and their support (7.2, 8.33.6), 5 by default, at most 2000, with the totals
 GET /api/v1/votes?q=&kind=&until=&broadInterest=&limit=&cursor=   the history of votes, newest first (8.18)
 GET /api/v1/votes/{id}                      totals, wording, notes, faction positions, every ballot
 GET /api/v1/meta/imports                    last successful import per source

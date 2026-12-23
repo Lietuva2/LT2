@@ -1234,6 +1234,80 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("person", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.ProposalAttempt", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<bool>("AskedProvider")
+                        .HasColumnType("boolean")
+                        .HasColumnName("asked_provider");
+
+                    b.Property<DateTimeOffset?>("NextAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_at");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset>("TriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tried_at");
+
+                    b.HasKey("ProposalId")
+                        .HasName("pk_proposal_attempt");
+
+                    b.HasIndex("TriedAt")
+                        .HasDatabaseName("ix_proposal_attempt_tried_at");
+
+                    b.ToTable("proposal_attempt", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ProposalDescription", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<DateTimeOffset>("FirstWrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_written_at");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("character varying(90)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("WrittenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at");
+
+                    b.HasKey("ProposalId")
+                        .HasName("pk_proposal_description");
+
+                    b.ToTable("proposal_description", "parliament", t =>
+                        {
+                            t.HasCheckConstraint("ck_proposal_description_source", "source IN ('ai', 'moderator')");
+                        });
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.RawDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2023,6 +2097,26 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_mp_stat_term_term_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ProposalAttempt", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.BillProposal", null)
+                        .WithOne()
+                        .HasForeignKey("Lt2.Parliament.Domain.ProposalAttempt", "ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_attempt_bill_proposal_proposal_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.ProposalDescription", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.BillProposal", null)
+                        .WithOne()
+                        .HasForeignKey("Lt2.Parliament.Domain.ProposalDescription", "ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proposal_description_bill_proposal_proposal_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.Session", b =>

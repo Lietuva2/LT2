@@ -187,6 +187,23 @@ internal static class ClaudeDebateMapping
 }
 
 /// <summary>
+/// The request for a proposal's description (design 8.33.3), as pure functions: the system prompt is
+/// <c>proposal-description.prompt.md</c> with the bill filled in, the user message the proposal's document whole. A closing tag
+/// inside the text is broken so it cannot end its element.
+/// </summary>
+internal static class ClaudeProposalMapping
+{
+    public static string SystemPrompt(ProposalSource source) =>
+        ClaudeDraftMapping.WithoutComment(AiPrompts.ProposalDescription)
+            .Replace("{{number}}", source.BillNumber, StringComparison.Ordinal)
+            .Replace("{{title}}", source.BillTitle, StringComparison.Ordinal)
+            .Trim();
+
+    public static string UserMessage(ProposalSource source) =>
+        "<proposal>\n" + source.Text.Replace("</proposal", "< /proposal", StringComparison.OrdinalIgnoreCase) + "\n</proposal>";
+}
+
+/// <summary>
 /// <see cref="IAiAssistant"/> through the Claude API (design 8.11.4; provider decided by the owner on 2026-11-13, for the
 /// description draft only). Sends only the bill's number, its title and the pasted official text. The model is the runtime
 /// setting <c>Ai:DraftModel</c>. Failures become a plain refusal for the moderator and a log line without the text or the key.
@@ -226,6 +243,15 @@ internal sealed class ClaudeAiAssistant(
         return AskAsync(
             model => ClaudeDraftMapping.Request(ClaudeDebateMapping.SystemPrompt(request), ClaudeDebateMapping.UserMessage(request), model),
             "AI debate summaries",
+            cancellationToken);
+    }
+
+    public Task<Result<string>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(
+            model => ClaudeDraftMapping.Request(ClaudeProposalMapping.SystemPrompt(request), ClaudeProposalMapping.UserMessage(request), model),
+            "AI description of a proposal to bill " + request.BillNumber,
             cancellationToken);
     }
 

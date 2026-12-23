@@ -86,11 +86,13 @@
                                     <span class="label">@U["Sides.for"]</span>
                                     <span class="figure__num">@Display.Number(item.For)</span>
                                     <span class="small num">@U.Format("Sides.Older", Display.Number(item.ForOlderThan30Days))</span>
+                                    <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" />
                                 </div>
                                 <div class="figure figure--against figure--m">
                                     <span class="label">@U["Sides.against"]</span>
                                     <span class="figure__num">@Display.Number(item.Against)</span>
                                     <span class="small num">@U.Format("Sides.Older", Display.Number(item.AgainstOlderThan30Days))</span>
+                                    <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
                                 </div>
                             </div>
                             <SplitBar For="item.For" Against="item.Against" Abstain="0" Small="true" />
@@ -122,6 +124,8 @@
                             </div>
                             @* Design 8.14.4: the organisations named under the bill, as in the MPs' email, frozen with the summary. *@
                             <Lt2.Web.Client.Organisations.DigestOrganisationLine BillNumber="@item.BillNumber" Organisations="item.Organisations" Id="@($"digest-orgs-{run.Id:N}-{item.BillNumber}")" />
+                            @* Design 8.33.5: the supported proposals named under the bill. *@
+                            <Lt2.Web.Client.Appeals.DigestProposalLines BillNumber="@item.BillNumber" Proposals="item.Proposals" Id="@($"digest-proposals-{run.Id:N}-{item.BillNumber}")" />
                         </section>
                     }
                 </section>

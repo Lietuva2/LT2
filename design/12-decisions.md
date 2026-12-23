@@ -13,8 +13,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 ## 6. Security and data protection
 
 - Administrators set and lift writing restrictions as moderators do (6.3, 2026-11-13).
-- The positions consent covers both a person's side on bills and the arguments they mark "Man svarbu"; its text is
-  version 2026-11-18. A consent to an earlier text is not the one in force: the person is asked again before a new side or
+- The positions consent covers a person's side on bills, the arguments they mark "Man svarbu" and the proposals they
+  support; its text is version 2026-12-23. A consent to an earlier text is not the one in force: the person is asked again before a new side or
   mark, and nothing of theirs is deleted (6.5, 2026-11-18).
 - The account page shows the positions consent and its withdrawal for any consent not withdrawn, whatever text it was
   given to ("show any live consent"); a consent to an older text has one line more, with the text in force to read and
@@ -99,6 +99,14 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   MPs matched by name and linked to their profiles; proposals from outside the Seimas named by the sending organisation;
   read every six hours. The MP's profile lists the bills the MP made proposals to, one row per bill, without a total or
   anything that ranks MPs (7.3, owner, 2026-12-15: "a plain list").
+- Members support proposals to bills: support only, no opposing; a full-width section on the bill's page, closed at first with
+  how many there are and how much support they have, then opened in place; the supported ones also in the summaries to MPs
+  (8.33, 2026-12-22, 2026-12-23). No separate answer for "with this proposal I would ask to vote for": supporting a proposal
+  while asking to vote against the bill says it (8.33.2, 2026-12-23).
+- Beside each side's number, on the bill's page and in the summaries, how many of that side support a proposal: "iš jų 500
+  palaiko pasiūlymą X" (8.33.2, 2026-12-23). The designer's choices as built, for the owner to review: the one proposal the
+  side supports most, from 10 people; descriptions by the server's AI, without which a proposal has no button; the list
+  "Pasiūlymai" under "Projektai".
 - The acts the Seimas adopted are read from the Register of Legal Acts (data.gov.lt dataset 2613) and an adopted bill's
   page shows its act, TAR link and in-force date (7.2, 8.12.1, owner, 2026-12-16: "at least add the links to TAR, show
   the Įsigaliojimo data"). The designer's choices as built, for the owner to review: read through the data portal's API

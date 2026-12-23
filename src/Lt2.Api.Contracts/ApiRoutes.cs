@@ -150,8 +150,24 @@ public static class ParliamentRoutes
     public const string Bills = ApiRoutes.Prefix + "/bills";
     public const string Bill = Bills + "/{number}";
 
-    /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first (<c>?limit=</c>, <see cref="ProposalLimits"/>).</summary>
+    /// <summary>Design 7.2, 8.33.1: a bill's proposals (<c>?limit=</c>, <see cref="ProposalLimits"/>).</summary>
     public const string BillProposals = Bill + "/proposals";
+
+    /// <summary>Design 8.33.2: the caller supports a proposal (<c>PUT</c>) or takes the support back (<c>DELETE</c>).</summary>
+    public const string ProposalSupport = BillProposals + "/{id:guid}/support";
+
+    /// <summary>Design 8.33.4: the bills with described proposals still considered (<c>GET</c>).</summary>
+    public const string Proposals = ApiRoutes.Prefix + "/proposals";
+
+    /// <summary>Design 8.33.2: the proposals the caller supports (<c>GET</c>).</summary>
+    public const string MyProposals = ApiRoutes.Me.Root + "/proposals";
+
+    /// <summary>Design 8.33.3, moderator: a proposal's description written (<c>PUT</c>) or removed (<c>DELETE</c>).</summary>
+    public const string ProposalDescription = ApiRoutes.Prefix + "/moderation/proposals/{id:guid}/description";
+
+    public static string ProposalSupportOf(string number, Guid id) => $"{BillByNumber(number)}/proposals/{id:D}/support";
+
+    public static string ProposalDescriptionOf(Guid id) => $"{ApiRoutes.Prefix}/moderation/proposals/{id:D}/description";
     public const string Votes = ApiRoutes.Prefix + "/votes";
     public const string Vote = Votes + "/{id:long}";
     public const string Imports = ApiRoutes.Prefix + "/meta/imports";

@@ -450,6 +450,9 @@ internal sealed class DigestService(
                 // The organisations' line as it would go now (design 8.14.4): a moderator's keep-out or block still changes it.
                 var lines = DigestOrganisationRules.ByBill(
                     await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), cancellationToken), run.CreatedAt);
+
+                // And the supported proposals, as they would go now (design 8.33.5).
+                var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, cancellationToken);
                 var counts = await CeilingCountsAsync(db, DigestRules.WeekStart(run.RunDate), state.On, exclude: run.Id, cancellationToken);
                 var wouldGo = state.On
                     ? (await PlanAsync(db, run.Kind, recipients, counts, maxPerWeek, cancellationToken)).Count(p => p.Official is DeliveryStatuses.Queued or DeliveryStatuses.Introduced)
@@ -466,13 +469,14 @@ internal sealed class DigestService(
                                 .Select(x => new DigestReviewReason(x.Reason.Id, side, x.Reason.Text, x.Reason.Endorsements, x.Choice.Replacement)))
                             .ToList();
                         var line = lines.GetValueOrDefault(i.BillNumber) ?? [];
+                        var supported = proposals.GetValueOrDefault(i.BillNumber);
                         return c is null
                             ? new DigestReviewItem(i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                                 i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, Held: false, Gone: true, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line)
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported)
                             : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, c.Planned?.Stage ?? i.Stage, c.Planned?.Date ?? i.PlannedDate, c.For,
                                 c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days, c.SurgeSharePercent, c.SurgeWindowHours, c.Held, Gone: false, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line);
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported);
                     }).ToList()));
             }
         }
@@ -491,7 +495,7 @@ internal sealed class DigestService(
                     i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                     i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, false, false,
                     Snapshot(i).Select(r => new DigestReviewReason(null, r.Side, r.Text, r.Endorsements, false)).ToList(),
-                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i))).ToList()));
+                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i), ProposalsOf(i))).ToList()));
         }
 
         return result;
@@ -722,6 +726,9 @@ internal sealed class DigestService(
         // The organisations' line (design 8.14.4): statements public when the summary was prepared, of organisations confirmed,
         // not blocked and not kept out of summaries now.
         var lines = DigestOrganisationRules.ByBill(await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), ct), run.CreatedAt);
+
+        // The supported proposals (design 8.33.5): still open now, described when the summary was prepared, their numbers now.
+        var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, ct);
         var kept = new List<DigestItem>();
         foreach (var item in items)
         {
@@ -756,6 +763,7 @@ internal sealed class DigestService(
                     .ToList(),
                 JsonSerializerOptions.Web);
             item.Organisations = JsonSerializer.Serialize(lines.GetValueOrDefault(item.BillNumber) ?? [], JsonSerializerOptions.Web);
+            item.Proposals = proposals.GetValueOrDefault(item.BillNumber) is { } supported ? JsonSerializer.Serialize(supported, JsonSerializerOptions.Web) : null;
         }
 
         await db.SaveChangesAsync(ct);
@@ -1153,6 +1161,10 @@ internal sealed class DigestService(
     private static List<DigestOrganisation>? OrganisationsOf(DigestItem i) =>
         i.Organisations is { } json ? JsonSerializer.Deserialize<List<DigestOrganisation>>(json, JsonSerializerOptions.Web) ?? [] : null;
 
+    /// <summary>The supported proposals as frozen (design 8.33.5); null when none was named.</summary>
+    private static DigestProposals? ProposalsOf(DigestItem i) =>
+        i.Proposals is { } json ? JsonSerializer.Deserialize<DigestProposals>(json, JsonSerializerOptions.Web) : null;
+
     /// <summary>The runs as their public copy shows them; with <paramref name="recordId"/>, only that record's item.</summary>
     private static async Task<IReadOnlyList<DigestRunInfo>> InfoAsync(NotificationsDb db, IReadOnlyList<DigestRun> runs, CancellationToken ct, Guid? recordId = null)
     {
@@ -1185,7 +1197,8 @@ internal sealed class DigestService(
                     OrganisationsOf(i),
                     i.Committee is { } committee
                         ? new DigestItemCommittee(committee, i.CommitteeName ?? committee, i.CommitteeDay!.Value, i.CommitteeStartsAt, i.CommitteeOnly)
-                        : null)).ToList(),
+                        : null,
+                    ProposalsOf(i))).ToList(),
                 r.SentCount,
                 r.SentAt,
                 r.DueAt,

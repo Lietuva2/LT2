@@ -124,10 +124,7 @@ public sealed record ProposalAuthorInfo(string Name, MpRef? Mp);
 /// A proposal made to a bill (design 7.2, 8.12.1): its date, the revision it is made to, its e-seimas document, whether it was
 /// withdrawn, and who made it: the MPs, or the sending institution.
 /// </summary>
-public sealed record ProposalInfo(DateOnly RegisteredOn, string Revision, string Url, bool Withdrawn, IReadOnlyList<ProposalAuthorInfo> Authors, string? Institution);
-
-/// <summary>A bill's proposals, newest first, <c>limit</c> of them, and how many it has in all.</summary>
-public sealed record BillProposals(IReadOnlyList<ProposalInfo> Items, int Total);
+public sealed record ProposalInfo(Guid Id, DateOnly RegisteredOn, string Revision, string Url, bool Withdrawn, IReadOnlyList<ProposalAuthorInfo> Authors, string? Institution);
 
 /// <summary>
 /// A bill an MP made proposals to (design 7.3, owner 2026-12-15): the date of the MP's latest one to it, how many, how many of
@@ -284,8 +281,11 @@ public interface IParliamentQueries
 
     Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken);
 
-    /// <summary>A bill's proposals (design 7.2, 8.12.1), newest first, at most <paramref name="limit"/>; null for a bill the site does not know.</summary>
-    Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken);
+    /// <summary>
+    /// The given proposals with who made each (design 7.2, 8.33.1), by id; an unknown one is missing. Which are open, and their
+    /// descriptions: <see cref="IBillProposals"/>.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ProposalInfo>> ProposalsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>The bills an MP made proposals to (design 7.3), latest first, at most <paramref name="limit"/>; null for an unknown MP.</summary>
     Task<MpProposals?> MpProposalsAsync(string slug, int limit, CancellationToken cancellationToken);

@@ -189,6 +189,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("Proposals")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("proposals");
+
                     b.Property<string>("Reasons")
                         .IsRequired()
                         .HasColumnType("jsonb")

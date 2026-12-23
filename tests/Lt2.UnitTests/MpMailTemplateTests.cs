@@ -319,4 +319,38 @@ public sealed class MpMailTemplateTests
         text.ShouldContain("Daugiau suvestinių nesiųsime");
         text.ShouldContain("Atsiųsti naują nuorodą");
     }
+
+    /// <summary>Design 8.33.5 (owner, 2026-12-23): the most supported proposals under a bill, and beside each side's number the one it supports most.</summary>
+    [Fact]
+    public void The_summary_names_the_supported_proposals_and_beside_each_sides_number_the_one_it_supports_most()
+    {
+        var family = new SideProposal(Guid.NewGuid(), "Mažesnis tarifas parduodant šeimos verslą", true, 310);
+        var later = new SideProposal(Guid.NewGuid(), "Pataisa įsigaliotų metais vėliau", false, 640);
+        var bill = Bill("XVP-0412");
+        var withProposals = Email() with
+        {
+            Bills = [bill with
+            {
+                Item = bill.Item with
+                {
+                    Proposals = new DigestProposals(
+                        [
+                            new DigestProposal(family.Id, family.Title, true, ["Ona Jonaitienė", "Marius Ąžuolaitis", "Eglė Beržinytė", "Laima Uosytė"], null, 1240, 310),
+                            new DigestProposal(later.Id, later.Title, false, [], "Pavyzdinė asociacija", 700, null),
+                        ],
+                        3, later, family),
+                },
+            }],
+        };
+
+        var text = Templates().Digest(withProposals).TextBody;
+        text.ShouldContain("Prašo balsuoti už: 6 800 (iš jų 6 150 – paskyros senesnės nei 30 d.)\n  iš jų 640 palaiko pasiūlymą „Pataisa įsigaliotų metais vėliau“");
+        text.ShouldContain("Prašo balsuoti prieš: 4 280 (iš jų 3 900 – paskyros senesnės nei 30 d.)\n  iš jų 310 palaiko pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“");
+        text.ShouldContain("Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: 3):");
+        text.ShouldContain("· Mažesnis tarifas parduodant šeimos verslą: 1 240 palaiko, iš jų 310 prašo balsuoti prieš projektą. Siūlo: Ona Jonaitienė, Marius Ąžuolaitis, Eglė Beržinytė ir dar 1.");
+        text.ShouldContain("· Pataisa įsigaliotų metais vėliau: 700 palaiko. Siūlo: Pavyzdinė asociacija.");
+        text.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
+        text.ShouldContain("https://lt2.test/seimas/XVP-0412?pasiulymai=5#proposals-list");
+        Templates().Digest(Email()).TextBody.ShouldNotContain("pasiūlym", Case.Insensitive, "a bill without them says nothing");
+    }
 }

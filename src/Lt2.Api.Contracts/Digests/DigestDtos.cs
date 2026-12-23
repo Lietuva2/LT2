@@ -16,6 +16,18 @@ public sealed record DigestReasonResponse(string Side, string Text, int Endorsem
 /// </summary>
 public sealed record DigestOrganisationResponse(string Stance, Guid OrganisationId, string Slug, string Name, Guid StatementId);
 
+/// <summary>
+/// A supported proposal named in a summary under its bill (design 8.33.5): its title and whether AI wrote it, who made it (the
+/// MPs' names or the institution), its supporters, and how many of them ask to vote against the bill (null when too few to say).
+/// </summary>
+public sealed record DigestProposalResponse(Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against);
+
+/// <param name="Open">How many proposals to the bill the Seimas was considering in all.</param>
+/// <param name="For">The proposal most of those asking to vote for the bill support; null when too few to say.</param>
+/// <param name="Against">The same for those asking to vote against it.</param>
+public sealed record DigestProposalsResponse(
+    IReadOnlyList<DigestProposalResponse> Named, int Open, Parliament.SideProposalResponse? For = null, Parliament.SideProposalResponse? Against = null);
+
 /// <remarks>
 /// <c>ForReasonsOf</c> and <c>AgainstReasonsOf</c> (design 8.4, owner 2026-11-20): the published arguments a side has, set only when the
 /// arguments listed are not all of them (the heading reads "(iš N)"); null otherwise, and in a snapshot made before it was kept.
@@ -38,6 +50,9 @@ public sealed record DigestItemResponse(
     int? AgainstReasonsOf = null,
     IReadOnlyList<DigestOrganisationResponse>? Organisations = null)
 {
+    /// <summary>The supported proposals named under the bill (design 8.33.5); null when none is.</summary>
+    public DigestProposalsResponse? Proposals { get; init; }
+
     /// <summary>
     /// The bill's main committee and its day in the summary's week, when the bill is in the weekly summary for it or has one
     /// (design 8.32.5); null otherwise.
@@ -112,7 +127,11 @@ public sealed record DigestReviewItemResponse(
     IReadOnlyList<DigestReviewReasonResponse> Reasons,
     int? ForReasonsOf = null,
     int? AgainstReasonsOf = null,
-    IReadOnlyList<DigestOrganisationResponse>? Organisations = null);
+    IReadOnlyList<DigestOrganisationResponse>? Organisations = null)
+{
+    /// <summary>The supported proposals named under the bill (design 8.33.5), for a prepared summary as it would go now; null when none is.</summary>
+    public DigestProposalsResponse? Proposals { get; init; }
+}
 
 /// <summary>
 /// A summary on the moderators' screen (design 8.19.2, owner 2026-11-17): its common text once, as MPs read it. Status
@@ -163,7 +182,17 @@ public sealed record DigestRulesResponse(
     int ReasonsPerSide,
     string Sending = "off",
     string SendingSetting = "off",
-    int ReviewHours = 24);
+    int ReviewHours = 24)
+{
+    /// <summary>The setting <c>Digest:ProposalMinimum</c> (design 8.33.5): the fewest supporters with which a proposal is named.</summary>
+    public int ProposalMinimum { get; init; }
+
+    /// <summary>The setting <c>Proposals:SideMinimum</c> (design 8.33.2): the fewest of one side who support a proposal for their number to be said.</summary>
+    public int ProposalSideMinimum { get; init; }
+
+    /// <summary>How many proposals a bill's part names at most.</summary>
+    public int ProposalsPerBill { get; init; }
+}
 
 /// <summary>
 /// Sending as it is now (design 8.19.1: <c>off</c> or <c>automatic</c>), the same as <see cref="DigestRulesResponse.Sending"/>

@@ -1,3 +1,5 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Parliament;
 
 /// <summary>What one import run did.</summary>
@@ -103,6 +105,29 @@ public sealed record DebateSummaryOutcome(long VoteId, string Status, string? Pr
 public interface IDebateSummaryRun
 {
     Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// What became of a proposal in a run of the server's proposal descriptions (design 8.33.3): how the try ended
+/// (<c>saved</c>, <c>not-enough</c>, <c>no-text</c>, <c>too-long</c>, <c>failed</c>) and why, for a document it could not read.
+/// </summary>
+public sealed record ProposalDescriptionOutcome(Guid ProposalId, string BillNumber, string Outcome, string? Detail);
+
+/// <summary>
+/// Design 8.33.3: the server describes open proposals from their e-seimas documents. Off (an empty list) while
+/// <c>ESeimas:BaseAddress</c> is empty, no AI provider is configured or <c>Ai:ProposalsPerDay</c> is 0.
+/// </summary>
+public interface IProposalDescriptionRun
+{
+    Task<IReadOnlyList<ProposalDescriptionOutcome>> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Design 8.33.3: a moderator writes, corrects or removes a proposal's description; audited, never the text.</summary>
+public interface IProposalDescriptions
+{
+    Task<Result<Unit>> WriteAsync(Guid proposalId, string? title, string? text, StaffActor moderator, CancellationToken cancellationToken);
+
+    Task<Result<Unit>> RemoveAsync(Guid proposalId, StaffActor moderator, CancellationToken cancellationToken);
 }
 
 /// <summary>One draft agenda document the server read: its address, the day it names (if it could tell), what it did

@@ -306,6 +306,17 @@ public sealed class DebateSummaryJob(IDebateSummaryRun summaries)
 }
 
 /// <summary>
+/// Design 8.33.3: hourly in the day, describes open proposals to bills from their e-seimas documents with the AI provider. A
+/// document it cannot read is logged and noted by the reader.
+/// </summary>
+public sealed class ProposalDescriptionJob(IProposalDescriptionRun descriptions)
+{
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public async Task RunAsync(CancellationToken cancellationToken) => await descriptions.RunAsync(cancellationToken);
+}
+
+/// <summary>
 /// Summaries (design 8.4, 8.19; owner 2026-11-17): every 15 minutes, prepares the weekly or before-vote summary once its
 /// preparation time (<c>Digest:ReviewHours</c> before it goes) has come, telling the moderators, and lets go every prepared one
 /// whose time has come: a dry run while sending is off, sent with <c>automatic</c>. The log line holds counts only, never an MP

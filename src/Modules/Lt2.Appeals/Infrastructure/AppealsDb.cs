@@ -19,6 +19,8 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
 
     public DbSet<Endorsement> Endorsements => Set<Endorsement>();
 
+    public DbSet<ProposalSupport> ProposalSupports => Set<ProposalSupport>();
+
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
@@ -149,6 +151,15 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             // A person's marks erased with the consent or the account, or withdrawn at an MP's take-over (PositionErasure).
             e.HasIndex(x => x.UserId);
             e.HasOne<Reason>().WithMany().HasForeignKey(x => x.ReasonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<BillRecord>().WithMany().HasForeignKey(x => x.RecordId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProposalSupport>(e =>
+        {
+            e.ToTable("proposal_support");
+            e.HasKey(x => new { x.ProposalId, x.UserId });
+            e.HasIndex(x => new { x.RecordId, x.UserId });
+            e.HasIndex(x => x.UserId);
             e.HasOne<BillRecord>().WithMany().HasForeignKey(x => x.RecordId).OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -101,6 +101,9 @@ public static class AppealsModule
         services.AddScoped<ICommentModeration>(sp => sp.GetRequiredService<CommentsService>());
         services.AddScoped<ICommentFeed>(sp => sp.GetRequiredService<CommentsService>());
 
+        // Design 8.33.2: supporting a proposal to a bill.
+        services.AddScoped<IProposalSupports, ProposalSupportService>();
+
         // Design 8.14.14 (stage B): following organisations reads them through this; the codes are Identity's (IOrganisationCodeSwitch).
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();
         services.AddScoped<IAppealsMaintenance, AppealsMaintenance>();

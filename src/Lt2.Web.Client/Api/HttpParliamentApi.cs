@@ -70,7 +70,7 @@ internal sealed class HttpParliamentApi(ApiHttp http) : IParliamentApi
     private static string? Number(int? value) => value?.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The query string of the values that are given ("" when none is).</summary>
-    private static string Query(params (string Name, string? Value)[] values)
+    internal static string Query(params (string Name, string? Value)[] values)
     {
         var given = values.Where(v => !string.IsNullOrEmpty(v.Value)).Select(v => $"{v.Name}={Uri.EscapeDataString(v.Value!)}").ToArray();
         return given.Length == 0 ? "" : "?" + string.Join('&', given);

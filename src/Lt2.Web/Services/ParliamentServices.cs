@@ -221,17 +221,6 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         };
     }
 
-    /// <summary>Design 7.2, 8.12.1: a bill's proposals, newest first; the limit read as <see cref="ProposalLimits"/> reads it.</summary>
-    public async Task<Result<BillProposalsResponse>> BillProposalsAsync(string number, int? limit, CancellationToken ct)
-    {
-        if (await queries.ProposalsAsync(number, ProposalLimits.Of(limit), ct) is not { } page)
-        {
-            return NotFound;
-        }
-
-        return new BillProposalsResponse(page.Items.Select(p => p.ToResponse()).ToList(), page.Total);
-    }
-
     /// <summary>Design 7.3: the bills an MP made proposals to, latest first, with their readable titles; the limit as <see cref="ProposalLimits"/> reads it.</summary>
     public async Task<Result<MpProposalsResponse>> MpProposalsAsync(string slug, int? limit, CancellationToken ct)
     {
@@ -445,7 +434,7 @@ internal sealed class ServerDebateModerationApi(DebateReads reads, ErrorMapper e
 }
 
 /// <summary>Server-side <see cref="IParliamentApi"/> for the server-rendered pages: <see cref="ParliamentReads"/>, in-process.</summary>
-internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper errors) : IParliamentApi
+internal sealed class ServerParliamentApi(ParliamentReads reads, ProposalReads proposals, ErrorMapper errors) : IParliamentApi
 {
     public async Task<ApiResult<TermResponse>> GetCurrentTermAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CurrentTermAsync(cancellationToken));
@@ -481,7 +470,7 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ErrorMapper err
         errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
 
     public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BillProposalsAsync(number, limit, cancellationToken));
+        errors.ToApiResult(await proposals.OfBillAsync(number, limit, cancellationToken));
 
     public async Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpProposalsAsync(slug, limit, cancellationToken));

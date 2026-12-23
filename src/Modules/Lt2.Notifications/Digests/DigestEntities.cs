@@ -130,6 +130,9 @@ internal sealed class DigestItem
     /// </summary>
     public string? Organisations { get; set; }
 
+    /// <summary>The supported proposals named as JSON (design 8.33.5, <c>DigestProposals</c>), written when the summary goes; null when none is.</summary>
+    public string? Proposals { get; set; }
+
     /// <summary>
     /// The bill's committee day in a weekly summary's week (design 8.32.5): the committee's address and name, the day and its
     /// sitting's start; null without one.

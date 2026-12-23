@@ -397,28 +397,19 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             : null;
     }
 
-    public async Task<BillProposals?> ProposalsAsync(string number, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, ProposalInfo>> ProposalsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, ProposalInfo>();
+        }
+
+        var list = ids.ToList();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        // One command for the many bills with none, a second for the page with its authors.
-        var bill = await db.Bills.AsNoTracking().Where(b => b.Number == number)
-            .Select(b => new { b.Id, Total = db.BillProposals.Count(p => p.BillId == b.Id) })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (bill is null)
-        {
-            return null;
-        }
-
-        if (bill.Total == 0)
-        {
-            return new BillProposals([], 0);
-        }
-
-        var page = await db.BillProposals.AsNoTracking().Where(p => p.BillId == bill.Id)
-            .OrderByDescending(p => p.RegisteredOn).ThenByDescending(p => p.Revision).ThenBy(p => p.Url)
-            .Take(Math.Max(0, limit))
+        var rows = await db.BillProposals.AsNoTracking().Where(p => list.Contains(p.Id))
             .Select(p => new
             {
+                p.Id,
                 p.RegisteredOn,
                 p.Revision,
                 p.Url,
@@ -432,10 +423,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                            select new { a.Name, Mp = person == null ? null : new MpRef(person.Slug, person.FirstName, person.LastName) }).ToList(),
             })
             .ToListAsync(cancellationToken);
-        var items = page.Select(p => new ProposalInfo(
-            p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorInfo(a.Name, a.Mp)).ToList(), p.Institution)).ToList();
-        var total = bill.Total;
-        return new BillProposals(items, total);
+        return rows.ToDictionary(p => p.Id, p => new ProposalInfo(
+            p.Id, p.RegisteredOn, p.Revision, p.Url, p.Withdrawn, p.Authors.Select(a => new ProposalAuthorInfo(a.Name, a.Mp)).ToList(), p.Institution));
     }
 
     public async Task<MpProposals?> MpProposalsAsync(string slug, int limit, CancellationToken cancellationToken)

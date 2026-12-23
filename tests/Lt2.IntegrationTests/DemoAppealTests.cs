@@ -170,7 +170,16 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
     {
         await Database.FreeBillAsync(AppealSteps.TaxBill);
         await Database.FreeBillAsync(DemoAppeal.AiBill);
+        // One of the stand-in's proposals to the bill (design 8.33), by the row id it has there.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+            SELECT '00000000-0000-4000-8000-000000000004', id, number, date '2099-01-01', 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/demonstracinis', false, 'Pavyzdinė asociacija'
+            FROM parliament.bill WHERE number = @b ON CONFLICT (id) DO NOTHING
+            """,
+            ("b", DemoAppeal.Bill));
         var first = await DemoAppeal.RunAsync(Configuration(true), Database.MigratorConnectionString, TimeProvider.System, CancellationToken.None);
+        first.ProposalSupports.ShouldBe(700);
         first.Status.ShouldBe("created");
         first.AccountsCreated.ShouldBe(6800 + 4280);
         first.AiDescription.ShouldBe("created");
@@ -188,6 +197,12 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         (await Database.ScalarAsync<long>("SELECT count(*) FROM appeals.comment_agreement a JOIN appeals.comment c ON c.id = a.comment_id WHERE c.bill_number = @b", ("b", DemoAppeal.Bill))).ShouldBe(3);
 
         using var stranger = NewBrowser();
+
+        // Design 8.33: the invented support, with the line beside a side's number.
+        var proposals = await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillProposalsResponse>(Lt2.Api.Contracts.ParliamentRoutes.BillProposalsByNumber(DemoAppeal.Bill));
+        proposals.Support.ShouldBe(700);
+        proposals.For.ShouldNotBeNull().Supporters.ShouldBe(640);
+        await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000004'");
 
         // Design 8.13: the second bill has an invented AI summary nobody has read, with its label, address and day.
         var described = await stranger.RecordAsync(DemoAppeal.AiBill);
