@@ -141,9 +141,7 @@ internal sealed class CodeSignInHandler(
         if (!user.EmailConfirmed)
         {
             user.EmailConfirmed = true;
-            profile.VerificationLevel = VerificationLevels.Email;
             await users.UpdateAsync(user);
-            await db.SaveChangesAsync(cancellationToken);
         }
 
         // A new session under a new key, whichever account the browser held before (design 6.2): never a silent switch.

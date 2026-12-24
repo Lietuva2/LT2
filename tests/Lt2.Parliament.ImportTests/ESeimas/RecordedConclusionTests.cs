@@ -114,6 +114,22 @@ public sealed class RecordedConclusionTests
             p => p.Succeeded.ShouldBeTrue(), p => p.BillNumber.ShouldBe("XVP-0412"), p => (p.For, p.Against, p.Abstain).ShouldBe((8, 1, 0)));
     }
 
+    /// <summary>
+    /// A heading with its number mistyped ("XV-2132" for XVP-2132, 2026-12): the decision's bill with the same digits is the conclusion's,
+    /// wherever another is referred to; when none or no single one has them, no bill is read and a person says which.
+    /// </summary>
+    [Theory]
+    [InlineData("XV-0412", "pritarti komiteto patobulintam projektui XVP-0412(2)", "XVP-0412")]
+    [InlineData("XV-0412", "sujungus su projektu Nr. XVP-0999, pritarti komiteto patobulintam projektui XVP-0412(2)", "XVP-0412")]
+    [InlineData("XV-0412", "pritarti komiteto patobulintam projektui XVP-0412(2), sujungtam su projektu Nr. XVP-0999", "XVP-0412")]
+    [InlineData("XV-0412", "projektams XVP-0412 ir XIVP-0412 pritarti", null)]
+    [InlineData("XV-0412", "pritarti komiteto patobulintam projektui XVP-0999", null)]
+    [InlineData("XV-0412", "pritarti komiteto patobulintam projektui", null)]
+    [InlineData("", "pritarti komiteto patobulintam projektui XVP-0412(2)", "XVP-0412")]
+    [InlineData("", "sujungus su projektu Nr. XVP-0999, pritarti komiteto patobulintam projektui XVP-0412(2)", null)]
+    public void The_bill_of_a_conclusion_with_its_number_mistyped_is_the_decisions_with_the_same_digits(string heading, string decision, string? bill) =>
+        ConclusionParser.Parse(Conclusion("Ekonomikos ir inovacijų komitetas", heading, decision, "už – 8, prieš – 1, susilaikė – 0.")).BillNumber.ShouldBe(bill);
+
     [Theory]
     [InlineData("pritarti bendru sutarimu (už – 11, prieš – 0, susilaikė – 0)", CommitteeDecisions.Approve, "pritarti komiteto patobulintam projektui")]
     [InlineData("bendru sutarimu", CommitteeDecisions.Reject, "įstatymo projektą atmesti, atsižvelgiant į tai, kad pritarti kitam projektui nesiūloma")]

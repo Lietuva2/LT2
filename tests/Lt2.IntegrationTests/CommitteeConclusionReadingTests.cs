@@ -140,6 +140,23 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
         + $"<tr><td>str.</td><td>str. d.</td><td>p.</td></tr><tr><td>1.</td><td>Seimo narys J.Petraitis, {Day.AddDays(-6):yyyy-MM-dd}</td><td>5</td><td></td><td></td><td>…</td><td>Nepritarti.</td></tr></table><p>7.2.",
         StringComparison.Ordinal);
 
+    /// <summary>
+    /// The heading's number is mistyped, and the decision refers to another bill before its own: the conclusion is this bill's, so its
+    /// opinions stay beside the proposal. Taken for the other bill's, they would be dropped.
+    /// </summary>
+    [Fact]
+    public async Task A_conclusion_with_its_number_mistyped_keeps_its_opinions_though_it_refers_to_another_bill_first()
+    {
+        await ProposalAsync("XVP-9301", Day.AddDays(-5));
+        _text.Html = WithOpinion(Conclusion(
+            "Biudžeto ir finansų komitetas", "XV-9301", "sujungus su projektu Nr. XVP-0412, pritarti komiteto patobulintam projektui XVP-9301(2)", "bendru sutarimu"));
+
+        (await RunAsync()).ShouldHaveSingleItem().ShouldSatisfyAllConditions(o => o.Status.ShouldBe(ConclusionDocumentStatuses.Saved), o => o.Problem.ShouldBeNull());
+        using var visitor = NewBrowser();
+        (await visitor.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber("XVP-9301"))).Items.ShouldHaveSingleItem()
+            .Opinion.ShouldNotBeNull().Parts.ShouldBe([new ProposalOpinionPartResponse("rejected", null)]);
+    }
+
     [Fact]
     public async Task A_fetch_that_fails_is_tried_again_and_after_five_fails_for_good()
     {

@@ -24,6 +24,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
         var standing = await representatives.StandingAsync(user, ct);
         return new IdentityConfirmationResponse(mine.Value.Offered, mine.Value.ConfirmedAt, mine.Value.Invented, mine.Value.ByAdministrator)
         {
+            OnlyByAdministrator = mine.Value.OnlyByAdministrator,
             RepresentativesFrom = standing.From,
             RepresentativeRefusal = standing.Refusal,
         };

@@ -43,6 +43,14 @@ public sealed class PersonConfirmationTests
     }
 
     [Theory]
+    [InlineData(false, false, "none")]
+    [InlineData(false, true, "email")]
+    [InlineData(true, false, "person")]
+    [InlineData(true, true, "person")]
+    public void The_level_is_the_confirmed_person_else_the_proven_address_else_none(bool confirmed, bool emailProven, string level) =>
+        PersonConfirmationRules.LevelOf(confirmed, emailProven).ShouldBe(level);
+
+    [Theory]
     [InlineData("2008-12-24", true)]
     [InlineData("2008-12-25", false)]
     [InlineData("2008-02-29", true)]

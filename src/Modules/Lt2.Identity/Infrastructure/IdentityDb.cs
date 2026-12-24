@@ -111,7 +111,6 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.DisplayName).HasMaxLength(100);
             b.Property(x => x.NormalizedEmail).HasMaxLength(256);
             b.HasIndex(x => x.NormalizedEmail).IsUnique();
-            b.Property(x => x.VerificationLevel).HasMaxLength(20);
             b.HasOne<Invitation>().WithMany().HasForeignKey(x => x.InvitationId).OnDelete(DeleteBehavior.SetNull);
             b.Property(x => x.InvitationCode).HasMaxLength(64);
             b.Property(x => x.StaffPasskeyId).HasMaxLength(1024);

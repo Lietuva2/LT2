@@ -138,10 +138,10 @@ refusal sends `BotCheck = ""` or a raw string body; end-to-end steps that post s
 
 **Accounts.** Registration is by email only, by invitation during the closed trial (an MP office member's invitation counts
 as one, owner 2026-11-17, design 8.5.3), with a self-declared age of 18 or older. An account is pending until its address is proven; the display name, the age declaration and the terms of use are
-asked after the code, never before. One account per normalised address. Each account has a `verification_level` (`email` once proven; `none` stays on an account registered on a trial site
+asked after the code, never before. One account per normalised address. Each account has a level worked out by `PersonConfirmationRules.LevelOf` and never stored (`email` once proven; `none` stays on an account registered on a trial site
 without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new invited address in and answers
 `RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
-and `AccountHeader` asks for a passkey, `#passkey-needed`); `person` while the
+and `AccountHeader` asks for a passkey, `#passkey-needed`, by `MeResponse.EmailProven`); `person` while the
 identity is confirmed, next paragraph). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
 code and level, and every team code (`InvitationStats.TeamCodes`, usable first; `#inv-team-table`, one statement field for
@@ -149,7 +149,7 @@ its switches), never who invited whom, and can switch codes off. Invitations are
 While `Registration:RequireInvitation` is off nothing asks for a code (owner, 2026-12-24): `IAuthApi.GetRegistrationAsync`
 (`AuthReads`, `RegistrationInfoEndpoint`) tells `SignInFlow` (`InvitationRequired`, no `#reg-invite`; a link's code gives `#reg-invited`), `Home`
 (`#home-trial`) and `Terms` (`LegalDocument.Without`); `MyInvitationResponse.Needed` hides the typed code; `RegisterHandler` and
-`CompleteRegistrationHandler` pass over a code that does not work (`OpenRegistrationTests`).
+`CompleteRegistrationHandler` pass over a code that does not work (`OpenRegistrationTests`), and `SignInFlow.ForgetUnusableCodeAsync` drops one too long to be a code.
 A member changes the display name with the "Profilis" form (`PUT /me/profile`, `ProfileHandlers.SaveAsync`, design
 8.28.5; the designer's proposal awaiting the owner): the registration's rule (60 characters, empty allowed), refused under a
 writing restriction (asked of Appeals through `IWritingRestrictions`), as often as the member likes (owner, 2026-11-16; the
@@ -160,12 +160,12 @@ change shows beside older arguments too.
 **Confirming one's identity** (design 6.2, 6.6; owner, 2026-12-24; off: `Identity:Enabled`). Identity `Application/Confirmation/`:
 `PersonConfirmationHandlers` (start, complete, remove; by hand `ConfirmByHandAsync|RemoveByHandAsync`, the code read by `LithuanianPersonalCode`), `IPersonProvider` with `Authentigate` (OpenID Connect, Microsoft.IdentityModel; claims
 read: country, personal code, age over 18; nothing else) and `TrialPersonProvider` (`Identity:InventedProvider`, refused without `Demo:Allowed`), `PersonKeys`
-(the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; tables `person_confirmation`, `person_confirmation_attempt`.
+(the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; every write that depends on who is confirmed, the account's deletion included, under `IdentityLocks.ConfirmationsAsync`; tables `person_confirmation`, `person_confirmation_attempt`.
 Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityRoutes`), administrators' `POST /admin/accounts/identity/confirm|remove` (`IdentityByHandEndpoints`, the form `AccountIdentity` on "Paskyros"); pages `MyIdentity` (`#identity` on "Saugumas ir
 duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code` and drops them from the address; forms on
 that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
 transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
-`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`.
+`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`; none read or counted while `Identity:Enabled` is off.
 Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
 XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 
@@ -1677,7 +1677,8 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   old requests go in `MaintenanceHandler.PurgeExpiredAsync`. Locks: `IdentityLocks.PledgeCampaignsAsync`, `PledgeCampaignAsync`,
   and the address lock for one pledge per address; a pledge, a withdrawal, a confirmation and an account's deletion take the
   campaign's lock too (`LockOpenCampaignAsync`, after the address's: one order, address then campaign), as payments, entries
-  and the closing do, so `pledge_campaign.received` and the closing's counts change one at a time.
+  and the closing do, so `pledge_campaign.received` and the closing's counts change one at a time. Reads take no lock: the campaign with
+  its milestones and costs is read in one repeatable-read transaction (`MomentAsync`).
 - Host: `PledgeReads` and `ServerPledgeApi` (`Services/PledgeServices.cs`), `Endpoints/Pledges/PledgeEndpoints`.
   Contracts and validators: `Lt2.Api.Contracts/Pledges/PledgeDtos.cs` (`PledgeRoutes`, `PledgeLimits`); kinds, states and
   outcomes: `Lt2.Vocabulary/PledgeCodes.cs`.

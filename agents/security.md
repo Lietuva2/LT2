@@ -102,7 +102,9 @@ code review.
   session lacks; the host passes it on (`Representative`, `organisationRefusal`), and the Appeals module refuses where it writes, after
   membership, so no answer tells a stranger who represents what. A new action in an organisation's name takes a `Representative`,
   a new way of taking back only the account's id. `PasskeyChangeAsync` guards the passkeys and the confirmation of such an account: a new
-  way to add a passkey or confirm a person asks it. A person's proof lives in `person_confirmation_attempt.proven_at`, ten minutes, one session, one use.
+  way to add a passkey or confirm a person asks it. A person's proof lives in `person_confirmation_attempt.proven_at`, ten minutes, one session, one use;
+  removing the confirmation ends it with every open code and start (`EraseAsync`). Giving, proving and using them, confirming, removing and deleting the account
+  hold `IdentityLocks.ConfirmationsAsync`.
 - **Counts of confirmed persons.** A count of confirmed persons is shown only by `ConfirmedRules`: never compute one live, never show it per person, per day
   or below the minimum, and never put a time on `appeals.confirmed_person`.
 - The read-only database role reads only the tables on `DatabaseRoles.ReadableTables`; a new table goes on that list

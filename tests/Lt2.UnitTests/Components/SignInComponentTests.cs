@@ -217,7 +217,7 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void A_pending_account_whose_address_is_not_proven_is_not_told_that_it_is()
     {
-        SignedIn(FakeMeApi.Pending with { VerificationLevel = "none" });
+        SignedIn(FakeMeApi.Pending with { VerificationLevel = "none", EmailProven = false });
         var page = Render<SignIn>();
 
         page.Find("#complete-unproven").TextContent.ShouldContain(Text("Complete.Unproven.Before"), Case.Sensitive);
@@ -235,8 +235,10 @@ public sealed class SignInComponentTests : BunitContext
         header.Find("#passkey-needed-link").GetAttribute("href").ShouldBe("/paskyra/saugumas#passkeys");
         Render<AccountHeader>(p => p.Add(h => h.Me, me with { PasskeyCount = 1 }).Add(h => h.Current, AccountScreens.Profile))
             .FindAll("#passkey-needed").ShouldBeEmpty("a passkey is there");
-        Render<AccountHeader>(p => p.Add(h => h.Me, me with { VerificationLevel = "email" }).Add(h => h.Current, AccountScreens.Profile))
+        Render<AccountHeader>(p => p.Add(h => h.Me, me with { VerificationLevel = "email", EmailProven = true }).Add(h => h.Current, AccountScreens.Profile))
             .FindAll("#passkey-needed").ShouldBeEmpty("codes reach a proven address");
+        Render<AccountHeader>(p => p.Add(h => h.Me, me with { VerificationLevel = "person" }).Add(h => h.Current, AccountScreens.Profile))
+            .FindAll("#passkey-needed").Count.ShouldBe(1, "a confirmed identity is no way back in");
     }
 
     [Fact]
@@ -459,6 +461,73 @@ public sealed class SignInComponentTests : BunitContext
 
         page.WaitForElement("#code");
         registered.ShouldHaveSingleItem().InvitationCode.ShouldBe("ABCD-EFGH");
+    }
+
+    /// <summary>
+    /// A link's or this tab's code longer than any code can be: with no field to correct it in, it is dropped and forgotten, and the
+    /// registration goes on without it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_overlong_code_never_stops_a_registration_that_needs_none(bool fromLink)
+    {
+        _auth.InvitationRequired = false;
+        var registered = new List<RegisterRequest>();
+        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
+        Overlong(fromLink);
+        var page = Render<SignIn>();
+
+        page.WaitForElement("#reg-email");
+        page.FindAll("#reg-invited").ShouldBeEmpty("nobody sees anything by it");
+        page.Find("#reg-email").Input(Email);
+        page.Find("form").Submit();
+
+        page.WaitForElement("#code");
+        registered.ShouldHaveSingleItem().InvitationCode.ShouldBeNull();
+        JSInterop.Invocations.ShouldContain(i => i.Identifier == "sessionStorage.removeItem" && i.Arguments.Contains("lt2.invitation-code"));
+    }
+
+    [Fact]
+    public void An_overlong_code_stays_in_the_field_where_a_code_is_needed()
+    {
+        Overlong(fromLink: true);
+        var page = Render<SignIn>();
+
+        page.WaitForAssertion(() => page.Find("#reg-invite").GetAttribute("value").ShouldBe(new string('A', 65)));
+        page.Find("#reg-email").Input(Email);
+        page.Find("form").Submit();
+
+        page.WaitForElement("#reg-invite-error");
+    }
+
+    [Fact]
+    public void An_overlong_code_kept_in_the_tab_never_stops_the_completion()
+    {
+        SignedIn(FakeMeApi.Pending);
+        Overlong(fromLink: false);
+        var page = Render<SignIn>();
+
+        page.Find("#reg-age").Change(true);
+        page.Find("#reg-terms").Change(true);
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => _me.Completions.ShouldHaveSingleItem().InvitationCode.ShouldBeNull());
+        JSInterop.Invocations.ShouldContain(i => i.Identifier == "sessionStorage.removeItem" && i.Arguments.Contains("lt2.invitation-code"));
+    }
+
+    /// <summary>A code of 65 characters, one more than fits, in the link's fragment or in this tab's storage.</summary>
+    private void Overlong(bool fromLink)
+    {
+        var code = new string('A', 65);
+        if (fromLink)
+        {
+            Services.GetRequiredService<NavigationManager>().NavigateTo("/prisijungti#kodas=" + code);
+        }
+        else
+        {
+            JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult(code);
+        }
     }
 
     [Fact]
@@ -1344,6 +1413,7 @@ public sealed class SignInComponentTests : BunitContext
             Email = Email,
             DisplayName = "Rūta M.",
             VerificationLevel = "email",
+            EmailProven = true,
             Roles = ["member"],
             RegistrationComplete = true,
         };
@@ -1353,6 +1423,7 @@ public sealed class SignInComponentTests : BunitContext
             Id = Guid.NewGuid(),
             Email = Email,
             VerificationLevel = "email",
+            EmailProven = true,
             RegistrationComplete = false,
         };
 

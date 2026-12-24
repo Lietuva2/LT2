@@ -70,7 +70,7 @@
                     <FieldError Errors="Errors" Field="invitationCode" For="reg-invite" />
                 </div>
                 }
-                else if (OfficeInvitation is null && !string.IsNullOrWhiteSpace(_invitation))
+                else if (OfficeInvitation is null && !string.IsNullOrWhiteSpace(_invitation) && !IsUnusable(_invitation))
                 {
                 @* Design 6.2: a link's code is still sent and counted where none is needed, so the form says what its owner sees. *@
                 <p class="small" id="reg-invited">@L["Invitation.FromLink"]</p>
@@ -224,6 +224,12 @@
     /// <summary>The form asks for an invitation code only while registering needs one; when that is not known, it does.</summary>
     private bool AsksCode => InvitationRequired != false;
 
+    /// <summary>
+    /// A link's or this tab's code too long to be any code. Where no field shows it the person could not correct it, so it is dropped
+    /// there (<see cref="ForgetUnusableCodeAsync"/>) instead of stopping the registration.
+    /// </summary>
+    private static bool IsUnusable(string? code) => code?.Trim().Length > AuthRules.InvitationCodeMaxLength;
+
     /// <summary>Signed in with the address not proven: a trial site without email (design 6.2).</summary>
     private bool _unproven;
     private string _code = "";
@@ -364,7 +370,7 @@
             }
 
             _email = me.Value.Email;
-            _unproven = me.Value.VerificationLevel == VerificationLevels.None;
+            _unproven = !me.Value.EmailProven;
             _step = Step.Complete;
         }
     }
@@ -413,6 +419,12 @@
         {
             await StorageAsync("sessionStorage.removeItem", CodeKey);
         }
+    }
+
+    private async Task ForgetUnusableCodeAsync()
+    {
+        _invitation = "";
+        await StorageAsync("sessionStorage.removeItem", CodeKey);
     }
 
     /// <summary>Session storage may be blocked (private windows, settings): then the share link simply lands on the front page.</summary>
@@ -511,8 +523,13 @@
         });
     }
 
-    private Task RegisterAsync()
+    private async Task RegisterAsync()
     {
+        if (OfficeInvitation is null && !AsksCode && IsUnusable(_invitation))
+        {
+            await ForgetUnusableCodeAsync();
+        }
+
         var request = new RegisterRequest
         {
             Email = _email.Trim(),
@@ -520,7 +537,12 @@
             OfficeInvitation = OfficeInvitation,
         };
         ClearMessages();
-        return !Valid(RegisterValidator.Validate(request)) ? Task.CompletedTask : RunAsync(async () =>
+        if (!Valid(RegisterValidator.Validate(request)))
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
         {
             var registered = await SendCheckedAsync(solution => Auth.RegisterAsync(request with { BotCheck = solution }));
             if (Succeeded(registered, FieldsOnThisStep))
@@ -581,6 +603,12 @@
     {
         // The code typed in the form when it was asked for again; otherwise the one this tab kept since registering.
         var kept = _askInvitation ? null : await StorageAsync("sessionStorage.getItem", CodeKey);
+        if (IsUnusable(kept))
+        {
+            await ForgetUnusableCodeAsync();
+            kept = null;
+        }
+
         var request = new CompleteRegistrationRequest
         {
             DisplayName = string.IsNullOrWhiteSpace(_displayName) ? null : _displayName.Trim(),

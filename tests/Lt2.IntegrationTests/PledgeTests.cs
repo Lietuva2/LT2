@@ -595,6 +595,46 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
     }
 
     /// <summary>
+    /// A read while an administrator's change replaces the milestones and the costs gets both from before it or both from after: never the
+    /// old milestones with costs that name the new ones.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_read_during_a_change_never_mixes_old_milestones_with_new_costs(bool administrators)
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign(goal: 500) with
+            {
+                Milestones = [new() { Amount = 500, Text = "Startas" }],
+                Costs = [new() { Name = "Serveriai", Amount = 500, Kind = "once", Milestone = 500 }],
+            });
+            async Task<PledgeCampaignResponse> ReadAsync() => administrators
+                ? (await admin.Browser.GetJsonAsync<List<PledgeCampaignResponse>>(PledgeRoutes.AdminCampaigns)).Single(c => c.Id == id)
+                : await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+
+            // The read has the milestones and waits for the costs.
+            await using var held = await Database.HoldAsync("LOCK TABLE identity.pledge_cost IN ACCESS EXCLUSIVE MODE");
+            var reading = ReadAsync();
+            await Database.WaitingForTableAsync("identity.pledge_cost", reading);
+            await held.ExecuteAsync(
+                "UPDATE identity.pledge_milestone SET amount = 900 WHERE campaign_id = @id; UPDATE identity.pledge_cost SET amount = 900, milestone = 900 WHERE campaign_id = @id;",
+                ("id", id));
+            await held.ReleaseAsync();
+
+            var campaign = await reading;
+            (campaign.Milestones.Single().Amount, campaign.Costs.Single().Milestone, campaign.Costs.Single().Total).ShouldBe((500, 500, 500L));
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>
     /// An administrator's change of the campaign as the service makes it: under the campaign's lock, not yet committed. The
     /// caller runs its SQL in the returned transaction; <see cref="WaitForCampaignLockAsync"/> waits until a request waits for it.
     /// </summary>

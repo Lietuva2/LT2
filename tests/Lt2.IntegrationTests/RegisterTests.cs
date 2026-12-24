@@ -32,7 +32,7 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         var code = await browser.RegisterAsync(email);
 
         code.ShouldMatch("^[0-9]{6}$");
-        (await ProfileAsync<string>("verification_level", email)).ShouldBe("none");
+        (await Database.ScalarAsync<bool>("SELECT email_confirmed FROM identity.\"user\" WHERE email = @e", ("e", email))).ShouldBeFalse();
         (await ProfileAsync<string>("display_name", email)).ShouldBeNull();
         (await ProfileAsync<string>("invitation_code", email)).ShouldBe(TestData.Invitation);
         (await ProfileAsync<DateTime?>("registered_at", email)).ShouldBeNull();

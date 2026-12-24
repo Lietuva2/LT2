@@ -193,6 +193,7 @@ internal static class MeMapping
         Email = account.Email,
         DisplayName = account.DisplayName,
         VerificationLevel = account.VerificationLevel,
+        EmailProven = account.EmailProven,
         Roles = account.Roles,
         PasskeyCount = account.PasskeyCount,
         CreatedAt = account.CreatedAt,

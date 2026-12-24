@@ -28,7 +28,7 @@ internal sealed record ConclusionParse(
 /// number may be in small letters, "SEIMO" may be missing from the heading, a dash before a number, and the colon after "7.2. Sprendimas".
 /// And (2026-12-24): the committee in the genitive ("komiteto PAGRINDINIO KOMITETO PAPILDOMA IŠVADA"), a date with spaces or a line's
 /// underscores in it, the decision right after "7. Komiteto sprendimas ir pasiūlymai:", the votes in another order or before their
-/// words ("7 už; 0 prieš; 2 susilaikė"), and a number mistyped in the heading ("XV-2132") while the decision has it right.
+/// words ("7 už; 0 prieš; 2 susilaikė"), and a number mistyped in the heading ("XV-2132") while the decision has it right (<see cref="Decided"/>).
 /// </summary>
 internal static partial class ConclusionParser
 {
@@ -53,6 +53,13 @@ internal static partial class ConclusionParser
 
     [GeneratedRegex(@"(?i)\b(?<word>pritarti|grąžinti|atmesti)\b", RegexOptions.CultureInvariant)]
     private static partial Regex DecisionWord();
+
+    /// <summary>The heading's project number however its letters are typed; a law's number ("ĮSTATYMO NR. XV-1051") is not one.</summary>
+    [GeneratedRegex(@"(?i)\bPROJEKTO\s+(?:NR\.?\s*)?\p{L}{1,6}\s*[-–—]\s*\d{1,5}", RegexOptions.CultureInvariant)]
+    private static partial Regex ProjectNumber();
+
+    [GeneratedRegex(@"\d+", RegexOptions.CultureInvariant)]
+    private static partial Regex Digits();
 
     /// <summary>How much text after the heading the date and the bill's number may be in.</summary>
     private const int HeadWindow = 1500;
@@ -88,7 +95,7 @@ internal static partial class ConclusionParser
         var label = DecisionLabel().Matches(text, afterHeading).LastOrDefault(m => m.Index < results[^1].Index);
         var result = label is null ? results[0] : results.First(r => r.Index > label.Index);
         var decided = label is null ? "" : text[(label.Index + label.Length)..result.Index];
-        bill ??= BillNumbers.First(decided.ToUpperInvariant());
+        bill ??= Decided(head[..date.Index], decided);
         var decision = DecisionWord().Match(decided) is { Success: true } word
             ? word.Groups["word"].Value.ToLowerInvariant() switch
             {
@@ -106,6 +113,24 @@ internal static partial class ConclusionParser
             ? new ConclusionParse(committee, bill, day, decision, true, null, null, null, null)
             : new ConclusionParse(committee, bill, day, decision, false, Number(result, "for"), Number(result, "against"), Number(result, "abstain"), null);
     }
+
+    /// <summary>
+    /// The bill of a decision whose heading has its number mistyped ("PROJEKTO NR. XV-2132"): the one bill the decision names with the
+    /// heading's digits, whatever others it refers to, before or after; with no digits in the heading, the only bill it names. Null when
+    /// that leaves none or several: a person then says which.
+    /// </summary>
+    private static string? Decided(string head, string decided)
+    {
+        var named = BillNumbers.All(decided.ToUpperInvariant());
+        if (ProjectNumber().Match(head) is { Success: true } typed)
+        {
+            named = named.Where(n => ProjectDigits(n) == ProjectDigits(typed.Value)).ToList();
+        }
+
+        return named.Count == 1 ? named[0] : null;
+    }
+
+    private static int ProjectDigits(string number) => int.Parse(Digits().Match(number).Value, System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The committee's name as its own: "teisės ir teisėtvarkos komiteto" is "teisės ir teisėtvarkos komitetas".</summary>
     private static string Nominative(string name) =>

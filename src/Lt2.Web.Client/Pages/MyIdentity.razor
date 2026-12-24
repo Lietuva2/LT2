@@ -3,9 +3,10 @@
 @inject NavigationManager Navigation
 
 @* Design 6.2, "Confirming identity", on "Saugumas ir duomenys" (#identity): what confirming is for, what is kept of it, and the button that
-   leads to the provider's page; once confirmed, the day and removing it. Read in the browser only. Nothing where the site does
-   not offer it and the person has not confirmed. *@
-@if (_mine is { } mine && (mine.Offered || mine.ConfirmedAt is not null))
+   leads to the provider's page; once confirmed, the day and removing it. Read in the browser only. Without a provider only an
+   administrator confirms: the part then says how, where speaking for an organisation needs it (RepresentingStep leads here). Nothing
+   where the site does not offer it and the person has not confirmed. *@
+@if (_mine is { } mine && (mine.Offered || mine.ConfirmedAt is not null || mine is { OnlyByAdministrator: true, RepresentativesFrom: not null }))
 {
     <section class="sheet stack" aria-labelledby="identity-title" id="identity">
         <h3 id="identity-title">@L["Identity.Title"]</h3>
@@ -34,8 +35,15 @@
                 <p id="identity-representing">@(mine.RepresentativeRefusal is null ? L.Format("Identity.RepresentingFrom", Display.Day(from)) : L["Identity.Representing"])</p>
             }
             <p class="small"><Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
-            <p><button type="button" class="btn" id="identity-start" disabled="@Locked" @onclick="StartAsync">@L[mine.Invented ? "Identity.StartInvented" : "Identity.Start"]</button></p>
-            <p class="small" id="identity-leads-to">@L[mine.Invented ? "Identity.LeadsToInvented" : "Identity.LeadsTo"]</p>
+            @if (mine.Offered)
+            {
+                <p><button type="button" class="btn" id="identity-start" disabled="@Locked" @onclick="StartAsync">@L[mine.Invented ? "Identity.StartInvented" : "Identity.Start"]</button></p>
+                <p class="small" id="identity-leads-to">@L[mine.Invented ? "Identity.LeadsToInvented" : "Identity.LeadsTo"]</p>
+            }
+            else
+            {
+                <p id="identity-by-administrator">@L["Identity.ByAdministrator"] <a href="/atsiliepimai">@L["Identity.ByAdministratorWrite"]</a></p>
+            }
         }
 
         <Messages Message="@Message" Info="@Info" />

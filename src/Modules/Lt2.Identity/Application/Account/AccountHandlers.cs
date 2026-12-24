@@ -51,7 +51,8 @@ internal sealed class AccountHandlers(
             userId,
             account.Email,
             profile.DisplayName,
-            profile.VerificationLevel,
+            PersonConfirmationRules.LevelOf(account.PersonConfirmed, account.EmailProven),
+            account.EmailProven,
             account.Roles.Order(StringComparer.Ordinal).ToList(),
             account.Passkeys,
             profile.CreatedAt,
@@ -85,6 +86,8 @@ internal sealed class AccountHandlers(
 
     private sealed record AccountRow(
         string Email,
+        bool EmailProven,
+        bool PersonConfirmed,
         Profile Profile,
         List<string> Roles,
         int Passkeys,
@@ -109,6 +112,8 @@ internal sealed class AccountHandlers(
                       where p.UserId == userId
                       select new AccountRow(
                           u.Email!,
+                          u.EmailConfirmed,
+                          db.PersonConfirmations.Any(c => c.UserId == userId),
                           p,
                           (from ur in db.UserRoles
                            join r in db.Roles on ur.RoleId equals r.Id

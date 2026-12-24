@@ -21,8 +21,6 @@ internal sealed class Profile
     /// <summary>Key for the one-account-per-address rule; see <see cref="EmailAddress.Normalize"/>.</summary>
     public string NormalizedEmail { get; set; } = "";
 
-    public string VerificationLevel { get; set; } = VerificationLevels.None;
-
     /// <summary>The invitation whose use was counted when the registration was completed.</summary>
     public Guid? InvitationId { get; set; }
 

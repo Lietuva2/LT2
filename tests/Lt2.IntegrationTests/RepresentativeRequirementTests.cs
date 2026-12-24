@@ -45,7 +45,6 @@ public sealed class RepresentativeRequirementTests(DatabaseFixture database) : A
         _people.ForEach(p => p.Dispose());
         await Database.ExecuteAsync(
             """
-            UPDATE identity.profile SET verification_level = 'email' WHERE user_id IN (SELECT user_id FROM identity.person_confirmation);
             DELETE FROM identity.person_confirmation; DELETE FROM identity.person_confirmation_attempt;
             DELETE FROM appeals.confirmed_person;
             """);
@@ -208,27 +207,27 @@ public sealed class RepresentativeRequirementTests(DatabaseFixture database) : A
         (await Database.OrganisationNoticesAsync(email)).Count(n => n == "representatives-from").ShouldBe(1, "the same day again and \"off\" tell nobody");
     }
 
+    private static Task<(HttpStatusCode Status, string? Code)> ChangeAsync(TestBrowser administrator, string key, object value) => AnswerAsync(administrator.SendAsync(
+        HttpMethod.Put, ApiRoutes.Admin.SettingByKey(key), new UpdateSettingRequest { Value = JsonSerializer.SerializeToElement(value) }));
+
     [Fact]
     public async Task The_day_and_confirming_are_kept_together()
     {
-        async Task<(HttpStatusCode, string?)> ChangeAsync(string key, object value) => await AnswerAsync(_admin.SendAsync(
-            HttpMethod.Put, ApiRoutes.Admin.SettingByKey(key), new UpdateSettingRequest { Value = JsonSerializer.SerializeToElement(value) }));
-
-        (await ChangeAsync(Setting, "vasario 1 d.")).ShouldBe((HttpStatusCode.BadRequest, "setting.invalid"));
+        (await ChangeAsync(_admin, Setting, "vasario 1 d.")).ShouldBe((HttpStatusCode.BadRequest, "setting.invalid"));
         await SetAsync(Setting, "2099-02-01");
-        (await ChangeAsync("Identity:Enabled", false)).ShouldBe((HttpStatusCode.Conflict, "setting.identity-in-use"));
+        (await ChangeAsync(_admin, "Identity:Enabled", false)).ShouldBe((HttpStatusCode.Conflict, "setting.identity-in-use"));
         await _admin.SetSettingAsync(Setting, "off");
         await _admin.SetSettingAsync("Identity:Enabled", false);
-        (await ChangeAsync(Setting, "2099-02-01")).ShouldBe((HttpStatusCode.Conflict, "setting.needs-identity"));
+        (await ChangeAsync(_admin, Setting, "2099-02-01")).ShouldBe((HttpStatusCode.Conflict, "setting.needs-identity"));
         await _admin.SetSettingAsync("Identity:Enabled", true);
     }
 
     /// <summary>A representative with a confirmed identity and a passkey, the requirement in force; the code session is somebody's with the mailbox alone.</summary>
-    private async Task<(TestBrowser Passkey, TestBrowser Code, SoftwareAuthenticator Key, string Email, string Person)> RepresentativeAsync()
+    private async Task<(TestBrowser Passkey, TestBrowser Code, SoftwareAuthenticator Key, string Email, string Person)> RepresentativeAsync(bool byHand = false)
     {
         var (member, email) = await MemberAsync();
         await member.RegisterOrganisationAsync();
-        var person = await member.ConfirmIdentityAsync();
+        var person = byHand ? await ConfirmByHandAsync(email) : await member.ConfirmIdentityAsync();
         var key = Key();
         await OkAsync(member.AddPasskeyAsync(key));
         await OkAsync(member.PasskeySessionAsync(key));
@@ -289,6 +288,88 @@ public sealed class RepresentativeRequirementTests(DatabaseFixture database) : A
         notice.RootElement.GetProperty("notice").GetString().ShouldBe("passkey-replaced");
         (await Database.ScalarAsync<string>("SELECT string_agg(details::text, '') FROM audit.event WHERE target = @u AND action = 'passkey.replaced'", ("u", (await Database.UserIdAsync(email)).ToString())))
             .ShouldNotBeNull().ShouldNotContain(person);
+    }
+
+    /// <summary>An administrator who saw the document confirms the account's person, an invented one; the person.</summary>
+    private async Task<string> ConfirmByHandAsync(string email)
+    {
+        var person = IdentitySteps.NextPerson();
+        await OkAsync(_admin.PostAsync(ApiRoutes.Admin.ConfirmIdentity, new ConfirmIdentityRequest { Email = email, PersonalCode = person }));
+        return person;
+    }
+
+    /// <summary>
+    /// What was handed out, proven or only started for one person replaces no passkey once another person is confirmed on the account,
+    /// whichever way the first confirmation went.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_proof_a_code_and_a_start_end_with_the_confirmation_they_were_about(bool byHand)
+    {
+        var (passkey, proven, key, email, person) = await RepresentativeAsync(byHand);
+        async Task<string> CodeForAsync(string who) =>
+            (await (await _admin.PostAsync(ApiRoutes.Admin.PasskeyCode, new PasskeyCodeRequest { Email = email, PersonalCode = who })).ReadAsync<PasskeyCodeResponse>()).Code;
+        Task<HttpResponseMessage> UseAsync(TestBrowser browser, string code) => browser.PostAsync(IdentityRoutes.PasskeyCode, new IdentityPasskeyCodeRequest { Code = code });
+        await OkAsync(proven.CompleteIdentityAsync(await proven.StartIdentityAsync("passkey"), person));
+        (await proven.MeAsync()).PasskeyChange.ShouldBe("replaces");
+        var started = await CodeSessionAsync(email);
+        var state = await started.StartIdentityAsync("passkey");
+        var holder = await CodeSessionAsync(email);
+        var code = await CodeForAsync(person);
+
+        await OkAsync(byHand
+            ? _admin.PostAsync(ApiRoutes.Admin.RemoveIdentity, new RemoveIdentityRequest { Email = email })
+            : passkey.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine));
+        var next = await ConfirmByHandAsync(email);
+
+        (await proven.MeAsync()).PasskeyChange.ShouldBe("locked");
+        (await AnswerAsync(proven.AddPasskeyAsync(Key()))).ShouldBe((HttpStatusCode.Forbidden, PasskeyRequired));
+        (await AnswerAsync(UseAsync(holder, code))).ShouldBe((HttpStatusCode.BadRequest, "identity.passkey-code-invalid"));
+        (await AnswerAsync(holder.AddPasskeyAsync(Key()))).ShouldBe((HttpStatusCode.Forbidden, PasskeyRequired));
+        (await AnswerAsync(started.CompleteIdentityAsync(state, next))).ShouldBe((HttpStatusCode.BadRequest, "identity.attempt-invalid"));
+        (await passkey.MeAsync()).PasskeyCount.ShouldBe(1);
+        using (var again = Host.NewBrowser())
+        {
+            await OkAsync(again.SignInWithPasskeyAsync(key));
+        }
+
+        // The person confirmed now replaces it as ever.
+        await OkAsync(UseAsync(holder, await CodeForAsync(next)));
+        await OkAsync(holder.AddPasskeyAsync(Key()));
+        (await holder.MeAsync()).PasskeyCount.ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Design 6.2: two administrators at one moment, one setting the day, one switching confirming off. The changes go one after another,
+    /// so the second is refused by what the first left, and only a day that was kept is told to the representatives.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_day_and_switching_confirming_off_sent_together_are_never_both_kept(bool dayFirst)
+    {
+        var (member, email) = await MemberAsync();
+        await member.RegisterOrganisationAsync();
+        using var second = await StaffMembers.ActiveAsync(Host, Database, "administrator");
+        await SetAsync(Setting, "off"); // put back afterwards
+        Task<(HttpStatusCode, string?)> DayAsync() => ChangeAsync(_admin, Setting, "2099-03-01");
+        Task<(HttpStatusCode, string?)> OffAsync() => ChangeAsync(second.Browser, "Identity:Enabled", false);
+
+        await using var held = await Database.HoldLockAsync("lt2.settings");
+        var first = dayFirst ? DayAsync() : OffAsync();
+        await Database.WaitingForLockAsync("lt2.settings", first);
+        var other = dayFirst ? OffAsync() : DayAsync();
+        await Database.WaitingForLockAsync("lt2.settings", other, count: 2);
+        (first.IsCompleted, other.IsCompleted).ShouldBe((false, false), "each waits for its turn before it checks the other's setting");
+        await held.ReleaseAsync();
+
+        (await first).ShouldBe((HttpStatusCode.OK, null));
+        (await other).ShouldBe((HttpStatusCode.Conflict, dayFirst ? "setting.identity-in-use" : "setting.needs-identity"));
+        var settings = await _admin.GetJsonAsync<List<SettingResponse>>(ApiRoutes.Admin.Settings);
+        (settings.Single(s => s.Key == Setting).Value.GetString(), settings.Single(s => s.Key == "Identity:Enabled").Value.GetBoolean())
+            .ShouldBe(dayFirst ? ("2099-03-01", true) : ("off", false));
+        (await Database.OrganisationNoticesAsync(email)).Count(n => n == "representatives-from").ShouldBe(dayFirst ? 1 : 0);
     }
 
     [Fact]

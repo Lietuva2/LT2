@@ -72,7 +72,6 @@ public static class InventedMembers
                 UserId = m.Id,
                 DisplayName = m.DisplayName,
                 NormalizedEmail = EmailAddress.Normalize(m.Email)!,
-                VerificationLevel = VerificationLevels.Email,
                 CreatedAt = m.MemberSince,
                 RegisteredAt = m.MemberSince,
             }));

@@ -160,9 +160,7 @@ internal sealed class PoliticianHandlers(
         if (!user.EmailConfirmed)
         {
             user.EmailConfirmed = true;
-            profile.VerificationLevel = VerificationLevels.Email;
             await users.UpdateAsync(user);
-            await db.SaveChangesAsync(cancellationToken);
         }
 
         return new SignInOutcome(await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.EmailCode));

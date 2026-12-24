@@ -24,12 +24,14 @@ public sealed record RegistrationCompletion(string? DisplayName, bool ConfirmsAd
 /// none to that text, but one to an older text not withdrawn (design 6.5, owner 2026-11-19).
 /// <paramref name="OlderPublicProfileConsent"/>: the public profile is on and no consent to the text in force stands for it, so the
 /// profile (switched on under an earlier text) stays on and the person is asked on the account page (design 8.25.1, owner 2026-11-19).
+/// <paramref name="EmailProven"/>: a code or a link sent to the address came back, whatever <paramref name="VerificationLevel"/> says.
 /// </summary>
 public sealed record AccountSummary(
     Guid Id,
     string Email,
     string? DisplayName,
     string VerificationLevel,
+    bool EmailProven,
     IReadOnlyList<string> Roles,
     int PasskeyCount,
     DateTimeOffset CreatedAt,
@@ -422,9 +424,10 @@ public interface IIdentityModule
 /// <summary>
 /// Whether confirming one's identity (design 6.2) is offered here, and whether and when the caller confirmed theirs.
 /// <paramref name="Invented"/>: the site's provider is the invented one of a trial site; <paramref name="ByAdministrator"/>: an
-/// administrator confirmed it by hand.
+/// administrator confirmed it by hand; <paramref name="OnlyByAdministrator"/>: confirming is on without a provider, so an
+/// administrator who sees the person's document is the one way.
 /// </summary>
-public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator);
+public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator);
 
 /// <summary>
 /// Whether the session may speak for an organisation (design 6.2): <paramref name="Refusal"/> is one of

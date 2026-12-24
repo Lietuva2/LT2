@@ -218,6 +218,8 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
         await Database.FreeBillAsync(DemoAppeal.AiBill);
 
+        // Design 6.6: the invented confirmed persons are said while confirming is on, as on the local stack.
+        await using var confirming = await (await AdministratorAsync()).Browser.WithSettingAsync("Identity:Enabled", true);
         var record = await stranger.RecordAsync(AppealSteps.TaxBill);
         record.Status.ShouldBe("open");
         record.DescriptionSource.ShouldBe("moderator");
