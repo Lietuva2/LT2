@@ -23,6 +23,10 @@
             <p class="small">@L["Identity.CountedAtNight"]</p>
             <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
             break;
+        case Step.MayReplacePasskey:
+            <p class="note note--quiet" role="status" id="identity-shown"><span>@L["Identity.Shown"]</span></p>
+            <p><a class="btn" href="@IdentityRoutes.PasskeysPart" id="identity-to-passkeys">@L["Identity.ToPasskeys"]</a></p>
+            break;
         case Step.SignedOut:
             <p id="identity-signed-out">@L["Identity.SignedOut"]</p>
             <p><a href="/prisijungti" id="identity-sign-in">@L["Identity.SignIn"]</a></p>
@@ -35,7 +39,7 @@
 </div>
 
 @code {
-    private enum Step { Checking, Confirmed, SignedOut, Failed }
+    private enum Step { Checking, Confirmed, MayReplacePasskey, SignedOut, Failed }
 
     private Step _step = Step.Checking;
 
@@ -68,9 +72,10 @@
         {
             await RunAsync(async () =>
             {
-                if (Succeeded(await Identity.CompleteAsync(new IdentityCompleteRequest { State = given.State, Code = given.Code })))
+                var completed = await Identity.CompleteAsync(new IdentityCompleteRequest { State = given.State, Code = given.Code });
+                if (Succeeded(completed))
                 {
-                    _step = Step.Confirmed;
+                    _step = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Passkey ? Step.MayReplacePasskey : Step.Confirmed;
                 }
             });
         }

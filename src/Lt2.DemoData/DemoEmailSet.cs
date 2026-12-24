@@ -159,7 +159,8 @@ public static class DemoEmailSet
                 withReasons ? (notice == OrganisationNotices.BackInSummaries ? "Organizacija pateikė įrodymų, kad nurodyta svetainė priklauso jai." : OrganisationStatement) : null,
                 withReasons ? Contact : null,
                 onBill ? Bill : null,
-                onBill ? BillTitle : null));
+                onBill ? BillTitle : null,
+                notice == OrganisationNotices.RepresentativesFrom ? new DateOnly(2027, 2, 1) : null));
         }
 
         Add(MessageKinds.MpOfficeInvitationEmail, "mp-office-invitation", to => new MpOfficeInvitationEmail(

@@ -136,6 +136,8 @@ public static class IdentityModule
         // AddIdentityProvider adds one.
         services.AddSingleton<PersonKeys>();
         services.AddScoped<IIdentityConfirmation, Application.Confirmation.PersonConfirmationHandlers>();
+        services.AddScoped<Application.Representatives.RepresentativeAccess>();
+        services.AddScoped<IRepresentatives>(sp => sp.GetRequiredService<Application.Representatives.RepresentativeAccess>());
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<Application.Confirmation.IPersonProvider, Application.Confirmation.NoPersonProvider>(services);
 
         // Design 8.5: MPs on the platform (the web host composes Parliament's IMpDirectory and Appeals' IPositionErasure).

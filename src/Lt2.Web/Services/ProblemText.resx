@@ -26,6 +26,13 @@
   <data name="identity.code-invalid" xml:space="preserve"><value>Patikrinkite asmens kodą: toks negalimas.</value></data>
   <data name="identity.account-confirmed" xml:space="preserve"><value>Šios paskyros tapatybė jau patvirtinta.</value></data>
   <data name="identity.not-by-hand" xml:space="preserve"><value>Šioje paskyroje nėra administratoriaus suteikto patvirtinimo. Patvirtinimą su Smart-ID ar Mobile-ID gali pašalinti tik pats žmogus.</value></data>
+  <data name="identity.nothing-to-prove" xml:space="preserve"><value>Prieigos raktą galite susikurti ir be šio patvirtinimo.</value></data>
+  <data name="identity.confirm-first" xml:space="preserve"><value>Šios paskyros tapatybė nepatvirtinta, todėl prieigos rakto taip pakeisti negalima. Kreipkitės į Lietuva 2.0 komandą.</value></data>
+  <data name="identity.other-person" xml:space="preserve"><value>Tai ne tas asmuo, kurio tapatybė patvirtinta šioje paskyroje.</value></data>
+  <data name="identity.account-not-confirmed" xml:space="preserve"><value>Šios paskyros tapatybė nepatvirtinta. Pirmiausia ją patvirtinkite.</value></data>
+  <data name="identity.passkey-code-invalid" xml:space="preserve"><value>Kodas netinka arba nebegalioja. Patikrinkite, ar įvedėte tą, kurį davė administratorius.</value></data>
+  <data name="representative.identity-required" xml:space="preserve"><value>Kad veiktumėte organizacijos vardu, patvirtinkite savo tapatybę.</value></data>
+  <data name="representative.passkey-required" xml:space="preserve"><value>Kad veiktumėte organizacijos vardu, prisijunkite prieigos raktu.</value></data>
   <data name="identity.other-account" xml:space="preserve"><value>Šis asmuo jau patvirtino kitą Lietuva 2.0 paskyrą. Patvirtinti galima tik vieną: pirmiausia pašalinkite patvirtinimą toje paskyroje.</value></data>
   <data name="email.restore-invalid" xml:space="preserve"><value>Ši nuoroda netinka: ji jau panaudota, nebegalioja arba ankstesnio adreso grąžinti nebegalima.</value></data>
   <data name="invitation.invalid" xml:space="preserve"><value>Šis kvietimo kodas negalioja. Paprašykite jus pakvietusio žmogaus naujo kodo.</value></data>
@@ -62,6 +69,8 @@
   <data name="passkey.invalid" xml:space="preserve"><value>Prieigos rakto patikrinti nepavyko.</value></data>
   <data name="session.not-found" xml:space="preserve"><value>Tokios sesijos nėra.</value></data>
   <data name="known-browser.not-found" xml:space="preserve"><value>Tokios žinomos naršyklės nėra.</value></data>
+  <data name="setting.needs-identity" xml:space="preserve"><value>Pirmiausia įjunkite nustatymą „Nariai gali patvirtinti tapatybę“.</value></data>
+  <data name="setting.identity-in-use" xml:space="preserve"><value>Pirmiausia išjunkite nustatymą „Organizacijų atstovams reikia patvirtintos tapatybės ir prieigos rakto“: įrašykite „off“.</value></data>
   <data name="setting.unknown" xml:space="preserve"><value>Tokio nustatymo nėra.</value></data>
   <data name="setting.invalid" xml:space="preserve"><value>Netinkama nustatymo reikšmė.</value></data>
   <data name="antiforgery.invalid" xml:space="preserve"><value>Užklausa atmesta saugumo sumetimais. Perkraukite puslapį ir bandykite dar kartą.</value></data>

@@ -24,8 +24,10 @@ internal sealed class PasskeyHandlers(
     PasskeyCeremony ceremony,
     StaffAccess access,
     Politicians.PoliticianAccess politicians,
+    Representatives.RepresentativeAccess representatives,
     AccountEvents events,
-    SignIn.KnownBrowsers browsers)
+    SignIn.KnownBrowsers browsers,
+    TimeProvider clock)
 {
     internal static readonly Error InvalidPasskey = Error.Validation("passkey.invalid", "credential");
 
@@ -105,6 +107,14 @@ internal sealed class PasskeyHandlers(
             return Politicians.PoliticianAccess.PasskeyRequired;
         }
 
+        // Design 6.2: nor on the account of an organisation's representative; there the confirmed person, shown to be here again, may
+        // replace a lost passkey.
+        var change = await representatives.PasskeyChangeAsync(principal, cancellationToken);
+        if (change == PasskeyChange.Locked)
+        {
+            return Representatives.RepresentativeAccess.PasskeyRequired;
+        }
+
         var attestation = await ceremony.VerifyAttestationAsync(credentialJson, user, "Passkey attestation");
         if (!attestation.IsSuccess)
         {
@@ -121,6 +131,11 @@ internal sealed class PasskeyHandlers(
             return saved.Error!;
         }
 
+        if (change == PasskeyChange.Replaces)
+        {
+            return await ReplaceAsync(principal, user, passkey.CredentialId, transaction, ipHash, cancellationToken);
+        }
+
         await events.RecordAsync(
             transaction.GetDbTransaction(),
             "passkey.added",
@@ -130,6 +145,34 @@ internal sealed class PasskeyHandlers(
             new AccountNoticeEmail(user.Email!, AccountNotices.PasskeyAdded),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// The passkey just stored becomes the account's only one (design 6.2, a representative's lost passkey): the proof is used up, the
+    /// other passkeys go and the sessions signed in with them end, and this session becomes the new passkey's under a new key.
+    /// </summary>
+    private async Task<Result<Unit>> ReplaceAsync(
+        ClaimsPrincipal principal, User user, byte[] credentialId, IDbContextTransaction transaction, string? ipHash, CancellationToken cancellationToken)
+    {
+        var session = Guid.TryParse(principal.FindFirstValue(SessionTicketStore.SessionIdClaim), out var id) ? id : Guid.Empty;
+        var spent = await Representatives.RepresentativeAccess.Proofs(db, user.Id, session, clock.GetUtcNow())
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.ProvenAt, (DateTimeOffset?)null), cancellationToken);
+        if (spent == 0)
+        {
+            return Representatives.RepresentativeAccess.PasskeyRequired;
+        }
+
+        var removed = await db.Set<IdentityUserPasskey<Guid>>().Where(p => p.UserId == user.Id && p.CredentialId != credentialId).ExecuteDeleteAsync(cancellationToken);
+        var sessionsEnded = await db.Sessions
+            .Where(s => s.UserId == user.Id && s.Id != session && s.PasskeyId != null && s.PasskeyId != credentialId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await events.RecordAsync(
+            transaction.GetDbTransaction(), "passkey.replaced", user.Id, new Actor(user.Id, Roles.Member, ipHash),
+            new { credential = WebEncoders.Base64UrlEncode(credentialId)[..12], passkeysRemoved = removed, sessionsEnded },
+            new AccountNoticeEmail(user.Email!, AccountNotices.PasskeyReplaced, PasskeysRemoved: removed), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await SessionSignIn.SignInAsync(signIn, user, AuthenticationMethods.Passkey, credentialId);
         return Result.Ok();
     }
 

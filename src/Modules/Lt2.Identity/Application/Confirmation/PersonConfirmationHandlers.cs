@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Lt2.Identity.Application.Representatives;
 using Lt2.Identity.Application.Staff;
 using Lt2.Identity.Domain;
 using Lt2.Identity.Infrastructure;
@@ -19,7 +20,8 @@ namespace Lt2.Identity.Application.Confirmation;
 /// hand with the same writes (<see cref="WriteAsync"/>). Audited without a detail; a context of its own per operation.
 /// </summary>
 internal sealed class PersonConfirmationHandlers(
-    IDbContextFactory<IdentityDb> contexts, IPersonProvider provider, PersonKeys keys, IConfirmedPersons counts, AccountEvents events, ISettings settings, TimeProvider clock)
+    IDbContextFactory<IdentityDb> contexts, IPersonProvider provider, PersonKeys keys, IConfirmedPersons counts, AccountEvents events,
+    RepresentativeAccess representatives, ISettings settings, TimeProvider clock)
     : IIdentityConfirmation
 {
     private static readonly Error Unauthorized = Error.Unauthorized("auth.required");
@@ -36,7 +38,7 @@ internal sealed class PersonConfirmationHandlers(
         return new IdentityConfirmation(await IsOfferedAsync(cancellationToken), mine?.ConfirmedAt, provider.IsInvented, mine?.ByAdministrator ?? false);
     }
 
-    public async Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string returnAddress, CancellationToken cancellationToken)
+    public async Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, string returnAddress, CancellationToken cancellationToken)
     {
         if (user.UserId() is not { } userId || SessionOf(user) is not { } sessionId)
         {
@@ -48,6 +50,11 @@ internal sealed class PersonConfirmationHandlers(
             return PersonErrors.Unavailable;
         }
 
+        if (await StartRefusalAsync(user, purpose, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
         var perAccount = await settings.GetAsync(SettingKeys.IdentityStartsPerAccount, cancellationToken);
         var perDay = await settings.GetAsync(SettingKeys.IdentityStartsPerDay, cancellationToken);
         var state = Random();
@@ -56,17 +63,18 @@ internal sealed class PersonConfirmationHandlers(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            if (await db.PersonConfirmations.AnyAsync(c => c.UserId == userId, cancellationToken))
+            if (await db.PersonConfirmations.AnyAsync(c => c.UserId == userId, cancellationToken) != (purpose == IdentityPurposes.Passkey))
             {
-                return PersonErrors.ConfirmedAlready;
+                return purpose == IdentityPurposes.Passkey ? PersonErrors.ConfirmFirst : PersonErrors.ConfirmedAlready;
             }
 
             // Both limits are counted under one lock, so parallel requests cannot pass them together (design 6.8).
             await IdentityLocks.ConfirmationStartsAsync(db, cancellationToken);
             var now = clock.GetUtcNow();
             var dayAgo = now - TimeSpan.FromDays(1);
-            var all = await db.PersonConfirmationAttempts.CountAsync(a => a.CreatedAt > dayAgo, cancellationToken);
-            var mine = await db.PersonConfirmationAttempts.CountAsync(a => a.UserId == userId && a.CreatedAt > dayAgo, cancellationToken);
+            var starts = db.PersonConfirmationAttempts.Where(a => a.CreatedAt > dayAgo && a.Purpose != IdentityPurposes.PasskeyCode);
+            var all = await starts.CountAsync(cancellationToken);
+            var mine = await starts.CountAsync(a => a.UserId == userId, cancellationToken);
             if (!PersonConfirmationRules.MayStart(mine, all, perAccount, perDay))
             {
                 return PersonErrors.Limit;
@@ -76,6 +84,7 @@ internal sealed class PersonConfirmationHandlers(
             {
                 Id = Ids.New(clock),
                 UserId = userId,
+                Purpose = purpose,
                 SessionId = sessionId,
                 StateHash = Sha256(state),
                 Nonce = nonce,
@@ -90,7 +99,23 @@ internal sealed class PersonConfirmationHandlers(
         return await provider.AddressAsync(new PersonRequest(returnAddress, state, nonce, Base64UrlEncoder.Encode(Sha256(verifier))), cancellationToken);
     }
 
-    public async Task<Result<Unit>> CompleteAsync(
+    /// <summary>
+    /// What a start for this purpose is refused for. Confirming on a representative's account asks for its passkey first, so somebody in
+    /// the mailbox cannot remove the confirmation and put their own in its place; replacing a passkey is only for an account whose
+    /// passkeys are locked (design 6.2).
+    /// </summary>
+    private async Task<Error?> StartRefusalAsync(ClaimsPrincipal user, string purpose, CancellationToken cancellationToken)
+    {
+        var change = await representatives.PasskeyChangeAsync(user, cancellationToken);
+        return purpose switch
+        {
+            IdentityPurposes.Confirm => change == PasskeyChange.Free ? null : RepresentativeAccess.PasskeyRequired,
+            IdentityPurposes.Passkey => change == PasskeyChange.Locked ? null : PersonErrors.NothingToProve,
+            _ => PersonErrors.AttemptInvalid,
+        };
+    }
+
+    public async Task<Result<string>> CompleteAsync(
         ClaimsPrincipal user, string state, string code, string returnAddress, string? ipHash, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -127,8 +152,116 @@ internal sealed class PersonConfirmationHandlers(
             return person.Error!;
         }
 
-        return await WriteAsync(db, userId, person.Value, new Actor(userId, Roles.Member, ipHash), notice: null, now, cancellationToken);
+        if (attempt.Purpose == IdentityPurposes.Passkey)
+        {
+            return await ProveAsync(db, attempt.Id, userId, person.Value, now, cancellationToken) is { } notProven ? notProven : attempt.Purpose;
+        }
+
+        // Asked again: the account may have become a representative's while the person was at the provider.
+        if (await StartRefusalAsync(user, attempt.Purpose, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        var written = await WriteAsync(
+            db, userId, person.Value, new Actor(userId, Roles.Member, ipHash), byHand: false,
+            new AccountNoticeEmail(await AddressAsync(db, userId, cancellationToken), AccountNotices.IdentityConfirmedSelf), now, cancellationToken);
+        return written.IsSuccess ? attempt.Purpose : written.Error!;
     }
+
+    /// <summary>The account's confirmed person was shown to be here, in this session: null, or why not. Nothing about the person is written.</summary>
+    private async Task<Error?> ProveAsync(IdentityDb db, Guid attemptId, Guid userId, ProvenPerson person, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var hash = keys.Hash(person.Country, person.PersonalCode);
+        if (!await db.PersonConfirmations.AnyAsync(c => c.UserId == userId && c.PersonHash == hash, cancellationToken))
+        {
+            return PersonErrors.OtherPerson;
+        }
+
+        await db.PersonConfirmationAttempts.Where(a => a.Id == attemptId).ExecuteUpdateAsync(s => s.SetProperty(a => a.ProvenAt, now), cancellationToken);
+        return null;
+    }
+
+    private static Task<string> AddressAsync(IdentityDb db, Guid userId, CancellationToken cancellationToken) =>
+        db.Users.Where(u => u.Id == userId).Select(u => u.Email!).FirstAsync(cancellationToken);
+
+    public async Task<Result<string>> PasskeyCodeByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(personalCode);
+        ArgumentNullException.ThrowIfNull(administrator);
+        if (!keys.Configured)
+        {
+            return PersonErrors.Unavailable;
+        }
+
+        var now = clock.GetUtcNow();
+        if (PersonByHand(personalCode, now) is not { } person)
+        {
+            return PersonErrors.CodeInvalid;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await RoleAdministration.FindAccountAsync(db, email, cancellationToken) is not { } account)
+        {
+            return Error.NotFound("account.not-found");
+        }
+
+        if (await db.PersonConfirmations.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == account.UserId, cancellationToken) is not { } confirmed)
+        {
+            return PersonErrors.AccountNotConfirmed;
+        }
+
+        if (!CryptographicOperations.FixedTimeEquals(confirmed.PersonHash, keys.Hash(person.Country, person.PersonalCode)))
+        {
+            return PersonErrors.OtherPerson;
+        }
+
+        var code = OneTimeCode.New();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.PersonConfirmationAttempts.Where(a => a.UserId == account.UserId && a.Purpose == IdentityPurposes.PasskeyCode && a.UsedAt == null)
+            .ExecuteDeleteAsync(cancellationToken);
+        db.PersonConfirmationAttempts.Add(new PersonConfirmationAttempt
+        {
+            Id = Ids.New(clock),
+            UserId = account.UserId,
+            Purpose = IdentityPurposes.PasskeyCode,
+            StateHash = OneTimeCode.Hash(code),
+            CreatedAt = now,
+            ExpiresAt = now + RepresentativeRules.CodeLifetime,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await events.RecordAsync(
+            transaction.GetDbTransaction(), "identity.passkey-code", account.UserId,
+            new Actor(administrator.UserId, administrator.Role, administrator.IpHash), null, null, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return code;
+    }
+
+    public async Task<Result<Unit>> UsePasskeyCodeAsync(ClaimsPrincipal user, string code, CancellationToken cancellationToken)
+    {
+        if (user.UserId() is not { } userId || SessionOf(user) is not { } sessionId)
+        {
+            return Unauthorized;
+        }
+
+        if (await representatives.PasskeyChangeAsync(user, cancellationToken) == PasskeyChange.Free)
+        {
+            return PersonErrors.NothingToProve;
+        }
+
+        var hash = OneTimeCode.Hash(code);
+        var now = clock.GetUtcNow();
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var used = await db.PersonConfirmationAttempts
+            .Where(a => a.StateHash == hash && a.UserId == userId && a.Purpose == IdentityPurposes.PasskeyCode && a.UsedAt == null && a.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.UsedAt, now).SetProperty(a => a.ProvenAt, now).SetProperty(a => a.SessionId, sessionId), cancellationToken);
+        return used == 0 ? PersonErrors.PasskeyCodeInvalid : Result.Ok();
+    }
+
+    /// <summary>The person of a code an administrator typed: a Lithuanian personal code, or on a trial site an invented person's number.</summary>
+    private ProvenPerson? PersonByHand(string personalCode, DateTimeOffset now) => provider.IsInvented
+        ? TrialPersonProvider.Person(personalCode.Trim())
+        : LithuanianPersonalCode.Person(personalCode, VilniusTime.DateOf(now));
 
     public async Task<Result<Unit>> ConfirmByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken)
     {
@@ -140,10 +273,7 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         var now = clock.GetUtcNow();
-        var person = provider.IsInvented
-            ? TrialPersonProvider.Person(personalCode.Trim())
-            : LithuanianPersonalCode.Person(personalCode, VilniusTime.DateOf(now));
-        if (person is null)
+        if (PersonByHand(personalCode, now) is not { } person)
         {
             return PersonErrors.CodeInvalid;
         }
@@ -155,23 +285,21 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         return await WriteAsync(
-            db, account.UserId, person, new Actor(administrator.UserId, administrator.Role, administrator.IpHash),
+            db, account.UserId, person, new Actor(administrator.UserId, administrator.Role, administrator.IpHash), byHand: true,
             new AccountNoticeEmail(account.Email, AccountNotices.IdentityConfirmed), now, cancellationToken);
     }
 
     /// <summary>
-    /// The confirmation, for either way of confirming. A <paramref name="notice"/> is an administrator's: the person is told, and
-    /// the row says it was by hand.
+    /// The confirmation, for either way of confirming; the person is told by email of both.
     /// </summary>
     private async Task<Result<Unit>> WriteAsync(
-        IdentityDb db, Guid userId, ProvenPerson person, Actor actor, AccountNoticeEmail? notice, DateTimeOffset now, CancellationToken cancellationToken)
+        IdentityDb db, Guid userId, ProvenPerson person, Actor actor, bool byHand, AccountNoticeEmail notice, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!person.Adult)
         {
             return PersonErrors.Underage;
         }
 
-        var byHand = notice is not null;
         var hash = keys.Hash(person.Country, person.PersonalCode);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.ConfirmationsAsync(db, cancellationToken);
@@ -202,7 +330,8 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await EraseAsync(db, db.PersonConfirmations.Where(c => c.UserId == userId), userId, new Actor(userId, Roles.Member, ipHash), null, cancellationToken);
+        await EraseAsync(db, db.PersonConfirmations.Where(c => c.UserId == userId), userId, new Actor(userId, Roles.Member, ipHash),
+            new AccountNoticeEmail(await AddressAsync(db, userId, cancellationToken), AccountNotices.IdentityRemovedSelf), cancellationToken);
         return Result.Ok();
     }
 
@@ -224,7 +353,7 @@ internal sealed class PersonConfirmationHandlers(
 
     /// <summary>Deletes the account's confirmation with all that follows from it; false when there was none to delete.</summary>
     private async Task<bool> EraseAsync(
-        IdentityDb db, IQueryable<PersonConfirmation> confirmation, Guid userId, Actor actor, AccountNoticeEmail? notice, CancellationToken cancellationToken)
+        IdentityDb db, IQueryable<PersonConfirmation> confirmation, Guid userId, Actor actor, AccountNoticeEmail notice, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.ConfirmationsAsync(db, cancellationToken);

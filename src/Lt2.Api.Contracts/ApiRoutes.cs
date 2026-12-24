@@ -109,6 +109,9 @@ public static class ApiRoutes
         /// <summary>Design 6.2, <c>POST</c>, administrators: takes back a confirmation made by hand, with a fresh passkey confirmation.</summary>
         public const string RemoveIdentity = Prefix + "/admin/accounts/identity/remove";
 
+        /// <summary>Design 6.2, <c>POST</c>, administrators: a one-time code for replacing a representative's lost passkey, with a fresh passkey confirmation.</summary>
+        public const string PasskeyCode = Prefix + "/admin/accounts/identity/passkey-code";
+
         /// <summary>
         /// Design 8.3, <c>POST</c>, administrators: locks the account of whoever wrote an item (<c>targetKind</c>, <c>targetId</c>), with a statement and a fresh
         /// passkey confirmation; the address is never sent.

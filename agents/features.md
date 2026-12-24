@@ -165,6 +165,16 @@ transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at
 Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
 XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 
+**Speaking for an organisation** (design 6.2, 8.14.14; owner, 2026-12-24; `Identity:RepresentativesFrom`, "off" or a day; kept together with
+`Identity:Enabled` by `SettingKeys.Conflict`). Rules `RepresentativeRules` (Identity `Domain`), the session's standing
+`RepresentativeAccess` (`IRepresentatives`), codes `RepresentativeCodes`. `OrganisationReads.RepresentativeAsync` makes the
+`Representative` every speaking method of `IOrganisations` takes; `IComments` takes `organisationRefusal`. `RepresentativeNotices`
+(Appeals, `ISettingEffect`) emails the representatives when a day is set. Pages: `RepresentingStep` in place of the action
+(`OrganisationPositions`, `OrganisationManage`, `NewOrganisation`, `OrganisationInvite`, `CommentThread`); `PasskeyLock` around "Sukurti prieigos
+raktą". A lost passkey: `POST /me/identity/start` with the purpose `passkey`, or an administrator's `POST /admin/accounts/identity/passkey-code` and the
+member's `POST /me/identity/passkey-code`; then `PasskeyHandlers.ReplaceAsync`. Tests: `RepresentativeRequirementTests`, `RepresentativeRuleTests`,
+`RepresentingStepTests`.
+
 **Changing the email address (design 6.2; owner, 2026-11-19: "Yes, build it", the five points in `design/12-decisions.md`).**
 `Identity/Application/Email/EmailChangeHandlers` behind four routes (`Lt2.Web/Endpoints/Me/EmailChangeEndpoints`), codes only in
 bodies: `POST /me/email/proof-code` (202) sends the code to the address in use: the account's own sign-in code

@@ -7,8 +7,7 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 ## Designed, not built
 
 - 6.2: the EU Digital Identity Wallet as a further way of confirming one's identity, once Lithuania has one; and the further
-  uses of a confirmed identity: required for a delegate and an organisation's representative (transition period for existing
-  ones, its length for the owner to set), the mark "Patvirtintas asmuo" on a public profile, proof of age, looser limits and
+  uses of a confirmed identity: required for a delegate, the mark "Patvirtintas asmuo" on a public profile, proof of age, looser limits and
   no 30-day wait.
 - 5.4: the `notify.email_message` table.
 - 6.4: rate limiting in Caddy (only the application's own limits exist).
@@ -59,7 +58,10 @@ it is to be updated after discussion in chat.
 proposed: refusing someone under 18 leaves their account as it is (it was made on a declaration of being 18). Confirming by hand trusts the
 administrator: one who invented nine people on accounts of their own could, together with one real person who confirms the same
 night, work that person's sides out from the change in the numbers (6.6). Each such confirmation is in the audit log; a second
-administrator's approval would close it. Whether the site should ask members to confirm anywhere but on "Saugumas ir duomenys" is open too.
+administrator's approval would close it. The requirement on organisations' representatives is off until the owner sets its day. On that day a
+representative who has no passkey yet makes the first one, and confirms, in a session signed in by an emailed code, so whoever
+holds the mailbox then could do it in their place; the emails tell the person. Someone without a Lithuanian personal code who cannot use
+Smart-ID or Mobile-ID cannot represent an organisation while it holds. Whether the site should ask members to confirm anywhere but on "Saugumas ir duomenys" is open too.
 
 **6.2 Sign-in.** Built as proposed: a writing restriction also blocks changing the display name (or it could leave the
 name alone); the change is audited without the names and no earlier names are kept; registrations invited by an MP's
@@ -286,7 +288,7 @@ for the lawyer).
 ## Awaiting a native speaker
 
 - 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
-  `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), the numbers "iš jų patvirtintų asmenų: {0}" and
+  `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), what speaking for an organisation needs and a lost passkey (`UiText` `Representing.*`, `Lock.*`; `AppealUi` `Org.Manage.Required*`, `Acc.Identity.PasskeyCode*`; `EmailTemplates` `Organisation.representatives-from.*`, `Notice.passkey-replaced.*`; `ProblemText` `representative.*`, `setting.*identity*`), the numbers "iš jų patvirtintų asmenų: {0}" and
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
   `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
@@ -459,7 +461,8 @@ them all once, before going live.
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
 - **6.2 Confirming one's identity.** The legal basis for receiving the personal code and keeping a keyed hash of it (consent by
   pressing the button, or another; and, by hand, asking to be confirmed), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
-  whether the consent to store positions covers counting them among the confirmed persons'. The notice's part "Tapatybės
+  whether the consent to store positions covers counting them among the confirmed persons'. If the basis is consent: may a
+  confirmed identity be a condition of speaking for an organisation (it can be withdrawn at any time; the person then no longer speaks for it). The notice's part "Tapatybės
   patvirtinimas" shows only while confirming is offered: if it is ever switched off with confirmations left, the part has
   to stay until they are gone.
 - **8.30 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one

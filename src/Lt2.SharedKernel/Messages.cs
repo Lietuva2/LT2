@@ -238,8 +238,9 @@ public sealed record OrganisationCodeEmail(string To, string Code, int ValidMinu
 /// <param name="Contact">The moderators' address for objecting, when configured.</param>
 /// <param name="BillNumber">For a statement: the bill it is on.</param>
 /// <param name="BillTitle">For a statement: the bill's official title.</param>
+/// <param name="From">For <see cref="OrganisationNotices.RepresentativesFrom"/>: the day it holds from.</param>
 public sealed record OrganisationNoticeEmail(
-    string To, string Notice, string OrganisationName, string Path, string? Statement, string? Contact, string? BillNumber = null, string? BillTitle = null);
+    string To, string Notice, string OrganisationName, string Path, string? Statement, string? Contact, string? BillNumber = null, string? BillTitle = null, DateOnly? From = null);
 
 /// <summary>The moderation outcomes an organisation's representatives are told about (design 8.14.14).</summary>
 public static class OrganisationNotices
@@ -263,9 +264,12 @@ public static class OrganisationNotices
 
     public const string BackInSummaries = "back-in-summaries";
 
+    /// <summary>From a day an administrator set, speaking for it needs a confirmed identity and a passkey (design 6.2); <c>From</c> is the day.</summary>
+    public const string RepresentativesFrom = "representatives-from";
+
     public static readonly IReadOnlyList<string> All =
         [Blocked, Unblocked, Kept, Confirmed, ConfirmationWithdrawn, StatementPublished, StatementKept, StatementHidden, StatementRestored, CommentHidden, CommentRestored,
-            KeptOutOfSummaries, BackInSummaries];
+            KeptOutOfSummaries, BackInSummaries, RepresentativesFrom];
 }
 
 
@@ -594,6 +598,15 @@ public static class AccountNotices
     /// <summary>An administrator took back a confirmation made by hand (design 6.2).</summary>
     public const string IdentityRemoved = "identity-removed";
 
+    /// <summary>The person confirmed their identity themselves (design 6.2).</summary>
+    public const string IdentityConfirmedSelf = "identity-confirmed-self";
+
+    /// <summary>The person removed their confirmation themselves (design 6.2).</summary>
+    public const string IdentityRemovedSelf = "identity-removed-self";
+
+    /// <summary>A representative's lost passkey was replaced after their identity was shown again (design 6.2).</summary>
+    public const string PasskeyReplaced = "passkey-replaced";
+
     /// <summary>The profile was taken over (or a lost passkey replaced) with the link and a new passkey.</summary>
     public const string MpLinked = "mp-linked";
 
@@ -612,7 +625,7 @@ public static class AccountNotices
     public const string MpOfficeLeft = "mp-office-left";
 
     public static readonly IReadOnlyList<string> All =
-        [PasskeyAdded, RoleGranted, RoleActivated, AccountReset, AccountLocked, AccountUnlocked, IdentityConfirmed, IdentityRemoved, MpLinked, MpGivenUp, MpLinkEnded, MpOfficeAdded, MpOfficeRemoved, MpOfficeLeft];
+        [PasskeyAdded, RoleGranted, RoleActivated, AccountReset, AccountLocked, AccountUnlocked, IdentityConfirmed, IdentityRemoved, IdentityConfirmedSelf, IdentityRemovedSelf, PasskeyReplaced, MpLinked, MpGivenUp, MpLinkEnded, MpOfficeAdded, MpOfficeRemoved, MpOfficeLeft];
 }
 
 /// <summary>Payload of <see cref="MessageKinds.FeedbackReplyEmail"/>: the team's reply to a member's feedback (design 8.10).</summary>

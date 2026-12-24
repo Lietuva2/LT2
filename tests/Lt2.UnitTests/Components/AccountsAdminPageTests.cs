@@ -151,6 +151,26 @@ public sealed class AccountsAdminPageTests : BunitContext
     }
 
     [Fact]
+    public void The_code_for_a_lost_passkey_is_shown_once_and_goes_with_the_next_action()
+    {
+        SignedInAs("administrator");
+        Admin.On("CreatePasskeyCodeAsync", ApiResult<PasskeyCodeResponse>.Ok(new PasskeyCodeResponse("ABCD-EFGH")));
+        Admin.On("RemoveIdentityAsync", ApiResult.Ok());
+        var page = Open();
+
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-code").Change("18001010007");
+        page.Find("#acc-identity-passkey-code").Click();
+
+        page.WaitForAssertion(() => page.Find("#acc-identity-code-value").TextContent.ShouldBe("ABCD-EFGH"));
+        page.Markup.ShouldNotContain("18001010007");
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-remove").Click();
+        page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Identity.Removed"].Value));
+        page.FindAll("#acc-identity-code-value").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Unlocking_goes_the_same_way()
     {
         SignedInAs("administrator");

@@ -10,10 +10,11 @@
 @inject Passkeys PasskeyBrowser
 @inject FluentValidation.IValidator<ConfirmIdentityRequest> ConfirmValidator
 @inject FluentValidation.IValidator<RemoveIdentityRequest> RemoveValidator
+@inject FluentValidation.IValidator<PasskeyCodeRequest> PasskeyCodeValidator
 
 @* Confirming a person's identity by hand (design 6.2), on the administrators' "Paskyros": the account's address and the personal code
    from the document the administrator saw, neither kept; and taking back a confirmation made this way, for which the address is
-   enough. The staff passkey is asked for again on the same press as for the page's other actions. On a site with invented data
+   enough; and the one-time code with which an organisation's representative replaces a lost passkey, shown once. The staff passkey is asked for again on the same press as for the page's other actions. On a site with invented data
    the invented person's number stands for the code. *@
 <section class="sheet stack" aria-labelledby="acc-h-identity" id="account-identity">
     <h2 id="acc-h-identity">@L["Acc.Identity.Title"]</h2>
@@ -35,8 +36,17 @@
     <div class="row">
         <button type="button" class="btn" id="acc-identity-confirm" disabled="@Locked" @onclick="ConfirmAsync">@L["Acc.Identity.Confirm"]</button>
         <button type="button" class="btn btn--plain" id="acc-identity-remove" disabled="@Locked" @onclick="RemoveAsync">@L["Acc.Identity.Remove"]</button>
+        <button type="button" class="btn btn--plain" id="acc-identity-passkey-code" disabled="@Locked" @onclick="PasskeyCodeAsync">@L["Acc.Identity.PasskeyCode"]</button>
     </div>
     <p class="small">@L["Acc.Identity.RemoveHint"]</p>
+    <p class="small">@L["Acc.Identity.PasskeyCodeHint"]</p>
+    @if (_passkeyCode is { } made)
+    {
+        <div class="note note--quiet stack stack--tight" role="status" id="acc-identity-code-made">
+            <p>@L["Acc.Identity.PasskeyCodeMade"]</p>
+            <p class="code-big num" id="acc-identity-code-value">@made</p>
+        </div>
+    }
     <Messages Message="@Message" Info="@Info" />
 </section>
 
@@ -47,6 +57,7 @@
     private string _address = "";
     private string _personalCode = "";
     private bool _invented;
+    private string? _passkeyCode;
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,8 +85,31 @@
         }
     });
 
-    private void Done(string text)
+    private Task PasskeyCodeAsync() => RunAsync(async () =>
     {
+        _passkeyCode = null;
+        var request = new PasskeyCodeRequest { Email = _address.Trim(), PersonalCode = _personalCode.Trim() };
+        if (!Valid(await PasskeyCodeValidator.ValidateAsync(request)))
+        {
+            return;
+        }
+
+        string? made = null;
+        if (await SentAsync(async () =>
+            {
+                var answer = await Admin.CreatePasskeyCodeAsync(request);
+                made = answer.Value?.Code;
+                return answer.IsSuccess ? ApiResult.Ok() : ApiResult.Fail(answer.Problem!);
+            }))
+        {
+            Done(null);
+            _passkeyCode = made;
+        }
+    });
+
+    private void Done(string? text)
+    {
+        _passkeyCode = null;
         _address = "";
         _personalCode = "";
         Info = text;

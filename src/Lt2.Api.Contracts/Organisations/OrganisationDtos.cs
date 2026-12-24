@@ -145,7 +145,7 @@ public sealed record RepresentedStatementResponse(BillRefResponse Bill, Statemen
 /// <summary>
 /// The caller's own answer for an organisation's management (never cached). For anyone not its representative
 /// <c>IsRepresentative</c> is false and the rest empty. <c>DomainConfirmation</c> is null when a code may be asked for,
-/// otherwise the reason; <c>Refusal</c> why the representative cannot change or publish now.
+/// otherwise the reason; <c>Refusal</c> why the representative cannot change or publish now (a <c>representative.*</c> code is a step they can take, design 6.2).
 /// </summary>
 public sealed record OrganisationManagementResponse(
     bool IsRepresentative,
@@ -162,6 +162,9 @@ public sealed record OrganisationManagementResponse(
     public DateTimeOffset? KeptOutOfSummariesAt { get; init; }
 
     public string? KeptOutStatement { get; init; }
+
+    /// <summary>The day still to come from which speaking for an organisation needs a confirmed identity and a passkey (design 6.2), else null.</summary>
+    public DateOnly? RequiredFrom { get; init; }
 }
 
 /// <summary>One organisation the caller represents on a bill: its statement there (if any) and why it cannot publish now.</summary>
@@ -181,7 +184,11 @@ public sealed record StatementSavedResponse(Guid Id, string Status);
 /// <summary>A one-time link: shown once, valid until <c>ExpiresAt</c>; <c>Path</c> is the page that accepts it.</summary>
 public sealed record InviteCreatedResponse(string Token, string Path, DateTimeOffset ExpiresAt);
 
-public sealed record InviteResponse(string Slug, string Name, bool Usable, bool AlreadyRepresentative);
+public sealed record InviteResponse(string Slug, string Name, bool Usable, bool AlreadyRepresentative)
+{
+    /// <summary>What the caller has to do before accepting (design 6.2): <c>representative.identity-required</c> or <c>representative.passkey-required</c>; null when nothing.</summary>
+    public string? Refusal { get; init; }
+}
 
 /// <summary>A bill the organisation has a public statement on, with its own registration link (design 8.14.14, stage B).</summary>
 /// <param name="Link">The bill's page with the organisation's code after the <c>#</c> (design 8.11.5: <c>/seimas/{number}#kodas=…</c>).</param>

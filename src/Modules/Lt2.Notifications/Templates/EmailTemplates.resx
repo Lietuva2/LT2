@@ -30,6 +30,12 @@
   <data name="Notice.identity-removed.Subject" xml:space="preserve"><value>Lietuva 2.0: tapatybės patvirtinimas pašalintas</value></data>
   <data name="Notice.identity-removed.Body" xml:space="preserve"><value>administratorius pašalino jūsų tapatybės patvirtinimą, kurį buvo suteikęs pagal asmens dokumentą. Jūsų paskyra ir pozicijos lieka, svetaine naudojatės kaip įprastai.</value></data>
   <data name="Notice.PasskeysRemoved" xml:space="preserve"><value>Pašalinta prieigos raktų: {0}.</value></data>
+  <data name="Notice.identity-confirmed-self.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų tapatybė patvirtinta</value></data>
+  <data name="Notice.identity-confirmed-self.Body" xml:space="preserve"><value>jūsų Lietuva 2.0 paskyroje patvirtinta tapatybė. Asmens kodo neįrašėme. Patvirtinimą galite bet kada pašalinti savo paskyroje: „Saugumas ir duomenys“ → „Tapatybės patvirtinimas“.</value></data>
+  <data name="Notice.identity-removed-self.Subject" xml:space="preserve"><value>Lietuva 2.0: tapatybės patvirtinimas pašalintas</value></data>
+  <data name="Notice.identity-removed-self.Body" xml:space="preserve"><value>jūsų Lietuva 2.0 paskyroje pašalintas tapatybės patvirtinimas. Paskyra ir pozicijos lieka.</value></data>
+  <data name="Notice.passkey-replaced.Subject" xml:space="preserve"><value>Lietuva 2.0: prieigos raktas pakeistas kitu</value></data>
+  <data name="Notice.passkey-replaced.Body" xml:space="preserve"><value>jūsų Lietuva 2.0 paskyros prieigos raktas pakeistas kitu. Prieš tai dar kartą patikrinta tapatybė. Ankstesniais prieigos raktais prisijungti nebegalima.</value></data>
   <data name="Notice.NotYou" xml:space="preserve"><value>Jei to nedarėte jūs, nedelsdami praneškite Lietuva 2.0 komandai.</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>moderatoriaus</value></data>
   <data name="Role.administrator" xml:space="preserve"><value>administratoriaus</value></data>
@@ -145,6 +151,8 @@
 <data name="Organisation.kept-out-of-summaries.Body" xml:space="preserve"><value>moderatorius nusprendė organizacijos „{0}“ neįtraukti į suvestines Seimo nariams: jose ji nebus minima tarp organizacijų, prašančių balsuoti už ar prieš arba atsiuntusių pastabų. Svetainėje organizacija ir jos pozicijos rodomos taip pat. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.back-in-summaries.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ vėl įtraukiama į suvestines Seimo nariams</value></data>
 <data name="Organisation.back-in-summaries.Body" xml:space="preserve"><value>moderatorius nusprendė į Seimo nariams siunčiamas suvestines vėl įtraukti organizacijos „{0}“ viešas pozicijas, jei organizacija patvirtinta. Organizacijos puslapis: {2}</value></data>
+<data name="Organisation.representatives-from.Subject" xml:space="preserve"><value>Lietuva 2.0: kaip atstovauti organizacijai „{0}“ nuo {1}</value></data>
+<data name="Organisation.representatives-from.Body" xml:space="preserve"><value>nuo {3} organizacijos „{0}“ vardu veikti galės tik tie atstovai, kurie patvirtino savo tapatybę ir prisijungė prieigos raktu. Tapatybę patvirtinti ir prieigos raktą susikurti galite savo paskyroje: „Saugumas ir duomenys“. Jei abu jau turite, nieko daryti nereikia. Paskelbtos pozicijos lieka, o atsiimti poziciją ar pasitraukti iš atstovų galėsite ir be to. Organizacijos puslapis: {2}</value></data>
 <data name="Organisation.Why" xml:space="preserve"><value>Šį laišką gavote, nes atstovaujate šiai organizacijai platformoje „Lietuva 2.0“.</value></data>
 <data name="Organisation.blocked.Subject" xml:space="preserve"><value>Lietuva 2.0: organizacija „{0}“ užblokuota</value></data>
 <data name="Organisation.blocked.Body" xml:space="preserve"><value>moderatorius užblokavo organizaciją „{0}“. Kol blokavimas galioja, jos pozicijos niekur nerodomos ir atstovai negali skelbti naujų. Organizacijos puslapis: {2}</value></data>

@@ -15,7 +15,8 @@ namespace Lt2.Identity.Application.Account;
 /// <see cref="UserManager{TUser}"/>.
 /// </summary>
 internal sealed class AccountHandlers(
-    IDbContextFactory<IdentityDb> contexts, SessionFactsReader sessionFacts, Politicians.PoliticianHandlers politicians, TimeProvider clock)
+    IDbContextFactory<IdentityDb> contexts, SessionFactsReader sessionFacts, Politicians.PoliticianHandlers politicians,
+    Representatives.RepresentativeAccess representatives, TimeProvider clock)
 {
     /// <summary>
     /// The account for <c>GET /me</c>: one statement for the account and one for this session's staff and MP state (shared with
@@ -71,7 +72,15 @@ internal sealed class AccountHandlers(
             profile.PublicProfileId is not null && !account.PublicProfileConsent,
 
             // Design 6.2 (owner, 2026-12-14): this passkey session's passkey proves an address change without a code.
-            politician?.PasskeyProves == true);
+            politician?.PasskeyProves == true,
+
+            // Design 6.2: a representative's passkeys change only in a passkey session or after the person was shown to be here; asked for the browser only.
+            !withMp || profile.IsPending ? null : await representatives.PasskeyChangeAsync(principal, cancellationToken) switch
+            {
+                PasskeyChange.Locked => PasskeyChanges.Locked,
+                PasskeyChange.Replaces => PasskeyChanges.Replaces,
+                _ => null,
+            });
     }
 
     private sealed record AccountRow(

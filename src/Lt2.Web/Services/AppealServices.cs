@@ -574,6 +574,9 @@ internal sealed class ServerAdminApi(AdminReads reads, ErrorMapper errors) : IAd
     public Task<ApiResult> RemoveIdentityAsync(Lt2.Api.Contracts.Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 
+    public Task<ApiResult<Lt2.Api.Contracts.Admin.PasskeyCodeResponse>> CreatePasskeyCodeAsync(Lt2.Api.Contracts.Admin.PasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
     public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 

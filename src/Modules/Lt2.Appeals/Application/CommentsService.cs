@@ -163,7 +163,7 @@ internal sealed class CommentsService(
         return await CommentCascade.CountsAsync(db, kind, targetIds, cancellationToken);
     }
 
-    public async Task<Result<MyComments>> MineAsync(Guid userId, string billNumber, CommentSpeaker? speaker, CancellationToken cancellationToken)
+    public async Task<Result<MyComments>> MineAsync(Guid userId, string billNumber, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await bills.BillAsync(db, billNumber, cancellationToken) is not { } bill)
@@ -194,7 +194,7 @@ internal sealed class CommentsService(
         {
             var statements = await db.OrganisationStatements.AsNoTracking()
                 .Where(s => s.BillNumber == number && represented.Contains(s.OrganisationId)).Select(s => s.Id).ToListAsync(cancellationToken);
-            voices.AddRange(statements.Select(s => new CommentTargetVoice(CommentKinds.Statement, s, CommentVoices.Organisation, null)));
+            voices.AddRange(statements.Select(s => new CommentTargetVoice(CommentKinds.Statement, s, CommentVoices.Organisation, organisationRefusal)));
         }
 
         if (speaker is not null)
@@ -218,7 +218,7 @@ internal sealed class CommentsService(
             await settings.GetAsync(SettingKeys.CommentsPerPersonPerTarget, cancellationToken),
             written.Where(c => c.Status == CommentStatuses.Published).GroupBy(c => c.TargetId).ToDictionary(g => g.Key, g => g.Count()))
         {
-            Editable = restricted || participant is null || !bill.Open ? [] : await EditableAsync(db, written, participant, represented, speaker, cancellationToken),
+            Editable = restricted || participant is null || !bill.Open ? [] : await EditableAsync(db, written, participant, represented, speaker, organisationRefusal, cancellationToken),
             Own = onBill.Where(c => NewsRules.OwnComment(c.AuthorUserId, c.OrganisationId, c.SeimasPersonId, userId, represented.ToHashSet(), speaker?.SeimasPersonId))
                 .Select(c => c.Id).ToList(),
             Hidden = await HiddenOfAsync(db, written, cancellationToken),
@@ -241,7 +241,7 @@ internal sealed class CommentsService(
     /// said "Sutinku", the target open to comments and its kind switched on, the same voice as when written.
     /// </summary>
     private async Task<IReadOnlyList<Guid>> EditableAsync(
-        AppealsDb db, List<Comment> written, ParticipantFacts participant, List<Guid> represented, CommentSpeaker? speaker, CancellationToken ct)
+        AppealsDb db, List<Comment> written, ParticipantFacts participant, List<Guid> represented, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken ct)
     {
         var candidates = written.Where(c => c.Status == CommentStatuses.Published).ToList();
         if (candidates.Count == 0)
@@ -272,7 +272,7 @@ internal sealed class CommentsService(
 
             var represents = target.OrganisationId is { } o && represented.Contains(o);
             var (voice, refusal) = CommentRules.Voice(c.TargetKind, represents, target.SeimasPersonId, speaker?.SeimasPersonId, participant.IsMpAccount);
-            if (refusal is null && voice == c.SpeaksAs && (voice != CommentVoices.Mp || CommentRules.CheckMpVoice(speaker!.PasskeySession, speaker.Sitting) is null))
+            if (refusal is null && voice == c.SpeaksAs && (voice != CommentVoices.Organisation || organisationRefusal is null) && (voice != CommentVoices.Mp || CommentRules.CheckMpVoice(speaker!.PasskeySession, speaker.Sitting) is null))
             {
                 editable.Add(c.Id);
             }
@@ -281,7 +281,7 @@ internal sealed class CommentsService(
         return editable;
     }
 
-    public async Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken)
+    public async Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken)
     {
         if (!CommentKinds.All.Contains(kind))
         {
@@ -343,6 +343,12 @@ internal sealed class CommentsService(
         if (refusal is not null)
         {
             return Error.Forbidden(refusal);
+        }
+
+        // Design 6.2: speaking for an organisation may need a confirmed identity and a passkey.
+        if (voice == CommentVoices.Organisation && organisationRefusal is not null)
+        {
+            return Error.Forbidden(organisationRefusal);
         }
 
         if (voice == CommentVoices.Mp && CommentRules.CheckMpVoice(speaker!.PasskeySession, speaker.Sitting) is { } mpRefusal)
@@ -418,7 +424,7 @@ internal sealed class CommentsService(
     /// written (a representative still of the organisation, the MP's account or office in a passkey session, the mandate not
     /// ended), the length and pre-screening. No earlier text is kept; the audit says that an edit happened, never the text.
     /// </summary>
-    public async Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken)
     {
         var (normalised, textRefused) = await CheckTextAsync(request.Text, cancellationToken);
         if (textRefused is not null)
@@ -468,7 +474,7 @@ internal sealed class CommentsService(
             return Error.Conflict(off);
         }
 
-        if (await VoiceRefusalAsync(db, comment, target, participant, speaker, cancellationToken) is { } voiceRefused)
+        if (await VoiceRefusalAsync(db, comment, target, participant, speaker, organisationRefusal, cancellationToken) is { } voiceRefused)
         {
             return voiceRefused;
         }
@@ -508,7 +514,7 @@ internal sealed class CommentsService(
     /// The author still writes in the comment's voice (design 8.23.2), as writing it under its target now would decide: otherwise
     /// the refusal of writing (a former representative, an MP's account in a code session, a mandate ended).
     /// </summary>
-    private static async Task<Error?> VoiceRefusalAsync(AppealsDb db, Comment comment, CommentTarget target, ParticipantFacts participant, CommentSpeaker? speaker, CancellationToken ct)
+    private static async Task<Error?> VoiceRefusalAsync(AppealsDb db, Comment comment, CommentTarget target, ParticipantFacts participant, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken ct)
     {
         var represents = target.OrganisationId is { } organisation && await OrganisationReads.IsRepresentativeAsync(db, organisation, comment.AuthorUserId!.Value, ct);
         var (voice, refusal) = CommentRules.Voice(comment.TargetKind, represents, target.SeimasPersonId, speaker?.SeimasPersonId, participant.IsMpAccount);
@@ -520,6 +526,11 @@ internal sealed class CommentsService(
         if (voice != comment.SpeaksAs)
         {
             return Error.Forbidden("comment.edit-author-only");
+        }
+
+        if (voice == CommentVoices.Organisation && organisationRefusal is not null)
+        {
+            return Error.Forbidden(organisationRefusal);
         }
 
         return voice == CommentVoices.Mp && CommentRules.CheckMpVoice(speaker!.PasskeySession, speaker.Sitting) is { } mpRefusal

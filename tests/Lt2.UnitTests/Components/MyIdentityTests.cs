@@ -89,13 +89,35 @@ public sealed class MyIdentityTests : BunitContext
     public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on()
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
-        _identity.On("CompleteAsync", ApiResult.Ok());
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm")));
 
         var page = Render<IdentityReturn>();
 
         page.Find("#identity-done").TextContent.ShouldBe("Tapatybė patvirtinta.");
         JSInterop.Invocations.ShouldContain(i => i.Identifier == "history.replaceState" && i.Arguments.Contains(IdentityRoutes.ReturnPage));
         _identity.Calls.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_representative_shown_to_be_here_again_goes_on_to_the_passkeys()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("passkey")));
+
+        var page = Render<IdentityReturn>();
+
+        page.Find("#identity-to-passkeys").GetAttribute("href").ShouldBe("/paskyra/saugumas#passkeys");
+        page.FindAll("#identity-done").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("representative.identity-required", "Patvirtinta tapatybė būtina tik tiems, kurie veikia organizacijos vardu.")]
+    [InlineData(null, "Nuo 2027-02-01 patvirtinta tapatybė būtina tiems, kurie veikia organizacijos vardu.")]
+    public void Where_speaking_for_an_organisation_needs_it_the_part_says_so(string? refusal, string text)
+    {
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(
+            new IdentityConfirmationResponse(true, null, false) { RepresentativesFrom = new DateOnly(2027, 2, 1), RepresentativeRefusal = refusal }));
+        Render<MyIdentity>().Find("#identity-representing").TextContent.ShouldBe(text);
     }
 
     [Fact]

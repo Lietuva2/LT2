@@ -20,7 +20,7 @@ namespace Lt2.Web.Services;
 /// reads the moderators' policy to the current request themselves (<c>forbidden</c>), and over HTTP the endpoint's
 /// <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class CommentReads(IComments comments, ICommentModeration moderation, IPoliticians politicians, IMpDirectory mps, IHttpContextAccessor accessor)
+internal sealed class CommentReads(IComments comments, ICommentModeration moderation, IPoliticians politicians, IRepresentatives representatives, IMpDirectory mps, IHttpContextAccessor accessor)
 {
     private static readonly Error Forbidden = Error.Forbidden("forbidden");
 
@@ -75,7 +75,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
             return Forbidden;
         }
 
-        var mine = await comments.MineAsync(id, number, await SpeakerAsync(user, ct), ct);
+        var mine = await comments.MineAsync(id, number, await SpeakerAsync(user, ct), await OrganisationRefusalAsync(user, ct), ct);
         if (!mine.IsSuccess)
         {
             return mine.Error!;
@@ -99,7 +99,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
             return Error.Unauthorized("auth.required");
         }
 
-        var written = await comments.WriteAsync(id, kind, targetId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), ct);
+        var written = await comments.WriteAsync(id, kind, targetId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), await OrganisationRefusalAsync(user, ct), ct);
         return written.IsSuccess ? new CommentCreatedResponse(written.Value!.Id) : written.Error!;
     }
 
@@ -107,7 +107,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
         user.UserId() is { } id ? await comments.DeleteAsync(id, commentId, await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<Unit>> EditAsync(ClaimsPrincipal user, Guid commentId, CommentRequest request, CancellationToken ct) =>
-        user.UserId() is { } id ? await comments.EditAsync(id, commentId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), ct) : Error.Unauthorized("auth.required");
+        user.UserId() is { } id ? await comments.EditAsync(id, commentId, new CommentDraft(request.Text, request.ProposalIds), await SpeakerAsync(user, ct), await OrganisationRefusalAsync(user, ct), ct) : Error.Unauthorized("auth.required");
 
     public async Task<Result<CommentModerationResponse>> ModerationAsync(CancellationToken ct)
     {
@@ -152,6 +152,9 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
     }
 
     private Task<bool> IsModeratorAsync() => ServerStaff.IsAllowedAsync(accessor, Policies.Moderator);
+
+    /// <summary>Why this session may not comment in an organisation's name (design 6.2), or null.</summary>
+    private async Task<string?> OrganisationRefusalAsync(ClaimsPrincipal user, CancellationToken ct) => (await representatives.StandingAsync(user, ct)).Refusal;
 
     /// <summary>
     /// Whom the account speaks for as an MP (design 8.5.4, 8.23.2): the MP, whether this is a passkey session and whether the

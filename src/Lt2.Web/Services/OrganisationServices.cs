@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Me;
@@ -80,7 +81,7 @@ internal static class OrganisationMapping
 /// (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
 internal sealed class OrganisationReads(
-    IOrganisations organisations, IOrganisationModeration moderation, IOrganisationInvitations codes, IFollowerCounts followers, IConfiguration configuration,
+    IOrganisations organisations, IOrganisationModeration moderation, IOrganisationInvitations codes, IRepresentatives representatives, IFollowerCounts followers, IConfiguration configuration,
     FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
@@ -123,11 +124,30 @@ internal sealed class OrganisationReads(
             : Refused();
 
     public async Task<Result<OrganisationManagementResponse>> ManagementAsync(string slug, CancellationToken ct) =>
-        await MemberAsync() is { } id ? Map(await organisations.ManagementAsync(slug, id, ct), OrganisationMapping.Map) : Refused();
+        await MemberAsync() is { } id ? await ManagementAsync(slug, id, ct) : Refused();
+
+    private async Task<Result<OrganisationManagementResponse>> ManagementAsync(string slug, Guid id, CancellationToken ct)
+    {
+        var standing = await representatives.StandingAsync(accessor.HttpContext?.User ?? new ClaimsPrincipal(), ct);
+        var managed = await organisations.ManagementAsync(slug, new Representative(id, standing.Refusal), ct);
+        return !managed.IsSuccess ? managed.Error!
+            : managed.Value.IsRepresentative ? OrganisationMapping.Map(managed.Value) with { RequiredFrom = standing.InForce ? null : standing.From }
+            : OrganisationMapping.Map(managed.Value);
+    }
+
+    /// <summary>
+    /// The member as somebody who speaks for an organisation (design 6.2): the account, and why this session may not, when it may not.
+    /// The one place the two modules meet: Identity says what the session proves, Appeals who represents what.
+    /// </summary>
+    public async Task<Representative> RepresentativeAsync(ClaimsPrincipal user, CancellationToken ct) =>
+        new(user.UserId()!.Value, (await representatives.StandingAsync(user, ct)).Refusal);
+
+    private async Task<Representative> RepresentativeAsync(Guid id, CancellationToken ct) =>
+        new(id, (await representatives.StandingAsync(accessor.HttpContext?.User ?? new ClaimsPrincipal(), ct)).Refusal);
 
     public async Task<Result<IReadOnlyList<MyBillOrganisationResponse>>> MineOnBillAsync(string number, CancellationToken ct) =>
         await MemberAsync() is { } id
-            ? Map(await organisations.MineOnBillAsync(number, id, ct), list => (IReadOnlyList<MyBillOrganisationResponse>)list.Select(OrganisationMapping.Map).ToList())
+            ? Map(await organisations.MineOnBillAsync(number, await RepresentativeAsync(id, ct), ct), list => (IReadOnlyList<MyBillOrganisationResponse>)list.Select(OrganisationMapping.Map).ToList())
             : Refused();
 
     /// <summary>
@@ -143,10 +163,16 @@ internal sealed class OrganisationReads(
             return Refused();
         }
 
-        var access = await organisations.CodeAccessAsync(slug, userId, ct);
+        var who = await RepresentativeAsync(userId, ct);
+        var access = await organisations.CodeAccessAsync(slug, who.UserId, ct);
         if (!access.IsSuccess)
         {
             return access.Error!;
+        }
+
+        if (replace && who.Refusal is { } refusal)
+        {
+            return Error.Forbidden(refusal);
         }
 
         var a = access.Value!;

@@ -22,23 +22,8 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
 {
     private const string Bill = "XVP-9881";
     private static readonly Guid Proposal = Guid.Parse("00000000-0000-4000-8000-000000009881");
-    private static readonly Lock Gate = new();
-    private static SharedFactory<IdentityFactory>? _host;
-    private static int _person = 1000;
 
-    /// <summary>The run's one host with the invented provider, its memory cache emptied for the test.</summary>
-    private IdentityFactory Host
-    {
-        get
-        {
-            lock (Gate)
-            {
-                _host ??= new SharedFactory<IdentityFactory>(() => new IdentityFactory(Database));
-            }
-
-            return _host.Take();
-        }
-    }
+    private Lt2Factory Host => IdentitySteps.Host(Database);
 
     private readonly List<IAsyncDisposable> _settings = [];
     private TestBrowser _admin = null!;
@@ -89,43 +74,21 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await Database.RefreshBillCardsAsync();
     }
 
-    private static string NextPerson() => Interlocked.Increment(ref _person).ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-    private static async Task<string> StartAsync(TestBrowser browser)
-    {
-        using var response = await browser.PostAsync(IdentityRoutes.Start);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var url = new Uri((await response.ReadAsync<IdentityStartResponse>()).Url);
-        url.GetLeftPart(UriPartial.Path).ShouldBe(Lt2Factory.Origin + "/paskyra/tapatybe/bandymas");
-        return Uri.UnescapeDataString(url.Query["?state=".Length..]);
-    }
-
-    private static Task<HttpResponseMessage> CompleteAsync(TestBrowser browser, string state, string person) =>
-        browser.PostAsync(IdentityRoutes.Complete, new IdentityCompleteRequest { State = state, Code = person });
-
-    private static async Task ConfirmAsync(TestBrowser browser, string? person = null)
-    {
-        using var response = await CompleteAsync(browser, await StartAsync(browser), person ?? NextPerson());
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
-    }
-
     private static async Task RemoveAsync(TestBrowser browser) =>
         (await browser.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-    private static Task<IdentityConfirmationResponse> MineAsync(TestBrowser browser) => browser.GetJsonAsync<IdentityConfirmationResponse>(IdentityRoutes.Mine);
 
     [Fact]
     public async Task A_member_confirms_with_a_person_and_only_a_keyed_hash_of_the_person_is_kept()
     {
         var (member, email) = await Host.MemberAsync();
         using var _m = member;
-        var before = await MineAsync(member);
+        var before = await member.MyIdentityAsync();
         (before.Offered, before.ConfirmedAt, before.Invented).ShouldBe((true, null, true));
 
-        var person = NextPerson();
-        await ConfirmAsync(member, person);
+        var person = IdentitySteps.NextPerson();
+        await member.ConfirmIdentityAsync(person);
 
-        (await MineAsync(member)).ConfirmedAt.ShouldNotBeNull();
+        (await member.MyIdentityAsync()).ConfirmedAt.ShouldNotBeNull();
         (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).VerificationLevel.ShouldBe("person");
         var user = await Database.UserIdAsync(email);
         (await Database.ScalarAsync<int>("SELECT length(person_hash) FROM identity.person_confirmation WHERE user_id = @u", ("u", user))).ShouldBe(32);
@@ -140,7 +103,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             part.EnumerateObject().Select(p => p.Name).ShouldBe(["confirmedAt", "byAdministrator"], ignoreOrder: true);
         }
 
-        using var again = await member.PostAsync(IdentityRoutes.Start);
+        using var again = await member.PostAsync(IdentityRoutes.Start, new IdentityStartRequest());
         await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.confirmed-already");
         await member.DeleteAccountAsync();
         (await Database.ScalarAsync<long>(
@@ -155,20 +118,20 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         var (second, _) = await Host.MemberAsync();
         using var _f = first;
         using var _s = second;
-        var person = NextPerson();
-        await ConfirmAsync(first, person);
+        var person = IdentitySteps.NextPerson();
+        await first.ConfirmIdentityAsync(person);
 
-        using (var refused = await CompleteAsync(second, await StartAsync(second), person))
+        using (var refused = await second.CompleteIdentityAsync(await second.StartIdentityAsync(), person))
         {
             await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.other-account");
         }
 
-        (await MineAsync(second)).ConfirmedAt.ShouldBeNull();
+        (await second.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
         await RemoveAsync(first);
         await RemoveAsync(first);
-        (await MineAsync(first)).ConfirmedAt.ShouldBeNull();
+        (await first.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
         (await first.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).VerificationLevel.ShouldBe("email");
-        await ConfirmAsync(second, person);
+        await second.ConfirmIdentityAsync(person);
     }
 
     [Fact]
@@ -176,14 +139,14 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
     {
         var (member, email) = await Host.MemberAsync();
         using var _m = member;
-        using (var refused = await CompleteAsync(member, await StartAsync(member), "9000"))
+        using (var refused = await member.CompleteIdentityAsync(await member.StartIdentityAsync(), "9000"))
         {
             await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.underage");
         }
 
         (await ConfirmByHandAsync(_admin, email, "9000")).ShouldBe((HttpStatusCode.Conflict, "identity.underage"));
         await NothingKeptAsync(email);
-        await ConfirmAsync(member);
+        await member.ConfirmIdentityAsync();
     }
 
     /// <summary>Design 6.2: an administrator who saw the person's document confirms them, with the same rules, and takes back only that.</summary>
@@ -194,17 +157,17 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         var (other, otherEmail) = await Host.MemberAsync();
         using var _m = member;
         using var _o = other;
-        var person = NextPerson();
-        await ConfirmAsync(other);
+        var person = IdentitySteps.NextPerson();
+        await other.ConfirmIdentityAsync();
 
         (await ConfirmByHandAsync(_admin, email, "0")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
         (await ConfirmByHandAsync(_admin, TestData.Email(), person)).ShouldBe((HttpStatusCode.NotFound, "account.not-found"));
         (await ConfirmByHandAsync(_admin, email, person)).ShouldBe((HttpStatusCode.NoContent, null));
 
-        var mine = await MineAsync(member);
+        var mine = await member.MyIdentityAsync();
         (mine.ConfirmedAt is not null, mine.ByAdministrator).ShouldBe((true, true));
         (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).VerificationLevel.ShouldBe("person");
-        (await MineAsync(other)).ByAdministrator.ShouldBeFalse();
+        (await other.MyIdentityAsync()).ByAdministrator.ShouldBeFalse();
         (await NoticeAsync(email)).ShouldBe("identity-confirmed");
         (await Database.LatestEmailAsync("email.account-notice", email))!.ShouldNotContain(person, customMessage: "the email holds no code");
         var user = await Database.UserIdAsync(email);
@@ -212,18 +175,18 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             .ShouldBe("administrator", "audited, without the address or the code");
 
         (await ConfirmByHandAsync(_admin, email, person)).ShouldBe((HttpStatusCode.Conflict, "identity.account-confirmed"));
-        (await ConfirmByHandAsync(_admin, email, NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.account-confirmed"));
+        (await ConfirmByHandAsync(_admin, email, IdentitySteps.NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.account-confirmed"));
         var (third, _) = await Host.MemberAsync();
         using (third)
         {
-            using var taken = await CompleteAsync(third, await StartAsync(third), person);
+            using var taken = await third.CompleteIdentityAsync(await third.StartIdentityAsync(), person);
             await taken.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.other-account");
         }
 
         (await RemoveByHandAsync(_admin, otherEmail)).ShouldBe((HttpStatusCode.Conflict, "identity.not-by-hand"));
-        (await MineAsync(other)).ConfirmedAt.ShouldNotBeNull();
+        (await other.MyIdentityAsync()).ConfirmedAt.ShouldNotBeNull();
         (await RemoveByHandAsync(_admin, email)).ShouldBe((HttpStatusCode.NoContent, null));
-        (await MineAsync(member)).ConfirmedAt.ShouldBeNull();
+        (await member.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
         (await NoticeAsync(email)).ShouldBe("identity-removed");
         await NothingKeptAsync(email);
     }
@@ -238,17 +201,17 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         using var visitor = Host.NewBrowser();
         foreach (var (browser, status) in new[] { (moderator.Browser, HttpStatusCode.Forbidden), (member, HttpStatusCode.Forbidden), (visitor, HttpStatusCode.Unauthorized) })
         {
-            (await ConfirmByHandAsync(browser, email, NextPerson())).Status.ShouldBe(status);
+            (await ConfirmByHandAsync(browser, email, IdentitySteps.NextPerson())).Status.ShouldBe(status);
             (await RemoveByHandAsync(browser, email)).Status.ShouldBe(status);
         }
 
         await Database.ExecuteAsync(
             "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = @u", ("u", await Database.UserIdAsync(admin.Email)));
-        (await ConfirmByHandAsync(admin.Browser, email, NextPerson())).ShouldBe((HttpStatusCode.Forbidden, "passkey.confirmation-required"));
+        (await ConfirmByHandAsync(admin.Browser, email, IdentitySteps.NextPerson())).ShouldBe((HttpStatusCode.Forbidden, "passkey.confirmation-required"));
         (await RemoveByHandAsync(admin.Browser, email)).ShouldBe((HttpStatusCode.Forbidden, "passkey.confirmation-required"));
 
         await SetAsync("Identity:Enabled", false);
-        (await ConfirmByHandAsync(_admin, email, NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.unavailable"));
+        (await ConfirmByHandAsync(_admin, email, IdentitySteps.NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.unavailable"));
         await NothingKeptAsync(email);
     }
 
@@ -263,7 +226,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
 
         (await ConfirmByHandAsync(admin, email, "1")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
         (await ConfirmByHandAsync(admin, email, "18001010007")).ShouldBe((HttpStatusCode.NoContent, null));
-        var mine = await MineAsync(member);
+        var mine = await member.MyIdentityAsync();
         (mine.Offered, mine.ByAdministrator).ShouldBe((false, true));
     }
 
@@ -301,27 +264,27 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
     {
         var (member, email) = await Host.MemberAsync();
         using var _m = member;
-        var state = await StartAsync(member);
+        var state = await member.StartIdentityAsync();
         using (var elsewhere = await Host.CodeSessionAsync(email))
         {
-            await (await CompleteAsync(elsewhere, state, NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
+            await (await elsewhere.CompleteIdentityAsync(state, IdentitySteps.NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
         }
 
         var (stranger, _) = await Host.MemberAsync();
         using (stranger)
         {
-            await (await CompleteAsync(stranger, state, NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
+            await (await stranger.CompleteIdentityAsync(state, IdentitySteps.NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
         }
 
-        await (await CompleteAsync(member, state, "ne asmuo")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.not-confirmed");
-        await (await CompleteAsync(member, state, NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
+        await (await member.CompleteIdentityAsync(state, "ne asmuo")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.not-confirmed");
+        await (await member.CompleteIdentityAsync(state, IdentitySteps.NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
 
-        var late = await StartAsync(member);
+        var late = await member.StartIdentityAsync();
         await Database.ExecuteAsync("UPDATE identity.person_confirmation_attempt SET expires_at = now() - interval '1 second' WHERE used_at IS NULL");
-        await (await CompleteAsync(member, late, NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
-        using var empty = await CompleteAsync(member, "", "");
+        await (await member.CompleteIdentityAsync(late, IdentitySteps.NextPerson())).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "identity.attempt-invalid");
+        using var empty = await member.CompleteIdentityAsync("", "");
         empty.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await MineAsync(member)).ConfirmedAt.ShouldBeNull();
+        (await member.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
     }
 
     [Fact]
@@ -332,13 +295,13 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         var (other, _) = await Host.MemberAsync();
         using var _m = member;
         using var _o = other;
-        await StartAsync(member);
-        await StartAsync(member);
-        await (await member.PostAsync(IdentityRoutes.Start)).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "identity.limit");
+        await member.StartIdentityAsync();
+        await member.StartIdentityAsync();
+        await (await member.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "identity.limit");
 
-        await StartAsync(other);
+        await other.StartIdentityAsync();
         await SetAsync("Identity:StartsPerDay", 3);
-        await (await other.PostAsync(IdentityRoutes.Start)).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "identity.limit");
+        await (await other.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "identity.limit");
     }
 
     [Fact]
@@ -347,22 +310,22 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         // The shared host has no provider: the setting alone offers nothing.
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
-        (await MineAsync(member)).Offered.ShouldBeFalse();
-        await (await member.PostAsync(IdentityRoutes.Start)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
-        await (await CompleteAsync(member, "a", "1")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
+        (await member.MyIdentityAsync()).Offered.ShouldBeFalse();
+        await (await member.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
+        await (await member.CompleteIdentityAsync("a", "1")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
         (await member.Client.GetAsync(IdentityRoutes.InventedPage)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         await SetAsync("Identity:Enabled", false);
         var (trial, _) = await Host.MemberAsync();
         using var _t = trial;
-        (await MineAsync(trial)).Offered.ShouldBeFalse();
-        await (await trial.PostAsync(IdentityRoutes.Start)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
+        (await trial.MyIdentityAsync()).Offered.ShouldBeFalse();
+        await (await trial.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
 
         using var visitor = Host.NewBrowser();
         (await visitor.Client.GetStringAsync("/privatumas")).ShouldNotContain("id=\"identity\"");
         (await visitor.Client.GetAsync(IdentityRoutes.Mine)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await visitor.PostAsync(IdentityRoutes.Start)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await CompleteAsync(visitor, "a", "1")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await visitor.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await visitor.CompleteIdentityAsync("a", "1")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await visitor.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await visitor.Client.GetAsync(IdentityRoutes.InventedPage)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -405,20 +368,20 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         async Task<int?> ConfirmedAsync() => (await visitor.RecordAsync(Bill)).Counts.ForConfirmed;
         try
         {
-            await ConfirmAsync(members[0]);
+            await members[0].ConfirmIdentityAsync();
             await CountAsync();
             (await ConfirmedAsync()).ShouldBeNull("one alone waits");
             (await Database.ScalarAsync<int?>("SELECT confirmed_for FROM appeals.bill_record WHERE bill_number = @b", ("b", Bill))).ShouldBeNull("and is no number anywhere");
 
-            await ConfirmAsync(members[1]);
-            await ConfirmAsync(members[2]);
+            await members[1].ConfirmIdentityAsync();
+            await members[2].ConfirmIdentityAsync();
             (await ConfirmedAsync()).ShouldBeNull("nothing before the night's count");
             await CountAsync();
             (await ConfirmedAsync()).ShouldBe(3);
             (await members[0].SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Proposal))).StatusCode.ShouldBe(HttpStatusCode.OK);
             (await members[1].SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Proposal))).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-            await ConfirmAsync(members[3]);
+            await members[3].ConfirmIdentityAsync();
             await CountAsync();
             (await ConfirmedAsync()).ShouldBe(3, "one who joined changes nothing yet");
             var proposal = (await visitor.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber(Bill))).Items.Single();
@@ -442,7 +405,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
 
             foreach (var i in new[] { 0, 1, 3, 4, 5, 6 })
             {
-                await ConfirmAsync(members[i]);
+                await members[i].ConfirmIdentityAsync();
             }
 
             await CountAsync();
@@ -473,7 +436,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         {
             var moderator = (await StaffMembers.SharedAsync(Host, Database, "moderator")).Browser;
             await Database.PrepareBillAsync(member, moderator, Bill, "against", threshold: 1);
-            await ConfirmAsync(member);
+            await member.ConfirmIdentityAsync();
             await CountAsync();
 
             var local = monday.ToDateTime(new TimeOnly(7, 5));
@@ -508,15 +471,5 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
     {
         await using var scope = Host.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IAppealsMaintenance>().CountConfirmedAsync(TestContext.Current.CancellationToken);
-    }
-
-    private sealed class IdentityFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting("Demo:Allowed", "true");
-            builder.UseSetting("Identity:InventedProvider", "true");
-        }
     }
 }

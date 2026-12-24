@@ -105,6 +105,17 @@ public sealed class NotificationTests
         removed.TextBody.ShouldNotContain("Jei to nedarėte jūs");
     }
 
+    [Theory]
+    [InlineData(AccountNotices.IdentityConfirmedSelf, "jūsų Lietuva 2.0 paskyroje patvirtinta tapatybė")]
+    [InlineData(AccountNotices.IdentityRemovedSelf, "pašalintas tapatybės patvirtinimas")]
+    [InlineData(AccountNotices.PasskeyReplaced, "prieigos raktas pakeistas kitu")]
+    public void What_a_person_did_with_their_identity_or_passkey_asks_whether_it_was_them(string notice, string text)
+    {
+        var body = NoticeTemplate().Render(new AccountNoticeEmail("ruta@pavyzdys.test", notice)).TextBody;
+        body.ShouldContain(text);
+        body.ShouldContain("Jei to nedarėte jūs");
+    }
+
     [Fact]
     public void Failed_messages_are_retried_with_growing_delays_up_to_an_hour()
     {

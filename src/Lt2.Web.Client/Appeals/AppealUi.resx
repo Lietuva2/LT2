@@ -664,6 +664,8 @@
 <data name="Org.Form.Withdrawn" xml:space="preserve"><value>Pozicija atsiimta.</value></data>
 <data name="Org.Manage.Title" xml:space="preserve"><value>Jūs atstovaujate šiai organizacijai</value></data>
 <data name="Org.Manage.Lead" xml:space="preserve"><value>Šią dalį matote tik jūs ir kiti organizacijos atstovai.</value></data>
+<data name="Org.Manage.RequiredFrom" xml:space="preserve"><value>Nuo {0} organizacijos vardu veikti galės tik patvirtinę tapatybę ir prieigos raktu prisijungę atstovai.</value></data>
+<data name="Org.Manage.RequiredLink" xml:space="preserve"><value>Pasirengti savo paskyroje</value></data>
 <data name="Org.Manage.NotShown" xml:space="preserve"><value>Nerodomos pozicijos</value></data>
 <data name="Org.Confirm.Title" xml:space="preserve"><value>Patvirtinti organizaciją</value></data>
 <data name="Org.Confirm.Unavailable.confirm.no-website" xml:space="preserve"><value>Kad galėtumėte patvirtinti organizaciją jos domeno el. pašto adresu, organizacijos duomenyse nurodykite jos svetainę.</value></data>
@@ -1290,6 +1292,9 @@
   <data name="Acc.Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
   <data name="Acc.Identity.RemoveHint" xml:space="preserve"><value>Pašalinti galima tik administratoriaus suteiktą patvirtinimą: užtenka el. pašto adreso.</value></data>
   <data name="Acc.Identity.Confirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Į skaičius žmogus bus įtrauktas naktį.</value></data>
+  <data name="Acc.Identity.PasskeyCode" xml:space="preserve"><value>Duoti kodą prieigos raktui pakeisti</value></data>
+  <data name="Acc.Identity.PasskeyCodeHint" xml:space="preserve"><value>Kodas skirtas organizacijos atstovui, pametusiam prieigos raktą. Įveskite adresą ir asmens kodą iš dokumento: jis turi būti to paties žmogaus, kurio tapatybė paskyroje patvirtinta.</value></data>
+  <data name="Acc.Identity.PasskeyCodeMade" xml:space="preserve"><value>Kodą perduokite žmogui. Jis galioja 24 valandas ir vieną kartą; čia jo daugiau nerodysime. Žmogus jį įveda savo paskyroje: „Saugumas ir duomenys“ → „Prieigos raktai“ → „Pametėte prieigos raktą?“</value></data>
   <data name="Acc.Identity.Removed" xml:space="preserve"><value>Patvirtinimas pašalintas.</value></data>
   <data name="Acc.Passkey.Unsupported" xml:space="preserve"><value>Veiksmas neatliktas: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
   <data name="Acc.Passkey.Cancelled" xml:space="preserve"><value>Veiksmas neatliktas, nes prieigos raktu nepatvirtinote. Spauskite mygtuką dar kartą ir patvirtinkite.</value></data>
@@ -1536,6 +1541,9 @@
   <data name="Admin.Setting.Identity:Enabled" xml:space="preserve"><value>Nariai gali patvirtinti tapatybę</value></data>
   <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“, jei serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Administratorius puslapyje „Paskyros“ gali tvirtinti pagal asmens dokumentą ir be jos. Išjungus esami patvirtinimai lieka.</value></data>
   <data name="Admin.Unit.Identity:Enabled" xml:space="preserve"><value>taip / ne</value></data>
+  <data name="Admin.Setting.Identity:RepresentativesFrom" xml:space="preserve"><value>Organizacijų atstovams reikia patvirtintos tapatybės ir prieigos rakto</value></data>
+  <data name="Admin.Help.Identity:RepresentativesFrom" xml:space="preserve"><value>Data, nuo kurios organizacijos vardu gali veikti tik patvirtinę tapatybę ir prieigos raktu prisijungę atstovai, arba „off“, jei nereikia. Įrašius datą, visi atstovai gauna laišką, todėl palikite jiems laiko. „off“ galioja iš karto. Paskelbtos pozicijos lieka; atsiimti poziciją ar pasitraukti atstovai gali visada.</value></data>
+  <data name="Admin.Unit.Identity:RepresentativesFrom" xml:space="preserve"><value>data (pvz., 2027-02-01) arba off</value></data>
   <data name="Admin.Setting.Identity:GroupMinimum" xml:space="preserve"><value>Mažiausia patvirtintų asmenų grupė</value></data>
   <data name="Admin.Help.Identity:GroupMinimum" xml:space="preserve"><value>Kiek pusės dalyvių yra patvirtinti asmenys, rašoma tik tada, kai jų yra bent tiek, o likusių – nė vieno arba bent tiek pat. Naktinis skaičiavimas naujai patvirtinusius įtraukia tik tada, kai jų susirenka bent tiek.</value></data>
   <data name="Admin.Unit.Identity:GroupMinimum" xml:space="preserve"><value>žmonės</value></data>

@@ -27,6 +27,13 @@ public sealed record MeResponse
     /// </summary>
     public bool PasskeyProvesEmailChange { get; init; }
 
+    /// <summary>
+    /// Design 6.2: the account speaks for an organisation and this is not a passkey session. <c>locked</c>: its passkeys do not change
+    /// here until the session becomes one, or the confirmed person is shown to be here again; <c>replaces</c>: the person was, and a new
+    /// passkey replaces the others. Null for everyone else. Only in the answer to the browser.
+    /// </summary>
+    public string? PasskeyChange { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>

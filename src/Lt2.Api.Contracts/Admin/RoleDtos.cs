@@ -78,6 +78,37 @@ public sealed class ConfirmIdentityRequestValidator : AbstractValidator<ConfirmI
     }
 }
 
+/// <summary>
+/// Asks for the one-time code with which a representative replaces a lost passkey (design 6.2): the administrator saw the document of
+/// the account's confirmed person. The code of the document is checked and dropped, as when confirming.
+/// </summary>
+public sealed record PasskeyCodeRequest
+{
+    public string Email { get; init; } = "";
+
+    public string PersonalCode { get; init; } = "";
+
+    /// <summary>Neither value belongs in a log line.</summary>
+    public override string ToString() => nameof(PasskeyCodeRequest);
+}
+
+public sealed class PasskeyCodeRequestValidator : AbstractValidator<PasskeyCodeRequest>
+{
+    public PasskeyCodeRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Email).ValidEmail(l);
+        RuleFor(x => x.PersonalCode).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(l["Identity.PersonalCode"])
+            .MaximumLength(ConfirmIdentityRequestValidator.PersonalCodeMaxLength).WithMessage(l["Identity.PersonalCode"]);
+    }
+}
+
+/// <summary>The one-time code, shown to the administrator once, to hand to the person.</summary>
+public sealed record PasskeyCodeResponse(string Code)
+{
+    public override string ToString() => nameof(PasskeyCodeResponse);
+}
+
 /// <summary>Takes back the confirmation an administrator made on the account with this address (design 6.2).</summary>
 public sealed record RemoveIdentityRequest
 {

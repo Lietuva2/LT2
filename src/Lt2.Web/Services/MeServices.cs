@@ -208,6 +208,7 @@ internal static class MeMapping
         TermsRequired = account.TermsRequired,
         PasskeySession = account.PasskeySession,
         PasskeyProvesEmailChange = account.PasskeyProvesEmailChange,
+        PasskeyChange = account.PasskeyChange,
     };
 
     public static SessionResponse ToResponse(SessionSummary session) => new()

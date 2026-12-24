@@ -55,6 +55,13 @@ internal static class PersonErrors
     public static readonly Error CodeInvalid = Error.Validation("identity.code-invalid", "personalCode");
     public static readonly Error AccountConfirmed = Error.Conflict("identity.account-confirmed");
     public static readonly Error NotByHand = Error.Conflict("identity.not-by-hand");
+
+    /// <summary>Replacing a representative's lost passkey.</summary>
+    public static readonly Error NothingToProve = Error.Conflict("identity.nothing-to-prove");
+    public static readonly Error ConfirmFirst = Error.Conflict("identity.confirm-first");
+    public static readonly Error OtherPerson = Error.Conflict("identity.other-person");
+    public static readonly Error AccountNotConfirmed = Error.Conflict("identity.account-not-confirmed");
+    public static readonly Error PasskeyCodeInvalid = Error.Validation("identity.passkey-code-invalid", "code");
 }
 
 internal sealed class NoPersonProvider : IPersonProvider

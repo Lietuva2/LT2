@@ -41,7 +41,7 @@
                 }</p>
         }
         <p class="fine">@L["Org.Code.Private"]</p>
-        @if (inv.Code is not null && inv.On && !inv.OffWithOrganisation)
+        @if (MayReplace && inv.Code is not null && inv.On && !inv.OffWithOrganisation)
         {
             @if (_replacing)
             {
@@ -64,6 +64,9 @@
     private bool _replacing;
 
     [Parameter, EditorRequired] public string Slug { get; set; } = "";
+
+    /// <summary>Whether this session may replace the code (design 6.2: it speaks for the organisation).</summary>
+    [Parameter] public bool MayReplace { get; set; } = true;
 
     private OrganisationInvitationResponse? Invitation { get; set; }
 

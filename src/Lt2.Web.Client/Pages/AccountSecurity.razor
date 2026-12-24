@@ -23,7 +23,7 @@ else
         @* Design 6.2: the address in use (read in the browser only) and "Keisti adresą"; a change ends the other sessions. *@
         <MyEmail Changed="ReloadSessionsAsync" />
 
-        @* Design 6.2: confirming one's identity, optional; nothing where the site does not offer it. *@
+        @* Design 6.2: confirming one's identity; nothing where the site does not offer it. *@
         <MyIdentity Changed="ReloadMeAsync" />
 
         <div class="pair">
@@ -31,7 +31,10 @@ else
                 <h3 id="passkeys-title">@L["Passkeys.Title"]</h3>
                 <p>@L["Passkeys.Text"]</p>
                 <p class="small num">@L.Format("Passkeys.Count", Display.Number(Me.PasskeyCount))</p>
-                <button type="button" class="btn" disabled="@Locked" @onclick="AddPasskeyAsync">@L["Passkeys.Add"]</button>
+                @* Design 6.2: a representative's passkeys change only in a passkey session, or once their identity was shown again. *@
+                <PasskeyLock @ref="_lock" Changed="ReloadSessionsAsync">
+                    <button type="button" class="btn" id="add-passkey" disabled="@Locked" @onclick="AddPasskeyAsync">@L["Passkeys.Add"]</button>
+                </PasskeyLock>
                 @if (_passkeySessionNeeded)
                 {
                     @* Design 8.5.2, 8.5.3: a linked account adds a passkey only in a passkey session; owner, 2026-11-17: made here. *@
@@ -171,6 +174,7 @@ else
     private bool _confirmDelete;
     private bool _deletePasskeyNeeded;
     private bool _passkeySessionNeeded;
+    private PasskeyLock? _lock;
     private bool _readConsent;
 
     [PersistentState(AllowUpdates = true)]
@@ -212,6 +216,11 @@ else
             return;
         }
 
+        if (_lock is not null && await _lock.ReadAsync())
+        {
+            return;
+        }
+
         var options = await Auth.GetPasskeyCreationOptionsAsync();
         if (!Succeeded(options))
         {
@@ -231,7 +240,11 @@ else
         }
 
         Info = L["Passkeys.Added"];
-        await ReloadMeAsync();
+        await ReloadSessionsAsync();
+        if (_lock is not null)
+        {
+            await _lock.ReadAsync();
+        }
     });
 
     private async Task ReloadSessionsAsync()

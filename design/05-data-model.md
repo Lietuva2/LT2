@@ -60,7 +60,7 @@ ASP.NET Core Identity tables (`user`, `role`, claims, logins, tokens, `user_pass
 | `session` | One signed-in browser: account, the protected authentication ticket, created, last seen and expiry times, `method`, a coarse `device` description, and for a passkey session the passkey and when it was last confirmed. The cookie holds only the session's id. |
 | `role_activation` | Account, role, hashed one-time code, who issued it, expiry, used time. Using it marks the passkey of that session as the staff passkey. |
 | `person_confirmation` | (`user_id`) primary key, `person_hash` (unique: HMAC-SHA-256 of the country and the personal code under the secret `person_hash_key`), `by_administrator`, `confirmed_at`. A member's confirmed identity (6.2); never a name or the code itself. Deleted when the member removes it and with the account; the export leaves the hash out. |
-| `person_confirmation_attempt` | A confirmation started and not finished: account, session, the hash of its `state`, the `nonce` and the PKCE verifier (both emptied once used), created, expiry and used times. Counted for the two daily limits, deleted by housekeeping. |
+| `person_confirmation_attempt` | A confirmation started and not finished: account, `purpose` (`confirm`; `passkey`: the confirmed person is here again to replace a lost passkey; `passkey-code`: the same by an administrator's one-time code), session (none until the code is used), the hash of its `state` or code, the `nonce` and the PKCE verifier (both emptied once used), created, expiry and used times, and `proven_at` (emptied once a passkey is made with it). Counted for the two daily limits (a code is not), deleted by housekeeping. |
 | `party_support` | `user_id`, `party` (the party as named by the MPs' nominating party in the open data), `given_at`. Private and optional; used only for the summaries' party group numbers, from the size `Digest:PartyGroupMinimum` (8.4), and shown on the person's public profile only by their own box and consent `party-public` (8.25.9). |
 | `consent` | Kind, text version, given and withdrawn times. Kinds: `age-18-or-older`, `terms` (8.22.2), `positions` (positions need explicit consent, GDPR Art. 9), `public-profile` (given by switching "Viešas profilis" on and withdrawn by switching it off; it covers the page, its indexing, being followed and the shown follower number, 8.25.1) and `party-public`. |
 | `politician_link` | `user_id`, the Seimas's person number, `part` (`mp` or `office`), how and when verified (`verified_by`: `takeover-link` or `office-invitation`), who added an office member, when, by whom and why it ended. One MP per account; one account as the MP per person (8.5.2, 8.5.3). |
@@ -184,7 +184,9 @@ without a deploy:
   (`BotCheck:ChallengeMinutes`, 10).
 - **Confirming one's identity** ("Tapatybės patvirtinimas", 6.2, 6.6): whether it is offered (`Identity:Enabled`, off), the smallest
   group of confirmed persons shown and taken in at a time (`Identity:GroupMinimum`, 10), and how many times one account
-  (`Identity:StartsPerAccount`, 5) and all accounts together (`Identity:StartsPerDay`, 100) may start in 24 hours.
+  (`Identity:StartsPerAccount`, 5) and all accounts together (`Identity:StartsPerDay`, 100) may start in 24 hours; and the day
+  from which speaking for an organisation needs a confirmed identity and a passkey (`Identity:RepresentativesFrom`, a date or
+  "off", off).
 
 Each change is written to `audit`, and the current values of the rules that affect what MPs receive are shown on the
 public methodology page (`/metodika`).

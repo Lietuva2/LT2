@@ -11,7 +11,7 @@ public sealed class SessionStateMemoTests
 {
     private static readonly (Guid, Guid?) Key = (Guid.NewGuid(), Guid.NewGuid());
 
-    private static SessionFacts Facts() => new(Key.Item1, true, null, null, false, false, null, []);
+    private static SessionFacts Facts() => new(Key.Item1, true, null, null, false, false, null, false, false, []);
 
     [Fact]
     public async Task Callers_at_the_same_time_share_one_read()

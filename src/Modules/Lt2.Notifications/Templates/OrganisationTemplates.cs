@@ -38,10 +38,11 @@ internal sealed class OrganisationTemplates(IStringLocalizer<EmailTemplates> l, 
 
         var link = SiteLinks.Absolute(site.Value.Address, model.Path);
         var bill = model.BillNumber is { } number ? $"{number} · {model.BillTitle ?? number}" : "";
+        var day = model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            l.Format($"Organisation.{model.Notice}.Body", model.OrganisationName, bill, link),
+            l.Format($"Organisation.{model.Notice}.Body", model.OrganisationName, bill, link, day),
         };
         if (!string.IsNullOrWhiteSpace(model.Statement))
         {
@@ -55,6 +56,6 @@ internal sealed class OrganisationTemplates(IStringLocalizer<EmailTemplates> l, 
 
         paragraphs.Add(l["Organisation.Why"]);
         paragraphs.Add(l[EmailText.Signature]);
-        return EmailLayout.Build(model.To, l.Format($"Organisation.{model.Notice}.Subject", model.OrganisationName), paragraphs, EmailLayout.Footer(l, site.Value.Address));
+        return EmailLayout.Build(model.To, l.Format($"Organisation.{model.Notice}.Subject", model.OrganisationName, day), paragraphs, EmailLayout.Footer(l, site.Value.Address));
     }
 }

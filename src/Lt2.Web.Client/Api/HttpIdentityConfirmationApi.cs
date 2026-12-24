@@ -9,11 +9,14 @@ internal sealed class HttpIdentityConfirmationApi(ApiHttp http) : IIdentityConfi
     public Task<ApiResult<IdentityConfirmationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<IdentityConfirmationResponse>(HttpMethod.Get, IdentityRoutes.Mine, null, cancellationToken);
 
-    public Task<ApiResult<IdentityStartResponse>> StartAsync(CancellationToken cancellationToken = default) =>
-        http.SendAsync<IdentityStartResponse>(HttpMethod.Post, IdentityRoutes.Start, null, cancellationToken);
+    public Task<ApiResult<IdentityStartResponse>> StartAsync(IdentityStartRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<IdentityStartResponse>(HttpMethod.Post, IdentityRoutes.Start, request, cancellationToken);
 
-    public Task<ApiResult> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Post, IdentityRoutes.Complete, request, cancellationToken);
+    public Task<ApiResult<IdentityCompleteResponse>> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<IdentityCompleteResponse>(HttpMethod.Post, IdentityRoutes.Complete, request, cancellationToken);
+
+    public Task<ApiResult> UsePasskeyCodeAsync(IdentityPasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, IdentityRoutes.PasskeyCode, request, cancellationToken);
 
     public Task<ApiResult> RemoveAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine, null, cancellationToken);

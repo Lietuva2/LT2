@@ -34,6 +34,9 @@ public static class AppealsModule
         // Design 8.5.4: Identity ends the MP's own account's representative roles at the take-over.
         services.AddSingleton<IOrganisationRoles, OrganisationRoles>();
 
+        // Design 6.2: representatives are told when an administrator sets the day their requirement holds from.
+        services.AddScoped<ISettingEffect, RepresentativeNotices>();
+
         // Design 6.2: Identity asks whether a writing restriction holds before a display name changes.
         services.AddSingleton<IWritingRestrictions, WritingRestrictions>();
         services.AddSingleton<IPreScreening, RuleBasedPreScreening>();

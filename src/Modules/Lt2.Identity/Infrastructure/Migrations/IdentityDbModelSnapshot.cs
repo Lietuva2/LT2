@@ -542,7 +542,17 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("nonce");
 
-                    b.Property<Guid>("SessionId")
+                    b.Property<DateTimeOffset?>("ProvenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proven_at");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("purpose");
+
+                    b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid")
                         .HasColumnName("session_id");
 

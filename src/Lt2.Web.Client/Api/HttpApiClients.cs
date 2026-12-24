@@ -302,6 +302,9 @@ internal sealed class HttpAdminApi(ApiHttp http) : IAdminApi
     public Task<ApiResult> RemoveIdentityAsync(Lt2.Api.Contracts.Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, ApiRoutes.Admin.RemoveIdentity, request, cancellationToken);
 
+    public Task<ApiResult<Lt2.Api.Contracts.Admin.PasskeyCodeResponse>> CreatePasskeyCodeAsync(Lt2.Api.Contracts.Admin.PasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Admin.PasskeyCodeResponse>(HttpMethod.Post, ApiRoutes.Admin.PasskeyCode, request, cancellationToken);
+
     public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, ApiRoutes.Admin.LockAuthor, request, cancellationToken);
 

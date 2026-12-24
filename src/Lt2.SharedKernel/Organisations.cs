@@ -72,6 +72,12 @@ public interface IOrganisationRoles
     Task<bool> IsOnlyRepresentativeAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether the account represents an organisation that is not closed (design 6.2): its passkeys then change only as "Speaking for
+    /// an organisation" says.
+    /// </summary>
+    Task<bool> RepresentsAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Ends the account's current representative roles in every organisation and deletes its links not yet used, in the
     /// caller's transaction, under each organisation's lock. Returns how many roles ended, or null, having changed nothing,
     /// when the account is the only representative of an organisation that is not closed.

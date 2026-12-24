@@ -344,10 +344,19 @@ internal sealed class PersonConfirmationAttempt
 
     public Guid UserId { get; set; }
 
-    /// <summary>The session that asked: only it may bring the answer back.</summary>
-    public Guid SessionId { get; set; }
+    /// <summary>One of <see cref="Lt2.Vocabulary.IdentityPurposes"/>.</summary>
+    public string Purpose { get; set; } = "";
 
-    /// <summary>SHA-256 of the random <c>state</c> the provider returns with its answer.</summary>
+    /// <summary>The session that asked: only it may bring the answer back. Null for an administrator's code until a session of the account uses it.</summary>
+    public Guid? SessionId { get; set; }
+
+    /// <summary>
+    /// When the account's confirmed person was shown to be here, for replacing a lost passkey: good for
+    /// <see cref="RepresentativeRules.ProofLifetime"/> in this session; emptied when the passkey is made.
+    /// </summary>
+    public DateTimeOffset? ProvenAt { get; set; }
+
+    /// <summary>SHA-256 of the random <c>state</c> the provider returns with its answer, or the hash of an administrator's one-time code.</summary>
     public byte[] StateHash { get; set; } = [];
 
     /// <summary>The random value the provider must repeat in its signed answer; emptied when the attempt is used.</summary>

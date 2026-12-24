@@ -61,6 +61,15 @@ public sealed class SettingKey<T> : ISettingKey
     }
 }
 
+/// <summary>
+/// What a module does when a setting changes, in the change's own transaction (an outbox row, so it is sent once or not at all).
+/// Implemented by the module whose people it concerns.
+/// </summary>
+public interface ISettingEffect
+{
+    Task ChangedAsync(string key, JsonElement value, System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken);
+}
+
 /// <summary>Every runtime setting the application knows, with the defaults from the design.</summary>
 public static class SettingKeys
 {
@@ -182,6 +191,29 @@ public static class SettingKeys
     /// side, and of those who confirmed or removed it since the numbers last changed.
     /// </summary>
     public static readonly SettingKey<int> IdentityGroupMinimum = new("Identity:GroupMinimum", 10, v => v is >= 1 and <= 1000);
+
+    /// <summary>
+    /// From which day speaking for an organisation needs a confirmed identity and a passkey (design 6.2, "Speaking for an
+    /// organisation"): <c>yyyy-MM-dd</c> in Vilnius, or <c>off</c>. Holds only while <see cref="IdentityEnabled"/> is on;
+    /// <see cref="Conflict"/> keeps the two together.
+    /// </summary>
+    public static readonly SettingKey<string> IdentityRepresentativesFrom = new("Identity:RepresentativesFrom", "off", v => v == "off" || DateOf(v) is not null);
+
+    /// <summary>The day in <see cref="IdentityRepresentativesFrom"/>'s value; null for <c>off</c>.</summary>
+    public static DateOnly? DateOf(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
+    /// <summary>
+    /// Settings that hold only together: the representatives' day needs confirming to be on, and confirming is not switched off
+    /// while the day is set. The refusal's code, or null. <paramref name="identityEnabled"/> and <paramref name="representativesFrom"/>
+    /// are the values in force.
+    /// </summary>
+    public static string? Conflict(string key, JsonElement value, bool identityEnabled, string representativesFrom) =>
+        key == IdentityRepresentativesFrom.Name && !identityEnabled && IdentityRepresentativesFrom.TryRead(value, out var from) && DateOf(from) is not null
+            ? "setting.needs-identity"
+            : key == IdentityEnabled.Name && DateOf(representativesFrom) is not null && IdentityEnabled.TryRead(value, out var on) && !on
+                ? "setting.identity-in-use"
+                : null;
 
     /// <summary>The fewest supporters with which a proposal is named in a summary to MPs (design 8.33.5).</summary>
     public static readonly SettingKey<int> DigestProposalMinimum = new("Digest:ProposalMinimum", 10, v => v is >= 1 and <= 1000);
@@ -336,6 +368,7 @@ public static class SettingKeys
         IdentityStartsPerAccount,
         IdentityStartsPerDay,
         IdentityGroupMinimum,
+        IdentityRepresentativesFrom,
         DigestProposalMinimum,
         DigestProposalBringsBill,
         ProposalsSideMinimum,

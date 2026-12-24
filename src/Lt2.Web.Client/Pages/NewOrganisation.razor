@@ -4,12 +4,13 @@
 @using Lt2.Api.Contracts.Organisations
 @inherits InteractiveBase<AppealUi>
 @inject IAppealsApi Appeals
+@inject IIdentityConfirmationApi Identity
 @inject NavigationManager Navigation
 @inject MyAccountState Account
 
 @* Registering an organisation (design 8.14.14): a signed-in member, shown at once, with nobody approving it; the member
    becomes its first representative, and representatives are not public. A person under a writing restriction sees the
-   notice in place of the form, and the MP's own account, which registers none (design 8.5.4, owner 2026-11-17), one line
+   notice in place of the form, one whose session lacks what speaking for an organisation needs (design 6.2) the step to it, and the MP's own account, which registers none (design 8.5.4, owner 2026-11-17), one line
    once the island runs. *@
 <PageTitle>@L["Org.Register.PageTitle"]</PageTitle>
 
@@ -42,6 +43,10 @@ else if (Restriction is { Restricted: true } restriction)
 {
     <WritingRestricted Restriction="restriction" />
 }
+else if (Refusal is not null)
+{
+    <RepresentingStep Refusal="@Refusal" IdPrefix="register-" Confirmed="ReadStandingAsync" />
+}
 else
 {
     <section class="sheet stack" aria-label="@L["Org.Register.Title"]">
@@ -52,12 +57,32 @@ else
 @code {
     [PersistentState(AllowUpdates = true)] public MyRestrictionResponse? Restriction { get; set; }
 
+    /// <summary>What the session lacks for speaking for an organisation, or null (design 6.2).</summary>
+    [PersistentState(AllowUpdates = true)] public string? Refusal { get; set; }
+
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
+
     private bool _mpAccount;
 
     protected override async Task OnInitializedAsync()
     {
         Restriction ??= (await StartReadAsync(() => Appeals.GetMyRestrictionAsync())).Value;
+        if (Asked != true)
+        {
+            await ReadStandingAsync();
+        }
+
         _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
+    }
+
+    private async Task ReadStandingAsync()
+    {
+        var mine = await StartReadAsync(() => Identity.GetAsync());
+        if (mine.IsSuccess)
+        {
+            Refusal = mine.Value!.RepresentativeRefusal;
+            Asked = true;
+        }
     }
 
     private void Registered(string slug) => Navigation.NavigateTo(OrganisationWords.ProfilePath(slug), forceLoad: true);

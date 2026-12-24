@@ -1,0 +1,108 @@
+@using Lt2.Vocabulary
+@inherits InteractiveBase<UiText>
+@inject IMeApi MeApi
+@inject IIdentityConfirmationApi Identity
+@inject NavigationManager Navigation
+
+@* Design 6.2, "Speaking for an organisation": a representative's passkeys change only in a passkey session, or after the confirmed person was
+   shown to be here again. This stands around "Sukurti prieigos raktą" (ChildContent): while the passkeys are locked it shows the
+   passkey step and the two ways to replace a lost passkey (at the provider, or with the code an administrator gave); once the
+   person was shown to be here it says that the new passkey replaces the others. Everybody else sees the button alone. Read in the
+   browser only: the page the server renders holds nothing about it. *@
+@if (_change == PasskeyChanges.Locked)
+{
+    <div class="stack stack--tight" id="passkeys-locked">
+        <PasskeyStep IdPrefix="lock-" Text="@L["Lock.Text"]" Confirmed="ConfirmedAsync" />
+        <details class="more stack stack--tight" id="passkey-lost">
+            <summary class="linkish small">@L["Lock.Lost"]</summary>
+            <p class="small">@L["Lock.LostText"]</p>
+            @if (_mine is { Offered: true, ConfirmedAt: not null } mine)
+            {
+                <p><button type="button" class="btn btn--plain" id="passkey-lost-start" disabled="@Locked" @onclick="StartAsync">@L[mine.Invented ? "Identity.StartInvented" : "Identity.Start"]</button></p>
+            }
+            <p class="small">@L["Lock.CodeText"]</p>
+            <form class="row" id="passkey-lost-form" @onsubmit="UseCodeAsync" novalidate>
+                <div class="field @ErrorClass("code")">
+                    <label for="passkey-lost-code">@L["Lock.Code"]</label>
+                    <input class="input num" id="passkey-lost-code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="@OneTimeCode.MaxTyped"
+                           placeholder="@L["OneTimeCode.Placeholder"]" @bind="_code" @bind:event="oninput" disabled="@Locked"
+                           aria-invalid="@Invalid("code")" aria-describedby="@DescribedBy("code", "passkey-lost-code")" />
+                    <FieldError Errors="Errors" Field="code" For="passkey-lost-code" />
+                </div>
+                <button type="submit" class="btn btn--plain" id="passkey-lost-use" disabled="@Locked">@L["OneTimeCode.Go"]</button>
+            </form>
+        </details>
+        <Messages Message="@Message" Info="@Info" />
+    </div>
+}
+else
+{
+    @if (_change == PasskeyChanges.Replaces)
+    {
+        <p class="note note--quiet" role="status" id="passkeys-replace">@L["Lock.Replace"]</p>
+    }
+    @ChildContent
+}
+
+@code {
+    private string? _change;
+    private string _code = "";
+    private IdentityConfirmationResponse? _mine;
+
+    /// <summary>The button that makes a passkey, shown unless the passkeys are locked.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    /// <summary>The session became a passkey session: the page reads the account and its sessions again.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            await ReadAsync();
+        }
+    }
+
+    /// <summary>Reads the lock again, also for the page after a passkey was made; answers whether the passkeys are locked.</summary>
+    public async Task<bool> ReadAsync()
+    {
+        _change = (await StartReadAsync(() => MeApi.GetAsync())).Value?.PasskeyChange;
+        if (_change == PasskeyChanges.Locked)
+        {
+            _mine ??= (await StartReadAsync(() => Identity.GetAsync())).Value;
+        }
+
+        StateHasChanged();
+        return _change == PasskeyChanges.Locked;
+    }
+
+    private async Task ConfirmedAsync()
+    {
+        await ReadAsync();
+        await Changed.InvokeAsync();
+    }
+
+    private Task StartAsync() => RunAsync(async () =>
+    {
+        var started = await Identity.StartAsync(new IdentityStartRequest { Purpose = IdentityPurposes.Passkey });
+        if (Succeeded(started))
+        {
+            Navigation.NavigateTo(started.Value!.Url, forceLoad: true);
+        }
+    });
+
+    private Task UseCodeAsync() => RunAsync(async () =>
+    {
+        if (OneTimeCode.Normalize(_code) is not { } code)
+        {
+            FieldFails("code", L["OneTimeCode.Invalid"]);
+            return;
+        }
+
+        if (Succeeded(await Identity.UsePasskeyCodeAsync(new IdentityPasskeyCodeRequest { Code = code }), "code"))
+        {
+            _code = "";
+            await ReadAsync();
+        }
+    });
+}

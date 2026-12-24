@@ -581,6 +581,13 @@
             return;
         }
 
+        if (Lt2.Vocabulary.RepresentativeCodes.IsStep(voice?.Refusal))
+        {
+            @* Design 6.2: commenting in the organisation's name needs what speaking for it needs. *@
+            <RepresentingStep Refusal="@voice!.Refusal" IdPrefix="@($"comments-{Key}-")" Confirmed="() => ReloadCoreAsync(all: false)" />
+            return;
+        }
+
         if (voice?.Refusal is { } refusal)
         {
             <p class="note note--quiet" id="comments-refusal-@Key">@L.OrElse("Comments.Refusal." + refusal, L["Comments.Refusal.mp.passkey-required"].Value)</p>

@@ -336,6 +336,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
         {
             b.ToTable("person_confirmation_attempt");
             b.HasKey(x => x.Id);
+            b.Property(x => x.Purpose).HasMaxLength(20);
             b.Property(x => x.StateHash).HasMaxLength(32);
             b.HasIndex(x => x.StateHash).IsUnique();
             b.Property(x => x.Nonce).HasMaxLength(64);

@@ -40,7 +40,9 @@ namespace Lt2.Identity.Infrastructure.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    session_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    purpose = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    session_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    proven_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     state_hash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
                     nonce = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     code_verifier = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),

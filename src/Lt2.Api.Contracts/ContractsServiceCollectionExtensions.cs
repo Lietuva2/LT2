@@ -24,6 +24,7 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<ResetAccountRequest>, ResetAccountRequestValidator>();
         services.AddScoped<IValidator<AccountLockRequest>, AccountLockRequestValidator>();
         services.AddScoped<IValidator<ConfirmIdentityRequest>, ConfirmIdentityRequestValidator>();
+        services.AddScoped<IValidator<PasskeyCodeRequest>, PasskeyCodeRequestValidator>();
         services.AddScoped<IValidator<RemoveIdentityRequest>, RemoveIdentityRequestValidator>();
         services.AddScoped<IValidator<AuthorLockRequest>, AuthorLockRequestValidator>();
         services.AddScoped<IValidator<UpdateSettingRequest>, UpdateSettingRequestValidator>();
@@ -34,6 +35,8 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<Me.EmailConfirmRequest>, Me.EmailConfirmRequestValidator>();
         services.AddScoped<IValidator<Me.EmailRestoreRequest>, Me.EmailRestoreRequestValidator>();
         services.AddScoped<IValidator<Me.IdentityCompleteRequest>, Me.IdentityCompleteRequestValidator>();
+        services.AddScoped<IValidator<Me.IdentityStartRequest>, Me.IdentityStartRequestValidator>();
+        services.AddScoped<IValidator<Me.IdentityPasskeyCodeRequest>, Me.IdentityPasskeyCodeRequestValidator>();
         services.AddScoped<IValidator<Me.ProfileRequest>, Me.ProfileRequestValidator>();
         services.AddScoped<IValidator<Me.ProfileConsentRequest>, Me.ProfileConsentRequestValidator>();
         services.AddScoped<IValidator<Me.MemberReportRequest>, Me.MemberReportRequestValidator>();

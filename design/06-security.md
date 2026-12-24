@@ -207,7 +207,7 @@ summary is sent.
   overwrite each other, and a description a person wrote is never written over by the job (8.13), nor by the check job
   (8.13.3).
 - **A reset ends sessions.** When an administrator resets a staff account or a role is activated, the sessions that
-  were signed in with the removed passkeys end in the same step (6.2).
+  were signed in with the removed passkeys end in the same step (6.2); so they do when a representative's lost passkey is replaced.
 - **One current code.** A member has at most one personal invitation code that works, enforced by the database, as
   an organisation has (6.2, 8.14.6).
 - **Limits hold under parallel requests.** Sign-in codes per address, "one urgent summary a week" and the summary
