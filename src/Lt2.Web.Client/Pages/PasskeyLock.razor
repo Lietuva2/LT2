@@ -21,7 +21,7 @@
                 <p><button type="button" class="btn btn--plain" id="passkey-lost-start" disabled="@Locked" @onclick="StartAsync">@L[mine.Invented ? "Identity.StartInvented" : "Identity.Start"]</button></p>
             }
             <p class="small">@L["Lock.CodeText"]</p>
-            <form class="row" id="passkey-lost-form" @onsubmit="UseCodeAsync" novalidate>
+            <form class="stack stack--tight" id="passkey-lost-form" @onsubmit="UseCodeAsync" novalidate>
                 <div class="field @ErrorClass("code")">
                     <label for="passkey-lost-code">@L["Lock.Code"]</label>
                     <input class="input num" id="passkey-lost-code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="@OneTimeCode.MaxTyped"
@@ -29,7 +29,7 @@
                            aria-invalid="@Invalid("code")" aria-describedby="@DescribedBy("code", "passkey-lost-code")" />
                     <FieldError Errors="Errors" Field="code" For="passkey-lost-code" />
                 </div>
-                <button type="submit" class="btn btn--plain" id="passkey-lost-use" disabled="@Locked">@L["OneTimeCode.Go"]</button>
+                <p><button type="submit" class="btn btn--plain" id="passkey-lost-use" disabled="@Locked">@L["OneTimeCode.Go"]</button></p>
             </form>
         </details>
         <Messages Message="@Message" Info="@Info" />

@@ -1293,7 +1293,7 @@
   <data name="Acc.Identity.RemoveHint" xml:space="preserve"><value>Pašalinti galima tik administratoriaus suteiktą patvirtinimą: užtenka el. pašto adreso.</value></data>
   <data name="Acc.Identity.Confirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Į skaičius žmogus bus įtrauktas naktį.</value></data>
   <data name="Acc.Identity.PasskeyCode" xml:space="preserve"><value>Duoti kodą prieigos raktui pakeisti</value></data>
-  <data name="Acc.Identity.PasskeyCodeHint" xml:space="preserve"><value>Kodas skirtas organizacijos atstovui, pametusiam prieigos raktą. Įveskite adresą ir asmens kodą iš dokumento: jis turi būti to paties žmogaus, kurio tapatybė paskyroje patvirtinta.</value></data>
+  <data name="Acc.Identity.PasskeyCodeHint" xml:space="preserve"><value>Kodas skirtas organizacijos atstovui, pametusiam prieigos raktą. Įveskite adresą ir asmens kodą iš dokumento: jis turi būti to paties žmogaus, kurio tapatybė paskyroje patvirtinta. Laišką žmogus gaus, kai pakeis raktą.</value></data>
   <data name="Acc.Identity.PasskeyCodeMade" xml:space="preserve"><value>Kodą perduokite žmogui. Jis galioja 24 valandas ir vieną kartą; čia jo daugiau nerodysime. Žmogus jį įveda savo paskyroje: „Saugumas ir duomenys“ → „Prieigos raktai“ → „Pametėte prieigos raktą?“</value></data>
   <data name="Acc.Identity.Removed" xml:space="preserve"><value>Patvirtinimas pašalintas.</value></data>
   <data name="Acc.Passkey.Unsupported" xml:space="preserve"><value>Veiksmas neatliktas: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
