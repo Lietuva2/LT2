@@ -26,7 +26,7 @@ public sealed record RegistrationInfoResponse(bool InvitationRequired);
 
 /// <summary>
 /// A registration's answer (design 6.2). <see cref="SignedIn"/> only on a trial site without email
-/// (<c>Registration:WithoutEmail</c>): a new address with a working invitation code is signed in at once, with no code to type, and
+/// (<c>Registration:WithoutEmail</c>): a new address with a working invitation code (any new address while registering needs none) is signed in at once, with no code to type, and
 /// <see cref="AccountChanged"/> says whether the browser was signed in to another account, whose session ended. Everywhere else
 /// both are false and a code was emailed.
 /// </summary>

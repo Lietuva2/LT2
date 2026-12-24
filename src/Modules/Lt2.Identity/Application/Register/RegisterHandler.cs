@@ -19,8 +19,8 @@ namespace Lt2.Identity.Application.Register;
 /// </list>
 /// A pending account at an MP's official address whose profile nobody has taken over gets the take-over link in place of the
 /// code (design 8.5.2, <see cref="Politicians.RegistrationTakeoverLinks"/>).
-/// On a trial site without email (<see cref="RegistrationWithoutEmail"/>) a new address with a working invitation code, or a
-/// pending one whose address was never proven, gets no code: it is signed in at once and goes on to complete the registration.
+/// On a trial site without email (<see cref="RegistrationWithoutEmail"/>) a new address with a working invitation code (any
+/// new address while registering needs none), or a pending one whose address was never proven, gets no code: it is signed in at once and goes on to complete the registration.
 /// An address with a completed account, or one already proven, is answered as above, so nobody gets into an account by typing
 /// its address.
 /// </summary>
@@ -98,9 +98,11 @@ internal sealed class RegisterHandler(
             }
         }
 
-        // The trial switch (design 6.2) covers registrations by invitation code only: not an office invitation, not an MP's address.
+        // The trial switch (design 6.2) covers registrations by invitation code, and every registration while none is needed (a code
+        // emailed there reaches nobody): not an office invitation, not an MP's address.
         // An MP's official address always gets its email (design 8.5.2: the take-over link), whatever else was typed.
-        var signInNow = withoutEmail.On && invited && await mps.OfficialAddressOwnerAsync(registration.Email, cancellationToken) is null;
+        var allowed = invited || (!needsInvitation && string.IsNullOrWhiteSpace(registration.OfficeInvitation));
+        var signInNow = withoutEmail.On && allowed && await mps.OfficialAddressOwnerAsync(registration.Email, cancellationToken) is null;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var existing = await db.Profiles.FirstOrDefaultAsync(p => p.NormalizedEmail == normalized, cancellationToken);
         if (existing is not null)
