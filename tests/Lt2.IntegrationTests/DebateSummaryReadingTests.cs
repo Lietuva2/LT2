@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Lt2.Api.Contracts;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
@@ -188,6 +189,107 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         (await Database.ScalarAsync<string>("SELECT text FROM parliament.debate_speaker WHERE agenda_item_id = @i", ("i", Item))).ShouldBe("Klausė apie tarifą.");
     }
 
+    /// <summary>Summaries a moderator removed stay removed: after a first rewrite that failed, and while the provider answers.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Older_summaries_a_moderator_removed_are_not_made_again(bool whileAnswering)
+    {
+        using var moderator = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        async Task RemoveAsync() => (await moderator.Browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.VoteDebateOf(Vote))).IsSuccessStatusCode.ShouldBeTrue();
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        if (whileAnswering)
+        {
+            _assistant.Before = RemoveAsync;
+        }
+        else
+        {
+            _assistant.Answer = "„Stenogramoje šio klausimo nerasta.“";
+        }
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Failed);
+        if (!whileAnswering)
+        {
+            await RemoveAsync();
+        }
+
+        (_assistant.Answer, _assistant.Before) = (null, null);
+        await Database.ExecuteAsync(
+            "UPDATE parliament.debate_attempt SET next_at = next_at - interval '8 days', tried_at = tried_at - interval '8 days' WHERE agenda_item_id = @i", ("i", Item));
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote);
+        _assistant.Asked.Count.ShouldBe(1);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0);
+        (await Database.ScalarAsync<string>("SELECT outcome || ' ' || asked_provider FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item)))
+            .ShouldBe("removed true", "the ask still counts towards the day's");
+    }
+
+    [Fact]
+    public async Task Summaries_a_person_wrote_and_a_moderator_removed_are_not_made_by_the_server()
+    {
+        await OlderSummariesAsync("moderator", "Klausė apie tarifą.");
+        using var moderator = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        (await moderator.Browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.VoteDebateOf(Vote))).IsSuccessStatusCode.ShouldBeTrue();
+
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote);
+        _assistant.Asked.ShouldBeEmpty();
+    }
+
+    /// <summary>Design 8.29.4: a stenogram that cannot be fetched is one of an older debate's two tries, and is not noted publicly.</summary>
+    [Fact]
+    public async Task A_stenogram_only_older_summaries_need_is_fetched_twice_at_most_and_its_failure_is_not_noted()
+    {
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        _stenogram.Status = HttpStatusCode.NotFound; // not retried, so a request is a fetch
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(ReadingProblems.FetchFailed);
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it waits a day");
+        _stenogram.Asked.ShouldBe(1);
+        for (var i = 0; i < 2; i++)
+        {
+            await Database.ExecuteAsync("UPDATE parliament.debate_attempt SET next_at = next_at - interval '1 day' WHERE agenda_item_id = @i", ("i", Item));
+            await RunAsync();
+        }
+
+        _stenogram.Asked.ShouldBe(2);
+        _assistant.Asked.ShouldBeEmpty();
+        (await Database.ScalarAsync<string>("SELECT text FROM parliament.debate_speaker WHERE agenda_item_id = @i", ("i", Item))).ShouldBe("Klausė apie tarifą.");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(0);
+    }
+
+    /// <summary>A debate without summaries needs the same stenogram: its failed fetch is noted once, and the item waits for the next run.</summary>
+    [Fact]
+    public async Task A_stenogram_a_new_debate_needs_too_is_noted_when_it_cannot_be_fetched()
+    {
+        const long other = 99010099;
+        const long otherVote = 99100099;
+        await OlderSummariesAsync("ai", "Klausė apie tarifą.");
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.agenda_item SELECT (jsonb_populate_record(i, jsonb_build_object('id', @other))).* FROM parliament.agenda_item i WHERE i.id = @i;
+            INSERT INTO parliament.vote SELECT (jsonb_populate_record(v, jsonb_build_object('id', @vote, 'agenda_item_id', @other))).* FROM parliament.vote v WHERE v.id = @v;
+            INSERT INTO parliament.speech SELECT (jsonb_populate_record(s, jsonb_build_object('id', s.id + 900000000, 'agenda_item_id', @other))).* FROM parliament.speech s WHERE s.agenda_item_id = @i;
+            """,
+            ("other", other), ("vote", otherVote), ("i", Item), ("v", Vote));
+        try
+        {
+            _stenogram.Status = HttpStatusCode.NotFound; // not retried, so a request is a fetch
+
+            var outcomes = await RunAsync();
+
+            outcomes.Where(o => o.VoteId is Vote or otherVote).ShouldAllBe(o => o.Problem == ReadingProblems.FetchFailed);
+            outcomes.Count(o => o.VoteId is Vote or otherVote).ShouldBe(2);
+            _stenogram.Asked.ShouldBe(1);
+            (await Database.ScalarAsync<string>("SELECT string_agg(code, ' ') FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(ReadingProblems.FetchFailed);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate_attempt WHERE agenda_item_id = @o", ("o", other))).ShouldBe(0, "a new debate is tried at the next run");
+        }
+        finally
+        {
+            await Database.ExecuteAsync(
+                "DELETE FROM parliament.speech WHERE agenda_item_id = @o; DELETE FROM parliament.vote WHERE id = @v; DELETE FROM parliament.debate_attempt WHERE agenda_item_id = @o; DELETE FROM parliament.agenda_item WHERE id = @o",
+                ("o", other), ("v", otherVote));
+        }
+    }
+
     [Fact]
     public async Task Without_e_seimas_or_a_provider_nothing_is_read()
     {
@@ -275,13 +377,15 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
             + "<p>L. ŽUKIENĖ (Finansų viceministrė). Pataisa.</p><p>M. ĄŽUOLAITIS (RPF). Už.</p>"
             + "<p>10.45 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
 
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+
         public int Asked { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked++;
             request.RequestUri!.ToString().ShouldBe($"https://e-seimas.lrs.lt/rs/legalact/TAK/{StenogramId}/");
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
         }
     }
 }

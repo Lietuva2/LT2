@@ -253,6 +253,38 @@ public sealed class CommitteeConclusionReadingTests(DatabaseFixture database) : 
         _text.Searches.ShouldBe(3);
     }
 
+    /// <summary>The moderator left while e-seimas was answering: the search was made, so it counts for the hour.</summary>
+    [Fact]
+    public async Task A_search_the_moderator_left_counts_for_the_hour()
+    {
+        await using var host = new WebHost(Database, _text);
+        using var moderator = await StaffMembers.ActiveAsync(host, Database, "moderator");
+        await Database.ExecuteAsync("DELETE FROM parliament.conclusion_document WHERE id = @i", ("i", Id));
+        await ProposalAsync("XVP-9301", Day);
+        using var left = new CancellationTokenSource();
+        _text.OnSearch = async _ =>
+        {
+            await left.CancelAsync();
+            left.Token.ThrowIfCancellationRequested();
+        };
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await Should.ThrowAsync<OperationCanceledException>(
+                () => scope.ServiceProvider.GetRequiredService<IBillConclusions>().LookUpAsync("XVP-9301", new StaffActor(Guid.NewGuid(), "moderator", null), left.Token));
+        }
+
+        (_text.OnSearch, _text.Found) = (null, Id);
+        _text.Html = Conclusion("Biudžeto ir finansų komitetas", "XVP-9301", "pritarti", "bendru sutarimu");
+        var path = ParliamentRoutes.BillConclusionsOf("XVP-9301");
+        await (await moderator.Browser.SendAsync(HttpMethod.Post, path)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "conclusions.not-fetched");
+        await RunAsync();
+        _text.Searches.ShouldBe(1);
+
+        await Database.ExecuteAsync("UPDATE parliament.bill SET conclusions_tried_at = now() - interval '61 minutes' WHERE number = 'XVP-9301'");
+        (await moderator.Browser.SendAsync(HttpMethod.Post, path)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        _text.Searches.ShouldBe(2);
+    }
+
     /// <summary>The worker chose its bills before a moderator had one of them looked up: it is not looked up again.</summary>
     [Fact]
     public async Task What_a_moderator_had_looked_up_during_the_workers_run_is_not_looked_up_again()

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Text.Json;
 using Lt2.Api.Contracts;
@@ -5,7 +6,13 @@ using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Comments;
 using Lt2.Api.Contracts.Digests;
 using Lt2.Api.Contracts.Parliament;
+using Lt2.Appeals.Application;
+using Lt2.Appeals.Infrastructure;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.SharedKernel.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -115,6 +122,41 @@ public sealed class ProposalMentionTests(DatabaseFixture database) : ApiTest(dat
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/seimas/{Bill}?pasiulymas={nothing}"));
             System.Text.RegularExpressions.Regex.IsMatch(page, "id=\"proposals-details\"[^>]* open").ShouldBeFalse("an address naming none of the bill's opens nothing");
         }
+    }
+
+    /// <summary>
+    /// A text edited while the lists are being read, before whichever of the reads: the lists are as before the edit or as after it, so
+    /// the words of an argument that waits for a moderator are never in them, and a comment stands only under the proposal its words name.
+    /// </summary>
+    [Fact]
+    public async Task A_text_edited_while_the_lists_are_read_is_in_them_as_it_was_or_not_at_all()
+    {
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var reason = await ReasonOkAsync(author, "Vieši argumento žodžiai.", 1);
+        var comment = await author.CommentOkAsync("reason", reason, "Komentaras apie pirmąjį pasiūlymą.", Id(1));
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var reads = scope.ServiceProvider.GetRequiredService<AppealReads>();
+        var commands = 0;
+        for (var before = 1; before <= commands + 1; before++)
+        {
+            await SetAsync("published", "Vieši argumento žodžiai.", "Komentaras apie pirmąjį pasiūlymą.", 1);
+            var contexts = new PausedContexts(Database.AppConnectionString, before, () => SetAsync("pending", "Laukiantys argumento žodžiai.", "Komentaras apie antrąjį pasiūlymą.", 2));
+
+            var lists = await new ProposalMentionReads(contexts, reads).OfAsync([Id(1), Id(2)], 5, TestContext.Current.CancellationToken);
+
+            commands = Math.Max(commands, contexts.Commands);
+            var listed = lists.SelectMany(l => l.Value.Latest.Select(m => (l.Key, m.Excerpt))).ToList();
+            listed.ShouldNotContain(l => l.Excerpt.StartsWith("Laukiantys", StringComparison.Ordinal), $"edited before read {before}");
+            listed.ShouldAllBe(l => !l.Excerpt.StartsWith("Komentaras", StringComparison.Ordinal) || l.Excerpt.Contains(l.Key == Id(1) ? "pirmąjį" : "antrąjį", StringComparison.Ordinal));
+            lists.ShouldAllBe(l => l.Value.Latest.Count == l.Value.Reasons + l.Value.Comments, "the numbers are of the same moment");
+        }
+
+        commands.ShouldBeGreaterThan(3);
+
+        Task SetAsync(string status, string words, string commentWords, int proposal) => Database.ExecuteAsync(
+            "UPDATE appeals.reason SET status = @status, text = @words WHERE id = @r; UPDATE appeals.comment SET text = @comment, proposal_ids = ARRAY[@p] WHERE id = @c",
+            ("status", status), ("words", words), ("r", reason), ("comment", commentWords), ("p", Id(proposal)), ("c", comment));
     }
 
     [Fact]
@@ -267,6 +309,30 @@ public sealed class ProposalMentionTests(DatabaseFixture database) : ApiTest(dat
         finally
         {
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
+    /// <summary>The module's context, with something done just before its <paramref name="before"/>th query.</summary>
+    private sealed class PausedContexts(string connection, int before, Func<Task> then) : DbCommandInterceptor, IDbContextFactory<AppealsDb>
+    {
+        public int Commands { get; private set; }
+
+        public AppealsDb CreateDbContext()
+        {
+            var options = new DbContextOptionsBuilder<AppealsDb>();
+            options.UseLt2Npgsql(connection, "appeals").AddInterceptors(this);
+            return new AppealsDb(options.Options);
+        }
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (++Commands == before)
+            {
+                await then();
+            }
+
+            return result;
         }
     }
 }

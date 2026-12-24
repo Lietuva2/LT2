@@ -280,6 +280,9 @@ public static class DebateAttemptOutcomes
 
     /// <summary>The provider failed or gave no usable answer, or the save was refused: tried again the next day.</summary>
     public const string Failed = "failed";
+
+    /// <summary>A moderator removed the item's summaries: the server writes none again, whatever a try under way comes to.</summary>
+    public const string Removed = "removed";
 }
 
 /// <summary>What became of an agenda item in a run of the debate summaries (design 8.29.4).</summary>

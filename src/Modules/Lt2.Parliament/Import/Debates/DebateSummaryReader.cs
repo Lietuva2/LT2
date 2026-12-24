@@ -1,3 +1,4 @@
+using Lt2.Parliament.Application;
 using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Agenda;
 using Lt2.Parliament.Import.BillTexts;
@@ -104,7 +105,7 @@ internal sealed class DebateSummaryReader(
                            select new { VoteId = v.Id, ItemId = i.Id, s.StenogramUrl, s.StartsAt }).ToListAsync(cancellationToken))
             .ToDictionary(r => r.VoteId);
         var itemIds = rows.Values.Select(r => r.ItemId).ToList();
-        var attempts = await db.DebateAttempts.Where(a => itemIds.Contains(a.AgendaItemId)).ToDictionaryAsync(a => a.AgendaItemId, cancellationToken);
+        var attempts = await db.DebateAttempts.AsNoTracking().Where(a => itemIds.Contains(a.AgendaItemId)).ToDictionaryAsync(a => a.AgendaItemId, cancellationToken);
 
         var stenograms = new Dictionary<string, (IReadOnlyList<StenogramPart>? Parts, string? Problem)>(StringComparer.Ordinal);
         var outcomes = new List<DebateSummaryOutcome>();
@@ -143,7 +144,8 @@ internal sealed class DebateSummaryReader(
             {
                 stenogram = await StenogramAsync(baseAddress, stenogramId, cancellationToken);
                 stenograms[stenogramId] = stenogram;
-                if (stenogram.Problem is { } problem)
+                // New debates come first, so a stenogram one of them needs is noted; one only older summaries need is not.
+                if (rewrite is null && stenogram.Problem is { } problem)
                 {
                     notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.FetchFailed, problem));
                 }
@@ -151,6 +153,11 @@ internal sealed class DebateSummaryReader(
 
             if (stenogram.Parts is not { } parts)
             {
+                if (rewrite is not null)
+                {
+                    await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: false, again, now, cancellationToken);
+                }
+
                 outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, ReadingProblems.FetchFailed, stenogram.Problem));
                 continue;
             }
@@ -240,9 +247,15 @@ internal sealed class DebateSummaryReader(
         }
     }
 
+    /// <summary>
+    /// Keeps how a try ended, under the lock a moderator's removal takes: after one the item stays closed, and the try only counts
+    /// towards the day's asks.
+    /// </summary>
     /// <param name="again">Whether a try that failed may be followed by another.</param>
     private static async Task AttemptAsync(ParliamentDb db, long itemId, string outcome, bool askedProvider, bool again, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await DebateWrites.LockAsync(db, itemId, cancellationToken);
         var attempt = await db.DebateAttempts.FirstOrDefaultAsync(a => a.AgendaItemId == itemId, cancellationToken);
         if (attempt is null)
         {
@@ -251,9 +264,14 @@ internal sealed class DebateSummaryReader(
         }
 
         attempt.TriedAt = now;
-        attempt.Outcome = outcome;
         attempt.AskedProvider = askedProvider;
-        attempt.NextAt = again ? DebateSummaryRules.NextAt(outcome, now) : null;
+        if (attempt.Outcome != DebateAttemptOutcomes.Removed)
+        {
+            attempt.Outcome = outcome;
+            attempt.NextAt = again ? DebateSummaryRules.NextAt(outcome, now) : null;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

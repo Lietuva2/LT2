@@ -17,6 +17,6 @@ internal sealed class DebateAttempt
     /// <summary>Whether this try asked the provider (it counts against <c>Ai:SummariesPerDay</c>).</summary>
     public bool AskedProvider { get; set; }
 
-    /// <summary>When the item may be tried again; null after a save, and after the second try to write older summaries again.</summary>
+    /// <summary>When the item may be tried again; null after a save, after a moderator removed the summaries, and after the second try to write older summaries again.</summary>
     public DateTimeOffset? NextAt { get; set; }
 }

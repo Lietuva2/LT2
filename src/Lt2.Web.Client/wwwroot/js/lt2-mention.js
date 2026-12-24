@@ -24,7 +24,7 @@ export function watch(id, owner) {
   }
 
   const listening = new AbortController();
-  const state = { box, owner, listening, at: null, dismissed: null, list: null };
+  const state = { box, owner, listening, at: null, words: null, dismissed: null, list: null };
   boxes.set(id, state);
   const options = { signal: listening.signal };
   box.addEventListener("input", () => read(state), options);
@@ -112,12 +112,14 @@ function read(state) {
 }
 
 function tell(state, at, words) {
-  if (words === null && state.at === null) {
+  // The same words at the same place, as when an arrow key that chose in the list is released: the choice stays.
+  if (at === state.at && words === state.words) {
     return;
   }
 
   // What stands from "@" on is kept until the box changes, so a pressed option replaces it.
   state.at = at;
+  state.words = words;
   state.owner.invokeMethodAsync("Typed", words);
 }
 

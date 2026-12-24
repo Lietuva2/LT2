@@ -429,12 +429,12 @@ the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `Propo
 **Mentioning proposals in a text (design 8.33.7; owner 2026-12-23).** `reason.proposal_ids` and `comment.proposal_ids` (Appeals,
 `uuid[]` with a GIN index; no foreign key, the proposals are Parliament's). `AppealReads.NameableProposalsAsync` checks them where the text is
 written or edited, `NamedProposalsAsync` reads the titles and makers for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
-`IProposalMentions` (`ProposalMentionReads`) counts and excerpts the shown texts of each proposal; `ProposalReads` puts them on
+`IProposalMentions` (`ProposalMentionReads`) counts and excerpts the shown texts of each proposal, in one repeatable-read transaction; `ProposalReads` puts them on
 `BillProposalResponse.Mentions` (`ProposalLimits.Mentions` each, `AllMentions` for the one asked by `?proposal=`). Interface:
 `ProposalPick.razor` in the writing and edit boxes (`#reason-proposal…`, `#edit-proposal-{id}…`, `#comment-proposal-{key}…`:
 `-open`, `-search`, `-list`, `-option-{id}`, `-chosen`, `-remove-{id}`) with `ProposalChoices` (what the words find) and
 `Lt2.Web.Client/wwwroot/js/lt2-mention.js` ("@": the caret, the list's keys, the title put into the text through an `input` event), `NamedProposalLine.razor` (`#reason-about-{id}`, `#{comment}-about`), `ProposalMentionsList.razor`
-(`#proposal-mentions-{id}`); `BillTextLinks.ToProposal` (`?pasiulymas=`) opens `BillProposals` with `Linked`. The proposals' island
+(`#proposal-mentions-{id}`; the keys: E2E `ProposalMentionTests`); `BillTextLinks.ToProposal` (`?pasiulymas=`) opens `BillProposals` with `Linked`. The proposals' island
 tells the boxes whether to offer it (`MyBillState.OfferProposals`), and they tell it to read again (`TellProposalNamed`).
 Summaries: `DigestReason.Proposals`, frozen in the snapshot. Tests: unit `RecordReasonsTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalMentionTests`.
@@ -530,7 +530,8 @@ finds the item by `BillNumbers.All` and `StagesOf`), asks `IAiAssistant.Summaris
 (the system: refused with `debate.exists` over saved summaries). After the queue it rewrites older AI summaries that hold
 questions without answers: `DebateRules.IsRewritten`, `IDebateSummaries.RewritesAsync` and `RewriteAsync`,
 `DebateSummaryRules.MayRewrite` (two tries at most). `parliament.debate_attempt` holds each item's last try
-(`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`). Tests: unit `DebateRulesTests`, `DebateAnswersTests`,
+(`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`); `DebateWrites.RemoveAsync` marks it `removed`, and it and the reader's
+`AttemptAsync` take the agenda item's row lock (`DebateWrites.LockAsync`), so a try under way never reopens the item. Tests: unit `DebateRulesTests`, `DebateAnswersTests`,
 `ClaudeDraftMappingTests`; import
 `ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`,
 `ESeimas/RecordedStenogramTests` (the real stenogram of 2026-12-17's evening sitting); integration `DebateTests`,
@@ -1724,7 +1725,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   parses them (`ConclusionParser`), matches the committee (`ConclusionRules.Committee`) and calls
   `ICommitteeWork.SaveConclusionAsync(…, staff: null)`; problems (`ReadingProblems`) go to `reading_problem` via
   `Import/ReadingProblemNotes` (source `committee-conclusion`). First `SeekAsync` looks up older ones by number (`BillSearch.Conclusions`,
-  `bill.conclusions_sought_at`, `conclusions_tried_at`, `ConclusionRules.MayAsk`); `LookUpAsync` does one bill for a moderator (`POST /moderation/bills/{number}/conclusions`), and `BillLock` keeps two runs off one bill; `ConclusionTables` reads the tables, which `ConclusionParser` leaves out when they are of proposals; `ConclusionOpinionParser` reads the lines on MPs' proposals (`conclusion_opinion`; raise its `Version` to
+  `bill.conclusions_sought_at`, `conclusions_tried_at` (saved before the search begins), `ConclusionRules.MayAsk`); `LookUpAsync` does one bill for a moderator (`POST /moderation/bills/{number}/conclusions`), and `BillLock` keeps two runs off one bill; `ConclusionTables` reads the tables, which `ConclusionParser` leaves out when they are of proposals; `ConclusionOpinionParser` reads the lines on MPs' proposals (`conclusion_opinion`; raise its `Version` to
   have the kept texts read again). Tests: `ConclusionRulesTests` (unit), `RecordedConclusionTests`, `ConclusionOpinionTests`,
   `ImportTests.A_main_committees_conclusion_*` (import), `CommitteeConclusionReadingTests` (integration).
 - Monday summary (8.32.5): `IMpDirectory.CommitteePlansAsync`, `LeadCommitteesAsync`, `CommitteeMembershipsAsync`;
