@@ -118,7 +118,11 @@ public static class DigestOrganisationRules
 /// </summary>
 public sealed record DigestProposal(
     Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against,
-    IReadOnlyList<DigestRefusal>? Refused = null);
+    IReadOnlyList<DigestRefusal>? Refused = null)
+{
+    /// <summary>How many of the supporters confirmed their identity (design 6.6); null when too few to say.</summary>
+    public int? Confirmed { get; init; }
+}
 
 /// <summary>A day the Seimas refused a proposal at Svarstymas, and the parts it refused that day ("3 straipsnis, 5 straipsnis"; null for the whole).</summary>
 public sealed record DigestRefusal(DateOnly On, string? Parts);
@@ -183,7 +187,13 @@ public sealed record DigestCandidate(
     bool Held,
     int? SurgeSharePercent,
     int? SurgeWindowHours,
-    PlannedDate? Planned);
+    PlannedDate? Planned)
+{
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+}
 
 /// <summary>
 /// An argument a summary may hold (design 8.4, 8.19.2, owner 2026-11-17): published and not hidden, with its "Man svarbu" count

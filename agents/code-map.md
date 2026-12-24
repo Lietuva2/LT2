@@ -73,7 +73,9 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd
                            (Notifications; Identity: an office link ends), IOrganisationCodeSwitch (Identity; Appeals: an
                            organisation blocked, unblocked or closed), IOrganisationRoles.EndAllAsync (Appeals; Identity:
-                           an MP's profile taken over, its IsOnlyRepresentativeAsync the read before), IDigestSource.MarkSummarisedAsync (Appeals;
+                           an MP's profile taken over, its IsOnlyRepresentativeAsync the read before, and
+                           RepresentsAsync, whether an account speaks for an open organisation), ISettingEffect.ChangedAsync (Appeals:
+                           representatives told of Identity:RepresentativesFrom; Audit: a setting changed), IDigestSource.MarkSummarisedAsync (Appeals;
                            Notifications: a summary sent), IPlannedAgenda.CorrectAsync (Parliament; Appeals: a
                            moderator's planned date). The other ports do not join the caller's transaction.
 src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parliament (Seimas open-data client,
@@ -104,7 +106,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            events, the follow kinds; Rhythm/: how often a member's emails come, design 8.24). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
                            IPlannedAgenda, IMpDirectory, IMpMailAddresses (the one way an official address leaves
                            Parliament, for sending), IDigestSource, IPartySupporters, IAccountData (one per module),
-                           IPositionErasure, IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
+                           IPositionErasure, IConfirmedPersons (Identity tells Appeals whose identity is confirmed, in its own transaction; design 6.6), IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
                            gives the organisations' statements for a summary's line; Digests.cs holds its pure rule,
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,
@@ -142,8 +144,9 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            pages; off unless Agenda:BaseAddress is set; each run first deletes kept pages unread for 90 days), the daily aggregates and closing of the bills' records, summaries
                            (every 15 minutes: prepared Digest:ReviewHours before their time, moderators emailed, then
                            gone at their time: a dry run or sent by Digest:Sending), the follow emails (every 15 minutes, in each member's rhythm: at once, the morning from Follows:ResponsesAt, or Monday), the AI summaries
-                           of bills (hourly; makes nothing until a text reader and a provider exist), a daily identity
-                           clean-up (with the unsent mail of purged registrations and known browsers not seen for a year) and a daily outbox clean-up (failed
+                           of bills (hourly; makes nothing until a text reader and a provider exist), the night's count of confirmed persons
+                           (ConfirmedCountsJob, 03:35, design 6.6), a daily identity
+                           clean-up (confirmation attempts too, with the unsent mail of purged registrations and known browsers not seen for a year) and a daily outbox clean-up (failed
                            messages after 30 days); the dispatcher sends the codes stream first (EmailStreams: codes, notices, mp; Outbox/EmailStreams.cs; a code due mid-batch ends the
                            batch), over one SMTP connection per stream (Email:Smtp, Email:Notices, Email:Mp) kept while mail is due, leaves a stream at its
                            daily ceiling (Email:Ceiling*PerDay, StreamCeilings, notify.stream_send) or paused out of the batch,
@@ -154,7 +157,7 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
 src/Lt2.Migrator           creates the database roles, applies migrations and grants (with the superuser's connection,
                            lt2_app on the worker's Hangfire tables for the dashboard: DatabaseRoles.GrantHangfireToAppAsync); also seeds invitations, grants
                            the first staff role, empties invented parliament data, switches on registration with an MP's
-                           official address without an invitation (--official-addresses-without-invitation; only where
+                           official address without an invitation (--official-addresses-without-invitation) or confirming one's identity (--identity-confirmation; only where
                            Demo:Allowed, the local stack and the trial) and (only where Demo:Allowed) fills the
                            demonstration record on XVP-0412, three invented organisations with statements on it, and an
                            invented AI summary on XVP-0533, a closed invented bill XVP-0707 and thirty more

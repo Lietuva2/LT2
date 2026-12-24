@@ -141,8 +141,8 @@ as one, owner 2026-11-17, design 8.5.3), with a self-declared age of 18 or older
 asked after the code, never before. One account per normalised address. Each account has a `verification_level` (`email` once proven; `none` stays on an account registered on a trial site
 without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new invited address in and answers
 `RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
-and `AccountHeader` asks for a passkey, `#passkey-needed`); the EU Digital Identity Wallet
-as a further level is designed, not built (owner, 2026-11-19). Every member has one personal invitation code (replaceable; uses unlimited unless
+and `AccountHeader` asks for a passkey, `#passkey-needed`); `person` while the
+identity is confirmed, next paragraph). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
 code and level, and every team code (`InvitationStats.TeamCodes`, usable first; `#inv-team-table`, one statement field for
 its switches), never who invited whom, and can switch codes off. Invitations are never combined with sides.
@@ -152,6 +152,28 @@ writing restriction (asked of Appeals through `IWritingRestrictions`), as often 
 form's rate limit guards against a runaway script), audited without the names (`profile.display-name-changed`), no earlier
 names kept. Names are read live everywhere, so a
 change shows beside older arguments too.
+
+**Confirming one's identity** (design 6.2, 6.6; owner, 2026-12-24; off: `Identity:Enabled`). Identity `Application/Confirmation/`:
+`PersonConfirmationHandlers` (start, complete, remove; by hand `ConfirmByHandAsync|RemoveByHandAsync`, the code read by `LithuanianPersonalCode`), `IPersonProvider` with `Authentigate` (OpenID Connect, Microsoft.IdentityModel; claims
+read: country, personal code, age over 18; nothing else) and `TrialPersonProvider` (`Identity:InventedProvider`, refused without `Demo:Allowed`), `PersonKeys`
+(the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; tables `person_confirmation`, `person_confirmation_attempt`.
+Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityRoutes`), administrators' `POST /admin/accounts/identity/confirm|remove` (`IdentityByHandEndpoints`, the form `AccountIdentity` on "Paskyros"); pages `MyIdentity` (`#identity` on "Saugumas ir
+duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code` and drops them from the address; forms on
+that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
+transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
+`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`.
+Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
+XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
+
+**Speaking for an organisation** (design 6.2, 8.14.14; owner, 2026-12-24; `Identity:RepresentativesFrom`, "off" or a day; kept together with
+`Identity:Enabled` by `SettingKeys.Conflict`). Rules `RepresentativeRules` (Identity `Domain`), the session's standing
+`RepresentativeAccess` (`IRepresentatives`), codes `RepresentativeCodes`. `OrganisationReads.RepresentativeAsync` makes the
+`Representative` every speaking method of `IOrganisations` takes; `IComments` takes `organisationRefusal`. `RepresentativeNotices`
+(Appeals, `ISettingEffect`) emails the representatives when a day is set. Pages: `RepresentingStep` in place of the action
+(`OrganisationPositions`, `OrganisationManage`, `NewOrganisation`, `OrganisationInvite`, `CommentThread`); `PasskeyLock` around "Sukurti prieigos
+raktą". A lost passkey: `POST /me/identity/start` with the purpose `passkey`, or an administrator's `POST /admin/accounts/identity/passkey-code` and the
+member's `POST /me/identity/passkey-code`; then `PasskeyHandlers.ReplaceAsync`. Tests: `RepresentativeRequirementTests`, `RepresentativeRuleTests`,
+`RepresentingStepTests`.
 
 **Changing the email address (design 6.2; owner, 2026-11-19: "Yes, build it", the five points in `design/12-decisions.md`).**
 `Identity/Application/Email/EmailChangeHandlers` behind four routes (`Lt2.Web/Endpoints/Me/EmailChangeEndpoints`), codes only in
@@ -1520,7 +1542,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   each name with its full address on its own line) and by `DigestOrganisationLine` (Web.Client) on `DigestPage` and
   `DigestModeration`. Tests: `DigestOrganisationTests` (rule and email), `DigestOrganisationLineTests` (bUnit),
   `OrganisationCountTests` (integration: prepared, screen, keep-out during review, snapshot, public answer and page).
-- Always both sides, always with the count for accounts older than 30 days, with the most endorsed published reasons,
+- Always both sides, always with the one note of design 6.6 (`SideNotes`), with the most endorsed published reasons,
   without their authors' names (email, public copy and snapshot alike). A reason longer than about 300
   characters is shortened in the email by `TextExcerpt`, with "Visas argumentas: {link}" to it on the
   public copy (`MpMailPaths.ReasonOnPublicCopy` = `DigestRoutes.ReasonAnchor`); the snapshot keeps the whole text (owner,
@@ -1551,7 +1573,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   letter first, the ceiling); one delivery row per run, MP and recipient, never an address. The public copy says what
   happened in one line, never which MPs; a prepared or dropped run has none.
 - The email (`MpMailTemplates`, through `EmailLayout.BuildMp`, the `mp` stream: `Email:Mp:FromAddress`, optional `Email:Mp:Smtp`; ceiling `Email:CeilingMpPerDay`)
-  holds both sides with the 30-day counts, the MP's own published response or the link to answer, the closing lines, and
+  holds both sides with their note (6.6), the MP's own published response or the link to answer, the closing lines, and
   `List-Unsubscribe` with `List-Unsubscribe-Post`. The address comes only from `IMpMailAddresses` and travels only in the outbox
   row.
 - **Copies for the MP's office (design 8.19.3, owner 2026-11-17).** Each office member linked now (addresses only from

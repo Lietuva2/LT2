@@ -122,6 +122,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int?>("AgainstConfirmed")
+                        .HasColumnType("integer")
+                        .HasColumnName("against_confirmed");
+
                     b.Property<int>("AgainstCount")
                         .HasColumnType("integer")
                         .HasColumnName("against_count");
@@ -164,6 +168,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("CommitteeStartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("committee_starts_at");
+
+                    b.Property<int?>("ForConfirmed")
+                        .HasColumnType("integer")
+                        .HasColumnName("for_confirmed");
 
                     b.Property<int>("ForCount")
                         .HasColumnType("integer")

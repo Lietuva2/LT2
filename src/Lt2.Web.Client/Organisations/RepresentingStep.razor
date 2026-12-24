@@ -1,0 +1,82 @@
+@using Lt2.Vocabulary
+@inherits InteractiveBase<UiText>
+@inject MyAccountState Account
+@inject IAuthApi Auth
+@inject Passkeys PasskeyBrowser
+
+@* Design 6.2, "Speaking for an organisation": what stands where the action in the organisation's name would, while the session lacks what it
+   needs. First the identity (confirmed on "Saugumas ir duomenys"), then the passkey: signed in with here and now (PasskeyStep), or
+   made first by an account that has none. After it the island reads its state again (Confirmed). *@
+@if (Refusal == RepresentativeCodes.IdentityRequired)
+{
+    <div class="note note--quiet note--act" id="@(IdPrefix)representing-identity">
+        <p>@L["Representing.Identity"]</p>
+        <a class="btn" href="@IdentityRoutes.AccountPart">@L["Representing.ToIdentity"]</a>
+    </div>
+}
+else if (Refusal == RepresentativeCodes.PasskeyRequired && _hasPasskey is { } hasPasskey)
+{
+    @if (hasPasskey)
+    {
+        <PasskeyStep IdPrefix="@(IdPrefix)" Text="@L["Representing.Passkey"]" Confirmed="Confirmed" />
+        <p class="small"><a href="@IdentityRoutes.PasskeysPart" id="@(IdPrefix)representing-lost">@L["Lock.Lost"]</a></p>
+    }
+    else
+    {
+        <div class="note note--quiet note--act" id="@(IdPrefix)representing-create">
+            <p>@L["Representing.Create"]</p>
+            <button type="button" class="btn" id="@(IdPrefix)representing-create-passkey" disabled="@Locked" @onclick="CreateAsync">@L["Passkeys.Add"]</button>
+        </div>
+    }
+    <Messages Inline="true" Message="@Message" Info="@Info" />
+}
+
+@code {
+    private bool? _hasPasskey;
+
+    /// <summary>One of <see cref="RepresentativeCodes"/>.</summary>
+    [Parameter, EditorRequired] public string? Refusal { get; set; }
+
+    /// <summary>Prefix of the element ids, for a step shown more than once on a page.</summary>
+    [Parameter] public string? IdPrefix { get; set; }
+
+    /// <summary>What the island does once the session is a passkey session.</summary>
+    [Parameter] public EventCallback Confirmed { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The account's own answer only in the browser.
+        if (Refusal == RepresentativeCodes.PasskeyRequired && _hasPasskey is null && RendererInfo.IsInteractive)
+        {
+            _hasPasskey = (await Account.MeAsync()) is not { PasskeyCount: 0 };
+        }
+    }
+
+    private Task CreateAsync() => RunAsync(async () =>
+    {
+        if (!await PasskeyBrowser.IsSupportedAsync())
+        {
+            Message = L["Passkey.Unsupported"];
+            return;
+        }
+
+        var options = await Auth.GetPasskeyCreationOptionsAsync();
+        if (!Succeeded(options))
+        {
+            return;
+        }
+
+        var created = await PasskeyBrowser.CreateAsync(options.Value!);
+        if (created is null)
+        {
+            Message = L["Passkey.Cancelled"];
+            return;
+        }
+
+        if (Succeeded(await Auth.AddPasskeyAsync(new PasskeyCredentialRequest { Credential = created })))
+        {
+            _hasPasskey = true;
+            Info = L["Passkeys.Added"];
+        }
+    });
+}

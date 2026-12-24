@@ -18,6 +18,7 @@
   <data name="Figures.TakenPartOf" xml:space="preserve"><value>Seime svarstyta projektų: {0}</value></data>
   <data name="Figures.Positions" xml:space="preserve"><value>Pasirinktos pozicijos</value></data>
   <data name="Figures.PositionsSub" xml:space="preserve"><value>„už“ ir „prieš“ kartu</value></data>
+  <data name="Figures.PositionsConfirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų – bent {0}</value></data>
   <data name="Figures.Agreed" xml:space="preserve"><value>Projektai, dėl kurių Seimo ir naudotojų daugumos pasirinkimai sutapo</value></data>
   <data name="Figures.AgreedOf" xml:space="preserve"><value>sutapo {0} iš {1} palygintų projektų, dėl kurių Seimas balsavo galutinai</value></data>
   <data name="Figures.AgreedNone" xml:space="preserve"><value>Dar nėra projektų, kurių galutinio balsavimo rezultatus būtų galima palyginti su naudotojų pozicijomis.</value></data>

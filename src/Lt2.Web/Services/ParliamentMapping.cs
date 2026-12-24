@@ -27,6 +27,7 @@ internal static class ParliamentMapping
             Source = facts.Source,
             Supporters = support.Supporters,
             Against = support.Against,
+            Confirmed = support.Confirmed,
             Decisions = facts.Decisions.Select(d => new ProposalDecisionResponse(d.Outcome, d.Part, d.On, d.VoteId, d.AtAdoption)).ToList(),
             Opinion = facts.Opinion is { } o
                 ? new ProposalOpinionResponse(o.Parts.Select(p => new ProposalOpinionPartResponse(p.Opinion, p.Part)).ToList(), o.Url) : null,

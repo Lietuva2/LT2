@@ -29,7 +29,11 @@ public sealed record DigestOrganisationResponse(string Stance, Guid Organisation
 /// when the Seimas refused it at Svarstymas (null when it did not).
 /// </summary>
 public sealed record DigestProposalResponse(
-    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against, IReadOnlyList<DigestRefusalResponse>? Refused = null);
+    Guid Id, string Title, bool TitleByAi, IReadOnlyList<string> Names, string? Institution, int Supporters, int? Against, IReadOnlyList<DigestRefusalResponse>? Refused = null)
+{
+    /// <summary>How many of the supporters confirmed their identity (design 6.6); null when too few to say.</summary>
+    public int? Confirmed { get; init; }
+}
 
 /// <summary>A day the Seimas refused a proposal at Svarstymas, and the parts it refused that day ("3 straipsnis, 5 straipsnis"; null for the whole).</summary>
 public sealed record DigestRefusalResponse(DateOnly On, string? Parts);
@@ -62,6 +66,11 @@ public sealed record DigestItemResponse(
     int? AgainstReasonsOf = null,
     IReadOnlyList<DigestOrganisationResponse>? Organisations = null)
 {
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+
     /// <summary>The supported proposals named under the bill (design 8.33.5); null when none is.</summary>
     public DigestProposalsResponse? Proposals { get; init; }
 
@@ -145,6 +154,11 @@ public sealed record DigestReviewItemResponse(
     int? AgainstReasonsOf = null,
     IReadOnlyList<DigestOrganisationResponse>? Organisations = null)
 {
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+
     /// <summary>The supported proposals named under the bill (design 8.33.5), for a prepared summary as it would go now; null when none is.</summary>
     public DigestProposalsResponse? Proposals { get; init; }
 
@@ -214,6 +228,9 @@ public sealed record DigestRulesResponse(
 
     /// <summary>The setting <c>Digest:ProposalBringsBill</c> (design 8.33.5): the supporters with which a proposal brings its bill into that summary.</summary>
     public int ProposalBringsBill { get; init; }
+
+    /// <summary>The setting <c>Identity:GroupMinimum</c> (design 6.6): the fewest confirmed persons on a side whose number is said; null while the site does not offer confirming.</summary>
+    public int? ConfirmedMinimum { get; init; }
 
     /// <summary>How many proposals a bill's part names at most.</summary>
     public int ProposalsPerBill { get; init; }

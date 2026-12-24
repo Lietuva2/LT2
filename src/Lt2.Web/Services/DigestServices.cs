@@ -19,7 +19,13 @@ internal static class DigestMapping
             i.Reasons.Select(x => new DigestReviewReasonResponse(x.Id, x.Side, x.Text, x.Endorsements, x.Replacement) { Proposals = Map(x.Proposals) }).ToList(),
             DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
             DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
-            Map(i.Organisations)) { Proposals = Map(i.Proposals), Leaves = i.Leaves }).ToList());
+            Map(i.Organisations))
+            {
+                ForConfirmed = i.ForConfirmed,
+                AgainstConfirmed = i.AgainstConfirmed,
+                Proposals = Map(i.Proposals),
+                Leaves = i.Leaves,
+            }).ToList());
 
     public static IntroductionLetterResponse Public(IntroductionVersion v) => new(v.Version, v.Subject, v.Text, v.SignerName, v.SignerRole, v.SentAt);
 
@@ -36,6 +42,8 @@ internal static class DigestMapping
         Committee = i.Committee is { } c
             ? new(c.Committee, c.CommitteeName, c.Day, c.StartsAt)
             : null,
+        ForConfirmed = i.ForConfirmed,
+        AgainstConfirmed = i.AgainstConfirmed,
         Proposals = Map(i.Proposals),
     };
 
@@ -47,7 +55,7 @@ internal static class DigestMapping
 
     private static DigestProposalsResponse? Map(DigestProposals? proposals) =>
         proposals is null ? null : new(
-            proposals.Named.Select(p => new DigestProposalResponse(p.Id, p.Title, p.TitleByAi, p.Names, p.Institution, p.Supporters, p.Against, p.Refused?.Select(r => new DigestRefusalResponse(r.On, r.Parts)).ToList())).ToList(),
+            proposals.Named.Select(p => new DigestProposalResponse(p.Id, p.Title, p.TitleByAi, p.Names, p.Institution, p.Supporters, p.Against, p.Refused?.Select(r => new DigestRefusalResponse(r.On, r.Parts)).ToList()) { Confirmed = p.Confirmed }).ToList(),
             proposals.Open, proposals.For.ToResponse(), proposals.Against.ToResponse());
 }
 
@@ -84,6 +92,7 @@ internal sealed class DigestReads(IDigests digests, IMpMailAdministration mpMail
         {
             ProposalMinimum = await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
             ProposalSideMinimum = await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct),
+            ConfirmedMinimum = await settings.GetAsync(SettingKeys.IdentityEnabled, ct) ? await settings.GetAsync(SettingKeys.IdentityGroupMinimum, ct) : null,
             ProposalsPerBill = DigestProposalRules.Most,
             BeforeCommittee = await settings.GetAsync(SettingKeys.DigestBeforeCommittee, ct),
             ProposalBringsBill = Math.Max(

@@ -11,12 +11,22 @@
    nobody else learns who the representatives are. *@
 @if (Management is { IsRepresentative: true } m)
 {
+    // Design 6.2: until the session has what speaking for the organisation needs, only leaving, closing and reading stay.
+    var step = Lt2.Vocabulary.RepresentativeCodes.IsStep(m.Refusal);
     <section class="sheet sheet--cut stack" aria-labelledby="manage-title" id="manage">
         <h2 id="manage-title">@L["Org.Manage.Title"]</h2>
         <p class="small">@L["Org.Manage.Lead"]</p>
-        @if (m.Refusal is { } refusal)
+        @if (step)
+        {
+            <RepresentingStep Refusal="@m.Refusal" IdPrefix="manage-" Confirmed="ReadAsync" />
+        }
+        else if (m.Refusal is { } refusal)
         {
             <p class="note note--quiet" id="manage-refusal">@L["Org.Refusal." + refusal]</p>
+        }
+        @if (m.RequiredFrom is { } from && Status != OrganisationStatuses.Closed)
+        {
+            <p class="note note--quiet" id="manage-required-from">@L.Format("Org.Manage.RequiredFrom", Display.Day(from)) <a href="@Lt2.Api.Contracts.Me.IdentityRoutes.AccountPart">@L["Org.Manage.RequiredLink"]</a></p>
         }
         @* Design 8.14.9: kept out of summaries to MPs, told to its representatives only, with the moderators' statement. *@
         @if (m.KeptOutOfSummariesAt is not null)
@@ -31,7 +41,7 @@
         }
 
         @* Confirmation (design 8.14.2): by a code sent to an address on the website's domain, or by asking a moderator. *@
-        @if (Status == OrganisationStatuses.Active && Label.ConfirmedBy is null)
+        @if (Status == OrganisationStatuses.Active && Label.ConfirmedBy is null && !step)
         {
             <div class="stack stack--tight" id="confirm">
                 <h3>@L["Org.Confirm.Title"]</h3>
@@ -80,7 +90,7 @@
                     <li id="representative-@rep.Id" @key="rep.Id">
                         <div class="rows__main"><b>@(rep.DisplayName ?? L["Reasons.Anonymous"])@(rep.IsMe ? " " + L["Org.Reps.Me"] : "")</b><span class="small num">@L.Format("Org.Reps.Since", Display.Day(rep.Since))</span></div>
                         <div class="rows__side">
-                            @if (!rep.IsMe && Status != OrganisationStatuses.Closed)
+                            @if (!rep.IsMe && Status != OrganisationStatuses.Closed && !step)
                             {
                                 <button class="btn btn--plain" type="button" id="remove-@rep.Id" disabled="@Locked" @onclick="() => RemoveAsync(rep.Id)">@L["Org.Reps.Remove"]</button>
                             }
@@ -90,7 +100,7 @@
             </ul>
             @if (Status == OrganisationStatuses.Active)
             {
-                @if (m.Representatives.Count < OrganisationLimits.RepresentativesMax)
+                @if (m.Representatives.Count < OrganisationLimits.RepresentativesMax && !step)
                 {
                     <p><button class="btn btn--plain" type="button" id="invite-create" disabled="@Locked" @onclick="InviteAsync">@L["Org.Invite.Create"]</button></p>
                 }
@@ -130,7 +140,7 @@
 
         @if (Status != OrganisationStatuses.Closed)
         {
-            <OrganisationInvitationLink Slug="@Slug" />
+            <OrganisationInvitationLink Slug="@Slug" MayReplace="!step" />
         }
 
         @if (m.Statements.Where(s => s.Statement.Status != StatementStatuses.Published).ToList() is { Count: > 0 } unseen)
@@ -207,6 +217,9 @@
     }
 
     private Task Saved() => ReloadAsync();
+
+    /// <summary>The session became a passkey session: the caller's own answer again.</summary>
+    private async Task ReadAsync() => Management = (await Organisations.GetManagementAsync(Slug)).Value ?? Management;
 
     private void ToggleLeave() => _confirming = _confirming == "leave" ? null : "leave";
 

@@ -213,6 +213,14 @@ public sealed record HiddenOrganisationItems(IReadOnlyList<HiddenOrganisation> O
     public IReadOnlyList<KeptOutOrganisation> KeptOut { get; init; } = [];
 }
 
+/// <summary>
+/// The member acting for an organisation, with what the host found about the session (design 6.2, "Speaking for an organisation"):
+/// <paramref name="Refusal"/> is one of <see cref="RepresentativeCodes"/> while the requirement holds and the session does not meet it,
+/// else null. What speaks for the organisation is refused with it; taking back (withdrawing a statement, leaving, closing) is not,
+/// and those methods take the account alone.
+/// </summary>
+public sealed record Representative(Guid UserId, string? Refusal);
+
 /// <summary>Organisations and their statements (design 8.14.14 stage A), for members and visitors.</summary>
 public interface IOrganisations
 {
@@ -237,33 +245,33 @@ public interface IOrganisations
     Task<IReadOnlyDictionary<string, IReadOnlyList<BillOrganisation>>> ShownOnBillsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 
     /// <summary>A member registers an organisation and becomes its first representative; shown at once.</summary>
-    Task<Result<OrganisationCreated>> RegisterAsync(Guid userId, NewOrganisation request, CancellationToken cancellationToken);
+    Task<Result<OrganisationCreated>> RegisterAsync(Representative who, NewOrganisation request, CancellationToken cancellationToken);
 
     /// <summary>A representative changes the profile; earlier names and websites stay in its public history.</summary>
-    Task<Result<Unit>> ChangeAsync(string slug, Guid userId, NewOrganisation request, CancellationToken cancellationToken);
+    Task<Result<Unit>> ChangeAsync(string slug, Representative who, NewOrganisation request, CancellationToken cancellationToken);
 
     /// <summary>"Mano organizacijos": the organisations the caller represents.</summary>
     Task<IReadOnlyList<MyOrganisation>> MineAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>The caller's own view of an organisation's management; empty for anyone who is not its representative.</summary>
-    Task<Result<OrganisationManagement>> ManagementAsync(string slug, Guid userId, CancellationToken cancellationToken);
+    Task<Result<OrganisationManagement>> ManagementAsync(string slug, Representative who, CancellationToken cancellationToken);
 
     /// <summary>Sends a confirmation code to an address on the website's domain; only the domain is kept.</summary>
-    Task<Result<Unit>> SendCodeAsync(string slug, Guid userId, string address, CancellationToken cancellationToken);
+    Task<Result<Unit>> SendCodeAsync(string slug, Representative who, string address, CancellationToken cancellationToken);
 
     /// <summary>Confirms the organisation by the code; <c>confirm.code-invalid</c> for any failure.</summary>
-    Task<Result<Unit>> ConfirmAsync(string slug, Guid userId, string code, CancellationToken cancellationToken);
+    Task<Result<Unit>> ConfirmAsync(string slug, Representative who, string code, CancellationToken cancellationToken);
 
     /// <summary>A one-time link, valid seven days, that makes a signed-in member who accepts it a representative.</summary>
-    Task<Result<InviteCreated>> InviteAsync(string slug, Guid userId, CancellationToken cancellationToken);
+    Task<Result<InviteCreated>> InviteAsync(string slug, Representative who, CancellationToken cancellationToken);
 
     Task<Result<InviteView>> InviteViewAsync(string token, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Accepts a one-time link; returns the organisation's slug.</summary>
-    Task<Result<string>> AcceptInviteAsync(string token, Guid userId, CancellationToken cancellationToken);
+    Task<Result<string>> AcceptInviteAsync(string token, Representative who, CancellationToken cancellationToken);
 
     /// <summary>A representative removes another, by the representative's id (never an account id).</summary>
-    Task<Result<Unit>> RemoveRepresentativeAsync(string slug, Guid representativeId, Guid userId, CancellationToken cancellationToken);
+    Task<Result<Unit>> RemoveRepresentativeAsync(string slug, Guid representativeId, Representative who, CancellationToken cancellationToken);
 
     /// <summary>A representative leaves; the last one cannot and closes the organisation instead.</summary>
     Task<Result<Unit>> LeaveAsync(string slug, Guid userId, CancellationToken cancellationToken);
@@ -272,10 +280,10 @@ public interface IOrganisations
     Task<Result<Unit>> CloseAsync(string slug, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>The organisations the caller represents and their statements on one bill; the caller's own answer.</summary>
-    Task<Result<IReadOnlyList<MyBillOrganisation>>> MineOnBillAsync(string billNumber, Guid userId, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<MyBillOrganisation>>> MineOnBillAsync(string billNumber, Representative who, CancellationToken cancellationToken);
 
     /// <summary>Publishes or changes the organisation's one statement on the bill.</summary>
-    Task<Result<StatementSaved>> SaveStatementAsync(string billNumber, string slug, Guid userId, NewStatement request, CancellationToken cancellationToken);
+    Task<Result<StatementSaved>> SaveStatementAsync(string billNumber, string slug, Representative who, NewStatement request, CancellationToken cancellationToken);
 
     /// <summary>Withdraws the organisation's statement while the bill is open.</summary>
     Task<Result<Unit>> WithdrawStatementAsync(string billNumber, string slug, Guid userId, CancellationToken cancellationToken);

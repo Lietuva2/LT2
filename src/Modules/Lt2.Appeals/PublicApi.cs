@@ -22,6 +22,14 @@ public sealed record SideCounts(int For, int ForOlderThan30Days, int Against, in
     public static readonly SideCounts None = new(0, 0, 0, 0);
 
     public int Total => For + Against;
+
+    /// <summary>
+    /// How many of the side confirmed their identity (design 6.2), as of the last night's count; null when too few to say
+    /// (<c>Identity:GroupMinimum</c>, of them or of the rest of the side).
+    /// </summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
 }
 
 /// <summary>The threshold as everyone sees it (design 8.12.2).</summary>
@@ -878,6 +886,13 @@ public interface IAppealsMaintenance
 
     /// <summary>Closes open records on a final vote or explicit rejection, freezes the counts, and returns how many closed.</summary>
     Task<int> CloseFinishedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts the confirmed persons on every record not closed and on their proposals (design 6.6), once a night. While fewer than
+    /// <c>Identity:GroupMinimum</c> people wait to be counted, or left since the last count, those people change nothing yet. Returns
+    /// how many numbers changed.
+    /// </summary>
+    Task<int> CountConfirmedAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>

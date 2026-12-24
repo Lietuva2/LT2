@@ -1,0 +1,83 @@
+@page "/paskyra/tapatybe"
+@rendermode InteractiveWebAssembly
+@inherits InteractiveBase<UiText>
+@inject IIdentityConfirmationApi Identity
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* Design 6.2, "Confirming identity": where the provider returns the person. Its one-time code comes in the address (OpenID Connect; the exception of
+   design 6.8): the browser takes it out of the address at once, before anything else, and sends it on in a request body. Not
+   [Authorize]: the way to the sign-in page would carry the address, with the code, along. *@
+<PageTitle>@L["Identity.Title"]</PageTitle>
+
+<div class="stack">
+    <h1>@L["Identity.Title"]</h1>
+    <NeedsScript />
+    @switch (_step)
+    {
+        case Step.Checking:
+            <p role="status" id="identity-checking">@L["Identity.Checking"]</p>
+            break;
+        case Step.Confirmed:
+            <p class="note note--quiet" role="status" id="identity-done"><span>@L["Identity.Done"]</span></p>
+            <p class="small">@L["Identity.CountedAtNight"]</p>
+            <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
+            break;
+        case Step.MayReplacePasskey:
+            <p class="note note--quiet" role="status" id="identity-shown"><span>@L["Identity.Shown"]</span></p>
+            <p><a class="btn" href="@IdentityRoutes.PasskeysPart" id="identity-to-passkeys">@L["Identity.ToPasskeys"]</a></p>
+            break;
+        case Step.SignedOut:
+            <p id="identity-signed-out">@L["Identity.SignedOut"]</p>
+            <p><a href="/prisijungti" id="identity-sign-in">@L["Identity.SignIn"]</a></p>
+            break;
+        default:
+            <p class="note" role="alert" id="identity-failed"><span>@(Message ?? L["Identity.NotConfirmed"])</span></p>
+            <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
+            break;
+    }
+</div>
+
+@code {
+    private enum Step { Checking, Confirmed, MayReplacePasskey, SignedOut, Failed }
+
+    private Step _step = Step.Checking;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The code is the browser's to send: the server renders the page without reading it.
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        var answer = ProviderAnswer.Read(Navigation.Uri);
+        try
+        {
+            await JS.InvokeVoidAsync("history.replaceState", null, "", IdentityRoutes.ReturnPage);
+        }
+        catch (JSException)
+        {
+            // The address keeps a code that is worth nothing once sent, below.
+        }
+
+        if (!await IsSignedInAsync())
+        {
+            _step = Step.SignedOut;
+            return;
+        }
+
+        _step = Step.Failed;
+        if (answer is { } given)
+        {
+            await RunAsync(async () =>
+            {
+                var completed = await Identity.CompleteAsync(new IdentityCompleteRequest { State = given.State, Code = given.Code });
+                if (Succeeded(completed))
+                {
+                    _step = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Passkey ? Step.MayReplacePasskey : Step.Confirmed;
+                }
+            });
+        }
+    }
+}

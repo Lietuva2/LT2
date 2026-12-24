@@ -35,6 +35,8 @@ public sealed class AccountsAdminPageTests : BunitContext
         Admin.OnEach("GetMpLinksAsync", ApiResult<IReadOnlyList<AdminMpLinkResponse>>.Ok(Linked), ApiResult<IReadOnlyList<AdminMpLinkResponse>>.Ok([Linked[1]]));
         Me = AddFake<IMeApi>();
         Me.On("ConfirmPasskeyAsync", ApiResult.Ok());
+        Identity = AddFake<IIdentityConfirmationApi>();
+        Identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, null, Invented: false)));
         AddFake<IAuthApi>().On("GetPasskeyRequestOptionsAsync", ApiResult<string>.Ok("{\"challenge\":\"AAAA\"}"));
         AddAuthorization().SetAuthorized("administratorius@pavyzdys.test");
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -56,6 +58,8 @@ public sealed class AccountsAdminPageTests : BunitContext
     private ApiFake Admin { get; }
 
     private ApiFake Me { get; }
+
+    private ApiFake Identity { get; }
 
     private IStringLocalizer<AppealUi> L => Services.GetRequiredService<IStringLocalizer<AppealUi>>();
 
@@ -101,6 +105,69 @@ public sealed class AccountsAdminPageTests : BunitContext
         (request.Email, request.Statement).ShouldBe((Address, Statement));
         page.Find("#acc-lock-address").GetAttribute("value").ShouldBeNullOrEmpty();
         page.Markup.ShouldNotContain(Address, Case.Insensitive, "the address is not shown again");
+    }
+
+    [Fact]
+    public void An_administrator_confirms_an_identity_with_the_address_and_the_code_and_neither_stays_on_the_page()
+    {
+        SignedInAs("administrator");
+        Admin.OnEach("ConfirmIdentityAsync", ConfirmationRequired(), ApiResult.Ok());
+        var module = JSInterop.SetupModule("./js/passkeys.js");
+        module.Setup<bool>("isSupported").SetResult(true);
+        module.Setup<string>("get", _ => true).SetResult("{\"id\":\"staff-key\"}");
+        var page = Open();
+
+        page.Find("label[for=acc-identity-code]").TextContent.ShouldBe("Asmens kodas");
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-code").Change("18001010007");
+        page.Find("#acc-identity-confirm").Click();
+
+        page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Identity.Confirmed"].Value));
+        Me.Calls.ShouldContain("ConfirmPasskeyAsync");
+        var request = (ConfirmIdentityRequest)Admin.Arguments[Admin.Calls.LastIndexOf("ConfirmIdentityAsync")][0]!;
+        (request.Email, request.PersonalCode).ShouldBe((Address, "18001010007"));
+        request.ToString().ShouldNotContain("1800", customMessage: "a log line holds neither");
+        page.Markup.ShouldNotContain("18001010007");
+        page.Markup.ShouldNotContain(Address, Case.Insensitive);
+    }
+
+    [Fact]
+    public void Taking_a_confirmation_back_needs_the_address_only_and_confirming_needs_both()
+    {
+        SignedInAs("administrator");
+        Identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, null, Invented: true)));
+        Admin.On("RemoveIdentityAsync", ApiResult.Ok());
+        var page = Open();
+
+        page.Find("label[for=acc-identity-code]").TextContent.ShouldBe("Išgalvoto asmens numeris");
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-confirm").Click();
+        page.WaitForAssertion(() => page.Find("#account-identity .field--error").TextContent.ShouldContain("Įveskite asmens kodą."));
+        Admin.Calls.ShouldNotContain("ConfirmIdentityAsync");
+
+        page.Find("#acc-identity-remove").Click();
+        page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Identity.Removed"].Value));
+        Admin.Calls.CountOf("RemoveIdentityAsync").ShouldBe(1);
+    }
+
+    [Fact]
+    public void The_code_for_a_lost_passkey_is_shown_once_and_goes_with_the_next_action()
+    {
+        SignedInAs("administrator");
+        Admin.On("CreatePasskeyCodeAsync", ApiResult<PasskeyCodeResponse>.Ok(new PasskeyCodeResponse("ABCD-EFGH")));
+        Admin.On("RemoveIdentityAsync", ApiResult.Ok());
+        var page = Open();
+
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-code").Change("18001010007");
+        page.Find("#acc-identity-passkey-code").Click();
+
+        page.WaitForAssertion(() => page.Find("#acc-identity-code-value").TextContent.ShouldBe("ABCD-EFGH"));
+        page.Markup.ShouldNotContain("18001010007");
+        page.Find("#acc-identity-address").Change(Address);
+        page.Find("#acc-identity-remove").Click();
+        page.WaitForAssertion(() => page.Markup.ShouldContain(L["Acc.Identity.Removed"].Value));
+        page.FindAll("#acc-identity-code-value").ShouldBeEmpty();
     }
 
     [Fact]

@@ -15,6 +15,8 @@ Local secret files for `deploy/compose.yaml`, one value per file. Created by
 | `smtp_password` | worker | SMTP password; empty locally (Mailpit). |
 | `mail_hash_key` | web, worker | Key of MP mail (design 8.19): the suppression list's keyed hashes, the MPs' link tokens and the members' stop links (design 8.24.1). Changing it breaks every link already emailed and forgets the suppressed addresses. |
 | `device_hash_key` | web | Key of the known browsers' hashes (design 8.20.2). Changing it makes every browser a stranger to its accounts again (sign-in still works). |
+| `person_hash_key` | web | Key of the hashes that keep one confirmed person to one account (design 6.2). In no database backup, so keep a copy apart from them: losing or changing it lets everyone who confirmed confirm a second account. |
+| `authentigate_client_secret` | web | Client secret of SK ID Solutions' Authentigate (Smart-ID and Mobile-ID, design 6.2); with `LT2_AUTHENTIGATE_ADDRESS` and `LT2_AUTHENTIGATE_CLIENT_ID` it makes confirming an identity possible; empty keeps it off. |
 | `bot_check_key` | web | Key of the proof of work's signatures on registration and code requests (design 6.4). Changing it voids the challenges in flight; a browser asks for a new one by itself. All web instances must share it. |
 | `notices_smtp_password` | worker | Password of the notices stream's own SMTP account (`LT2_NOTICES_SMTP_*`); empty while notices use the common account. |
 | `mp_smtp_password` | worker | Password of MP mail's own SMTP account (`LT2_MP_SMTP_*`); empty while MP mail uses the common account. |

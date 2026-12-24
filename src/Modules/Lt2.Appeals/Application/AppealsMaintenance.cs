@@ -14,7 +14,7 @@ namespace Lt2.Appeals.Application;
 /// day's row is written once after the day ends (<see cref="DailyStatRules.ShouldWrite"/>).
 /// </summary>
 internal sealed class AppealsMaintenance(
-    IDbContextFactory<AppealsDb> contexts, AppealReads reads, BillRecords records, IBillCatalogue bills, IAuditLog audit, TimeProvider clock) : IAppealsMaintenance
+    IDbContextFactory<AppealsDb> contexts, AppealReads reads, BillRecords records, IBillCatalogue bills, IAuditLog audit, ISettings settings, TimeProvider clock) : IAppealsMaintenance
 {
     public async Task<int> AggregateDayAsync(DateOnly day, CancellationToken cancellationToken)
     {
@@ -157,5 +157,11 @@ internal sealed class AppealsMaintenance(
         }
 
         return closed;
+    }
+
+    public async Task<int> CountConfirmedAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await ConfirmedCounts.CountAsync(db, await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken), cancellationToken);
     }
 }

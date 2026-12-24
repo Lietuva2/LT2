@@ -286,14 +286,14 @@
                                         <div class="rows__main">
                                             <span><a href="@DigestRoutes.PageAt(d.RunDate, d.RunId, d.Item.BillNumber)" class="num">@Display.Day(d.RunDate)</a> · <span class="small">@A["Digests.Kind." + d.Kind]</span> · <span class="small" id="digest-status-@d.RunId">@A["Digests.Short." + d.Status]</span></span>
                                             <span class="small num">
-                                                <span class="choice choice--for">@A["Digests.Side.for"]</span> @Display.Number(d.Item.For) (@Display.Number(d.Item.ForOlderThan30Days))
-                                                · <span class="choice choice--against">@A["Digests.Side.against"]</span> @Display.Number(d.Item.Against) (@Display.Number(d.Item.AgainstOlderThan30Days))
+                                                <span class="choice choice--for">@A["Digests.Side.for"]</span> @Display.Number(d.Item.For)@Older(d.Item, d.Item.ForOlderThan30Days)
+                                                · <span class="choice choice--against">@A["Digests.Side.against"]</span> @Display.Number(d.Item.Against)@Older(d.Item, d.Item.AgainstOlderThan30Days)
                                             </span>
                                         </div>
                                     </li>
                                 }
                             </ul>
-                            <p class="fine">@A["Digests.OnAppeal.Frozen"]</p>
+                            <p class="fine">@A["Digests.OnAppeal.Frozen"]@(_digests.Any(d => !OfConfirmed(d.Item)) ? " " + A["Digests.OnAppeal.Older"] : "")</p>
                         }
                         <p class="fine">@(_sending == "off" ? A["Digests.DryRun"] + " " : "")<a href="/suvestines">@A["Digests.OnAppeal.All"]</a></p>
                     </section>
@@ -308,6 +308,11 @@
 }
 
 @code {
+    /// <summary>A summary's numbers were noted with confirmed persons (design 6.6): this short row then has no brackets, the summary itself says them.</summary>
+    private static bool OfConfirmed(DigestItemResponse item) => SideNotes.OfConfirmed(item.ForConfirmed, item.AgainstConfirmed);
+
+    private static string Older(DigestItemResponse item, int older) => OfConfirmed(item) ? "" : $" ({Display.Number(older)})";
+
     private static readonly string[] Stages = [BillStages.Presentation, BillStages.Consideration, BillStages.Adoption];
     private BillResponse? _bill;
     private BillRecordResponse? _record;

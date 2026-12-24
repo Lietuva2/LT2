@@ -160,8 +160,10 @@ internal sealed class OrganisationsService(
             StringComparer.Ordinal);
     }
 
-    public async Task<Result<OrganisationCreated>> RegisterAsync(Guid userId, NewOrganisation request, CancellationToken cancellationToken)
+    public async Task<Result<OrganisationCreated>> RegisterAsync(Representative who, NewOrganisation request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         if (CheckProfile(request) is { } broken)
         {
             return OrganisationErrors.Of(broken);
@@ -186,6 +188,11 @@ internal sealed class OrganisationsService(
         if (MpAccounts.Refusal(registrant) is { } mpAccount)
         {
             return mpAccount;
+        }
+
+        if (who.Refusal is { } notYet)
+        {
+            return Error.Forbidden(notYet);
         }
 
         var now = clock.GetUtcNow();
@@ -236,8 +243,10 @@ internal sealed class OrganisationsService(
         return new OrganisationCreated(organisation.Id, organisation.Slug);
     }
 
-    public async Task<Result<Unit>> ChangeAsync(string slug, Guid userId, NewOrganisation request, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> ChangeAsync(string slug, Representative who, NewOrganisation request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         if (CheckProfile(request) is { } broken)
         {
             return OrganisationErrors.Of(broken);
@@ -249,7 +258,7 @@ internal sealed class OrganisationsService(
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: true, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: true, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -330,8 +339,10 @@ internal sealed class OrganisationsService(
         return rows.OrderBy(o => o.Name, OrganisationReads.NameOrder).Select(o => new MyOrganisation(o.Slug, o.Name, o.Status, OrganisationReads.Label(o))).ToList();
     }
 
-    public async Task<Result<OrganisationManagement>> ManagementAsync(string slug, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<OrganisationManagement>> ManagementAsync(string slug, Representative who, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await OrganisationReads.BySlugAsync(db, slug, tracking: false, cancellationToken) is not { } o)
         {
@@ -360,7 +371,8 @@ internal sealed class OrganisationsService(
         var facts = await reads.BillFactsAsync(numbers, cancellationToken);
         var counts = await reads.CountsAsync(db, numbers, cancellationToken);
         var refusal = OrganisationRules.CheckActive(o.Status)
-            ?? (await WritingRestrictionReads.IsRestrictedAsync(db, userId, clock.GetUtcNow(), cancellationToken) ? "writing.restricted" : null);
+            ?? (await WritingRestrictionReads.IsRestrictedAsync(db, userId, clock.GetUtcNow(), cancellationToken) ? "writing.restricted" : null)
+            ?? who.Refusal;
         return new OrganisationManagement(
             true,
             representatives.Select(r => new RepresentativeInfo(r.Id, names.GetValueOrDefault(r.UserId), r.UserId == userId, r.GrantedAt)).ToList(),
@@ -375,11 +387,13 @@ internal sealed class OrganisationsService(
         };
     }
 
-    public async Task<Result<Unit>> SendCodeAsync(string slug, Guid userId, string address, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> SendCodeAsync(string slug, Representative who, string address, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -433,12 +447,14 @@ internal sealed class OrganisationsService(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> ConfirmAsync(string slug, Guid userId, string code, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> ConfirmAsync(string slug, Representative who, string code, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         var invalid = Error.Validation("confirm.code-invalid", "code");
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -488,11 +504,13 @@ internal sealed class OrganisationsService(
         return Result.Ok();
     }
 
-    public async Task<Result<InviteCreated>> InviteAsync(string slug, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<InviteCreated>> InviteAsync(string slug, Representative who, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -539,8 +557,10 @@ internal sealed class OrganisationsService(
         return new InviteView(o.Slug, o.Name, usable, await OrganisationReads.IsRepresentativeAsync(db, o.Id, userId, cancellationToken));
     }
 
-    public async Task<Result<string>> AcceptInviteAsync(string token, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<string>> AcceptInviteAsync(string token, Representative who, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var hash = OneTimeCode.Hash(token);
@@ -584,6 +604,11 @@ internal sealed class OrganisationsService(
             return mpAccount;
         }
 
+        if (who.Refusal is { } notYet)
+        {
+            return Error.Forbidden(notYet);
+        }
+
         if (OrganisationRules.CheckActive(o.Status) is { } inactive)
         {
             return OrganisationErrors.Of(inactive);
@@ -609,11 +634,13 @@ internal sealed class OrganisationsService(
         return o.Slug;
     }
 
-    public async Task<Result<Unit>> RemoveRepresentativeAsync(string slug, Guid representativeId, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> RemoveRepresentativeAsync(string slug, Guid representativeId, Representative who, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: false, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -725,8 +752,10 @@ internal sealed class OrganisationsService(
         o.ChangedAt = now;
     }
 
-    public async Task<Result<IReadOnlyList<MyBillOrganisation>>> MineOnBillAsync(string billNumber, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<MyBillOrganisation>>> MineOnBillAsync(string billNumber, Representative who, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await reads.BillAsync(db, billNumber, cancellationToken) is not { } bill)
         {
@@ -755,7 +784,8 @@ internal sealed class OrganisationsService(
         return organisations.Select(o =>
         {
             var statement = statements.FirstOrDefault(s => s.OrganisationId == o.Id);
-            var refusal = OrganisationRules.CheckActive(o.Status) ?? (restricted ? "writing.restricted" : null) ?? OrganisationRules.CheckBillOpen(bill.Record?.Status, bill.Finished);
+            var refusal = OrganisationRules.CheckActive(o.Status) ?? (restricted ? "writing.restricted" : null) ?? OrganisationRules.CheckBillOpen(bill.Record?.Status, bill.Finished)
+                ?? who.Refusal;
             return new MyBillOrganisation(o.Id, o.Slug, o.Name, o.Status, OrganisationReads.Label(o), statement is null ? null : OrganisationReads.Info(statement, counts), refusal)
             {
                 HiddenStatement = statement is { Status: StatementStatuses.Hidden } ? hideStatements.GetValueOrDefault(statement.Id) : null,
@@ -763,8 +793,10 @@ internal sealed class OrganisationsService(
         }).ToList();
     }
 
-    public async Task<Result<StatementSaved>> SaveStatementAsync(string billNumber, string slug, Guid userId, NewStatement request, CancellationToken cancellationToken)
+    public async Task<Result<StatementSaved>> SaveStatementAsync(string billNumber, string slug, Representative who, NewStatement request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(who);
+        var userId = who.UserId;
         // Design 5.6, 6.8 (owner, 2026-11-16): the length is the members' texts setting, checked here for every caller; a
         // too-long text's refusal names the number that holds.
         var maxLength = await settings.GetAsync(SettingKeys.TextsMaxLength, cancellationToken);
@@ -782,7 +814,7 @@ internal sealed class OrganisationsService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
-        var acting = await ActingAsync(db, slug, userId, write: true, cancellationToken);
+        var acting = await ActingAsync(db, slug, userId, write: true, cancellationToken, refusal: who.Refusal);
         if (!acting.IsSuccess)
         {
             return acting.Error!;
@@ -976,9 +1008,10 @@ internal sealed class OrganisationsService(
     /// representative. The MP's own account acts for no organisation (design 8.5.4, owner 2026-12-14: <c>mp.takes-no-part</c>);
     /// only leaving and closing, the ways out (<paramref name="exit"/>), stay open to it. With <paramref name="write"/> the
     /// organisation must be active and the person not restricted from writing (design 8.14.14: a person under a writing
-    /// restriction cannot publish for one).
+    /// restriction cannot publish for one). <paramref name="refusal"/>: why this session may not speak for an organisation (design 6.2),
+    /// given by the actions that do.
     /// </summary>
-    private async Task<Result<Organisation>> ActingAsync(AppealsDb db, string slug, Guid userId, bool write, CancellationToken ct, bool exit = false)
+    private async Task<Result<Organisation>> ActingAsync(AppealsDb db, string slug, Guid userId, bool write, CancellationToken ct, bool exit = false, string? refusal = null)
     {
         if (await OrganisationReads.BySlugAsync(db, slug, tracking: false, ct) is not { } found)
         {
@@ -995,6 +1028,11 @@ internal sealed class OrganisationsService(
         if (!exit && MpAccounts.Refusal(await participants.FindAsync(userId, ct)) is { } mpAccount)
         {
             return mpAccount;
+        }
+
+        if (refusal is not null)
+        {
+            return Error.Forbidden(refusal);
         }
 
         if (!write)

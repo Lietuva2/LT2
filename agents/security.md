@@ -93,6 +93,18 @@ code review.
   (`POST /me/email/restore`, no session, on `TermsExemptions.Routes`, `RateLimitPolicies.OneTimeCode`) ends every session and
   removes the passkeys added since the change was asked for. The
   link's row keeps the old address for its seven days only; audits and logs hold no address.
+- **Confirming one's identity (design 6.2, 6.6).** The provider's answer holds the personal code: it exists only in the memory of
+  `CompleteAsync`, becomes `HMAC(country, code)` under `Security:PersonHashKey` (the secret `person_hash_key`, never changed) and
+  is never written, logged, audited or put in an error. So is the code an administrator types (`ConfirmByHandAsync`); a refusal for being under 18 keeps nothing and is not logged. The name is not asked for. State, nonce and PKCE verifier live in
+  `person_confirmation_attempt`, bound to the account and the session, used once before the provider is asked; nothing in the browser.
+  `code=` and `state=` are masked in every logged address (`SecretPaths`, the Caddyfile), and the return page's HTML never repeats them.
+- **Speaking for an organisation (design 6.2; `Identity:RepresentativesFrom`).** `RepresentativeAccess.StandingAsync` says what the
+  session lacks; the host passes it on (`Representative`, `organisationRefusal`), and the Appeals module refuses where it writes, after
+  membership, so no answer tells a stranger who represents what. A new action in an organisation's name takes a `Representative`,
+  a new way of taking back only the account's id. `PasskeyChangeAsync` guards the passkeys and the confirmation of such an account: a new
+  way to add a passkey or confirm a person asks it. A person's proof lives in `person_confirmation_attempt.proven_at`, ten minutes, one session, one use.
+- **Counts of confirmed persons.** A count of confirmed persons is shown only by `ConfirmedRules`: never compute one live, never show it per person, per day
+  or below the minimum, and never put a time on `appeals.confirmed_person`.
 - The read-only database role reads only the tables on `DatabaseRoles.ReadableTables`; a new table goes on that list
   or on `DatabaseRoles.WithheldTables` in the same change (an architecture test fails otherwise).
 - Session cookie only (`__Host-`, Secure, HttpOnly, SameSite=Lax). No tokens in the browser. The one other lasting cookie is a

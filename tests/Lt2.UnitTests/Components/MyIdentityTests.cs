@@ -1,0 +1,139 @@
+using System.Reflection;
+using Bunit;
+using Bunit.TestDoubles;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Me;
+using Lt2.Web.Client;
+using Lt2.Web.Client.Pages;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lt2.UnitTests.Components;
+
+/// <summary>
+/// Design 6.2, "Tapatybės patvirtinimas" on "Saugumas ir duomenys" and the page a provider returns to: nothing where it is not offered, the way to the
+/// provider's page, removing it in two presses, and the answer taken out of the address before it is sent.
+/// </summary>
+public sealed class MyIdentityTests : BunitContext
+{
+    private static readonly DateTimeOffset ConfirmedAt = new(2026, 12, 24, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly ApiFake _identity;
+    private readonly BunitAuthorizationContext _authorization;
+
+    public MyIdentityTests()
+    {
+        Services.AddLocalization();
+        Services.AddLt2ClientComponents();
+        var identity = DispatchProxy.Create<IIdentityConfirmationApi, ApiFake>();
+        _identity = (ApiFake)(object)identity;
+        Services.AddSingleton(identity);
+        _authorization = AddAuthorization();
+        _authorization.SetAuthorized("ruta.mockute@pavyzdys.test");
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+    }
+
+    private IRenderedComponent<MyIdentity> Part(bool offered, DateTimeOffset? confirmedAt = null, bool invented = false, Action? changed = null)
+    {
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(offered, confirmedAt, invented)));
+        return Render<MyIdentity>(p => p.Add(e => e.Changed, () => changed?.Invoke()));
+    }
+
+    [Fact]
+    public void Nothing_is_shown_where_confirming_is_not_offered_or_before_the_island_runs()
+    {
+        Part(offered: false).Markup.Trim().ShouldBeEmpty();
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        Part(offered: true).Markup.Trim().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Starting_leads_to_the_providers_page()
+    {
+        var part = Part(offered: true);
+        part.Find("#identity-start").TextContent.ShouldBe("Patvirtinti su Smart-ID arba Mobile-ID");
+        _identity.On("StartAsync", ApiResult<IdentityStartResponse>.Ok(new IdentityStartResponse("https://id.test/authorize?state=a")));
+
+        part.Find("#identity-start").Click();
+
+        Services.GetRequiredService<NavigationManager>().Uri.ShouldBe("https://id.test/authorize?state=a");
+    }
+
+    [Fact]
+    public void A_trial_site_says_that_nothing_real_is_confirmed()
+    {
+        var part = Part(offered: true, invented: true);
+        part.Find("#identity-start").TextContent.ShouldBe("Patvirtinti išgalvotu asmeniu");
+        part.Find("#identity-leads-to").TextContent.ShouldContain("tikra tapatybė netvirtinama");
+    }
+
+    [Fact]
+    public void A_confirmation_shows_its_day_and_goes_on_the_second_press_also_where_it_is_no_longer_offered()
+    {
+        var changed = 0;
+        var part = Part(offered: false, ConfirmedAt, changed: () => changed++);
+        part.Find("#identity-confirmed").TextContent.ShouldBe("Patvirtinta 2026-12-24.");
+        part.Find("#identity-remove").Click();
+        part.Find("#identity-remove-warning").TextContent.ShouldContain("Jūsų pozicijos liks");
+        _identity.On("RemoveAsync", ApiResult.Ok());
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, null, false)));
+
+        part.Find("#identity-remove-confirm").Click();
+
+        changed.ShouldBe(1);
+        part.FindAll("#identity-start").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm")));
+
+        var page = Render<IdentityReturn>();
+
+        page.Find("#identity-done").TextContent.ShouldBe("Tapatybė patvirtinta.");
+        JSInterop.Invocations.ShouldContain(i => i.Identifier == "history.replaceState" && i.Arguments.Contains(IdentityRoutes.ReturnPage));
+        _identity.Calls.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_representative_shown_to_be_here_again_goes_on_to_the_passkeys()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("passkey")));
+
+        var page = Render<IdentityReturn>();
+
+        page.Find("#identity-to-passkeys").GetAttribute("href").ShouldBe("/paskyra/saugumas#passkeys");
+        page.FindAll("#identity-done").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("representative.identity-required", "Patvirtinta tapatybė būtina tik tiems, kurie veikia organizacijos vardu.")]
+    [InlineData(null, "Nuo 2027-02-01 patvirtinta tapatybė būtina tiems, kurie veikia organizacijos vardu.")]
+    public void Where_speaking_for_an_organisation_needs_it_the_part_says_so(string? refusal, string text)
+    {
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(
+            new IdentityConfirmationResponse(true, null, false) { RepresentativesFrom = new DateOnly(2027, 2, 1), RepresentativeRefusal = refusal }));
+        Render<MyIdentity>().Find("#identity-representing").TextContent.ShouldBe(text);
+    }
+
+    [Fact]
+    public void A_person_who_stopped_or_whose_answer_was_refused_is_told_so()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?error=user_cancel&state=busena");
+        Render<IdentityReturn>().Find("#identity-failed").TextContent.ShouldContain("Tapatybė nepatvirtinta.");
+        _identity.Calls.ShouldBeEmpty("nothing to send");
+    }
+
+    [Fact]
+    public void A_person_no_longer_signed_in_is_asked_to_sign_in_and_nothing_is_sent()
+    {
+        _authorization.SetNotAuthorized();
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+        Render<IdentityReturn>().Find("#identity-signed-out").TextContent.ShouldContain("Prisijunkite");
+        _identity.Calls.ShouldBeEmpty();
+    }
+}

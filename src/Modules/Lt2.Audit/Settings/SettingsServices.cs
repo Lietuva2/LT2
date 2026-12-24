@@ -68,7 +68,7 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
     private sealed record Cached<T>(T Value);
 }
 
-internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemoryCache cache, TimeProvider clock)
+internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemoryCache cache, IEnumerable<ISettingEffect> effects, TimeProvider clock)
     : ISettingsAdministration
 {
     public async Task<IReadOnlyList<SettingValue>> ListAsync(CancellationToken cancellationToken)
@@ -100,6 +100,13 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
             return Error.Validation("setting.invalid", "value");
         }
 
+        // Settings that hold only together (design 6.2) are read afresh, not from the cache.
+        if (SettingKeys.Conflict(
+                key, value, await StoredAsync(SettingKeys.IdentityEnabled, cancellationToken), await StoredAsync(SettingKeys.IdentityRepresentativesFrom, cancellationToken)) is { } conflict)
+        {
+            return Error.Conflict(conflict);
+        }
+
         return (await ApplyAsync(definition, value, actorUserId, actorRole, ipHash, onlyIfDifferent: false, cancellationToken))!;
     }
 
@@ -118,6 +125,11 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
 
         return await ApplyAsync(definition, value, null, actorRole, null, onlyIfDifferent: true, cancellationToken) is not null;
     }
+
+    private async Task<T> StoredAsync<T>(SettingKey<T> key, CancellationToken cancellationToken) =>
+        await db.Settings.AsNoTracking().Where(s => s.Key == key.Name).Select(s => s.Value).FirstOrDefaultAsync(cancellationToken) is { } raw && key.TryRead(Parse(raw), out var value)
+            ? value
+            : key.Default;
 
     /// <summary>Writes the value and its audit entry in one transaction; with <paramref name="onlyIfDifferent"/>, a value already stored writes nothing (null).</summary>
     private async Task<SettingValue?> ApplyAsync(
@@ -149,6 +161,14 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
             new AuditEntry("setting.changed", actorUserId, actorRole, definition.Name, details, ipHash),
             transaction.GetDbTransaction(),
             cancellationToken);
+        if (!JsonElement.DeepEquals(Parse(previous), value))
+        {
+            foreach (var effect in effects)
+            {
+                await effect.ChangedAsync(definition.Name, value, transaction.GetDbTransaction(), cancellationToken);
+            }
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         cache.Remove(SettingsReader.CacheKey(definition.Name));

@@ -21,6 +21,15 @@ internal sealed class OrganisationRoles(IDbContextFactory<AppealsDb> contexts, T
         return await OnlyRepresentativeOf(db, userId).AnyAsync(cancellationToken);
     }
 
+    public async Task<bool> RepresentsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (from r in db.OrganisationRepresentatives
+                      join o in db.Organisations on r.OrganisationId equals o.Id
+                      where r.UserId == userId && r.EndedAt == null && o.Status != OrganisationStatuses.Closed
+                      select r.Id).AnyAsync(cancellationToken);
+    }
+
     public async Task<int?> EndAllAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(transaction);

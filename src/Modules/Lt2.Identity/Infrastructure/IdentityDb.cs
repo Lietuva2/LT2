@@ -58,6 +58,10 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
 
     public DbSet<EmailRestore> EmailRestores => Set<EmailRestore>();
 
+    public DbSet<PersonConfirmation> PersonConfirmations => Set<PersonConfirmation>();
+
+    public DbSet<PersonConfirmationAttempt> PersonConfirmationAttempts => Set<PersonConfirmationAttempt>();
+
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<RoleActivation> RoleActivations => Set<RoleActivation>();
@@ -316,6 +320,29 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(x => new { x.UserId, x.IdentifierHash }).IsUnique();
             b.HasIndex(x => x.LastSeenAt);
+        });
+
+        // Design 6.2, confirming an identity: one confirmation per account and per person; the attempts under way.
+        builder.Entity<PersonConfirmation>(b =>
+        {
+            b.ToTable("person_confirmation");
+            b.HasKey(x => x.UserId);
+            b.Property(x => x.PersonHash).HasMaxLength(32);
+            b.HasIndex(x => x.PersonHash).IsUnique();
+            b.HasOne<User>().WithOne().HasForeignKey<PersonConfirmation>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PersonConfirmationAttempt>(b =>
+        {
+            b.ToTable("person_confirmation_attempt");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Purpose).HasMaxLength(20);
+            b.Property(x => x.StateHash).HasMaxLength(32);
+            b.HasIndex(x => x.StateHash).IsUnique();
+            b.Property(x => x.Nonce).HasMaxLength(64);
+            b.Property(x => x.CodeVerifier).HasMaxLength(64);
+            b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(x => x.CreatedAt);
         });
 
         // Design 6.2, changing the email address: the codes to a new address, counted per address; the old address's link back.

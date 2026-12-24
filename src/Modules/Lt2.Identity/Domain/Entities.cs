@@ -316,6 +316,63 @@ internal sealed class SignInCode
 }
 
 /// <summary>
+/// <c>identity.person_confirmation</c> (design 6.2): the account's person confirmed their identity. All that is kept: that they
+/// did, when, whether an administrator did it by hand, and a keyed hash of the personal code, unique, so one person is confirmed on
+/// one account only. Never the code, the name or the birth date; everyone confirmed is an adult, so no age either. Deleted when the person removes it and with the account.
+/// </summary>
+internal sealed class PersonConfirmation
+{
+    public Guid UserId { get; set; }
+
+    /// <summary>The keyed hash of the personal code (<see cref="Infrastructure.PersonKeys"/>).</summary>
+    public byte[] PersonHash { get; set; } = [];
+
+    public DateTimeOffset ConfirmedAt { get; set; }
+
+    /// <summary>An administrator confirmed it from the person's document, not the provider: they may take back only such a one.</summary>
+    public bool ByAdministrator { get; set; }
+}
+
+/// <summary>
+/// <c>identity.person_confirmation_attempt</c> (design 6.2): a member sent to the provider and not back yet. It ties the provider's
+/// answer to the account and the session that asked, once, for <see cref="PersonConfirmationRules.Lifetime"/>; nothing about the
+/// person. Counts towards the day's limits; deleted by the maintenance job after a day, and with the account.
+/// </summary>
+internal sealed class PersonConfirmationAttempt
+{
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    /// <summary>One of <see cref="Lt2.Vocabulary.IdentityPurposes"/>.</summary>
+    public string Purpose { get; set; } = "";
+
+    /// <summary>The session that asked: only it may bring the answer back. Null for an administrator's code until a session of the account uses it.</summary>
+    public Guid? SessionId { get; set; }
+
+    /// <summary>
+    /// When the account's confirmed person was shown to be here, for replacing a lost passkey: good for
+    /// <see cref="RepresentativeRules.ProofLifetime"/> in this session; emptied when the passkey is made.
+    /// </summary>
+    public DateTimeOffset? ProvenAt { get; set; }
+
+    /// <summary>SHA-256 of the random <c>state</c> the provider returns with its answer, or the hash of an administrator's one-time code.</summary>
+    public byte[] StateHash { get; set; } = [];
+
+    /// <summary>The random value the provider must repeat in its signed answer; emptied when the attempt is used.</summary>
+    public string Nonce { get; set; } = "";
+
+    /// <summary>The secret half of the code exchange (PKCE); emptied when the attempt is used.</summary>
+    public string CodeVerifier { get; set; } = "";
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset ExpiresAt { get; set; }
+
+    public DateTimeOffset? UsedAt { get; set; }
+}
+
+/// <summary>
 /// <c>identity.email_change</c> (design 6.2, "Changing the email address"): a code sent to the address a member wants to move the
 /// account to, with the rules of a sign-in code (ten minutes, five attempts, single use, the newest replaces the earlier ones),
 /// stored only as a hash. A row is also written when the address belonged to another member's account and that account was

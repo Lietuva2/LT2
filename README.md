@@ -244,6 +244,9 @@ separate secret. Nothing secret is committed; `deploy/secrets/README.md` lists e
 | `DataProtection:KeyEncryptionKey` | Base64 32-byte key wrapping the data-protection keys stored in PostgreSQL; required outside development |
 | `Security:IpHashKey` | Key for hashing client IP addresses in the audit log |
 | `Security:DeviceHashKey` | Web: key of the known browsers' hashes (design 8.20.2), the secret `device_hash_key`; without it no browser is known and the host logs a warning at start |
+| `Security:PersonHashKey` | Web: key of the confirmed persons' hashes (design 6.2), the secret `person_hash_key`; without it confirming an identity is not offered and the host logs a warning at start |
+| `Authentigate:Authority`, `:ClientId`, `:ClientSecret` | Web: Smart-ID and Mobile-ID through SK ID Solutions' Authentigate (design 6.2), `LT2_AUTHENTIGATE_ADDRESS`, `LT2_AUTHENTIGATE_CLIENT_ID` and the secret `authentigate_client_secret`; all three set make it possible, the setting `Identity:Enabled` then offers it |
+| `Identity:InventedProvider` | Web: the invented identity provider of a site with invented data (`LT2_INVENTED_IDENTITY`, off by default); the web refuses to start with it on unless `Demo:Allowed` is true |
 | `Security:BotCheckKey` | Web: key of the proof of work's signatures on registration and code requests (design 6.4), the secret `bot_check_key`; without it the host signs with a key of its own that holds on that instance only, and logs a warning at start |
 | `Email:Smtp:*` | SMTP host, port, security, user, password, from address (Mailpit locally; the provider is not chosen yet) |
 | `ReverseProxy:Address` | The proxy whose `X-Forwarded-For`/`-Proto` are believed (design 6.8): a host name resolved through Docker's DNS (again when the proxy's address changes) or an IP address; `caddy` in `compose.yaml`, `LT2_PROXY_HOST` with `compose.shared-proxy.yaml`; empty (the default) believes no forwarding header |
@@ -319,7 +322,8 @@ link token. Real hostnames, addresses and paths live only on the server, never i
 
 On a server set up before MP mail (design 8.19), run `sudo python3 deploy/init-secrets.py $LT2_HOME/secrets` once more
 before the first deploy of the new compose file: it adds `mail_hash_key` and `mp_smtp_password` (and, since the notices stream, `notices_smtp_password`) and keeps the rest. The same
-again on a server set up before known browsers (design 8.20.2): it adds `device_hash_key` (web); and before the bot check (design 6.4): it adds `bot_check_key` (web).
+again on a server set up before known browsers (design 8.20.2): it adds `device_hash_key` (web); and before the bot check (design 6.4): it adds `bot_check_key` (web); and before confirming an identity (design 6.2): it adds `person_hash_key` and an empty
+`authentigate_client_secret` (web).
 
 What survives a redeploy lives outside the application tree, here `$LT2_HOME` (for example a directory under `/srv`,
 owned by root):
@@ -365,10 +369,18 @@ LT2_FEEDBACK_ISSUES_URL=https://github.com/Lietuva2/LT2/issues
 LT2_FEEDBACK_TEAM_ADDRESS=komanda@lt2.example.org
 LT2_AI_PROVIDER=
 LT2_PAYSERA_CLIENT_ID=
+LT2_AUTHENTIGATE_ADDRESS=
+LT2_AUTHENTIGATE_CLIENT_ID=
+LT2_INVENTED_IDENTITY=false
 ```
 
 Paying pledges through Paysera (design 8.30.5) is on when both Paysera values are set and `paysera_client_secret` holds the
 Checkout project's client secret; the trial uses a project switched to Test Mode in Paysera's Merchant Portal.
+
+Confirming an identity (design 6.2) needs a contract with SK ID Solutions for Authentigate, whose client is registered with
+the return address `https://<site>/paskyra/tapatybe`. Set the address, the client and `authentigate_client_secret`, deploy,
+then switch `Identity:Enabled` on ("Nustatymai"). `https://oidc.demo.sk.ee` with a demo client confirms SK's test persons
+only. A trial without SK sets `LT2_INVENTED_IDENTITY=true` instead: its page confirms invented persons by number.
 
 With `LT2_HTTPS_PORT=443` the links in emails are `https://lt2.example.org/...` (`SiteLinks` drops the default port).
 Every compose command on the server is, from `$LT2_HOME/app`:

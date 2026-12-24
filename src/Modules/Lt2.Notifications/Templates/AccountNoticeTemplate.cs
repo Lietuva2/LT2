@@ -37,7 +37,12 @@ internal sealed class AccountNoticeTemplate(IStringLocalizer<EmailTemplates> l, 
             // Design 8.3: how to write to the team, and that erasure is asked for by writing; no "was it you" line, the person did nothing.
             paragraphs.Add(string.IsNullOrWhiteSpace(model.Contact) ? l["Notice.account-locked.Write"] : l.Format("Notice.account-locked.WriteTo", model.Contact));
         }
-        else if (model.Notice != AccountNotices.AccountUnlocked)
+        else if (model.Notice == AccountNotices.IdentityConfirmed)
+        {
+            // Design 6.2: an administrator did it, so what is asked is whether the person showed their document.
+            paragraphs.Add(l["Notice.identity-confirmed.NotYou"]);
+        }
+        else if (model.Notice is not (AccountNotices.AccountUnlocked or AccountNotices.IdentityRemoved))
         {
             paragraphs.Add(l["Notice.NotYou"]);
         }

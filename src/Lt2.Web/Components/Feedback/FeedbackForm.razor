@@ -12,7 +12,7 @@
 }
 else
 {
-    <EditForm Model="Model" FormName="feedback" OnSubmit="SubmitAsync" class="stack stack--tight" id="@($"feedback-form-{Scope}")">
+    <EditForm Model="Model" FormName="feedback" OnSubmit="SubmitAsync" action="@Lt2.Web.Services.FormAddress.Of(Navigation.Uri)" class="stack stack--tight" id="@($"feedback-form-{Scope}")">
         <div class="field @(_error is null ? "" : "field--error")">
             <label for="fb-text-@Scope">@T["Text"]</label>
             <InputTextArea id="@($"fb-text-{Scope}")" class="textarea" maxlength="@FeedbackLimits.TextMaxLength" @bind-Value="Model!.Text" aria-describedby="@($"fb-hint-{Scope}")" />

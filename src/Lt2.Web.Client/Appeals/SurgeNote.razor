@@ -1,0 +1,15 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* The note on accounts just registered (design 6.6); that they are left out of the count of older accounts, only where that count is shown. *@
+<p class="note" id="@Id">@L.Format("Surge.Note", Display.Number(WindowHours), Display.Number(SharePercent))@(OfConfirmed ? "" : " " + L["Surge.NotInOlder"])</p>
+
+@code {
+    [Parameter, EditorRequired] public int? WindowHours { get; set; }
+
+    [Parameter, EditorRequired] public int SharePercent { get; set; }
+
+    /// <summary>The sides carry the confirmed persons' note, not the older accounts' (<see cref="SideNotes"/>).</summary>
+    [Parameter, EditorRequired] public bool OfConfirmed { get; set; }
+
+    [Parameter] public string? Id { get; set; }
+}

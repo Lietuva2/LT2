@@ -117,6 +117,20 @@ public interface IPositionErasure
 }
 
 /// <summary>
+/// Who confirmed their identity (design 6.2), told by Identity in its own transaction so that the counts of confirmed persons
+/// (design 6.6) hold with it. Implemented by the Appeals module, which keeps only the accounts it is told and shows only numbers.
+/// Deleting the account needs no call: <see cref="IAccountData.EraseAsync"/> removes the person there.
+/// </summary>
+public interface IConfirmedPersons
+{
+    /// <summary>The account's person is confirmed: its sides join the counts of confirmed persons with the next group (design 6.6).</summary>
+    Task AddAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>The account's person removed the confirmation: its sides leave those counts.</summary>
+    Task RemoveAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Whether a moderator's writing restriction (design 8.3) holds for a person now, for the modules that write text others see
 /// outside Appeals (design 6.2: changing the display name). Implemented by the Appeals module, which keeps the restrictions.
 /// </summary>

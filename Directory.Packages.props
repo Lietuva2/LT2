@@ -47,6 +47,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
+    <!-- Design 6.2: checks the signature of Smart-ID's and Mobile-ID's answer (Authentigate, OpenID Connect; MIT). -->
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
+    <!-- Pinned above the vulnerable version the package above references transitively. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(AspNetCoreVersion)" />
     <!-- Design 8.22.5: a vote's link-preview image (MIT). -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />

@@ -52,6 +52,12 @@ internal static class IdentityLocks
     /// <summary>Opening a pledge campaign: one at a time, so two cannot be open together.</summary>
     public static Task PledgeCampaignsAsync(IdentityDb db, CancellationToken ct) => TakeAsync(db, "lt2.pledge-campaigns", ct);
 
+    /// <summary>Starting to confirm an identity (design 6.2): the day's starts are counted one request at a time.</summary>
+    public static Task ConfirmationStartsAsync(IdentityDb db, CancellationToken ct) => TakeAsync(db, "lt2.person-confirmation-starts", ct);
+
+    /// <summary>Confirming an identity (design 6.2): one at a time, so one person never lands on two accounts.</summary>
+    public static Task ConfirmationsAsync(IdentityDb db, CancellationToken ct) => TakeAsync(db, "lt2.person-confirmations", ct);
+
     private static Task<int> TakeAsync(IdentityDb db, string key, CancellationToken ct) =>
         db.Database.ExecuteSqlRawAsync(Sql, [new NpgsqlParameter("key", key)], ct);
 }

@@ -19,6 +19,8 @@ internal sealed record SessionKeys(Guid Id, byte[]? PasskeyId, DateTimeOffset? P
 /// <param name="SessionPasskeyOnAccount">The session was signed in with a passkey that is still on the account.</param>
 /// <param name="SessionPasskeyProves">That passkey proves an address change (<see cref="EmailChangeRules.PasskeyProves"/>).</param>
 /// <param name="Link">The account's open link to an MP, or null.</param>
+/// <param name="PersonConfirmed">The account's person is confirmed (design 6.2).</param>
+/// <param name="HasPasskey">The account has a passkey, whichever this session was signed in with.</param>
 /// <param name="ActivatedRoles">Roles granted to the account whose activation code was used (whatever the staff passkey).</param>
 internal sealed record SessionFacts(
     Guid UserId,
@@ -28,6 +30,8 @@ internal sealed record SessionFacts(
     bool SessionPasskeyOnAccount,
     bool SessionPasskeyProves,
     PoliticianLink? Link,
+    bool PersonConfirmed,
+    bool HasPasskey,
     IReadOnlyList<string> ActivatedRoles);
 
 /// <summary>
@@ -67,6 +71,8 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                     .Select(k => new { k.Data.CreatedAt, Proving = EF.Property<bool>(k, IdentityDb.PasskeyAddedInProvingSession) })
                     .FirstOrDefault(),
                 Link = db.PoliticianLinks.Where(l => l.UserId == userId && l.EndedAt == null).FirstOrDefault(),
+                Confirmed = db.PersonConfirmations.Any(c => c.UserId == userId),
+                HasPasskey = db.Set<IdentityUserPasskey<Guid>>().Any(k => k.UserId == userId),
                 Roles = (from ur in db.UserRoles
                          join r in db.Roles on ur.RoleId equals r.Id
                          where ur.UserId == userId
@@ -75,7 +81,7 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
             })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
-            ? new SessionFacts(userId, false, null, null, false, false, null, [])
+            ? new SessionFacts(userId, false, null, null, false, false, null, false, false, [])
             : new SessionFacts(
                 userId,
                 true,
@@ -84,6 +90,8 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                 row.Passkey is not null,
                 row.Passkey is { } k && EmailChangeRules.PasskeyProves(k.Proving, k.CreatedAt, now),
                 row.Link,
+                row.Confirmed,
+                row.HasPasskey,
                 row.Roles);
     }
 }

@@ -132,6 +132,14 @@ public static class IdentityModule
         services.AddScoped<AccountDataHandlers>();
         services.AddScoped<Application.Email.EmailChangeHandlers>();
 
+        // Design 6.2: confirming one's identity; needs IConfirmedPersons (Appeals) from the host. No provider unless
+        // AddIdentityProvider adds one.
+        services.AddSingleton<PersonKeys>();
+        services.AddScoped<IIdentityConfirmation, Application.Confirmation.PersonConfirmationHandlers>();
+        services.AddScoped<Application.Representatives.RepresentativeAccess>();
+        services.AddScoped<IRepresentatives>(sp => sp.GetRequiredService<Application.Representatives.RepresentativeAccess>());
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<Application.Confirmation.IPersonProvider, Application.Confirmation.NoPersonProvider>(services);
+
         // Design 8.5: MPs on the platform (the web host composes Parliament's IMpDirectory and Appeals' IPositionErasure).
         services.AddScoped<Application.Politicians.PoliticianAccess>();
         services.AddScoped<Application.Politicians.PoliticianHandlers>();
@@ -186,6 +194,30 @@ public static class IdentityModule
         services.AddHttpClient(Application.Pledges.PayseraConfiguration.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<Application.Pledges.IPaymentProvider>(services);
         services.AddSingleton<Application.Pledges.IPaymentProvider, Application.Pledges.PayseraProvider>();
+        return services;
+    }
+
+    /// <summary>
+    /// Who confirms an identity (design 6.2): Smart-ID and Mobile-ID through Authentigate when its address, client and secret are
+    /// set, whose host then joins the outbound allowlist (design 6.4); on a site with invented data, the invented provider when
+    /// <c>Identity:InventedProvider</c> says so. Otherwise nothing offers it. The web host only.
+    /// </summary>
+    public static IServiceCollection AddIdentityProvider(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (Application.Confirmation.TrialPersonProvider.IsOn(configuration))
+        {
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<Application.Confirmation.IPersonProvider>(services);
+            services.AddSingleton<Application.Confirmation.IPersonProvider, Application.Confirmation.TrialPersonProvider>();
+        }
+        else if (Application.Confirmation.AuthentigateConfiguration.IsConfigured(configuration))
+        {
+            services.AddOutboundHost(Application.Confirmation.AuthentigateConfiguration.AddressOf(configuration).IdnHost);
+            services.AddHttpClient(Application.Confirmation.AuthentigateConfiguration.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<Application.Confirmation.IPersonProvider>(services);
+            services.AddSingleton<Application.Confirmation.IPersonProvider, Application.Confirmation.AuthentigateProvider>();
+        }
+
         return services;
     }
 

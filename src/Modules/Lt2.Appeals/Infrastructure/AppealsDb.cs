@@ -21,6 +21,12 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
 
     public DbSet<ProposalSupport> ProposalSupports => Set<ProposalSupport>();
 
+    public DbSet<ConfirmedPerson> ConfirmedPersons => Set<ConfirmedPerson>();
+
+    public DbSet<ConfirmedState> ConfirmedStates => Set<ConfirmedState>();
+
+    public DbSet<ConfirmedSupport> ConfirmedSupports => Set<ConfirmedSupport>();
+
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
@@ -162,6 +168,29 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.HasKey(x => new { x.ProposalId, x.UserId });
             e.HasIndex(x => new { x.RecordId, x.UserId });
             e.HasIndex(x => x.UserId);
+            e.HasOne<BillRecord>().WithMany().HasForeignKey(x => x.RecordId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ConfirmedPerson>(e =>
+        {
+            e.ToTable("confirmed_person");
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<ConfirmedState>(e =>
+        {
+            e.ToTable("confirmed_state");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<ConfirmedSupport>(e =>
+        {
+            e.ToTable("confirmed_support");
+            e.HasKey(x => x.ProposalId);
+            e.Property(x => x.ProposalId).ValueGeneratedNever();
+            e.HasIndex(x => x.RecordId);
             e.HasOne<BillRecord>().WithMany().HasForeignKey(x => x.RecordId).OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -117,6 +117,11 @@ internal sealed class DigestItem
 
     public int AgainstOlderThan30Days { get; set; }
 
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; set; }
+
+    public int? AgainstConfirmed { get; set; }
+
     public int? SurgeSharePercent { get; set; }
 
     public int? SurgeWindowHours { get; set; }

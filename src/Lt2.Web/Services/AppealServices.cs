@@ -14,7 +14,8 @@ namespace Lt2.Web.Services;
 /// <summary>Hand-written mapping between the Appeals module and the API contracts.</summary>
 internal static class AppealMapping
 {
-    public static SideCountsResponse Map(SideCounts c) => new(c.For, c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days);
+    public static SideCountsResponse Map(SideCounts c) =>
+        new(c.For, c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days) { ForConfirmed = c.ForConfirmed, AgainstConfirmed = c.AgainstConfirmed };
 
     public static ThresholdResponse Map(ThresholdInfo t) => new(t.Value, t.SetBy, t.Note, t.Participants, t.Reached, t.EnteredSummaries);
 
@@ -565,6 +566,15 @@ internal sealed class ServerAdminApi(AdminReads reads, ErrorMapper errors) : IAd
         throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> UnlockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
+    public Task<ApiResult> ConfirmIdentityAsync(Lt2.Api.Contracts.Admin.ConfirmIdentityRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
+    public Task<ApiResult> RemoveIdentityAsync(Lt2.Api.Contracts.Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
+    public Task<ApiResult<Lt2.Api.Contracts.Admin.PasskeyCodeResponse>> CreatePasskeyCodeAsync(Lt2.Api.Contracts.Admin.PasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>

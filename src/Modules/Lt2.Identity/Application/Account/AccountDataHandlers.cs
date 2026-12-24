@@ -72,6 +72,10 @@ internal sealed class AccountDataHandlers(
             },
             ["consents"] = consents,
 
+            // Design 6.2: that the person confirmed their identity, when, and whether an administrator did it; never the hash.
+            ["identityConfirmation"] = await reads.PersonConfirmations.AsNoTracking().Where(c => c.UserId == userId)
+                .Select(c => new { confirmedAt = c.ConfirmedAt, byAdministrator = c.ByAdministrator }).FirstOrDefaultAsync(cancellationToken),
+
             // Design 8.25: "Apie mane", whether the profile is public and since when, "Rėmėjas" (8.25.10); the reports of profiles the person made.
             // Never who follows them.
             ["profile"] = new

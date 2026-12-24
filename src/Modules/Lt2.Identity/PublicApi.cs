@@ -44,7 +44,8 @@ public sealed record AccountSummary(
     bool PasskeySession = false,
     bool OlderPositionConsent = false,
     bool OlderPublicProfileConsent = false,
-    bool PasskeyProvesEmailChange = false);
+    bool PasskeyProvesEmailChange = false,
+    string? PasskeyChange = null);
 
 /// <summary>
 /// A sign-in's outcome: <paramref name="AccountChanged"/> when the browser was signed in to another account, whose session
@@ -413,6 +414,81 @@ public interface IIdentityModule
 
     /// <summary>Deletes the account and everything the person gave (design 6.5), and signs out.</summary>
     Task<Result<Unit>> DeleteAccountAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Whether confirming one's identity (design 6.2) is offered here, and whether and when the caller confirmed theirs.
+/// <paramref name="Invented"/>: the site's provider is the invented one of a trial site; <paramref name="ByAdministrator"/>: an
+/// administrator confirmed it by hand.
+/// </summary>
+public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator);
+
+/// <summary>
+/// Whether the session may speak for an organisation (design 6.2): <paramref name="Refusal"/> is one of
+/// <see cref="Lt2.Vocabulary.RepresentativeCodes"/> or null; <paramref name="From"/> the day the requirement holds from, null when none
+/// is set; <paramref name="InForce"/> that it has come.
+/// </summary>
+public sealed record RepresentativeStanding(string? Refusal, DateOnly? From, bool InForce);
+
+/// <summary>
+/// The requirement on people who speak for an organisation (design 6.2, owner 2026-12-24): a confirmed identity and a passkey session,
+/// from the day an administrator set. Read from the database per request; who represents which organisation is the Appeals module's.
+/// </summary>
+public interface IRepresentatives
+{
+    Task<RepresentativeStanding> StandingAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Confirming one's identity (design 6.2), which only speaking for an organisation may need: at the provider with Smart-ID or
+/// Mobile-ID, on one account only, or by an administrator who saw the person's document; never under 18 (<c>identity.underage</c>).
+/// Codes: <c>identity.unavailable</c> (not offered), <c>identity.confirmed-already</c>, <c>identity.limit</c> (the day's starts are used up), <c>identity.attempt-invalid</c> (unknown, used, expired or another session's), <c>identity.not-confirmed</c> (the
+/// provider did not confirm), <c>identity.other-account</c> (the person is confirmed on another account).
+/// </summary>
+public interface IIdentityConfirmation
+{
+    Task<Result<IdentityConfirmation>> MineAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The provider's page to send the person to; it returns them to <paramref name="returnAddress"/>. <paramref name="purpose"/>:
+    /// <c>confirm</c>, or <c>passkey</c> to show that the confirmed person is here and replace a representative's lost passkey
+    /// (<c>identity.nothing-to-prove</c> where the passkeys are not locked, <c>identity.confirm-first</c> without a confirmation).
+    /// </summary>
+    Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, string returnAddress, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the provider returned with, in the session that started: the person is confirmed. The personal code is read, hashed and
+    /// dropped here; it is stored and logged nowhere. Answers what the attempt was for (<see cref="Lt2.Vocabulary.IdentityPurposes"/>);
+    /// for a passkey, somebody else than the account's confirmed person is refused (<c>identity.other-person</c>).
+    /// </summary>
+    Task<Result<string>> CompleteAsync(ClaimsPrincipal user, string state, string code, string returnAddress, string? ipHash, CancellationToken cancellationToken);
+
+    /// <summary>Removes the confirmation and its hash; nothing to remove is no refusal.</summary>
+    Task<Result<Unit>> RemoveAsync(ClaimsPrincipal user, string? ipHash, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// An administrator confirms the person of the account with this address, having seen their document: the personal code (on a
+    /// trial site the invented person's number) is checked, hashed and dropped, as the provider's is. Needs the setting, not a
+    /// provider. The person is told by email. Codes: <c>account.not-found</c>, <c>identity.code-invalid</c>, <c>identity.underage</c>,
+    /// <c>identity.account-confirmed</c>, <c>identity.other-account</c>, <c>identity.unavailable</c>.
+    /// </summary>
+    Task<Result<Unit>> ConfirmByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes back a confirmation an administrator made, and only such a one (<c>identity.not-by-hand</c>): the person's own is theirs.
+    /// The person is told by email.
+    /// </summary>
+    Task<Result<Unit>> RemoveByHandAsync(string email, StaffActor administrator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// An administrator who saw the person's document gives them a one-time code for replacing a lost passkey, when the personal code
+    /// is that of the account's confirmed person (<c>identity.other-person</c>, <c>identity.account-not-confirmed</c> otherwise). Shown
+    /// once, good for a day; a new one replaces the old.
+    /// </summary>
+    Task<Result<string>> PasskeyCodeByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken);
+
+    /// <summary>The administrator's code, typed by the member it was made for: this session may replace the passkey (<c>identity.passkey-code-invalid</c> otherwise).</summary>
+    Task<Result<Unit>> UsePasskeyCodeAsync(ClaimsPrincipal user, string code, CancellationToken cancellationToken);
 }
 
 /// <summary>Housekeeping run by the worker.</summary>

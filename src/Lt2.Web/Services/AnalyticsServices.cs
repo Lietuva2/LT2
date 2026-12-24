@@ -254,6 +254,8 @@ internal sealed class AnalyticsReads(
         var states = discussedStates.Values.Where(s => s.Status != BillRecordStatuses.Rejected).ToList();
         var takenPart = states.Count(s => Sample(s.Counts, olderAccounts) > 0);
         var positions = states.Sum(s => Sample(s.Counts, olderAccounts));
+        // Design 6.6: only what the bills' pages say; a total of the unsaid too would show them by subtraction.
+        var confirmed = olderAccounts ? 0 : states.Sum(s => (s.Counts.ForConfirmed ?? 0) + (s.Counts.AgainstConfirmed ?? 0));
 
         // The closed bills of the period, compared (8.26.2), the latest closing vote first.
         var closed = await appeals.ClosedRecordsAsync(ct);
@@ -325,7 +327,7 @@ internal sealed class AnalyticsReads(
             countedAt,
             new AnalyticsFiguresResponse(
                 takenPart, discussed.Count, positions, agreed, comparedCount, AnalyticsRules.ShareFromSample(agreed, comparedCount), takenOver, sitting.Count,
-                memberCounts.Members, memberCounts.JoinedSince, organisationCount),
+                memberCounts.Members, memberCounts.JoinedSince, organisationCount) { PositionsConfirmed = confirmed > 0 ? confirmed : null },
             new AnalyticsBillQuery(Limit: AnalyticsBillQuery.MaxLimit),
             bills.Count,
             bills.Count,

@@ -66,6 +66,10 @@ internal static class WebHost
         // Design 8.30.5: paying pledges through Paysera, only when its project and client are configured; its API's host then
         // joins the allowlist the same way.
         services.AddPaysera(configuration);
+
+        // Design 6.2: confirming one's identity with Smart-ID or Mobile-ID, only when the provider is configured (or a trial
+        // site's invented one is); its host then joins the allowlist the same way.
+        services.AddIdentityProvider(configuration);
         services.AddAppealsModule();
         services.AddUsageModule();
         services.AddUsageCounting();
@@ -107,6 +111,8 @@ internal static class WebHost
         services.AddScoped<MeReads>();
         services.AddScoped<MeWrites>();
         services.AddServerApi<IMeApi, ServerMeApi>();
+        services.AddScoped<IdentityConfirmations>();
+        services.AddServerApi<IIdentityConfirmationApi, ServerIdentityConfirmationApi>();
         services.AddScoped<MpReads>();
         services.AddServerApi<Lt2.Api.Contracts.Mps.IMpApi, ServerMpApi>();
         services.AddScoped<MpResponseReads>();
@@ -194,6 +200,12 @@ internal static class WebHost
         if (string.IsNullOrWhiteSpace(app.Configuration["Security:BotCheckKey"]))
         {
             app.Logger.LogWarning("Security:BotCheckKey is not set (deploy/secrets/bot_check_key): proof-of-work challenges are signed with a key of this instance only");
+        }
+
+        // Design 6.2: without the key of the persons' hashes nobody can be kept to one account, so confirming is not offered.
+        if (string.IsNullOrWhiteSpace(app.Configuration["Security:PersonHashKey"]))
+        {
+            app.Logger.LogWarning("Security:PersonHashKey is not set (deploy/secrets/person_hash_key): confirming an identity is not offered");
         }
 
         TrustedProxy.UseTrustedForwardedHeaders(app);

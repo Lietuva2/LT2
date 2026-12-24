@@ -10,13 +10,14 @@ public static class ProposalWords
     /// <summary>How many of a proposal's MPs are named before "ir dar N".</summary>
     public const int NamesShown = 3;
 
-    /// <summary>"1 240 palaiko", with "iš jų 310 prašo balsuoti prieš projektą" when that many may be told.</summary>
-    public static string Support(IStringLocalizer<AppealUi> l, int supporters, int? against)
+    /// <summary>"1 240 palaiko", with "iš jų 310 prašo balsuoti prieš projektą" and "patvirtinti asmenys: 120" when that many may be told.</summary>
+    public static string Support(IStringLocalizer<AppealUi> l, int supporters, int? against, int? confirmed)
     {
         ArgumentNullException.ThrowIfNull(l);
-        return against is { } n
+        var support = against is { } n
             ? l.Format("Proposal.Support.Against", Display.Number(supporters), Display.Number(n))
             : l.Format("Proposal.Support", Display.Number(supporters));
+        return confirmed is { } persons ? support + " · " + l.Format("Proposal.Support.Confirmed", Display.Number(persons)) : support;
     }
 
     /// <summary>"Siūlo: …" as plain words: the first MPs named and "ir dar N", or the institution.</summary>

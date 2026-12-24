@@ -141,9 +141,9 @@ public interface IComments
     /// <summary>How many comments each target shows, for the public answers (design 8.23.11); a target without any is missing.</summary>
     Task<IReadOnlyDictionary<Guid, int>> CountsAsync(string kind, IReadOnlyCollection<Guid> targetIds, CancellationToken cancellationToken);
 
-    Task<Result<MyComments>> MineAsync(Guid userId, string billNumber, CommentSpeaker? speaker, CancellationToken cancellationToken);
+    Task<Result<MyComments>> MineAsync(Guid userId, string billNumber, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken);
 
-    Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken);
+    Task<Result<CommentCreated>> WriteAsync(Guid userId, string kind, Guid targetId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken);
 
     Task<Result<Unit>> DeleteAsync(Guid userId, Guid commentId, CommentSpeaker? speaker, CancellationToken cancellationToken);
 
@@ -151,7 +151,7 @@ public interface IComments
     /// The author edits their comment while nobody has said "Sutinku" (design 8.23.3, owner 2026-11-17), by the rules of writing
     /// it: <c>comment.reacted</c> after a "Sutinku"; <c>comment.edit-author-only</c> for someone else's.
     /// </summary>
-    Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, CancellationToken cancellationToken);
+    Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken);
 
     Task<Result<Unit>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
 

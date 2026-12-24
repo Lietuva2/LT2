@@ -8,4 +8,10 @@ public static class VerificationLevels
 
     /// <summary>The person proved control of the email address.</summary>
     public const string Email = "email";
+
+    /// <summary>
+    /// The person confirmed their identity (design 6.2): with Smart-ID or Mobile-ID, on one account only. Never set without the
+    /// address proven first.
+    /// </summary>
+    public const string Person = "person";
 }

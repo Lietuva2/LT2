@@ -103,6 +103,15 @@ public static class ApiRoutes
         /// <summary>Design 8.3, <c>POST</c>, administrators: unlocks an account, with a statement and a fresh passkey confirmation.</summary>
         public const string UnlockAccount = Prefix + "/admin/accounts/unlock";
 
+        /// <summary>Design 6.2, <c>POST</c>, administrators: confirms a person's identity by hand, with a fresh passkey confirmation.</summary>
+        public const string ConfirmIdentity = Prefix + "/admin/accounts/identity/confirm";
+
+        /// <summary>Design 6.2, <c>POST</c>, administrators: takes back a confirmation made by hand, with a fresh passkey confirmation.</summary>
+        public const string RemoveIdentity = Prefix + "/admin/accounts/identity/remove";
+
+        /// <summary>Design 6.2, <c>POST</c>, administrators: a one-time code for replacing a representative's lost passkey, with a fresh passkey confirmation.</summary>
+        public const string PasskeyCode = Prefix + "/admin/accounts/identity/passkey-code";
+
         /// <summary>
         /// Design 8.3, <c>POST</c>, administrators: locks the account of whoever wrote an item (<c>targetKind</c>, <c>targetId</c>), with a statement and a fresh
         /// passkey confirmation; the address is never sent.

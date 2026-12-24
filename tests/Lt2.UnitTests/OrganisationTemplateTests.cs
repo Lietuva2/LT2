@@ -35,7 +35,14 @@ public sealed class OrganisationTemplateTests
         var bill = notice.StartsWith("statement-", StringComparison.Ordinal);
         var email = Templates().Render(new OrganisationNoticeEmail(
             "atstovas@pavyzdys.test", notice, "Pavyzdinė asociacija", bill ? "/seimas/XVP-0412" : "/o/pavyzdine-asociacija", "Paaiškinimas.", "moderatoriai@pavyzdys.test",
-            bill ? "XVP-0412" : null, bill ? "Gyventojų pajamų mokesčio įstatymo pataisa" : null));
+            bill ? "XVP-0412" : null, bill ? "Gyventojų pajamų mokesčio įstatymo pataisa" : null,
+            notice == OrganisationNotices.RepresentativesFrom ? new DateOnly(2027, 2, 1) : null));
+        if (notice == OrganisationNotices.RepresentativesFrom)
+        {
+            email.Subject.ShouldEndWith("nuo 2027-02-01");
+            email.TextBody.ShouldContain("nuo 2027-02-01 organizacijos „Pavyzdinė asociacija“ vardu");
+        }
+
         email.Subject.ShouldContain("Pavyzdinė asociacija");
         email.TextBody.ShouldContain(bill ? "https://lt2.pavyzdys.test/seimas/XVP-0412" : "https://lt2.pavyzdys.test/o/pavyzdine-asociacija");
         email.TextBody.ShouldContain("Moderatoriaus paaiškinimas: Paaiškinimas.");

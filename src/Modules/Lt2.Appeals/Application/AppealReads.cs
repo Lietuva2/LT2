@@ -92,7 +92,26 @@ internal sealed class AppealReads(
     public async Task<Dictionary<Guid, SideCounts>> ShownCountsAsync(AppealsDb db, IReadOnlyCollection<BillRecord> records, CancellationToken ct)
     {
         var live = await CountsAsync(db, records.Where(r => !ClosingRules.IsFrozen(r)).Select(r => r.Id).ToList(), ct);
-        return records.ToDictionary(r => r.Id, r => ClosingRules.Shown(r, live.GetValueOrDefault(r.Id) ?? SideCounts.None));
+        return await WithConfirmedAsync(records, records.ToDictionary(r => r.Id, r => ClosingRules.Shown(r, live.GetValueOrDefault(r.Id) ?? SideCounts.None)), ct);
+    }
+
+    /// <summary>
+    /// The given records' counts with their confirmed persons of the last night's count (design 6.6), where the number may be shown
+    /// beside the total as it is now.
+    /// </summary>
+    public async Task<Dictionary<Guid, SideCounts>> WithConfirmedAsync(IReadOnlyCollection<BillRecord> records, Dictionary<Guid, SideCounts> counts, CancellationToken ct)
+    {
+        var confirmed = records.Where(r => r.ConfirmedFor is not null || r.ConfirmedAgainst is not null).ToList();
+        if (confirmed.Count > 0)
+        {
+            var minimum = await settings.GetAsync(SettingKeys.IdentityGroupMinimum, ct);
+            foreach (var record in confirmed)
+            {
+                counts[record.Id] = ConfirmedRules.Beside(counts[record.Id], record.ConfirmedFor, record.ConfirmedAgainst, minimum);
+            }
+        }
+
+        return counts;
     }
 
     /// <summary>

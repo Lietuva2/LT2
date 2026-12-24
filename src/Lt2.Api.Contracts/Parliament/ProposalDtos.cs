@@ -59,6 +59,9 @@ public sealed record BillProposalResponse(
     /// <summary>How many of them ask to vote against the bill; null when there are too few to say so.</summary>
     public int? Against { get; init; }
 
+    /// <summary>How many of them confirmed their identity (design 6.6), as of the last night's count; null when too few to say.</summary>
+    public int? Confirmed { get; init; }
+
     /// <summary>What the Seimas decided on it in votes of its own (design 8.33.2), the first vote first; none when the votes do not say.</summary>
     public IReadOnlyList<ProposalDecisionResponse> Decisions { get; init; } = [];
 
@@ -128,7 +131,7 @@ public sealed record BillProposalsResponse(IReadOnlyList<BillProposalResponse> I
 }
 
 /// <summary>How many support a proposal now (design 8.33.2), the answer to supporting it or taking the support back.</summary>
-public sealed record ProposalSupportResponse(int Supporters, int? Against);
+public sealed record ProposalSupportResponse(int Supporters, int? Against, int? Confirmed = null);
 
 /// <summary>
 /// A bill on the list of proposals (design 8.33.4): its next planned date, up to <see cref="ProposalLimits.PerBill"/> of its

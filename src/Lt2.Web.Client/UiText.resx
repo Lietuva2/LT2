@@ -80,10 +80,21 @@
   <data name="Hello.PageTitle" xml:space="preserve"><value>Sveiki · Lietuva 2.0</value></data>
   <data name="Hello.Greeting" xml:space="preserve"><value>Sveiki, {0}!</value></data>
   <data name="Level.email" xml:space="preserve"><value>El. paštas patvirtintas</value></data>
+  <data name="Level.person" xml:space="preserve"><value>Tapatybė patvirtinta</value></data>
   <data name="Level.none" xml:space="preserve"><value>El. paštas dar nepatvirtintas</value></data>
   <data name="Role.member" xml:space="preserve"><value>Narys</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>Moderatorius</value></data>
   <data name="Role.administrator" xml:space="preserve"><value>Administratorius</value></data>
+  <data name="Lock.Text" xml:space="preserve"><value>Atstovaujate organizacijai, todėl prieigos raktus keisti galite tik prisijungę prieigos raktu.</value></data>
+  <data name="Lock.Lost" xml:space="preserve"><value>Pametėte prieigos raktą?</value></data>
+  <data name="Lock.LostText" xml:space="preserve"><value>Dar kartą patvirtinkite tapatybę ir susikursite kitą prieigos raktą. Ankstesniais prisijungti nebegalėsite.</value></data>
+  <data name="Lock.CodeText" xml:space="preserve"><value>Jei Smart-ID ar Mobile-ID neturite, asmens dokumentą parodykite Lietuva 2.0 administratoriui: jis duos vienkartinį kodą.</value></data>
+  <data name="Lock.Code" xml:space="preserve"><value>Administratoriaus duotas kodas</value></data>
+  <data name="Lock.Replace" xml:space="preserve"><value>Tapatybė patikrinta. Per 10 minučių susikurkite prieigos raktą: jis pakeis ankstesnius.</value></data>
+  <data name="Representing.Identity" xml:space="preserve"><value>Kad veiktumėte organizacijos vardu, patvirtinkite savo tapatybę.</value></data>
+  <data name="Representing.ToIdentity" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
+  <data name="Representing.Passkey" xml:space="preserve"><value>Kad veiktumėte organizacijos vardu, prisijunkite prieigos raktu.</value></data>
+  <data name="Representing.Create" xml:space="preserve"><value>Kad veiktumėte organizacijos vardu, susikurkite prieigos raktą. Juo prisijungsite piršto atspaudu, veidu arba įrenginio PIN kodu.</value></data>
   <data name="Passkeys.Title" xml:space="preserve"><value>Prieigos raktai</value></data>
   <data name="Passkeys.Text" xml:space="preserve"><value>Prieigos raktas leidžia prisijungti be kodo: piršto atspaudu, veidu arba įrenginio PIN kodu.</value></data>
   <data name="Passkeys.Count" xml:space="preserve"><value>Sukurta prieigos raktų: {0}</value></data>
@@ -368,4 +379,36 @@
   <data name="Pledge.Bar.GoalName" xml:space="preserve"><value>Tikslas</value></data>
   <data name="Pledge.Bar.GoalMark" xml:space="preserve"><value>tikslas</value></data>
   <data name="Pledge.Bar.StepsNote" xml:space="preserve"><value>Sumos skaičiuojamos nuo pradžios: kiek iš viso reikia surinkti iki kiekvieno etapo. Mokėjimo rekvizitus siunčiame tik pasiekus tikslą.</value></data>
+  <data name="Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
+  <data name="Identity.Text" xml:space="preserve"><value>Prie skaičių Seimo nariai matys, kiek dalyvių yra patvirtinti asmenys: skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
+  <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
+  <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti su Smart-ID arba Mobile-ID</value></data>
+  <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
+  <data name="Identity.LeadsTo" xml:space="preserve"><value>Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
+  <data name="Identity.LeadsToInvented" xml:space="preserve"><value>Bandomojoje svetainėje tikra tapatybė netvirtinama: atsidarys puslapis, kuriame pasirinksite išgalvotą asmenį.</value></data>
+  <data name="Identity.ConfirmedByAdministrator" xml:space="preserve"><value>Pagal asmens dokumentą patvirtino administratorius {0}.</value></data>
+  <data name="Identity.Confirmed" xml:space="preserve"><value>Patvirtinta {0}.</value></data>
+  <data name="Identity.CountedAtNight" xml:space="preserve"><value>Prie patvirtintų asmenų jūsų pozicijas įskaičiuojame naktį, kartu su kitų, kad iš skaičių nebūtų matyti, ko prašote jūs.</value></data>
+  <data name="Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
+  <data name="Identity.RemoveWarning" xml:space="preserve"><value>Ištrinsime patvirtinimą ir iš asmens kodo apskaičiuotą reikšmę. Jūsų pozicijos liks, tik prie patvirtintų asmenų jų nebeskaičiuosime.</value></data>
+  <data name="Identity.RemoveRepresenting" xml:space="preserve"><value>Jei atstovaujate organizacijai, jos vardu veikti negalėsite, kol tapatybės nepatvirtinsite iš naujo.</value></data>
+  <data name="Identity.Representing" xml:space="preserve"><value>Patvirtinta tapatybė būtina tik tiems, kurie veikia organizacijos vardu.</value></data>
+  <data name="Identity.RepresentingFrom" xml:space="preserve"><value>Nuo {0} patvirtinta tapatybė būtina tiems, kurie veikia organizacijos vardu.</value></data>
+  <data name="Identity.Shown" xml:space="preserve"><value>Tapatybė patikrinta. Per 10 minučių susikurkite prieigos raktą.</value></data>
+  <data name="Identity.ToPasskeys" xml:space="preserve"><value>Į prieigos raktus</value></data>
+  <data name="Identity.RemoveConfirm" xml:space="preserve"><value>Pašalinti</value></data>
+  <data name="Identity.Cancel" xml:space="preserve"><value>Atšaukti</value></data>
+  <data name="Identity.Removed" xml:space="preserve"><value>Patvirtinimas pašalintas.</value></data>
+  <data name="Identity.Checking" xml:space="preserve"><value>Tikriname atsakymą…</value></data>
+  <data name="Identity.Done" xml:space="preserve"><value>Tapatybė patvirtinta.</value></data>
+  <data name="Identity.NotConfirmed" xml:space="preserve"><value>Tapatybė nepatvirtinta. Galite bandyti dar kartą.</value></data>
+  <data name="Identity.SignedOut" xml:space="preserve"><value>Esate neprisijungę, todėl tapatybės patvirtinti negalime. Prisijunkite ir pradėkite iš savo paskyros.</value></data>
+  <data name="Identity.SignIn" xml:space="preserve"><value>Prisijungti</value></data>
+  <data name="Identity.ToAccount" xml:space="preserve"><value>Į „Saugumas ir duomenys“</value></data>
+  <data name="Identity.Invented.Title" xml:space="preserve"><value>Išgalvotas asmuo</value></data>
+  <data name="Identity.Invented.Text" xml:space="preserve"><value>Čia bandomoji svetainė, todėl vietoj Smart-ID ar Mobile-ID pasirenkamas išgalvotas asmuo. Tikra tapatybė netvirtinama.</value></data>
+  <data name="Identity.Invented.Number" xml:space="preserve"><value>Išgalvoto asmens numeris</value></data>
+  <data name="Identity.Invented.Hint" xml:space="preserve"><value>Nuo 1 iki 9999; nuo 9000 – jaunesni nei 18 metų, jų tapatybė netvirtinama. Tas pats numeris visada yra tas pats asmuo, todėl antros paskyros juo patvirtinti nepavyks.</value></data>
+  <data name="Identity.Invented.Confirm" xml:space="preserve"><value>Patvirtinti</value></data>
 </root>

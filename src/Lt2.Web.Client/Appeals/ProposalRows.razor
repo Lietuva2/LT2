@@ -70,7 +70,7 @@
                 {
                     <span class="small num" id="proposal-count-@p.Id">@(Decided
                         ? L.Format("Proposal.Supported", Display.Number(count.Supporters))
-                        : ProposalWords.Support(L, count.Supporters, count.Against))</span>
+                        : ProposalWords.Support(L, count.Supporters, count.Against, count.Confirmed))</span>
                 }
                 @if (!Decided && p.Title is { } supported)
                 {
@@ -152,7 +152,7 @@
     private bool Waiting => Locked || (_supported is null && _reading);
 
     /// <summary>The counts the last press answered, until the rows are read again.</summary>
-    private ProposalSupportResponse CountOf(BillProposalResponse p) => _live.GetValueOrDefault(p.Id) ?? new ProposalSupportResponse(p.Supporters, p.Against);
+    private ProposalSupportResponse CountOf(BillProposalResponse p) => _live.GetValueOrDefault(p.Id) ?? new ProposalSupportResponse(p.Supporters, p.Against, p.Confirmed);
 
     protected override void OnParametersSet()
     {

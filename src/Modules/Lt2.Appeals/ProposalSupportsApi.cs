@@ -9,6 +9,9 @@ namespace Lt2.Appeals;
 public sealed record ProposalSupportCount(int Supporters, int? For, int? Against)
 {
     public static ProposalSupportCount None { get; } = new(0, null, null);
+
+    /// <summary>How many of them confirmed their identity (design 6.6), as of the last night's count; null when too few to say.</summary>
+    public int? Confirmed { get; init; }
 }
 
 /// <summary>The person's own: the proposals they support, and whether they have given the positions consent (design 6.5).</summary>

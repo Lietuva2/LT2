@@ -91,6 +91,9 @@ internal sealed class AccountData(IDbContextFactory<AppealsDb> contexts, IPositi
             throw new ArgumentException("Erasing needs a PostgreSQL transaction.", nameof(transaction));
         }
 
+        // Design 6.6: the person leaves the counts of confirmed persons with the group the next count waits for.
+        await ConfirmedPersons.LeaveAsync(userId, npgsql, cancellationToken);
+
         await EraseOrganisationRolesAsync(userId, npgsql, cancellationToken);
         foreach (var sql in new[]
         {

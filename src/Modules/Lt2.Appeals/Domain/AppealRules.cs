@@ -253,6 +253,48 @@ internal static class GroupRules
     }
 }
 
+/// <summary>What a night's count of the confirmed persons may do (<see cref="ConfirmedRules.StepOf"/>).</summary>
+internal enum ConfirmedStep
+{
+    /// <summary>Everyone confirmed is counted, those who joined since the last count too.</summary>
+    CountEveryone,
+
+    /// <summary>Only those counted before are: the few who joined since wait for more.</summary>
+    CountKnown,
+
+    /// <summary>Nothing changes: a few of those counted before left, and a new count would show their sides by the difference.</summary>
+    Wait,
+}
+
+/// <summary>
+/// The numbers of confirmed persons (design 6.6), written so that no one's sides can be read off them. A small number is not shown,
+/// nor one that leaves a small rest. And because confirming or removing it moves one person's sides on every bill at once, people
+/// join and leave the counts only in groups.
+/// </summary>
+internal static class ConfirmedRules
+{
+    /// <summary>
+    /// The night's step: everyone is counted when at least <paramref name="minimum"/> joined, or at least that many left, since the
+    /// last count, so each of them is hidden among the others. Those who joined and those who left are not added together: one person
+    /// removing and confirming again would then count twice.
+    /// </summary>
+    public static ConfirmedStep StepOf(int joined, int left, int minimum) =>
+        (joined == 0 && left == 0) || Math.Max(joined, left) >= minimum ? ConfirmedStep.CountEveryone
+        : left == 0 ? ConfirmedStep.CountKnown
+        : ConfirmedStep.Wait;
+
+    /// <summary>The number of confirmed persons to show beside a total it is part of; null when it, or the rest, is too small.</summary>
+    public static int? Shown(int? confirmed, int total, int minimum) =>
+        confirmed is { } number && number <= total ? GroupRules.PublishableBeside(number, total, minimum) : null;
+
+    /// <summary>Both sides' counts with those of their confirmed persons that may be shown beside them.</summary>
+    public static SideCounts Beside(SideCounts counts, int? confirmedFor, int? confirmedAgainst, int minimum)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        return counts with { ForConfirmed = Shown(confirmedFor, counts.For, minimum), AgainstConfirmed = Shown(confirmedAgainst, counts.Against, minimum) };
+    }
+}
+
 /// <summary>
 /// Design 8.1 step 6: a record closes on the final vote or a confirmed rejection, or a moderator records a rejection or withdrawal.
 /// </summary>

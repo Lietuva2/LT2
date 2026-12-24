@@ -222,7 +222,7 @@ internal sealed class RoleAdministration(IDbContextFactory<IdentityDb> contexts,
     }
 
     /// <summary>A completed account by address; pending accounts cannot hold roles.</summary>
-    private static async Task<(Guid UserId, string Email)?> FindAccountAsync(IdentityDb db, string email, CancellationToken cancellationToken)
+    internal static async Task<(Guid UserId, string Email)?> FindAccountAsync(IdentityDb db, string email, CancellationToken cancellationToken)
     {
         var normalized = EmailAddress.Normalize(email);
         if (normalized is null)

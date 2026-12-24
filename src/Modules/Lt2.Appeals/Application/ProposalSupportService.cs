@@ -115,7 +115,12 @@ internal sealed class ProposalSupportService(
                           group p by s.ProposalId into g
                           select new { g.Key, Supporters = g.Count(), For = g.Count(p => p != null && p.Side == Sides.For), Against = g.Count(p => p != null && p.Side == Sides.Against) })
             .ToListAsync(cancellationToken);
-        return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, sideMinimum), GroupRules.Publishable(r.Against, sideMinimum)));
+        var confirmed = await db.ConfirmedSupports.AsNoTracking().Where(c => ids.Contains(c.ProposalId)).ToDictionaryAsync(c => c.ProposalId, c => c.Supporters, cancellationToken);
+        var confirmedMinimum = confirmed.Count == 0 ? 0 : await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken);
+        return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, sideMinimum), GroupRules.Publishable(r.Against, sideMinimum))
+        {
+            Confirmed = confirmed.TryGetValue(r.Key, out var number) ? ConfirmedRules.Shown(number, r.Supporters, confirmedMinimum) : null,
+        });
     }
 
     private const string NotFound = "proposal.not-found";

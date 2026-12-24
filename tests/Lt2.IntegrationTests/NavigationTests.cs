@@ -290,9 +290,9 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
     }
 
     [Theory]
-    [InlineData("/taisykles", "Naudojimo taisyklės", "id=\"leave\"")]
-    [InlineData("/privatumas", "Privatumo pranešimas", "id=\"storage\"")]
-    public async Task The_terms_and_the_privacy_notice_are_static_pages_with_a_version(string path, string title, string part)
+    [InlineData("/taisykles", "Naudojimo taisyklės", "id=\"leave\"", "2026-11-17")]
+    [InlineData("/privatumas", "Privatumo pranešimas", "id=\"storage\"", "2026-12-24")]
+    public async Task The_terms_and_the_privacy_notice_are_static_pages_with_a_version(string path, string title, string part, string version)
     {
         using var visitor = NewBrowser();
         using var response = await visitor.Client.GetAsync(path);
@@ -301,7 +301,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
         html.ShouldContain($"<title>{title} · Lietuva 2.0</title>");
         html.ShouldContain($">{title}</h1>");
-        html.ShouldContain("Versija 2026-11-17, galioja nuo 2026-11-17.");
+        html.ShouldContain($"Versija {version}, galioja nuo {version}.");
         html.ShouldContain(part);
         html.ShouldContain("[bus įrašyta]", customMessage: "what the owner has not given yet is marked, not invented");
     }

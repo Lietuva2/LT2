@@ -198,7 +198,14 @@ public sealed record AnalyticsResponse(
 /// </summary>
 public sealed record AnalyticsFiguresResponse(
     int BillsTakenPart, int BillsDiscussed, int Positions, int Agreed, int Compared, decimal? AgreedShare, int MpsTakenOver, int MpsSitting,
-    int Members, int MembersRecent, int Organisations);
+    int Members, int MembersRecent, int Organisations)
+{
+    /// <summary>
+    /// Of <c>Positions</c>, how many at least are confirmed persons' (design 6.6): the sum of the bills' own published numbers, so
+    /// what a bill does not say is missing here too. Null when none, and for "older accounts only".
+    /// </summary>
+    public int? PositionsConfirmed { get; init; }
+}
 
 /// <summary>
 /// A closed bill of the period with at least one position (design 8.26.1–2). <paramref name="MembersShareFor"/> only from

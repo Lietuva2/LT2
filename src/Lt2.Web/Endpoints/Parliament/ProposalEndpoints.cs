@@ -90,5 +90,5 @@ internal static class ProposalEndpoints
     }
 
     private static IResult Counts(ErrorMapper errors, Result<ProposalSupportCount> result) =>
-        result.IsSuccess ? TypedResults.Ok(new ProposalSupportResponse(result.Value.Supporters, result.Value.Against)) : errors.ToResult(result.Error!);
+        result.IsSuccess ? TypedResults.Ok(new ProposalSupportResponse(result.Value.Supporters, result.Value.Against, result.Value.Confirmed)) : errors.ToResult(result.Error!);
 }

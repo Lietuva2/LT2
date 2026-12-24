@@ -26,7 +26,7 @@ namespace Lt2.Migrator;
 /// administrators' dashboard);</item>
 /// <item>optional commands: <c>--seed-invitation CODE[:USES]</c>, <c>--grant-role ROLE EMAIL</c> (prints the one-time
 /// activation code on the console, never to a log sink), <c>--reset-parliament</c> (empties the parliament schema,
-/// refusing unless every import so far came from the Seimas stand-in), <c>--local-code-limits</c> (local stack only: the code limits per address raised to the settings' highest values, refusing unless <c>Demo:Allowed</c> is set), <c>--official-addresses-without-invitation</c> (a stack whose MPs are invented, refusing unless <c>Demo:Allowed</c> is set: design 8.5.1's setting switched on), <c>--demo-appeal</c> (local demonstration data:
+/// refusing unless every import so far came from the Seimas stand-in), <c>--local-code-limits</c> (local stack only: the code limits per address raised to the settings' highest values, refusing unless <c>Demo:Allowed</c> is set), <c>--official-addresses-without-invitation</c> (a stack whose MPs are invented, refusing unless <c>Demo:Allowed</c> is set: design 8.5.1's setting switched on), <c>--identity-confirmation</c> (likewise, a stack with the invented provider: design 6.2's setting switched on), <c>--demo-appeal</c> (local demonstration data:
 /// invented participants on XVP-0412 and the invented closed bills, refusing unless <c>Demo:Allowed</c> is set and the
 /// parliament data is invented), <c>--demo-sides-for ADDRESS|-</c> (one existing account's random sides on the invented
 /// closed bills, under the same refusals and only with that account's positions consent; the address is never logged),
@@ -177,8 +177,8 @@ public static class MigrationRunner
                 case "--demo-appeal":
                     var demo = await DemoAppeal.RunAsync(configuration, connectionString, TimeProvider.System, cancellationToken);
                     Log.Information(
-                        "Demonstration record on {Bill}: {Status}; invented accounts created: {Created}; AI description on {AiBill}: {AiStatus}; invented organisations created: {Organisations}; invented accounts that accepted the terms of use now: {Terms}; invented accounts that gave the positions consent's newest text now: {Consents}; invented supports of proposals: {Supports}; closed demonstration bill {ClosedBill}: {Closed}; invented closed bills: {ClosedBills}",
-                        DemoAppeal.Bill, demo.Status, demo.AccountsCreated, DemoAppeal.AiBill, demo.AiDescription, demo.Organisations, demo.TermsAccepted, demo.PositionConsentsGiven, demo.ProposalSupports, DemoAppeal.ClosedBill, demo.ClosedBill, demo.ClosedBills);
+                        "Demonstration record on {Bill}: {Status}; invented accounts created: {Created}; AI description on {AiBill}: {AiStatus}; invented organisations created: {Organisations}; invented accounts that accepted the terms of use now: {Terms}; invented accounts that gave the positions consent's newest text now: {Consents}; invented supports of proposals: {Supports}; invented accounts counted as confirmed persons now: {Confirmed}; closed demonstration bill {ClosedBill}: {Closed}; invented closed bills: {ClosedBills}",
+                        DemoAppeal.Bill, demo.Status, demo.AccountsCreated, DemoAppeal.AiBill, demo.AiDescription, demo.Organisations, demo.TermsAccepted, demo.PositionConsentsGiven, demo.ProposalSupports, demo.Confirmed, DemoAppeal.ClosedBill, demo.ClosedBill, demo.ClosedBills);
                     break;
                 case "--demo-activity":
                     var activity = await DemoActivity.RunAsync(configuration, connectionString, TimeProvider.System, cancellationToken);
@@ -202,6 +202,10 @@ public static class MigrationRunner
                 case "--official-addresses-without-invitation":
                     var switched = await LocalCodeLimits.OfficialAddressesWithoutInvitationAsync(configuration, connectionString, cancellationToken);
                     Log.Information("Registration with an MP's official address without an invitation: on ({Changed} settings changed)", switched);
+                    break;
+                case "--identity-confirmation":
+                    var offered = await LocalCodeLimits.IdentityConfirmationAsync(configuration, connectionString, cancellationToken);
+                    Log.Information("Confirming one's identity: on ({Changed} settings changed)", offered);
                     break;
                 default:
                     // An address passed by mistake is not echoed (design 6.8: no addresses in logs).

@@ -85,13 +85,13 @@
                                 <div class="figure figure--for figure--m">
                                     <span class="label">@U["Sides.for"]</span>
                                     <span class="figure__num">@Display.Number(item.For)</span>
-                                    <span class="small num">@U.Format("Sides.Older", Display.Number(item.ForOlderThan30Days))</span>
+                                    <Lt2.Web.Client.Appeals.SideNote Older="item.ForOlderThan30Days" Confirmed="item.ForConfirmed" OtherConfirmed="item.AgainstConfirmed" />
                                     <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" />
                                 </div>
                                 <div class="figure figure--against figure--m">
                                     <span class="label">@U["Sides.against"]</span>
                                     <span class="figure__num">@Display.Number(item.Against)</span>
-                                    <span class="small num">@U.Format("Sides.Older", Display.Number(item.AgainstOlderThan30Days))</span>
+                                    <Lt2.Web.Client.Appeals.SideNote Older="item.AgainstOlderThan30Days" Confirmed="item.AgainstConfirmed" OtherConfirmed="item.ForConfirmed" />
                                     <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
                                 </div>
                             </div>
@@ -103,7 +103,7 @@
                             }
                             @if (item.SurgeSharePercent is { } share)
                             {
-                                <p class="note">@U.Format("Surge.Note", Display.Number(item.SurgeWindowHours), Display.Number(share))</p>
+                                <Lt2.Web.Client.Appeals.SurgeNote WindowHours="item.SurgeWindowHours" SharePercent="share" OfConfirmed="SideNotes.OfConfirmed(item.ForConfirmed, item.AgainstConfirmed)" />
                             }
                             <div class="pair">
                                 @foreach (var side in Sides.All)

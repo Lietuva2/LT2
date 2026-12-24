@@ -1,0 +1,83 @@
+@inherits InteractiveBase<UiText>
+@inject IIdentityConfirmationApi Identity
+@inject NavigationManager Navigation
+
+@* Design 6.2, "Confirming identity", on "Saugumas ir duomenys" (#identity): what confirming is for, what is kept of it, and the button that
+   leads to the provider's page; once confirmed, the day and removing it. Read in the browser only. Nothing where the site does
+   not offer it and the person has not confirmed. *@
+@if (_mine is { } mine && (mine.Offered || mine.ConfirmedAt is not null))
+{
+    <section class="sheet stack" aria-labelledby="identity-title" id="identity">
+        <h3 id="identity-title">@L["Identity.Title"]</h3>
+        @if (mine.ConfirmedAt is { } confirmedAt)
+        {
+            <p id="identity-confirmed">@(mine.ByAdministrator ? L.Format("Identity.ConfirmedByAdministrator", Display.Day(confirmedAt)) : L.Format("Identity.Confirmed", Display.Day(confirmedAt)))</p>
+            <p class="small">@L["Identity.CountedAtNight"] <Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
+            @if (_confirmRemove)
+            {
+                <p class="note" role="alert" id="identity-remove-warning">@L["Identity.RemoveWarning"]@(mine.RepresentativesFrom is null ? "" : " " + L["Identity.RemoveRepresenting"])</p>
+                <div class="row">
+                    <button type="button" class="btn" id="identity-remove-confirm" disabled="@Locked" @onclick="RemoveAsync">@L["Identity.RemoveConfirm"]</button>
+                    <button type="button" class="btn btn--plain" id="identity-remove-cancel" disabled="@Locked" @onclick="() => _confirmRemove = false">@L["Identity.Cancel"]</button>
+                </div>
+            }
+            else
+            {
+                <p><button type="button" class="btn btn--plain" id="identity-remove" disabled="@Locked" @onclick="() => _confirmRemove = true">@L["Identity.Remove"]</button></p>
+            }
+        }
+        else
+        {
+            <p>@L["Identity.Text"]</p>
+            @if (mine.RepresentativesFrom is { } from)
+            {
+                <p id="identity-representing">@(mine.RepresentativeRefusal is null ? L.Format("Identity.RepresentingFrom", Display.Day(from)) : L["Identity.Representing"])</p>
+            }
+            <p class="small"><Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
+            <p><button type="button" class="btn" id="identity-start" disabled="@Locked" @onclick="StartAsync">@L[mine.Invented ? "Identity.StartInvented" : "Identity.Start"]</button></p>
+            <p class="small" id="identity-leads-to">@L[mine.Invented ? "Identity.LeadsToInvented" : "Identity.LeadsTo"]</p>
+        }
+
+        <Messages Message="@Message" Info="@Info" />
+    </section>
+}
+
+@code {
+    private IdentityConfirmationResponse? _mine;
+    private bool _confirmRemove;
+
+    /// <summary>The confirmation was removed: the page reads the account's level again.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Only in the browser: the page the server renders holds nothing personal.
+        if (RendererInfo.IsInteractive)
+        {
+            _mine = (await StartReadAsync(() => Identity.GetAsync())).Value;
+        }
+    }
+
+    private Task StartAsync() => RunAsync(async () =>
+    {
+        var started = await Identity.StartAsync(new IdentityStartRequest());
+        if (Succeeded(started))
+        {
+            Navigation.NavigateTo(started.Value!.Url, forceLoad: true);
+        }
+    });
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        if (!Succeeded(await Identity.RemoveAsync()))
+        {
+            return;
+        }
+
+        _confirmRemove = false;
+        _mine = (await Identity.GetAsync()).Value;
+        Info = L["Identity.Removed"];
+        await Changed.InvokeAsync();
+    });
+}
