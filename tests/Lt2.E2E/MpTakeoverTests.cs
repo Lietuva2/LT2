@@ -55,7 +55,7 @@ public sealed class MpTakeoverTests : E2ETest
             // 3. The registration's link again: what taking over means, then the passkey.
             await page.GotoAsync(link);
             var takeover = page.Locator("#takeover");
-            await Assertions.Expect(takeover).ToContainTextAsync("pozicijos dabar bus atsiimtos", new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(takeover).ToContainTextAsync("bus atsiimtos iš šios paskyros pateiktos pozicijos", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(takeover).ToContainTextAsync("vienintelis šios paskyros raktas");
             await E2ESteps.ShootBothAsync(page, Shots, "takeover", takeover);
             var submit = page.Locator("#takeover-submit");

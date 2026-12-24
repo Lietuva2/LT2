@@ -68,6 +68,10 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   description "(E2E bandymas)". `MpSendingTests` deletes everything of MP mail it made (runs, deliveries, choices, links,
   suppression rows, letters). When a test fails, the last screen of every browser it used and of the class's staff pages
   is kept in `output/failures/` beside the test assembly.
+- **End-to-end tests need the stand-in stack** (`deploy/.env` with `deploy/standin.env`): its invented identity provider and
+  confirmed persons are what `IdentityTests` and `AppealFlowTests` read, and without `deploy/.env` the ordinary request limits
+  stop a run. A list's filters stand closed under "Filtrai": open them with `E2ESteps.OpenFiltersAsync(page, id)`, which returns
+  the panel's "Rodyti". `PledgeTests` needs a stack with no open campaign and removes its own by SQL.
 - **Settings in end-to-end tests** are changed and put back through the settings screen
   (`AdministratorFixture.ChangeSettingAsync`, `RestoreSettingAsync` in a `finally`), never by SQL: the site drops its cached
   copy (30 s) only for a change made through it, so a SQL change leaves the next test to the cache's timing. The worker

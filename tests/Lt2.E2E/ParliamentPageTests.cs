@@ -103,8 +103,9 @@ public sealed class ParliamentPageTests : E2ETest
 
         // The MP list filters are a plain GET form.
         await page.GotoAsync(SignUpTests.BaseUrl + "/seimo-nariai");
+        var apply = await E2ESteps.OpenFiltersAsync(page, "mp-filters");
         await page.GetByLabel("Frakcija").SelectOptionAsync(new SelectOptionValue { Label = "Pilietinės sąjungos frakcija" });
-        await page.GetByRole(AriaRole.Button, new() { Name = "Rodyti" }).ClickAsync();
+        await apply.ClickAsync();
         await AtAsync(page, @"/seimo-nariai\?.*frakcija=pilietines-sajungos-frakcija");
         await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToHaveTextAsync("Rasta: 28");
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Jonaitienė Ona" })).ToBeVisibleAsync();
@@ -121,7 +122,7 @@ public sealed class ParliamentPageTests : E2ETest
         // Design 8.17: the ballots' search and faction are a plain GET form and the ballot a plain link, with the filters in the query string.
         var ballotSearch = page.Locator("#ballot-search");
         await ballotSearch.GetByLabel("Vardas ar pavardė").FillAsync("azuol");
-        await ballotSearch.GetByRole(AriaRole.Button, new() { Name = "Rodyti", Exact = true }).ClickAsync();
+        await ballotSearch.GetByRole(AriaRole.Button, new() { Name = "Ieškoti", Exact = true }).ClickAsync();
         await AtAsync(page, @"/seimas/balsavimai/99100002\?q=azuol[^#]*$");
         await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(1);
         await Assertions.Expect(page.Locator("#ballot-rows")).ToContainTextAsync("Ąžuolaitis Marius");
@@ -131,8 +132,9 @@ public sealed class ParliamentPageTests : E2ETest
         await AtAsync(page, @"/seimas/balsavimai/99100002\?balsas=pries$");
         await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(20);
         await Assertions.Expect(page.Locator("#ballots-shown")).ToHaveTextAsync("Rodoma 20 iš 38");
+        apply = await E2ESteps.OpenFiltersAsync(page, "ballot-filters");
         await ballotSearch.GetByLabel("Frakcija").SelectOptionAsync(new SelectOptionValue { Label = "Pilietinės sąjungos frakcija" });
-        await ballotSearch.GetByRole(AriaRole.Button, new() { Name = "Rodyti", Exact = true }).ClickAsync();
+        await apply.ClickAsync();
         await AtAsync(page, @"/seimas/balsavimai/99100002\?[^#]*frakcija=pilietines-sajungos-frakcija[^#]*$");
         await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(8);
         await Assertions.Expect(page.Locator("#ballots-against")).ToHaveAttributeAsync("aria-current", "true");

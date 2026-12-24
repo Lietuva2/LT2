@@ -65,7 +65,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
             await admin.Locator("#intro-send-confirm").ClickAsync();
             await Assertions.Expect(admin.GetByText(new Regex("Laiškas išsiųstas Seimo nariams: \\d+"))).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             var intro = await Mailpit.FullAsync($"to:\"{Official}\" subject:\"{subject}\"");
-            intro.Text.ShouldContain("Keisti suvestinių dažnumą arba jų atsisakyti: " + Base + "/suvestines/nustatymai/");
+            intro.Text.ShouldContain("Keisti suvestinių siuntimo dažnį arba jų atsisakyti: " + Base + "/suvestines/nustatymai/");
             await admin.GotoAsync(Base + "/suvestines/pristatymas");
             if (lettersBefore == 0)
             {
@@ -97,7 +97,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
             await E2ESteps.ShootBothAsync(mod, Shots, "moderators-notice");
             await mod.Locator("#digest-review-notice-link").ClickAsync();
             var prepared = mod.Locator($"#digmod-run-{run}");
-            await Assertions.Expect(prepared).ToContainTextAsync("Bus siunčiama", new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(prepared).ToContainTextAsync("Numatoma siųsti", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(mod.Locator("#digmod-sending")).ToContainTextAsync("Siuntimas įjungtas");
             await Assertions.Expect(prepared).ToContainTextAsync("Prašo balsuoti už:");
             await Assertions.Expect(mod.Locator($"#digmod-per-mp-{run}")).ToBeVisibleAsync();
@@ -121,16 +121,16 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
             urgentBody.ShouldContain("\"status\":\"sent\"");
 
             // 5. The MP's mailbox: one email with both sides, the answer link, the closing lines and the one-click header.
-            var digest = await Mailpit.FullAsync(digestQuery);
+            var digest = await Mailpit.NewAsync(digestQuery, digestsBefore);
             (await Mailpit.CountAsync(digestQuery)).ShouldBe(digestsBefore + 1, "one email per MP");
             digest.Text.ShouldContain($"{Bill} · Gyventojų pajamų mokesčio įstatymo pataisa");
             digest.Text.ShouldContain("Prašo balsuoti už:");
             digest.Text.ShouldContain("Prašo balsuoti prieš:");
-            digest.Text.ShouldContain("paskyros senesnės nei 30 d.");
+            digest.Text.ShouldContain("iš jų patvirtintų asmenų:");
             digest.Text.ShouldContain($"Atsakyti vieną kartą visiems: {Base}/seimas/{Bill}");
             digest.Text.ShouldContain("Tai nėra reprezentatyvi apklausa");
-            digest.Text.ShouldContain($"Ta pati suvestinė viešai: {Base}/suvestines/{date}");
-            digest.Text.ShouldContain($"perimti savo Seimo nario profilį ir atsakyti visiems iš karto: {Base}/prisijungti");
+            digest.Text.ShouldContain($"Peržiūrėti viešą suvestinę: {Base}/suvestines/{date}");
+            digest.Text.ShouldContain($"perimti savo Seimo nario profilį ir vienu atsakymu kreiptis į visus dalyvius: {Base}/prisijungti");
             digest.Html.ShouldContain($"href=\"{Base}/seimas/{Bill}\"");
             var unsubscribe = Header(digest.Headers, "List-Unsubscribe");
             unsubscribe.ShouldStartWith($"<{Base}/api/v1/mp-mail/");

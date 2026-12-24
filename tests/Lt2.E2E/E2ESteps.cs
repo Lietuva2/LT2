@@ -198,6 +198,24 @@ internal static partial class E2ESteps
     }
 
     /// <summary>
+    /// Opens a list's "Filtrai" (<c>FilterBox</c>, the browser's own disclosure, closed until one of its filters is set) and
+    /// returns its panel's "Rodyti"; <paramref name="id"/> is the box's.
+    /// </summary>
+    public static async Task<ILocator> OpenFiltersAsync(IPage page, string id)
+    {
+        var box = page.Locator("#" + id);
+        await Assertions.Expect(box).ToBeVisibleAsync(new() { Timeout = Slow });
+        if (await box.GetAttributeAsync("open") is null)
+        {
+            await page.Locator($"#{id}-toggle").ClickAsync();
+        }
+
+        var apply = page.Locator($"#{id}-apply");
+        await Assertions.Expect(apply).ToBeVisibleAsync();
+        return apply;
+    }
+
+    /// <summary>
     /// Signs out with the account's own "Atsijungti" (design 8.21: on the screen "Saugumas ir duomenys", /paskyra/saugumas), opened
     /// first when the browser is elsewhere; waits for the island to start.
     /// </summary>

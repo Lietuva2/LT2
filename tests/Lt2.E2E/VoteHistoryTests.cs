@@ -73,15 +73,16 @@ public sealed partial class VoteHistoryTests : E2ETest
         (await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync()).ShouldNotContain("Dėl pasiūlymo", "the default is the stage results");
 
         // "Visi balsavimai": the amendment and the procedural votes join, with their kind.
+        await E2ESteps.OpenFiltersAsync(page, "votes-filters");
         await form.GetByLabel("Kurie balsavimai").SelectOptionAsync(new SelectOptionValue { Label = "Visi balsavimai" });
-        await form.GetByRole(AriaRole.Button, new() { Name = "Rodyti" }).ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?*kas=visi*");
         (await ShownTotalAsync(page)).ShouldBeGreaterThan(stageTotal);
         await E2ESteps.NoSidewaysScrollAsync(page);
 
         // Their kinds, on a first page that reaches the spring session (the newest page may hold stage results only).
         await form.GetByLabel("Iki").FillAsync("2026-05-19");
-        await form.GetByRole(AriaRole.Button, new() { Name = "Rodyti" }).ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?*iki=2026-05-19*");
         var kinds = await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync();
         kinds.ShouldContain("Dėl pasiūlymo");
@@ -91,15 +92,16 @@ public sealed partial class VoteHistoryTests : E2ETest
         // The search without diacritics, back on the stage results.
         await form.GetByLabel("Kurie balsavimai").SelectOptionAsync(new SelectOptionValue { Label = "Projektų etapų balsavimai" });
         await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync("gyventoju pajamu mokescio istatymo pataisa");
-        await form.GetByRole(AriaRole.Button, new() { Name = "Rodyti" }).ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?q=gyventoju+pajamu+mokescio+istatymo+pataisa*");
         (await rows.CountAsync()).ShouldBeGreaterThan(0);
         (await rows.Locator("a.tag--ink").AllInnerTextsAsync()).ShouldAllBe(n => n == "XVP-0412");
 
         // "Iki": only that day's and earlier votes.
         await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync(string.Empty);
+        await E2ESteps.OpenFiltersAsync(page, "votes-filters");
         await form.GetByLabel("Iki").FillAsync("2026-04-30");
-        await form.GetByRole(AriaRole.Button, new() { Name = "Rodyti" }).ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?*iki=2026-04-30*");
         await Assertions.Expect(form.GetByLabel("Iki")).ToHaveValueAsync("2026-04-30");
         var days = await page.Locator("#votes section.tl-day").EvaluateAllAsync<string[]>("s => s.map(e => e.id)");

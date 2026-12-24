@@ -43,7 +43,8 @@ internal static class E2EData
     /// the product), when nothing is left on it: no side, argument, flag, statement, response, comment, description, report,
     /// moderator's action or history.</item>
     /// <item>The follow job's records (<c>notify.bill_event</c>) of a planned date, a vote or an MP's answer made during the test
-    /// about a bill nobody follows any more: nobody is left to tell, so the job does not make them again. Its comment records
+    /// about a bill nobody follows any more, and of a member's new argument when nobody follows a member: nobody is left to
+    /// tell, so the job does not make them again. Its comment records
     /// stay: they are also where its next window starts (design 8.23.14), so removing one would make it read comments again
     /// (leftovers.sql does not count them).</item>
     /// </list>
@@ -69,6 +70,9 @@ internal static class E2EData
             delete from notify.bill_event e
              where e.first_seen >= '{at}' and e.kind in ('planned', 'voted', 'response')
                and not exists (select 1 from notify.follow f where f.kind = 'bill' and f.key = e.bill_number);
+            delete from notify.bill_event e
+             where e.first_seen >= '{at}' and e.kind = 'member'
+               and not exists (select 1 from notify.follow f where f.kind = 'member');
             commit;
             """);
     }
@@ -124,8 +128,9 @@ internal static class E2EData
               and (old_value like '%{AppealFlowTests.Marker}%' or new_value like '%{AppealFlowTests.Marker}%');
             -- The invented summary's own history goes with the test's text: the migrator writes both again, and a second copy
             -- would be left over by every run.
-            delete from appeals.revision where entity_kind = 'record' and field = 'description' and changed_by_user_id is null
-              and new_value like 'Projektas leistų savivaldybėms pačioms nustatyti%'
+            delete from appeals.revision where entity_kind = 'record' and changed_by_user_id is null
+              and ((field = 'description' and new_value like 'Projektas leistų savivaldybėms pačioms nustatyti%')
+                or (field = 'plain_title' and new_value like 'Savivaldybės galės pačios nustatyti%'))
               and entity_id in (select id from appeals.bill_record where id in (select id from own) and description like '%{AppealFlowTests.Marker}%');
             update appeals.bill_record set description = '', description_source = null, description_url = null, description_at = null
              where id in (select id from own) and description like '%{AppealFlowTests.Marker}%';
@@ -148,11 +153,12 @@ internal static class E2EData
 
     /// <summary>
     /// What a staff fixture's moderator or administrator did, before its account is deleted: moderators' actions stand after
-    /// an account is gone (design 6.9), and a test's actions on the demonstration bills must not.
+    /// an account is gone (design 6.9), and a test's actions on the demonstration bills, with the history they wrote, must not.
     /// </summary>
     public static Task ForgetStaffAsync(string email) =>
         E2ESteps.SqlAsync(
             $"""
             delete from appeals.moderation_action where moderator_user_id = (select id from identity."user" where lower(email) = '{email.ToLowerInvariant()}');
+            delete from appeals.revision where changed_by_user_id = (select id from identity."user" where lower(email) = '{email.ToLowerInvariant()}');
             """);
 }

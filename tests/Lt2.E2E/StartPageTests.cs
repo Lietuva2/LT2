@@ -262,8 +262,8 @@ public sealed partial class StartPageTests : E2ETest
                 var mine = page.Locator($"#my-agenda-{number}");
                 await Assertions.Expect(mine).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
                 await Assertions.Expect(mine.Locator(".choice--for")).ToHaveTextAsync("už");
-                // Owner, 2026-11-19: no share link in the panel (the bill's page keeps it).
-                await Assertions.Expect(mine.Locator("button")).ToHaveCountAsync(0);
+                // Owner, 2026-11-19: no share link in the panel (the bill's page keeps it); its one button unfollows (design 8.11.2).
+                await Assertions.Expect(mine.Locator("button")).ToHaveTextAsync(["Nebesekti"]);
                 var row = page.Locator($"#agenda-{place}");
                 await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate", new() { Timeout = E2ESteps.Slow });
                 await Assertions.Expect(page.Locator($"#home-for-{place}")).ToHaveAttributeAsync("aria-pressed", "true");
