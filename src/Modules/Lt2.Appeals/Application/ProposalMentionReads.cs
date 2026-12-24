@@ -1,3 +1,4 @@
+using System.Data;
 using Lt2.Appeals.Domain;
 using Lt2.Appeals.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,8 @@ namespace Lt2.Appeals.Application;
 /// <summary>
 /// <see cref="IProposalMentions"/> (design 8.33.7): published arguments on a record that is not hidden, and published comments
 /// whose text under discussion is shown (8.23.7). Which texts name the proposals is read first without their words; the words and
-/// the names only of the newest that are listed.
+/// the names only of the newest that are listed. All of it is of one moment: a text edited meanwhile, which may wait for a moderator or
+/// name another proposal by then, is listed as it was.
 /// </summary>
 internal sealed class ProposalMentionReads(IDbContextFactory<AppealsDb> contexts, AppealReads reads) : IProposalMentions
 {
@@ -25,6 +27,7 @@ internal sealed class ProposalMentionReads(IDbContextFactory<AppealsDb> contexts
 
         var ids = proposalIds.ToList();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var moment = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var reasons = await (from r in db.Reasons.AsNoTracking()
                              join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
                              where r.ProposalIds.Any(p => ids.Contains(p)) && r.Status == ReasonStatuses.Published
@@ -43,7 +46,11 @@ internal sealed class ProposalMentionReads(IDbContextFactory<AppealsDb> contexts
             .Where(m => ids.Contains(m.ProposalId))
             .GroupBy(m => m.ProposalId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.At).ThenByDescending(m => m.Id).ToList());
-        var texts = await TextsAsync(db, found.Values.SelectMany(m => m.Take(latest)).Select(m => m.Id).ToList(), cancellationToken);
+        var listed = found.Values.SelectMany(m => m.Take(latest)).Select(m => m.Id).ToList();
+        var listedReasons = await db.Reasons.AsNoTracking().Where(r => listed.Contains(r.Id)).ToListAsync(cancellationToken);
+        var listedComments = await db.Comments.AsNoTracking().Where(c => listed.Contains(c.Id)).ToListAsync(cancellationToken);
+        await moment.CommitAsync(cancellationToken);
+        var texts = await TextsAsync(db, listedReasons, listedComments, cancellationToken);
         return found.ToDictionary(
             f => f.Key,
             f => new ProposalMentions(
@@ -53,17 +60,11 @@ internal sealed class ProposalMentionReads(IDbContextFactory<AppealsDb> contexts
                     .Select(m => new ProposalMention(m.Kind, m.Id, texts[m.Id].Author, Excerpt(texts[m.Id].Text), m.At)).ToList()));
     }
 
-    private async Task<Dictionary<Guid, (CommentAuthor Author, string Text)>> TextsAsync(AppealsDb db, List<Guid> ids, CancellationToken ct)
+    private async Task<Dictionary<Guid, (CommentAuthor Author, string Text)>> TextsAsync(
+        AppealsDb db, List<Reason> reasons, List<Comment> comments, CancellationToken ct)
     {
-        if (ids.Count == 0)
-        {
-            return [];
-        }
-
-        var reasons = await db.Reasons.AsNoTracking().Where(r => ids.Contains(r.Id)).Select(r => new { r.Id, r.AuthorUserId, r.Text }).ToListAsync(ct);
         var names = await reads.NamesAsync(reasons.Select(r => r.AuthorUserId), ct);
         var texts = reasons.ToDictionary(r => r.Id, r => (new CommentAuthor(CommentVoices.Person, names.GetValueOrDefault(r.AuthorUserId), null, null, null, null), r.Text));
-        var comments = await db.Comments.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(ct);
         var authors = await CommentsService.AuthorsAsync(db, reads, comments, ct);
         foreach (var c in comments)
         {

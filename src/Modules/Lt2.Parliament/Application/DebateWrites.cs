@@ -95,7 +95,9 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
 
             // The server's reader never writes over summaries someone saved, or in place of ones removed, while it was reading
             // (design 8.29.4).
-            if (moderator is null && debate?.WrittenAt != rewritten)
+            if (moderator is null
+                && (debate?.WrittenAt != rewritten
+                    || (debate is null && await db.DebateAttempts.AnyAsync(a => a.AgendaItemId == itemId && a.Outcome == DebateAttemptOutcomes.Removed, cancellationToken))))
             {
                 return Error.Conflict(debate is null ? "debate.no-summaries" : "debate.exists");
             }
@@ -142,6 +144,16 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
 
             await db.DebateSpeakers.Where(d => d.AgendaItemId == itemId).ExecuteDeleteAsync(cancellationToken);
             db.Debates.Remove(debate);
+
+            // The server does not summarise the item again (design 8.29.4), also when a try of its own was to be followed by another.
+            var attempt = await db.DebateAttempts.FirstOrDefaultAsync(a => a.AgendaItemId == itemId, cancellationToken);
+            if (attempt is null)
+            {
+                attempt = new DebateAttempt { AgendaItemId = itemId, TriedAt = clock.GetUtcNow() };
+                db.DebateAttempts.Add(attempt);
+            }
+
+            (attempt.Outcome, attempt.NextAt) = (DebateAttemptOutcomes.Removed, null);
             return ("debate.summary.removed", debate.Source);
         }, cancellationToken);
     }
@@ -219,6 +231,10 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
         return row is null ? null : (row.Id, row.SittingId);
     }
 
+    /// <summary>The agenda item's row lock, held until the caller's transaction ends.</summary>
+    internal static Task LockAsync(ParliamentDb db, long itemId, CancellationToken cancellationToken) =>
+        db.Database.SqlQuery<long>($"SELECT id AS \"Value\" FROM parliament.agenda_item WHERE id = {itemId} FOR UPDATE").ToListAsync(cancellationToken);
+
     /// <summary>
     /// One change under the agenda item's row lock: <paramref name="change"/> refuses, or writes and names the audit action and
     /// the source; the audit entry carries the vote, the item and the source, never a text.
@@ -235,7 +251,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
         }
 
         var itemId = row.Value.ItemId;
-        await db.Database.SqlQuery<long>($"SELECT id AS \"Value\" FROM parliament.agenda_item WHERE id = {itemId} FOR UPDATE").ToListAsync(cancellationToken);
+        await LockAsync(db, itemId, cancellationToken);
         var debate = await db.Debates.FirstOrDefaultAsync(d => d.AgendaItemId == itemId, cancellationToken);
         var outcome = await change(db, itemId, debate);
         if (!outcome.IsSuccess)

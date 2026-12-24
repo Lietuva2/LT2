@@ -234,18 +234,19 @@ internal sealed class ConclusionReader(
     private async Task<bool> SeekBillAsync(
         ParliamentDb db, HttpClient client, Uri baseAddress, Bill bill, List<ReadingProblemNote> notes, CancellationToken cancellationToken)
     {
+        // Kept before e-seimas is asked: a search the caller leaves, or one cut short, counts too.
+        bill.ConclusionsTriedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
         var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, bill.Number), cancellationToken);
-        var now = clock.GetUtcNow();
-        bill.ConclusionsTriedAt = now;
         if ((problem is null ? BillSearch.Conclusions(answer, bill.Number) : null) is not { } found)
         {
             problem ??= "no-results";
             logger.LogWarning("Conclusions on {Bill}: the search failed: {Problem}", bill.Number, problem);
             notes.Add(new ReadingProblemNote(new Uri(baseAddress, DocumentSearch.Path).ToString(), null, ReadingProblems.SearchFailed, problem));
-            await db.SaveChangesAsync(cancellationToken);
             return false;
         }
 
+        var now = clock.GetUtcNow();
         var known = await db.ConclusionDocuments.Where(d => found.Contains(d.Id)).Select(d => d.Id).ToListAsync(cancellationToken);
         db.ConclusionDocuments.AddRange(found.Except(known).Select(id => new ConclusionDocument { Id = id, BillNumber = bill.Number, FoundAt = now }));
         bill.ConclusionsSoughtAt = now;
