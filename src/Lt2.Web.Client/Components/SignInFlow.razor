@@ -13,7 +13,7 @@
 @inject IJSRuntime JS
 
 @* The sign-in and registration steps (design 6.2, layout of design/ui/prisijungimas.html): an email code or a passkey,
-   registration with an invitation code, the code, then the display name, the age declaration and the terms of use (design 8.22.2). Used by the sign-in
+   registration (with an invitation code while one is needed), the code, then the display name, the age declaration and the terms of use (design 8.22.2). Used by the sign-in
    page and the front page; the controls stay disabled until WebAssembly runs, and without JavaScript the note says why. *@
 <div class="stack">
     <noscript><p class="note">@L["NoScript"]</p></noscript>
@@ -33,7 +33,7 @@
                 <button class="btn btn--wide" type="submit" disabled="@Locked">@L["SignIn.SendCode"]</button>
                 <button class="btn btn--plain btn--wide" type="button" disabled="@Locked" @onclick="SignInWithPasskeyAsync">@L["SignIn.Passkey"]</button>
                 <p class="small">@L["SignIn.PasskeyHint"]</p>
-                <p class="small">@L["SignIn.NoAccount"] <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(Step.Register)">@L["SignIn.ToRegister"]</button></p>
+                <p class="small">@L["SignIn.NoAccount"] <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(Step.Register)">@L[AsksCode ? "SignIn.ToRegisterInvited" : "SignIn.ToRegister"]</button></p>
                 <p class="small" id="verification-hint">@L["SignIn.Verification"]</p>
                 <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
@@ -59,7 +59,7 @@
                            aria-invalid="@Invalid("email")" aria-describedby="@DescribedBy("email", "reg-email")" />
                     <FieldError Errors="Errors" Field="email" For="reg-email" />
                 </div>
-                @if (OfficeInvitation is null)
+                @if (OfficeInvitation is null && AsksCode)
                 {
                 <div class="field @ErrorClass("invitationCode")">
                     <label for="reg-invite">@L["Invitation.Label"]</label>
@@ -69,6 +69,11 @@
                     <p class="field__hint" id="reg-invite-hint">@L["Invitation.Hint"]</p>
                     <FieldError Errors="Errors" Field="invitationCode" For="reg-invite" />
                 </div>
+                }
+                else if (OfficeInvitation is null && !string.IsNullOrWhiteSpace(_invitation))
+                {
+                @* Design 6.2: a link's code is still sent and counted where none is needed, so the form says what its owner sees. *@
+                <p class="small" id="reg-invited">@L["Invitation.FromLink"]</p>
                 }
                 @if (OfficeInvitation is null)
                 {
@@ -213,6 +218,12 @@
     private bool _terms;
     private bool _askInvitation;
 
+    /// <summary>What registering needs now, read before the form is first shown (design 6.2); null when it could not be read.</summary>
+    [PersistentState(AllowUpdates = true)] public bool? InvitationRequired { get; set; }
+
+    /// <summary>The form asks for an invitation code only while registering needs one; when that is not known, it does.</summary>
+    private bool AsksCode => InvitationRequired != false;
+
     /// <summary>Signed in with the address not proven: a trial site without email (design 6.2).</summary>
     private bool _unproven;
     private string _code = "";
@@ -323,6 +334,11 @@
         if (StartWithRegistration == true || OfficeInvitation is not null)
         {
             _step = Step.Register;
+        }
+
+        if (OfficeInvitation is null)
+        {
+            InvitationRequired ??= (await StartReadAsync(() => Auth.GetRegistrationAsync())).Value?.InvitationRequired;
         }
 
         // Someone signed in whose account is still pending finishes the registration here; a member goes on. Visitors
@@ -533,6 +549,13 @@
                 }
 
                 _step = Step.Code;
+                return;
+            }
+
+            // Registering came to need a code after this form was read: the field shows with what the server said.
+            if (Errors.ContainsKey("invitationCode"))
+            {
+                InvitationRequired = true;
             }
         });
     }

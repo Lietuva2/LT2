@@ -9,6 +9,9 @@ public static class ApiRoutes
     {
         public const string Group = Prefix + "/auth";
         public const string Register = Group + "/register";
+
+        /// <summary>What registering needs now (design 6.2): whether by invitation only.</summary>
+        public const string Registration = Group + "/registration";
         public const string Code = Group + "/code";
         public const string SignIn = Group + "/sign-in";
         public const string SignOut = Group + "/sign-out";

@@ -329,6 +329,7 @@ internal sealed class IdentityModuleFacade(
     KnownBrowsers browsers,
     Application.Email.EmailChangeHandlers emailChange,
     BotCheck proofOfWork,
+    ISettings settings,
     SignInManager<User> signIn) : IIdentityModule
 {
     public Task<Result<Unit>> SendEmailProofCodeAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
@@ -345,6 +346,9 @@ internal sealed class IdentityModuleFacade(
 
     public Task<Result<RegistrationOutcome>> RegisterAsync(Registration registration, CancellationToken cancellationToken) =>
         register.HandleAsync(registration, cancellationToken);
+
+    public Task<bool> RegistrationNeedsInvitationAsync(CancellationToken cancellationToken) =>
+        settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken);
 
     public Task<Result<Unit>> CompleteRegistrationAsync(ClaimsPrincipal user, RegistrationCompletion completion, CancellationToken cancellationToken) =>
         completeRegistration.HandleAsync(user, completion, cancellationToken);

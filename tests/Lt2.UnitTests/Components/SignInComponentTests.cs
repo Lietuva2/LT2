@@ -425,6 +425,74 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     [Fact]
+    public void While_registering_needs_no_invitation_the_form_asks_for_no_code_and_says_nothing_of_one()
+    {
+        _auth.InvitationRequired = false;
+        var registered = new List<RegisterRequest>();
+        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
+        var page = Render<SignIn>();
+        page.Markup.ShouldNotContain("kvietim", Case.Insensitive);
+        page.FindAll("button.linkish")[0].Click();
+
+        page.FindAll("#reg-invite").ShouldBeEmpty();
+        page.Markup.ShouldNotContain("kviet", Case.Insensitive);
+        page.Find("#reg-email").Input(Email);
+        page.Find("form").Submit();
+
+        page.WaitForElement("#code");
+        registered.ShouldHaveSingleItem().InvitationCode.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_links_code_is_still_sent_while_none_is_needed_and_the_form_says_what_its_owner_sees()
+    {
+        _auth.InvitationRequired = false;
+        var registered = new List<RegisterRequest>();
+        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
+        JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult("ABCD-EFGH");
+        var page = Render<SignIn>();
+
+        page.WaitForElement("#reg-invited").TextContent.ShouldBe(Text("Invitation.FromLink"));
+        page.FindAll("#reg-invite").ShouldBeEmpty();
+        page.Find("#reg-email").Input(Email);
+        page.Find("form").Submit();
+
+        page.WaitForElement("#code");
+        registered.ShouldHaveSingleItem().InvitationCode.ShouldBe("ABCD-EFGH");
+    }
+
+    [Fact]
+    public void When_registering_comes_to_need_a_code_after_the_form_opened_the_field_shows_with_the_error()
+    {
+        _auth.InvitationRequired = false;
+        const string needed = "Kol vyksta uždaras bandymas, registruotis galima tik su kvietimo kodu.";
+        _auth.Register = _ => Task.FromResult(ApiResult<RegisterResponse>.Fail(new ApiProblem
+        {
+            Code = "invitation.required",
+            Errors = new Dictionary<string, string[]> { ["invitationCode"] = [needed] },
+        }));
+        var page = Render<SignIn>();
+        page.FindAll("button.linkish")[0].Click();
+        page.Find("#reg-email").Input(Email);
+        page.Find("form").Submit();
+
+        page.WaitForElement("#reg-invite-error").TextContent.ShouldBe(needed);
+        page.Find("#reg-invite").ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void The_own_invitation_shows_a_code_to_type_only_while_the_form_asks_for_one()
+    {
+        Render<MyInvitationCode>().Find("#invite-code").TextContent.ShouldBe("ABCD-EFGH");
+
+        _me.InvitationNeeded = false;
+        var open = Render<MyInvitationCode>();
+        open.FindAll("#invite-code").ShouldBeEmpty();
+        open.Find("#invite-link").TextContent.ShouldEndWith("/prisijungti#kodas=ABCD-EFGH");
+        open.Markup.ShouldNotContain("įvesti ir ranka");
+    }
+
+    [Fact]
     public void An_office_invitations_page_opens_on_the_registration_which_sends_the_invitation_and_asks_for_no_code()
     {
         // Design 8.5.3: whoever got an office invitation most likely has no account yet; an address that has one gets a
@@ -1192,6 +1260,11 @@ public sealed class SignInComponentTests : BunitContext
 
     private sealed class FakeAuthApi : IAuthApi
     {
+        public bool InvitationRequired { get; set; } = true;
+
+        public Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(ApiResult<RegistrationInfoResponse>.Ok(new RegistrationInfoResponse(InvitationRequired)));
+
         public Func<RequestCodeRequest, Task<ApiResult>> RequestCode { get; set; } = _ => Task.FromResult(ApiResult.Ok());
 
         public Func<RegisterRequest, Task<ApiResult<RegisterResponse>>> Register { get; set; } = _ => Task.FromResult(CodeSent);
@@ -1366,7 +1439,9 @@ public sealed class SignInComponentTests : BunitContext
         public Task<ApiResult> DeleteAccountAsync(CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
 
         public Task<ApiResult<MyInvitationResponse>> GetInvitationAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null)));
+            Task.FromResult(ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null, Needed: InvitationNeeded)));
+
+        public bool InvitationNeeded { get; set; } = true;
 
         public Task<ApiResult<MyInvitationResponse>> ReplaceInvitationAsync(CancellationToken cancellationToken = default) => GetInvitationAsync(cancellationToken);
 

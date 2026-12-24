@@ -61,23 +61,28 @@ internal sealed class RegisterHandler(
         var now = clock.GetUtcNow();
         string? invitationCode = null;
         var invited = false;
+        var needsInvitation = await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken);
         if (!string.IsNullOrWhiteSpace(registration.InvitationCode))
         {
             // Case, dashes and spaces do not matter (design 6.2). One answer for every code that does not work.
             var lookup = InvitationRules.Lookup(registration.InvitationCode);
             var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.Lookup == lookup, cancellationToken);
-            if (invitation is null
-                || !InvitationRules.Usable(invitation, await Invitations.InvitationHandlers.LimitAsync(settings, invitation.Kind, cancellationToken), now))
+            if (invitation is not null
+                && InvitationRules.Usable(invitation, await Invitations.InvitationHandlers.LimitAsync(settings, invitation.Kind, cancellationToken), now))
+            {
+                // An organisation's code is not written to the pending account (design 8.14.14, stage B): the browser sends it
+                // again when the registration is completed, so no row ever ties this address to the organisation.
+                invitationCode = InvitationRules.HeldWhilePending(invitation.Kind, invitation.Code);
+                invited = true;
+            }
+            else if (needsInvitation)
             {
                 return Error.Validation("invitation.invalid", "invitationCode");
             }
 
-            // An organisation's code is not written to the pending account (design 8.14.14, stage B): the browser sends it
-            // again when the registration is completed, so no row ever ties this address to the organisation.
-            invitationCode = InvitationRules.HeldWhilePending(invitation.Kind, invitation.Code);
-            invited = true;
+            // Where no invitation is needed, a link's code that no longer works changes nothing: the form has no field to mend it in.
         }
-        else if (await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
+        else if (needsInvitation
             && !await OfficialAddressGate.LetsThroughAsync(settings, mps, registration.Email, cancellationToken))
         {
             // Design 8.5.3 (owner, 2026-11-17): an MP office member's invitation in place of an invitation code. Not kept on the

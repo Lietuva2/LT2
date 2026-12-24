@@ -20,6 +20,10 @@ public sealed record RegisterRequest
     public string? BotCheck { get; init; }
 }
 
+/// <summary>What registering needs now (design 6.2).</summary>
+/// <param name="InvitationRequired">Registration is by invitation (<c>Registration:RequireInvitation</c>).</param>
+public sealed record RegistrationInfoResponse(bool InvitationRequired);
+
 /// <summary>
 /// A registration's answer (design 6.2). <see cref="SignedIn"/> only on a trial site without email
 /// (<c>Registration:WithoutEmail</c>): a new address with a working invitation code is signed in at once, with no code to type, and

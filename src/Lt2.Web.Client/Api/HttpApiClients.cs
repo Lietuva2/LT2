@@ -8,6 +8,9 @@ namespace Lt2.Web.Client.Api;
 
 internal sealed class HttpAuthApi(ApiHttp http) : IAuthApi
 {
+    public Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<RegistrationInfoResponse>(HttpMethod.Get, ApiRoutes.Auth.Registration, null, cancellationToken);
+
     public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync<RegisterResponse>(HttpMethod.Post, ApiRoutes.Auth.Register, request, cancellationToken);
 

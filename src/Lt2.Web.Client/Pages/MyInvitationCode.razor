@@ -3,16 +3,20 @@
 
 @* Design 6.2: the member's own invitation code, as a link to the registration form with the code filled in and as a
    short code, and how many completed registration with it. No names, dates or list. Server-rendered first, so it reads
-   without JavaScript; only the copy button and replacing the code need it. *@
+   without JavaScript; only the copy button and replacing the code need it. The code to type is shown only while the
+   registration form asks for one. *@
 <section class="sheet stack" aria-labelledby="invite-title" id="my-invitation">
     <h3 id="invite-title">@L["MyInvitation.Title"]</h3>
     @if (Invitation is { } mine)
     {
         @if (mine.On)
         {
-            <p>@L["MyInvitation.Lead"]</p>
+            <p>@L[mine.Needed ? "MyInvitation.Lead" : "MyInvitation.LeadLink"]</p>
             <CopyLink Link="@mine.Link" LinkId="invite-link" ButtonId="invite-copy">
-                <p class="num">@L["MyInvitation.Code"] <b id="invite-code">@mine.Code</b></p>
+                @if (mine.Needed)
+                {
+                    <p class="num">@L["MyInvitation.Code"] <b id="invite-code">@mine.Code</b></p>
+                }
             </CopyLink>
         }
         else

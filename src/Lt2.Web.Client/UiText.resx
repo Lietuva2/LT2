@@ -18,7 +18,8 @@
   <data name="SignIn.PasskeyHint" xml:space="preserve"><value>Piršto atspaudu, veidu ar įrenginio PIN kodu – be kodo el. paštu.</value></data>
   <data name="SignIn.Verification" xml:space="preserve"><value>Paskyros patvirtinamos el. paštu. Kai Lietuvoje bus ES skaitmeninės tapatybės piniginė, ją taip pat bus galima naudoti.</value></data>
   <data name="SignIn.NoAccount" xml:space="preserve"><value>Neturite paskyros?</value></data>
-  <data name="SignIn.ToRegister" xml:space="preserve"><value>Registruokitės su kvietimo kodu.</value></data>
+  <data name="SignIn.ToRegister" xml:space="preserve"><value>Registruokitės.</value></data>
+  <data name="SignIn.ToRegisterInvited" xml:space="preserve"><value>Registruokitės su kvietimo kodu.</value></data>
   <data name="SignIn.OtherAccount" xml:space="preserve"><value>Prisijungėte kaip kitas narys.</value></data>
 <data name="SignIn.OtherAccountNamed" xml:space="preserve"><value>Prisijungėte kaip kitas narys: {0}.</value></data>
 <data name="SignIn.Continue" xml:space="preserve"><value>Tęsti</value></data>
@@ -27,6 +28,7 @@
   <data name="Register.OfficeTitle" xml:space="preserve"><value>Gaukite prisijungimo kodą</value></data>
   <data name="MyInvitation.Title" xml:space="preserve"><value>Jūsų kvietimo kodas</value></data>
 <data name="MyInvitation.Lead" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu, o kodą galima įvesti ir ranka.</value></data>
+<data name="MyInvitation.LeadLink" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu.</value></data>
 <data name="MyInvitation.Code" xml:space="preserve"><value>Kodas:</value></data>
 <data name="MyInvitation.Count" xml:space="preserve"><value>Su jūsų kodu užsiregistravo: {0}.</value></data>
 <data name="MyInvitation.Private" xml:space="preserve"><value>Rodomas tik bendras registracijų skaičius. Kas ir kada užsiregistravo, nematysite.</value></data>
@@ -36,6 +38,7 @@
 <data name="MyInvitation.ReplaceYes" xml:space="preserve"><value>Sukurti naują kodą</value></data>
 <data name="MyInvitation.Cancel" xml:space="preserve"><value>Atšaukti</value></data><data name="Invitation.Label" xml:space="preserve"><value>Kvietimo kodas</value></data>
   <data name="Invitation.Hint" xml:space="preserve"><value>Kol vyksta bandymas, registracijai reikia kvietimo kodo. Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.</value></data>
+  <data name="Invitation.FromLink" xml:space="preserve"><value>Atėjote su kvietimo nuoroda. Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.</value></data>
   <data name="DisplayName.Label" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
   <data name="DisplayName.Placeholder" xml:space="preserve"><value>Rūta M.</value></data>
   <data name="DisplayName.Hint" xml:space="preserve"><value>Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
