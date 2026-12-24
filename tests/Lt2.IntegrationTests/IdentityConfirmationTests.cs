@@ -52,7 +52,6 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
     {
         await Database.ExecuteAsync(
             """
-            UPDATE identity.profile SET verification_level = 'email' WHERE user_id IN (SELECT user_id FROM identity.person_confirmation);
             DELETE FROM identity.person_confirmation; DELETE FROM identity.person_confirmation_attempt;
             DELETE FROM appeals.confirmed_person; DELETE FROM appeals.confirmed_state;
             """);
@@ -224,10 +223,47 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         var (member, email) = await Factory.MemberAsync();
         using var _m = member;
 
+        (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(
+            m => m.Offered.ShouldBeFalse(), m => m.OnlyByAdministrator.ShouldBeTrue("the page then says how, where it is needed"));
         (await ConfirmByHandAsync(admin, email, "1")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
         (await ConfirmByHandAsync(admin, email, "18001010007")).ShouldBe((HttpStatusCode.NoContent, null));
         var mine = await member.MyIdentityAsync();
         (mine.Offered, mine.ByAdministrator).ShouldBe((false, true));
+    }
+
+    /// <summary>
+    /// The counts' own list of the confirmed has no key to the account, so a confirmation sent while the account is being deleted waits
+    /// for the deletion and then finds nobody. The deletion is stopped after it emptied that list, at the person's invitation codes.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_confirmation_sent_while_the_account_is_being_deleted_leaves_nothing_behind(bool byHand)
+    {
+        var (member, email) = await Host.MemberAsync();
+        using var _m = member;
+        using var elsewhere = await Host.CodeSessionAsync(email);
+        var user = await Database.UserIdAsync(email);
+        var state = await elsewhere.StartIdentityAsync();
+        var person = IdentitySteps.NextPerson();
+
+        await using var held = await Database.HoldAsync("LOCK TABLE identity.invitation IN SHARE MODE");
+        var deleting = member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root);
+        await Database.WaitingForTableAsync("identity.invitation", deleting);
+        deleting.IsCompleted.ShouldBeFalse("the deletion is under way");
+        var confirming = byHand ? ConfirmByHandAsync(_admin, email, person) : AnswerAsync(elsewhere.CompleteIdentityAsync(state, person));
+        await Database.WaitingForLockAsync("lt2.person-confirmations", confirming);
+        await held.ReleaseAsync();
+
+        using (var deleted = await deleting)
+        {
+            deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+        }
+
+        (await confirming).ShouldBe(byHand ? (HttpStatusCode.NotFound, "account.not-found") : (HttpStatusCode.Unauthorized, "auth.required"));
+        (await Database.ScalarAsync<long>(
+            "SELECT (SELECT count(*) FROM identity.person_confirmation WHERE user_id = @u) + (SELECT count(*) FROM appeals.confirmed_person WHERE user_id = @u)",
+            ("u", user))).ShouldBe(0);
     }
 
     private static Task<(HttpStatusCode Status, string? Code)> ConfirmByHandAsync(TestBrowser browser, string email, string code) =>
@@ -318,7 +354,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await SetAsync("Identity:Enabled", false);
         var (trial, _) = await Host.MemberAsync();
         using var _t = trial;
-        (await trial.MyIdentityAsync()).Offered.ShouldBeFalse();
+        (await trial.MyIdentityAsync()).ShouldSatisfyAllConditions(m => m.Offered.ShouldBeFalse(), m => m.OnlyByAdministrator.ShouldBeFalse());
         await (await trial.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.unavailable");
 
         using var visitor = Host.NewBrowser();
@@ -426,7 +462,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await SetAsync("Identity:GroupMinimum", 1);
         await SetAsync("Digest:ThresholdMinimum", 1);
         await AddBillAsync();
-        var monday = ReasonsToComeSteps.MondayInWeeks(74); // no other test makes summaries there
+        var monday = ReasonsToComeSteps.MondayInWeeks(75); // no other test makes summaries there
         await Database.ExecuteAsync(
             "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
             ("b", Bill), ("d", monday.AddDays(3)));
@@ -460,6 +496,86 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             await RemoveAsync(member);
             await CountAsync();
             (await visitor.RecordAsync(Bill)).Counts.AgainstConfirmed.ShouldBe(1, "a closed record's numbers stay, as its counts do");
+
+            await using var off = await _admin.WithSettingAsync("Identity:Enabled", false);
+            (await visitor.RecordAsync(Bill)).Counts.AgainstConfirmed.ShouldBeNull("with confirming switched off no page says them");
+            (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill)
+                .AgainstConfirmed.ShouldBe(1, "but a summary already made keeps what it said");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
+    /// <summary>
+    /// Design 6.6: with confirming switched off, no number of confirmed persons is shown or counted: the accounts older than 30 days are
+    /// said again, on the bill's page and in a summary made then. Removing one's confirmation stays possible.
+    /// </summary>
+    [Fact]
+    public async Task Switching_confirming_off_takes_the_confirmed_numbers_off_the_bill_its_proposals_and_new_summaries()
+    {
+        await SetAsync("Identity:GroupMinimum", 1);
+        await SetAsync("Digest:ThresholdMinimum", 1);
+        await AddBillAsync();
+        var monday = ReasonsToComeSteps.MondayInWeeks(76); // no other test makes summaries there
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            ("b", Bill), ("d", monday.AddDays(3)));
+        var (member, _) = await Host.MemberAsync();
+        using var _m = member;
+        using var visitor = Host.NewBrowser();
+        async Task<(int? Side, int? Proposal, string Page)> ShownAsync() => (
+            (await visitor.RecordAsync(Bill)).Counts.AgainstConfirmed,
+            (await visitor.GetJsonAsync<BillProposalsResponse>(ParliamentRoutes.BillProposalsByNumber(Bill))).Items.Single().Confirmed,
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill)));
+        try
+        {
+            var moderator = (await StaffMembers.SharedAsync(Host, Database, "moderator")).Browser;
+            await Database.PrepareBillAsync(member, moderator, Bill, "against", threshold: 1);
+            (await member.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Proposal))).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await member.ConfirmIdentityAsync();
+            await CountAsync();
+            var on = await ShownAsync();
+            (on.Side, on.Proposal).ShouldBe((1, 1));
+            on.Page.ShouldContain("iš jų patvirtintų asmenų: 1");
+            on.Page.ShouldContain("patvirtinti asmenys: 1");
+
+            await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+            {
+                async Task NoneAsync(string when)
+                {
+                    var off = await ShownAsync();
+                    (off.Side, off.Proposal).ShouldBe((null, null), when);
+                    off.Page.ShouldNotContain("patvirtintų asmenų", customMessage: when);
+                    off.Page.ShouldNotContain("patvirtinti asmenys", customMessage: when);
+                    off.Page.ShouldContain("senesnės nei 30 d.", customMessage: when);
+                }
+
+                await NoneAsync("at once");
+                await CountAsync();
+                await NoneAsync("after the night");
+
+                var local = monday.ToDateTime(new TimeOnly(7, 5));
+                await using (var scope = Host.Services.CreateAsyncScope())
+                {
+                    await scope.ServiceProvider.GetRequiredService<IDigests>()
+                        .RunDueAsync(new DateTimeOffset(local, Lt2.SharedKernel.VilniusTime.Zone.GetUtcOffset(local)), CancellationToken.None);
+                }
+
+                var item = (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill);
+                (item.Against, item.ForConfirmed, item.AgainstConfirmed).ShouldBe((1, null, null));
+                var summary = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+                summary.ShouldNotContain("patvirtintų asmenų");
+                summary.ShouldContain("senesnės nei 30 d.");
+            }
+
+            (await ShownAsync()).Side.ShouldBe(1, "switched on again, the last count is said again");
+            await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+            {
+                await RemoveAsync(member);
+                (await member.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
+            }
         }
         finally
         {

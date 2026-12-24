@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Auth;
 using Lt2.Api.Contracts.Me;
 using Lt2.IntegrationTests.Infrastructure;
@@ -65,7 +66,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         var me = (await browser.Client.GetFromJsonAsync<MeResponse>(ApiRoutes.Me.Root))!;
         me.RegistrationComplete.ShouldBeTrue();
         me.Roles.ShouldBe(["member"]);
-        me.VerificationLevel.ShouldBe("none");
+        (me.VerificationLevel, me.EmailProven).ShouldBe(("none", false));
         me.PasskeyCount.ShouldBe(0);
     }
 
@@ -193,6 +194,53 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         using var later = On.NewBrowser();
         using var refused = await later.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email() });
         await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
+    }
+
+    /// <summary>
+    /// Design 6.2: a confirmed identity and a proven address are two things. Removing the confirmation never says that an address no code
+    /// reached is proven, and proving it later takes nothing from the confirmation.
+    /// </summary>
+    [Fact]
+    public async Task The_level_follows_the_confirmed_identity_and_the_proven_address_in_either_order()
+    {
+        // The administrator's work is done through the main host; taking the trial's afterwards empties its short copy of the settings.
+        var admin = (await AdministratorAsync()).Browser;
+        await using var on = await admin.WithSettingAsync("Identity:Enabled", true);
+        var trial = On;
+        using var browser = trial.NewBrowser();
+        var email = TestData.Email();
+        await RegisterAsync(browser, email);
+        await browser.CompleteRegistrationAsync();
+        async Task<(string, bool)> LevelAsync()
+        {
+            var me = await browser.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root);
+            return (me.VerificationLevel, me.EmailProven);
+        }
+
+        async Task ByHandAsync(string route, object request)
+        {
+            using var done = await admin.PostAsync(route, request);
+            done.StatusCode.ShouldBe(HttpStatusCode.NoContent, await done.Content.ReadAsStringAsync());
+        }
+
+        // The code is of somebody born in 1800.
+        Task ConfirmAsync() => ByHandAsync(ApiRoutes.Admin.ConfirmIdentity, new ConfirmIdentityRequest { Email = email, PersonalCode = "18001010035" });
+        Task RemoveAsync() => ByHandAsync(ApiRoutes.Admin.RemoveIdentity, new RemoveIdentityRequest { Email = email });
+
+        await ConfirmAsync();
+        (await LevelAsync()).ShouldBe(("person", false));
+        await RemoveAsync();
+        (await LevelAsync()).ShouldBe(("none", false), "nobody typed a code sent to it");
+
+        await ConfirmAsync();
+        using (await trial.CodeSessionAsync(email))
+        {
+            (await LevelAsync()).ShouldBe(("person", true), "proving the address leaves the person confirmed");
+        }
+
+        await RemoveAsync();
+        (await LevelAsync()).ShouldBe(("email", true));
+        await browser.DeleteAccountAsync();
     }
 
     private static async Task<RegisterResponse> RegisterAsync(TestBrowser browser, string email, string? code = TestData.Invitation)

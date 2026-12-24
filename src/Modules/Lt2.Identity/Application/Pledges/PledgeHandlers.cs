@@ -48,6 +48,7 @@ internal sealed partial class PledgeHandlers(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var moment = await MomentAsync(db, cancellationToken);
         var campaign = await CurrentCampaignAsync(db, cancellationToken);
         var info = campaign is null ? null : await InfoAsync(db, campaign, cancellationToken);
         memo.Set(info, now);
@@ -325,6 +326,7 @@ internal sealed partial class PledgeHandlers(
     public async Task<IReadOnlyList<PledgeCampaignInfo>> CampaignsAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var moment = await MomentAsync(db, cancellationToken);
         var campaigns = await db.PledgeCampaigns.AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync(cancellationToken);
         var list = new List<PledgeCampaignInfo>(campaigns.Count);
         foreach (var campaign in campaigns)
@@ -819,6 +821,14 @@ internal sealed partial class PledgeHandlers(
         return campaign is not null && PledgeRules.MayWithdraw(campaign.ClosedAt, campaign.Outcome) ? campaign : null;
     }
 
+    /// <summary>
+    /// One moment for a read of a campaign with its parts, which are queries of their own: an edit that replaces the milestones and the
+    /// costs together is seen whole or not at all, so no cost names a milestone the same answer lacks. Read only; it ends uncommitted.
+    /// </summary>
+    private static Task<IDbContextTransaction> MomentAsync(IdentityDb db, CancellationToken ct) =>
+        db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+
+    /// <summary>The campaign as shown; called within <see cref="MomentAsync"/>, or under the campaign's lock.</summary>
     private async Task<PledgeCampaignInfo> InfoAsync(IdentityDb db, PledgeCampaign campaign, CancellationToken ct)
     {
         // The pledges are there while the campaign is open and, without addresses, once it closed reached.

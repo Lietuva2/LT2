@@ -144,7 +144,6 @@ internal sealed class RegisterHandler(
             {
                 UserId = user.Id,
                 NormalizedEmail = normalized,
-                VerificationLevel = VerificationLevels.None,
                 InvitationCode = invitationCode,
                 CreatedAt = now,
             });

@@ -10,8 +10,8 @@ public static class VerificationLevels
     public const string Email = "email";
 
     /// <summary>
-    /// The person confirmed their identity (design 6.2): with Smart-ID or Mobile-ID, on one account only. Never set without the
-    /// address proven first.
+    /// The person confirmed their identity (design 6.2): with Smart-ID or Mobile-ID, or shown to an administrator, on one account only.
+    /// On a trial site without email the address may still be unproven.
     /// </summary>
     public const string Person = "person";
 }

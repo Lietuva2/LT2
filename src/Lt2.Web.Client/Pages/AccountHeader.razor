@@ -17,7 +17,7 @@
 
 @* Design 6.2: an account registered on a trial site without email has no proven address and gets no codes it could read, so
    until it has a passkey every screen says that a passkey is the way back in. *@
-@if (Me is { RegistrationComplete: true, PasskeyCount: 0 } && Me.VerificationLevel == VerificationLevels.None)
+@if (Me is { RegistrationComplete: true, PasskeyCount: 0, EmailProven: false })
 {
     <p class="note" id="passkey-needed">@L["Hello.PasskeyNeeded"] <a href="@AccountScreens.Passkeys" id="passkey-needed-link">@L["Hello.PasskeyLink"]</a></p>
 }

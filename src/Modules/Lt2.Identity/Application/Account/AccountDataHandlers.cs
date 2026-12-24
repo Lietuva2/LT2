@@ -53,6 +53,8 @@ internal sealed class AccountDataHandlers(
                            join r in reads.Roles.AsNoTracking() on ur.RoleId equals r.Id
                            where ur.UserId == userId
                            select r.Name).ToListAsync(cancellationToken);
+        var confirmation = await reads.PersonConfirmations.AsNoTracking().Where(c => c.UserId == userId)
+            .Select(c => new { confirmedAt = c.ConfirmedAt, byAdministrator = c.ByAdministrator }).FirstOrDefaultAsync(cancellationToken);
         var export = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["exportedAt"] = clock.GetUtcNow(),
@@ -60,7 +62,7 @@ internal sealed class AccountDataHandlers(
             {
                 email = user.Email,
                 displayName = profile.DisplayName,
-                verificationLevel = profile.VerificationLevel,
+                verificationLevel = PersonConfirmationRules.LevelOf(confirmation is not null, user.EmailConfirmed),
                 createdAt = profile.CreatedAt,
                 registeredAt = profile.RegisteredAt,
                 // An organisation's code is not kept (design 8.14.14, stage B): only the level, as for any code.
@@ -73,8 +75,7 @@ internal sealed class AccountDataHandlers(
             ["consents"] = consents,
 
             // Design 6.2: that the person confirmed their identity, when, and whether an administrator did it; never the hash.
-            ["identityConfirmation"] = await reads.PersonConfirmations.AsNoTracking().Where(c => c.UserId == userId)
-                .Select(c => new { confirmedAt = c.ConfirmedAt, byAdministrator = c.ByAdministrator }).FirstOrDefaultAsync(cancellationToken),
+            ["identityConfirmation"] = confirmation,
 
             // Design 8.25: "Apie mane", whether the profile is public and since when, "Rėmėjas" (8.25.10); the reports of profiles the person made.
             // Never who follows them.
@@ -166,6 +167,10 @@ internal sealed class AccountDataHandlers(
             // Design 8.30.2: the account's pledges go with it, but what was paid against them stays counted. First, so the
             // campaigns' locks are taken before this transaction holds any row a payment being counted would wait for.
             await Pledges.PledgeHandlers.LeaveWithAccountAsync(db, userId, clock.GetUtcNow(), cancellationToken);
+
+            // Design 6.2: an identity being confirmed at the same moment waits for the deletion and then finds no account, so the
+            // counts' list of the confirmed (erased below with Appeals' part) cannot get a row after it.
+            await IdentityLocks.ConfirmationsAsync(db, cancellationToken);
 
             foreach (var module in modules)
             {

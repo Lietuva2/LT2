@@ -390,6 +390,8 @@
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
   <data name="Identity.LeadsTo" xml:space="preserve"><value>Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
   <data name="Identity.LeadsToInvented" xml:space="preserve"><value>Bandomojoje svetainėje tikra tapatybė netvirtinama: atsidarys puslapis, kuriame pasirinksite išgalvotą asmenį.</value></data>
+  <data name="Identity.ByAdministrator" xml:space="preserve"><value>Tapatybę galite patvirtinti pas Lietuva 2.0 administratorių, parodę asmens dokumentą.</value></data>
+  <data name="Identity.ByAdministratorWrite" xml:space="preserve"><value>Parašykite mums</value></data>
   <data name="Identity.ConfirmedByAdministrator" xml:space="preserve"><value>Pagal asmens dokumentą patvirtino administratorius {0}.</value></data>
   <data name="Identity.Confirmed" xml:space="preserve"><value>Patvirtinta {0}.</value></data>
   <data name="Identity.CountedAtNight" xml:space="preserve"><value>Prie patvirtintų asmenų jūsų pozicijas įskaičiuojame naktį, kartu su kitų, kad iš skaičių nebūtų matyti, ko prašote jūs.</value></data>

@@ -115,7 +115,10 @@ internal sealed class ProposalSupportService(
                           group p by s.ProposalId into g
                           select new { g.Key, Supporters = g.Count(), For = g.Count(p => p != null && p.Side == Sides.For), Against = g.Count(p => p != null && p.Side == Sides.Against) })
             .ToListAsync(cancellationToken);
-        var confirmed = await db.ConfirmedSupports.AsNoTracking().Where(c => ids.Contains(c.ProposalId)).ToDictionaryAsync(c => c.ProposalId, c => c.Supporters, cancellationToken);
+        // Design 6.6: none while confirming is switched off.
+        var confirmed = await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken)
+            ? await db.ConfirmedSupports.AsNoTracking().Where(c => ids.Contains(c.ProposalId)).ToDictionaryAsync(c => c.ProposalId, c => c.Supporters, cancellationToken)
+            : [];
         var confirmedMinimum = confirmed.Count == 0 ? 0 : await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken);
         return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, sideMinimum), GroupRules.Publishable(r.Against, sideMinimum))
         {

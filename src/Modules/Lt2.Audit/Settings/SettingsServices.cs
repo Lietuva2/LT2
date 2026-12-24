@@ -71,6 +71,9 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
 internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemoryCache cache, IEnumerable<ISettingEffect> effects, TimeProvider clock)
     : ISettingsAdministration
 {
+    /// <summary>The advisory lock every change of a setting holds until it is committed.</summary>
+    private const string ChangeLock = "lt2.settings";
+
     public async Task<IReadOnlyList<SettingValue>> ListAsync(CancellationToken cancellationToken)
     {
         var rows = await db.Settings.AsNoTracking().ToDictionaryAsync(s => s.Key, cancellationToken);
@@ -100,14 +103,8 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
             return Error.Validation("setting.invalid", "value");
         }
 
-        // Settings that hold only together (design 6.2) are read afresh, not from the cache.
-        if (SettingKeys.Conflict(
-                key, value, await StoredAsync(SettingKeys.IdentityEnabled, cancellationToken), await StoredAsync(SettingKeys.IdentityRepresentativesFrom, cancellationToken)) is { } conflict)
-        {
-            return Error.Conflict(conflict);
-        }
-
-        return (await ApplyAsync(definition, value, actorUserId, actorRole, ipHash, onlyIfDifferent: false, cancellationToken))!;
+        var applied = await ApplyAsync(definition, value, actorUserId, actorRole, ipHash, onlyIfDifferent: false, cancellationToken);
+        return applied.IsSuccess ? applied.Value! : applied.Error!;
     }
 
     public async Task<Result<bool>> SetAsServerAsync(string key, JsonElement value, string actorRole, CancellationToken cancellationToken)
@@ -123,7 +120,8 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
             return Error.Validation("setting.invalid", "value");
         }
 
-        return await ApplyAsync(definition, value, null, actorRole, null, onlyIfDifferent: true, cancellationToken) is not null;
+        var applied = await ApplyAsync(definition, value, null, actorRole, null, onlyIfDifferent: true, cancellationToken);
+        return applied.IsSuccess ? applied.Value is not null : applied.Error!;
     }
 
     private async Task<T> StoredAsync<T>(SettingKey<T> key, CancellationToken cancellationToken) =>
@@ -131,15 +129,26 @@ internal sealed class SettingsAdministration(AuditDb db, IAuditLog audit, IMemor
             ? value
             : key.Default;
 
-    /// <summary>Writes the value and its audit entry in one transaction; with <paramref name="onlyIfDifferent"/>, a value already stored writes nothing (null).</summary>
-    private async Task<SettingValue?> ApplyAsync(
+    /// <summary>
+    /// Writes the value, its audit entry and its effects in one transaction; with <paramref name="onlyIfDifferent"/>, a value already
+    /// stored writes nothing (null). Settings change one at a time, and those that hold only together (design 6.2) are read after the
+    /// lock, not from the cache: two administrators cannot each pass the check on what the other is changing.
+    /// </summary>
+    private async Task<Result<SettingValue?>> ApplyAsync(
         ISettingKey definition, JsonElement value, Guid? actorUserId, string actorRole, string? ipHash, bool onlyIfDifferent, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({ChangeLock}, 0))", cancellationToken);
+        if (SettingKeys.Conflict(
+                definition.Name, value, await StoredAsync(SettingKeys.IdentityEnabled, cancellationToken), await StoredAsync(SettingKeys.IdentityRepresentativesFrom, cancellationToken)) is { } conflict)
+        {
+            return Error.Conflict(conflict);
+        }
+
         var row = await db.Settings.FirstOrDefaultAsync(s => s.Key == definition.Name, cancellationToken);
         if (onlyIfDifferent && row is not null && JsonElement.DeepEquals(Parse(row.Value), value))
         {
-            return null;
+            return Result<SettingValue?>.Success(null);
         }
 
         var previous = row?.Value ?? definition.DefaultValue.GetRawText();

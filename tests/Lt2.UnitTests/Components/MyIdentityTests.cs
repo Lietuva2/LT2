@@ -120,6 +120,30 @@ public sealed class MyIdentityTests : BunitContext
         Render<MyIdentity>().Find("#identity-representing").TextContent.ShouldBe(text);
     }
 
+    /// <summary>
+    /// Without a provider the way is an administrator: the step before an organisation's actions leads to this part, so it is there with what
+    /// to do and no button; where nothing needs it, the part is left out.
+    /// </summary>
+    [Fact]
+    public void Where_only_an_administrator_confirms_the_part_says_how_once_speaking_for_an_organisation_needs_it()
+    {
+        IRenderedComponent<MyIdentity> Shown(DateOnly? from)
+        {
+            _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(false, null, false)
+            {
+                OnlyByAdministrator = true, RepresentativesFrom = from, RepresentativeRefusal = from is null ? null : "representative.identity-required",
+            }));
+            return Render<MyIdentity>();
+        }
+
+        var part = Shown(new DateOnly(2026, 12, 1));
+        part.Find("section").Id.ShouldBe("identity");
+        part.Find("#identity-by-administrator").TextContent.ShouldBe("Tapatybę galite patvirtinti pas Lietuva 2.0 administratorių, parodę asmens dokumentą. Parašykite mums");
+        part.Find("#identity-by-administrator a").GetAttribute("href").ShouldBe("/atsiliepimai");
+        part.FindAll("#identity-start").ShouldBeEmpty("there is nowhere to go");
+        Shown(null).Markup.Trim().ShouldBeEmpty();
+    }
+
     [Fact]
     public void A_person_who_stopped_or_whose_answer_was_refused_is_told_so()
     {

@@ -97,12 +97,12 @@ internal sealed class AppealReads(
 
     /// <summary>
     /// The given records' counts with their confirmed persons of the last night's count (design 6.6), where the number may be shown
-    /// beside the total as it is now.
+    /// beside the total as it is now; none while confirming is switched off, closed records included.
     /// </summary>
     public async Task<Dictionary<Guid, SideCounts>> WithConfirmedAsync(IReadOnlyCollection<BillRecord> records, Dictionary<Guid, SideCounts> counts, CancellationToken ct)
     {
         var confirmed = records.Where(r => r.ConfirmedFor is not null || r.ConfirmedAgainst is not null).ToList();
-        if (confirmed.Count > 0)
+        if (confirmed.Count > 0 && await settings.GetAsync(SettingKeys.IdentityEnabled, ct))
         {
             var minimum = await settings.GetAsync(SettingKeys.IdentityGroupMinimum, ct);
             foreach (var record in confirmed)

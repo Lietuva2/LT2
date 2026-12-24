@@ -8,8 +8,11 @@ public sealed record MeResponse
 
     public string? DisplayName { get; init; }
 
-    /// <summary><c>none</c> until the first code is confirmed, then <c>email</c>.</summary>
+    /// <summary><c>person</c> while the identity is confirmed (design 6.2), else <c>email</c> once the address is proven, else <c>none</c>.</summary>
     public string VerificationLevel { get; init; } = "";
+
+    /// <summary>The address is proven (a code sent to it was typed), also while <see cref="VerificationLevel"/> says <c>person</c>.</summary>
+    public bool EmailProven { get; init; }
 
     public IReadOnlyList<string> Roles { get; init; } = [];
 

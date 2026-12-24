@@ -55,7 +55,10 @@ internal static class IdentityLocks
     /// <summary>Starting to confirm an identity (design 6.2): the day's starts are counted one request at a time.</summary>
     public static Task ConfirmationStartsAsync(IdentityDb db, CancellationToken ct) => TakeAsync(db, "lt2.person-confirmation-starts", ct);
 
-    /// <summary>Confirming an identity (design 6.2): one at a time, so one person never lands on two accounts.</summary>
+    /// <summary>
+    /// Confirming an identity (design 6.2): one at a time, so one person never lands on two accounts. Held also by what depends on who is
+    /// confirmed: removing it, deleting the account, and showing that the person is here again to replace a lost passkey.
+    /// </summary>
     public static Task ConfirmationsAsync(IdentityDb db, CancellationToken ct) => TakeAsync(db, "lt2.person-confirmations", ct);
 
     private static Task<int> TakeAsync(IdentityDb db, string key, CancellationToken ct) =>

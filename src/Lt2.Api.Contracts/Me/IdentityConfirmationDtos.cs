@@ -31,12 +31,15 @@ public static class IdentityRoutes
 }
 
 /// <summary>
-/// The caller's own confirmation (design 6.2). <paramref name="Offered"/>: confirming is possible on this site now;
+/// The caller's own confirmation (design 6.2). <paramref name="Offered"/>: confirming at a provider is possible on this site now;
 /// <paramref name="ConfirmedAt"/>: when they did, null when they have not; <paramref name="Invented"/>: a trial site's invented provider;
 /// <paramref name="ByAdministrator"/>: an administrator confirmed it from their document.
 /// </summary>
 public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator = false)
 {
+    /// <summary>Confirming is on without a provider: an administrator who sees the person's document is the one way. <see cref="Offered"/> is then false.</summary>
+    public bool OnlyByAdministrator { get; init; }
+
     /// <summary>The day from which speaking for an organisation needs a confirmed identity and a passkey; null when it does not.</summary>
     public DateOnly? RepresentativesFrom { get; init; }
 

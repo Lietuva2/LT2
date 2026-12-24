@@ -1238,12 +1238,6 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("supporter_since");
 
-                    b.Property<string>("VerificationLevel")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("verification_level");
-
                     b.HasKey("UserId")
                         .HasName("pk_profile");
 

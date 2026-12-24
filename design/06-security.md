@@ -155,7 +155,9 @@ floor; 8.4).
      people who confirmed, or removed it, are taken in or out only together: when at least `Identity:GroupMinimum` joined, or
      as many left, since the last time. While only a few joined, they wait and the sides of those already counted are counted
      anew. While a few left, the whole count waits, and the numbers stand as they were.
-  A closed record keeps the numbers of its last count.
+  A closed record keeps the numbers of its last count. While confirming is switched off (`Identity:Enabled`) none of these numbers is
+  shown, a closed record's included, and nothing is counted at night; the 30-day count is the note, also in a summary made then. A
+  summary already made keeps what it said. Switched on again, the last count is shown until the next.
 - **Surge detection:** when a large share of recent positions on a bill come from accounts created in the last days
   (default: at least 30 % of the last 72 hours' positions and at least 50 accounts; the settings `Surge:MinimumShare`,
   `Surge:WindowHours`, `Surge:MinimumAccounts`), the bill's page and the summary say so in neutral words (and, where the 30-day count is
