@@ -163,7 +163,12 @@ internal static class PledgeEndpoints
     }
 
     private static PledgeCampaignDraft Draft(PledgeCampaignRequest request) => new(request.Title, request.Text, request.Goal, request.LastDay,
-        (request.Milestones ?? []).Select(m => new PledgeStep(m.Amount, m.Text ?? "")).ToList());
+        (request.Milestones ?? []).Select(m => new PledgeStep(m.Amount, m.Text ?? "")).ToList())
+    {
+        EstimateTitle = request.EstimateTitle,
+        EstimateNote = request.EstimateNote,
+        Costs = (request.Costs ?? []).Select(c => new PledgeCostLine(c.Name ?? "", c.Note, c.Amount, c.Kind ?? "", c.Months, c.Milestone)).ToList(),
+    };
 
     private static StaffActor Actor(ClaimsPrincipal user, HttpContext context, IpHasher ipHasher) =>
         new(user.UserId()!.Value, Roles.Administrator, ipHasher.Hash(context));

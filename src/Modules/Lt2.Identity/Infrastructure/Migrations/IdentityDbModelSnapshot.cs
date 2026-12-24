@@ -697,6 +697,16 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("EstimateNote")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("estimate_note");
+
+                    b.Property<string>("EstimateTitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("estimate_title");
+
                     b.Property<int>("Goal")
                         .HasColumnType("integer")
                         .HasColumnName("goal");
@@ -741,6 +751,60 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasDatabaseName("ix_pledge_campaign_created_at");
 
                     b.ToTable("pledge_campaign", "identity");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeCost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("campaign_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("Milestone")
+                        .HasColumnType("integer")
+                        .HasColumnName("milestone");
+
+                    b.Property<int>("Months")
+                        .HasColumnType("integer")
+                        .HasColumnName("months");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pledge_cost");
+
+                    b.HasIndex("CampaignId")
+                        .HasDatabaseName("ix_pledge_cost_campaign_id");
+
+                    b.ToTable("pledge_cost", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_pledge_cost_amount", "amount >= 1");
+
+                            t.HasCheckConstraint("ck_pledge_cost_months", "months >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeMilestone", b =>
@@ -1851,6 +1915,16 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_pledge_user_user_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PledgeCost", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.PledgeCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pledge_cost_pledge_campaign_campaign_id");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.PledgeMilestone", b =>

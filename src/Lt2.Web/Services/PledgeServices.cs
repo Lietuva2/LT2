@@ -114,6 +114,9 @@ internal sealed class PledgeReads(IPledges pledges, IHttpContextAccessor accesso
             c.GoalPercent, c.Milestones.Select(m => new PledgeMilestoneResponse(m.Amount, m.Text, m.Percent)).ToList(), c.ReceivedTotal, c.Outstanding,
             c.PaysOnline, c.PayLinkSentOn, c.GoalReached)
         {
+            EstimateTitle = c.EstimateTitle,
+            EstimateNote = c.EstimateNote,
+            Costs = c.Costs.Select(x => new PledgeCostResponse(x.Name, x.Note, x.Amount, x.Kind, x.Months, x.Total, x.Milestone)).ToList(),
             ReceivedEntries = c.ReceivedEntries.Select(r => new PledgeReceivedEntryResponse(r.Day, r.Euros, r.Source, r.Note)).ToList(),
         };
     }

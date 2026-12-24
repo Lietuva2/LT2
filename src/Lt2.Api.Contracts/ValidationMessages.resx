@@ -106,6 +106,10 @@
   <data name="CommitteeConclusion.Decision" xml:space="preserve"><value>Pasirinkite sprendimą.</value></data>
   <data name="CommitteeConclusion.Result" xml:space="preserve"><value>Pažymėkite „bendru sutarimu“ arba įrašykite tris skaičius nuo 0 iki 30: už, prieš ir susilaikė.</value></data>
   <data name="Pledge.Milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
+  <data name="Pledge.EstimateTitle" xml:space="preserve"><value>Sąmatos pavadinimas gali būti iki 120 ženklų.</value></data>
+  <data name="Pledge.EstimateNote" xml:space="preserve"><value>Pastaba apie sąmatą gali būti iki 600 ženklų.</value></data>
+  <data name="Pledge.Costs" xml:space="preserve"><value>Sąmatoje gali būti iki 40 išlaidų eilučių. Kiekvienai įrašykite pavadinimą (iki 120 ženklų) ir sumą nuo 1 iki 1 000 000 eurų be centų, o mėnesinei – ir mėnesių skaičių (nuo 1 iki 24). Paaiškinimas – iki 300 ženklų.</value></data>
+  <data name="Pledge.CostMilestone" xml:space="preserve"><value>Etapą išlaidoms rinkitės iš šios kampanijos etapų.</value></data>
   <data name="Pledge.Reference" xml:space="preserve"><value>Įrašykite mokėjimo kodą, pvz., LT2-7KQ4.</value></data>
   <data name="Pledge.WithdrawCampaign" xml:space="preserve"><value>Nurodykite kampaniją, kurios pažadą atšaukiate.</value></data>
   <data name="Pledge.Payment" xml:space="preserve"><value>Įrašykite gautą sumą eurais be centų. Jei taisote klaidą, įveskite skirtumą su minuso ženklu.</value></data>

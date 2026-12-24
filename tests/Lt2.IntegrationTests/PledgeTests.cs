@@ -358,6 +358,117 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
+    /// <summary>Design 8.30.1 and 8.30.3: what the money is needed for, cost by cost, as an administrator wrote it.</summary>
+    [Fact]
+    public async Task The_estimate_is_listed_from_the_largest_cost_with_its_sums_and_an_edit_replaces_it()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var bare = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            (bare.EstimateTitle, bare.EstimateNote, bare.Costs.Count).ShouldBe((null, null, 0));
+            (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldNotContain("pledge-estimate");
+
+            var request = Campaign() with
+            {
+                EstimateTitle = " Pirmieji metai ",
+                EstimateNote = "Sumos su PVM.",
+                Costs =
+                [
+                    new() { Name = "Serveriai", Note = "Du serveriai", Amount = 40, Kind = "monthly", Months = 12 },
+                    new() { Name = "Domenas", Note = " ", Amount = 20, Kind = "once", Months = 7 },
+                    new() { Name = "Saugumo patikra", Amount = 4000, Kind = "once" },
+                ],
+            };
+            using (var saved = await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), request))
+            {
+                saved.StatusCode.ShouldBe(HttpStatusCode.NoContent, await saved.Content.ReadAsStringAsync());
+            }
+
+            PledgeCostResponse[] expected =
+            [
+                new("Saugumo patikra", null, 4000, "once", 1, 4000),
+                new("Serveriai", "Du serveriai", 40, "monthly", 12, 480),
+                new("Domenas", null, 20, "once", 1, 20),
+            ];
+            var campaign = await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
+            (campaign.EstimateTitle, campaign.EstimateNote).ShouldBe(("Pirmieji metai", "Sumos su PVM."));
+            campaign.Costs.ShouldBe(expected);
+            campaign.Goal.ShouldBe(1000, "the estimate never changes the goal");
+
+            // The page, closed until opened: the whole, then the one-time and the monthly costs, each part with its own sum.
+            var page = WebUtility.HtmlDecode(await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page));
+            var estimate = page[page.IndexOf("id=\"pledge-estimate\"", StringComparison.Ordinal)..page.IndexOf("id=\"pledge-form-sheet\"", StringComparison.Ordinal)];
+            estimate.ShouldContain("Pirmieji metai: ");
+            estimate[..estimate.IndexOf('>', StringComparison.Ordinal)].ShouldNotContain("open");
+            var sums = SumPattern().Matches(estimate).Select(m => WhiteSpacePattern().Replace(m.Value, " ")).ToList();
+            sums.ShouldBe(["4 500 €", "4 000 €", "20 €", "4 020 €", "480 €", "40 €", "480 €"]);
+
+            // A monthly cost without its months is refused, and nothing changes.
+            using (var refused = await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id),
+                       Campaign() with { Costs = [new() { Name = "Serveriai", Amount = 40, Kind = "monthly" }] }))
+            {
+                refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            }
+
+            (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Costs.ShouldBe(expected);
+
+            // An edit replaces it; without any cost the page shows no estimate.
+            (await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), Campaign())).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Costs.ShouldBeEmpty();
+            (await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)).ShouldNotContain("pledge-estimate");
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
+    /// <summary>Design 8.30.1 and 8.30.3: a cost may name one of the campaign's milestones; the page then lists them by milestone.</summary>
+    [Fact]
+    public async Task The_estimate_says_what_each_milestone_pays_for()
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var request = Campaign(goal: 500) with
+            {
+                Milestones = [new() { Amount = 500, Text = "Startas" }, new() { Amount = 1300, Text = "Metai" }, new() { Amount = 2000, Text = "Plėtra" }],
+                Costs =
+                [
+                    new() { Name = "Serveriai", Amount = 100, Kind = "monthly", Months = 5, Milestone = 500 },
+                    new() { Name = "Patikra", Amount = 800, Kind = "once", Milestone = 1300 },
+                    new() { Name = "Stalas", Amount = 70, Kind = "once" },
+                ],
+            };
+            var id = await OpenAsync(admin.Browser, request);
+            (await NewBrowser().GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Costs.Select(c => (c.Name, c.Milestone))
+                .ShouldBe([("Patikra", 1300), ("Serveriai", 500), ("Stalas", (int?)null)]);
+
+            // By milestone, each named by the sums it lies between; one without costs is left out, costs of none come last.
+            var page = WhiteSpacePattern().Replace(WebUtility.HtmlDecode(await NewBrowser().Client.GetStringAsync(PledgeRoutes.Page)), " ");
+            CaptionPattern().Matches(page).Select(m => m.Groups[1].Value).ShouldBe(["Iki 500 €: Startas", "Nuo 500 iki 1 300 €: Metai", "Kitos išlaidos"]);
+
+            // A milestone the campaign does not have is refused; so is dropping one a cost still names.
+            foreach (var wrong in new[]
+                     {
+                         request with { Costs = [new() { Name = "Patikra", Amount = 800, Kind = "once", Milestone = 900 }] },
+                         request with { Milestones = [] },
+                     })
+            {
+                using var refused = await admin.Browser.SendAsync(HttpMethod.Put, PledgeRoutes.AdminCampaignOf(id), wrong);
+                refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            }
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+        }
+    }
+
     /// <summary>Design 8.30.1: an address kept for reminders goes with the daily clean-up once its last day has passed.</summary>
     [Fact]
     public async Task An_address_kept_for_reminders_goes_after_its_last_day()
@@ -975,4 +1086,13 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Antiforgery();
+
+    [GeneratedRegex(@"\d[\d\s]*€")]
+    private static partial Regex SumPattern();
+
+    [GeneratedRegex("<caption>(.*?)</caption>")]
+    private static partial Regex CaptionPattern();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhiteSpacePattern();
 }

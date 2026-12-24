@@ -349,6 +349,11 @@ internal sealed partial class PledgeHandlers(
             return Error.Validation(badSteps, "milestones");
         }
 
+        if (PledgeRules.CheckEstimate(draft.EstimateTitle, draft.EstimateNote, draft.Costs, draft.Milestones.Select(m => m.Amount)) is { } badEstimate)
+        {
+            return Error.Validation(badEstimate.Code, badEstimate.Field);
+        }
+
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.PledgeCampaignsAsync(db, cancellationToken);
@@ -364,12 +369,15 @@ internal sealed partial class PledgeHandlers(
             Text = draft.Text.Trim(),
             Goal = draft.Goal,
             LastDay = draft.LastDay,
+            EstimateTitle = Optional(draft.EstimateTitle),
+            EstimateNote = Optional(draft.EstimateNote),
             CreatedAt = clock.GetUtcNow(),
         };
         db.PledgeCampaigns.Add(campaign);
         AddMilestones(db, campaign.Id, draft);
+        AddCosts(db, campaign.Id, draft);
         await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync("pledge.campaign-opened", campaign.Id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
+        await AuditAsync("pledge.campaign-opened", campaign.Id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count, costs = draft.Costs.Count }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         memo.Clear();
         return campaign.Id;
@@ -387,6 +395,11 @@ internal sealed partial class PledgeHandlers(
         if (PledgeRules.CheckMilestones(Steps(draft)) is { } badSteps)
         {
             return Error.Validation(badSteps, "milestones");
+        }
+
+        if (PledgeRules.CheckEstimate(draft.EstimateTitle, draft.EstimateNote, draft.Costs, draft.Milestones.Select(m => m.Amount)) is { } badEstimate)
+        {
+            return Error.Validation(badEstimate.Code, badEstimate.Field);
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -407,10 +420,14 @@ internal sealed partial class PledgeHandlers(
         campaign.Text = draft.Text.Trim();
         campaign.Goal = draft.Goal;
         campaign.LastDay = draft.LastDay;
+        campaign.EstimateTitle = Optional(draft.EstimateTitle);
+        campaign.EstimateNote = Optional(draft.EstimateNote);
         await db.PledgeMilestones.Where(m => m.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
         AddMilestones(db, id, draft);
+        await db.PledgeCosts.Where(c => c.CampaignId == id).ExecuteDeleteAsync(cancellationToken);
+        AddCosts(db, id, draft);
         await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync("pledge.campaign-edited", id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count }, staff, transaction, cancellationToken);
+        await AuditAsync("pledge.campaign-edited", id, new { goal = campaign.Goal, lastDay = campaign.LastDay, milestones = draft.Milestones.Count, costs = draft.Costs.Count }, staff, transaction, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         memo.Clear();
         return Result.Ok();
@@ -824,6 +841,10 @@ internal sealed partial class PledgeHandlers(
             .OrderBy(m => m.Amount)
             .Select(m => new { m.Amount, m.Text })
             .ToListAsync(ct);
+        var costs = await db.PledgeCosts.AsNoTracking()
+            .Where(c => c.CampaignId == campaign.Id)
+            .Select(c => new { c.Name, c.Note, c.Amount, c.Kind, c.Months, c.Milestone })
+            .ToListAsync(ct);
         var scale = PledgeRules.Scale(campaign.Goal, milestones.Select(m => m.Amount));
 
         // What came in, then what the pledges still promise beyond it.
@@ -838,6 +859,10 @@ internal sealed partial class PledgeHandlers(
             PaysOnline = payments.IsConfigured,
             PayLinkSentOn = campaign.PayLinkSentAt is { } sent ? VilniusTime.DateOf(sent) : null,
             GoalReached = PledgeRules.GoalReached(receivedTotal, outstanding, campaign.Goal),
+            EstimateTitle = campaign.EstimateTitle,
+            EstimateNote = campaign.EstimateNote,
+            Costs = costs.Select(c => new PledgeCostInfo(c.Name, c.Note, c.Amount, c.Kind, c.Months, PledgeRules.Counted(c.Amount, c.Kind, c.Months), c.Milestone))
+                .OrderByDescending(c => c.Total).ThenBy(c => c.Name, StringComparer.Ordinal).ToList(),
         };
     }
 
@@ -855,6 +880,18 @@ internal sealed partial class PledgeHandlers(
         foreach (var step in draft.Milestones ?? [])
         {
             db.PledgeMilestones.Add(new PledgeMilestone { Id = Ids.New(clock), CampaignId = campaignId, Amount = step.Amount, Text = step.Text.Trim() });
+        }
+    }
+
+    private void AddCosts(IdentityDb db, Guid campaignId, PledgeCampaignDraft draft)
+    {
+        foreach (var cost in draft.Costs)
+        {
+            db.PledgeCosts.Add(new PledgeCost
+            {
+                Id = Ids.New(clock), CampaignId = campaignId, Name = cost.Name.Trim(), Note = Optional(cost.Note),
+                Amount = cost.Amount, Kind = cost.Kind, Months = PledgeRules.MonthsOf(cost.Kind, cost.Months), Milestone = cost.Milestone,
+            });
         }
     }
 

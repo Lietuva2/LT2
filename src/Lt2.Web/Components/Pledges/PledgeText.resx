@@ -15,6 +15,18 @@
   <data name="Closed.Reached" xml:space="preserve"><value>Kampanija baigėsi {0}. Tikslą pasiekėme. Ačiū visiems, pažadėjusiems prisidėti!</value></data>
   <data name="Closed.NotReached" xml:space="preserve"><value>Kampanija baigėsi {0}. Tikslo pasiekti nepavyko. Ačiū visiems, pažadėjusiems prisidėti.</value></data>
   <data name="ReceivedOn" xml:space="preserve"><value>Be pažado gautos paramos suvestinės data: {0}.</value></data>
+  <data name="Estimate.Title" xml:space="preserve"><value>Sąmata</value></data>
+  <data name="Estimate.Summary" xml:space="preserve"><value>{0}: {1} €</value></data>
+  <data name="Estimate.Once" xml:space="preserve"><value>Vienkartinės išlaidos</value></data>
+  <data name="Estimate.Monthly" xml:space="preserve"><value>Mėnesinės išlaidos</value></data>
+  <data name="Estimate.First" xml:space="preserve"><value>Iki {0} €: {1}</value></data>
+  <data name="Estimate.Next" xml:space="preserve"><value>Nuo {0} iki {1} €: {2}</value></data>
+  <data name="Estimate.Other" xml:space="preserve"><value>Kitos išlaidos</value></data>
+  <data name="Estimate.PerMonth" xml:space="preserve"><value>{0} € × {1} mėn.</value></data>
+  <data name="Estimate.Sum" xml:space="preserve"><value>{0} €</value></data>
+  <data name="Estimate.PartTotal" xml:space="preserve"><value>Iš viso</value></data>
+  <data name="Estimate.Name" xml:space="preserve"><value>Išlaidos</value></data>
+  <data name="Estimate.Amount" xml:space="preserve"><value>Suma</value></data>
   <data name="Form.Title" xml:space="preserve"><value>Pažadėti paramą</value></data>
   <data name="Form.Email" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Form.EmailHint" xml:space="preserve"><value>Atsiųsime kodą, kuriuo patvirtinsite pažadą.</value></data>

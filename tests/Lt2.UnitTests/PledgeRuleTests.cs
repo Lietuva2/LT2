@@ -1,3 +1,4 @@
+using Lt2.Identity;
 using Lt2.Identity.Domain;
 
 namespace Lt2.UnitTests;
@@ -81,6 +82,52 @@ public sealed class PledgeRuleTests
         PledgeRules.CheckMilestones([(1_000_001, "a")]).ShouldBe("pledge.milestones");
         PledgeRules.CheckMilestones([(100, " ")]).ShouldBe("pledge.milestones");
         PledgeRules.CheckMilestones([(100, new string('a', 121))]).ShouldBe("pledge.milestones");
+    }
+
+    [Fact]
+    public void An_estimate_has_up_to_forty_costs_each_with_a_name_a_sum_and_for_a_monthly_one_its_months()
+    {
+        static PledgeCostLine Cost(string name = "Serveriai", string? note = null, int amount = 40, string kind = "monthly", int? months = 12) =>
+            new(name, note, amount, kind, months);
+        static (string, string)? Check(params PledgeCostLine[] costs) => PledgeRules.CheckEstimate(null, null, costs, [5000, 13_000]);
+
+        PledgeRules.CheckEstimate(null, null, null, []).ShouldBeNull();
+        Check().ShouldBeNull();
+        Check(Cost(), Cost(kind: "once", months: null), Cost(new string('a', 120), new string('b', 300), 1_000_000, months: 24)).ShouldBeNull();
+        Check([.. Enumerable.Range(0, 40).Select(_ => Cost())]).ShouldBeNull("two costs may be alike");
+
+        var refused = ("pledge.costs", "costs");
+        Check([.. Enumerable.Range(0, 41).Select(_ => Cost())]).ShouldBe(refused);
+        Check(Cost(name: " ")).ShouldBe(refused);
+        Check(Cost(name: new string('a', 121))).ShouldBe(refused);
+        Check(Cost(note: new string('b', 301))).ShouldBe(refused);
+        Check(Cost(amount: 0)).ShouldBe(refused);
+        Check(Cost(amount: 1_000_001)).ShouldBe(refused);
+        Check(Cost(kind: "yearly")).ShouldBe(refused);
+        Check(Cost(months: null)).ShouldBe(refused);
+        Check(Cost(months: 0)).ShouldBe(refused);
+        Check(Cost(months: 25)).ShouldBe(refused);
+    }
+
+    [Fact]
+    public void A_cost_may_belong_to_one_of_the_campaigns_own_milestones()
+    {
+        static (string, string)? Check(int? milestone, params int[] milestones) =>
+            PledgeRules.CheckEstimate(null, null, [new("Serveriai", null, 40, "monthly", 12, milestone)], milestones);
+
+        Check(null).ShouldBeNull();
+        Check(null, 5000).ShouldBeNull();
+        Check(5000, 5000, 13_000).ShouldBeNull();
+        Check(5000).ShouldBe(("pledge.cost-milestone", "costs"));
+        Check(6000, 5000, 13_000).ShouldBe(("pledge.cost-milestone", "costs"));
+    }
+
+    [Fact]
+    public void An_estimates_title_and_note_are_optional_and_short()
+    {
+        PledgeRules.CheckEstimate(new string('a', 120), new string('b', 600), [], []).ShouldBeNull();
+        PledgeRules.CheckEstimate(new string('a', 121), null, [], []).ShouldBe(("pledge.estimate-title", "estimateTitle"));
+        PledgeRules.CheckEstimate(null, new string('b', 601), [], []).ShouldBe(("pledge.estimate-note", "estimateNote"));
     }
 
     [Fact]

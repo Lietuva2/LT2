@@ -1,0 +1,83 @@
+@using Lt2.Api.Contracts.Pledges
+@inject IStringLocalizer<PledgeText> T
+
+@* Design 8.30.3: the campaign's estimate, what the money is needed for, in the campaign's own card and opened on demand (owner,
+   2026-12-24): closed, its title and total; open, the note, then a table for each milestone's costs, or, when none names a
+   milestone, one of the one-time costs and one of the monthly ones. Each has its own sum and its costs from the largest (the
+   order the API gives). Tables, so a screen reader says which sum belongs to which cost; no scripts. *@
+<details class="more stack" id="pledge-estimate">
+    <summary class="linkish num">@T.Format("Estimate.Summary", Campaign.EstimateTitle ?? T["Estimate.Title"], PledgeBar.Euros(Campaign.Costs.Sum(c => c.Total)))</summary>
+    @if (Campaign.EstimateNote is { } note)
+    {
+        <div id="pledge-estimate-note"><TypedText Text="@note" Class="stack stack--tight" /></div>
+    }
+    @foreach (var part in Parts())
+    {
+        <table class="table pledge-costs" id="pledge-costs-@part.Id">
+            <caption>@part.Name</caption>
+            <thead class="visually-hidden"><tr><th scope="col">@T["Estimate.Name"]</th><th scope="col">@T["Estimate.Amount"]</th></tr></thead>
+            <tbody>
+                @foreach (var cost in part.Costs)
+                {
+                    <tr>
+                        <th scope="row">
+                            @cost.Name
+                            @if (cost.Note is { } why)
+                            {
+                                <span class="pledge-costs__note">@why</span>
+                            }
+                        </th>
+                        <td class="num">
+                            @T.Format("Estimate.Sum", PledgeBar.Euros(cost.Total))
+                            @if (cost.Kind == PledgeKinds.Monthly)
+                            {
+                                <span class="pledge-costs__note">@T.Format("Estimate.PerMonth", PledgeBar.Euros(cost.Amount), cost.Months)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th scope="row">@T["Estimate.PartTotal"]</th><td class="num">@T.Format("Estimate.Sum", PledgeBar.Euros(part.Costs.Sum(c => c.Total)))</td></tr>
+            </tfoot>
+        </table>
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public PledgeCampaignResponse Campaign { get; set; } = null!;
+
+    private sealed record Part(string Id, string Name, IReadOnlyList<PledgeCostResponse> Costs);
+
+    /// <summary>
+    /// The tables. A milestone's sum is a total from the start, so its own costs are what lies between the milestone before it and
+    /// itself, and the table's name says both. The costs of no milestone come last.
+    /// </summary>
+    private IEnumerable<Part> Parts()
+    {
+        var parts = new List<Part>();
+        if (Campaign.Costs.All(c => c.Milestone is null))
+        {
+            parts.Add(new(PledgeKinds.Once, T["Estimate.Once"], Of(c => c.Kind == PledgeKinds.Once)));
+            parts.Add(new(PledgeKinds.Monthly, T["Estimate.Monthly"], Of(c => c.Kind == PledgeKinds.Monthly)));
+        }
+        else
+        {
+            var before = 0;
+            foreach (var step in Campaign.Milestones)
+            {
+                var name = before == 0
+                    ? T.Format("Estimate.First", PledgeBar.Euros(step.Amount), step.Text)
+                    : T.Format("Estimate.Next", PledgeBar.Euros(before), PledgeBar.Euros(step.Amount), step.Text);
+                parts.Add(new(step.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture), name, Of(c => c.Milestone == step.Amount)));
+                before = step.Amount;
+            }
+
+            parts.Add(new("other", T["Estimate.Other"], Of(c => c.Milestone is null)));
+        }
+
+        return parts.Where(p => p.Costs.Count > 0);
+    }
+
+    private List<PledgeCostResponse> Of(Func<PledgeCostResponse, bool> belongs) => Campaign.Costs.Where(belongs).ToList();
+}

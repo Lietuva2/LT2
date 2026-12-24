@@ -699,6 +699,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Payments go through Paysera's Checkout (OAuth and signed webhooks), not the Classic WebToPay of the old platform;
   bank links only, cards later; the pay button shows from the start; monthly pledgers get a monthly email
   (2026-12-05).
+- A campaign may carry an estimate of what the money is needed for, entered cost by cost by an administrator; on `/parama`
+  it opens on demand, in the campaign's card (2026-12-24). Each cost may name the milestone it belongs to; the
+  first year is a milestone of its own (2026-12-24).
 - Three exceptions to the security rules, for Paysera: its webhook has no antiforgery or Origin check (the signature
   and the order read back instead), `api.paysera.com` is allowlisted, and the privacy notice names Paysera
   (2026-12-05).

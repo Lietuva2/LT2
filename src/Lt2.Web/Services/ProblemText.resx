@@ -300,6 +300,10 @@
   <data name="pledge.outcome" xml:space="preserve"><value>Pasirinkite, ar kampanijos tikslas pasiektas.</value></data>
   <data name="pledge.received" xml:space="preserve"><value>Gauta suma turi būti nuo 0 iki 1 000 000 eurų.</value></data>
   <data name="pledge.milestones" xml:space="preserve"><value>Galite nurodyti iki 5 etapų. Kiekvienam įrašykite skirtingą sumą nuo 1 iki 1 000 000 eurų ir aprašymą iki 120 ženklų.</value></data>
+  <data name="pledge.estimate-title" xml:space="preserve"><value>Sąmatos pavadinimas gali būti iki 120 ženklų.</value></data>
+  <data name="pledge.estimate-note" xml:space="preserve"><value>Pastaba apie sąmatą gali būti iki 600 ženklų.</value></data>
+  <data name="pledge.costs" xml:space="preserve"><value>Sąmatoje gali būti iki 40 išlaidų eilučių. Kiekvienai įrašykite pavadinimą (iki 120 ženklų) ir sumą nuo 1 iki 1 000 000 eurų be centų, o mėnesinei – ir mėnesių skaičių (nuo 1 iki 24). Paaiškinimas – iki 300 ženklų.</value></data>
+  <data name="pledge.cost-milestone" xml:space="preserve"><value>Etapą išlaidoms rinkitės iš šios kampanijos etapų.</value></data>
   <data name="pledge.reference" xml:space="preserve"><value>Tokio mokėjimo kodo šioje kampanijoje nėra.</value></data>
   <data name="pledge.payment" xml:space="preserve"><value>Įrašykite sumą eurais be centų, ne lygią nuliui. Klaidą taisykite suma su minuso ženklu.</value></data>
   <data name="pledge.received-note" xml:space="preserve"><value>Įrašykite, iš kur ši suma, iki 200 ženklų.</value></data>

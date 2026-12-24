@@ -593,6 +593,12 @@ internal sealed class PledgeCampaign
     /// <summary>Whole euros.</summary>
     public int Goal { get; set; }
 
+    /// <summary>What the estimate is for ("Pirmųjų veiklos metų sąmata"); none: only "Sąmata". Shown only with its costs.</summary>
+    public string? EstimateTitle { get; set; }
+
+    /// <summary>What a reader needs to know about the whole estimate, under its total: plain text.</summary>
+    public string? EstimateNote { get; set; }
+
     /// <summary>The last Vilnius day pledges are taken; none: until the campaign is closed.</summary>
     public DateOnly? LastDay { get; set; }
 
@@ -637,6 +643,33 @@ internal sealed class PledgeMilestone
     public int Amount { get; set; }
 
     public string Text { get; set; } = "";
+}
+
+/// <summary>
+/// <c>identity.pledge_cost</c> (design 8.30.1): a line of the campaign's estimate, what the money is needed for; at most
+/// <see cref="PledgeRules.CostsMax"/>, deleted with the campaign.
+/// </summary>
+internal sealed class PledgeCost
+{
+    public Guid Id { get; set; }
+
+    public Guid CampaignId { get; set; }
+
+    public string Name { get; set; } = "";
+
+    /// <summary>What the cost is and how it was reckoned.</summary>
+    public string? Note { get; set; }
+
+    /// <summary>The campaign's milestone the cost belongs to, by its sum; null for none.</summary>
+    public int? Milestone { get; set; }
+
+    /// <summary>Whole euros: once, or each month (<c>PledgeKinds</c>).</summary>
+    public int Amount { get; set; }
+
+    public string Kind { get; set; } = PledgeKinds.Once;
+
+    /// <summary>The months of a monthly cost; 1 for a one-time one.</summary>
+    public int Months { get; set; } = 1;
 }
 
 /// <summary>
