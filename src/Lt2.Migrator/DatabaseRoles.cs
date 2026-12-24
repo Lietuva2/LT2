@@ -90,7 +90,7 @@ public static class DatabaseRoles
         "identity.email_change", "identity.email_restore", // design 6.2: addresses an account is moving to or from
         "identity.person_confirmation", "identity.person_confirmation_attempt", // design 6.2: the hash of a confirmed person beside the account
         "identity.profile_report", "identity.retired_profile_id",
-        "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_request", "identity.pledge_received", "identity.pledge_payment", "identity.payment_callback", // design 8.30: pledgers' addresses, campaigns, support received without a pledge, Paysera payments
+        "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_cost", "identity.pledge_request", "identity.pledge_received", "identity.pledge_payment", "identity.payment_callback", // design 8.30: pledgers' addresses, campaigns, support received without a pledge, Paysera payments
         "identity.party_support", "identity.politician_link", "identity.politician_token", "identity.profile", "identity.role",
         "identity.role_activation", "identity.role_claim",
         "identity.session", "identity.sign_in_code", "identity.user", "identity.user_claim", "identity.user_login",

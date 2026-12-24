@@ -1,12 +1,18 @@
 namespace Lt2.Vocabulary;
 
-/// <summary>How a pledge would be given (design 8.30.2): once, or every month for a number of months.</summary>
+/// <summary>
+/// How a pledge would be given (design 8.30.2), and how a cost of the campaign's estimate is paid (8.30.1): once, or every month
+/// for a number of months.
+/// </summary>
 public static class PledgeKinds
 {
     public const string Once = "once";
     public const string Monthly = "monthly";
 
     public static readonly IReadOnlyList<string> All = [Once, Monthly];
+
+    /// <summary>The whole sum: a one-time amount as it is, a monthly one times its months.</summary>
+    public static long Counted(int amount, string kind, int months) => kind == Monthly ? (long)amount * months : amount;
 }
 
 /// <summary>Where a pledge campaign is (design 8.30.1): taking pledges, past its last day and not closed, or closed.</summary>

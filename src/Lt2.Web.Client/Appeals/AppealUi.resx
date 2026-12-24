@@ -1444,6 +1444,25 @@
   <data name="PledgeAdmin.MilestoneText" xml:space="preserve"><value>{0} etapo aprašymas</value></data>
   <data name="PledgeAdmin.MilestoneAdd" xml:space="preserve"><value>Pridėti etapą</value></data>
   <data name="PledgeAdmin.MilestoneRemove" xml:space="preserve"><value>Pašalinti</value></data>
+  <data name="PledgeAdmin.Estimate" xml:space="preserve"><value>Sąmata (nebūtina)</value></data>
+  <data name="PledgeAdmin.EstimateHint" xml:space="preserve"><value>Surašykite, kam reikia lėšų: iki 40 išlaidų eilučių. Paramos puslapyje sąmata atsiskleidžia paspaudus. Jei išlaidas priskirsite etapams, matysis, kam skiriamas kiekvienas etapas; kitaip atskirai rodysime vienkartines ir mėnesines išlaidas.</value></data>
+  <data name="PledgeAdmin.EstimateTitle" xml:space="preserve"><value>Sąmatos pavadinimas</value></data>
+  <data name="PledgeAdmin.EstimateTitleExample" xml:space="preserve"><value>pvz., Pirmųjų veiklos metų sąmata</value></data>
+  <data name="PledgeAdmin.Cost" xml:space="preserve"><value>{0} išlaidų eilutė</value></data>
+  <data name="PledgeAdmin.CostName" xml:space="preserve"><value>Išlaidos</value></data>
+  <data name="PledgeAdmin.CostKind" xml:space="preserve"><value>Kaip mokama</value></data>
+  <data name="PledgeAdmin.CostKind.once" xml:space="preserve"><value>Vieną kartą</value></data>
+  <data name="PledgeAdmin.CostKind.monthly" xml:space="preserve"><value>Kas mėnesį</value></data>
+  <data name="PledgeAdmin.CostSum" xml:space="preserve"><value>Suma eurais</value></data>
+  <data name="PledgeAdmin.CostMonths" xml:space="preserve"><value>Kiek mėnesių</value></data>
+  <data name="PledgeAdmin.CostMilestone" xml:space="preserve"><value>Kuriam etapui</value></data>
+  <data name="PledgeAdmin.CostMilestoneNone" xml:space="preserve"><value>Nepriskirta</value></data>
+  <data name="PledgeAdmin.CostMilestoneOption" xml:space="preserve"><value>{0} €: {1}</value></data>
+  <data name="PledgeAdmin.CostNote" xml:space="preserve"><value>Paaiškinimas (nebūtina)</value></data>
+  <data name="PledgeAdmin.CostAdd" xml:space="preserve"><value>Pridėti išlaidas</value></data>
+  <data name="PledgeAdmin.CostRemove" xml:space="preserve"><value>Pašalinti</value></data>
+  <data name="PledgeAdmin.EstimateTotal" xml:space="preserve"><value>Iš viso sąmatoje: {0} €</value></data>
+  <data name="PledgeAdmin.EstimateNote" xml:space="preserve"><value>Pastaba apie visą sąmatą (nebūtina)</value></data>
   <data name="PledgeAdmin.PayLinkAgain" xml:space="preserve"><value>Vėl prašyti dar nesumokėjusių visos sumos</value></data>
   <data name="PledgeAdmin.PayLinkClosedHint" xml:space="preserve"><value>Laiške nurodoma likusi pažadėtos paramos suma, kodas ir nuoroda sumokėti per „Paysera“. Tam pačiam pažadui – ne dažniau kaip kartą per 14 dienų. Adresą saugome tol, kol gauname visą pažadėtą sumą, bet ne ilgiau kaip 90 dienų po kampanijos uždarymo, o mėnesinės paramos atveju – 30 dienų po pažadėto laikotarpio pabaigos.</value></data>
   <data name="PledgeAdmin.PayLinkTitle" xml:space="preserve"><value>Prašyti sumokėti</value></data>

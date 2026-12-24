@@ -37,6 +37,7 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
     public DbSet<Pledge> Pledges => Set<Pledge>();
 
     public DbSet<PledgeMilestone> PledgeMilestones => Set<PledgeMilestone>();
+    public DbSet<PledgeCost> PledgeCosts => Set<PledgeCost>();
 
     public DbSet<PledgeRequest> PledgeRequests => Set<PledgeRequest>();
 
@@ -195,6 +196,8 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.HasKey(x => x.Id);
             b.Property(x => x.Title).HasMaxLength(PledgeRules.TitleMaxLength);
             b.Property(x => x.Text).HasMaxLength(PledgeRules.TextMaxLength);
+            b.Property(x => x.EstimateTitle).HasMaxLength(PledgeRules.EstimateTitleMaxLength);
+            b.Property(x => x.EstimateNote).HasMaxLength(PledgeRules.EstimateNoteMaxLength);
             b.Property(x => x.Outcome).HasMaxLength(16);
             b.HasIndex(x => x.CreatedAt);
         });
@@ -206,6 +209,22 @@ internal sealed class IdentityDb(DbContextOptions<IdentityDb> options)
             b.Property(x => x.Text).HasMaxLength(PledgeRules.MilestoneTextMaxLength);
             b.HasIndex(x => new { x.CampaignId, x.Amount }).IsUnique();
             b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PledgeCost>(b =>
+        {
+            b.ToTable("pledge_cost");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(PledgeRules.CostNameMaxLength);
+            b.Property(x => x.Note).HasMaxLength(PledgeRules.CostNoteMaxLength);
+            b.Property(x => x.Kind).HasMaxLength(16);
+            b.HasIndex(x => x.CampaignId);
+            b.HasOne<PledgeCampaign>().WithMany().HasForeignKey(x => x.CampaignId).OnDelete(DeleteBehavior.Cascade);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_pledge_cost_amount", "amount >= 1");
+                t.HasCheckConstraint("ck_pledge_cost_months", "months >= 1");
+            });
         });
 
         builder.Entity<Pledge>(b =>

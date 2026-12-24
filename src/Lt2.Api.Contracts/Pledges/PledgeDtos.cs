@@ -27,6 +27,14 @@ public sealed record PledgeCampaignResponse(
     /// <summary>With <see cref="OfferSupporter"/>: whether the member shows "Rėmėjas" now (the page's box is ticked).</summary>
     public bool SupporterShown { get; init; }
 
+    /// <summary>The estimate (design 8.30.1): what it is for and a note about the whole, null when not written.</summary>
+    public string? EstimateTitle { get; init; }
+
+    public string? EstimateNote { get; init; }
+
+    /// <summary>The estimate's costs, the largest whole sum first; empty when the campaign has no estimate.</summary>
+    public IReadOnlyList<PledgeCostResponse> Costs { get; init; } = [];
+
     /// <summary>"Gauta be pažado" entry by entry, newest first; only on the administrators' list.</summary>
     public IReadOnlyList<PledgeReceivedEntryResponse> ReceivedEntries { get; init; } = [];
 }
@@ -43,6 +51,31 @@ public sealed record PledgeMilestoneRequest
     public int Amount { get; init; }
 
     public string Text { get; init; } = "";
+}
+
+/// <summary>
+/// A cost of the campaign's estimate (design 8.30.1): whole euros, once or each month (<c>PledgeKinds</c>) for <c>Months</c>
+/// months, <c>Total</c>, its whole sum, and <c>Milestone</c>, the sum of the campaign's milestone it belongs to, if any.
+/// </summary>
+public sealed record PledgeCostResponse(string Name, string? Note, int Amount, string Kind, int Months, long Total, int? Milestone = null);
+
+/// <summary>A cost as an administrator writes it.</summary>
+public sealed record PledgeCostRequest
+{
+    public string Name { get; init; } = "";
+
+    /// <summary>What the cost is and how it was reckoned; optional.</summary>
+    public string? Note { get; init; }
+
+    public int Amount { get; init; }
+
+    public string Kind { get; init; } = PledgeKinds.Once;
+
+    /// <summary>The months of a monthly cost (1 to 24).</summary>
+    public int? Months { get; init; }
+
+    /// <summary>The sum of the campaign's milestone the cost belongs to; optional.</summary>
+    public int? Milestone { get; init; }
 }
 
 /// <summary>A member's own pledge: whole euros, once or each month for <c>Months</c> months.</summary>
@@ -133,6 +166,15 @@ public sealed record PledgeCampaignRequest
 
     /// <summary>Up to five steps, each a sum and what it makes possible; the goal stays the sum the outcome is decided by.</summary>
     public IReadOnlyList<PledgeMilestoneRequest> Milestones { get; init; } = [];
+
+    /// <summary>What the estimate is for ("Pirmųjų veiklos metų sąmata"); without it the page says only "Sąmata".</summary>
+    public string? EstimateTitle { get; init; }
+
+    /// <summary>What to know about the whole estimate; optional.</summary>
+    public string? EstimateNote { get; init; }
+
+    /// <summary>Up to 40 costs the money is needed for; without any the page shows no estimate.</summary>
+    public IReadOnlyList<PledgeCostRequest> Costs { get; init; } = [];
 }
 
 /// <summary>Closing a campaign: the outcome every pledger is emailed (reached: with the Paysera link, design 8.30.4).</summary>
@@ -166,6 +208,11 @@ public static class PledgeLimits
     public const int MonthsMax = 24;
     public const int MilestonesMax = 5;
     public const int MilestoneTextMaxLength = 120;
+    public const int CostsMax = 40;
+    public const int CostNameMaxLength = 120;
+    public const int CostNoteMaxLength = 300;
+    public const int EstimateTitleMaxLength = 120;
+    public const int EstimateNoteMaxLength = 600;
     public const int ReceivedNoteMax = 200;
 
     /// <summary>The amounts the form offers first; any whole sum up to <see cref="AmountMax"/> may be typed.</summary>
@@ -331,7 +378,21 @@ public sealed class PledgeCampaignRequestValidator : AbstractValidator<PledgeCam
                 && m.All(s => s is not null && s.Amount is >= 1 and <= PledgeLimits.GoalMax && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Trim().Length <= PledgeLimits.MilestoneTextMaxLength)
                 && m.Select(s => s.Amount).Distinct().Count() == m.Count))
             .WithMessage(l["Pledge.Milestones"]);
+        RuleFor(x => x.EstimateTitle).Must(t => (t ?? "").Trim().Length <= PledgeLimits.EstimateTitleMaxLength).WithMessage(l["Pledge.EstimateTitle"]);
+        RuleFor(x => x.EstimateNote).Must(t => (t ?? "").Trim().Length <= PledgeLimits.EstimateNoteMaxLength).WithMessage(l["Pledge.EstimateNote"]);
+        RuleFor(x => x.Costs).Must(c => c is null || (c.Count <= PledgeLimits.CostsMax && c.All(IsCost))).WithMessage(l["Pledge.Costs"]);
+        RuleFor(x => x.Costs).Must((request, costs) => !(costs ?? []).Select(c => c?.Milestone).OfType<int>()
+                .Except((request.Milestones ?? []).Where(m => m is not null).Select(m => m.Amount)).Any())
+            .WithMessage(l["Pledge.CostMilestone"]);
     }
+
+    private static bool IsCost(PledgeCostRequest? cost) =>
+        cost is not null
+        && (cost.Name ?? "").Trim().Length is >= 1 and <= PledgeLimits.CostNameMaxLength
+        && (cost.Note ?? "").Trim().Length <= PledgeLimits.CostNoteMaxLength
+        && cost.Amount is >= 1 and <= PledgeLimits.GoalMax
+        && PledgeKinds.All.Contains(cost.Kind)
+        && (cost.Kind != PledgeKinds.Monthly || cost.Months is >= 1 and <= PledgeLimits.MonthsMax);
 }
 
 public sealed class PledgeReceivedRequestValidator : AbstractValidator<PledgeReceivedRequest>

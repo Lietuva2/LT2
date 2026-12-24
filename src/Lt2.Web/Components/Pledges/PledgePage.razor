@@ -108,6 +108,10 @@
         <div class="stack stack--tight pledge-text-part" id="pledge-text">
             <TypedText Text="@campaign.Text" Class="stack stack--tight" />
         </div>
+        @if (campaign.Costs.Count > 0)
+        {
+            <PledgeEstimate Campaign="campaign" />
+        }
     </section>
 
     @if (campaign.State == CampaignStates.Open)

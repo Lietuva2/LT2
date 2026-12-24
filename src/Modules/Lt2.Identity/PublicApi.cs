@@ -734,6 +734,14 @@ public sealed record PledgeCampaignInfo(
     /// <summary>What came in and what the pledges still promise together make the goal (<c>PledgeRules.GoalReached</c>).</summary>
     public bool GoalReached { get; init; }
 
+    /// <summary>What the estimate is for, and what to know about the whole of it (design 8.30.1); null when not written.</summary>
+    public string? EstimateTitle { get; init; }
+
+    public string? EstimateNote { get; init; }
+
+    /// <summary>The estimate's costs, the largest first; none when the campaign has no estimate.</summary>
+    public IReadOnlyList<PledgeCostInfo> Costs { get; init; } = [];
+
     /// <summary>"Gauta be pažado" entry by entry, newest first; filled only for the administrators' list.</summary>
     public IReadOnlyList<PledgeReceivedInfo> ReceivedEntries { get; init; } = [];
 }
@@ -743,6 +751,18 @@ public sealed record PledgeMilestoneInfo(int Amount, string Text, int Percent);
 
 /// <summary>A milestone as an administrator writes it.</summary>
 public sealed record PledgeStep(int Amount, string Text);
+
+/// <summary>
+/// A cost of the estimate: whole euros, once or each month (<c>PledgeKinds</c>), its whole sum, and the sum of the milestone it
+/// belongs to, if any.
+/// </summary>
+public sealed record PledgeCostInfo(string Name, string? Note, int Amount, string Kind, int Months, long Total, int? Milestone = null);
+
+/// <summary>
+/// A cost as an administrator writes it; <paramref name="Months"/> only for a monthly one, <paramref name="Milestone"/> the sum of
+/// one of the campaign's milestones or none.
+/// </summary>
+public sealed record PledgeCostLine(string Name, string? Note, int Amount, string Kind, int? Months, int? Milestone = null);
 
 /// <summary>A pledge: whole euros, once or each month (<c>PledgeKinds</c>); <paramref name="Months"/> only for a monthly one.</summary>
 public sealed record NewPledge(int Amount, string Kind, int? Months);
@@ -767,7 +787,15 @@ public sealed record PaymentAddresses(string Success, string Failure, string Cal
 public sealed record PledgeReceivedInfo(DateOnly Day, int Euros, string Source, string? Note);
 
 /// <summary>What an administrator writes when opening or editing a campaign (design 8.30.1).</summary>
-public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, IReadOnlyList<PledgeStep> Milestones);
+public sealed record PledgeCampaignDraft(string Title, string Text, int Goal, DateOnly? LastDay, IReadOnlyList<PledgeStep> Milestones)
+{
+    /// <summary>The estimate (design 8.30.1): what it is for, a note about the whole, and its costs; all optional.</summary>
+    public string? EstimateTitle { get; init; }
+
+    public string? EstimateNote { get; init; }
+
+    public IReadOnlyList<PledgeCostLine> Costs { get; init; } = [];
+}
 
 /// <summary>
 /// Pledges towards a goal (design 8.30). A member pledges in one step with the account's address; a visitor asks for a code

@@ -72,7 +72,7 @@ else
                            aria-label="@L.Format("PledgeAdmin.MilestoneSum", n)" @bind="step.Amount" disabled="@Locked" />
                     <input class="input pledge-admin-step__text" maxlength="@PledgeLimits.MilestoneTextMaxLength" id="pledge-admin-step-@n-text"
                            aria-label="@L.Format("PledgeAdmin.MilestoneText", n)" @bind="step.Text" @bind:event="oninput" disabled="@Locked" />
-                    <button type="button" class="btn btn--plain" id="pledge-admin-step-@n-remove" disabled="@Locked" @onclick="() => _steps.Remove(step)">@L["PledgeAdmin.MilestoneRemove"]</button>
+                    <button type="button" class="btn btn--plain" id="pledge-admin-step-@n-remove" disabled="@Locked" @onclick="() => RemoveStep(step)">@L["PledgeAdmin.MilestoneRemove"]</button>
                 </div>
             }
             @if (_steps.Count < PledgeLimits.MilestonesMax)
@@ -82,6 +82,89 @@ else
                 </div>
             }
             <FieldError Errors="Errors" Field="milestones" For="pledge-admin-step-add" />
+        </fieldset>
+        @* Design 8.30.1: the estimate, what the money is needed for, cost by cost; the page sorts and sums it. *@
+        <fieldset class="stack stack--tight @ErrorClass("costs")" id="pledge-admin-estimate">
+            <legend class="label">@L["PledgeAdmin.Estimate"]</legend>
+            <p class="field__hint" id="pledge-admin-estimate-hint">@L["PledgeAdmin.EstimateHint"]</p>
+            <div class="field @ErrorClass("estimateTitle")">
+                <label for="pledge-admin-estimate-title">@L["PledgeAdmin.EstimateTitle"]</label>
+                <input class="input" id="pledge-admin-estimate-title" maxlength="@PledgeLimits.EstimateTitleMaxLength" placeholder="@L["PledgeAdmin.EstimateTitleExample"]"
+                       @bind="_estimateTitle" @bind:event="oninput" disabled="@Locked" aria-invalid="@Invalid("estimateTitle")" aria-describedby="@DescribedBy("estimateTitle", "pledge-admin-estimate-title")" />
+                <FieldError Errors="Errors" Field="estimateTitle" For="pledge-admin-estimate-title" />
+            </div>
+            @for (var i = 0; i < _costs.Count; i++)
+            {
+                var cost = _costs[i];
+                var id = $"pledge-admin-cost-{i + 1}";
+                <div class="stack stack--tight pledge-cost" role="group" aria-label="@L.Format("PledgeAdmin.Cost", i + 1)" id="@id" @key="cost">
+                    <div class="field">
+                        <label for="@($"{id}-name")">@L["PledgeAdmin.CostName"]</label>
+                        <input class="input" id="@($"{id}-name")" maxlength="@PledgeLimits.CostNameMaxLength" @bind="cost.Name" @bind:event="oninput" disabled="@Locked" />
+                    </div>
+                    <div class="pledge-cost__sums">
+                        <div class="field">
+                            <label for="@($"{id}-kind")">@L["PledgeAdmin.CostKind"]</label>
+                            <select class="input" id="@($"{id}-kind")" @bind="cost.Kind" disabled="@Locked">
+                                @foreach (var kind in PledgeKinds.All)
+                                {
+                                    <option value="@kind">@L["PledgeAdmin.CostKind." + kind]</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="@($"{id}-amount")">@L["PledgeAdmin.CostSum"]</label>
+                            <input class="input num" type="number" min="1" max="@PledgeLimits.GoalMax" step="1" id="@($"{id}-amount")" @bind="cost.Amount" @bind:event="oninput" disabled="@Locked" />
+                        </div>
+                        @if (cost.Kind == PledgeKinds.Monthly)
+                        {
+                            <div class="field">
+                                <label for="@($"{id}-months")">@L["PledgeAdmin.CostMonths"]</label>
+                                <input class="input num" type="number" min="1" max="@PledgeLimits.MonthsMax" step="1" id="@($"{id}-months")" @bind="cost.Months" @bind:event="oninput" disabled="@Locked" />
+                            </div>
+                        }
+                    </div>
+                    @if (_steps.Count > 0)
+                    {
+                        <div class="field">
+                            <label for="@($"{id}-milestone")">@L["PledgeAdmin.CostMilestone"]</label>
+                            <select class="input" id="@($"{id}-milestone")" value="@(cost.Step is { } own ? _steps.IndexOf(own).ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" disabled="@Locked"
+                                    @onchange="e => cost.Step = StepAt(e.Value)">
+                                <option value="">@L["PledgeAdmin.CostMilestoneNone"]</option>
+                                @for (var s = 0; s < _steps.Count; s++)
+                                {
+                                    <option value="@s">@L.Format("PledgeAdmin.CostMilestoneOption", PledgeBar.Euros(_steps[s].Amount ?? 0), _steps[s].Text ?? "")</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <div class="field">
+                        <label for="@($"{id}-note")">@L["PledgeAdmin.CostNote"]</label>
+                        <textarea class="textarea" rows="2" id="@($"{id}-note")" maxlength="@PledgeLimits.CostNoteMaxLength" @bind="cost.Note" @bind:event="oninput" disabled="@Locked"></textarea>
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn btn--plain" id="@($"{id}-remove")" disabled="@Locked" @onclick="() => _costs.Remove(cost)">@L["PledgeAdmin.CostRemove"]</button>
+                    </div>
+                </div>
+            }
+            @if (_costs.Count < PledgeLimits.CostsMax)
+            {
+                <div class="row">
+                    <button type="button" class="btn btn--plain" id="pledge-admin-cost-add" disabled="@Locked" @onclick="() => _costs.Add(new Cost())">@L["PledgeAdmin.CostAdd"]</button>
+                </div>
+            }
+            <FieldError Errors="Errors" Field="costs" For="pledge-admin-cost-add" />
+            @if (_costs.Count > 0)
+            {
+                <p class="num" id="pledge-admin-estimate-total"><b>@L.Format("PledgeAdmin.EstimateTotal", PledgeBar.Euros(_costs.Sum(c => c.Total)))</b></p>
+            }
+            <div class="field @ErrorClass("estimateNote")">
+                <label for="pledge-admin-estimate-note">@L["PledgeAdmin.EstimateNote"]</label>
+                <textarea class="textarea" rows="3" id="pledge-admin-estimate-note" maxlength="@PledgeLimits.EstimateNoteMaxLength" @bind="_estimateNote" @bind:event="oninput"
+                          disabled="@Locked" aria-invalid="@Invalid("estimateNote")" aria-describedby="@DescribedBy("estimateNote", "pledge-admin-estimate-note", "pledge-admin-estimate-note-hint")"></textarea>
+                <TextLayoutHint Id="pledge-admin-estimate-note-hint" />
+                <FieldError Errors="Errors" Field="estimateNote" For="pledge-admin-estimate-note" />
+            </div>
         </fieldset>
         <div class="field @ErrorClass("lastDay")">
             <label for="pledge-admin-last-day">@L["PledgeAdmin.LastDay"]</label>
@@ -237,6 +320,9 @@ else
     });
 
     private List<Step> _steps = [];
+    private List<Cost> _costs = [];
+    private string? _estimateTitle;
+    private string? _estimateNote;
     private bool _refused;
     private string? _title;
     private string? _text;
@@ -271,6 +357,10 @@ else
         _goal = current?.Goal;
         _lastDay = current?.LastDay is { } day ? Display.Day(day) : null;
         _steps = current?.Milestones.Select(m => new Step { Amount = m.Amount, Text = m.Text }).ToList() ?? [];
+        _estimateTitle = current?.EstimateTitle;
+        _estimateNote = current?.EstimateNote;
+        _costs = current?.Costs.Select(c => new Cost { Name = c.Name, Note = c.Note, Amount = c.Amount, Kind = c.Kind, Months = c.Kind == PledgeKinds.Monthly ? c.Months : 12,
+            Step = _steps.Find(s => s.Amount == c.Milestone) }).ToList() ?? [];
     }
 
     private async Task LoadAsync()
@@ -300,8 +390,12 @@ else
         var request = new PledgeCampaignRequest { Title = _title ?? "", Text = _text ?? "", Goal = _goal ?? 0, LastDay = lastDay,
             Milestones = _steps.Where(s => s.Amount is not null || !string.IsNullOrWhiteSpace(s.Text))
                 .Select(s => new PledgeMilestoneRequest { Amount = s.Amount ?? 0, Text = s.Text ?? "" }).OrderBy(s => s.Amount).ToList(),
+            EstimateTitle = _estimateTitle, EstimateNote = _estimateNote,
+            Costs = _costs.Where(c => c.Amount is not null || !string.IsNullOrWhiteSpace(c.Name) || !string.IsNullOrWhiteSpace(c.Note))
+                .Select(c => new PledgeCostRequest { Name = c.Name ?? "", Note = c.Note, Amount = c.Amount ?? 0, Kind = c.Kind, Months = c.Kind == PledgeKinds.Monthly ? c.Months : null,
+                    Milestone = c.Step?.Amount }).ToList(),
         };
-        var fields = new[] { "title", "text", "goal", "lastDay", "milestones" };
+        var fields = new[] { "title", "text", "goal", "lastDay", "milestones", "estimateTitle", "estimateNote", "costs" };
         if (current is null)
         {
             if (!Succeeded(await Pledges.OpenAsync(request), fields))
@@ -335,6 +429,38 @@ else
         await LoadAsync();
         Info ??= L["PledgeAdmin.ClosedDone"];
     });
+
+    private Step? StepAt(object? value) =>
+        int.TryParse(value as string, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index) && index < _steps.Count ? _steps[index] : null;
+
+    /// <summary>A removed milestone leaves its costs in the estimate, without a milestone.</summary>
+    private void RemoveStep(Step step)
+    {
+        _steps.Remove(step);
+        foreach (var cost in _costs.Where(c => c.Step == step))
+        {
+            cost.Step = null;
+        }
+    }
+
+    /// <summary>A cost of the estimate as typed.</summary>
+    private sealed class Cost
+    {
+        public string? Name { get; set; }
+
+        public string? Note { get; set; }
+
+        public int? Amount { get; set; }
+
+        public string Kind { get; set; } = PledgeKinds.Monthly;
+
+        public int? Months { get; set; } = 12;
+
+        /// <summary>The row of the milestone it belongs to, so that a sum changed there is followed.</summary>
+        public Step? Step { get; set; }
+
+        public long Total => PledgeKinds.Counted(Amount ?? 0, Kind, Months ?? 0);
+    }
 
     /// <summary>A milestone row as typed.</summary>
     private sealed class Step

@@ -13,6 +13,13 @@ internal static class PledgeRules
     public const int MilestonesMax = 5;
     public const int MilestoneTextMaxLength = 120;
 
+    /// <summary>The estimate's lines, and its texts' lengths (design 8.30.1).</summary>
+    public const int CostsMax = 40;
+    public const int CostNameMaxLength = 120;
+    public const int CostNoteMaxLength = 300;
+    public const int EstimateTitleMaxLength = 120;
+    public const int EstimateNoteMaxLength = 600;
+
     /// <summary>An administrator's description of an entry of "Gauta be pažado".</summary>
     public const int ReceivedNoteMax = 200;
 
@@ -76,8 +83,7 @@ internal static class PledgeRules
     /// What a pledge adds towards the goal (design 8.30.2): a one-time pledge its amount, a monthly one its amount times its
     /// months.
     /// </summary>
-    public static long Counted(int amount, string kind, int months) =>
-        kind == PledgeKinds.Monthly ? (long)amount * months : amount;
+    public static long Counted(int amount, string kind, int months) => PledgeKinds.Counted(amount, kind, months);
 
     /// <summary>The months as stored: those given for a monthly pledge, 1 for a one-time one.</summary>
     public static int MonthsOf(string kind, int? months) => kind == PledgeKinds.Monthly ? months ?? 0 : 1;
@@ -150,6 +156,41 @@ internal static class PledgeRules
 
         return milestones.Select(m => m.Amount).Distinct().Count() == milestones.Count ? null : "pledge.milestones";
     }
+
+    /// <summary>
+    /// The refusal of a campaign's estimate, or null when it holds (design 8.30.1): a title and a note within their lengths, both
+    /// optional; at most <see cref="CostsMax"/> costs, each with a name, an optional explanation, a sum from 1 to
+    /// <see cref="GoalMax"/>, for a monthly one its months, 1 to <see cref="MonthsMax"/>, and optionally the milestone it belongs
+    /// to, one of <paramref name="milestones"/> by its sum.
+    /// </summary>
+    public static (string Code, string Field)? CheckEstimate(
+        string? title, string? note, IReadOnlyList<PledgeCostLine>? costs, IEnumerable<int> milestones)
+    {
+        if ((title ?? "").Trim().Length > EstimateTitleMaxLength)
+        {
+            return ("pledge.estimate-title", "estimateTitle");
+        }
+
+        if ((note ?? "").Trim().Length > EstimateNoteMaxLength)
+        {
+            return ("pledge.estimate-note", "estimateNote");
+        }
+
+        var lines = costs ?? [];
+        if (lines.Count > CostsMax || !lines.All(IsCost))
+        {
+            return ("pledge.costs", "costs");
+        }
+
+        return lines.Select(c => c.Milestone).OfType<int>().Except(milestones).Any() ? ("pledge.cost-milestone", "costs") : null;
+    }
+
+    private static bool IsCost(PledgeCostLine cost) =>
+        (cost.Name ?? "").Trim().Length is >= 1 and <= CostNameMaxLength
+        && (cost.Note ?? "").Trim().Length <= CostNoteMaxLength
+        && cost.Amount is >= 1 and <= GoalMax
+        && PledgeKinds.All.Contains(cost.Kind)
+        && (cost.Kind != PledgeKinds.Monthly || cost.Months is >= 1 and <= MonthsMax);
 
     /// <summary>The sum the whole bar stands for: the goal, or the highest milestone when one lies beyond it.</summary>
     public static int Scale(int goal, IEnumerable<int> milestones) => Math.Max(goal, milestones.DefaultIfEmpty(0).Max());
