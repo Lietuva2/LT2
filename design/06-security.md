@@ -188,8 +188,13 @@ read-only file system and dropped capabilities.
   cached for an hour. Without the setting the path answers 404.
 
 **Not built.** Secret scanning (a repository setting the owner switches on; the repository holds no secrets), a container
-image scan, an SBOM per release, images signed and pulled by digest. An external penetration test before the first real
-summary is sent.
+image scan, an SBOM per release, images signed and pulled by digest.
+
+**Our own security check, before the first real summary is sent (not done yet).** We test a running copy ourselves, with
+invented data: accounts of each role try to reach what is not theirs, above all another person's position. Free scans of
+the code, the packages, the images and the running site go with it; the scanning service is not chosen. What is found is
+fixed, or written down with the reason, before the summary goes out. No outsider checks the site, so the check does not
+stand for an independent test, and nothing we publish calls it one.
 
 ## 6.8 Rules held throughout
 

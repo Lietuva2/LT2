@@ -22,6 +22,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A public profile switched on under an earlier consent text stays on (the earlier consent covered it); the person is asked
   once, on the account page where the switch is, by one line and a way to read the text in force and accept it; switching the
   profile off stays one step; no email, no banner elsewhere (8.25.1, 2026-11-19, "go ahead with the designer's recommendations").
+- Our own security check with free scans, not an external penetration test, comes before the first real summary to MPs
+  (6.7, 2026-12-25).
 
 ## 6.2 Sign-in and accounts
 
