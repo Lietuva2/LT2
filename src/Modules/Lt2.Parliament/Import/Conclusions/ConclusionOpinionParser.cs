@@ -15,7 +15,7 @@ namespace Lt2.Parliament.Import.Conclusions;
 internal static partial class ConclusionOpinionParser
 {
     /// <summary>Raised when the reading changes: a stored conclusion read by an older one is read again.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     public const int MakersMaxLength = 2000;
 

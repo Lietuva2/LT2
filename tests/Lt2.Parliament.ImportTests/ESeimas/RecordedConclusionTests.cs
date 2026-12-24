@@ -89,6 +89,53 @@ public sealed class RecordedConclusionTests
             p => (p.For, p.Against, p.Abstain).ShouldBe((8, 1, 0)));
     }
 
+    /// <summary>
+    /// How the older conclusions not read on 2026-12-24 were written, with invented names: the committee in the genitive, a date with a
+    /// space or underscores, the decision without its own "Sprendimas:", the votes in another order, before their words, or after "pritarti".
+    /// </summary>
+    [Theory]
+    [InlineData("inovacijų komitetas", "inovacijų komiteto")]
+    [InlineData("2026-12-09 Nr.", "2026-12 –09 Nr.")]
+    [InlineData("2026-12-09 Nr. 108-P-12", "2026-12-09_ Nr. 108-P-12__")]
+    [InlineData("7. Komiteto pasiūlymai ir sprendimas:</p><p>7.1. Pasiūlymai: nėra.</p><p>7.2. Sprendimas:", "7. Komiteto sprendimas ir pasiūlymai:")]
+    [InlineData("7. Komiteto pasiūlymai ir sprendimas:</p><p>7.1. Pasiūlymai: nėra.</p><p>7.2. Sprendimas:", "7. Komiteto sprendimas:")]
+    [InlineData("7.2. Sprendimas:", "7.2. Sprendimas (pagal Seimo statuto 150 straipsnį, pateikiami šio sprendimo argumentai):")]
+    [InlineData("už – 8, prieš – 1, susilaikė – 0.", "už – 8, susilaikė – 0, prieš – 1, pritarta balsų dauguma.")]
+    [InlineData("už – 8, prieš – 1, susilaikė – 0.", "8 už; 1 prieš; 0 susilaikė.")]
+    [InlineData("už – 8, prieš – 1, susilaikė – 0.", "už – 8, prieš – 1, susilaikė – 0 (balsavimo rezultatą lėmė komiteto pirmininko balsas).")]
+    [InlineData("PROJEKTO NR. XVP-0412(2)", "ĮSTATYMO NR. XV-1051 PAKEITIMO PROJEKTO NR. xv-0412")]
+    public void What_an_older_conclusion_wrote_differently_is_read_the_same(string usual, string written)
+    {
+        var html = Conclusion("Ekonomikos ir inovacijų komitetas", "XVP-0412(2)", "pritarti komiteto patobulintam projektui XVP-0412(2)", "už – 8, prieš – 1, susilaikė – 0.");
+        html.ShouldContain(usual);
+
+        ConclusionParser.Parse(html.Replace(usual, written, StringComparison.Ordinal)).ShouldBe(ConclusionParser.Parse(html));
+        ConclusionParser.Parse(html).ShouldSatisfyAllConditions(
+            p => p.Succeeded.ShouldBeTrue(), p => p.BillNumber.ShouldBe("XVP-0412"), p => (p.For, p.Against, p.Abstain).ShouldBe((8, 1, 0)));
+    }
+
+    [Theory]
+    [InlineData("pritarti bendru sutarimu (už – 11, prieš – 0, susilaikė – 0)", CommitteeDecisions.Approve, "pritarti komiteto patobulintam projektui")]
+    [InlineData("bendru sutarimu", CommitteeDecisions.Reject, "įstatymo projektą atmesti, atsižvelgiant į tai, kad pritarti kitam projektui nesiūloma")]
+    [InlineData("bendru sutarimu", CommitteeDecisions.Return, "grąžinti projektą iniciatoriams tobulinti")]
+    public void The_decision_right_after_komiteto_sprendimas_ir_pasiulymai_is_read(string vote, string expected, string decision)
+    {
+        var html = Conclusion("Žmogaus teisių komiteto", "XVP-0412", decision, vote)
+            .Replace("7. Komiteto pasiūlymai ir sprendimas:</p><p>7.1. Pasiūlymai: nėra.</p><p>7.2. Sprendimas:", "7. Komiteto sprendimas ir pasiūlymai:", StringComparison.Ordinal);
+
+        ConclusionParser.Parse(html).ShouldSatisfyAllConditions(
+            p => p.Committee.ShouldBe("Žmogaus teisių komitetas"), p => p.Decision.ShouldBe(expected), p => p.Consensus.ShouldBeTrue());
+    }
+
+    /// <summary>XVP-1374, XVP-1445 and others of 2026-12: also with the committee in the genitive it decides nothing on the bill.</summary>
+    [Fact]
+    public void An_additional_conclusion_with_the_committee_in_the_genitive_is_one_too() =>
+        ConclusionParser.Parse(
+                "<p>LIETUVOS RESPUBLIKOS SEIMO</p><p>teisės ir teisėtvarkos komiteto</p><p>PAGRINDINio KOMITETO PAPILDOMA IŠVADA (*)</p><p>DĖL PROJEKTO NR. XVP-0412(2)</p><p>2026-12-21 Nr. 102-P-64</p>"
+                + "<table><tr><td>Pasiūlymo teikėjas, data</td><td>Komiteto sprendimas</td></tr><tr><td>Seimo kanceliarijos Teisės departamentas</td><td>Pritarti<p>Balsavimo rezultatai:</p><p>už – 9, prieš – 0, susilaikė – 0.</p></td></tr></table>")
+            .ShouldSatisfyAllConditions(
+                p => p.Additional.ShouldBeTrue(), p => p.Committee.ShouldBe("teisės ir teisėtvarkos komitetas"), p => p.Failure.ShouldBe(ReadingProblems.NoResult));
+
     /// <summary>A committee may vote on a proposal in its table too; the bill's vote is the one after the last "Sprendimas:".</summary>
     [Fact]
     public void A_vote_on_a_proposal_in_the_table_is_not_the_bills()

@@ -40,12 +40,43 @@ internal static class ConclusionRules
     /// <summary>Whether the last look-up tried gave an answer.</summary>
     public static bool Answered(Bill bill) => bill.ConclusionsSoughtAt is { } sought && !(bill.ConclusionsTriedAt > sought);
 
+    /// <summary>What a current committee was called earlier in the term; its conclusions of that time have the old name.</summary>
+    private static readonly Dictionary<string, string> FormerNames = new(StringComparer.Ordinal)
+    {
+        ["ekonomikos komitetas"] = "ekonomikos ir inovacijų komitetas", // both number their conclusions 108-P-…
+    };
+
     /// <summary>
-    /// The current committee whose name is <paramref name="written"/> (the conclusion's heading, any case and spacing), or
-    /// null.
+    /// The current committee whose name is <paramref name="written"/> (the conclusion's heading, any case and spacing), or was; or
+    /// the only one whose name differs from it by a single letter, a slip of typing; or null.
     /// </summary>
-    public static CommitteeRef? Committee(string written, IEnumerable<CommitteeRef> committees) =>
-        committees.FirstOrDefault(c => string.Equals(Normal(c.Name), Normal(written), StringComparison.Ordinal));
+    public static CommitteeRef? Committee(string written, IEnumerable<CommitteeRef> committees)
+    {
+        var name = Normal(written);
+        name = FormerNames.GetValueOrDefault(name, name);
+        var current = committees.Select(c => (Committee: c, Name: Normal(c.Name))).ToList();
+        if (current.FirstOrDefault(c => c.Name == name).Committee is { } exact)
+        {
+            return exact;
+        }
+
+        var near = current.Where(c => DiffersByOneLetter(c.Name, name)).ToList();
+        return near.Count == 1 ? near[0].Committee : null;
+    }
+
+    /// <summary>Whether one letter missing, added or another one makes <paramref name="a"/> into <paramref name="b"/>.</summary>
+    private static bool DiffersByOneLetter(string a, string b)
+    {
+        var (longer, shorter) = a.Length >= b.Length ? (a, b) : (b, a);
+        var at = 0;
+        while (at < shorter.Length && longer[at] == shorter[at])
+        {
+            at++;
+        }
+
+        return longer.Length - shorter.Length <= 1
+            && longer.AsSpan(Math.Min(at + 1, longer.Length)).SequenceEqual(shorter.AsSpan(longer.Length == shorter.Length ? Math.Min(at + 1, shorter.Length) : at));
+    }
 
     private static string Normal(string name) =>
         string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
