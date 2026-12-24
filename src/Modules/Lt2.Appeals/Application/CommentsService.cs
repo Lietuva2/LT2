@@ -360,9 +360,10 @@ internal sealed class CommentsService(
             }
         }
 
-        if (await reads.NamedProposalRefusalAsync(request.ProposalId, bill.Bill.Number, cancellationToken) is { } noProposal)
+        var named = await reads.NameableProposalsAsync(request.ProposalIds, bill.Bill.Number, cancellationToken);
+        if (!named.IsSuccess)
         {
-            return noProposal;
+            return named.Error!;
         }
 
         var comment = new Comment
@@ -376,7 +377,7 @@ internal sealed class CommentsService(
             SeimasPersonId = voice == CommentVoices.Mp ? target.SeimasPersonId : null,
             AuthorUserId = userId,
             Text = normalised,
-            ProposalId = request.ProposalId,
+            ProposalIds = named.Value,
             CreatedAt = clock.GetUtcNow(),
         };
         db.Comments.Add(comment);
@@ -478,14 +479,15 @@ internal sealed class CommentsService(
             return Error.Conflict(reacted);
         }
 
-        if (await reads.NamedProposalRefusalAsync(request.ProposalId, comment.BillNumber, cancellationToken) is { } noProposal)
+        var named = await reads.NameableProposalsAsync(request.ProposalIds, comment.BillNumber, cancellationToken);
+        if (!named.IsSuccess)
         {
-            return noProposal;
+            return named.Error!;
         }
 
         var now = clock.GetUtcNow();
         comment.Text = normalised;
-        comment.ProposalId = request.ProposalId;
+        comment.ProposalIds = named.Value;
         comment.EditedAt = now;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -843,13 +845,13 @@ internal sealed class CommentsService(
         var people = rows.Where(c => c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is not null).Select(c => c.AuthorUserId!.Value).Concat(agreements.Select(a => a.UserId)).Distinct().ToList();
         var profiles = await reads.ProfilesAsync(people, ct);
         var byComment = agreements.ToLookup(a => a.CommentId);
-        var named = await reads.NamedProposalsAsync(rows.Select(c => c.ProposalId), ct);
+        var named = await reads.NamedProposalsAsync(rows.Select(c => c.ProposalIds), ct);
         var views = rows.ToDictionary(c => c.Id, c => new CommentView(
                 c.Id,
                 c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } a ? authors[c.Id] with { ProfileId = profiles.GetValueOrDefault(a)?.ProfileId } : authors[c.Id],
                 c.Text,
                 c.CreatedAt,
-                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposal = named.Of(c.ProposalId) });
+                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposals = named.Of(c.ProposalIds) });
         var peopleOf = rows
             .SelectMany(c => (c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } author ? [author] : Array.Empty<Guid>())
                 .Concat(byComment[c.Id].Select(x => x.UserId))
@@ -893,7 +895,7 @@ internal sealed class CommentsService(
         // Every row's target, the arguments' authors' names and the organisations' names, read together.
         var targets = await CommentTargets.ReadManyAsync(db, rows.Select(c => (c.TargetKind, c.TargetId)), ct);
         var targetAuthors = await reads.NamesAsync(targets.Values.Where(t => t.ReasonAuthorUserId is not null).Select(t => t.ReasonAuthorUserId!.Value), ct);
-        var named = await reads.NamedProposalsAsync(rows.Select(c => c.ProposalId), ct);
+        var named = await reads.NamedProposalsAsync(rows.Select(c => c.ProposalIds), ct);
         var result = new List<QueueComment>(rows.Count);
         foreach (var c in rows)
         {

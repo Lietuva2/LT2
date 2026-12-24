@@ -3,6 +3,7 @@ using Bunit;
 using Bunit.TestDoubles;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Web.Client;
 using Lt2.Web.Client.Appeals;
 using Microsoft.AspNetCore.Components;
@@ -328,58 +329,128 @@ public sealed class RecordReasonsTests : BunitContext
     }
 
     /// <summary>
-    /// Design 8.33.7: whoever writes may name a proposal to the bill: one quiet button, only on a bill with described proposals, that
-    /// reads them when pressed; the text then says which. Whoever does not press it sends none.
+    /// Design 8.33.7: whoever writes may mention proposals to the bill: one quiet button, only on a bill with described proposals, that
+    /// reads them when pressed and lists them with who made them; the text then says which. Whoever does not press it sends none.
     /// </summary>
     [Fact]
-    public void Writing_an_argument_may_name_a_proposal_to_the_bill()
+    public void Writing_an_argument_may_mention_proposals_to_the_bill()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
-        _appeals.On("FindSimilarAsync", ApiResult<IReadOnlyList<ReasonResponse>>.Ok([]));
-        _appeals.On("WriteReasonAsync", ApiResult<ReasonCreatedResponse>.Ok(new ReasonCreatedResponse(First, "published")));
-        var (open, decided) = (Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"));
-        Lt2.Api.Contracts.Parliament.BillProposalResponse Proposal(Guid id, string? title) =>
-            new(id, new DateOnly(2026, 11, 10), Bill, "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pavyzdys", false, [], "Pavyzdinė asociacija") { Title = title };
-        _parliament.On("GetBillProposalsAsync", ApiResult<Lt2.Api.Contracts.Parliament.BillProposalsResponse>.Ok(
-            new([Proposal(open, "Mažesnis tarifas"), Proposal(Guid.NewGuid(), null)], 2) { Decided = [Proposal(decided, "Didesnė riba")], DecidedTotal = 1, Described = 2 }));
-        var state = Services.GetRequiredService<MyBillState>();
         var named = 0;
-        state.ProposalNamed += _ => named++;
-
+        var (open, decided) = OfferProposals(() => named++, offer: false);
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
         reasons.Find("#add-reason").Click();
         reasons.FindAll("#reason-proposal-open").ShouldBeEmpty("no described proposals on the bill");
         reasons.Find("#write-reason button[type=button].btn--plain").Click();
 
-        state.OfferProposals(Bill, any: true);
+        Services.GetRequiredService<MyBillState>().OfferProposals(Bill, any: true);
         reasons.Find("#add-reason").Click();
         _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
         reasons.Find("#reason-proposal-open").TextContent.ShouldBe("Paminėti pasiūlymą");
         reasons.Find("#reason-proposal-open").Click();
-        reasons.WaitForAssertion(() => reasons.FindAll("#reason-proposal option").Select(o => o.TextContent)
-            .ShouldBe(["Pasirinkite pasiūlymą", "Mažesnis tarifas · 2026-11-10", "Didesnė riba · 2026-11-10"], "the described ones"));
-        reasons.FindAll("#reason-proposal optgroup").Select(g => g.GetAttribute("label")).ShouldBe(["Svarstomi", "Nebesvarstomi"]);
-        reasons.FindAll("#reason-proposal-filter").ShouldBeEmpty("too few to search");
+        reasons.WaitForAssertion(() => Options().ShouldBe(
+            ["Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"], "the described ones, with who made them"));
+        reasons.FindAll("#reason-proposal-list [role=group]").Select(g => g.GetAttribute("aria-label")).ShouldBe(["Svarstomi", "Nebesvarstomi"]);
 
-        ReasonRequest Sent()
-        {
-            reasons.Find("#reason-text").Input("Argumentas apie pasiūlymą, kurį verta aptarti.");
-            reasons.Find("#write-reason").Submit();
-            reasons.WaitForAssertion(() => reasons.FindAll("#write-reason").ShouldBeEmpty());
-            return (ReasonRequest)_appeals.Arguments[_appeals.Calls.LastIndexOf("WriteReasonAsync")][1]!;
-        }
+        // By a word of the title or a maker's name, without the Lithuanian marks; Enter takes the marked one.
+        reasons.Find("#reason-proposal-search").Input("xyz");
+        reasons.FindAll("#reason-proposal-list").ShouldBeEmpty();
+        reasons.Find("#reason-proposal-found").TextContent.ShouldBe("Tokio pasiūlymo nėra.");
+        reasons.Find("#reason-proposal-search").Input("jonait");
+        Options().ShouldBe(["Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10"]);
+        reasons.Find("#reason-proposal-search").KeyDown("Enter");
+        reasons.WaitForAssertion(() => Chosen().ShouldBe(["„Mažesnis tarifas“ (Ona Jonaitienė ir dar 1)"]));
+        reasons.FindAll("#reason-proposal-search").ShouldBeEmpty("chosen: the search closes");
+
+        // Another one: those chosen are left out of the list.
+        reasons.Find("#reason-proposal-open").TextContent.ShouldBe("Paminėti dar vieną pasiūlymą");
+        reasons.Find("#reason-proposal-open").Click();
+        Options().ShouldBe(["Didesnė riba|Pavyzdinė asociacija · 2026-11-10"]);
+        reasons.Find("#reason-proposal-list [role=option]").Click();
+        Chosen().Count.ShouldBe(2);
 
         reasons.Find("#reason-side-for").Change(true);
-        reasons.Find("#reason-proposal").Change(open.ToString("D"));
-        Sent().ProposalId.ShouldBe(open);
+        Sent(reasons).ProposalIds.ShouldBe([open, decided]);
         named.ShouldBe(1, "the proposals' own list follows");
 
         reasons.Find("#add-reason").Click();
         reasons.Find("#reason-side-for").Change(true);
-        reasons.FindAll("#reason-proposal").ShouldBeEmpty("a new text starts without one");
-        Sent().ProposalId.ShouldBeNull();
+        reasons.FindAll("#reason-proposal-chosen").ShouldBeEmpty("a new text starts without any");
+        Sent(reasons).ProposalIds.ShouldBeEmpty();
         named.ShouldBe(1);
+
+        List<string> Options() => reasons.FindAll("#reason-proposal-list [role=option]").Select(o => string.Join('|', o.Children.Select(c => c.TextContent.Trim()))).ToList();
+        List<string> Chosen() => reasons.FindAll("#reason-proposal-chosen li").Select(l => l.ChildNodes[0].TextContent.Trim()).ToList();
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-23: "@" in the text lists the proposals that the words after it mean (js/lt2-mention.js tells them); the one
+    /// chosen by the keys is written into the text by its title and mentioned; "Neminėti" takes it back.
+    /// </summary>
+    [Fact]
+    public async Task Typing_at_in_an_argument_suggests_proposals_and_writes_the_title()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var script = JSInterop.SetupModule("./js/lt2-mention.js");
+        script.Mode = JSRuntimeMode.Loose;
+        var (_, decided) = OfferProposals();
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+        reasons.Find("#add-reason").Click();
+        script.VerifyInvoke("watch").Arguments[0].ShouldBe("reason-text");
+        _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
+
+        var pick = reasons.FindComponent<ProposalPick>();
+        await pick.InvokeAsync(() => pick.Instance.Typed(""));
+        reasons.FindAll("#reason-proposal-list [role=option]").Count.ShouldBe(2, "all of them right after the sign");
+        await pick.InvokeAsync(() => pick.Instance.Typed("nieko tokio"));
+        reasons.FindAll("#reason-proposal-list, #reason-proposal-found").ShouldBeEmpty("an ordinary sign in a text: nothing is in the way");
+        script.Invocations["suggest"][^1].Arguments[1].ShouldBeNull("the keys are the text's again");
+
+        await pick.InvokeAsync(() => pick.Instance.Typed(""));
+        await pick.InvokeAsync(() => pick.Instance.Key("ArrowDown"));
+        reasons.Find("#reason-proposal-list [aria-selected=true]").Id.ShouldBe($"reason-proposal-option-{decided}");
+        script.Invocations["suggest"][^1].Arguments.ShouldBe(["reason-text", "reason-proposal-list", $"reason-proposal-option-{decided}"]);
+        await pick.InvokeAsync(() => pick.Instance.Key("Enter"));
+        script.VerifyInvoke("insert").Arguments.ShouldBe(["reason-text", "„Didesnė riba“"]);
+        reasons.FindAll("#reason-proposal-list").ShouldBeEmpty();
+        reasons.Find("#reason-proposal-chosen").TextContent.ShouldContain("Didesnė riba");
+
+        // Once more: the title is written again, the mention stays one.
+        await pick.InvokeAsync(() => pick.Instance.Typed("didesne"));
+        await pick.InvokeAsync(() => pick.Instance.Key("Tab"));
+        script.VerifyInvoke("insert", 2);
+        reasons.FindAll("#reason-proposal-chosen li").Count.ShouldBe(1);
+
+        reasons.Find($"#reason-proposal-remove-{decided}").Click();
+        reasons.FindAll("#reason-proposal-chosen").ShouldBeEmpty();
+    }
+
+    private (Guid Open, Guid Decided) OfferProposals(Action? onNamed = null, bool offer = true)
+    {
+        _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
+        _appeals.On("FindSimilarAsync", ApiResult<IReadOnlyList<ReasonResponse>>.Ok([]));
+        _appeals.On("WriteReasonAsync", ApiResult<ReasonCreatedResponse>.Ok(new ReasonCreatedResponse(First, "published")));
+        var (open, decided) = (Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"));
+        BillProposalResponse Proposal(Guid id, string? title, params string[] authors) =>
+            new(id, new DateOnly(2026, 11, 10), Bill, "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/pavyzdys", false,
+                authors.Select(a => new ProposalAuthorResponse(a, null)).ToList(), authors.Length == 0 ? "Pavyzdinė asociacija" : null) { Title = title };
+        _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(
+            new([Proposal(open, "Mažesnis tarifas", "Ona Jonaitienė", "Jonas Petraitis"), Proposal(Guid.NewGuid(), null)], 2)
+            {
+                Decided = [Proposal(decided, "Didesnė riba")], DecidedTotal = 1, Described = 2,
+            }));
+        var state = Services.GetRequiredService<MyBillState>();
+        state.ProposalNamed += _ => onNamed?.Invoke();
+        state.OfferProposals(Bill, offer);
+        return (open, decided);
+    }
+
+    private ReasonRequest Sent(IRenderedComponent<RecordReasons> reasons)
+    {
+        reasons.Find("#reason-text").Input("Argumentas apie pasiūlymą, kurį verta aptarti.");
+        reasons.Find("#write-reason").Submit();
+        reasons.WaitForAssertion(() => reasons.FindAll("#write-reason").ShouldBeEmpty());
+        return (ReasonRequest)_appeals.Arguments[_appeals.Calls.LastIndexOf("WriteReasonAsync")][1]!;
     }
 
     /// <summary>

@@ -1,13 +1,13 @@
 @using Lt2.Api.Contracts.Digests
 @inject IStringLocalizer<AppealUi> L
 
-@* Under an argument in a summary, what it is about when its author named a proposal to the bill (design 8.33.7), as in the MPs'
-   email: the title as it was when the summary went, and that AI wrote it. *@
-@if (Proposal is { } proposal)
+@* Under an argument in a summary, what it is about when its author named proposals to the bill (design 8.33.7), a line each, as in
+   the MPs' email: the title as it was when the summary went, and that AI wrote it. *@
+@foreach (var proposal in Proposals)
 {
     <p class="small about-proposal">@L.Format(proposal.TitleByAi ? "Digest.ReasonProposal.Ai" : "Digest.ReasonProposal", proposal.Title)</p>
 }
 
 @code {
-    [Parameter] public DigestReasonProposalResponse? Proposal { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<DigestReasonProposalResponse> Proposals { get; set; } = [];
 }

@@ -9,11 +9,11 @@ namespace Lt2.Api.Contracts.Digests;
 
 public sealed record DigestReasonResponse(string Side, string Text, int Endorsements)
 {
-    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one.</summary>
-    public DigestReasonProposalResponse? Proposal { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), as its author named them.</summary>
+    public IReadOnlyList<DigestReasonProposalResponse> Proposals { get; init; } = [];
 }
 
-/// <summary>The proposal an argument in a summary is about: its short title, and whether AI wrote that.</summary>
+/// <summary>A proposal an argument in a summary is about: its short title, and whether AI wrote that.</summary>
 public sealed record DigestReasonProposalResponse(string Title, bool TitleByAi);
 
 /// <summary>
@@ -116,8 +116,8 @@ public sealed record RecordSummaryResponse(string Kind, DateOnly Day);
 /// </summary>
 public sealed record DigestReviewReasonResponse(Guid? Id, string Side, string Text, int Endorsements, bool Replacement)
 {
-    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one.</summary>
-    public DigestReasonProposalResponse? Proposal { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), as its author named them.</summary>
+    public IReadOnlyList<DigestReasonProposalResponse> Proposals { get; init; } = [];
 }
 
 /// <summary>

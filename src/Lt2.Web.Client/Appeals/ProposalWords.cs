@@ -24,13 +24,21 @@ public static class ProposalWords
     {
         ArgumentNullException.ThrowIfNull(l);
         ArgumentNullException.ThrowIfNull(names);
+        return l["Proposal.By"] + " " + Makers(l, names, institution);
+    }
+
+    /// <summary>The first <paramref name="shown"/> MPs named and "ir dar N", or the institution.</summary>
+    public static string Makers(IStringLocalizer<AppealUi> l, IReadOnlyList<string> names, string? institution, int shown = NamesShown)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        ArgumentNullException.ThrowIfNull(names);
         if (names.Count == 0)
         {
-            return l["Proposal.By"] + " " + institution;
+            return institution ?? "";
         }
 
-        var named = l["Proposal.By"] + " " + string.Join(", ", names.Take(NamesShown));
-        return names.Count > NamesShown ? named + " " + l.Format("Proposal.Others", Display.Number(names.Count - NamesShown)) : named;
+        var named = string.Join(", ", names.Take(shown));
+        return names.Count > shown ? named + " " + l.Format("Proposal.Others", Display.Number(names.Count - shown)) : named;
     }
 
     /// <summary>

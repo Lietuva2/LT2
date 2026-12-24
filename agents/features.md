@@ -426,16 +426,17 @@ the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `Propo
 `MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `ProposalOpinionRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
-**Naming a proposal in a text (design 8.33.7; owner 2026-12-23).** `reason.proposal_id` and `comment.proposal_id` (Appeals; no
-foreign key, the proposal is Parliament's). `AppealReads.NamedProposalRefusalAsync` checks it where the text is written or
-edited, `NamedProposalsAsync` reads the titles for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
+**Mentioning proposals in a text (design 8.33.7; owner 2026-12-23).** `reason.proposal_ids` and `comment.proposal_ids` (Appeals,
+`uuid[]` with a GIN index; no foreign key, the proposals are Parliament's). `AppealReads.NameableProposalsAsync` checks them where the text is
+written or edited, `NamedProposalsAsync` reads the titles and makers for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
 `IProposalMentions` (`ProposalMentionReads`) counts and excerpts the shown texts of each proposal; `ProposalReads` puts them on
 `BillProposalResponse.Mentions` (`ProposalLimits.Mentions` each, `AllMentions` for the one asked by `?proposal=`). Interface:
-`ProposalPick.razor` in the writing and edit boxes (`#reason-proposal`, `#edit-proposal-{id}`, `#comment-proposal-{key}`, with
-`-open`, `-filter`, `-remove`), `NamedProposalLine.razor` (`#reason-about-{id}`, `#{comment}-about`), `ProposalMentionsList.razor`
+`ProposalPick.razor` in the writing and edit boxes (`#reason-proposal…`, `#edit-proposal-{id}…`, `#comment-proposal-{key}…`:
+`-open`, `-search`, `-list`, `-option-{id}`, `-chosen`, `-remove-{id}`) with `ProposalChoices` (what the words find) and
+`Lt2.Web.Client/wwwroot/js/lt2-mention.js` ("@": the caret, the list's keys, the title put into the text through an `input` event), `NamedProposalLine.razor` (`#reason-about-{id}`, `#{comment}-about`), `ProposalMentionsList.razor`
 (`#proposal-mentions-{id}`); `BillTextLinks.ToProposal` (`?pasiulymas=`) opens `BillProposals` with `Linked`. The proposals' island
 tells the boxes whether to offer it (`MyBillState.OfferProposals`), and they tell it to read again (`TellProposalNamed`).
-Summaries: `DigestReason.Proposal`, frozen in the snapshot. Tests: unit `RecordReasonsTests`, `BillProposalsTests`,
+Summaries: `DigestReason.Proposals`, frozen in the snapshot. Tests: unit `RecordReasonsTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalMentionTests`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data

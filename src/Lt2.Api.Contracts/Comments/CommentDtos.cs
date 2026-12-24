@@ -2,6 +2,7 @@ using FluentValidation;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Mps;
 using Lt2.Api.Contracts.Organisations;
+using Lt2.Vocabulary;
 using Microsoft.Extensions.Localization;
 
 namespace Lt2.Api.Contracts.Comments;
@@ -128,8 +129,8 @@ public sealed record CommentAgreerResponse(string? Name, string? ProfileId = nul
 /// <summary>A shown comment: its name, time, text and who agreed (oldest first).</summary>
 public sealed record CommentResponse(Guid Id, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreerResponse> AgreedBy)
 {
-    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
-    public NamedProposalResponse? Proposal { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
+    public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
 }
 
 /// <summary>
@@ -178,8 +179,8 @@ public sealed record CommentRequest
 {
     public string Text { get; init; } = "";
 
-    /// <summary>The proposal to the bill it is about (design 8.33.7); null for none, which takes away one an edited comment had.</summary>
-    public Guid? ProposalId { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>; none takes away those an edited comment had.</summary>
+    public IReadOnlyList<Guid> ProposalIds { get; init; } = [];
 }
 
 public sealed record CommentCreatedResponse(Guid Id);
@@ -192,8 +193,8 @@ public sealed record QueueCommentResponse(
     Guid Id, BillRefResponse Bill, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, string Status, IReadOnlyList<QueueReportResponse> Reports,
     CommentContextResponse Target, DateTimeOffset? HiddenAt, string? HiddenBy, string? HideStatement)
 {
-    /// <summary>The proposal to the bill it is about (design 8.33.7), when its author named one that can be shown.</summary>
-    public NamedProposalResponse? Proposal { get; init; }
+    /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
+    public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
 }
 
 public sealed record CommentModerationResponse(
@@ -206,6 +207,7 @@ public sealed class CommentRequestValidator : AbstractValidator<CommentRequest>
         RuleFor(x => x.Text).Cascade(CascadeMode.Stop)
             .Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage(l["Comment.Required"])
             .Must(t => t.Trim().Length <= MemberTextLimits.Ceiling).WithMessage(l["Comment.TooLong", MemberTextLimits.Number(MemberTextLimits.Ceiling)]); // the setting Texts:MaxLength: where it is written
+        RuleFor(x => x.ProposalIds).Must(ids => ids is not null && ids.Count <= ProposalMentionLimits.PerText).WithMessage(l["Proposals.TooMany", ProposalMentionLimits.PerText]);
     }
 }
 

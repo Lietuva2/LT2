@@ -38,12 +38,24 @@ internal sealed class BillProposalReads(
 
         var list = ids.ToList();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await (from p in db.BillProposals.AsNoTracking()
-                      join b in db.Bills.AsNoTracking() on p.BillId equals b.Id
-                      join d in db.ProposalDescriptions.AsNoTracking() on p.Id equals d.ProposalId
-                      where list.Contains(p.Id) && p.GoneAt == null
-                      select new ProposalTitle(p.Id, b.Number, d.Title, d.Source == Lt2.Vocabulary.DescriptionSources.Ai, d.FirstWrittenAt))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var rows = await (from p in db.BillProposals.AsNoTracking()
+                          join b in db.Bills.AsNoTracking() on p.BillId equals b.Id
+                          join d in db.ProposalDescriptions.AsNoTracking() on p.Id equals d.ProposalId
+                          where list.Contains(p.Id) && p.GoneAt == null
+                          select new
+                          {
+                              p.Id,
+                              b.Number,
+                              d.Title,
+                              d.Source,
+                              d.FirstWrittenAt,
+                              p.Institution,
+                              Names = db.BillProposalAuthors.Where(a => a.ProposalId == p.Id).OrderBy(a => a.Position).Select(a => a.Name).ToList(),
+                          })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(
+            r => r.Id,
+            r => new ProposalTitle(r.Id, r.Number, r.Title, r.Source == Lt2.Vocabulary.DescriptionSources.Ai, new ProposalMakers(r.Names, r.Institution), r.FirstWrittenAt));
     }
 
     public async Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken)

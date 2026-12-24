@@ -1,5 +1,6 @@
 using FluentValidation;
 using Lt2.Api.Contracts.Parliament;
+using Lt2.Vocabulary;
 using Microsoft.Extensions.Localization;
 
 namespace Lt2.Api.Contracts.Appeals;
@@ -58,6 +59,7 @@ public sealed class ReasonRequestValidator : AbstractValidator<ReasonRequest>
     {
         RuleFor(x => x.Side).Side(l);
         RuleFor(x => x.Text).ReasonText(l);
+        RuleFor(x => x.ProposalIds).Must(ids => ids is not null && ids.Count <= ProposalMentionLimits.PerText).WithMessage(l["Proposals.TooMany", ProposalMentionLimits.PerText]);
     }
 }
 

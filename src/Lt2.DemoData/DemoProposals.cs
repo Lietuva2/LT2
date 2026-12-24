@@ -70,7 +70,7 @@ internal static class DemoProposals
 
     /// <summary>
     /// Design 8.33.7: the first proposal is named by the invented argument about selling a family business and by two invented
-    /// comments under the bill's first argument, the second proposal by a third comment there. Repeatable.
+    /// comments under the bill's first argument, the second proposal by a third comment there, which names both. Repeatable.
     /// </summary>
     private static async Task NameAsync(AppealsDb db, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -87,16 +87,16 @@ internal static class DemoProposals
 
         if (reasons.Find(r => r.Text.Contains("šeimos verslo pardavimą", StringComparison.Ordinal)) is { } about)
         {
-            about.ProposalId = family;
+            about.ProposalIds = [family];
         }
 
-        var comments = new (int N, int Author, Guid Proposal, string Text)[]
+        var comments = new (int N, int Author, Guid[] About, string Text)[]
         {
-            (1, 2, family, "Su šiuo pakeitimu projektas būtų priimtinas: vienkartinis verslo pardavimas nėra nuolatinės pajamos."),
-            (2, 3, family, "Dešimties metų riba per griežta, daug įmonių gyvuoja trumpiau. Gal pakaktų penkerių?"),
-            (3, 1, later, "Metai pasiruošti būtų naudingi ir buhalteriams, ir „Sodrai“."),
+            (1, 2, [family], "Su šiuo pakeitimu projektas būtų priimtinas: vienkartinis verslo pardavimas nėra nuolatinės pajamos."),
+            (2, 3, [family], "Dešimties metų riba per griežta, daug įmonių gyvuoja trumpiau. Gal pakaktų penkerių?"),
+            (3, 1, [later, family], "Metai pasiruošti būtų naudingi ir buhalteriams, ir „Sodrai“. O kartu su lengvata šeimos verslui projektas būtų visai kitas."),
         };
-        foreach (var (n, author, proposal, text) in comments)
+        foreach (var (n, author, named, text) in comments)
         {
             var id = new Guid($"0193b000-0412-7000-b000-{n:D12}");
             if (!await db.Comments.AnyAsync(c => c.Id == id, cancellationToken))
@@ -104,7 +104,7 @@ internal static class DemoProposals
                 db.Comments.Add(new Comment
                 {
                     Id = id, TargetKind = CommentKinds.Reason, TargetId = reasons[0].Id, BillNumber = DemoAppeal.Bill, SpeaksAs = CommentVoices.Person,
-                    AuthorUserId = DemoAppeal.OrganisationMember(author), Text = text, ProposalId = proposal, CreatedAt = now.AddHours(-20 + n),
+                    AuthorUserId = DemoAppeal.OrganisationMember(author), Text = text, ProposalIds = named, CreatedAt = now.AddHours(-20 + n),
                 });
             }
         }

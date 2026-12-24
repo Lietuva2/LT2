@@ -20,7 +20,7 @@ internal sealed class AccountData(IDbContextFactory<AppealsDb> contexts, IPositi
         var myPositions = (await db.Positions.AsNoTracking().Where(p => p.UserId == userId).ToListAsync(cancellationToken))
             .Select(p => new { bill = bills.GetValueOrDefault(p.RecordId), side = p.Side, takenAt = p.CreatedAt, changedAt = p.ChangedAt });
         var reasons = (await db.Reasons.AsNoTracking().Where(r => r.AuthorUserId == userId).ToListAsync(cancellationToken))
-            .Select(r => new { r.Id, bill = bills.GetValueOrDefault(r.RecordId), side = r.Side, text = r.Text, proposal = r.ProposalId, status = r.Status, writtenAt = r.CreatedAt });
+            .Select(r => new { r.Id, bill = bills.GetValueOrDefault(r.RecordId), side = r.Side, text = r.Text, proposals = r.ProposalIds, status = r.Status, writtenAt = r.CreatedAt });
 
         // Only which argument was marked, not its words: those are another person's.
         var endorsements = (await db.Endorsements.AsNoTracking().Where(e => e.UserId == userId).ToListAsync(cancellationToken))
@@ -64,7 +64,7 @@ internal sealed class AccountData(IDbContextFactory<AppealsDb> contexts, IPositi
         // Design 8.23.11: the comments this account wrote (its own, and those in an organisation's or an MP's name), and its
         // "Sutinku" marks: which comment on which bill and when, not the comment's words, which are another person's.
         var comments = await db.Comments.AsNoTracking().Where(c => c.AuthorUserId == userId).OrderBy(c => c.CreatedAt)
-            .Select(c => new { bill = c.BillNumber, on = c.TargetKind, target = c.TargetId, voice = c.SpeaksAs, text = c.Text, proposal = c.ProposalId, status = c.Status, writtenAt = c.CreatedAt })
+            .Select(c => new { bill = c.BillNumber, on = c.TargetKind, target = c.TargetId, voice = c.SpeaksAs, text = c.Text, proposals = c.ProposalIds, status = c.Status, writtenAt = c.CreatedAt })
             .ToListAsync(cancellationToken);
         var agreements = await (from a in db.CommentAgreements.AsNoTracking()
                                 join c in db.Comments.AsNoTracking() on a.CommentId equals c.Id

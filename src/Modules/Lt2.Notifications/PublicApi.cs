@@ -128,8 +128,8 @@ public sealed record DigestSending(string Mode, string Setting, string? Lock);
 /// </summary>
 public sealed record DigestReviewReason(Guid? Id, string Side, string Text, int Endorsements, bool Replacement)
 {
-    /// <summary>The proposal it is about (design 8.33.7).</summary>
-    public DigestReasonProposal? Proposal { get; init; }
+    /// <summary>The proposals it is about (design 8.33.7).</summary>
+    public IReadOnlyList<DigestReasonProposal> Proposals { get; init; } = [];
 }
 
 /// <summary>

@@ -16,7 +16,7 @@ internal static class DigestMapping
         r.Items.Select(i => new DigestReviewItemResponse(
             i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.For, i.ForOlderThan30Days, i.Against, i.AgainstOlderThan30Days,
             i.SurgeSharePercent, i.SurgeWindowHours, i.Held, i.Gone,
-            i.Reasons.Select(x => new DigestReviewReasonResponse(x.Id, x.Side, x.Text, x.Endorsements, x.Replacement) { Proposal = Map(x.Proposal) }).ToList(),
+            i.Reasons.Select(x => new DigestReviewReasonResponse(x.Id, x.Side, x.Text, x.Endorsements, x.Replacement) { Proposals = Map(x.Proposals) }).ToList(),
             DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
             DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
             Map(i.Organisations)) { Proposals = Map(i.Proposals), Leaves = i.Leaves }).ToList());
@@ -28,7 +28,7 @@ internal static class DigestMapping
     public static DigestItemResponse Map(DigestItemInfo i) => new(
         i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.For, i.ForOlderThan30Days, i.Against, i.AgainstOlderThan30Days,
         i.SurgeSharePercent, i.SurgeWindowHours,
-        i.Reasons.Select(x => new DigestReasonResponse(x.Side, x.Text, x.Endorsements) { Proposal = Map(x.Proposal) }).ToList(),
+        i.Reasons.Select(x => new DigestReasonResponse(x.Side, x.Text, x.Endorsements) { Proposals = Map(x.Proposals) }).ToList(),
         DigestReasonCount.Shown(i.ForReasonCount, i.Reasons.Count(x => x.Side == Sides.For)),
         DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
         Map(i.Organisations))
@@ -43,7 +43,7 @@ internal static class DigestMapping
     private static List<DigestOrganisationResponse>? Map(IReadOnlyList<DigestOrganisation>? organisations) =>
         organisations?.Select(o => new DigestOrganisationResponse(o.Stance, o.OrganisationId, o.Slug, o.Name, o.StatementId)).ToList();
 
-    private static DigestReasonProposalResponse? Map(DigestReasonProposal? p) => p is null ? null : new(p.Title, p.ByAi);
+    private static List<DigestReasonProposalResponse> Map(IReadOnlyList<DigestReasonProposal> named) => named.Select(p => new DigestReasonProposalResponse(p.Title, p.ByAi)).ToList();
 
     private static DigestProposalsResponse? Map(DigestProposals? proposals) =>
         proposals is null ? null : new(
