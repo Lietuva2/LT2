@@ -55,9 +55,11 @@ it is to be updated after discussion in chat.
 **5.6 Settings.** The 50 of `Digest:ThresholdMinimum` is a placeholder (the settings screen says so).
 
 **6.2 Confirming one's identity.** Built and switched off. Before it is switched on: the contract with SK ID Solutions
-(Authentigate), its client and secret on the server, one try with its test persons, and the lawyer's reading below. Confirming says whether
-the person is 18 or older; an account whose person turns out to be younger is confirmed like any other and only the fact is kept: should it
-be refused, or closed? Whether the site should ask members to confirm anywhere but on "Saugumas ir duomenys" is open too.
+(Authentigate), its client and secret on the server, one try with its test persons, and the lawyer's reading below. Built as
+proposed: refusing someone under 18 leaves their account as it is (it was made on a declaration of being 18). Confirming by hand trusts the
+administrator: one who invented nine people on accounts of their own could, together with one real person who confirms the same
+night, work that person's sides out from the change in the numbers (6.6). Each such confirmation is in the audit log; a second
+administrator's approval would close it. Whether the site should ask members to confirm anywhere but on "Saugumas ir duomenys" is open too.
 
 **6.2 Sign-in.** Built as proposed: a writing restriction also blocks changing the display name (or it could leave the
 name alone); the change is audited without the names and no earlier names are kept; registrations invited by an MP's
@@ -284,9 +286,9 @@ for the lawyer).
 ## Awaiting a native speaker
 
 - 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
-  `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), the numbers "iš jų patvirtintų asmenų: {0}" and
+  `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), the numbers "iš jų patvirtintų asmenų: {0}" and
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
-  `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the methodology (`AppealText` `Method.Confirmed*`),
+  `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
   and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), mentioning proposals in an argument or a comment
@@ -456,7 +458,7 @@ them all once, before going live.
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
 - **6.2 Confirming one's identity.** The legal basis for receiving the personal code and keeping a keyed hash of it (consent by
-  pressing the button, or another), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
+  pressing the button, or another; and, by hand, asking to be confirmed), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
   whether the consent to store positions covers counting them among the confirmed persons'. The notice's part "Tapatybės
   patvirtinimas" shows only while confirming is offered: if it is ever switched off with confirmations left, the part has
   to stay until they are gone.

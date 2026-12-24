@@ -588,6 +588,12 @@ public static class AccountNotices
     /// <summary>An administrator unlocked the account (design 8.3), with the statement.</summary>
     public const string AccountUnlocked = "account-unlocked";
 
+    /// <summary>An administrator confirmed the person's identity from their document (design 6.2).</summary>
+    public const string IdentityConfirmed = "identity-confirmed";
+
+    /// <summary>An administrator took back a confirmation made by hand (design 6.2).</summary>
+    public const string IdentityRemoved = "identity-removed";
+
     /// <summary>The profile was taken over (or a lost passkey replaced) with the link and a new passkey.</summary>
     public const string MpLinked = "mp-linked";
 
@@ -606,7 +612,7 @@ public static class AccountNotices
     public const string MpOfficeLeft = "mp-office-left";
 
     public static readonly IReadOnlyList<string> All =
-        [PasskeyAdded, RoleGranted, RoleActivated, AccountReset, AccountLocked, AccountUnlocked, MpLinked, MpGivenUp, MpLinkEnded, MpOfficeAdded, MpOfficeRemoved, MpOfficeLeft];
+        [PasskeyAdded, RoleGranted, RoleActivated, AccountReset, AccountLocked, AccountUnlocked, IdentityConfirmed, IdentityRemoved, MpLinked, MpGivenUp, MpLinkEnded, MpOfficeAdded, MpOfficeRemoved, MpOfficeLeft];
 }
 
 /// <summary>Payload of <see cref="MessageKinds.FeedbackReplyEmail"/>: the team's reply to a member's feedback (design 8.10).</summary>

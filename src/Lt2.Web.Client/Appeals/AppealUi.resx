@@ -1182,7 +1182,8 @@
   <data name="Threshold.Aria" xml:space="preserve"><value>Dalyviai: {0} iš {1}</value></data>
   <data name="Sides.Confirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų: {0}</value></data>
   <data name="Sides.Nobody" xml:space="preserve"><value>Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.</value></data>
-  <data name="Surge.Note" xml:space="preserve"><value>Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
+  <data name="Surge.NotInOlder" xml:space="preserve"><value>Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
+  <data name="Surge.Note" xml:space="preserve"><value>Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų.</value></data>
   <data name="News.Tag" xml:space="preserve"><value>Nauja</value></data>
   <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik naujus</value></data>
   <data name="News.Reasons.One" xml:space="preserve"><value>{0} naujas argumentas</value></data>
@@ -1212,8 +1213,8 @@
   <data name="DigMod.Leaves.support" xml:space="preserve"><value>Neliko pakankamai palaikomo pasiūlymo: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Leaves.recipients" xml:space="preserve"><value>Komitete neliko, kam siųsti: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Gone" xml:space="preserve"><value>Dalyvavimas uždarytas: į šią suvestinę nepateks</value></data>
-  <data name="DigMod.For" xml:space="preserve"><value>Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
-  <data name="DigMod.Against" xml:space="preserve"><value>Prašo balsuoti prieš: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
+  <data name="DigMod.For" xml:space="preserve"><value>Prašo balsuoti už: {0}</value></data>
+  <data name="DigMod.Against" xml:space="preserve"><value>Prašo balsuoti prieš: {0}</value></data>
   <data name="DigMod.Reasons.for" xml:space="preserve"><value>Argumentai už</value></data>
   <data name="DigMod.OfSide" xml:space="preserve"><value>(iš {0})</value></data>
   <data name="DigMod.Reasons.against" xml:space="preserve"><value>Argumentai prieš</value></data>
@@ -1264,7 +1265,7 @@
   <data name="Admin.Unit.Email:CeilingMpPerDay" xml:space="preserve"><value>laiškai per parą (0 – neribojama)</value></data>
   <data name="Acc.PageTitle" xml:space="preserve"><value>Paskyros · Administravimas · Lietuva 2.0</value></data>
   <data name="Acc.Title" xml:space="preserve"><value>Paskyros</value></data>
-  <data name="Acc.Lead" xml:space="preserve"><value>Čia administratorius užrakina paskyrą, kai kitaip piktnaudžiavimo sustabdyti nepavyksta, ir ją atrakina.</value></data>
+  <data name="Acc.Lead" xml:space="preserve"><value>Čia administratorius patvirtina žmogaus tapatybę pagal asmens dokumentą, užrakina paskyrą, kai kitaip piktnaudžiavimo sustabdyti nepavyksta, ir ją atrakina.</value></data>
   <data name="Acc.Refused" xml:space="preserve"><value>Šį puslapį gali matyti tik administratorius, prisijungęs darbuotojo prieigos raktu, kai vaidmuo aktyvintas.</value></data>
   <data name="Acc.Lock.Title" xml:space="preserve"><value>Užrakinimas pagal el. pašto adresą</value></data>
   <data name="Acc.Lock.Lead" xml:space="preserve"><value>Jei paskyros savininkas parašė komandai iš savo adreso.</value></data>
@@ -1277,6 +1278,19 @@
   <data name="Acc.Lock.Unlock" xml:space="preserve"><value>Atrakinti paskyrą</value></data>
   <data name="Acc.Lock.Locked" xml:space="preserve"><value>Paskyra užrakinta.</value></data>
   <data name="Acc.Lock.Unlocked" xml:space="preserve"><value>Paskyra atrakinta.</value></data>
+  <data name="Acc.Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas pagal dokumentą</value></data>
+  <data name="Acc.Identity.Lead" xml:space="preserve"><value>Kai žmogus negali arba nenori naudotis Smart-ID ar Mobile-ID. Tvirtinkite tik pamatę asmens dokumentą ir įsitikinę, kad jis – to žmogaus.</value></data>
+  <data name="Acc.Identity.Sentence" xml:space="preserve"><value>Žmogus gaus laišką, o veiksmas bus įrašytas veiksmų žurnale. Vienas žmogus gali patvirtinti tik vieną paskyrą. Jaunesnių nei 18 metų asmenų patvirtinti negalima.</value></data>
+  <data name="Acc.Identity.Address" xml:space="preserve"><value>Paskyros el. pašto adresas</value></data>
+  <data name="Acc.Identity.Code" xml:space="preserve"><value>Asmens kodas</value></data>
+  <data name="Acc.Identity.CodeHint" xml:space="preserve"><value>Lietuvos asmens kodas iš dokumento. Jo neįrašome: lieka tik neatkuriama santrauka, pagal kurią atpažįstame tą patį žmogų.</value></data>
+  <data name="Acc.Identity.InventedCode" xml:space="preserve"><value>Išgalvoto asmens numeris</value></data>
+  <data name="Acc.Identity.InventedCodeHint" xml:space="preserve"><value>Bandomojoje svetainėje tikrų asmens kodų neveskite. Tinka numeriai nuo 1 iki 9999; nuo 9000 – jaunesni nei 18 metų.</value></data>
+  <data name="Acc.Identity.Confirm" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
+  <data name="Acc.Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
+  <data name="Acc.Identity.RemoveHint" xml:space="preserve"><value>Pašalinti galima tik administratoriaus suteiktą patvirtinimą: užtenka el. pašto adreso.</value></data>
+  <data name="Acc.Identity.Confirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Į skaičius žmogus bus įtrauktas naktį.</value></data>
+  <data name="Acc.Identity.Removed" xml:space="preserve"><value>Patvirtinimas pašalintas.</value></data>
   <data name="Acc.Passkey.Unsupported" xml:space="preserve"><value>Veiksmas neatliktas: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
   <data name="Acc.Passkey.Cancelled" xml:space="preserve"><value>Veiksmas neatliktas, nes prieigos raktu nepatvirtinote. Spauskite mygtuką dar kartą ir patvirtinkite.</value></data>
   <data name="Acc.Mps.Title" xml:space="preserve"><value>Seimo narių profiliai</value></data>
@@ -1520,7 +1534,7 @@
 <data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
   <data name="Admin.Group.identity" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
   <data name="Admin.Setting.Identity:Enabled" xml:space="preserve"><value>Nariai gali patvirtinti tapatybę</value></data>
-  <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“. Veikia tik tada, kai serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Išjungus esami patvirtinimai lieka.</value></data>
+  <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“, jei serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Administratorius puslapyje „Paskyros“ gali tvirtinti pagal asmens dokumentą ir be jos. Išjungus esami patvirtinimai lieka.</value></data>
   <data name="Admin.Unit.Identity:Enabled" xml:space="preserve"><value>taip / ne</value></data>
   <data name="Admin.Setting.Identity:GroupMinimum" xml:space="preserve"><value>Mažiausia patvirtintų asmenų grupė</value></data>
   <data name="Admin.Help.Identity:GroupMinimum" xml:space="preserve"><value>Kiek pusės dalyvių yra patvirtinti asmenys, rašoma tik tada, kai jų yra bent tiek, o likusių – nė vieno arba bent tiek pat. Naktinis skaičiavimas naujai patvirtinusius įtraukia tik tada, kai jų susirenka bent tiek.</value></data>

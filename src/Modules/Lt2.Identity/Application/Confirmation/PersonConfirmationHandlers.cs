@@ -15,7 +15,8 @@ namespace Lt2.Identity.Application.Confirmation;
 /// <see cref="IIdentityConfirmation"/> (design 6.2). Two steps around the provider's page: a start that ties a random state to the
 /// account and its session, and a completion that uses it once, asks the provider who came back, and keeps only a keyed hash of the
 /// personal code. The mark, the level, the audit entry and what the counts of confirmed persons need
-/// (<see cref="IConfirmedPersons"/>) are written in one transaction. Audited without a detail; a context of its own per operation.
+/// (<see cref="IConfirmedPersons"/>) are written in one transaction. An administrator who saw the person's document confirms by
+/// hand with the same writes (<see cref="WriteAsync"/>). Audited without a detail; a context of its own per operation.
 /// </summary>
 internal sealed class PersonConfirmationHandlers(
     IDbContextFactory<IdentityDb> contexts, IPersonProvider provider, PersonKeys keys, IConfirmedPersons counts, AccountEvents events, ISettings settings, TimeProvider clock)
@@ -31,9 +32,8 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var confirmedAt = await db.PersonConfirmations.AsNoTracking().Where(c => c.UserId == userId)
-            .Select(c => (DateTimeOffset?)c.ConfirmedAt).FirstOrDefaultAsync(cancellationToken);
-        return new IdentityConfirmation(await IsOfferedAsync(cancellationToken), confirmedAt, provider.IsInvented);
+        var mine = await db.PersonConfirmations.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+        return new IdentityConfirmation(await IsOfferedAsync(cancellationToken), mine?.ConfirmedAt, provider.IsInvented, mine?.ByAdministrator ?? false);
     }
 
     public async Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string returnAddress, CancellationToken cancellationToken)
@@ -127,24 +127,69 @@ internal sealed class PersonConfirmationHandlers(
             return person.Error!;
         }
 
-        var hash = keys.Hash(person.Value.Country, person.Value.PersonalCode);
+        return await WriteAsync(db, userId, person.Value, new Actor(userId, Roles.Member, ipHash), notice: null, now, cancellationToken);
+    }
+
+    public async Task<Result<Unit>> ConfirmByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(personalCode);
+        ArgumentNullException.ThrowIfNull(administrator);
+        if (!keys.Configured || !await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken))
+        {
+            return PersonErrors.Unavailable;
+        }
+
+        var now = clock.GetUtcNow();
+        var person = provider.IsInvented
+            ? TrialPersonProvider.Person(personalCode.Trim())
+            : LithuanianPersonalCode.Person(personalCode, VilniusTime.DateOf(now));
+        if (person is null)
+        {
+            return PersonErrors.CodeInvalid;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await RoleAdministration.FindAccountAsync(db, email, cancellationToken) is not { } account)
+        {
+            return Error.NotFound("account.not-found");
+        }
+
+        return await WriteAsync(
+            db, account.UserId, person, new Actor(administrator.UserId, administrator.Role, administrator.IpHash),
+            new AccountNoticeEmail(account.Email, AccountNotices.IdentityConfirmed), now, cancellationToken);
+    }
+
+    /// <summary>
+    /// The confirmation, for either way of confirming. A <paramref name="notice"/> is an administrator's: the person is told, and
+    /// the row says it was by hand.
+    /// </summary>
+    private async Task<Result<Unit>> WriteAsync(
+        IdentityDb db, Guid userId, ProvenPerson person, Actor actor, AccountNoticeEmail? notice, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!person.Adult)
+        {
+            return PersonErrors.Underage;
+        }
+
+        var byHand = notice is not null;
+        var hash = keys.Hash(person.Country, person.PersonalCode);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.ConfirmationsAsync(db, cancellationToken);
         if (await db.PersonConfirmations.AsNoTracking().Where(c => c.PersonHash == hash).Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(cancellationToken) is { } holder)
         {
-            return holder == userId ? Result.Ok() : PersonErrors.OtherAccount;
+            return holder != userId ? PersonErrors.OtherAccount : byHand ? PersonErrors.AccountConfirmed : Result.Ok();
         }
 
         if (await db.PersonConfirmations.AnyAsync(c => c.UserId == userId, cancellationToken))
         {
-            return PersonErrors.ConfirmedAlready;
+            return byHand ? PersonErrors.AccountConfirmed : PersonErrors.ConfirmedAlready;
         }
 
-        db.PersonConfirmations.Add(new PersonConfirmation { UserId = userId, PersonHash = hash, ConfirmedAt = now, Adult = person.Value.Adult });
+        db.PersonConfirmations.Add(new PersonConfirmation { UserId = userId, PersonHash = hash, ConfirmedAt = now, ByAdministrator = byHand });
         await db.SaveChangesAsync(cancellationToken);
         await SetLevelAsync(db, userId, VerificationLevels.Person, cancellationToken);
         await counts.AddAsync(userId, transaction.GetDbTransaction(), cancellationToken);
-        await events.RecordAsync(transaction.GetDbTransaction(), "identity.confirmed", userId, new Actor(userId, Roles.Member, ipHash), null, null, cancellationToken);
+        await events.RecordAsync(transaction.GetDbTransaction(), "identity.confirmed", userId, actor, null, notice, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }
@@ -157,18 +202,42 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await EraseAsync(db, db.PersonConfirmations.Where(c => c.UserId == userId), userId, new Actor(userId, Roles.Member, ipHash), null, cancellationToken);
+        return Result.Ok();
+    }
+
+    public async Task<Result<Unit>> RemoveByHandAsync(string email, StaffActor administrator, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(administrator);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await RoleAdministration.FindAccountAsync(db, email, cancellationToken) is not { } account)
+        {
+            return Error.NotFound("account.not-found");
+        }
+
+        var removed = await EraseAsync(
+            db, db.PersonConfirmations.Where(c => c.UserId == account.UserId && c.ByAdministrator), account.UserId,
+            new Actor(administrator.UserId, administrator.Role, administrator.IpHash),
+            new AccountNoticeEmail(account.Email, AccountNotices.IdentityRemoved), cancellationToken);
+        return removed ? Result.Ok() : PersonErrors.NotByHand;
+    }
+
+    /// <summary>Deletes the account's confirmation with all that follows from it; false when there was none to delete.</summary>
+    private async Task<bool> EraseAsync(
+        IdentityDb db, IQueryable<PersonConfirmation> confirmation, Guid userId, Actor actor, AccountNoticeEmail? notice, CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await IdentityLocks.ConfirmationsAsync(db, cancellationToken);
-        if (await db.PersonConfirmations.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken) == 0)
+        if (await confirmation.ExecuteDeleteAsync(cancellationToken) == 0)
         {
-            return Result.Ok();
+            return false;
         }
 
         await SetLevelAsync(db, userId, VerificationLevels.Email, cancellationToken);
         await counts.RemoveAsync(userId, transaction.GetDbTransaction(), cancellationToken);
-        await events.RecordAsync(transaction.GetDbTransaction(), "identity.removed", userId, new Actor(userId, Roles.Member, ipHash), null, null, cancellationToken);
+        await events.RecordAsync(transaction.GetDbTransaction(), "identity.removed", userId, actor, null, notice, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return true;
     }
 
     /// <summary>The setting is on, a provider is configured and so is the key of the hashes.</summary>

@@ -133,13 +133,16 @@ floor; 8.4).
 ## 6.6 Integrity of the numbers
 
 - One account per normalised email address (6.2); one position per account per bill. This is weaker than a verified identity,
-  which is why the 30-day count is shown wherever a bill's numbers are read in full and why every number is described
+  which is why a count of confirmed persons or, until there are enough of them, the 30-day count is shown wherever a bill's numbers are read in full and why every number is described
   as a signal.
-- A bill's counts on its page, in the summaries (page and email), on the moderators' summary screen and on the
-  statistics page come with the count for **accounts older than 30 days**. A list of bills (the front page, the agenda,
+- A bill's counts on its page, in the summaries (page and email) and on the moderators' summary screen carry **one note under each
+  side's number** (owner, 2026-12-24; `SideNotes`): the confirmed persons (below), or, while neither side of the bill has enough of them to say, the count for
+  **accounts older than 30 days**. Never both, and the same kind on both sides: when only one side has enough confirmed persons, the
+  other carries no note. So with confirming off, and on a bill or a summary from before enough people confirmed, the 30-day count stands. The
+  statistics page can count only accounts older than 30 days (a filter). A list of bills (the front page, the agenda,
   `/projektai`, an MP's bills) shows one number a side and leads to the bill's page, where the count is (owner,
   2026-11-21).
-- **Confirmed persons beside the totals** (6.2; owner, 2026-12-24). Under a side's count stands "iš jų patvirtintų asmenų: N": on
+- **Confirmed persons beside the totals** (6.2; owner, 2026-12-24), however they confirmed. Under a side's count stands "iš jų patvirtintų asmenų: N": on
   the bill's page, in the summaries (email, public copy, the moderators' screen) and on the statistics page; and beside a
   proposal's supporters (8.33). The total stays the main number, still of self-selected members and not a poll. Not on
   the lists of bills, beside "Man svarbu", in an organisation's goal or in the threshold (8.12.2). Two rules protect the
@@ -155,7 +158,8 @@ floor; 8.4).
   A closed record keeps the numbers of its last count.
 - **Surge detection:** when a large share of recent positions on a bill come from accounts created in the last days
   (default: at least 30 % of the last 72 hours' positions and at least 50 accounts; the settings `Surge:MinimumShare`,
-  `Surge:WindowHours`, `Surge:MinimumAccounts`), the bill's page and the summary say so in neutral words, and a moderator
+  `Surge:WindowHours`, `Surge:MinimumAccounts`), the bill's page and the summary say so in neutral words (and, where the 30-day count is
+  the note, that those accounts are not in it), and a moderator
   is asked whether to hold the send.
 - Counts in a summary are frozen in `digest_item` and published at a public address, so anyone can check what MPs were
   told (section 8.7).

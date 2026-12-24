@@ -16,7 +16,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IHtt
     public async Task<Result<IdentityConfirmationResponse>> MineAsync(ClaimsPrincipal user, CancellationToken ct)
     {
         var mine = await identity.MineAsync(user, ct);
-        return mine.IsSuccess ? new IdentityConfirmationResponse(mine.Value.Offered, mine.Value.ConfirmedAt, mine.Value.Invented) : mine.Error!;
+        return mine.IsSuccess ? new IdentityConfirmationResponse(mine.Value.Offered, mine.Value.ConfirmedAt, mine.Value.Invented, mine.Value.ByAdministrator) : mine.Error!;
     }
 
     public async Task<Result<IdentityStartResponse>> StartAsync(ClaimsPrincipal user, CancellationToken ct)

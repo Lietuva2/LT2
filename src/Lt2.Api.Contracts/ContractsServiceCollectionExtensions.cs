@@ -23,6 +23,8 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<GrantRoleRequest>, GrantRoleRequestValidator>();
         services.AddScoped<IValidator<ResetAccountRequest>, ResetAccountRequestValidator>();
         services.AddScoped<IValidator<AccountLockRequest>, AccountLockRequestValidator>();
+        services.AddScoped<IValidator<ConfirmIdentityRequest>, ConfirmIdentityRequestValidator>();
+        services.AddScoped<IValidator<RemoveIdentityRequest>, RemoveIdentityRequestValidator>();
         services.AddScoped<IValidator<AuthorLockRequest>, AuthorLockRequestValidator>();
         services.AddScoped<IValidator<UpdateSettingRequest>, UpdateSettingRequestValidator>();
         services.AddScoped<IValidator<Me.PositionConsentRequest>, Me.PositionConsentRequestValidator>();

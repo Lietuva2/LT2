@@ -51,6 +51,45 @@ public sealed class AccountLockRequestValidator : AbstractValidator<AccountLockR
 }
 
 /// <summary>
+/// Confirms by hand the identity of the person of the account with this address (design 6.2): the administrator saw their document.
+/// The code is hashed and dropped; on a trial site it is the invented person's number.
+/// </summary>
+public sealed record ConfirmIdentityRequest
+{
+    public string Email { get; init; } = "";
+
+    public string PersonalCode { get; init; } = "";
+
+    /// <summary>Neither value belongs in a log line.</summary>
+    public override string ToString() => nameof(ConfirmIdentityRequest);
+}
+
+/// <summary>Present and not too long: whether it is a personal code is the server's one answer.</summary>
+public sealed class ConfirmIdentityRequestValidator : AbstractValidator<ConfirmIdentityRequest>
+{
+    public const int PersonalCodeMaxLength = 20;
+
+    public ConfirmIdentityRequestValidator(IStringLocalizer<ValidationMessages> l)
+    {
+        RuleFor(x => x.Email).ValidEmail(l);
+        RuleFor(x => x.PersonalCode).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(l["Identity.PersonalCode"])
+            .MaximumLength(PersonalCodeMaxLength).WithMessage(l["Identity.PersonalCode"]);
+    }
+}
+
+/// <summary>Takes back the confirmation an administrator made on the account with this address (design 6.2).</summary>
+public sealed record RemoveIdentityRequest
+{
+    public string Email { get; init; } = "";
+}
+
+public sealed class RemoveIdentityRequestValidator : AbstractValidator<RemoveIdentityRequest>
+{
+    public RemoveIdentityRequestValidator(IStringLocalizer<ValidationMessages> l) => RuleFor(x => x.Email).ValidEmail(l);
+}
+
+/// <summary>
 /// Locks the account of the person who wrote an item (design 8.3): <see cref="TargetKind"/> and <see cref="TargetId"/> name the
 /// item (an argument, a comment, an organisation's statement, or a reported profile by its moderation id); the server finds the
 /// person, whose address nobody sees. The statement is required, audited and emailed to the person.

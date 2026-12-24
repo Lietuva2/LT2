@@ -19,7 +19,7 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     person_hash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
                     confirmed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    adult = table.Column<bool>(type: "boolean", nullable: true)
+                    by_administrator = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {

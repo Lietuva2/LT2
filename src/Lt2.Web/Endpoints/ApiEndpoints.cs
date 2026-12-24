@@ -57,6 +57,7 @@ internal static class ApiEndpoints
         GrantRoleEndpoint.Map(api);
         ResetAccountEndpoint.Map(api);
         AccountLockEndpoints.Map(api);
+        IdentityByHandEndpoints.Map(api);
 
         GetCurrentTermEndpoint.Map(api);
         GetMpsEndpoint.Map(api);

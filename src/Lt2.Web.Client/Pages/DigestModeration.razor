@@ -88,8 +88,8 @@ else
                         }
                     </div>
                     <p class="small num" id="digmod-numbers-@run.Id-@item.RecordId">
-                        @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days)) <Lt2.Web.Client.Appeals.SideConfirmed Count="item.ForConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />
-                        @L.Format("DigMod.Against", Display.Number(item.Against), Display.Number(item.AgainstOlderThan30Days)) <Lt2.Web.Client.Appeals.SideConfirmed Count="item.AgainstConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
+                        @L.Format("DigMod.For", Display.Number(item.For)) <Lt2.Web.Client.Appeals.SideNote Older="item.ForOlderThan30Days" Confirmed="item.ForConfirmed" OtherConfirmed="item.AgainstConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />
+                        @L.Format("DigMod.Against", Display.Number(item.Against)) <Lt2.Web.Client.Appeals.SideNote Older="item.AgainstOlderThan30Days" Confirmed="item.AgainstConfirmed" OtherConfirmed="item.ForConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
                     </p>
                     @* Design 8.33.5: the supported proposals named under the bill; before a committee's sitting under the numbers. *@
                     @if (run.Kind == DigestKinds.BeforeCommittee)
@@ -98,7 +98,7 @@ else
                     }
                     @if (item.SurgeSharePercent is { } share)
                     {
-                        <p class="note">@L.Format("Surge.Note", Display.Number(item.SurgeWindowHours), Display.Number(share))</p>
+                        <Lt2.Web.Client.Appeals.SurgeNote WindowHours="item.SurgeWindowHours" SharePercent="share" OfConfirmed="SideNotes.OfConfirmed(item.ForConfirmed, item.AgainstConfirmed)" />
                     }
                     @foreach (var side in Sides.All)
                     {

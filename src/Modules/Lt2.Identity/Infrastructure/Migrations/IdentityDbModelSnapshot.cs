@@ -491,9 +491,9 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
-                    b.Property<bool?>("Adult")
+                    b.Property<bool>("ByAdministrator")
                         .HasColumnType("boolean")
-                        .HasColumnName("adult");
+                        .HasColumnName("by_administrator");
 
                     b.Property<DateTimeOffset>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone")

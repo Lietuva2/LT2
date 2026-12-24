@@ -22,6 +22,10 @@
   <data name="identity.limit" xml:space="preserve"><value>Šiandien tapatybės patvirtinti nebegalima. Bandykite rytoj.</value></data>
   <data name="identity.attempt-invalid" xml:space="preserve"><value>Šis patvirtinimas nebegalioja arba pradėtas kitoje naršyklėje. Pradėkite iš naujo.</value></data>
   <data name="identity.not-confirmed" xml:space="preserve"><value>Tapatybės patvirtinti nepavyko. Pradėkite iš naujo.</value></data>
+  <data name="identity.underage" xml:space="preserve"><value>Tapatybę patvirtinti gali tik 18 metų ir vyresni asmenys. Nieko neįrašėme.</value></data>
+  <data name="identity.code-invalid" xml:space="preserve"><value>Patikrinkite asmens kodą: toks negalimas.</value></data>
+  <data name="identity.account-confirmed" xml:space="preserve"><value>Šios paskyros tapatybė jau patvirtinta.</value></data>
+  <data name="identity.not-by-hand" xml:space="preserve"><value>Šioje paskyroje nėra administratoriaus suteikto patvirtinimo. Patvirtinimą su Smart-ID ar Mobile-ID gali pašalinti tik pats žmogus.</value></data>
   <data name="identity.other-account" xml:space="preserve"><value>Šis asmuo jau patvirtino kitą Lietuva 2.0 paskyrą. Patvirtinti galima tik vieną: pirmiausia pašalinkite patvirtinimą toje paskyroje.</value></data>
   <data name="email.restore-invalid" xml:space="preserve"><value>Ši nuoroda netinka: ji jau panaudota, nebegalioja arba ankstesnio adreso grąžinti nebegalima.</value></data>
   <data name="invitation.invalid" xml:space="preserve"><value>Šis kvietimo kodas negalioja. Paprašykite jus pakvietusio žmogaus naujo kodo.</value></data>

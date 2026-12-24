@@ -417,13 +417,14 @@ public interface IIdentityModule
 
 /// <summary>
 /// Whether confirming one's identity (design 6.2) is offered here, and whether and when the caller confirmed theirs.
-/// <paramref name="Invented"/>: the site's provider is the invented one of a trial site.
+/// <paramref name="Invented"/>: the site's provider is the invented one of a trial site; <paramref name="ByAdministrator"/>: an
+/// administrator confirmed it by hand.
 /// </summary>
-public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented);
+public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator);
 
 /// <summary>
 /// Confirming one's identity (design 6.2), optional and gating nothing: at the provider with Smart-ID or Mobile-ID, on one account
-/// only. Codes: <c>identity.unavailable</c> (not offered), <c>identity.confirmed-already</c>, <c>identity.limit</c> (the day's starts
+/// only, or by an administrator who saw the person's document; never under 18 (<c>identity.underage</c>). Codes: <c>identity.unavailable</c> (not offered), <c>identity.confirmed-already</c>, <c>identity.limit</c> (the day's starts
 /// are used up), <c>identity.attempt-invalid</c> (unknown, used, expired or another session's), <c>identity.not-confirmed</c> (the
 /// provider did not confirm), <c>identity.other-account</c> (the person is confirmed on another account).
 /// </summary>
@@ -442,6 +443,20 @@ public interface IIdentityConfirmation
 
     /// <summary>Removes the confirmation and its hash; nothing to remove is no refusal.</summary>
     Task<Result<Unit>> RemoveAsync(ClaimsPrincipal user, string? ipHash, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// An administrator confirms the person of the account with this address, having seen their document: the personal code (on a
+    /// trial site the invented person's number) is checked, hashed and dropped, as the provider's is. Needs the setting, not a
+    /// provider. The person is told by email. Codes: <c>account.not-found</c>, <c>identity.code-invalid</c>, <c>identity.underage</c>,
+    /// <c>identity.account-confirmed</c>, <c>identity.other-account</c>, <c>identity.unavailable</c>.
+    /// </summary>
+    Task<Result<Unit>> ConfirmByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes back a confirmation an administrator made, and only such a one (<c>identity.not-by-hand</c>): the person's own is theirs.
+    /// The person is told by email.
+    /// </summary>
+    Task<Result<Unit>> RemoveByHandAsync(string email, StaffActor administrator, CancellationToken cancellationToken);
 }
 
 /// <summary>Housekeeping run by the worker.</summary>

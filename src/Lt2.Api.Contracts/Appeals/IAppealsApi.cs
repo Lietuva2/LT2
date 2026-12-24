@@ -234,6 +234,12 @@ public interface IAdminApi
     /// <summary>Design 8.3: unlocks the account with this address, with a statement; a fresh passkey confirmation.</summary>
     Task<ApiResult> UnlockAccountAsync(Admin.AccountLockRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Design 6.2: confirms the identity of the person of the account with this address, by hand; a fresh passkey confirmation.</summary>
+    Task<ApiResult> ConfirmIdentityAsync(Admin.ConfirmIdentityRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Design 6.2: takes back a confirmation made by hand; a fresh passkey confirmation.</summary>
+    Task<ApiResult> RemoveIdentityAsync(Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Design 8.3: locks the account of whoever wrote the item (an argument, a comment, an organisation's statement, a reported
     /// profile), found by the server; a statement and a fresh passkey confirmation. Administrators only.

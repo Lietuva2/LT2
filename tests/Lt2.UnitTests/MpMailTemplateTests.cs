@@ -88,6 +88,26 @@ public sealed class MpMailTemplateTests
     }
 
     [Theory]
+    [InlineData(1240, 860, "už: 6 800 (iš jų patvirtintų asmenų: 1 240)", "prieš: 4 280 (iš jų patvirtintų asmenų: 860)")]
+    [InlineData(1240, null, "už: 6 800 (iš jų patvirtintų asmenų: 1 240)", "prieš: 4 280\n")]
+    public void The_confirmed_persons_stand_instead_of_the_30_day_counts(int? ofFor, int? ofAgainst, string forLine, string againstLine)
+    {
+        var plain = Bill("XVP-0412");
+        var bill = plain with { Item = plain.Item with { ForConfirmed = ofFor, AgainstConfirmed = ofAgainst, SurgeSharePercent = 40, SurgeWindowHours = 24 } };
+        var email = Templates().Digest(Email() with { Bills = [bill] });
+
+        email.TextBody.ShouldContain(forLine);
+        email.TextBody.ShouldContain(againstLine);
+        email.TextBody.ShouldContain("Per pastarąsias 24 val.");
+        foreach (var body in new[] { email.TextBody, System.Net.WebUtility.HtmlDecode(email.HtmlBody)! })
+        {
+            body.ShouldContain("iš jų patvirtintų asmenų: 1 240");
+            body.ShouldNotContain("senesnės nei 30 d.");
+            body.ShouldNotContain("senesnes nei 30 dienų");
+        }
+    }
+
+    [Theory]
     [InlineData(0, 0, "Argumentų už dar nėra.")]
     [InlineData(1, 1, "Dažniausi argumentai už:")]
     [InlineData(2, 2, "Dažniausi argumentai už:")]

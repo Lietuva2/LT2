@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Digests;
 using Lt2.Api.Contracts.Me;
 using Lt2.Api.Contracts.Parliament;
@@ -136,7 +137,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         using (var export = JsonDocument.Parse(await member.Client.GetStringAsync(ApiRoutes.Me.Export)))
         {
             var part = export.RootElement.GetProperty("identityConfirmation");
-            part.EnumerateObject().Select(p => p.Name).ShouldBe(["confirmedAt", "adult"], ignoreOrder: true);
+            part.EnumerateObject().Select(p => p.Name).ShouldBe(["confirmedAt", "byAdministrator"], ignoreOrder: true);
         }
 
         using var again = await member.PostAsync(IdentityRoutes.Start);
@@ -169,6 +170,131 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         (await first.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).VerificationLevel.ShouldBe("email");
         await ConfirmAsync(second, person);
     }
+
+    [Fact]
+    public async Task Someone_under_18_is_refused_and_nothing_is_kept_about_them()
+    {
+        var (member, email) = await Host.MemberAsync();
+        using var _m = member;
+        using (var refused = await CompleteAsync(member, await StartAsync(member), "9000"))
+        {
+            await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.underage");
+        }
+
+        (await ConfirmByHandAsync(_admin, email, "9000")).ShouldBe((HttpStatusCode.Conflict, "identity.underage"));
+        await NothingKeptAsync(email);
+        await ConfirmAsync(member);
+    }
+
+    /// <summary>Design 6.2: an administrator who saw the person's document confirms them, with the same rules, and takes back only that.</summary>
+    [Fact]
+    public async Task An_administrator_confirms_a_person_by_hand_and_takes_back_only_such_a_confirmation()
+    {
+        var (member, email) = await Host.MemberAsync();
+        var (other, otherEmail) = await Host.MemberAsync();
+        using var _m = member;
+        using var _o = other;
+        var person = NextPerson();
+        await ConfirmAsync(other);
+
+        (await ConfirmByHandAsync(_admin, email, "0")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
+        (await ConfirmByHandAsync(_admin, TestData.Email(), person)).ShouldBe((HttpStatusCode.NotFound, "account.not-found"));
+        (await ConfirmByHandAsync(_admin, email, person)).ShouldBe((HttpStatusCode.NoContent, null));
+
+        var mine = await MineAsync(member);
+        (mine.ConfirmedAt is not null, mine.ByAdministrator).ShouldBe((true, true));
+        (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).VerificationLevel.ShouldBe("person");
+        (await MineAsync(other)).ByAdministrator.ShouldBeFalse();
+        (await NoticeAsync(email)).ShouldBe("identity-confirmed");
+        (await Database.LatestEmailAsync("email.account-notice", email))!.ShouldNotContain(person, customMessage: "the email holds no code");
+        var user = await Database.UserIdAsync(email);
+        (await Database.ScalarAsync<string>("SELECT actor_role || coalesce(details::text, '') FROM audit.event WHERE target = @u AND action = 'identity.confirmed'", ("u", user.ToString())))
+            .ShouldBe("administrator", "audited, without the address or the code");
+
+        (await ConfirmByHandAsync(_admin, email, person)).ShouldBe((HttpStatusCode.Conflict, "identity.account-confirmed"));
+        (await ConfirmByHandAsync(_admin, email, NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.account-confirmed"));
+        var (third, _) = await Host.MemberAsync();
+        using (third)
+        {
+            using var taken = await CompleteAsync(third, await StartAsync(third), person);
+            await taken.ShouldBeProblemAsync(HttpStatusCode.Conflict, "identity.other-account");
+        }
+
+        (await RemoveByHandAsync(_admin, otherEmail)).ShouldBe((HttpStatusCode.Conflict, "identity.not-by-hand"));
+        (await MineAsync(other)).ConfirmedAt.ShouldNotBeNull();
+        (await RemoveByHandAsync(_admin, email)).ShouldBe((HttpStatusCode.NoContent, null));
+        (await MineAsync(member)).ConfirmedAt.ShouldBeNull();
+        (await NoticeAsync(email)).ShouldBe("identity-removed");
+        await NothingKeptAsync(email);
+    }
+
+    [Fact]
+    public async Task Confirming_by_hand_is_an_administrators_with_a_fresh_passkey_and_only_while_confirming_is_on()
+    {
+        using var admin = await StaffMembers.ActiveAsync(Host, Database, "administrator");
+        using var moderator = await StaffMembers.ActiveAsync(Host, Database, "moderator");
+        var (member, email) = await Host.MemberAsync();
+        using var _m = member;
+        using var visitor = Host.NewBrowser();
+        foreach (var (browser, status) in new[] { (moderator.Browser, HttpStatusCode.Forbidden), (member, HttpStatusCode.Forbidden), (visitor, HttpStatusCode.Unauthorized) })
+        {
+            (await ConfirmByHandAsync(browser, email, NextPerson())).Status.ShouldBe(status);
+            (await RemoveByHandAsync(browser, email)).Status.ShouldBe(status);
+        }
+
+        await Database.ExecuteAsync(
+            "UPDATE identity.session SET passkey_confirmed_at = now() - interval '30 minutes' WHERE user_id = @u", ("u", await Database.UserIdAsync(admin.Email)));
+        (await ConfirmByHandAsync(admin.Browser, email, NextPerson())).ShouldBe((HttpStatusCode.Forbidden, "passkey.confirmation-required"));
+        (await RemoveByHandAsync(admin.Browser, email)).ShouldBe((HttpStatusCode.Forbidden, "passkey.confirmation-required"));
+
+        await SetAsync("Identity:Enabled", false);
+        (await ConfirmByHandAsync(_admin, email, NextPerson())).ShouldBe((HttpStatusCode.Conflict, "identity.unavailable"));
+        await NothingKeptAsync(email);
+    }
+
+    /// <summary>Without a provider (no contract yet) an administrator still confirms, with the code of the document: here of someone born in 1800.</summary>
+    [Fact]
+    public async Task Confirming_by_hand_needs_no_provider()
+    {
+        var admin = (await StaffMembers.SharedAsync(Factory, Database, "administrator")).Browser;
+        await using var on = await admin.WithSettingAsync("Identity:Enabled", true);
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+
+        (await ConfirmByHandAsync(admin, email, "1")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
+        (await ConfirmByHandAsync(admin, email, "18001010007")).ShouldBe((HttpStatusCode.NoContent, null));
+        var mine = await MineAsync(member);
+        (mine.Offered, mine.ByAdministrator).ShouldBe((false, true));
+    }
+
+    private static Task<(HttpStatusCode Status, string? Code)> ConfirmByHandAsync(TestBrowser browser, string email, string code) =>
+        AnswerAsync(browser.PostAsync(ApiRoutes.Admin.ConfirmIdentity, new ConfirmIdentityRequest { Email = email, PersonalCode = code }));
+
+    private static Task<(HttpStatusCode Status, string? Code)> RemoveByHandAsync(TestBrowser browser, string email) =>
+        AnswerAsync(browser.PostAsync(ApiRoutes.Admin.RemoveIdentity, new RemoveIdentityRequest { Email = email }));
+
+    private static async Task<(HttpStatusCode Status, string? Code)> AnswerAsync(Task<HttpResponseMessage> sent)
+    {
+        using var response = await sent;
+        if (response.IsSuccessStatusCode)
+        {
+            return (response.StatusCode, null);
+        }
+
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return (response.StatusCode, problem.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null);
+    }
+
+    private async Task<string?> NoticeAsync(string email)
+    {
+        using var notice = JsonDocument.Parse((await Database.LatestEmailAsync("email.account-notice", email))!);
+        return notice.RootElement.GetProperty("notice").GetString();
+    }
+
+    private async Task NothingKeptAsync(string email) =>
+        (await Database.ScalarAsync<long>(
+            "SELECT (SELECT count(*) FROM identity.person_confirmation WHERE user_id = @u) + (SELECT count(*) FROM appeals.confirmed_person WHERE user_id = @u)",
+            ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
 
     [Fact]
     public async Task An_answer_counts_once_in_time_and_only_in_the_session_that_started()
@@ -300,6 +426,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
 
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
             html.ShouldContain("iš jų patvirtintų asmenų: 3");
+            html.ShouldNotContain("senesnės nei 30 d.", customMessage: "one note under a number, never both");
             html.ShouldContain("2 palaiko · patvirtinti asmenys: 2");
             WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("tik tada, kai jų yra bent 2");
             (await visitor.Client.GetStringAsync("/privatumas")).ShouldContain("id=\"identity\"", customMessage: "design 8.22.3: the notice says what confirming keeps");
@@ -359,8 +486,10 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             using var visitor = Host.NewBrowser();
             var item = (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill);
             (item.ForConfirmed, item.AgainstConfirmed).ShouldBe((null, 1));
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
-                .ShouldContain("iš jų patvirtintų asmenų: 1");
+            var summary = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+            summary.ShouldContain("iš jų patvirtintų asmenų: 1");
+            var figures = summary[summary.IndexOf("/seimas/" + Bill, StringComparison.Ordinal)..];
+            figures[..figures.IndexOf("split", StringComparison.Ordinal)].ShouldNotContain("senesnės nei 30 d.", customMessage: "nor on the side with too few to say");
 
             await Database.ExecuteAsync(
                 "UPDATE appeals.bill_record SET status = 'closed', closed_at = now(), closed_reason = 'withdrawn', closed_for = 0, closed_for_older_than30days = 0, closed_against = 1, closed_against_older_than30days = 0 WHERE bill_number = @b",

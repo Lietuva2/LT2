@@ -18,7 +18,7 @@
 @* "Paskyros" (design 8.3, 8.5.2), for administrators in a staff-passkey session: the Seimas members whose profile is taken over,
    each with "Baigti ryšį" (the statement field opens in place, one at a time, design 8.3's pattern; audited, the account told),
    and the full lock of an account, which stops it signing in (the address typed, the statement required, audited and emailed
-   to the person). Every action asks for the staff passkey again
+   to the person), and confirming a person's identity from their document (AccountIdentity). Every action asks for the staff passkey again
    when it was last confirmed more than ten minutes ago, on the same press (design 6.2): the browser's prompt, then the same action
    once more, what was typed kept. Nothing here names an account beyond what the administrator typed. *@
 <PageTitle>@L["Acc.PageTitle"]</PageTitle>
@@ -98,6 +98,8 @@ else
             </ul>
         }
     </section>
+
+    <AccountIdentity />
 
     <section class="sheet stack" aria-labelledby="acc-h-locked" id="locked-accounts">
         <h2 id="acc-h-locked">@L["Acc.Locked.Title"]</h2>

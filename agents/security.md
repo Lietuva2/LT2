@@ -95,7 +95,7 @@ code review.
   link's row keeps the old address for its seven days only; audits and logs hold no address.
 - **Confirming one's identity (design 6.2, 6.6).** The provider's answer holds the personal code: it exists only in the memory of
   `CompleteAsync`, becomes `HMAC(country, code)` under `Security:PersonHashKey` (the secret `person_hash_key`, never changed) and
-  is never written, logged, audited or put in an error. The name is not asked for. State, nonce and PKCE verifier live in
+  is never written, logged, audited or put in an error. So is the code an administrator types (`ConfirmByHandAsync`); a refusal for being under 18 keeps nothing and is not logged. The name is not asked for. State, nonce and PKCE verifier live in
   `person_confirmation_attempt`, bound to the account and the session, used once before the provider is asked; nothing in the browser.
   `code=` and `state=` are masked in every logged address (`SecretPaths`, the Caddyfile), and the return page's HTML never repeats them.
   A count of confirmed persons is shown only by `ConfirmedRules`: never compute one live, never show it per person, per day

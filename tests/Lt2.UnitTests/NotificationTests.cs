@@ -93,6 +93,19 @@ public sealed class NotificationTests
     }
 
     [Fact]
+    public void The_notice_of_an_identity_confirmed_by_hand_asks_whether_the_document_was_shown_and_carries_no_code()
+    {
+        var confirmed = NoticeTemplate().Render(new AccountNoticeEmail("ruta@pavyzdys.test", AccountNotices.IdentityConfirmed));
+        confirmed.Subject.ShouldBe("Lietuva 2.0: jūsų tapatybė patvirtinta");
+        confirmed.TextBody.ShouldContain("Jei asmens dokumento administratoriui nerodėte");
+        confirmed.TextBody.ShouldNotContain("Jei to nedarėte jūs");
+
+        var removed = NoticeTemplate().Render(new AccountNoticeEmail("ruta@pavyzdys.test", AccountNotices.IdentityRemoved));
+        removed.TextBody.ShouldContain("administratorius pašalino jūsų tapatybės patvirtinimą");
+        removed.TextBody.ShouldNotContain("Jei to nedarėte jūs");
+    }
+
+    [Fact]
     public void Failed_messages_are_retried_with_growing_delays_up_to_an_hour()
     {
         OutboxDispatcher.Backoff(1).ShouldBe(TimeSpan.FromSeconds(10));

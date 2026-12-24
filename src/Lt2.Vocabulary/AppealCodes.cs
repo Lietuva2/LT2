@@ -185,3 +185,13 @@ public static class ReportGrounds
         _ => All,
     };
 }
+
+/// <summary>
+/// The one note under each side's number (design 6.6; owner, 2026-12-24): how many are confirmed persons or, until a bill has enough
+/// of them to say, how many accounts are older than 30 days. Never both, and the same kind on both sides.
+/// </summary>
+public static class SideNotes
+{
+    /// <summary>Whether the bill's sides carry the confirmed persons' note; a side with too few to say then carries none.</summary>
+    public static bool OfConfirmed(int? forConfirmed, int? againstConfirmed) => forConfirmed is not null || againstConfirmed is not null;
+}

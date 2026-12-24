@@ -25,9 +25,10 @@ public static class IdentityRoutes
 
 /// <summary>
 /// The caller's own confirmation (design 6.2). <paramref name="Offered"/>: confirming is possible on this site now;
-/// <paramref name="ConfirmedAt"/>: when they did, null when they have not; <paramref name="Invented"/>: a trial site's invented provider.
+/// <paramref name="ConfirmedAt"/>: when they did, null when they have not; <paramref name="Invented"/>: a trial site's invented provider;
+/// <paramref name="ByAdministrator"/>: an administrator confirmed it from their document.
 /// </summary>
-public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented);
+public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator = false);
 
 /// <summary>The provider's page the browser goes to.</summary>
 public sealed record IdentityStartResponse(string Url);
@@ -66,8 +67,8 @@ public interface IIdentityConfirmationApi
     Task<ApiResult<IdentityStartResponse>> StartAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The provider's answer, in the session that started: <c>identity.attempt-invalid</c>, <c>identity.not-confirmed</c> or
-    /// <c>identity.other-account</c> when it confirms nobody here.
+    /// The provider's answer, in the session that started: <c>identity.attempt-invalid</c>, <c>identity.not-confirmed</c>,
+    /// <c>identity.underage</c> or <c>identity.other-account</c> when it confirms nobody here.
     /// </summary>
     Task<ApiResult> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default);
 

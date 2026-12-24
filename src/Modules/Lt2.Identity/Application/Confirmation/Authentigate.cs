@@ -145,9 +145,14 @@ internal sealed class AuthentigateProvider : IPersonProvider
             using var payload = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(signed.EncodedPayload));
             var code = Text(Find(payload.RootElement, PersonalCode));
             var country = Text(Find(payload.RootElement, Country));
-            return code is null || country is null
-                ? Failed("its answer has no personal code")
-                : new ProvenPerson(country, code, Truth(Find(payload.RootElement, AgeOver)));
+            if (code is null || country is null)
+            {
+                return Failed("its answer has no personal code");
+            }
+
+            return Truth(Find(payload.RootElement, AgeOver)) is { } adult
+                ? new ProvenPerson(country, code, adult)
+                : Failed("its answer does not say whether the person is 18");
         }
         catch (Exception e) when (IsProviderFault(e, cancellationToken))
         {

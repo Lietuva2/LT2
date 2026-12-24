@@ -1,0 +1,128 @@
+@using Lt2.Api.Contracts.Admin
+@using Lt2.Api.Contracts.Appeals
+@using Lt2.Api.Contracts.Auth
+@using Lt2.Api.Contracts.Me
+@inherits InteractiveBase<AppealUi>
+@inject IAdminApi Admin
+@inject IMeApi Me
+@inject IAuthApi Auth
+@inject IIdentityConfirmationApi Identity
+@inject Passkeys PasskeyBrowser
+@inject FluentValidation.IValidator<ConfirmIdentityRequest> ConfirmValidator
+@inject FluentValidation.IValidator<RemoveIdentityRequest> RemoveValidator
+
+@* Confirming a person's identity by hand (design 6.2), on the administrators' "Paskyros": the account's address and the personal code
+   from the document the administrator saw, neither kept; and taking back a confirmation made this way, for which the address is
+   enough. The staff passkey is asked for again on the same press as for the page's other actions. On a site with invented data
+   the invented person's number stands for the code. *@
+<section class="sheet stack" aria-labelledby="acc-h-identity" id="account-identity">
+    <h2 id="acc-h-identity">@L["Acc.Identity.Title"]</h2>
+    <p class="small">@L["Acc.Identity.Lead"]</p>
+    <p class="small">@L["Acc.Identity.Sentence"]</p>
+    <div class="field @ErrorClass("email")">
+        <label for="acc-identity-address">@L["Acc.Identity.Address"]</label>
+        <input class="input" id="acc-identity-address" type="email" maxlength="254" autocomplete="off" @bind="_address" disabled="@Locked"
+               aria-invalid="@Invalid("email")" aria-describedby="@DescribedBy("email", "acc-identity-address")" />
+        <FieldError Errors="Errors" Field="email" For="acc-identity-address" />
+    </div>
+    <div class="field @ErrorClass("personalCode")">
+        <label for="acc-identity-code">@L[_invented ? "Acc.Identity.InventedCode" : "Acc.Identity.Code"]</label>
+        <input class="input num" id="acc-identity-code" inputmode="numeric" maxlength="@ConfirmIdentityRequestValidator.PersonalCodeMaxLength" autocomplete="off" @bind="_personalCode" disabled="@Locked"
+               aria-invalid="@Invalid("personalCode")" aria-describedby="@DescribedBy("personalCode", "acc-identity-code", "acc-identity-code-hint")" />
+        <p class="field__hint" id="acc-identity-code-hint">@L[_invented ? "Acc.Identity.InventedCodeHint" : "Acc.Identity.CodeHint"]</p>
+        <FieldError Errors="Errors" Field="personalCode" For="acc-identity-code" />
+    </div>
+    <div class="row">
+        <button type="button" class="btn" id="acc-identity-confirm" disabled="@Locked" @onclick="ConfirmAsync">@L["Acc.Identity.Confirm"]</button>
+        <button type="button" class="btn btn--plain" id="acc-identity-remove" disabled="@Locked" @onclick="RemoveAsync">@L["Acc.Identity.Remove"]</button>
+    </div>
+    <p class="small">@L["Acc.Identity.RemoveHint"]</p>
+    <Messages Message="@Message" Info="@Info" />
+</section>
+
+@code {
+    /// <summary>The server's answer when the staff passkey must be confirmed again (design 6.2).</summary>
+    private const string ConfirmationRequired = "passkey.confirmation-required";
+
+    private string _address = "";
+    private string _personalCode = "";
+    private bool _invented;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            _invented = (await StartReadAsync(() => Identity.GetAsync())).Value?.Invented == true;
+        }
+    }
+
+    private Task ConfirmAsync() => RunAsync(async () =>
+    {
+        var request = new ConfirmIdentityRequest { Email = _address.Trim(), PersonalCode = _personalCode.Trim() };
+        if (Valid(await ConfirmValidator.ValidateAsync(request)) && await SentAsync(() => Admin.ConfirmIdentityAsync(request)))
+        {
+            Done(L["Acc.Identity.Confirmed"]);
+        }
+    });
+
+    private Task RemoveAsync() => RunAsync(async () =>
+    {
+        var request = new RemoveIdentityRequest { Email = _address.Trim() };
+        if (Valid(await RemoveValidator.ValidateAsync(request)) && await SentAsync(() => Admin.RemoveIdentityAsync(request)))
+        {
+            Done(L["Acc.Identity.Removed"]);
+        }
+    });
+
+    private void Done(string text)
+    {
+        _address = "";
+        _personalCode = "";
+        Info = text;
+    }
+
+    /// <summary>Design 6.2: the staff passkey once more when the server asks, then the same action again; what was typed stays if it is not given.</summary>
+    private async Task<bool> SentAsync(Func<Task<ApiResult>> send)
+    {
+        var sent = await send();
+        if (sent.Problem?.Code == ConfirmationRequired)
+        {
+            if (!await ConfirmPasskeyAsync())
+            {
+                return false;
+            }
+
+            sent = await send();
+        }
+
+        return Succeeded(sent, "email", "personalCode");
+    }
+
+    /// <summary>
+    /// The staff passkey once more, in this session (design 6.2's ten-minute rule): the browser's passkey prompt, then the
+    /// server's check. False, with the message set, when the browser cannot, the person cancels or the server refuses.
+    /// </summary>
+    private async Task<bool> ConfirmPasskeyAsync()
+    {
+        if (!await PasskeyBrowser.IsSupportedAsync())
+        {
+            Message = L["Acc.Passkey.Unsupported"];
+            return false;
+        }
+
+        var options = await Auth.GetPasskeyRequestOptionsAsync();
+        if (!Succeeded(options))
+        {
+            return false;
+        }
+
+        var credential = await PasskeyBrowser.GetAsync(options.Value!);
+        if (credential is null)
+        {
+            Message = L["Acc.Passkey.Cancelled"];
+            return false;
+        }
+
+        return Succeeded(await Me.ConfirmPasskeyAsync(new PasskeyCredentialRequest { Credential = credential }));
+    }
+}

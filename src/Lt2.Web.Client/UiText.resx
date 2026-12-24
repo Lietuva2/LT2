@@ -372,11 +372,12 @@
   <data name="Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
   <data name="Identity.Text" xml:space="preserve"><value>Prie skaičių Seimo nariai matys, kiek dalyvių yra patvirtinti asmenys: skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma, visa kita svetainėje veikia ir be to.</value></data>
   <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
-  <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada tai padaryta, ar jums yra 18 metų, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo negauname. Kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
   <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti su Smart-ID arba Mobile-ID</value></data>
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
   <data name="Identity.LeadsTo" xml:space="preserve"><value>Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
   <data name="Identity.LeadsToInvented" xml:space="preserve"><value>Bandomojoje svetainėje tikra tapatybė netvirtinama: atsidarys puslapis, kuriame pasirinksite išgalvotą asmenį.</value></data>
+  <data name="Identity.ConfirmedByAdministrator" xml:space="preserve"><value>Pagal asmens dokumentą patvirtino administratorius {0}.</value></data>
   <data name="Identity.Confirmed" xml:space="preserve"><value>Patvirtinta {0}.</value></data>
   <data name="Identity.CountedAtNight" xml:space="preserve"><value>Prie patvirtintų asmenų jūsų pozicijas įskaičiuojame naktį, kartu su kitų, kad iš skaičių nebūtų matyti, ko prašote jūs.</value></data>
   <data name="Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
@@ -393,6 +394,6 @@
   <data name="Identity.Invented.Title" xml:space="preserve"><value>Išgalvotas asmuo</value></data>
   <data name="Identity.Invented.Text" xml:space="preserve"><value>Čia bandomoji svetainė, todėl vietoj Smart-ID ar Mobile-ID pasirenkamas išgalvotas asmuo. Tikra tapatybė netvirtinama.</value></data>
   <data name="Identity.Invented.Number" xml:space="preserve"><value>Išgalvoto asmens numeris</value></data>
-  <data name="Identity.Invented.Hint" xml:space="preserve"><value>Nuo 1 iki 9999. Tas pats numeris visada yra tas pats asmuo, todėl antros paskyros juo patvirtinti nepavyks.</value></data>
+  <data name="Identity.Invented.Hint" xml:space="preserve"><value>Nuo 1 iki 9999; nuo 9000 – jaunesni nei 18 metų, jų tapatybė netvirtinama. Tas pats numeris visada yra tas pats asmuo, todėl antros paskyros juo patvirtinti nepavyks.</value></data>
   <data name="Identity.Invented.Confirm" xml:space="preserve"><value>Patvirtinti</value></data>
 </root>

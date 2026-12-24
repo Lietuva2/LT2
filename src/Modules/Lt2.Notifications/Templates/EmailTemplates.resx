@@ -24,6 +24,11 @@
   <data name="Notice.account-locked.WriteTo" xml:space="preserve"><value>Jei nesutinkate arba norite, kad paskyra ir jos duomenys būtų ištrinti, parašykite komandai: {0}. Prisijungti negalite, todėl duomenų ištrynimo prašymą galite pateikti tik laišku.</value></data>
   <data name="Notice.account-unlocked.Subject" xml:space="preserve"><value>Lietuva 2.0: paskyra atrakinta</value></data>
   <data name="Notice.account-unlocked.Body" xml:space="preserve"><value>administratorius atrakino jūsų paskyrą. Vėl galite prisijungti kaip įprastai. Jei buvote įjungę viešą profilį, jis vėl matomas.</value></data>
+  <data name="Notice.identity-confirmed.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų tapatybė patvirtinta</value></data>
+  <data name="Notice.identity-confirmed.Body" xml:space="preserve"><value>administratorius patvirtino jūsų tapatybę pagal asmens dokumentą. Asmens kodo neįrašėme. Patvirtinimą galite bet kada pašalinti savo paskyroje: „Saugumas ir duomenys“ → „Tapatybės patvirtinimas“.</value></data>
+  <data name="Notice.identity-confirmed.NotYou" xml:space="preserve"><value>Jei asmens dokumento administratoriui nerodėte, praneškite Lietuva 2.0 komandai.</value></data>
+  <data name="Notice.identity-removed.Subject" xml:space="preserve"><value>Lietuva 2.0: tapatybės patvirtinimas pašalintas</value></data>
+  <data name="Notice.identity-removed.Body" xml:space="preserve"><value>administratorius pašalino jūsų tapatybės patvirtinimą, kurį buvo suteikęs pagal asmens dokumentą. Jūsų paskyra ir pozicijos lieka, svetaine naudojatės kaip įprastai.</value></data>
   <data name="Notice.PasskeysRemoved" xml:space="preserve"><value>Pašalinta prieigos raktų: {0}.</value></data>
   <data name="Notice.NotYou" xml:space="preserve"><value>Jei to nedarėte jūs, nedelsdami praneškite Lietuva 2.0 komandai.</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>moderatoriaus</value></data>
@@ -63,11 +68,12 @@
 <data name="Digest.SubjectBeforeCommittee" xml:space="preserve"><value>Lietuva 2.0 suvestinė prieš komiteto {0} posėdį</value></data>
 <data name="Digest.Intro" xml:space="preserve"><value>projektų šioje suvestinėje: {0}. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 naudotojai.</value></data>
 <data name="Digest.Planned" xml:space="preserve"><value>Planuojama {0} d.</value></data>
-<data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
-<data name="Digest.Against" xml:space="preserve"><value>  Prašo balsuoti prieš: {0} (iš jų {1} – paskyros senesnės nei 30 d.)</value></data>
+<data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0}</value></data>
+<data name="Digest.Against" xml:space="preserve"><value>  Prašo balsuoti prieš: {0}</value></data>
 <data name="Digest.PartyFor" xml:space="preserve"><value>  Tarp nurodžiusiųjų, kad palaiko partiją „{0}“, balsuoti už prašo {1}.</value></data>
 <data name="Digest.PartyAgainst" xml:space="preserve"><value>  Tarp nurodžiusiųjų, kad palaiko partiją „{0}“, balsuoti prieš prašo {1}.</value></data>
-<data name="Digest.Surge" xml:space="preserve"><value>  Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
+<data name="Digest.Surge.NotInOlder" xml:space="preserve"><value>Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
+<data name="Digest.Surge" xml:space="preserve"><value>  Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų.</value></data>
 <data name="Digest.Reasons.for" xml:space="preserve"><value>  Dažniausi argumentai už:</value></data>
 <data name="Digest.Reasons.against" xml:space="preserve"><value>  Dažniausi argumentai prieš:</value></data>
 <data name="Digest.ReasonsOf.for" xml:space="preserve"><value>  Dažniausi argumentai už (iš {0}):</value></data>

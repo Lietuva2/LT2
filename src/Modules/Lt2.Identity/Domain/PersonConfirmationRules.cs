@@ -6,8 +6,12 @@ internal static class PersonConfirmationRules
     /// <summary>How long the person may be at the provider: long enough to find a phone, short enough to forget.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
-    /// <summary>The age the provider is asked about; nothing else about the birth date is.</summary>
+    /// <summary>The age below which nobody is confirmed, and the one thing the provider is asked about the birth date.</summary>
     public const int AdultAge = 18;
+
+    /// <summary>Whether the birthday that makes an adult has come (a birthday on 29 February comes on 1 March).</summary>
+    public static bool IsAdult(DateOnly born, DateOnly today) =>
+        today.Year - born.Year - (today.Month < born.Month || (today.Month == born.Month && today.Day < born.Day) ? 1 : 0) >= AdultAge;
 
     /// <summary>Whether one more start keeps both of the day's limits: the account's own and everyone's together.</summary>
     public static bool MayStart(int accountStarts, int allStarts, int perAccount, int perDay) =>

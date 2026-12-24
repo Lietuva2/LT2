@@ -317,8 +317,8 @@ internal sealed class SignInCode
 
 /// <summary>
 /// <c>identity.person_confirmation</c> (design 6.2): the account's person confirmed their identity. All that is kept: that they
-/// did, when, whether they were 18, and a keyed hash of the personal code, unique, so one person is confirmed on one account only.
-/// Never the code, the name or the birth date. Deleted when the person removes it and with the account.
+/// did, when, whether an administrator did it by hand, and a keyed hash of the personal code, unique, so one person is confirmed on
+/// one account only. Never the code, the name or the birth date; everyone confirmed is an adult, so no age either. Deleted when the person removes it and with the account.
 /// </summary>
 internal sealed class PersonConfirmation
 {
@@ -329,8 +329,8 @@ internal sealed class PersonConfirmation
 
     public DateTimeOffset ConfirmedAt { get; set; }
 
-    /// <summary>The provider said the person was at least 18 then; null when it did not say.</summary>
-    public bool? Adult { get; set; }
+    /// <summary>An administrator confirmed it from the person's document, not the provider: they may take back only such a one.</summary>
+    public bool ByAdministrator { get; set; }
 }
 
 /// <summary>

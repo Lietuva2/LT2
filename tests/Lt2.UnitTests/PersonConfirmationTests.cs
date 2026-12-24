@@ -42,6 +42,36 @@ public sealed class PersonConfirmationTests
         PersonConfirmationRules.MayComplete(Attempt(Now), user, session, Now).ShouldBeFalse("used");
     }
 
+    [Theory]
+    [InlineData("2008-12-24", true)]
+    [InlineData("2008-12-25", false)]
+    [InlineData("2008-02-29", true)]
+    [InlineData("1950-01-01", true)]
+    public void Only_someone_who_has_turned_18_is_an_adult(string born, bool adult) =>
+        PersonConfirmationRules.IsAdult(DateOnly.Parse(born, System.Globalization.CultureInfo.InvariantCulture), new DateOnly(2026, 12, 24)).ShouldBe(adult);
+
+    /// <summary>The codes are of people born in 1800 and in 2099, so they are nobody's.</summary>
+    [Theory]
+    [InlineData("18001010007", "2026-12-24", true)]
+    [InlineData(" 1800101 0007 ", "2026-12-24", true)]
+    [InlineData("18001010035", "2026-12-24", true)]
+    [InlineData("59912310001", "2117-12-30", false)]
+    [InlineData("59912310001", "2117-12-31", true)]
+    [InlineData("59912310001", "2026-12-24", null)]
+    [InlineData("18001010008", "2026-12-24", null)]
+    [InlineData("1800101000", "2026-12-24", null)]
+    [InlineData("98001010007", "2026-12-24", null)]
+    [InlineData("18013010007", "2026-12-24", null)]
+    [InlineData("1800101000a", "2026-12-24", null)]
+    public void A_typed_personal_code_gives_the_same_person_as_the_provider_and_their_age(string typed, string today, bool? adult)
+    {
+        var person = LithuanianPersonalCode.Person(typed, DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture));
+
+        person?.Adult.ShouldBe(adult!.Value);
+        (person is null).ShouldBe(adult is null);
+        person?.ShouldBe(new ProvenPerson("LT", typed.Replace(" ", "", StringComparison.Ordinal), adult!.Value));
+    }
+
     [Fact]
     public void The_same_person_has_the_same_hash_however_the_code_is_written_and_another_key_gives_another()
     {
@@ -134,12 +164,20 @@ public sealed class PersonConfirmationTests
     [InlineData("expired")]
     [InlineData("key")]
     [InlineData("no-code")]
+    [InlineData("no-age")]
     [InlineData("refused")]
     [InlineData("down")]
     public async Task Any_other_answer_confirms_nobody(string fault)
     {
         using var sk = new FakeAuthentigate { Fault = fault };
         (await sk.AnswerAsync()).Error!.Code.ShouldBe("identity.not-confirmed");
+    }
+
+    [Fact]
+    public async Task The_answer_says_when_the_person_is_under_18()
+    {
+        using var sk = new FakeAuthentigate { Fault = "under-18" };
+        (await sk.AnswerAsync()).Value.Adult.ShouldBeFalse();
     }
 
     private static IConfiguration Settings(string authority, string secret = "slaptazodis") => Configuration(
@@ -192,7 +230,12 @@ public sealed class PersonConfirmationTests
 
         private string Token()
         {
-            var attributes = new Dictionary<string, object> { ["https://id.authentigate.eu/claims/personal_code_country"] = "LT", ["https://id.authentigate.eu/claims/age_over"] = "yes" };
+            var attributes = new Dictionary<string, object> { ["https://id.authentigate.eu/claims/personal_code_country"] = "LT", ["https://id.authentigate.eu/claims/age_over"] = Fault == "under-18" ? "no" : "yes" };
+            if (Fault == "no-age")
+            {
+                attributes.Remove("https://id.authentigate.eu/claims/age_over");
+            }
+
             if (Fault != "no-code")
             {
                 attributes["https://id.authentigate.eu/claims/personal_code"] = "39912310000";

@@ -1,22 +1,20 @@
 @using Lt2.Api.Contracts.Appeals
 @inherits LiveRecordBase
 
-@* The two sides' counts on the bill's page (design 8.12.1), each with the accounts older than 30 days, the confirmed persons (6.6), the proposal most of that side support (8.33.2), the bar, on an open
+@* The two sides' counts on the bill's page (design 8.12.1), each with the confirmed persons or the accounts older than 30 days (6.6), the proposal most of that side support (8.33.2), the bar, on an open
    bill nobody took part in one line saying so, a closed record's note and the surge note (design 6.6). The server's numbers
    at first; after a side is taken, changed or withdrawn on the page, the bill's live numbers, without reloading the page. *@
 <div class="pair pair--keep">
     <div class="figure figure--for" id="count-for">
         <span class="label">@L["Sides.for"]</span>
         <span class="figure__num">@Display.Number(Shown.For)</span>
-        <span class="small num">@L.Format("Sides.Older", Display.Number(Shown.ForOlderThan30Days))</span>
-        <SideConfirmed Count="Shown.ForConfirmed" Id="confirmed-for" />
+        <SideNote Older="Shown.ForOlderThan30Days" Confirmed="Shown.ForConfirmed" OtherConfirmed="Shown.AgainstConfirmed" Id="confirmed-for" />
         <SideProposalLine BillNumber="@Number" Side="for" Given="ForProposal" Id="proposal-for" />
     </div>
     <div class="figure figure--against" id="count-against">
         <span class="label">@L["Sides.against"]</span>
         <span class="figure__num">@Display.Number(Shown.Against)</span>
-        <span class="small num">@L.Format("Sides.Older", Display.Number(Shown.AgainstOlderThan30Days))</span>
-        <SideConfirmed Count="Shown.AgainstConfirmed" Id="confirmed-against" />
+        <SideNote Older="Shown.AgainstOlderThan30Days" Confirmed="Shown.AgainstConfirmed" OtherConfirmed="Shown.ForConfirmed" Id="confirmed-against" />
         <SideProposalLine BillNumber="@Number" Side="against" Given="AgainstProposal" Id="proposal-against" />
     </div>
 </div>
@@ -31,7 +29,7 @@
 }
 @if ((Live is null ? Surge : Live.Surge) is { } surge)
 {
-    <p class="note" id="surge-note">@L.Format("Surge.Note", Display.Number(surge.WindowHours), Display.Number(surge.SharePercent))</p>
+    <SurgeNote Id="surge-note" WindowHours="surge.WindowHours" SharePercent="surge.SharePercent" OfConfirmed="SideNotes.OfConfirmed(Shown.ForConfirmed, Shown.AgainstConfirmed)" />
 }
 
 @code {

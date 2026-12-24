@@ -86,7 +86,7 @@ internal static class AccountLockEndpoints
     }
 
     /// <summary>The fresh passkey confirmation first, then the action as this administrator.</summary>
-    private static async Task<IResult> ActAsync(
+    internal static async Task<IResult> ActAsync(
         ClaimsPrincipal user,
         HttpContext context,
         IIdentityModule identity,

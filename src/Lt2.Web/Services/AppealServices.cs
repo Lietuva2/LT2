@@ -568,6 +568,12 @@ internal sealed class ServerAdminApi(AdminReads reads, ErrorMapper errors) : IAd
     public Task<ApiResult> UnlockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 
+    public Task<ApiResult> ConfirmIdentityAsync(Lt2.Api.Contracts.Admin.ConfirmIdentityRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
+    public Task<ApiResult> RemoveIdentityAsync(Lt2.Api.Contracts.Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default) =>
+        throw ServerWrites.BrowserOnly<IAdminApi>();
+
     public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAdminApi>();
 

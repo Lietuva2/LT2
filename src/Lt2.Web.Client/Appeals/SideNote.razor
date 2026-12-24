@@ -1,0 +1,24 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* The one note under a side's number (design 6.2, 6.6), on the bill's page and in the summaries: "iš jų patvirtintų asmenų: 1 240" or,
+   while neither side has enough confirmed persons to say, "iš jų 1 240 – paskyros senesnės nei 30 d.". *@
+@if (!SideNotes.OfConfirmed(Confirmed, OtherConfirmed))
+{
+    <span class="small num">@L.Format("Sides.Older", Display.Number(Older))</span>
+}
+else if (Confirmed is { } confirmed)
+{
+    <span class="small num" id="@Id">@L.Format("Sides.Confirmed", Display.Number(confirmed))</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Older { get; set; }
+
+    /// <summary>This side's confirmed persons; null when too few to say.</summary>
+    [Parameter, EditorRequired] public int? Confirmed { get; set; }
+
+    [Parameter, EditorRequired] public int? OtherConfirmed { get; set; }
+
+    /// <summary>The element's id when it says the confirmed persons.</summary>
+    [Parameter] public string? Id { get; set; }
+}

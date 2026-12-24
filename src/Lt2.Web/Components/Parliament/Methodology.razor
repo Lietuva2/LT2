@@ -101,7 +101,7 @@
                 @* Design 8.19.2 (owner, 2026-11-17): prepared Digest:ReviewHours earlier for review; the numbers are as at sending. *@
                 <dt id="review">@A["Method.Digests.Review"]</dt><dd class="num" id="digest-review">@A.Format("Method.Digests.ReviewValue", Display.Number(r.ReviewHours))</dd>
                 <dt>@A["Method.Digests.Ceiling"]</dt><dd class="num">@A.Format("Method.Digests.CeilingValue", Display.Number(r.MaxPerWeek))</dd>
-                <dt>@A["Method.Digests.Counts"]</dt><dd class="num">@A.Format("Method.Digests.CountsValue", Display.Number(r.OlderThanDays))</dd>
+                <dt>@A["Method.Digests.Counts"]</dt><dd class="num">@(r.ConfirmedMinimum is null ? A.Format("Method.Digests.CountsValue", Display.Number(r.OlderThanDays)) : A.Format("Method.Digests.CountsConfirmed", Display.Number(r.OlderThanDays)))</dd>
                 <dt>@A["Method.Digests.Reasons"]</dt><dd class="num">@A.Format("Method.Digests.ReasonsValue", Display.Number(r.ReasonsPerSide))</dd>
                 @* Design 8.14.4: the organisations named under each bill. *@
                 <dt id="organisations-in-summaries">@A["Method.Digests.Organisations"]</dt><dd>@A["Method.Digests.OrganisationsValue"]</dd>

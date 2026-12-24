@@ -63,7 +63,8 @@
 <data name="Digests.None" xml:space="preserve"><value>Suvestinių dar nėra.</value></data>
 <data name="Digests.OnAppeal.Heading" xml:space="preserve"><value>Suvestinėse Seimo nariams</value></data>
   <data name="Digests.OnAppeal.None" xml:space="preserve"><value>Šis projektas dar nebuvo nė vienoje suvestinėje.</value></data>
-<data name="Digests.OnAppeal.Frozen" xml:space="preserve"><value>Skaičiai tokie, kokie buvo suvestinėje; skliaustuose – paskyros senesnės nei 30 d.</value></data>
+<data name="Digests.OnAppeal.Older" xml:space="preserve"><value>Skliaustuose – paskyros, senesnės nei 30 d.</value></data>
+<data name="Digests.OnAppeal.Frozen" xml:space="preserve"><value>Skaičiai tokie, kokie buvo suvestinėje.</value></data>
 <data name="Digests.OnAppeal.All" xml:space="preserve"><value>Visos suvestinės</value></data>
 <data name="History.Title" xml:space="preserve"><value>Aprašymo keitimų istorija</value></data>
 <data name="History.Link" xml:space="preserve"><value>Keitimų istorija</value></data>
@@ -87,6 +88,7 @@
 <data name="Method.Digests.Ceiling" xml:space="preserve"><value>Daugiausia per savaitę</value></data>
 <data name="Method.Digests.CeilingValue" xml:space="preserve"><value>savaitės riba vienam Seimo nariui: {0}. Papildomai galima išsiųsti vieną skubią suvestinę</value></data>
 <data name="Method.Digests.Counts" xml:space="preserve"><value>Skaičiai</value></data>
+<data name="Method.Digests.CountsConfirmed" xml:space="preserve"><value>visada abi pusės kartu, prie kiekvienos – kiek yra patvirtintų asmenų, o kol jų per mažai, kad skaičių būtų galima rodyti, – kiek paskyrų senesnės nei {0} d.</value></data>
 <data name="Method.Digests.CountsValue" xml:space="preserve"><value>visada abi pusės kartu, prie kiekvienos – kiek paskyrų senesnės nei {0} d.</value></data>
 <data name="Method.Digests.Reasons" xml:space="preserve"><value>Argumentai</value></data>
   <data name="Method.Digests.ReasonsValue" xml:space="preserve"><value>iki {0} argumentų už ir iki {0} argumentų prieš. Rengiant suvestinę atrenkami daugiausia įskaitomų žymų „Man svarbu“ surinkę paskelbti argumentai</value></data>
@@ -340,6 +342,6 @@
 <data name="Method.Proposals.2" xml:space="preserve"><value>Pasiūlymą gali palaikyti ir tas, kas prašo balsuoti prieš projektą. Todėl rašome, kiek palaikytojų prašo balsuoti prieš, o prie kiekvienos pusės skaičiaus – kurį pasiūlymą ji palaiko labiausiai. Tai rašome tik tada, kai tokių žmonių yra bent {0}. Ar priėmus pasiūlymą jie prašytų balsuoti kitaip, nežinome ir to neteigiame.</value></data>
 <data name="Method.Proposals.3" xml:space="preserve"><value>Registruoti pasiūlymai trumpo pavadinimo ir aprašymo neturi. Juos pagal e. Seime skelbiamą pasiūlymo dokumentą parengia DI. Jis gauna tik projekto numerį, pavadinimą ir patį dokumentą. Aprašyme gali būti klaidų, moderatoriai gali jį pataisyti. Kol pasiūlymas neaprašytas, palaikyti jo negalima. Nurodymai, kuriuos DI gauna, vieši: {0}.</value></data>
   <data name="Method.Confirmed" xml:space="preserve"><value>Patvirtinti asmenys</value></data>
-  <data name="Method.Confirmed.1" xml:space="preserve"><value>Naudotojas gali patvirtinti tapatybę su Smart-ID arba Mobile-ID. Vienas žmogus gali patvirtinti tik vieną paskyrą, todėl patvirtinti asmenys yra skirtingi, tikri žmonės. Tai neprivaloma, o kas patvirtino, niekam nerodome. Tai ir toliau tik „Lietuva 2.0“ naudotojai, ne reprezentatyvi apklausa.</value></data>
+  <data name="Method.Confirmed.1" xml:space="preserve"><value>Naudotojas gali patvirtinti tapatybę su Smart-ID arba Mobile-ID arba parodyti asmens dokumentą administratoriui. Vienas žmogus gali patvirtinti tik vieną paskyrą, todėl patvirtinti asmenys yra skirtingi, tikri žmonės. Tai neprivaloma, o kas patvirtino, viešai nerodome. Tai ir toliau tik „Lietuva 2.0“ naudotojai, ne reprezentatyvi apklausa.</value></data>
   <data name="Method.Confirmed.2" xml:space="preserve"><value>Kiek pusės dalyvių yra patvirtinti asmenys, rašome tik tada, kai jų yra bent {0}, o likusių – nė vieno arba bent tiek pat. Skaičiuojame kartą per naktį ir naujai patvirtinusius įtraukiame tik susirinkus tokiai pat grupei, kad iš skaičių nebūtų galima atspėti, ko prašo vienas žmogus.</value></data>
 </root>

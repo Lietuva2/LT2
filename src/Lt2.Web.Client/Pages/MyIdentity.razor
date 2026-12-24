@@ -11,7 +11,7 @@
         <h3 id="identity-title">@L["Identity.Title"]</h3>
         @if (mine.ConfirmedAt is { } confirmedAt)
         {
-            <p id="identity-confirmed">@L.Format("Identity.Confirmed", Display.Day(confirmedAt))</p>
+            <p id="identity-confirmed">@(mine.ByAdministrator ? L.Format("Identity.ConfirmedByAdministrator", Display.Day(confirmedAt)) : L.Format("Identity.Confirmed", Display.Day(confirmedAt)))</p>
             <p class="small">@L["Identity.CountedAtNight"] <Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
             @if (_confirmRemove)
             {

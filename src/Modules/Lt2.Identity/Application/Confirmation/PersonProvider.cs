@@ -12,10 +12,10 @@ internal sealed record PersonAnswer(string ReturnAddress, string Code, string No
 }
 
 /// <summary>
-/// The person the provider confirmed: the personal code, the country that issued it, and whether they are 18 (null: not said).
+/// The person the provider confirmed: the personal code, the country that issued it, and whether they are 18.
 /// Lives only until it is hashed; its text form says nothing, so no log line can hold it.
 /// </summary>
-internal sealed record ProvenPerson(string Country, string PersonalCode, bool? Adult)
+internal sealed record ProvenPerson(string Country, string PersonalCode, bool Adult)
 {
     public override string ToString() => nameof(ProvenPerson);
 }
@@ -47,6 +47,14 @@ internal static class PersonErrors
     public static readonly Error AttemptInvalid = Error.Validation("identity.attempt-invalid");
     public static readonly Error NotConfirmed = Error.Conflict("identity.not-confirmed");
     public static readonly Error OtherAccount = Error.Conflict("identity.other-account");
+
+    /// <summary>Under 18: refused, and nothing about the person is kept.</summary>
+    public static readonly Error Underage = Error.Conflict("identity.underage");
+
+    /// <summary>An administrator's errors (confirming by hand): the code is no personal code, the account is confirmed, or not by hand.</summary>
+    public static readonly Error CodeInvalid = Error.Validation("identity.code-invalid", "personalCode");
+    public static readonly Error AccountConfirmed = Error.Conflict("identity.account-confirmed");
+    public static readonly Error NotByHand = Error.Conflict("identity.not-by-hand");
 }
 
 internal sealed class NoPersonProvider : IPersonProvider
