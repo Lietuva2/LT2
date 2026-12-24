@@ -513,8 +513,24 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             .Select(x => new BallotInfo(new MpRef(x.p.Slug, x.p.FirstName, x.p.LastName), x.b.FactionLabel, Codes.Of(x.b.Choice)))
             .OrderBy(x => x.Mp.LastName, ByLithuanian).ThenBy(x => x.Mp.FirstName, ByLithuanian)
             .ToList();
-        var debate = row.Spoke ? await DebateAsync(db, row.v.AgendaItemId, id, cancellationToken) : null;
-        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null, debate);
+        // Design 8.29.3, "On one vote": the item's other votes only link to the one its debate stands on.
+        DebateInfo? debate = null;
+        VoteRef? debateVote = null;
+        if (row.Spoke)
+        {
+            var stands = DebateRules.VoteOf(
+                await db.Votes.AsNoTracking().Where(v => v.AgendaItemId == row.v.AgendaItemId).ToListAsync(cancellationToken), v => (v.Kind, v.HeldAt, v.Id));
+            if (stands.Id == id)
+            {
+                debate = await DebateAsync(db, row.v.AgendaItemId, id, cancellationToken);
+            }
+            else
+            {
+                debateVote = Ref(stands, await BillsOfVotesAsync(db, [stands], cancellationToken));
+            }
+        }
+
+        return new VoteDetail(Summary(row.v, bills), row.StartsAt, row.Title, factions, ballots, row.v.KindOverride is not null, debate, debateVote);
     }
 
     /// <summary>
@@ -537,6 +553,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                            select new { p, b }).ToListAsync(cancellationToken);
         var people = known.ToDictionary(x => x.p.SeimasPersonId, x => x.p);
         var ballots = known.Where(x => x.b is not null).ToDictionary(x => x.p.Id, x => x.b!);
+        var kind = await db.Votes.AsNoTracking().Where(v => v.Id == voteId).Select(v => v.Kind).FirstAsync(cancellationToken);
         var hasBallots = await db.Ballots.AsNoTracking().AnyAsync(b => b.VoteId == voteId, cancellationToken);
         var debate = await db.Debates.AsNoTracking().FirstOrDefaultAsync(d => d.AgendaItemId == agendaItemId, cancellationToken);
         var written = debate is null
@@ -548,7 +565,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
             {
                 var person = line.SeimasPersonId is { } sid && people.TryGetValue(sid, out var p) ? p : null;
                 var ballot = person is not null && ballots.TryGetValue(person.Id, out var b) ? b : null;
-                var choice = ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
+                var choice = !DebateRules.BallotIsSide(kind) ? null : ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
                 var summary = written.GetValueOrDefault(line.Key);
                 var place = DebateRules.Place(summary?.Motive, line.SeimasPersonId is not null, choice);
                 return new DebateSpeakerInfo(
@@ -735,7 +752,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         {
             var items = debates.Select(d => d.AgendaItemId).ToList();
             var itemVotes = (await db.Votes.AsNoTracking().Where(v => items.Contains(v.AgendaItemId)).ToListAsync(cancellationToken))
-                .GroupBy(v => v.AgendaItemId).ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).First());
+                .GroupBy(v => v.AgendaItemId).ToDictionary(g => g.Key, g => DebateRules.VoteOf(g, v => (v.Kind, v.HeldAt, v.Id)));
             var debateBills = await BillsOfVotesAsync(db, itemVotes.Values, cancellationToken);
             entries.AddRange(debates.Where(d => itemVotes.ContainsKey(d.AgendaItemId)).Select(d => new ImportLogEntry(
                 d.WrittenAt, ImportLogEntryKinds.DebateSummaries, null, null, Ref(itemVotes[d.AgendaItemId], debateBills), d.Source)));

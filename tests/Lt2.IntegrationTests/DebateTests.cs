@@ -244,6 +244,49 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
     }
 
     [Fact]
+    public async Task A_debate_stands_on_its_items_stage_result_and_the_items_other_votes_link_to_it()
+    {
+        const long dateVote = 99100092;
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result)
+            SELECT @id, agenda_item_id, bill_id, held_at + interval '1 minute', 'Pritarta bendru sutarimu – pasiūlymui paskirti šio projekto svarstymo datą', 'x', 'Amendment', 'Presentation', true, false
+            FROM parliament.vote WHERE id = @v
+            """,
+            ("id", dateVote), ("v", Vote));
+        try
+        {
+            using var visitor = NewBrowser();
+            var date = await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(dateVote));
+            date.Debate.ShouldBeNull("what was said is not about the date");
+            date.DebateVote.ShouldNotBeNull().Id.ShouldBe(Vote);
+            var result = await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote));
+            result.Debate.ShouldNotBeNull().Speakers.Count.ShouldBe(4);
+            result.DebateVote.ShouldBeNull();
+
+            var page = await PageAsync(visitor, $"/seimas/balsavimai/{dateVote}");
+            page.ShouldContain("id=\"debate-elsewhere\"");
+            page.ShouldContain($"href=\"/seimas/balsavimai/{Vote}#debate\"");
+            page.ShouldContain("Pritarti projektui po pateikimo, 10:41");
+            page.ShouldNotContain("id=\"debate\"");
+            page.ShouldNotContain("Laura Žukienė");
+            (await PageAsync(visitor, $"/seimas/balsavimai/{Vote}")).ShouldNotContain("id=\"debate-whole-item\"");
+
+            // Without a stage result the latest vote carries it, and says what the speeches were about.
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", dateVote));
+            await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Amendment' WHERE id = @v", ("v", Vote));
+            var only = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
+            only.Speakers.ShouldAllBe(s => s.Column == "other" && s.Choice == null, "a ballot on a proposal is no side on the item");
+            (await PageAsync(visitor, $"/seimas/balsavimai/{Vote}")).ShouldContain("id=\"debate-whole-item\"");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", dateVote));
+            await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'StageResult' WHERE id = @v", ("v", Vote));
+        }
+    }
+
+    [Fact]
     public async Task A_save_names_only_the_debates_speakers_writes_at_least_one_summary_and_links_the_stenogram_on_lrs_lt()
     {
         using var moderator = await ModeratorAsync();

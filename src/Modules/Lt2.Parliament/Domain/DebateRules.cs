@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Lt2.Parliament.Import.Parsing;
 
 namespace Lt2.Parliament.Domain;
 
@@ -84,6 +85,19 @@ internal static partial class DebateRules
         return source == DescriptionSources.Ai && writtenAt < AnswersSince
             && summaries.All(s => string.IsNullOrWhiteSpace(s.Reply)) && summaries.Any(s => Question().IsMatch(s.Text));
     }
+
+    /// <summary>
+    /// Design 8.29.3, "On one vote": of an agenda item's votes, the one its debate stands on, since what is said is about the
+    /// item and not about each amendment or date voted on under it: the stage's result, otherwise the latest vote.
+    /// </summary>
+    public static T VoteOf<T>(IEnumerable<T> votes, Func<T, (VoteKind Kind, DateTimeOffset HeldAt, long Id)> of) =>
+        votes.OrderBy(v => of(v).Kind == VoteKind.StageResult ? 0 : 1).ThenByDescending(v => of(v).HeldAt).ThenByDescending(v => of(v).Id).First();
+
+    /// <summary>
+    /// Whether a ballot at the vote says a speaker's side on the item (design 8.29.3): not at a vote on an amendment or another
+    /// proposal ("Dėl pasiūlymo"), where "prieš" is against that alone.
+    /// </summary>
+    public static bool BallotIsSide(VoteKind kind) => kind != VoteKind.Amendment;
 
     /// <summary>
     /// The speakers of a debate: one per person, in the order of their first speech (by start, then by the speech's id when

@@ -1,6 +1,7 @@
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Parsing;
 
 namespace Lt2.UnitTests;
 
@@ -103,6 +104,26 @@ public sealed class DebateRulesTests
     {
         DebateRules.IsStenogramUrl(address).ShouldBe(accepted);
         OfficialTextAddress.IsAcceptable(address).ShouldBe(accepted);
+    }
+
+    [Fact]
+    public void A_debate_stands_on_the_stages_result_otherwise_on_the_items_latest_vote()
+    {
+        static (VoteKind Kind, DateTimeOffset HeldAt, long Id) At(long id, VoteKind kind, int minute) => (kind, DateTimeOffset.UnixEpoch.AddMinutes(minute), id);
+
+        DebateRules.VoteOf([At(1, VoteKind.Amendment, 1), At(2, VoteKind.StageResult, 2), At(3, VoteKind.Amendment, 3)], v => v).Id.ShouldBe(2, "not the date set after it");
+        DebateRules.VoteOf([At(3, VoteKind.StageResult, 5), At(2, VoteKind.StageResult, 2)], v => v).Id.ShouldBe(3, "the latest of two results");
+        DebateRules.VoteOf([At(1, VoteKind.Other, 1), At(2, VoteKind.Other, 2)], v => v).Id.ShouldBe(2, "an adoption voted on again");
+        DebateRules.VoteOf([At(4, VoteKind.Other, 1), At(7, VoteKind.Other, 1)], v => v).Id.ShouldBe(7, "held at the same time");
+    }
+
+    [Fact]
+    public void A_ballot_on_an_amendment_or_a_date_is_no_side_on_the_item()
+    {
+        DebateRules.BallotIsSide(VoteKind.Amendment).ShouldBeFalse();
+        DebateRules.BallotIsSide(VoteKind.StageResult).ShouldBeTrue();
+        DebateRules.BallotIsSide(VoteKind.Other).ShouldBeTrue();
+        DebateRules.BallotIsSide(VoteKind.Procedural).ShouldBeTrue();
     }
 
     [Fact]

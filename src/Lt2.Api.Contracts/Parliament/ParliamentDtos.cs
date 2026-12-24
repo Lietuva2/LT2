@@ -165,13 +165,19 @@ public sealed record BallotResponse(MpLink Mp, string? FactionLabel, string Choi
 /// Every bill the vote is on, the main one (<c>Summary.Vote.Bill</c>) first, then by number: more than one for a vote on a group
 /// of items (design 7.2), which the page names; empty for a vote without a bill.
 /// </param>
-/// <param name="Debate">Who spoke on the vote's agenda item and what they said (design 8.29.3); null when nobody spoke.</param>
+/// <param name="Debate">
+/// Who spoke on the vote's agenda item and what they said (design 8.29.3); null when nobody spoke, or when the debate stands on
+/// another of the item's votes (<c>DebateVote</c>).
+/// </param>
 public sealed record VoteResponse(
     VoteSummaryResponse Summary, DateTimeOffset SittingStartsAt, string AgendaItemTitle, IReadOnlyList<FactionSplitResponse> Factions, IReadOnlyList<BallotResponse> Ballots,
     bool ClassificationCorrected = false, IReadOnlyList<BillLink>? Bills = null, DebateResponse? Debate = null)
 {
     /// <summary>For a vote on an amendment, the proposal it was on (design 8.18); null when the vote may have been on another one.</summary>
     public VoteProposalResponse? Proposal { get; init; }
+
+    /// <summary>The vote on the same agenda item that carries its debate (design 8.29.3, "On one vote"); null when this one does, or nobody spoke.</summary>
+    public VoteLink? DebateVote { get; init; }
 }
 
 /// <summary>
