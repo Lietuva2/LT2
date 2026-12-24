@@ -4,7 +4,7 @@ namespace Lt2.Identity.Application.Register;
 
 /// <summary>
 /// The trial switch of design 6.2, <c>Registration:WithoutEmail</c> (owner, 2026-11-27): on a trial site that sends no email, a
-/// new address with a working invitation code is signed in at registration, with no code to type. It is deployment
+/// new address with a working invitation code (any new address while registering needs none) is signed in at registration, with no code to type. It is deployment
 /// configuration, not a runtime setting, so no administrator can switch it, and it is refused unless the deployment declares
 /// both that every email lands in a catcher (<c>Email:Caught</c>) and that its data is invented (<c>Demo:Allowed</c>, the flag
 /// of the migrator's demonstration commands; owner, 2026-12-14): a site whose mail goes out, or that holds real members, never

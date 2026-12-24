@@ -288,6 +288,7 @@ internal sealed class InvitationHandlers(IDbContextFactory<IdentityDb> contexts,
 
         // Whether the code would let a registration through now (design 8.11.5: the share line has no link otherwise).
         var usable = InvitationRules.Usable(current, await LimitAsync(settings, current.Kind, ct), clock.GetUtcNow());
-        return new MyInvitation(current.Code, InvitationRules.MemberCount(counts), current.SwitchedOffAt is null, usable);
+        var needed = await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, ct);
+        return new MyInvitation(current.Code, InvitationRules.MemberCount(counts), current.SwitchedOffAt is null, usable, needed);
     }
 }

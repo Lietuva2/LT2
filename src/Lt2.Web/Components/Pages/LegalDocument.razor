@@ -21,7 +21,10 @@
             <h2 id="h-@id">@T[$"{Prefix}.{part}"]</h2>
             @for (var i = 1; T[$"{Prefix}.{part}.{i}"] is { ResourceNotFound: false } line; i++)
             {
-                <p>@line</p>
+                if (!Without.Contains($"{part}.{i}"))
+                {
+                    <p>@line</p>
+                }
             }
             @if (T[$"{Prefix}.{part}.Fact1.Term"] is { ResourceNotFound: false })
             {
@@ -47,6 +50,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<string> Parts { get; set; } = [];
 
     [Parameter, EditorRequired] public string Version { get; set; } = "";
+
+    /// <summary>Paragraphs left out because what they say does not hold now, as <c>{Part}.{n}</c>.</summary>
+    [Parameter] public IReadOnlyList<string> Without { get; set; } = [];
 
     /// <summary>What a page adds at the end of a part: links, the moderators' address, the storage table.</summary>
     [Parameter] public RenderFragment<string>? After { get; set; }

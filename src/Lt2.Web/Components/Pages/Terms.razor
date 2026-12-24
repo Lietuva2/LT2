@@ -1,10 +1,12 @@
 @page "/taisykles"
 @inject IStringLocalizer<LegalText> T
 @inject IConfiguration Configuration
+@inject Lt2.Api.Contracts.Auth.IAuthApi Auth
 
 @* Design 8.22.2: "Naudojimo taisyklės", a static page. Members accept this version (TermsOfUse.Version) at registration and, after
-   a change, on /taisykles/sutikimas. *@
-<LegalDocument Prefix="Terms" Parts="Parts" Version="@LegalVersions.Terms">
+   a change, on /taisykles/sutikimas. The sentence on registering by invitation stands only while that is so (design 6.2); it
+   begins "Kol vyksta uždaras bandymas", so leaving it out changes nothing anyone accepted, and the version stays. *@
+<LegalDocument Prefix="Terms" Parts="Parts" Version="@LegalVersions.Terms" Without="_without">
     <After Context="part">
         @if (part == "Moderation")
         {
@@ -27,4 +29,9 @@
 
 @code {
     private static readonly string[] Parts = ["Purpose", "Who", "Publish", "Moderation", "Summaries", "Leave", "Changes", "Provider"];
+
+    private string[] _without = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _without = (await Auth.GetRegistrationAsync()).Value?.InvitationRequired == false ? ["Who.3"] : [];
 }

@@ -6,7 +6,8 @@ namespace Lt2.Api.Contracts.Me;
 /// administrator has it switched off, <c>Contact</c> is the moderators' address for questions.
 /// </summary>
 /// <param name="Usable">The code lets a registration through now (on and not used up); the share line shows a link only then (design 8.11.5).</param>
-public sealed record MyInvitationResponse(string Code, string Link, int Completed, bool On, string? Contact, bool Usable = true);
+/// <param name="Needed">Registering needs an invitation now, so the form has a field for the code; otherwise only the link carries it.</param>
+public sealed record MyInvitationResponse(string Code, string Link, int Completed, bool On, string? Contact, bool Usable = true, bool Needed = true);
 
 /// <summary>The code an administrator looks up (design 6.2), sent in the body so that it is never in an address or a log.</summary>
 public sealed class InvitationFindRequest

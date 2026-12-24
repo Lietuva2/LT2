@@ -12,7 +12,7 @@ internal static class InvitationMapping
     public static string Link(string code) => InvitationLink.For(code);
 
     public static MyInvitationResponse Map(MyInvitation mine, IConfiguration configuration) =>
-        new(mine.Code, Link(mine.Code), mine.Completed, mine.On, mine.On ? null : AppealMapping.Contact(configuration), mine.Usable);
+        new(mine.Code, Link(mine.Code), mine.Completed, mine.On, mine.On ? null : AppealMapping.Contact(configuration), mine.Usable, mine.Needed);
 
     /// <summary>The administrators' numbers, organisations' codes labelled by the organisation's name (design 8.14.14, stage B).</summary>
     public static async Task<InvitationStatsResponse> MapAsync(InvitationStats s, IOrganisations organisations, CancellationToken ct)

@@ -465,7 +465,7 @@
 <data name="Admin.GroupNote.security" xml:space="preserve"><value>Šias ribas keisti reikia retai: jos saugo nuo piktnaudžiavimo. Keiskite tik žinodami, kodėl.</value></data>
   <data name="Admin.GroupNote.summaries" xml:space="preserve"><value>Suvestines Seimo nariams galima siųsti tik išsiuntus pristatymo laišką. Tai galioja ir įjungus nustatymą „Siuntimas Seimo nariams“.</value></data>
 <data name="Admin.Setting.Registration:RequireInvitation" xml:space="preserve"><value>Registracija tik su kvietimu</value></data>
-<data name="Admin.Help.Registration:RequireInvitation" xml:space="preserve"><value>Kol vyksta uždaras bandymas, užsiregistruoti galima tik su kvietimo kodu. Išjunkite, kai registracija atveriama visiems.</value></data>
+<data name="Admin.Help.Registration:RequireInvitation" xml:space="preserve"><value>Kol vyksta uždaras bandymas, užsiregistruoti galima tik su kvietimo kodu. Išjunkite, kai registracija atveriama visiems: tada kodo neprašoma, o kvietimo nuorodos veikia toliau.</value></data>
 <data name="Admin.Unit.Registration:RequireInvitation" xml:space="preserve"><value>taip / ne</value></data>
 <data name="Admin.Setting.Registration:PersonalCodeUses" xml:space="preserve"><value>Registracijų vienu asmeniniu kodu</value></data>
 <data name="Admin.Help.Registration:PersonalCodeUses" xml:space="preserve"><value>Kiek žmonių gali užsiregistruoti su vieno nario asmeniniu kvietimo kodu; 0 – neribojama. Ribokite, jei kodai imami platinti masiškai.</value></data>

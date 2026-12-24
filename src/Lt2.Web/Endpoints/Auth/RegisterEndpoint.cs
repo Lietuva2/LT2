@@ -10,7 +10,7 @@ namespace Lt2.Web.Endpoints.Auth;
 /// <c>POST /api/v1/auth/register</c>: email and invitation code; creates a pending account (design 6.2). Answers 202
 /// whether the address is new, pending or registered; in every case a sign-in code is emailed. The proof of work comes first:
 /// without a good one, 400 <c>bot-check.failed</c> (design 6.4), whatever the address. On a trial site without email
-/// (<c>Registration:WithoutEmail</c>, design 6.2) a new address with a working invitation code is signed in instead, and the
+/// (<c>Registration:WithoutEmail</c>, design 6.2) a new address with a working invitation code (any new address while registering needs none) is signed in instead, and the
 /// answer says so (<see cref="RegisterResponse.SignedIn"/>).
 /// </summary>
 internal static class RegisterEndpoint

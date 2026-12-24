@@ -3,6 +3,9 @@ namespace Lt2.Api.Contracts.Auth;
 /// <summary>Sign-in, registration and passkeys. Implemented over HTTP in the browser and in-process on the server.</summary>
 public interface IAuthApi
 {
+    /// <summary>What registering needs now: the pages and the form say, and ask for, an invitation code only while one is needed (design 6.2).</summary>
+    Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Registers an address; the answer says whether the browser is signed in already (a trial site without email, design 6.2).</summary>
     Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
 

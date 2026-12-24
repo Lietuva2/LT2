@@ -24,6 +24,7 @@ internal static class ApiEndpoints
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         AntiforgeryTokenEndpoint.Map(api);
+        RegistrationInfoEndpoint.Map(api);
         RegisterEndpoint.Map(api);
         BotChallengeEndpoint.Map(api);
         RequestCodeEndpoint.Map(api);

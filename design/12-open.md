@@ -345,6 +345,10 @@ for the lawyer).
 - 8.19.3: the settings screen's group "Laiškų siuntimo ribos" and the three daily ceilings of the email streams (`AppealUi` `Admin.Group.email`, `Admin.Setting.Email:Ceiling*PerDay`, `Admin.Help.Email:Ceiling*PerDay`, `Admin.Unit.Email:Ceiling*PerDay`).
 - 6.5, 8.4, 8.25.1: the refusals when a consent text in force is not the one the form showed, "Galioja kitas sutikimo
   tekstas. …" (`ProblemText` `consent.outdated`, `party.consent-outdated`, `profile.consent-outdated`).
+- 6.2: the texts while registering needs no invitation: "Registruokitės." (`UiText` `SignIn.ToRegister`), "Atėjote su kvietimo
+  nuoroda. …" (`Invitation.FromLink`), "Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu."
+  (`MyInvitation.LeadLink`), "Neturite paskyros?" (`PageText` `Home.NoAccount`), and the end of the setting's help
+  (`AppealUi` `Admin.Help.Registration:RequireInvitation`).
 - 6.2: the texts of changing the email address ("El. pašto adresas", "Keisti adresą", "Kodą išsiuntėme adresu …",
   "Ne jūs? Grąžinti ankstesnį adresą", the rest of the part and of the page that puts the old address back: `UiText`
   `EmailPart.*`, `EmailRestore.*`), its emails (`EmailTemplates` `EmailChange.*`: the code to the new address, to an

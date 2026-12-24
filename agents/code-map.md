@@ -238,7 +238,7 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   `ModeratorEndpoint.ActAsync` (`src/Lt2.Web/Endpoints/Moderation`).
 - **One handler per operation** (every area: Parliament: MPs, bodies, bills, votes, imports, vote classification, agenda
   entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; for Auth
-  and Me: `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
+  and Me: `AuthReads`, `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
   `MpResponseReads`, `MpMailReads`, `DigestReads`, `FollowReads`, `MemberReads`, `MyProfileForms`, `MyBillsReads`,
   `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`, `PledgeReads`). Each `/api/v1` operation's logic is
   written once, in a

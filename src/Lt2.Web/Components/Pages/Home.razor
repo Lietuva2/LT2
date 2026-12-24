@@ -11,6 +11,7 @@
 @inject Lt2.Api.Contracts.Digests.IDigestsApi Digests
 @inject Formats F
 @inject Lt2.Api.Contracts.Meta.IMetaApi Meta
+@inject Lt2.Api.Contracts.Auth.IAuthApi Auth
 
 @* The front page (design 8.7, reworked 2026-11-15: variant A, with the member's panel of variant C; the mockup is in
    design/ui/pradzia.html and pradzia-narys.html). The page is the agenda with what a person can do about it, built from the one public agenda
@@ -49,8 +50,12 @@
                 <p class="lead" id="home-subline">@T["Home.Subline"]</p>
             </div>
             <div class="stack stack--tight home-head__signin" id="home-sign-in">
-                <p class="note">@T["Home.Trial"]</p>
-                <p class="small">@T["Home.HaveCode"] <a href="/prisijungti?registruotis=true" id="home-register">@T["Home.Register"]</a> · @T["Home.HaveAccount"] <a href="/prisijungti" id="home-sign-in-link">@T["Home.SignIn"]</a></p>
+                @* Design 6.2: a code is spoken of only while registering needs one. *@
+                @if (_byInvitation)
+                {
+                    <p class="note" id="home-trial">@T["Home.Trial"]</p>
+                }
+                <p class="small">@T[_byInvitation ? "Home.HaveCode" : "Home.NoAccount"] <a href="/prisijungti?registruotis=true" id="home-register">@T["Home.Register"]</a> · @T["Home.HaveAccount"] <a href="/prisijungti" id="home-sign-in-link">@T["Home.SignIn"]</a></p>
             </div>
         </div>
         <HowItWorks Sending="@_sending" />
@@ -124,6 +129,9 @@
     /// <summary>Sending as it is now (design 8.19.1); the trial note says nothing is sent only while that is so.</summary>
     private string _sending = "off";
 
+    /// <summary>Registering needs an invitation now (design 6.2).</summary>
+    private bool _byInvitation = true;
+
     /// <summary>The parliament data is invented: the visitor's head carries the notice (the layout leaves it out here).</summary>
     private Lt2.Web.Components.Layout.InventedData _invented;
 
@@ -138,6 +146,7 @@
         _invented = await Lt2.Web.Components.Layout.InventedDataNotice.ReadAsync(HttpContext, Meta);
         _agenda = await Lt2.Web.Services.RequestCancellation.ReadAsync(HttpContext, Agenda.ReadAsync);
         _sending = (await Digests.GetSendingAsync()).Value?.Sending ?? "off";
+        _byInvitation = (await Auth.GetRegistrationAsync()).Value?.InvitationRequired ?? true;
         var planned = AgendaPaging.Read(Planned);
         var voted = AgendaPaging.Read(Voted);
         // Owner, 2026-11-18: the next two sitting days and the last two voting days, five rows of each in the agenda's order

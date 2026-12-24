@@ -98,6 +98,13 @@ internal sealed class AuthWrites(IIdentityModule identity, AnalyticsCopies analy
     }
 }
 
+/// <summary>The handler of what registering needs now (design 6.2), for the endpoint and the pages the server renders.</summary>
+internal sealed class AuthReads(IIdentityModule identity)
+{
+    public async Task<RegistrationInfoResponse> RegistrationAsync(CancellationToken ct) =>
+        new(await identity.RegistrationNeedsInvitationAsync(ct));
+}
+
 /// <summary>Mapping between the Identity module's sign-in types and the Auth contracts.</summary>
 internal static class AuthMapping
 {
@@ -119,8 +126,11 @@ internal static class AuthMapping
 /// the one a server-rendered form sends here is "Atsijungti" (<c>SignOutForm</c>), through <see cref="AuthWrites"/> as the
 /// endpoint, which has no policy, limit or validator.
 /// </summary>
-internal sealed class ServerAuthApi(AuthWrites writes, IHttpContextAccessor accessor) : IAuthApi
+internal sealed class ServerAuthApi(AuthReads reads, AuthWrites writes, IHttpContextAccessor accessor) : IAuthApi
 {
+    public async Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
+        ApiResult<RegistrationInfoResponse>.Ok(await reads.RegistrationAsync(cancellationToken));
+
     public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAuthApi>();
 

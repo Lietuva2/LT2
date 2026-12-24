@@ -92,10 +92,16 @@ internal sealed class CompleteRegistrationHandler(
                 // Counted atomically on the code and in the day's total: of two completions racing for the last use, one gets it.
                 || !await Invitations.InvitationHandlers.CountUseAsync(db, invitation, limit, now, cancellationToken))
             {
-                return Error.Validation("invitation.invalid", "invitationCode");
+                if (await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken))
+                {
+                    return Error.Validation("invitation.invalid", "invitationCode");
+                }
+
+                // Where no invitation is needed, a code that no longer works changes nothing: the registration has none.
+                invitation = null;
             }
 
-            code = invitation.Code;
+            code = invitation?.Code;
         }
         else if (await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
             && !await OfficialAddressGate.LetsThroughAsync(

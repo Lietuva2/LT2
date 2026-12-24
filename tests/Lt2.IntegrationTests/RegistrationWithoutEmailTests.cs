@@ -172,9 +172,32 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
             .Message.ShouldContain("Demo:Allowed");
     }
 
-    private static async Task<RegisterResponse> RegisterAsync(TestBrowser browser, string email)
+    /// <summary>While registering needs no invitation, the form has no code to type, and an emailed one would reach nobody.</summary>
+    [Fact]
+    public async Task Without_an_invitation_a_new_address_is_signed_in_only_while_registering_needs_none()
     {
-        using var response = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = TestData.Invitation });
+        // The setting is changed through the main host; taking the trial's afterwards empties its short copy of the settings.
+        var admin = (await AdministratorAsync()).Browser;
+        await using (await admin.WithSettingAsync("Registration:RequireInvitation", false))
+        {
+            var trial = On;
+            using var browser = trial.NewBrowser();
+            var email = TestData.Email();
+            (await RegisterAsync(browser, email, code: null)).ShouldBe(new RegisterResponse(SignedIn: true, AccountChanged: false));
+            await browser.CompleteRegistrationAsync();
+
+            using var stranger = trial.NewBrowser();
+            (await RegisterAsync(stranger, email, code: null)).SignedIn.ShouldBeFalse("a registered address never signs anyone in");
+        }
+
+        using var later = On.NewBrowser();
+        using var refused = await later.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email() });
+        await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
+    }
+
+    private static async Task<RegisterResponse> RegisterAsync(TestBrowser browser, string email, string? code = TestData.Invitation)
+    {
+        using var response = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = code });
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<RegisterResponse>())!;
     }

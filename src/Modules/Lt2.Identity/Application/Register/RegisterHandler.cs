@@ -19,8 +19,8 @@ namespace Lt2.Identity.Application.Register;
 /// </list>
 /// A pending account at an MP's official address whose profile nobody has taken over gets the take-over link in place of the
 /// code (design 8.5.2, <see cref="Politicians.RegistrationTakeoverLinks"/>).
-/// On a trial site without email (<see cref="RegistrationWithoutEmail"/>) a new address with a working invitation code, or a
-/// pending one whose address was never proven, gets no code: it is signed in at once and goes on to complete the registration.
+/// On a trial site without email (<see cref="RegistrationWithoutEmail"/>) a new address with a working invitation code (any
+/// new address while registering needs none), or a pending one whose address was never proven, gets no code: it is signed in at once and goes on to complete the registration.
 /// An address with a completed account, or one already proven, is answered as above, so nobody gets into an account by typing
 /// its address.
 /// </summary>
@@ -61,23 +61,28 @@ internal sealed class RegisterHandler(
         var now = clock.GetUtcNow();
         string? invitationCode = null;
         var invited = false;
+        var needsInvitation = await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken);
         if (!string.IsNullOrWhiteSpace(registration.InvitationCode))
         {
             // Case, dashes and spaces do not matter (design 6.2). One answer for every code that does not work.
             var lookup = InvitationRules.Lookup(registration.InvitationCode);
             var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.Lookup == lookup, cancellationToken);
-            if (invitation is null
-                || !InvitationRules.Usable(invitation, await Invitations.InvitationHandlers.LimitAsync(settings, invitation.Kind, cancellationToken), now))
+            if (invitation is not null
+                && InvitationRules.Usable(invitation, await Invitations.InvitationHandlers.LimitAsync(settings, invitation.Kind, cancellationToken), now))
+            {
+                // An organisation's code is not written to the pending account (design 8.14.14, stage B): the browser sends it
+                // again when the registration is completed, so no row ever ties this address to the organisation.
+                invitationCode = InvitationRules.HeldWhilePending(invitation.Kind, invitation.Code);
+                invited = true;
+            }
+            else if (needsInvitation)
             {
                 return Error.Validation("invitation.invalid", "invitationCode");
             }
 
-            // An organisation's code is not written to the pending account (design 8.14.14, stage B): the browser sends it
-            // again when the registration is completed, so no row ever ties this address to the organisation.
-            invitationCode = InvitationRules.HeldWhilePending(invitation.Kind, invitation.Code);
-            invited = true;
+            // Where no invitation is needed, a link's code that no longer works changes nothing: the form has no field to mend it in.
         }
-        else if (await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
+        else if (needsInvitation
             && !await OfficialAddressGate.LetsThroughAsync(settings, mps, registration.Email, cancellationToken))
         {
             // Design 8.5.3 (owner, 2026-11-17): an MP office member's invitation in place of an invitation code. Not kept on the
@@ -93,9 +98,11 @@ internal sealed class RegisterHandler(
             }
         }
 
-        // The trial switch (design 6.2) covers registrations by invitation code only: not an office invitation, not an MP's address.
+        // The trial switch (design 6.2) covers registrations by invitation code, and every registration while none is needed (a code
+        // emailed there reaches nobody): not an office invitation, not an MP's address.
         // An MP's official address always gets its email (design 8.5.2: the take-over link), whatever else was typed.
-        var signInNow = withoutEmail.On && invited && await mps.OfficialAddressOwnerAsync(registration.Email, cancellationToken) is null;
+        var allowed = invited || (!needsInvitation && string.IsNullOrWhiteSpace(registration.OfficeInvitation));
+        var signInNow = withoutEmail.On && allowed && await mps.OfficialAddressOwnerAsync(registration.Email, cancellationToken) is null;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var existing = await db.Profiles.FirstOrDefaultAsync(p => p.NormalizedEmail == normalized, cancellationToken);
         if (existing is not null)

@@ -279,6 +279,9 @@ public interface IIdentityModule
     /// </summary>
     Task<Result<RegistrationOutcome>> RegisterAsync(Registration registration, CancellationToken cancellationToken);
 
+    /// <summary>Whether registering needs an invitation now (<c>Registration:RequireInvitation</c>, design 6.2).</summary>
+    Task<bool> RegistrationNeedsInvitationAsync(CancellationToken cancellationToken);
+
     /// <summary>Completes the signed-in person's pending registration and makes the account a member.</summary>
     Task<Result<Unit>> CompleteRegistrationAsync(ClaimsPrincipal user, RegistrationCompletion completion, CancellationToken cancellationToken);
 
@@ -513,7 +516,8 @@ public interface IIdentityMaintenance
 
 /// <summary>A member's own invitation code (design 6.2): the code, how many completed registration with their codes, and whether it is on.</summary>
 /// <param name="Usable">The code would let a registration through now: on, not replaced, not used up (design 8.11.5).</param>
-public sealed record MyInvitation(string Code, int Completed, bool On, bool Usable = true);
+/// <param name="Needed">Registering needs an invitation now, so the form has a field to type the code in.</param>
+public sealed record MyInvitation(string Code, int Completed, bool On, bool Usable = true, bool Needed = true);
 
 public sealed record InvitationDay(DateOnly Day, int Completed);
 

@@ -54,6 +54,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Personal invitation codes: one per member, unlimited by default (`Registration:PersonalCodeUses`), replaceable, counted
   at completed registration on the code and per day; members see only their own count; administrators see numbers per
   day, per code and per level, never who invited whom, and can switch codes off and on (2026-11-13).
+- While registering needs no invitation, the code field goes away and no text says a code is needed; links with a code go on
+  working and counting (6.2, owner, 2026-12-24).
+- While registering needs no invitation, a trial site without email (`Registration:WithoutEmail`) signs any new address in
+  without a code (6.2, owner, 2026-12-24).
 - A member may change their display name as often as they like; the account keeps no time of the change (2026-11-16).
 - Display names are not unique; only the email address is, one account per normalised address (2026-11-19).
 - A member can change the account's email address; an account has one address, no second one (6.2, 2026-11-19).
