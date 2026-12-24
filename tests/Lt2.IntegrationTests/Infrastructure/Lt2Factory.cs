@@ -26,6 +26,7 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
 
         // Design 8.20.2: the key of the known browsers' hashes, so a browser that signed in is known to the account.
         builder.UseSetting("Security:DeviceHashKey", "test-device-hash-key");
+        builder.UseSetting("Security:PersonHashKey", "test-person-hash-key");
         builder.UseSetting("Security:BotCheckKey", "test-bot-check-key");
         builder.UseSetting("Moderation:ContactAddress", "moderatoriai@lt2.test");
         // No test calls a real AI provider, whatever the environment of the machine says (AGENTS.md); tests that need one put a fake in.

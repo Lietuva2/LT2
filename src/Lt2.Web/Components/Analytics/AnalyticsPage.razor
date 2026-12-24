@@ -77,7 +77,14 @@
             <div class="figure figure--m" id="figure-positions">
                 <span class="label">@T["Figures.Positions"]</span>
                 <span class="figure__num">@Display.Number(figures.Positions)</span>
-                <span class="small">@T["Figures.PositionsSub"]</span>
+                @* One line of the row's shared grid, so a neighbour's wrapped line does not part the two. *@
+                <span class="small">
+                    @T["Figures.PositionsSub"]
+                    @if (figures.PositionsConfirmed is { } confirmed)
+                    {
+                        <br /><span class="num" id="figure-positions-confirmed">@T.Format("Figures.PositionsConfirmed", Display.Number(confirmed))</span>
+                    }
+                </span>
             </div>
             <div class="figure figure--m" id="figure-agreed">
                 <span class="label">@T["Figures.Agreed"]</span>

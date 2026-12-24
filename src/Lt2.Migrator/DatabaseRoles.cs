@@ -47,6 +47,7 @@ public static class DatabaseRoles
         "appeals.ai_draft_request", "appeals.bill_card", "appeals.bill_record", "appeals.daily_stat", "appeals.description_check_attempt", "appeals.flag", "appeals.moderation_action",
         "appeals.reason", "appeals.report", "appeals.revision", "appeals.summary_attempt",
         "appeals.comment_agreement", // design 8.23.10: public under the name, tells no side, as an argument
+        "appeals.confirmed_support", // design 6.6: only numbers of confirmed persons that may be shown, as bill_record's
         "config.setting",
         "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.bill_outcome", "parliament.bill_proposal", "parliament.bill_proposal_author", "parliament.body",
         "parliament.committee_conclusion", "parliament.committee_entry", "parliament.conclusion_document", "parliament.conclusion_opinion", "parliament.debate_attempt", "parliament.committee_item", "parliament.committee_sitting",
@@ -81,11 +82,13 @@ public static class DatabaseRoles
         "appeals.organisation_statement", "appeals.mp_response",
         "appeals.comment", // design 8.23.11: holds the account behind an organisation's or an MP's comment
         "appeals.description_ask", // design 8.13.2: who asked for which bill's description, shown to nobody
+        "appeals.confirmed_person", "appeals.confirmed_state", // design 6.6: who confirmed their identity, and how many left since the last count
         "audit.event",
         "identity.consent", "identity.data_protection_key", "identity.feedback", "identity.invitation", "identity.invitation_daily",
         "identity.known_device",
         "identity.bot_check_use", // design 6.4: used proof-of-work challenges, random, until their expiry
         "identity.email_change", "identity.email_restore", // design 6.2: addresses an account is moving to or from
+        "identity.person_confirmation", "identity.person_confirmation_attempt", // design 6.2: the hash of a confirmed person beside the account
         "identity.profile_report", "identity.retired_profile_id",
         "identity.pledge", "identity.pledge_campaign", "identity.pledge_milestone", "identity.pledge_request", "identity.pledge_received", "identity.pledge_payment", "identity.payment_callback", // design 8.30: pledgers' addresses, campaigns, support received without a pledge, Paysera payments
         "identity.party_support", "identity.politician_link", "identity.politician_token", "identity.profile", "identity.role",

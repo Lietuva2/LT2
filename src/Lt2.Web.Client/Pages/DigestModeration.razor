@@ -88,8 +88,8 @@ else
                         }
                     </div>
                     <p class="small num" id="digmod-numbers-@run.Id-@item.RecordId">
-                        @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days)) <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />
-                        @L.Format("DigMod.Against", Display.Number(item.Against), Display.Number(item.AgainstOlderThan30Days)) <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
+                        @L.Format("DigMod.For", Display.Number(item.For), Display.Number(item.ForOlderThan30Days)) <Lt2.Web.Client.Appeals.SideConfirmed Count="item.ForConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="for" Given="item.Proposals?.For" /><br />
+                        @L.Format("DigMod.Against", Display.Number(item.Against), Display.Number(item.AgainstOlderThan30Days)) <Lt2.Web.Client.Appeals.SideConfirmed Count="item.AgainstConfirmed" /> <Lt2.Web.Client.Appeals.SideProposalLine BillNumber="@item.BillNumber" Side="against" Given="item.Proposals?.Against" />
                     </p>
                     @* Design 8.33.5: the supported proposals named under the bill; before a committee's sitting under the numbers. *@
                     @if (run.Kind == DigestKinds.BeforeCommittee)

@@ -165,6 +165,24 @@ public static class SettingKeys
     /// </summary>
     public static readonly SettingKey<int> DigestPartyGroupMinimum = new("Digest:PartyGroupMinimum", 10, v => v is >= 0 and <= 1000);
 
+    /// <summary>
+    /// Confirming one's identity (design 6.2) is offered; off by default, and offered only where a provider and the hash key are
+    /// configured. Off, nobody can start; those who confirmed stay confirmed and can remove it.
+    /// </summary>
+    public static readonly SettingKey<bool> IdentityEnabled = new("Identity:Enabled", false);
+
+    /// <summary>How many times one account may start confirming in a day (design 6.2): the provider charges for them.</summary>
+    public static readonly SettingKey<int> IdentityStartsPerAccount = new("Identity:StartsPerAccount", 5, v => v is >= 1 and <= 100);
+
+    /// <summary>How many times all accounts together may start confirming in a day (design 6.2): the ceiling of the provider's bill.</summary>
+    public static readonly SettingKey<int> IdentityStartsPerDay = new("Identity:StartsPerDay", 100, v => v is >= 0 and <= 100_000);
+
+    /// <summary>
+    /// The fewest people behind every number of confirmed persons (design 6.6): of a side's confirmed count and of the rest of that
+    /// side, and of those who confirmed or removed it since the numbers last changed.
+    /// </summary>
+    public static readonly SettingKey<int> IdentityGroupMinimum = new("Identity:GroupMinimum", 10, v => v is >= 1 and <= 1000);
+
     /// <summary>The fewest supporters with which a proposal is named in a summary to MPs (design 8.33.5).</summary>
     public static readonly SettingKey<int> DigestProposalMinimum = new("Digest:ProposalMinimum", 10, v => v is >= 1 and <= 1000);
 
@@ -314,6 +332,10 @@ public static class SettingKeys
         DigestSending,
         DigestReviewHours,
         DigestPartyGroupMinimum,
+        IdentityEnabled,
+        IdentityStartsPerAccount,
+        IdentityStartsPerDay,
+        IdentityGroupMinimum,
         DigestProposalMinimum,
         DigestProposalBringsBill,
         ProposalsSideMinimum,

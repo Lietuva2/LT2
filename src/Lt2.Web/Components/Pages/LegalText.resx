@@ -67,7 +67,7 @@
   <data name="Privacy.Controller.Fact3.Term" xml:space="preserve"><value>Klausimai dėl duomenų</value></data>
   <data name="Privacy.Controller.Fact3.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the address (email) for data protection questions and requests; and a data protection officer, if one is appointed.</comment></data>
   <data name="Privacy.Data" xml:space="preserve"><value>Ką saugome ir kodėl</value></data>
-  <data name="Privacy.Data.1" xml:space="preserve"><value>Saugome tik tai, ko reikia, kad galėtumėte dalyvauti. Asmens kodo, telefono numerio ar dokumentų neprašome.</value></data>
+  <data name="Privacy.Data.1" xml:space="preserve"><value>Saugome tik tai, ko reikia, kad galėtumėte dalyvauti. Asmens kodo, telefono numerio ar dokumentų duomenų nesaugome.</value></data>
   <data name="Privacy.Data.Fact1.Term" xml:space="preserve"><value>El. pašto adresas</value></data>
   <data name="Privacy.Data.Fact1.Value" xml:space="preserve"><value>Kad galėtumėte prisijungti (juo siunčiame vienkartinius kodus), kad vienas adresas turėtų vieną paskyrą ir kad galėtume parašyti apie jūsų paskyrą, moderatorių sprendimus (taip pat dėl turinio, apie kurį pranešėte) ir tai, ką sekate. Niekam nerodomas.</value></data>
   <data name="Privacy.Data.Fact2.Term" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
@@ -100,6 +100,20 @@
   <data name="Privacy.Positions.1" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugome tik gavę jūsų aiškų sutikimą. Jo prašome prieš jums pirmą kartą pateikiant poziciją, pažymint argumentą ar palaikant pasiūlymą.</value></data>
   <data name="Privacy.Positions.2" xml:space="preserve"><value>Jūsų pozicijos, žymų ir palaikomų pasiūlymų niekam nerodome: nei kitiems naudotojams, nei moderatoriams, nei administratoriams, nei Seimo nariams. Viešai ir suvestinėse skelbiami tik bendri skaičiai, o partijų palaikytojų skaičiai – tik kai grupė ne mažesnė, nei nurodyta metodikos puslapyje („Grupių skaičiai“). Kiek pasiūlymo palaikytojų prašo balsuoti už ar prieš projektą, rašome tik tada, kai jų pakanka (kiek – nurodyta ten pat, „Pasiūlymai“). Pozicijų keitimo istorijos nesaugome: pokyčiai skaičiuojami iš bendrų kiekvienos dienos skaičių.</value></data>
   <data name="Privacy.Positions.3" xml:space="preserve"><value>Sutikimą galite bet kada atšaukti paskyros puslapyje – tada visos jūsų pozicijos, „Man svarbu“ žymos ir palaikomi pasiūlymai ištrinami, o bendri skaičiai sumažėja. Jūsų parašyti argumentai, komentarai ir viešai pažymėti „Sutinku“ lieka: jie neparodo jūsų pusės.</value></data>
+  <data name="Privacy.Identity" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
+  <data name="Privacy.Identity.1" xml:space="preserve"><value>Patvirtinti tapatybę neprivaloma: tai darote patys, paskyros puslapyje. Taip Seimo nariai mato, kiek dalyvių yra skirtingi, tikri žmonės.</value></data>
+  <data name="Privacy.Identity.Fact1.Term" xml:space="preserve"><value>Ką gauname</value></data>
+  <data name="Privacy.Identity.Fact1.Value" xml:space="preserve"><value>Asmens kodą, jo šalį ir atsakymą, ar jums yra 18 metų. Asmens kodas lieka tik serverio atmintyje, kol iš jo apskaičiuojame neatkuriamą santrauką su slaptu raktu. Jo neįrašome. Vardo neprašome.</value></data>
+  <data name="Privacy.Identity.Fact2.Term" xml:space="preserve"><value>Ką saugome</value></data>
+  <data name="Privacy.Identity.Fact2.Value" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada, ar jums yra 18 metų, ir santrauką, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Privacy.Identity.Fact3.Term" xml:space="preserve"><value>Kas tvirtina</value></data>
+  <data name="Privacy.Identity.Fact3.Value" xml:space="preserve"><value>„SK ID Solutions“ paslauga „Authentigate“ (Smart-ID ir Mobile-ID). Ji sužino, kad tvirtinate tapatybę „Lietuva 2.0“ svetainei. Jūsų pozicijų, el. pašto adreso ir vardo svetainėje jai neperduodame.</value></data>
+  <data name="Privacy.Identity.Fact4.Term" xml:space="preserve"><value>Ką skelbiame</value></data>
+  <data name="Privacy.Identity.Fact4.Value" xml:space="preserve"><value>Tik bendrus skaičius: kiek pusės dalyvių ar pasiūlymo palaikytojų yra patvirtinti asmenys. Mažų grupių skaičių nerašome (kiek – nurodyta metodikos puslapyje, „Patvirtinti asmenys“).</value></data>
+  <data name="Privacy.Identity.Fact5.Term" xml:space="preserve"><value>Kiek laiko saugome</value></data>
+  <data name="Privacy.Identity.Fact5.Value" xml:space="preserve"><value>Kol patvirtinimą pašalinate („Saugumas ir duomenys“ → „Tapatybės patvirtinimas“) arba ištrinate paskyrą.</value></data>
+  <data name="Privacy.Identity.Fact6.Term" xml:space="preserve"><value>Teisinis pagrindas</value></data>
+  <data name="Privacy.Identity.Fact6.Value" xml:space="preserve"><value>[bus įrašyta]</value></data>
   <data name="Privacy.Mps" xml:space="preserve"><value>Seimo narių duomenys</value></data>
   <data name="Privacy.Mps.1" xml:space="preserve"><value>Seimo narių vardus, frakcijas, pareigas, oficialius kontaktus ir balsavimus imame iš Seimo atvirųjų duomenų. Oficialiu Seimo nario el. pašto adresu siunčiamos suvestinės ir laiškai apie jo profilį. Seimo nario biuro nariams jų paskyros adresu siunčiamos suvestinių kopijos; kaip dažnai, jie pasirenka patys, o pasirinkimas ištrinamas, kai jie nebėra biuro nariai.</value></data>
   <data name="Privacy.Mps.2" xml:space="preserve"><value>Ką Seimo narys pasirenka dėl suvestinių (kaip dažnai jas gauti, papildomą gavėją), niekam nerodoma. Adresai, kuriais nebesiunčiame, saugomi tik kaip neatkuriamos santraukos.</value></data>

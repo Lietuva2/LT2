@@ -93,7 +93,7 @@ floor; 8.4).
 - Outbound requests go only to a fixed allowlist of hosts (Seimas, email, AI, storage). The AI host (`api.anthropic.com`,
   8.11.4) is on the web host's list only while the provider is configured, and on the worker's (the summary job, 8.13)
   on the same condition. Paysera's API (`api.paysera.com`, 8.30.5) is on the web host's list only while Paysera is
-  configured. e-seimas (`e-seimas.lrs.lt`) is on both hosts' lists only while `ESeimas:BaseAddress` is set: the worker's
+  configured, and so is Authentigate's address (6.2). e-seimas (`e-seimas.lrs.lt`) is on both hosts' lists only while `ESeimas:BaseAddress` is set: the worker's
   readers (8.4, 8.32.3, 8.13, 7.2) and, on the web, a moderator's AI draft (8.13). A server that a source admits by its IPv4 address alone (lrs.lt behind Cloudflare) connects over IPv4
   only (`Outbound:IPv4Only`).
 
@@ -111,8 +111,9 @@ floor; 8.4).
   account page's part then has one line more, "Sutikote su ankstesne šio sutikimo teksto versija. Perskaitykite
   galiojančią ir patvirtinkite.", with "Skaityti galiojantį tekstą", which opens the same form in place ("Galiojantis
   sutikimo tekstas", the text, the box, "Sutinku"); accepting records the version in force and the line goes.
-- **Minimisation.** No personal code, address or document number. No phone number is collected. A wallet-based level (6.2, not built)
-  would keep only a pairwise pseudonymous identifier, never a personal code. No per-person history of changed positions.
+- **Minimisation.** No personal code, address or document number is kept, and no phone number is collected. Someone who confirms
+  their identity (6.2) leaves only a keyed hash made from the personal code, which the server holds in memory while computing it. No
+  per-person history of changed positions.
 - **Deletion and export.** A person can download everything they gave us and delete the account; positions are removed
   and counts fall. Frozen digest snapshots keep their totals: they are aggregates and a record of what was sent.
 - **Encryption.** ASP.NET Core data-protection keys are stored in PostgreSQL, wrapped with a key supplied as a secret.
@@ -138,6 +139,20 @@ floor; 8.4).
   statistics page come with the count for **accounts older than 30 days**. A list of bills (the front page, the agenda,
   `/projektai`, an MP's bills) shows one number a side and leads to the bill's page, where the count is (owner,
   2026-11-21).
+- **Confirmed persons beside the totals** (6.2; owner, 2026-12-24). Under a side's count stands "iš jų patvirtintų asmenų: N": on
+  the bill's page, in the summaries (email, public copy, the moderators' screen) and on the statistics page; and beside a
+  proposal's supporters (8.33). The total stays the main number, still of self-selected members and not a poll. Not on
+  the lists of bills, beside "Man svarbu", in an organisation's goal or in the threshold (8.12.2). Two rules protect the
+  people behind the number (`ConfirmedRules`, pure):
+  1. **No small group.** The number is stored and shown only when it is at least `Identity:GroupMinimum` (10) and the rest of that
+     side is none or as large, so neither the confirmed nor the others are ever a handful. Otherwise nothing is said, not
+     even that there are a few.
+  2. **Nobody is seen joining or leaving.** Were the numbers live, one person's confirming would add one on every bill where
+     they took a side, and so show all their sides. So they are counted once a night (the job `confirmed-counts`, 03:35), and
+     people who confirmed, or removed it, are taken in or out only together: when at least `Identity:GroupMinimum` joined, or
+     as many left, since the last time. While only a few joined, they wait and the sides of those already counted are counted
+     anew. While a few left, the whole count waits, and the numbers stand as they were.
+  A closed record keeps the numbers of its last count.
 - **Surge detection:** when a large share of recent positions on a bill come from accounts created in the last days
   (default: at least 30 % of the last 72 hours' positions and at least 50 accounts; the settings `Surge:MinimumShare`,
   `Surge:WindowHours`, `Surge:MinimumAccounts`), the bill's page and the summary say so in neutral words, and a moderator
@@ -220,7 +235,10 @@ summary is sent.
   an MP's take-over link and an office member's invitation. The browser never sends that part, so no proxy and no
   application log can hold it, on a shared server included (9.2). The page reads it in the browser and passes it to the
   API in a request body, never in a path or a query. A code in the query (`?kodas=…`) is not read; the proxy's filter
-  that drops `kodas` from the logged address stays as a safety net (6.2). Two exceptions carry their token in the path,
+  that drops `kodas` from the logged address stays as a safety net (6.2). The provider of 6.2 returns a person with a one-time
+  `code` and `state` in the query, as OpenID Connect has it: they are worthless without the server's own verifier and secret,
+  the page sends them in a request body at once and drops them from its address and repeats them nowhere in its HTML, and logs and the proxy keep the address
+  with both replaced. Two exceptions carry their token in the path,
   because the one-click stop of RFC 8058 that mail programs send has nowhere else to put it: an MP's mail links (8.19.4)
   and a member's stop link in every email of the rhythm (8.24.1). Logs and the proxy keep their paths with the token
   replaced.

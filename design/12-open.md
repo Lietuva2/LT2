@@ -6,10 +6,10 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 
 ## Designed, not built
 
-- 6.2: account confirmation by the EU Digital Identity Wallet once available in Lithuania: counts of confirmed persons
-  beside the totals (8.4, 8.12, 8.26), required for a delegate and an organisation's representative (transition period
-  for existing ones, its length for the owner to set), the mark "Patvirtintas asmuo" on a public profile, proof of age,
-  looser limits and no 30-day wait; stores only the fact, its date, age and a pairwise pseudonym.
+- 6.2: the EU Digital Identity Wallet as a further way of confirming one's identity, once Lithuania has one; and the further
+  uses of a confirmed identity: required for a delegate and an organisation's representative (transition period for existing
+  ones, its length for the owner to set), the mark "Patvirtintas asmuo" on a public profile, proof of age, looser limits and
+  no 30-day wait.
 - 5.4: the `notify.email_message` table.
 - 6.4: rate limiting in Caddy (only the application's own limits exist).
 - 6.5: disk encryption, TLS to the database, encrypted backups (none of them in the repository).
@@ -53,6 +53,11 @@ For the owner to decide in each case: fix the code or change the rule.
 it is to be updated after discussion in chat.
 
 **5.6 Settings.** The 50 of `Digest:ThresholdMinimum` is a placeholder (the settings screen says so).
+
+**6.2 Confirming one's identity.** Built and switched off. Before it is switched on: the contract with SK ID Solutions
+(Authentigate), its client and secret on the server, one try with its test persons, and the lawyer's reading below. Confirming says whether
+the person is 18 or older; an account whose person turns out to be younger is confirmed like any other and only the fact is kept: should it
+be refused, or closed? Whether the site should ask members to confirm anywhere but on "Saugumas ir duomenys" is open too.
 
 **6.2 Sign-in.** Built as proposed: a writing restriction also blocks changing the display name (or it could leave the
 name alone); the change is audited without the names and no earlier names are kept; registrations invited by an MP's
@@ -278,6 +283,11 @@ for the lawyer).
 
 ## Awaiting a native speaker
 
+- 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
+  `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), the numbers "iš jų patvirtintų asmenų: {0}" and
+  "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
+  `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the methodology (`AppealText` `Method.Confirmed*`),
+  the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
   and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), mentioning proposals in an argument or a comment
   (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)
@@ -445,6 +455,11 @@ them all once, before going live.
   deliberate publication, public with name and chosen side, and withdrawable. The consent covers "Man svarbu" marks as
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
+- **6.2 Confirming one's identity.** The legal basis for receiving the personal code and keeping a keyed hash of it (consent by
+  pressing the button, or another), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
+  whether the consent to store positions covers counting them among the confirmed persons'. The notice's part "Tapatybės
+  patvirtinimas" shows only while confirming is offered: if it is ever switched off with confirmations left, the part has
+  to stay until they are gone.
 - **8.30 Pledges.** The privacy notice does not yet name the pledges (Not built): the purpose (writing about one
   campaign's outcome and, when it is reached, reminding until the pledge is fulfilled), what is kept (an address, an
   amount, a kind, months; a member's account), the legal basis (consent given on the form), and how long: deleted at an
@@ -505,7 +520,7 @@ them all once, before going live.
 | Risk | Mitigation |
 |---|---|
 | MPs' mail system filters the summaries, or MPs see them as spam | Introduction letter, low and capped frequency, both sides in every email, one-click stop, no tracking, discussions with offices before the first send. |
-| A campaign registers many accounts to inflate one side. With email-only registration this costs nothing, so it is the main weakness of the numbers | Registration by invitation (`Registration:RequireInvitation`), one account per normalised address, disposable domains refused, the 30-day count beside a bill's numbers on its page, in the summaries and the statistics, surge note, moderator hold; the wallet level (6.2) is the planned upgrade. The numbers stay a signal, and say so. |
+| A campaign registers many accounts to inflate one side. With email-only registration this costs nothing, so it is the main weakness of the numbers | Registration by invitation (`Registration:RequireInvitation`), one account per normalised address, disposable domains refused, the 30-day count beside a bill's numbers on its page, in the summaries and the statistics, surge note, moderator hold; the counts of confirmed persons beside the totals once confirming is switched on (6.2, 6.6). The numbers stay a signal, and say so. |
 | The upcoming-agenda page changes layout or is late | Watcher alerts, moderator-entered dates, "Planuojama …" wording, no extra emails when dates move. |
 | A campaign's volume can exceed a shared mailbox's daily cap (plain SMTP, 9.6: about 1 000 or 3 000 emails a day per mailbox, bulk mail unwelcome) | Three streams with their own mailboxes, so notices cannot stop sign-in codes (8.19.3); a daily ceiling per stream set under the cap, with the excess waiting in the outbox; codes sent first; a provider's refusal for its limit pauses the stream and suppresses nobody (8.19.6). Before a public campaign, sign-in codes move to a transactional provider. |
 | Open-data service outages | Raw responses stored, retries, pages show the last import time, imports resume. |

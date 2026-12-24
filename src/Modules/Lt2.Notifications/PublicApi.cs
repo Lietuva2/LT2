@@ -79,7 +79,13 @@ public sealed record DigestItemInfo(
     int? AgainstReasonCount = null,
     IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
     DigestItemCommittee? Committee = null,
-    Lt2.SharedKernel.DigestProposals? Proposals = null);
+    Lt2.SharedKernel.DigestProposals? Proposals = null)
+{
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+}
 
 /// <summary>
 /// A weekly summary's bill with a committee day in its week (design 8.32.5): the committee's address and name, the day and its
@@ -155,7 +161,13 @@ public sealed record DigestReviewItem(
     int? AgainstReasonCount = null,
     IReadOnlyList<Lt2.SharedKernel.DigestOrganisation>? Organisations = null,
     Lt2.SharedKernel.DigestProposals? Proposals = null,
-    string? Leaves = null);
+    string? Leaves = null)
+{
+    /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+}
 
 /// <summary>
 /// A summary as the moderators' screen shows it (design 8.19.2, owner 2026-11-17): the common text once, as MPs read it. A

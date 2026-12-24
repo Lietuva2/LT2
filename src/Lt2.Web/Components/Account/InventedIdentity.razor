@@ -1,0 +1,44 @@
+@page "/paskyra/tapatybe/bandymas"
+@using Lt2.Api.Contracts.Me
+@inject IStringLocalizer<Lt2.Web.Client.UiText> L
+@inject IIdentityConfirmationApi Identity
+@inject NavigationManager Navigation
+
+@* Design 6.2: the page of the invented identity provider (a site with invented data only; not found elsewhere). It stands where Smart-ID and
+   Mobile-ID would: the number is the invented person, the same on every account, and nobody is really confirmed. *@
+<PageTitle>@L["Identity.Invented.Title"]</PageTitle>
+
+@if (_invented)
+{
+    <div class="stack">
+        <h1>@L["Identity.Invented.Title"]</h1>
+        <p>@L["Identity.Invented.Text"]</p>
+        <form class="sheet stack" method="get" action="@IdentityRoutes.ReturnPage" id="invented-identity" data-enhance="false">
+            <input type="hidden" name="state" value="@State" />
+            <div class="field">
+                <label for="invented-person">@L["Identity.Invented.Number"]</label>
+                <input class="input num" id="invented-person" name="code" inputmode="numeric" pattern="[1-9][0-9]{0,3}" maxlength="4" required autocomplete="off" aria-describedby="invented-person-hint" />
+                <p class="field__hint" id="invented-person-hint">@L["Identity.Invented.Hint"]</p>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn" id="invented-confirm">@L["Identity.Invented.Confirm"]</button>
+                <a class="btn btn--plain" href="@IdentityRoutes.ReturnPage" id="invented-stop">@L["Identity.Cancel"]</a>
+            </div>
+        </form>
+    </div>
+}
+
+@code {
+    private bool _invented;
+
+    [SupplyParameterFromQuery(Name = "state")] private string? State { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _invented = (await Identity.GetAsync()).Value is { Invented: true };
+        if (!_invented)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

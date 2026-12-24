@@ -27,13 +27,17 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - Minimum age 18, self-declared (2026-11-12).
 - Registration by email only (2026-11-12).
-- Accounts are confirmed by email now; the EU Digital Identity Wallet is added once Lithuania has one, optional and
-  gating nothing a member does today. Its uses: counts of confirmed persons beside the totals (8.4, 8.12, 8.26), a
-  requirement for roles that act for others (a delegate, an organisation's representative, with a transition period for
-  existing representatives), the mark "Patvirtintas asmuo" on a public profile, proof of age instead of the declaration,
-  looser limits, and no 30-day wait for a confirmed person's positions. It stores only the fact, its date, the age proof
-  and a pairwise pseudonymous identifier (or its keyed hash) under a unique index; never a name, a personal code or a
-  document number (6.2, 2026-11-19).
+- Accounts are confirmed by email. Confirming one's identity is a further step, optional and gating nothing a member does
+  (6.2, 2026-11-19). Its uses: counts of confirmed persons beside the totals (8.4, 8.12, 8.26, 8.33; built), a requirement for
+  roles that act for others (a delegate, an organisation's representative, with a transition period for existing
+  representatives), the mark "Patvirtintas asmuo" on a public profile, proof of age instead of the declaration, looser limits,
+  and no 30-day wait for a confirmed person's positions (none of these built). It stores only the fact, its date, whether the
+  person is 18 or older and a keyed hash under a unique index; never a name, a personal code or a document number.
+- Smart-ID and Mobile-ID first, through SK ID Solutions' Authentigate; the EU Digital Identity Wallet is added when Lithuania has one
+  (6.2, 2026-12-24). It stays switched off until there is a contract with SK.
+- Two rules on the counts of confirmed persons, accepted with it: a side's number is shown only when at least 10 are confirmed
+  and the rest of the side is none or at least 10; and the numbers change only at night, and take people in or out only when
+  at least 10 joined or left (6.6, 2026-12-24).
 - An account is pending until its address is proven; the display name and the age declaration are asked after the code,
   and an invitation's use is counted then (2026-11-12).
 - A sign-in code belongs to the address and can be typed into any browser; ten codes a day per address from browsers that

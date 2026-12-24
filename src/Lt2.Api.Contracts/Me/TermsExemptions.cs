@@ -27,6 +27,9 @@ public static class TermsExemptions
         ("DELETE", ApiRoutes.Me.PositionConsent),
         ("DELETE", ApiRoutes.Me.PartySupport),
         ("DELETE", ApiRoutes.Me.PartyPublic),
+
+        // The confirmation of one's identity (design 6.2), removed as any other thing the member gave.
+        ("DELETE", IdentityRoutes.Mine),
         ("PUT", MpMailRoutes.Token),
         ("POST", MpMailRoutes.Renew),
         ("PUT", MpMailRoutes.Extra),

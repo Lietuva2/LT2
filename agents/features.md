@@ -141,8 +141,8 @@ as one, owner 2026-11-17, design 8.5.3), with a self-declared age of 18 or older
 asked after the code, never before. One account per normalised address. Each account has a `verification_level` (`email` once proven; `none` stays on an account registered on a trial site
 without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new invited address in and answers
 `RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
-and `AccountHeader` asks for a passkey, `#passkey-needed`); the EU Digital Identity Wallet
-as a further level is designed, not built (owner, 2026-11-19). Every member has one personal invitation code (replaceable; uses unlimited unless
+and `AccountHeader` asks for a passkey, `#passkey-needed`); `person` while the
+identity is confirmed, next paragraph). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
 code and level, and every team code (`InvitationStats.TeamCodes`, usable first; `#inv-team-table`, one statement field for
 its switches), never who invited whom, and can switch codes off. Invitations are never combined with sides.
@@ -152,6 +152,18 @@ writing restriction (asked of Appeals through `IWritingRestrictions`), as often 
 form's rate limit guards against a runaway script), audited without the names (`profile.display-name-changed`), no earlier
 names kept. Names are read live everywhere, so a
 change shows beside older arguments too.
+
+**Confirming one's identity** (design 6.2, 6.6; owner, 2026-12-24; off: `Identity:Enabled`). Identity `Application/Confirmation/`:
+`PersonConfirmationHandlers` (start, complete, remove), `IPersonProvider` with `Authentigate` (OpenID Connect, Microsoft.IdentityModel; claims
+read: country, personal code, age over 18; nothing else) and `TrialPersonProvider` (`Identity:InventedProvider`, refused without `Demo:Allowed`), `PersonKeys`
+(the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; tables `person_confirmation`, `person_confirmation_attempt`.
+Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityRoutes`); pages `MyIdentity` (`#identity` on "Saugumas ir
+duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code` and drops them from the address; forms on
+that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
+transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
+`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`.
+Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
+XVP-0412's invented people (`DemoConfirmed`). Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 
 **Changing the email address (design 6.2; owner, 2026-11-19: "Yes, build it", the five points in `design/12-decisions.md`).**
 `Identity/Application/Email/EmailChangeHandlers` behind four routes (`Lt2.Web/Endpoints/Me/EmailChangeEndpoints`), codes only in

@@ -550,10 +550,10 @@ internal sealed class DigestService(
                         return c is null
                             ? new DigestReviewItem(i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                                 i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, Held: false, Gone: true, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id])
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]) { ForConfirmed = i.ForConfirmed, AgainstConfirmed = i.AgainstConfirmed }
                             : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, c.Planned?.Stage ?? i.Stage, c.Planned?.Date ?? i.PlannedDate, c.For,
                                 c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days, c.SurgeSharePercent, c.SurgeWindowHours, c.Held, Gone: false, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]);
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]) { ForConfirmed = c.ForConfirmed, AgainstConfirmed = c.AgainstConfirmed };
                     }).ToList()));
             }
         }
@@ -572,7 +572,7 @@ internal sealed class DigestService(
                     i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                     i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, false, false,
                     Snapshot(i).Select(r => new DigestReviewReason(null, r.Side, r.Text, r.Endorsements, false) { Proposals = r.Proposals }).ToList(),
-                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i), ProposalsOf(i))).ToList()));
+                    i.ForReasonCount, i.AgainstReasonCount, OrganisationsOf(i), ProposalsOf(i)) { ForConfirmed = i.ForConfirmed, AgainstConfirmed = i.AgainstConfirmed }).ToList()));
         }
 
         return result;
@@ -666,6 +666,8 @@ internal sealed class DigestService(
                 ForOlderThan30Days = c.ForOlderThan30Days,
                 AgainstCount = c.Against,
                 AgainstOlderThan30Days = c.AgainstOlderThan30Days,
+                ForConfirmed = c.ForConfirmed,
+                AgainstConfirmed = c.AgainstConfirmed,
                 SurgeSharePercent = c.SurgeSharePercent,
                 SurgeWindowHours = c.SurgeWindowHours,
                 ForReasonCount = Published(pool, c.RecordId, Sides.For),
@@ -841,6 +843,8 @@ internal sealed class DigestService(
             item.ForOlderThan30Days = c.ForOlderThan30Days;
             item.AgainstCount = c.Against;
             item.AgainstOlderThan30Days = c.AgainstOlderThan30Days;
+            item.ForConfirmed = c.ForConfirmed;
+            item.AgainstConfirmed = c.AgainstConfirmed;
             item.SurgeSharePercent = c.SurgeSharePercent;
             item.SurgeWindowHours = c.SurgeWindowHours;
             item.ForReasonCount = Published(pool, item.RecordId, Sides.For);
@@ -1370,7 +1374,7 @@ internal sealed class DigestService(
                     i.Committee is { } committee
                         ? new DigestItemCommittee(committee, i.CommitteeName ?? committee, i.CommitteeDay!.Value, i.CommitteeStartsAt, i.CommitteeOnly)
                         : null,
-                    ProposalsOf(i))).ToList(),
+                    ProposalsOf(i)) { ForConfirmed = i.ForConfirmed, AgainstConfirmed = i.AgainstConfirmed }).ToList(),
                 r.SentCount,
                 r.SentAt,
                 r.DueAt,

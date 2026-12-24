@@ -293,12 +293,12 @@ public static class DemoEmailSet
                 ],
                 Proposals: new DigestProposals(
                     [
-                        new DigestProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, ["Ona Jonaitienė", "Jonas Petraitis"], null, 1240, 310),
+                        new DigestProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, ["Ona Jonaitienė", "Jonas Petraitis"], null, 1240, 310) { Confirmed = 372 },
                         new DigestProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"), "Pataisa įsigaliotų metais vėliau", true, [], "Pavyzdinis darbdavių forumas", 162, null),
                     ],
                     3,
                     new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"), "Pataisa įsigaliotų metais vėliau", true, 120),
-                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, 310))),
+                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, 310))) { ForConfirmed = 2041, AgainstConfirmed = 1283 },
             new DeliveryParty(Bill, "Reformų partija", 410, 520),
             null);
         MpDigestBill Second() => new(

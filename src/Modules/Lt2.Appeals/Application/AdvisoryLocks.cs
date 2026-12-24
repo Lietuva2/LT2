@@ -59,6 +59,11 @@ internal static class AdvisoryLocks
     public static Task CommentAsync(AppealsDb db, Guid commentId, CancellationToken ct) =>
         TakeAsync(db, "lt2.comment:" + commentId.ToString("N"), ct);
 
+    /// <summary>The confirmed persons (design 6.6): joining, leaving and the night's count happen one at a time.</summary>
+    public const string ConfirmedKey = "lt2.confirmed-persons";
+
+    public static Task ConfirmedAsync(AppealsDb db, CancellationToken ct) => TakeAsync(db, ConfirmedKey, ct);
+
     private static Task<int> TakeAsync(AppealsDb db, string key, CancellationToken ct) =>
         db.Database.ExecuteSqlRawAsync(Sql, [new NpgsqlParameter("key", key)], ct);
 }

@@ -415,6 +415,35 @@ public interface IIdentityModule
     Task<Result<Unit>> DeleteAccountAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Whether confirming one's identity (design 6.2) is offered here, and whether and when the caller confirmed theirs.
+/// <paramref name="Invented"/>: the site's provider is the invented one of a trial site.
+/// </summary>
+public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented);
+
+/// <summary>
+/// Confirming one's identity (design 6.2), optional and gating nothing: at the provider with Smart-ID or Mobile-ID, on one account
+/// only. Codes: <c>identity.unavailable</c> (not offered), <c>identity.confirmed-already</c>, <c>identity.limit</c> (the day's starts
+/// are used up), <c>identity.attempt-invalid</c> (unknown, used, expired or another session's), <c>identity.not-confirmed</c> (the
+/// provider did not confirm), <c>identity.other-account</c> (the person is confirmed on another account).
+/// </summary>
+public interface IIdentityConfirmation
+{
+    Task<Result<IdentityConfirmation>> MineAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+
+    /// <summary>The provider's page to send the person to; it returns them to <paramref name="returnAddress"/>.</summary>
+    Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string returnAddress, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the provider returned with, in the session that started: the person is confirmed. The personal code is read, hashed and
+    /// dropped here; it is stored and logged nowhere.
+    /// </summary>
+    Task<Result<Unit>> CompleteAsync(ClaimsPrincipal user, string state, string code, string returnAddress, string? ipHash, CancellationToken cancellationToken);
+
+    /// <summary>Removes the confirmation and its hash; nothing to remove is no refusal.</summary>
+    Task<Result<Unit>> RemoveAsync(ClaimsPrincipal user, string? ipHash, CancellationToken cancellationToken);
+}
+
 /// <summary>Housekeeping run by the worker.</summary>
 /// <summary>The worker's daily monthly emails of the pledges (design 8.30.4).</summary>
 public interface IPledgeMonthly

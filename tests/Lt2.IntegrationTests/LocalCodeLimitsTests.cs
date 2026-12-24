@@ -42,4 +42,26 @@ public sealed class LocalCodeLimitsTests(DatabaseFixture database) : ApiTest(dat
             await Database.ExecuteAsync("DELETE FROM config.setting WHERE key LIKE 'SignIn:Codes%'");
         }
     }
+
+    /// <summary>Design 6.2: a stack with the invented provider offers confirming one's identity; any other refuses the argument.</summary>
+    [Fact]
+    public async Task Confirming_an_identity_is_switched_on_only_where_the_data_is_invented()
+    {
+        const string Setting = "SELECT count(*) FROM config.setting WHERE key = 'Identity:Enabled' AND value = 'true'";
+        await Database.ExecuteAsync("DELETE FROM config.setting WHERE key = 'Identity:Enabled'");
+        try
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() =>
+                LocalCodeLimits.IdentityConfirmationAsync(Configuration(false), Database.MigratorConnectionString, CancellationToken.None));
+            (await Database.ScalarAsync<long>(Setting)).ShouldBe(0);
+
+            (await LocalCodeLimits.IdentityConfirmationAsync(Configuration(true), Database.MigratorConnectionString, CancellationToken.None)).ShouldBe(1);
+            (await LocalCodeLimits.IdentityConfirmationAsync(Configuration(true), Database.MigratorConnectionString, CancellationToken.None)).ShouldBe(0, "on already");
+            (await Database.ScalarAsync<long>(Setting)).ShouldBe(1);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM config.setting WHERE key = 'Identity:Enabled'");
+        }
+    }
 }

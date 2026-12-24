@@ -1,11 +1,13 @@
 @page "/privatumas"
 @using Lt2.Web.Security
 @inject IStringLocalizer<LegalText> T
+@inject Lt2.Api.Contracts.Digests.IDigestsApi Digests
 
 @* Design 8.22.3: "Privatumo pranešimas", a static page. It informs; nobody accepts it. Its part "Slapukai ir naršyklės atmintis"
    is built from BrowserStorage.Inventory, each row naming its cookie or key in data-storage, which the end-to-end storage test
-   reads: what the notice lists and what the browser holds cannot drift apart. *@
-<LegalDocument Prefix="Privacy" Parts="Parts" Version="@LegalVersions.Privacy">
+   reads: what the notice lists and what the browser holds cannot drift apart. The part on confirming one's identity stands
+   only while the site offers it (6.2). *@
+<LegalDocument Prefix="Privacy" Parts="_parts" Version="@LegalVersions.Privacy">
     <After Context="part">
         @if (part == "Rights")
         {
@@ -41,4 +43,14 @@
 
 @code {
     private static readonly string[] Parts = ["Controller", "Data", "Basis", "Positions", "Mps", "Others", "Retention", "Rights", "Complaints", "Storage", "Changes"];
+
+    private IReadOnlyList<string> _parts = Parts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await Digests.GetRulesAsync()).Value?.ConfirmedMinimum is not null)
+        {
+            _parts = [.. Parts.SelectMany(p => p == "Positions" ? new[] { p, "Identity" } : [p])];
+        }
+    }
 }

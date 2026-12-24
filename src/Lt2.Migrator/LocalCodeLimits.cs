@@ -57,12 +57,22 @@ public static class LocalCodeLimits
     /// MPs are invented and whose email is caught: the local stack and the trial. Refused unless <c>Demo:Allowed</c> is true.
     /// Returns how many settings changed (0 when it was on already).
     /// </summary>
-    public static async Task<int> OfficialAddressesWithoutInvitationAsync(IConfiguration configuration, string connectionString, CancellationToken cancellationToken)
+    public static Task<int> OfficialAddressesWithoutInvitationAsync(IConfiguration configuration, string connectionString, CancellationToken cancellationToken) =>
+        SwitchOnAsync(configuration, connectionString, SettingKeys.RegistrationOfficialAddressesWithoutInvitation, "--official-addresses-without-invitation", cancellationToken);
+
+    /// <summary>
+    /// <c>--identity-confirmation</c> (design 6.2): switches <c>Identity:Enabled</c> on in the same way, on a stack whose web
+    /// host has the invented provider (<c>Identity:InventedProvider</c>). Refused unless <c>Demo:Allowed</c> is true.
+    /// </summary>
+    public static Task<int> IdentityConfirmationAsync(IConfiguration configuration, string connectionString, CancellationToken cancellationToken) =>
+        SwitchOnAsync(configuration, connectionString, SettingKeys.IdentityEnabled, "--identity-confirmation", cancellationToken);
+
+    private static async Task<int> SwitchOnAsync(IConfiguration configuration, string connectionString, SettingKey<bool> setting, string argument, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         if (!configuration.GetValue<bool>("Demo:Allowed"))
         {
-            throw new InvalidOperationException("Refused: --official-addresses-without-invitation runs only where Demo:Allowed is true (a stack with invented MPs).");
+            throw new InvalidOperationException($"Refused: {argument} runs only where Demo:Allowed is true (a stack with invented data).");
         }
 
         var services = new ServiceCollection();
@@ -73,8 +83,7 @@ public static class LocalCodeLimits
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var settings = scope.ServiceProvider.GetRequiredService<ISettingsAdministration>();
-        var key = SettingKeys.RegistrationOfficialAddressesWithoutInvitation.Name;
-        var result = await settings.SetAsServerAsync(key, JsonSerializer.SerializeToElement(true), "migrator", cancellationToken);
-        return result.IsSuccess ? (result.Value ? 1 : 0) : throw new InvalidOperationException($"{key}: true was refused ({result.Error!.Code}).");
+        var result = await settings.SetAsServerAsync(setting.Name, JsonSerializer.SerializeToElement(true), "migrator", cancellationToken);
+        return result.IsSuccess ? (result.Value ? 1 : 0) : throw new InvalidOperationException($"{setting.Name}: true was refused ({result.Error!.Code}).");
     }
 }

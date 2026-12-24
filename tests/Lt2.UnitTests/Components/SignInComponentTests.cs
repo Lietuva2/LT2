@@ -39,6 +39,11 @@ public sealed class SignInComponentTests : BunitContext
         ((ApiFake)(object)frequency).On("GetAsync", ApiResult<Lt2.Api.Contracts.Follows.NoticeFrequencyResponse>.Ok(new("immediate")));
         Services.AddSingleton(frequency);
 
+        // Design 6.2: confirming one's identity, not offered.
+        var identity = System.Reflection.DispatchProxy.Create<IIdentityConfirmationApi, ApiFake>();
+        ((ApiFake)(object)identity).On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new(false, null, false)));
+        Services.AddSingleton(identity);
+
         // "Mano organizacijos" on the account page (design 8.14.14): none.
         var organisations = System.Reflection.DispatchProxy.Create<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ApiFake>();
         ((ApiFake)(object)organisations).On("GetMineAsync", Lt2.Api.Contracts.ApiResult<IReadOnlyList<Lt2.Api.Contracts.Organisations.MyOrganisationResponse>>.Ok([]));

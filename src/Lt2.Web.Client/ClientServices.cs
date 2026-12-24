@@ -26,6 +26,7 @@ public static class ClientServices
         }));
         services.AddScoped<IAuthApi, HttpAuthApi>();
         services.AddScoped<IMeApi, HttpMeApi>();
+        services.AddScoped<IIdentityConfirmationApi, HttpIdentityConfirmationApi>();
         services.AddScoped<Lt2.Api.Contracts.Mps.IMpApi, HttpMpApi>();
         services.AddScoped<Lt2.Api.Contracts.Mps.IMpResponsesApi, HttpMpResponsesApi>();
         services.AddScoped<Lt2.Api.Contracts.Mps.IMpResponseModerationApi, HttpMpResponseModerationApi>();

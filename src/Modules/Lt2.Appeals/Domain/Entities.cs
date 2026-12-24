@@ -101,6 +101,14 @@ internal sealed class BillRecord
 
     public int? ClosedAgainstOlderThan30Days { get; set; }
 
+    /// <summary>
+    /// Of each side, the confirmed persons (design 6.2, 6.6) at the last night's count, only a number that may be shown; null
+    /// otherwise. A closed record keeps the last one, as it keeps its counts.
+    /// </summary>
+    public int? ConfirmedFor { get; set; }
+
+    public int? ConfirmedAgainst { get; set; }
+
     /// <summary><c>automatic</c> or <c>held</c> (design 8.4; used by the summaries).</summary>
     public string Sending { get; set; } = "automatic";
 
@@ -527,4 +535,39 @@ internal static class FlagKinds
     /// <summary>A flag carries a link to where the right date can be seen: http or https, at most 500 characters.</summary>
     public static bool IsLink(string? link) =>
         link is { Length: > 0 and <= 500 } && Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+}
+
+/// <summary>
+/// <c>appeals.confirmed_person</c>: the accounts whose person confirmed their identity (design 6.2), as Identity tells
+/// (<see cref="IConfirmedPersons"/>); nothing else about them. Only the night's count reads it.
+/// </summary>
+internal sealed class ConfirmedPerson
+{
+    public Guid UserId { get; set; }
+
+    /// <summary>The numbers shown include this person; false while they wait for others to join with (<see cref="ConfirmedRules"/>).</summary>
+    public bool Counted { get; set; }
+}
+
+/// <summary><c>appeals.confirmed_state</c>, one row: how many of the counted left since the last count. A number, never who.</summary>
+internal sealed class ConfirmedState
+{
+    public const int OnlyId = 1;
+
+    public int Id { get; set; } = OnlyId;
+
+    public int Left { get; set; }
+}
+
+/// <summary>
+/// <c>appeals.confirmed_support</c>: how many confirmed persons support a proposal (design 8.33.2) at the last night's count; a row only
+/// where the number may be shown (<see cref="ConfirmedRules"/>).
+/// </summary>
+internal sealed class ConfirmedSupport
+{
+    public Guid ProposalId { get; set; }
+
+    public Guid RecordId { get; set; }
+
+    public int Supporters { get; set; }
 }

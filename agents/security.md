@@ -93,6 +93,13 @@ code review.
   (`POST /me/email/restore`, no session, on `TermsExemptions.Routes`, `RateLimitPolicies.OneTimeCode`) ends every session and
   removes the passkeys added since the change was asked for. The
   link's row keeps the old address for its seven days only; audits and logs hold no address.
+- **Confirming one's identity (design 6.2, 6.6).** The provider's answer holds the personal code: it exists only in the memory of
+  `CompleteAsync`, becomes `HMAC(country, code)` under `Security:PersonHashKey` (the secret `person_hash_key`, never changed) and
+  is never written, logged, audited or put in an error. The name is not asked for. State, nonce and PKCE verifier live in
+  `person_confirmation_attempt`, bound to the account and the session, used once before the provider is asked; nothing in the browser.
+  `code=` and `state=` are masked in every logged address (`SecretPaths`, the Caddyfile), and the return page's HTML never repeats them.
+  A count of confirmed persons is shown only by `ConfirmedRules`: never compute one live, never show it per person, per day
+  or below the minimum, and never put a time on `appeals.confirmed_person`.
 - The read-only database role reads only the tables on `DatabaseRoles.ReadableTables`; a new table goes on that list
   or on `DatabaseRoles.WithheldTables` in the same change (an architecture test fails otherwise).
 - Session cookie only (`__Host-`, Secure, HttpOnly, SameSite=Lax). No tokens in the browser. The one other lasting cookie is a

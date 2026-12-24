@@ -50,8 +50,9 @@ public static class DemoAppeal
     /// <c>Organisations</c>: how many of the invented organisations on <see cref="Bill"/> were created (design 8.14.14).
     /// <c>ProposalSupports</c>: invented supports of the invented proposals to bills written now (design 8.33).
     /// <c>PositionConsentsGiven</c>: invented accounts made before the positions consent's newest text that gave it now (6.5).
+    /// <c>Confirmed</c>: invented accounts counted among the confirmed persons now (6.6).
     /// </summary>
-    public sealed record Outcome(string Status, int AccountsCreated, string AiDescription, int Organisations = 0, int TermsAccepted = 0, string ClosedBill = "left as it is", string ClosedBills = "", int PositionConsentsGiven = 0, int ProposalSupports = 0);
+    public sealed record Outcome(string Status, int AccountsCreated, string AiDescription, int Organisations = 0, int TermsAccepted = 0, string ClosedBill = "left as it is", string ClosedBills = "", int PositionConsentsGiven = 0, int ProposalSupports = 0, int Confirmed = 0);
 
     public static async Task<Outcome> RunAsync(IConfiguration configuration, string connectionString, TimeProvider clock, CancellationToken cancellationToken)
     {
@@ -113,6 +114,9 @@ public static class DemoAppeal
         // Design 8.33: invented descriptions of the stand-in's proposals to bills, and support for them.
         var supports = await DemoProposals.SeedAsync(modules, people.Record, new StaffActor(OrganisationMember(1), Roles.Moderator, null), now, cancellationToken);
 
+        // Design 6.6: a share of the bill's invented people count as confirmed persons, so the numbers beside the totals can be seen.
+        var confirmed = await DemoConfirmed.SeedAsync(modules, people.Record, cancellationToken);
+
         // Design 8.26.5: a bill the Seimas voted on finally, with invented positions, so the analytics page's comparison can be seen.
         var (closedBill, closedCreated, closedTerms, closedConsents) = await SeedClosedBillAsync(modules, cancellationToken);
         created += closedCreated;
@@ -135,7 +139,8 @@ public static class DemoAppeal
             closedBill,
             closedBills.ToString(),
             consentsGiven,
-            supports);
+            supports,
+            confirmed);
     }
 
     /// <summary>Two comments under the bill's first published argument and one under its first statement, with "Sutinku"; repeatable.</summary>

@@ -208,6 +208,14 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("closing_vote_id");
 
+                    b.Property<int?>("ConfirmedAgainst")
+                        .HasColumnType("integer")
+                        .HasColumnName("confirmed_against");
+
+                    b.Property<int?>("ConfirmedFor")
+                        .HasColumnType("integer")
+                        .HasColumnName("confirmed_for");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(3000)
@@ -426,6 +434,61 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasDatabaseName("ix_comment_agreement_user_id");
 
                     b.ToTable("comment_agreement", "appeals");
+                });
+
+            modelBuilder.Entity("Lt2.Appeals.Domain.ConfirmedPerson", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("Counted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("counted");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_confirmed_person");
+
+                    b.ToTable("confirmed_person", "appeals");
+                });
+
+            modelBuilder.Entity("Lt2.Appeals.Domain.ConfirmedState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Left")
+                        .HasColumnType("integer")
+                        .HasColumnName("left");
+
+                    b.HasKey("Id")
+                        .HasName("pk_confirmed_state");
+
+                    b.ToTable("confirmed_state", "appeals");
+                });
+
+            modelBuilder.Entity("Lt2.Appeals.Domain.ConfirmedSupport", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("record_id");
+
+                    b.Property<int>("Supporters")
+                        .HasColumnType("integer")
+                        .HasColumnName("supporters");
+
+                    b.HasKey("ProposalId")
+                        .HasName("pk_confirmed_support");
+
+                    b.HasIndex("RecordId")
+                        .HasDatabaseName("ix_confirmed_support_record_id");
+
+                    b.ToTable("confirmed_support", "appeals");
                 });
 
             modelBuilder.Entity("Lt2.Appeals.Domain.DailyStat", b =>
@@ -1522,6 +1585,16 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_comment_agreement_comment_comment_id");
+                });
+
+            modelBuilder.Entity("Lt2.Appeals.Domain.ConfirmedSupport", b =>
+                {
+                    b.HasOne("Lt2.Appeals.Domain.BillRecord", null)
+                        .WithMany()
+                        .HasForeignKey("RecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_confirmed_support_bill_record_record_id");
                 });
 
             modelBuilder.Entity("Lt2.Appeals.Domain.DailyStat", b =>

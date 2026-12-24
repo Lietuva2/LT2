@@ -14,7 +14,8 @@ namespace Lt2.Web.Services;
 /// <summary>Hand-written mapping between the Appeals module and the API contracts.</summary>
 internal static class AppealMapping
 {
-    public static SideCountsResponse Map(SideCounts c) => new(c.For, c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days);
+    public static SideCountsResponse Map(SideCounts c) =>
+        new(c.For, c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days) { ForConfirmed = c.ForConfirmed, AgainstConfirmed = c.AgainstConfirmed };
 
     public static ThresholdResponse Map(ThresholdInfo t) => new(t.Value, t.SetBy, t.Note, t.Participants, t.Reached, t.EnteredSummaries);
 

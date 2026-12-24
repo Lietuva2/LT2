@@ -169,6 +169,9 @@ internal sealed class MaintenanceHandler(IDbContextFactory<IdentityDb> contexts,
         codes += await db.EmailChanges.Where(c => c.CreatedAt < codeCutoff).ExecuteDeleteAsync(cancellationToken);
         codes += await db.EmailRestores.Where(r => r.UsedAt != null || r.ExpiresAt < now).ExecuteDeleteAsync(cancellationToken);
 
+        // Design 6.2, confirming an identity: an attempt counts towards the day's limits, then goes.
+        codes += await db.PersonConfirmationAttempts.Where(a => a.CreatedAt < codeCutoff).ExecuteDeleteAsync(cancellationToken);
+
         // Design 8.30.2: a visitor's pledge request is kept a day.
         codes += await Pledges.PledgeHandlers.DeleteOldRequestsAsync(db, now, cancellationToken);
 

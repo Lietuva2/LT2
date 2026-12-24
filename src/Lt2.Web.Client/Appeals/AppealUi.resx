@@ -1180,6 +1180,7 @@
   <data name="Sides.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
   <data name="Threshold.Aria" xml:space="preserve"><value>Dalyviai: {0} iš {1}</value></data>
+  <data name="Sides.Confirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų: {0}</value></data>
   <data name="Sides.Nobody" xml:space="preserve"><value>Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.</value></data>
   <data name="Surge.Note" xml:space="preserve"><value>Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų. Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
   <data name="News.Tag" xml:space="preserve"><value>Nauja</value></data>
@@ -1479,6 +1480,7 @@
 <data name="Proposal.NoDescription" xml:space="preserve"><value>Trumpo aprašymo nėra, todėl palaikyti šio pasiūlymo negalima.</value></data>
 <data name="Proposal.Support" xml:space="preserve"><value>{0} palaiko</value></data>
 <data name="Proposal.Support.Against" xml:space="preserve"><value>{0} palaiko, iš jų {1} prašo balsuoti prieš projektą</value></data>
+<data name="Proposal.Support.Confirmed" xml:space="preserve"><value>patvirtinti asmenys: {0}</value></data>
 <data name="Proposal.Supported" xml:space="preserve"><value>{0} palaikė</value></data>
 <data name="Proposal.Support.Press" xml:space="preserve"><value>Palaikau</value></data>
 <data name="Proposal.Support.Of" xml:space="preserve"><value>Palaikau: {0}</value></data>
@@ -1516,4 +1518,17 @@
 <data name="Sides.Proposal" xml:space="preserve"><value>iš jų {0} palaiko pasiūlymą</value></data>
 <data name="Digest.Proposals" xml:space="preserve"><value>Labiausiai palaikomi pasiūlymai, kaip keisti projektą (svarstomų iš viso: {0}):</value></data>
 <data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
+  <data name="Admin.Group.identity" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
+  <data name="Admin.Setting.Identity:Enabled" xml:space="preserve"><value>Nariai gali patvirtinti tapatybę</value></data>
+  <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“. Veikia tik tada, kai serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Išjungus esami patvirtinimai lieka.</value></data>
+  <data name="Admin.Unit.Identity:Enabled" xml:space="preserve"><value>taip / ne</value></data>
+  <data name="Admin.Setting.Identity:GroupMinimum" xml:space="preserve"><value>Mažiausia patvirtintų asmenų grupė</value></data>
+  <data name="Admin.Help.Identity:GroupMinimum" xml:space="preserve"><value>Kiek pusės dalyvių yra patvirtinti asmenys, rašoma tik tada, kai jų yra bent tiek, o likusių – nė vieno arba bent tiek pat. Naktinis skaičiavimas naujai patvirtinusius įtraukia tik tada, kai jų susirenka bent tiek.</value></data>
+  <data name="Admin.Unit.Identity:GroupMinimum" xml:space="preserve"><value>žmonės</value></data>
+  <data name="Admin.Setting.Identity:StartsPerAccount" xml:space="preserve"><value>Bandymai iš vienos paskyros per parą</value></data>
+  <data name="Admin.Help.Identity:StartsPerAccount" xml:space="preserve"><value>Kiek kartų per parą vienas narys gali pradėti tvirtinti tapatybę.</value></data>
+  <data name="Admin.Unit.Identity:StartsPerAccount" xml:space="preserve"><value>kartai</value></data>
+  <data name="Admin.Setting.Identity:StartsPerDay" xml:space="preserve"><value>Bandymai iš viso per parą</value></data>
+  <data name="Admin.Help.Identity:StartsPerDay" xml:space="preserve"><value>Kiek kartų per parą tapatybę gali pradėti tvirtinti visi nariai kartu: kiekvienas bandymas pas paslaugos teikėją kainuoja.</value></data>
+  <data name="Admin.Unit.Identity:StartsPerDay" xml:space="preserve"><value>kartai</value></data>
 </root>

@@ -77,7 +77,7 @@ internal sealed class DigestSource(
         }
 
         var ids = appeals.Select(a => a.Id).ToList();
-        var counts = await reads.CountsAsync(db, ids, cancellationToken);
+        var counts = await reads.WithConfirmedAsync(appeals, await reads.CountsAsync(db, ids, cancellationToken), cancellationToken);
         var thresholdSettings = await reads.ThresholdSettingsAsync(cancellationToken);
         var titles = await bills.FindManyAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
         var planned = await agenda.ForBillsAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
@@ -102,7 +102,11 @@ internal sealed class DigestSource(
                 record.Sending == "held",
                 surge?.SharePercent,
                 surge?.WindowHours,
-                planned.GetValueOrDefault(record.BillNumber)));
+                planned.GetValueOrDefault(record.BillNumber))
+            {
+                ForConfirmed = c.ForConfirmed,
+                AgainstConfirmed = c.AgainstConfirmed,
+            });
         }
 
         return result;
@@ -188,7 +192,10 @@ internal sealed class DigestSource(
                     var maker = makers.GetValueOrDefault(p.Id);
                     return new DigestProposal(
                         p.Id, facts[p.Id].Title!, facts[p.Id].Source == DescriptionSources.Ai, maker?.Names ?? [], maker?.Institution, p.Supporters, counts[p.Id].Against,
-                        DigestProposalRules.Refused(facts[p.Id].Decisions));
+                        DigestProposalRules.Refused(facts[p.Id].Decisions))
+                    {
+                        Confirmed = counts[p.Id].Confirmed,
+                    };
                 }).ToList(),
                 open.Count(p => p.BillNumber == bill),
                 SideProposalRules.Top(mayName.Select(p => (p, counts[p.Id].For))),

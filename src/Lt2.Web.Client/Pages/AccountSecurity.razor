@@ -23,6 +23,9 @@ else
         @* Design 6.2: the address in use (read in the browser only) and "Keisti adresą"; a change ends the other sessions. *@
         <MyEmail Changed="ReloadSessionsAsync" />
 
+        @* Design 6.2: confirming one's identity, optional; nothing where the site does not offer it. *@
+        <MyIdentity Changed="ReloadMeAsync" />
+
         <div class="pair">
             <section class="sheet sheet--cut stack" aria-labelledby="passkeys-title" id="passkeys">
                 <h3 id="passkeys-title">@L["Passkeys.Title"]</h3>

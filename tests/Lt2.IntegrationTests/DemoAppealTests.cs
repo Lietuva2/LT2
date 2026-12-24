@@ -180,6 +180,7 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
             ("b", DemoAppeal.Bill));
         var first = await DemoAppeal.RunAsync(Configuration(true), Database.MigratorConnectionString, TimeProvider.System, CancellationToken.None);
         first.ProposalSupports.ShouldBe(700);
+        first.Confirmed.ShouldBe(2041 + 1283, "three in ten of the invented people");
         first.Status.ShouldBe("created");
         first.AccountsCreated.ShouldBe(6800 + 4280);
         first.AiDescription.ShouldBe("created");
@@ -220,7 +221,7 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         var record = await stranger.RecordAsync(AppealSteps.TaxBill);
         record.Status.ShouldBe("open");
         record.DescriptionSource.ShouldBe("moderator");
-        record.Counts.ShouldBe(new SideCountsResponse(6800, 6150, 4280, 3900));
+        record.Counts.ShouldBe(new SideCountsResponse(6800, 6150, 4280, 3900) { ForConfirmed = 2041, AgainstConfirmed = 1283 });
         record.Threshold.ShouldBe(new ThresholdResponse(100, "default", null, 11080, true, false));
         record.Surge.ShouldBeNull("the invented sides are spread over the record's life, not a surge of new accounts");
         // Owner, 2026-11-19: each side's first two, "už" then "prieš", each by its counted marks.
@@ -230,5 +231,6 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
 
         // Its mark "Aktualus daugeliui" would leave the lists of other classes opening with this bill alone (8.13.4).
         await Database.FreeBillAsync(AppealSteps.TaxBill);
+        await Database.ExecuteAsync("DELETE FROM appeals.confirmed_person");
     }
 }

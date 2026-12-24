@@ -485,6 +485,97 @@ namespace Lt2.Identity.Infrastructure.Migrations
                     b.ToTable("payment_callback", "identity");
                 });
 
+            modelBuilder.Entity("Lt2.Identity.Domain.PersonConfirmation", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool?>("Adult")
+                        .HasColumnType("boolean")
+                        .HasColumnName("adult");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<byte[]>("PersonHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("person_hash");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_person_confirmation");
+
+                    b.HasIndex("PersonHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_person_confirmation_person_hash");
+
+                    b.ToTable("person_confirmation", "identity");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PersonConfirmationAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodeVerifier")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_verifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Nonce")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("nonce");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<byte[]>("StateHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("state_hash");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_person_confirmation_attempt");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_person_confirmation_attempt_created_at");
+
+                    b.HasIndex("StateHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_person_confirmation_attempt_state_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_person_confirmation_attempt_user_id");
+
+                    b.ToTable("person_confirmation_attempt", "identity");
+                });
+
             modelBuilder.Entity("Lt2.Identity.Domain.Pledge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1714,6 +1805,26 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_party_support_user_user_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PersonConfirmation", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.User", null)
+                        .WithOne()
+                        .HasForeignKey("Lt2.Identity.Domain.PersonConfirmation", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_person_confirmation_user_user_id");
+                });
+
+            modelBuilder.Entity("Lt2.Identity.Domain.PersonConfirmationAttempt", b =>
+                {
+                    b.HasOne("Lt2.Identity.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_person_confirmation_attempt_user_user_id");
                 });
 
             modelBuilder.Entity("Lt2.Identity.Domain.Pledge", b =>

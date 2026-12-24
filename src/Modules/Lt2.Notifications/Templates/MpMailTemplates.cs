@@ -209,20 +209,30 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         }
 
         Line(l.Format("Digest.For", N(item.For), N(item.ForOlderThan30Days)));
+        if (item.ForConfirmed is { } confirmedFor)
+        {
+            Line("  " + l.Format("Digest.Confirmed", N(confirmedFor)));
+        }
+
         if (SideProposal(item.Proposals?.For) is { } ofFor)
         {
             Line("  " + ofFor);
         }
 
         Line(l.Format("Digest.Against", N(item.Against), N(item.AgainstOlderThan30Days)));
+        if (item.AgainstConfirmed is { } confirmedAgainst)
+        {
+            Line("  " + l.Format("Digest.Confirmed", N(confirmedAgainst)));
+        }
+
         if (SideProposal(item.Proposals?.Against) is { } ofAgainst)
         {
             Line("  " + ofAgainst);
         }
 
         html.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;margin:0 0 10px\"><tr>")
-            .Append(Figure(l["Digest.ForLabel"], item.For, item.ForOlderThan30Days, ForColour, "0 8px 0 0", SideProposal(item.Proposals?.For)))
-            .Append(Figure(l["Digest.AgainstLabel"], item.Against, item.AgainstOlderThan30Days, AgainstColour, "0 0 0 8px", SideProposal(item.Proposals?.Against)))
+            .Append(Figure(l["Digest.ForLabel"], item.For, item.ForOlderThan30Days, item.ForConfirmed, ForColour, "0 8px 0 0", SideProposal(item.Proposals?.For)))
+            .Append(Figure(l["Digest.AgainstLabel"], item.Against, item.AgainstOlderThan30Days, item.AgainstConfirmed, AgainstColour, "0 0 0 8px", SideProposal(item.Proposals?.Against)))
             .Append("</tr></table>").Append(Bar(item.For, item.Against));
 
         // A committee decides on the proposals, so before its sitting they stand right under the numbers (design 8.33.5).
@@ -398,6 +408,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             var support = p.Against is { } against
                 ? l.Format("Digest.Proposals.SupportAgainst", N(p.Supporters), N(against))
                 : l.Format("Digest.Proposals.Support", N(p.Supporters));
+            support += p.Confirmed is { } confirmed ? " " + l.Format("Digest.Proposals.Confirmed", N(confirmed)) : "";
             var makers = p.Institution ?? string.Join(", ", p.Names.Take(NamedMakers)) + (p.Names.Count > NamedMakers ? " " + l.Format("Digest.Proposals.More", p.Names.Count - NamedMakers) : "");
             var about = support + (makers.Length > 0 ? " " + l.Format("Digest.Proposals.By", makers) : "")
                 + string.Concat((p.Refused ?? []).Select(r => " " + (r.Parts is { } parts ? l.Format("Digest.Proposals.RefusedPart", Day(r.On), parts) : l.Format("Digest.Proposals.Refused", Day(r.On)))));
@@ -423,12 +434,13 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     /// <summary>A proposal's makers named before "ir dar N", as on the site.</summary>
     private const int NamedMakers = 3;
 
-    /// <summary>One side's figure in the pair (as the page's <c>figure</c>): the label, the number large in the side's colour, the older-than-30-days figure as a small note, and the proposal most of the side support.</summary>
-    private string Figure(string label, int count, int older, string colour, string padding, string? proposal) =>
+    /// <summary>One side's figure in the pair (as the page's <c>figure</c>): the label, the number large in the side's colour, the older-than-30-days and the confirmed persons' figures as small notes, and the proposal most of the side support.</summary>
+    private string Figure(string label, int count, int older, int? confirmed, string colour, string padding, string? proposal) =>
         $"<td width=\"50%\" valign=\"top\" style=\"width:50%;padding:{padding}\">"
         + $"<div style=\"font-size:13px;line-height:1.3;color:#475569\">{EmailLayout.Encode(label)}</div>"
         + $"<div style=\"font-size:30px;line-height:1.2;font-weight:700;color:{colour}\">{EmailLayout.Encode(N(count))}</div>"
         + $"<div style=\"font-size:12px;line-height:1.4;color:#64748b\">{EmailLayout.Encode(l.Format("Digest.Older", N(older)))}</div>"
+        + (confirmed is { } persons ? $"<div style=\"font-size:12px;line-height:1.4;color:#64748b\">{EmailLayout.Encode(l.Format("Digest.Confirmed", N(persons)))}</div>" : "")
         + (proposal is null ? "" : $"<div style=\"font-size:13px;line-height:1.4;color:#475569;margin-top:4px\">{EmailLayout.Encode(proposal)}</div>")
         + "</td>";
 

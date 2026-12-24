@@ -44,6 +44,7 @@ internal static class ApiEndpoints
         EndSessionEndpoint.Map(api);
         KnownBrowserEndpoints.Map(api);
         EmailChangeEndpoints.Map(api);
+        IdentityConfirmationEndpoints.Map(api);
         GivePositionConsentEndpoint.Map(api);
         AcceptTermsEndpoint.Map(api);
         WithdrawPositionConsentEndpoint.Map(api);

@@ -104,6 +104,15 @@ services:
       # deploy/secrets/paysera_client_secret. Both set turn it on and api.paysera.com joins the web's allowlist; empty
       # (the default) keeps it off and nothing offers it. Test mode is a switch on the Paysera project itself.
       Paysera__ClientId: ${LT2_PAYSERA_CLIENT_ID:-}
+      # Confirming one's identity with Smart-ID or Mobile-ID through SK ID Solutions' Authentigate (design 6.2): its address
+      # (https://id.authentigate.eu, or https://oidc.demo.sk.ee for its test persons) and the client SK gave, with the client
+      # secret in deploy/secrets/authentigate_client_secret. All three set and the address's host joins the web's allowlist;
+      # empty (the default) keeps it off. Then an administrator switches the setting Identity:Enabled on.
+      Authentigate__Authority: ${LT2_AUTHENTIGATE_ADDRESS:-}
+      Authentigate__ClientId: ${LT2_AUTHENTIGATE_CLIENT_ID:-}
+      # The invented provider of a site with invented data: confirms invented persons by number. The web refuses to start with it
+      # on unless LT2_DEMO_DATA is true.
+      Identity__InventedProvider: ${LT2_INVENTED_IDENTITY:-false}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     secrets:
       - source: db_app_password
@@ -112,6 +121,8 @@ services:
         target: Ai__ApiKey
       - source: paysera_client_secret
         target: Paysera__ClientSecret
+      - source: authentigate_client_secret
+        target: Authentigate__ClientSecret
       - source: data_protection_key
         target: DataProtection__KeyEncryptionKey
       - source: ip_hash_key
@@ -120,6 +131,8 @@ services:
         target: Security__MailHashKey
       - source: device_hash_key
         target: Security__DeviceHashKey
+      - source: person_hash_key
+        target: Security__PersonHashKey
       - source: bot_check_key
         target: Security__BotCheckKey
     depends_on:
@@ -342,5 +355,9 @@ secrets:
     file: ${LT2_SECRETS_DIR:-./secrets}/bot_check_key
   ai_api_key:
     file: ${LT2_SECRETS_DIR:-./secrets}/ai_api_key
+  authentigate_client_secret:
+    file: ${LT2_SECRETS_DIR:-./secrets}/authentigate_client_secret
+  person_hash_key:
+    file: ${LT2_SECRETS_DIR:-./secrets}/person_hash_key
   paysera_client_secret:
     file: ${LT2_SECRETS_DIR:-./secrets}/paysera_client_secret

@@ -91,6 +91,11 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             job => job.RunAsync(CancellationToken.None),
             "5 * * * *",
             new RecurringJobOptions { TimeZone = vilnius });
+        jobs.AddOrUpdate<ConfirmedCountsJob>(
+            ConfirmedCountsJob.Id,
+            job => job.RunAsync(CancellationToken.None),
+            "35 3 * * *",
+            new RecurringJobOptions { TimeZone = vilnius });
 
         jobs.AddOrUpdate<AgendaWatchJob>(
             "agenda-watch",

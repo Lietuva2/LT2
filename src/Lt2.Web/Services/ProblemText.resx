@@ -17,6 +17,12 @@
   <data name="email.disposable" xml:space="preserve"><value>Laikinųjų el. pašto dėžučių adresai netinka. Naudokite nuolatinį adresą.</value></data>
   <data name="email.same" xml:space="preserve"><value>Tai dabartinis jūsų paskyros el. pašto adresas. Įveskite kitą adresą.</value></data>
   <data name="email.proof-required" xml:space="preserve"><value>Pirmiausia patvirtinkite, kad tai jūs: prieigos raktu arba kodu, išsiųstu dabartiniu adresu.</value></data>
+  <data name="identity.unavailable" xml:space="preserve"><value>Tapatybės patvirtinti šiuo metu negalima.</value></data>
+  <data name="identity.confirmed-already" xml:space="preserve"><value>Jūsų tapatybė jau patvirtinta.</value></data>
+  <data name="identity.limit" xml:space="preserve"><value>Šiandien tapatybės patvirtinti nebegalima. Bandykite rytoj.</value></data>
+  <data name="identity.attempt-invalid" xml:space="preserve"><value>Šis patvirtinimas nebegalioja arba pradėtas kitoje naršyklėje. Pradėkite iš naujo.</value></data>
+  <data name="identity.not-confirmed" xml:space="preserve"><value>Tapatybės patvirtinti nepavyko. Pradėkite iš naujo.</value></data>
+  <data name="identity.other-account" xml:space="preserve"><value>Šis asmuo jau patvirtino kitą Lietuva 2.0 paskyrą. Patvirtinti galima tik vieną: pirmiausia pašalinkite patvirtinimą toje paskyroje.</value></data>
   <data name="email.restore-invalid" xml:space="preserve"><value>Ši nuoroda netinka: ji jau panaudota, nebegalioja arba ankstesnio adreso grąžinti nebegalima.</value></data>
   <data name="invitation.invalid" xml:space="preserve"><value>Šis kvietimo kodas negalioja. Paprašykite jus pakvietusio žmogaus naujo kodo.</value></data>
   <data name="invitation.required" xml:space="preserve"><value>Kol vyksta uždaras bandymas, registruotis galima tik su kvietimo kodu.</value></data>

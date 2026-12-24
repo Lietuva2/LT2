@@ -243,6 +243,22 @@ public sealed class AppealsDailyJob(IAppealsMaintenance maintenance, TimeProvide
 }
 
 /// <summary>
+/// The night's count of the confirmed persons beside the sides and the proposals' supporters (design 6.6). Once a night: a count
+/// that followed each confirmation would show one person's sides by what it changed.
+/// </summary>
+public sealed class ConfirmedCountsJob(IAppealsMaintenance maintenance, ILogger<ConfirmedCountsJob> logger)
+{
+    public const string Id = "confirmed-counts";
+
+    [SingleRun]
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var changed = await maintenance.CountConfirmedAsync(cancellationToken);
+        logger.LogInformation("Confirmed persons counted: {Changed} numbers changed", changed);
+    }
+}
+
+/// <summary>
 /// The agenda watcher (design 8.4): reads the upcoming plenary agenda hourly when <c>Agenda:BaseAddress</c> is set. A page
 /// it cannot read is an error line (the alert of design 8.4) and changes nothing. Each run, also while the watcher is off, first
 /// deletes the kept pages not fetched for 90 days (design 5.1).

@@ -93,7 +93,13 @@ public static class OfficialTextAddress
 }
 
 /// <summary>Both sides, always together, each with the count for accounts older than 30 days (design 6.6).</summary>
-public sealed record SideCountsResponse(int For, int ForOlderThan30Days, int Against, int AgainstOlderThan30Days);
+public sealed record SideCountsResponse(int For, int ForOlderThan30Days, int Against, int AgainstOlderThan30Days)
+{
+    /// <summary>How many of the side confirmed their identity (design 6.2, 6.6), as of the last night's count; null when too few to say.</summary>
+    public int? ForConfirmed { get; init; }
+
+    public int? AgainstConfirmed { get; init; }
+}
 
 /// <summary>The bill's public threshold and the progress towards it (design 8.12.2).</summary>
 /// <param name="SetBy"><c>default</c> (the same for all bills) or <c>moderator</c> (this bill's own, with <c>Note</c>).</param>
