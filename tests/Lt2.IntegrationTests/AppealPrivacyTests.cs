@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Digests;
+using Lt2.Api.Contracts.Mps;
 using Lt2.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,27 +35,44 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
         var (otherMember, _) = await Factory.MemberAsync();
         using var _o = otherMember;
         using var stranger = NewBrowser();
+        await using var mps = await MpViewers.SignInAsync(Factory);
         var viewers = new (string Who, TestBrowser Browser)[]
         {
             ("stranger", stranger), ("member", otherMember), ("moderator", moderator.Browser), ("administrator", administrator.Browser),
+            ("MP", mps.Mp), ("office member", mps.Office),
         };
         var reads = new[]
         {
             AppealRoutes.Appeals, AppealRoutes.RecordOf(AppealSteps.ThirdBill), AppealRoutes.MineOf(AppealSteps.ThirdBill), AppealRoutes.Rules,
             AppealRoutes.ModerationQueue, ApiRoutes.Admin.Settings, ApiRoutes.Me.Root, ApiRoutes.Me.Sessions,
-            AppealRoutes.HistoryOf(AppealSteps.ThirdBill), Lt2.Api.Contracts.Digests.DigestRoutes.Digests, Lt2.Api.Contracts.Digests.DigestRoutes.Rules,
+            AppealRoutes.HistoryOf(AppealSteps.ThirdBill), DigestRoutes.Digests, DigestRoutes.Rules,
             Lt2.Api.Contracts.Me.ProfileRoutes.Mine, ApiRoutes.Me.Export, "/projektai", "/seimas/XVP-0618", "/suvestines", "/moderavimas",
             ApiRoutes.Me.Invitation, ApiRoutes.Admin.Invitations, "/paskyra", "/administravimas/kvietimai", "/administravimas/paskyros", Lt2.Api.Contracts.Mps.MpRoutes.AdminLinks,
             Lt2.Api.Contracts.Feedback.FeedbackRoutes.Staff, "/atsiliepimai", "/moderavimas/atsiliepimai",
+            MpResponseRoutes.OnBillOf(AppealSteps.ThirdBill),
+        };
+
+        // The screens of an MP's profile answer "not found" to an account without that part, so each is swept by those it opens for.
+        var mpReads = new[] { MpMailRoutes.Mine, MpResponseRoutes.MyBills, MpResponseRoutes.MineOf(AppealSteps.ThirdBill), MpResponseRoutes.BillsPage };
+        var own = new Dictionary<string, string[]>
+        {
+            ["MP"] = [MpRoutes.Office, .. mpReads],
+            ["office member"] = [MpMailRoutes.OfficeCopies, .. mpReads],
         };
 
         foreach (var (who, browser) in viewers)
         {
-            foreach (var uri in reads)
+            var ownReads = own.GetValueOrDefault(who, []);
+            foreach (var uri in reads.Concat(ownReads))
             {
                 using var response = await browser.Client.GetAsync(uri);
                 var body = await response.Content.ReadAsStringAsync();
                 Answered(response, who, uri);
+                if (ownReads.Contains(uri))
+                {
+                    response.StatusCode.ShouldBe(HttpStatusCode.OK, $"{who} {uri}: {body}");
+                }
+
                 body.ShouldNotContain(secretId, Case.Insensitive, $"{who} {uri}");
                 body.ShouldNotContain("Slapta Pozicija", Case.Insensitive, $"{who} {uri}: the person wrote nothing public");
                 body.ShouldNotContain(secretEmail, Case.Insensitive, $"{who} {uri}");
@@ -127,14 +146,16 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
 
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
+        await using var mps = await MpViewers.SignInAsync(Factory);
         var viewers = new (string Who, TestBrowser Browser)[]
         {
             ("stranger", stranger), ("member", member), ("moderator", moderator.Browser), ("administrator", administrator.Browser),
+            ("MP", mps.Mp), ("office member", mps.Office),
         };
         var jsonReads = new[]
         {
             AppealRoutes.Appeals, AppealRoutes.RecordOf(AppealSteps.ThirdBill), AppealRoutes.HistoryOf(AppealSteps.ThirdBill),
-            Lt2.Api.Contracts.Digests.DigestRoutes.Digests, AppealRoutes.ModerationQueue,
+            DigestRoutes.Digests, AppealRoutes.ModerationQueue,
         };
         var pages = new[] { "/seimas/XVP-0618", "/projektai", "/moderavimas?skiltis=argumentai" };
 
@@ -251,6 +272,30 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
         (await Database.ScalarAsync<long>(
             "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'appeals' AND table_name = 'bill_record' AND column_name LIKE '%side%'"))
             .ShouldBe(0);
+    }
+
+    /// <summary>An MP's own account and an office member of theirs, both in passkey sessions; deleted at the end, which frees the profile.</summary>
+    private sealed class MpViewers(MpAccount account, TestBrowser office, SoftwareAuthenticator officeKey) : IAsyncDisposable
+    {
+        public TestBrowser Mp => account.Browser;
+
+        public TestBrowser Office => office;
+
+        public static async Task<MpViewers> SignInAsync(Lt2Factory factory)
+        {
+            var account = await factory.MpAccountAsync(MpSteps.Pusinskiene);
+            var (office, officeKey, _) = await factory.OfficeMemberAsync(account, "Biuro Narė Žiūrovė");
+            return new MpViewers(account, office, officeKey);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await office.DeleteAccountAsync();
+            await account.Browser.DeleteAccountAsync();
+            office.Dispose();
+            officeKey.Dispose();
+            account.Dispose();
+        }
     }
 
     /// <summary>
