@@ -49,8 +49,10 @@ VPS, which also runs the owner's other sites:
   trial must be neither indexed nor crawled (the robots file also keeps out crawlers that collect pages for purposes
   other than search, which `noindex` does not) while a shared link still shows its preview (8.22.5): those fetchers read
   only the page shared and index nothing.
-  Forwarding headers count only from that Caddy (`LT2_PROXY_HOST`). Nothing else on the server is changed: no other
-  site's block, container, volume, port or firewall rule.
+  Forwarding headers count only from that Caddy (`LT2_PROXY_HOST`). Errors that Caddy itself logs for LT2 (a 502 while
+  `web` restarts) are written without the client's address, headers and the page's address, which can hold a link's token
+  (6.8): log options at the top of its file, for logger names only LT2's blocks use. They touch the other sites in one
+  thing: Caddy's line about an answer that broke off half-way has one name for all sites and loses those fields for all. Nothing else on the server is changed: no other site's block, container, volume, port or firewall rule.
 - **Reading the caught emails.** Whoever reads Mailpit reads every sign-in code and can sign in to any account (a staff
   account only as an ordinary member, 6.2), so it is never open. Its web interface has its own hostname, served by the
   server's Caddy over HTTPS only and marked `noindex`, and Mailpit itself asks for a name and password (its own password

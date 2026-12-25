@@ -315,10 +315,12 @@ Forwarded client addresses are believed only from that Caddy, named by `LT2_PROX
 containers on the shared network. `deploy/shared-proxy.Caddyfile` is the site block to append to that Caddy's Caddyfile, with `lt2.example.org` replaced
 by the site's hostname: compression, the 1 MB request limit, no `Server` header, no access log, `X-Robots-Tag:
 noindex, nofollow` and a `/robots.txt` that disallows everything except the link-preview fetchers, so shared links
-still show their preview (a trial only; drop both for production). A request that Caddy itself fails (a 502 while `web` restarts) still reaches that Caddy's error log
-with the client's address and full address, an invitation code or an MP's mail link token in it included; only that
-Caddy's global log options could drop them, and they belong to the other project. The application's own logs replace the
-link token. Real hostnames, addresses and paths live only on the server, never in this repository.
+still show their preview (a trial only; drop both for production). A request that Caddy itself fails (a 502 while `web` restarts) reaches that Caddy's error log
+with the client's address and the page's full address, an MP's mail link token in it included, unless the file's global log options are
+added too: they write LT2's errors without those fields and leave the other sites' logs as they are, except that Caddy's
+line about an answer that broke off half-way loses them for every site. Check it after the reload: request a made-up
+`/suvestines/nustatymai/…` address while `web` is stopped, and look for it in that Caddy's log. The application's own logs
+replace the link token. Real hostnames, addresses and paths live only on the server, never in this repository.
 
 On a server set up before MP mail (design 8.19), run `sudo python3 deploy/init-secrets.py $LT2_HOME/secrets` once more
 before the first deploy of the new compose file: it adds `mail_hash_key` and `mp_smtp_password` (and, since the notices stream, `notices_smtp_password`) and keeps the rest. The same
@@ -394,7 +396,8 @@ copied over SSH; nothing goes to a registry):
 
 1. On the developer's machine, with `C` the full commit hash: `git archive -o lt2-app.tar.gz C`, unpack it into an
    empty directory (a working tree would add its ignored `bin/` and `obj/` to the build context) and there run
-   `LT2_IMAGE_TAG=C docker compose -f deploy/compose.yaml build web worker migrator`, then
+   `LT2_IMAGE_TAG=C docker compose -f deploy/compose.yaml build --pull web worker migrator`
+   (`--pull` takes the .NET runtime image as Microsoft last rebuilt it, not an older copy on the machine), then
    `docker save --platform linux/amd64 -o lt2-images.tar lt2/web:C lt2/worker:C lt2/migrator:C`;
    copy both files to the server with `scp`.
 2. On the server: `docker load -i lt2-images.tar`; unpack `lt2-app.tar.gz` into a new directory and swap it with
@@ -402,10 +405,10 @@ copied over SSH; nothing goes to a registry):
    `LT2_IMAGE_TAG=C` in `lt2.env`.
 3. `run --rm --no-deps migrator` (the new migrations, while the old `web` still answers), then
    `up -d --no-build --no-deps web worker mailpit`: `web` is down only while it is replaced, which is
-   when the server's Caddy logs 502s with visitors' addresses. (A plain `up -d --no-build` also works; it runs the
+   when the server's Caddy logs 502s (without visitors' addresses, see above). (A plain `up -d --no-build` also works; it runs the
    migrator while `web` waits.) Check `/health/ready` through the site. The first deploy then appends the site block to
-   the server Caddy's Caddyfile (append only: the file is often bind-mounted as a single file, so it must keep its
-   inode), validates it with `caddy validate` and applies it with `caddy reload` (graceful; never restart that Caddy).
+   the server Caddy's Caddyfile and puts the global log options at its top (write into the same file, never replace it:
+   it is often bind-mounted as a single file, so it must keep its inode), validates it with `caddy validate` and applies it with `caddy reload` (graceful; never restart that Caddy).
    Later deploys leave it alone.
 
 **Deploying from GitHub** (the trial only). The `deploy-trial` workflow (Actions tab, "Run workflow") does steps 1 to 3
