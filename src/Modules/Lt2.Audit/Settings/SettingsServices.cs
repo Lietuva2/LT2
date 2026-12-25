@@ -37,13 +37,21 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
                 return cached.Value;
             }
 
-            var raw = await db.Settings.AsNoTracking()
-                .Where(s => s.Key == key.Name)
-                .Select(s => s.Value)
-                .FirstOrDefaultAsync(cancellationToken);
-            var value = Read(key, raw);
-            cache.Set(cacheKey, new Cached<T>(value), CacheDuration);
-            return value;
+            return await StoredAsync(key, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<T> GetCommittedAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await StoredAsync(key, cancellationToken);
         }
         finally
         {
@@ -52,6 +60,18 @@ internal sealed class SettingsReader(AuditDb db, IMemoryCache cache) : ISettings
     }
 
     public void Dispose() => _gate.Dispose();
+
+    /// <summary>The value in the database, kept in the cache for the reads after this one. Under the gate.</summary>
+    private async Task<T> StoredAsync<T>(SettingKey<T> key, CancellationToken cancellationToken)
+    {
+        var raw = await db.Settings.AsNoTracking()
+            .Where(s => s.Key == key.Name)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(cancellationToken);
+        var value = Read(key, raw);
+        cache.Set(CacheKey(key.Name), new Cached<T>(value), CacheDuration);
+        return value;
+    }
 
     private static T Read<T>(SettingKey<T> key, string? raw)
     {

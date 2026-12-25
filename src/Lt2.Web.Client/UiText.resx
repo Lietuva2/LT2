@@ -395,6 +395,7 @@
   <data name="Identity.ConfirmedByAdministrator" xml:space="preserve"><value>Pagal asmens dokumentą patvirtino administratorius {0}.</value></data>
   <data name="Identity.Confirmed" xml:space="preserve"><value>Patvirtinta {0}.</value></data>
   <data name="Identity.CountedAtNight" xml:space="preserve"><value>Prie patvirtintų asmenų jūsų pozicijas įskaičiuojame naktį, kartu su kitų, kad iš skaičių nebūtų matyti, ko prašote jūs.</value></data>
+  <data name="Identity.NotCounted" xml:space="preserve"><value>Patvirtintų asmenų skaičiavimas sustabdytas.</value></data>
   <data name="Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
   <data name="Identity.RemoveWarning" xml:space="preserve"><value>Ištrinsime patvirtinimą ir iš asmens kodo apskaičiuotą reikšmę. Jūsų pozicijos liks, tik prie patvirtintų asmenų jų nebeskaičiuosime.</value></data>
   <data name="Identity.RemoveRepresenting" xml:space="preserve"><value>Jei atstovaujate organizacijai, jos vardu veikti negalėsite, kol tapatybės nepatvirtinsite iš naujo.</value></data>

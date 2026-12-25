@@ -92,20 +92,20 @@ internal sealed class AppealReads(
     public async Task<Dictionary<Guid, SideCounts>> ShownCountsAsync(AppealsDb db, IReadOnlyCollection<BillRecord> records, CancellationToken ct)
     {
         var live = await CountsAsync(db, records.Where(r => !ClosingRules.IsFrozen(r)).Select(r => r.Id).ToList(), ct);
-        return await WithConfirmedAsync(records, records.ToDictionary(r => r.Id, r => ClosingRules.Shown(r, live.GetValueOrDefault(r.Id) ?? SideCounts.None)), ct);
+        return WithConfirmed(
+            records, records.ToDictionary(r => r.Id, r => ClosingRules.Shown(r, live.GetValueOrDefault(r.Id) ?? SideCounts.None)), await settings.ConfirmedMinimumAsync(ct));
     }
 
     /// <summary>
     /// The given records' counts with their confirmed persons of the last night's count (design 6.6), where the number may be shown
-    /// beside the total as it is now; none while confirming is switched off, closed records included.
+    /// beside the total as it is now; none while confirming is switched off (<paramref name="confirmedMinimum"/> null), closed records
+    /// included.
     /// </summary>
-    public async Task<Dictionary<Guid, SideCounts>> WithConfirmedAsync(IReadOnlyCollection<BillRecord> records, Dictionary<Guid, SideCounts> counts, CancellationToken ct)
+    public static Dictionary<Guid, SideCounts> WithConfirmed(IReadOnlyCollection<BillRecord> records, Dictionary<Guid, SideCounts> counts, int? confirmedMinimum)
     {
-        var confirmed = records.Where(r => r.ConfirmedFor is not null || r.ConfirmedAgainst is not null).ToList();
-        if (confirmed.Count > 0 && await settings.GetAsync(SettingKeys.IdentityEnabled, ct))
+        if (confirmedMinimum is { } minimum)
         {
-            var minimum = await settings.GetAsync(SettingKeys.IdentityGroupMinimum, ct);
-            foreach (var record in confirmed)
+            foreach (var record in records.Where(r => r.ConfirmedFor is not null || r.ConfirmedAgainst is not null))
             {
                 counts[record.Id] = ConfirmedRules.Beside(counts[record.Id], record.ConfirmedFor, record.ConfirmedAgainst, minimum);
             }

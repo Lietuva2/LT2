@@ -52,20 +52,20 @@ internal sealed class DigestSource(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(CancellationToken cancellationToken) =>
-        CandidatesOfAsync(null, cancellationToken);
+    public async Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(CancellationToken cancellationToken) =>
+        await CandidatesOfAsync(null, await settings.CommittedConfirmedMinimumAsync(cancellationToken), cancellationToken);
 
     public async Task<DigestCandidate?> CandidateAsync(Guid recordId, CancellationToken cancellationToken) =>
-        (await CandidatesOfAsync([recordId], cancellationToken)).SingleOrDefault();
+        (await CandidatesOfAsync([recordId], await settings.CommittedConfirmedMinimumAsync(cancellationToken), cancellationToken)).SingleOrDefault();
 
-    public async Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(IReadOnlyCollection<Guid> recordIds, int? confirmedMinimum, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(recordIds);
-        return recordIds.Count == 0 ? [] : await CandidatesOfAsync(recordIds.Distinct().ToList(), cancellationToken);
+        return recordIds.Count == 0 ? [] : await CandidatesOfAsync(recordIds.Distinct().ToList(), confirmedMinimum, cancellationToken);
     }
 
     /// <summary>Every open record, or only those of <paramref name="recordIds"/> that are open.</summary>
-    private async Task<IReadOnlyList<DigestCandidate>> CandidatesOfAsync(List<Guid>? recordIds, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<DigestCandidate>> CandidatesOfAsync(List<Guid>? recordIds, int? confirmedMinimum, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var open = db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Open);
@@ -77,7 +77,7 @@ internal sealed class DigestSource(
         }
 
         var ids = appeals.Select(a => a.Id).ToList();
-        var counts = await reads.WithConfirmedAsync(appeals, await reads.CountsAsync(db, ids, cancellationToken), cancellationToken);
+        var counts = AppealReads.WithConfirmed(appeals, await reads.CountsAsync(db, ids, cancellationToken), confirmedMinimum);
         var thresholdSettings = await reads.ThresholdSettingsAsync(cancellationToken);
         var titles = await bills.FindManyAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
         var planned = await agenda.ForBillsAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
@@ -175,7 +175,7 @@ internal sealed class DigestSource(
         }
 
         var minimum = minimums.Named;
-        var counts = await supports.CountsAsync(open.Where(p => p.Described).Select(p => p.Id).ToList(), minimums.Side, cancellationToken);
+        var counts = await supports.CountsAsync(open.Where(p => p.Described).Select(p => p.Id).ToList(), minimums.Side, minimums.Confirmed, cancellationToken);
         var named = open.GroupBy(p => p.BillNumber).ToDictionary(
             g => g.Key,
             g => DigestProposalRules.Named(

@@ -103,10 +103,12 @@ code review.
   membership, so no answer tells a stranger who represents what. A new action in an organisation's name takes a `Representative`,
   a new way of taking back only the account's id. `PasskeyChangeAsync` guards the passkeys and the confirmation of such an account: a new
   way to add a passkey or confirm a person asks it. A person's proof lives in `person_confirmation_attempt.proven_at`, ten minutes, one session, one use;
-  removing the confirmation ends it with every open code and start (`EraseAsync`). Giving, proving and using them, confirming, removing and deleting the account
-  hold `IdentityLocks.ConfirmationsAsync`.
+  removing the confirmation ends it with every open code and start (`EraseAsync`), and takes the session off their rows: the provider is asked
+  outside the lock, so what writes a proof afterwards asks for the session again (`ProveAsync`). Starting, giving, proving and using them, confirming, removing and
+  deleting the account hold `IdentityLocks.ConfirmationsAsync`.
 - **Counts of confirmed persons.** A count of confirmed persons is shown only by `ConfirmedRules`: never compute one live, never show it per person, per day
-  or below the minimum, and never put a time on `appeals.confirmed_person`.
+  or below the minimum, and never put a time on `appeals.confirmed_person`. Whether they are told now is `ISettings.ConfirmedMinimumAsync` on a page and
+  `CommittedConfirmedMinimumAsync` (past the cache) in the worker's count and the summaries: the worker does not see the web drop its cached settings.
 - The read-only database role reads only the tables on `DatabaseRoles.ReadableTables`; a new table goes on that list
   or on `DatabaseRoles.WithheldTables` in the same change (an architecture test fails otherwise).
 - Session cookie only (`__Host-`, Secure, HttpOnly, SameSite=Lax). No tokens in the browser. The one other lasting cookie is a

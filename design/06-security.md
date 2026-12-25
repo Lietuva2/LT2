@@ -157,7 +157,8 @@ floor; 8.4).
      anew. While a few left, the whole count waits, and the numbers stand as they were.
   A closed record keeps the numbers of its last count. While confirming is switched off (`Identity:Enabled`) none of these numbers is
   shown, a closed record's included, and nothing is counted at night; the 30-day count is the note, also in a summary made then. A
-  summary already made keeps what it said. Switched on again, the last count is shown until the next.
+  summary already made keeps what it said. The night's count and a summary read the switch as it is at that moment, not from a cache, and
+  a summary reads it once for its bills and their proposals. Switched on again, the last count is shown until the next.
 - **Surge detection:** when a large share of recent positions on a bill come from accounts created in the last days
   (default: at least 30 % of the last 72 hours' positions and at least 50 accounts; the settings `Surge:MinimumShare`,
   `Surge:WindowHours`, `Surge:MinimumAccounts`), the bill's page and the summary say so in neutral words (and, where the 30-day count is
@@ -194,7 +195,12 @@ image scan, an SBOM per release, images signed and pulled by digest.
 
 **Our own security check, before the first real summary is sent (not done yet).** We test a running copy ourselves, with
 invented data: accounts of each role try to reach what is not theirs, above all another person's position. Free scans of
-the code, the packages, the images and the running site go with it; the scanning service is not chosen. What is found is
+the code, the packages, the images and the running site go with it; the scanning service is not chosen. And we read what an MP
+receives: the copy sends one summary, to a local mail catcher only, in which the MP's party supporters on a side are in one place
+fewer than `Digest:PartyGroupMinimum`, in another enough while the rest of that side is too few (6.9), and in a third enough on
+both counts. The email gives the party's number only in the third; the public copy gives none anywhere; the confirmed persons
+follow their own rule in both (6.6); neither lets a reader tie a member to a side; and the logs of the sending hold no email,
+address or side (6.5). What is found, this reading included, is
 fixed, or written down with the reason, before the summary goes out. No outsider checks the site, so the check does not
 stand for an independent test, and nothing we publish calls it one.
 

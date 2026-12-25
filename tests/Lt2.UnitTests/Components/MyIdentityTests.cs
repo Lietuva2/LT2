@@ -85,17 +85,48 @@ public sealed class MyIdentityTests : BunitContext
         part.FindAll("#identity-start").Count.ShouldBe(1);
     }
 
-    [Fact]
-    public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on()
+    /// <summary>
+    /// Design 6.6: the part says the positions are counted at night only while they are, whether a provider or only an administrator
+    /// confirms; removing the confirmation is there either way.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void A_confirmation_says_whether_confirmed_persons_are_counted(bool offered, bool counting)
+    {
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(
+            new IdentityConfirmationResponse(offered, ConfirmedAt, false, ByAdministrator: !offered) { OnlyByAdministrator = !offered && counting, Counting = counting }));
+        var part = Render<MyIdentity>();
+
+        var said = part.Find("#identity-counting").TextContent;
+        if (counting)
+        {
+            said.ShouldStartWith("Prie patvirtintų asmenų jūsų pozicijas įskaičiuojame naktį");
+        }
+        else
+        {
+            said.ShouldBe("Patvirtintų asmenų skaičiavimas sustabdytas.");
+        }
+
+        part.FindAll("#identity-remove").Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on(bool counting)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
         _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm")));
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(counting, ConfirmedAt, false) { Counting = counting }));
 
         var page = Render<IdentityReturn>();
 
         page.Find("#identity-done").TextContent.ShouldBe("Tapatybė patvirtinta.");
         JSInterop.Invocations.ShouldContain(i => i.Identifier == "history.replaceState" && i.Arguments.Contains(IdentityRoutes.ReturnPage));
-        _identity.Calls.Count.ShouldBe(1);
+        page.FindAll("#identity-counting").Count.ShouldBe(counting ? 1 : 0, "said only while confirmed persons are counted");
+        _identity.Calls.Count.ShouldBe(2, "the answer sent on once, and whether confirmed persons are counted");
     }
 
     [Fact]

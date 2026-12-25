@@ -162,12 +162,13 @@ internal sealed class AppealsMaintenance(
     public async Task<int> CountConfirmedAsync(CancellationToken cancellationToken)
     {
         // Design 6.6: with confirming switched off the numbers are not shown, and are not counted anew either.
-        if (!await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken))
+        // Read past the cache: this is the worker, and the switch is turned in the web.
+        if (await settings.CommittedConfirmedMinimumAsync(cancellationToken) is not { } minimum)
         {
             return 0;
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await ConfirmedCounts.CountAsync(db, await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken), cancellationToken);
+        return await ConfirmedCounts.CountAsync(db, minimum, cancellationToken);
     }
 }

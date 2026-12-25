@@ -92,7 +92,7 @@ internal sealed class DigestReads(IDigests digests, IMpMailAdministration mpMail
         {
             ProposalMinimum = await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
             ProposalSideMinimum = await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct),
-            ConfirmedMinimum = await settings.GetAsync(SettingKeys.IdentityEnabled, ct) ? await settings.GetAsync(SettingKeys.IdentityGroupMinimum, ct) : null,
+            ConfirmedMinimum = await settings.ConfirmedMinimumAsync(ct),
             ProposalsPerBill = DigestProposalRules.Most,
             BeforeCommittee = await settings.GetAsync(SettingKeys.DigestBeforeCommittee, ct),
             ProposalBringsBill = Math.Max(

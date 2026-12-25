@@ -40,6 +40,9 @@ public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? 
     /// <summary>Confirming is on without a provider: an administrator who sees the person's document is the one way. <see cref="Offered"/> is then false.</summary>
     public bool OnlyByAdministrator { get; init; }
 
+    /// <summary>Confirmed persons are counted at night on this site now (design 6.6), whichever way they confirm; false while confirming is switched off.</summary>
+    public bool Counting { get; init; }
+
     /// <summary>The day from which speaking for an organisation needs a confirmed identity and a passkey; null when it does not.</summary>
     public DateOnly? RepresentativesFrom { get; init; }
 

@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 
 @* Design 6.2, "Confirming identity", on "Saugumas ir duomenys" (#identity): what confirming is for, what is kept of it, and the button that
-   leads to the provider's page; once confirmed, the day and removing it. Read in the browser only. Without a provider only an
+   leads to the provider's page; once confirmed, the day, whether confirmed persons are counted now, and removing it. Read in the browser only. Without a provider only an
    administrator confirms: the part then says how, where speaking for an organisation needs it (RepresentingStep leads here). Nothing
    where the site does not offer it and the person has not confirmed. *@
 @if (_mine is { } mine && (mine.Offered || mine.ConfirmedAt is not null || mine is { OnlyByAdministrator: true, RepresentativesFrom: not null }))
@@ -13,7 +13,7 @@
         @if (mine.ConfirmedAt is { } confirmedAt)
         {
             <p id="identity-confirmed">@(mine.ByAdministrator ? L.Format("Identity.ConfirmedByAdministrator", Display.Day(confirmedAt)) : L.Format("Identity.Confirmed", Display.Day(confirmedAt)))</p>
-            <p class="small">@L["Identity.CountedAtNight"] <Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
+            <p class="small"><span id="identity-counting">@L[mine.Counting ? "Identity.CountedAtNight" : "Identity.NotCounted"]</span> <Hint Id="identity-kept" Text="@L["Identity.Kept"]" Answer="@L["Identity.KeptAnswer"]" /></p>
             @if (_confirmRemove)
             {
                 <p class="note" role="alert" id="identity-remove-warning">@L["Identity.RemoveWarning"]@(mine.RepresentativesFrom is null ? "" : " " + L["Identity.RemoveRepresenting"])</p>

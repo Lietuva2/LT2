@@ -159,5 +159,11 @@ public static class AppealsModule
             await using var scope = scopes.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<ISettings>().GetAsync(key, cancellationToken);
         }
+
+        public async Task<T> GetCommittedAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<ISettings>().GetCommittedAsync(key, cancellationToken);
+        }
     }
 }

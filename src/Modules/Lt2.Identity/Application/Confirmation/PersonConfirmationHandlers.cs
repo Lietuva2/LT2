@@ -39,7 +39,8 @@ internal sealed class PersonConfirmationHandlers(
         var mine = await db.PersonConfirmations.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
         var possible = await IsPossibleAsync(cancellationToken);
         return new IdentityConfirmation(
-            possible && provider.IsConfigured, mine?.ConfirmedAt, provider.IsInvented, mine?.ByAdministrator ?? false, possible && !provider.IsConfigured);
+            possible && provider.IsConfigured, mine?.ConfirmedAt, provider.IsInvented, mine?.ByAdministrator ?? false, possible && !provider.IsConfigured,
+            await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken));
     }
 
     public async Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, string returnAddress, CancellationToken cancellationToken)
@@ -67,13 +68,14 @@ internal sealed class PersonConfirmationHandlers(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
+            // One lock for all of it: a confirmation removed at this moment is either gone here, or its removal finds this start and ends
+            // it; and parallel requests cannot pass the two limits together (design 6.8).
+            await IdentityLocks.ConfirmationsAsync(db, cancellationToken);
             if (await db.PersonConfirmations.AnyAsync(c => c.UserId == userId, cancellationToken) != (purpose == IdentityPurposes.Passkey))
             {
                 return purpose == IdentityPurposes.Passkey ? PersonErrors.ConfirmFirst : PersonErrors.ConfirmedAlready;
             }
 
-            // Both limits are counted under one lock, so parallel requests cannot pass them together (design 6.8).
-            await IdentityLocks.ConfirmationStartsAsync(db, cancellationToken);
             var now = clock.GetUtcNow();
             var dayAgo = now - TimeSpan.FromDays(1);
             var starts = db.PersonConfirmationAttempts.Where(a => a.CreatedAt > dayAgo && a.Purpose != IdentityPurposes.PasskeyCode);
@@ -158,7 +160,7 @@ internal sealed class PersonConfirmationHandlers(
 
         if (attempt.Purpose == IdentityPurposes.Passkey)
         {
-            return await ProveAsync(db, attempt.Id, userId, person.Value, now, cancellationToken) is { } notProven ? notProven : attempt.Purpose;
+            return await ProveAsync(db, attempt.Id, userId, sessionId, person.Value, now, cancellationToken) is { } notProven ? notProven : attempt.Purpose;
         }
 
         // Asked again: the account may have become a representative's while the person was at the provider.
@@ -171,8 +173,13 @@ internal sealed class PersonConfirmationHandlers(
         return written.IsSuccess ? attempt.Purpose : written.Error!;
     }
 
-    /// <summary>The account's confirmed person was shown to be here, in this session: null, or why not. Nothing about the person is written.</summary>
-    private async Task<Error?> ProveAsync(IdentityDb db, Guid attemptId, Guid userId, ProvenPerson person, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>
+    /// The account's confirmed person was shown to be here, in this session: null, or why not. Nothing about the person is written. An
+    /// attempt whose confirmation was removed while the provider was asked has lost its session (<see cref="EraseAsync"/>) and proves
+    /// nothing, also when the same person has been confirmed again since.
+    /// </summary>
+    private async Task<Error?> ProveAsync(
+        IdentityDb db, Guid attemptId, Guid userId, Guid sessionId, ProvenPerson person, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var hash = keys.Hash(person.Country, person.PersonalCode);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -182,9 +189,10 @@ internal sealed class PersonConfirmationHandlers(
             return PersonErrors.OtherPerson;
         }
 
-        await db.PersonConfirmationAttempts.Where(a => a.Id == attemptId).ExecuteUpdateAsync(s => s.SetProperty(a => a.ProvenAt, now), cancellationToken);
+        var proven = await db.PersonConfirmationAttempts.Where(a => a.Id == attemptId && a.SessionId == sessionId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.ProvenAt, now), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return null;
+        return proven == 0 ? PersonErrors.AttemptInvalid : null;
     }
 
     public async Task<Result<string>> PasskeyCodeByHandAsync(string email, string personalCode, StaffActor administrator, CancellationToken cancellationToken)
@@ -364,7 +372,8 @@ internal sealed class PersonConfirmationHandlers(
     /// <summary>
     /// Deletes the account's confirmation with all that follows from it; false when there was none to delete. What was started, handed
     /// out or proven for replacing a passkey goes too (design 6.2, "Lost passkey"): it was about the person confirmed until now, and
-    /// another may be confirmed next. The rows stay, being counted towards the day's starts.
+    /// another may be confirmed next. The rows stay, being counted towards the day's starts, but without a session: so an answer the
+    /// provider is still giving finds its attempt ended, not only used.
     /// </summary>
     private async Task<bool> EraseAsync(
         IdentityDb db, IQueryable<PersonConfirmation> confirmation, Guid userId, Actor actor, string notice, CancellationToken cancellationToken)
@@ -380,7 +389,7 @@ internal sealed class PersonConfirmationHandlers(
         await db.PersonConfirmationAttempts.Where(a => a.UserId == userId && a.Purpose != IdentityPurposes.Confirm)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(a => a.UsedAt, a => a.UsedAt ?? now).SetProperty(a => a.ProvenAt, (DateTimeOffset?)null)
-                    .SetProperty(a => a.Nonce, "").SetProperty(a => a.CodeVerifier, ""),
+                    .SetProperty(a => a.SessionId, (Guid?)null).SetProperty(a => a.Nonce, "").SetProperty(a => a.CodeVerifier, ""),
                 cancellationToken);
         await counts.RemoveAsync(userId, transaction.GetDbTransaction(), cancellationToken);
         var address = await db.Users.Where(u => u.Id == userId).Select(u => u.Email!).FirstAsync(cancellationToken);

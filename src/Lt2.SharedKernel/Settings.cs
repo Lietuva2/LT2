@@ -407,5 +407,34 @@ public static class SettingKeys
 /// <summary>Reads runtime settings. Implemented by the Audit module, which owns <c>config.setting</c>.</summary>
 public interface ISettings
 {
+    /// <summary>The value, from a short cache of this process: a change made in another one is seen within half a minute.</summary>
     Task<T> GetAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The value as committed now, past the cache: for what is written down for good by a process other than the one the setting is
+    /// changed in (the worker; an administrator changes settings in the web).
+    /// </summary>
+    Task<T> GetCommittedAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Settings that are one rule when read together.</summary>
+public static class SettingRules
+{
+    /// <summary>The smallest group a number of confirmed persons is told for (design 6.6); null while confirming is switched off and none is.</summary>
+    public static async Task<int?> ConfirmedMinimumAsync(this ISettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken)
+            ? await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken)
+            : null;
+    }
+
+    /// <summary><see cref="ConfirmedMinimumAsync"/> as committed now: for the night's count and the summaries.</summary>
+    public static async Task<int?> CommittedConfirmedMinimumAsync(this ISettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return await settings.GetCommittedAsync(SettingKeys.IdentityEnabled, cancellationToken)
+            ? await settings.GetCommittedAsync(SettingKeys.IdentityGroupMinimum, cancellationToken)
+            : null;
+    }
 }
