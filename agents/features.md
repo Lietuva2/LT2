@@ -550,7 +550,8 @@ answered goes between its text and the speaker's key through `DebateSpeakerNames
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
 `DebateSummaryJob` `debate-summaries`, hourly at :50, 10–22 Vilnius) reads `sitting.stenogram_url` (parsed from
 `Stenograma/@stenogramos_nuoroda`, register P9–P10), splits the text with `StenogramParts` (by "HH.MM val." headings,
-finds the item by `BillNumbers.All` and `StagesOf`), asks `IAiAssistant.SummariseDebateAsync` (a default method answering
+finds the item by `BillNumbers.All` and `StagesOf`; one its own sitting's stenogram does not hold is looked for in the day's
+others, since an item moved to another sitting stays listed under its own: vote -61450), asks `IAiAssistant.SummariseDebateAsync` (a default method answering
 "not configured"; `ClaudeDebateMapping` with the public prompt `Lt2.Appeals/Ai/debate-summary.prompt.md`, model
 `Ai:DraftModel`), reads the answer with `DebateAnswers` and saves with `IDebateSummaries.SaveAsync(..., moderator: null)`
 (the system: refused with `debate.exists` over saved summaries). After the queue it rewrites older AI summaries that hold

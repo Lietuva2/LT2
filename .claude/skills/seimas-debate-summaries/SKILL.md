@@ -46,7 +46,9 @@ only those. It covers nothing else on the site (descriptions, the vote's classif
    about 150 000 characters for a three-hour sitting): read it with JS in parts, never all at once. An item starts at a
    time heading "HH.MM val." followed by its title with "Nr. XVP-…" and the stage in brackets ("(pateikimas)",
    "(svarstymas)", "(priėmimas)"); find the one matching the vote's item (number and stage) near the debate's time, and
-   read to the next item's heading. Items without a heading of their own (several items in one part, "Klausimų grupė")
+   read to the next item's heading. Not there: the item may have been moved to the day's other sitting (one planned for the
+   afternoon and debated in the morning stays on the afternoon sitting's page), so look in that sitting's stenogram and give
+   its address in the form. Items without a heading of their own (several items in one part, "Klausimų grupė")
    follow the chair's words ("Kitas darbotvarkės klausimas – …"). MPs appear as "D. RAZMISLEVIČIUS (LSDPF).", anyone else as the
    stenogram writes them (usually with their post); the chair ("PIRMININKAS (J. OLEKAS).") is not a
    speaker. If the part cannot be found, skip the item.

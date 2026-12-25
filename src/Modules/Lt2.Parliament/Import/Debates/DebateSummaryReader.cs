@@ -49,8 +49,9 @@ internal static class DebateSummaryRules
 /// <summary>
 /// Design 8.29.4, "Summaries from the stenogram", run by the worker: for the debates "Kalbos be santraukų" lists, reads each
 /// sitting's stenogram from e-seimas once a run (its address from the open data, <c>sitting.stenogram_url</c>), finds the
-/// item's part by its bill's number and stage, asks the AI provider for each speaker's summary, motive and answer with the public
-/// prompt <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
+/// item's part by its bill's number and stage, there or in another stenogram of that day (an item moved to another sitting
+/// stays listed under its own), asks the AI provider for each speaker's summary, motive and answer with the public prompt
+/// <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
 /// · žmonių neperžiūrėta"), never over summaries someone saved. After them, with what is left of the run, it writes again the
 /// AI summaries from before answers stood under their questions (<see cref="DebateRules.IsRewritten"/>). Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
 /// configured or <c>Ai:SummariesPerDay</c> is 0; at most that many asks a Vilnius day, counted with nothing else.
@@ -107,6 +108,18 @@ internal sealed class DebateSummaryReader(
         var itemIds = rows.Values.Select(r => r.ItemId).ToList();
         var attempts = await db.DebateAttempts.AsNoTracking().Where(a => itemIds.Contains(a.AgendaItemId)).ToDictionaryAsync(a => a.AgendaItemId, cancellationToken);
 
+        // The day's stenograms, for an item its own sitting's stenogram does not hold.
+        var days = rows.Values.Where(r => r.StartsAt is not null).Select(r => VilniusTime.DateOf(r.StartsAt!.Value)).Distinct().ToList();
+        var byDay = new Dictionary<DateOnly, IReadOnlyList<string>>();
+        foreach (var d in days)
+        {
+            var (from, to) = (VilniusTime.StartOf(d), VilniusTime.StartOf(d.AddDays(1)));
+            byDay[d] = (await db.Sittings.AsNoTracking()
+                    .Where(s => s.StartsAt >= from && s.StartsAt < to && s.StenogramUrl != null)
+                    .OrderBy(s => s.StartsAt).Select(s => s.StenogramUrl).ToListAsync(cancellationToken))
+                .Select(StenogramParts.DocumentId).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        }
+
         var stenograms = new Dictionary<string, (IReadOnlyList<StenogramPart>? Parts, string? Problem)>(StringComparer.Ordinal);
         var outcomes = new List<DebateSummaryOutcome>();
         var notes = new List<ReadingProblemNote>();
@@ -138,31 +151,50 @@ internal sealed class DebateSummaryReader(
                 continue;
             }
 
-            var portal = AgendaDocumentReader.PortalAddress(stenogramId);
             DateOnly? day = row.StartsAt is { } startsAt ? VilniusTime.DateOf(startsAt) : null;
-            if (!stenograms.TryGetValue(stenogramId, out var stenogram))
+            var others = day is { } sittingDay ? byDay[sittingDay].Where(id => id != stenogramId) : [];
+            string? part = null;
+            string? problem = null;
+            var portal = AgendaDocumentReader.PortalAddress(stenogramId);
+            foreach (var id in others.Prepend(stenogramId))
             {
-                stenogram = await StenogramAsync(baseAddress, stenogramId, cancellationToken);
-                stenograms[stenogramId] = stenogram;
-                // New debates come first, so a stenogram one of them needs is noted; one only older summaries need is not.
-                if (rewrite is null && stenogram.Problem is { } problem)
+                if (!stenograms.TryGetValue(id, out var stenogram))
                 {
-                    notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.FetchFailed, problem));
+                    stenogram = await StenogramAsync(baseAddress, id, cancellationToken);
+                    stenograms[id] = stenogram;
+                    // New debates come first, so a stenogram one of them needs is noted; one only older summaries need is not.
+                    if (rewrite is null && stenogram.Problem is { } failure)
+                    {
+                        notes.Add(new ReadingProblemNote(AgendaDocumentReader.PortalAddress(id), day, ReadingProblems.FetchFailed, failure));
+                    }
+                }
+
+                problem ??= stenogram.Problem;
+                if (stenogram.Parts is { } parts && item.BillNumber is { } number && StenogramParts.Find(parts, number, item.Stage) is { } found)
+                {
+                    (part, portal) = (found, AgendaDocumentReader.PortalAddress(id));
+                    break;
+                }
+
+                // The others are looked through only when its own was read and there is a number to look for.
+                if (id == stenogramId && (stenogram.Parts is null || item.BillNumber is null))
+                {
+                    break;
                 }
             }
 
-            if (stenogram.Parts is not { } parts)
+            // A stenogram that could not be read may be the one that holds the item.
+            if (part is null && problem is not null)
             {
                 if (rewrite is not null)
                 {
                     await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: false, again, now, cancellationToken);
                 }
 
-                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, ReadingProblems.FetchFailed, stenogram.Problem));
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.Waiting, ReadingProblems.FetchFailed, problem));
                 continue;
             }
 
-            var part = item.BillNumber is { } number ? StenogramParts.Find(parts, number, item.Stage) : null;
             if (part is null || part.Length > StenogramParts.MaxLength)
             {
                 if (rewrite is null)
