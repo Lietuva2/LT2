@@ -27,6 +27,11 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
     private const string StenogramId = "00000000dddd11f1dddd000000009501";
     private const string Portal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + StenogramId;
 
+    private const string OtherStenogramId = "00000000dddd11f1dddd000000009502";
+    private const string OtherPortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + OtherStenogramId;
+    private const string WithoutTheBill =
+        "<html><body><p>STENOGRAMA</p><p>15.00 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
+
     private readonly Stenogram _stenogram = new();
     private readonly DebateAssistant _assistant = new();
     private DateTime _startsAt;
@@ -79,6 +84,63 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
 
         (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it has summaries");
         _assistant.Asked.Count.ShouldBe(1);
+    }
+
+    /// <summary>An item moved up from the afternoon's agenda stays listed under the afternoon's sitting, but the morning's stenogram holds it.</summary>
+    [Fact]
+    public async Task An_item_moved_to_another_sitting_of_the_day_is_found_in_that_sittings_stenogram()
+    {
+        _stenogram.Others[OtherStenogramId] = _stenogram.Html;
+        _stenogram.Html = WithoutTheBill;
+        await using var other = await OtherSittingAsync();
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+
+        _assistant.Asked.ShouldHaveSingleItem().Stenogram.ShouldStartWith("10.30 val.\nGyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412");
+        (await Database.ScalarAsync<string>("SELECT stenogram_url FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item)))
+            .ShouldBe(OtherPortal, "the page links the stenogram the summaries are from");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_item_in_its_own_sittings_stenogram_is_not_looked_for_in_the_days_others()
+    {
+        await using var other = await OtherSittingAsync();
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+
+        _stenogram.Asked.ShouldBe(1);
+        (await Database.ScalarAsync<string>("SELECT stenogram_url FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(Portal);
+    }
+
+    /// <summary>The unread stenogram may be the one that holds the item, so it is not said that the item has no part.</summary>
+    [Fact]
+    public async Task An_item_waits_when_another_stenogram_of_the_day_cannot_be_read()
+    {
+        _stenogram.Html = WithoutTheBill;
+        await using var other = await OtherSittingAsync();
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(ReadingProblems.FetchFailed);
+
+        _assistant.Asked.ShouldBeEmpty();
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0, "it is tried at the next run");
+        (await Database.ScalarAsync<string>("SELECT string_agg(address || ' ' || code, ' ') FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal)))
+            .ShouldBe($"{OtherPortal} {ReadingProblems.FetchFailed}");
+    }
+
+    [Fact]
+    public async Task An_item_in_no_stenogram_of_the_day_is_noted_under_its_own_sittings()
+    {
+        _stenogram.Html = WithoutTheBill;
+        _stenogram.Others[OtherStenogramId] = WithoutTheBill;
+        await using var other = await OtherSittingAsync();
+        await using var dayBefore = await OtherSittingAsync(99001998, "1 day", "00000000dddd11f1dddd000000009503"); // read, it would fail the stand-in
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(ReadingProblems.NoPart);
+
+        _stenogram.Asked.ShouldBe(2, "the day's two, not the day before's");
+        (await Database.ScalarAsync<string>("SELECT string_agg(address || ' ' || code, ' ') FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal)))
+            .ShouldBe($"{Portal} {ReadingProblems.NoPart}");
     }
 
     [Fact]
@@ -304,6 +366,20 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         + " INSERT INTO parliament.debate_speaker (agenda_item_id, speaker_key, text) VALUES (@i, 'mp:99000001', @text)",
         ("i", Item), ("u", Portal), ("source", source), ("text", text));
 
+    /// <summary>Another sitting of the same moment, or <paramref name="before"/> it, with a stenogram; removed when disposed.</summary>
+    private async Task<IAsyncDisposable> OtherSittingAsync(long id = 99001999, string before = "0 days", string stenogramId = OtherStenogramId)
+    {
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.sitting SELECT (jsonb_populate_record(s, jsonb_build_object('id', @o, 'starts_at', s.starts_at - @before::interval, 'stenogram_url', @u))).* FROM parliament.sitting s WHERE s.id = @s",
+            ("o", id), ("before", before), ("u", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + stenogramId), ("s", Sitting));
+        return new Cleanup(() => Database.ExecuteAsync("DELETE FROM parliament.sitting WHERE id = @o", ("o", id)));
+    }
+
+    private sealed class Cleanup(Func<Task> remove) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await remove();
+    }
+
     private async Task<IReadOnlyList<DebateSummaryOutcome>> RunAsync(string? eSeimas = "https://e-seimas.lrs.lt/", bool configured = true)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -334,7 +410,7 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         await Database.ExecuteAsync(
             "DELETE FROM parliament.debate_speaker WHERE agenda_item_id = @i; DELETE FROM parliament.debate WHERE agenda_item_id = @i; DELETE FROM parliament.debate_attempt WHERE agenda_item_id = @i",
             ("i", Item));
-        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Portal));
+        await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal));
     }
 
     /// <summary>The AI provider: the answer for the four synthetic speakers, or the one set.</summary>
@@ -369,13 +445,15 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         }
     }
 
-    /// <summary>e-seimas's text of the stenogram.</summary>
+    /// <summary>e-seimas's text of the sitting's stenogram, and of the day's others by their ids (404 for one not set).</summary>
     private sealed class Stenogram : HttpMessageHandler
     {
         public string Html { get; set; } =
             "<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( pateikimas, svarstymas ir priėmimas )</p>"
             + "<p>L. ŽUKIENĖ (Finansų viceministrė). Pataisa.</p><p>M. ĄŽUOLAITIS (RPF). Už.</p>"
             + "<p>10.45 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
+
+        public Dictionary<string, string> Others { get; } = [];
 
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
@@ -384,8 +462,11 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked++;
-            request.RequestUri!.ToString().ShouldBe($"https://e-seimas.lrs.lt/rs/legalact/TAK/{StenogramId}/");
-            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+            var address = request.RequestUri!.ToString();
+            address.ShouldBeOneOf($"https://e-seimas.lrs.lt/rs/legalact/TAK/{StenogramId}/", $"https://e-seimas.lrs.lt/rs/legalact/TAK/{OtherStenogramId}/");
+            var other = address.Contains(OtherStenogramId, StringComparison.Ordinal);
+            var html = other ? Others.GetValueOrDefault(OtherStenogramId) : Html;
+            return Task.FromResult(new HttpResponseMessage(html is null ? HttpStatusCode.NotFound : Status) { Content = new StringContent(html ?? "", Encoding.UTF8, "text/html") });
         }
     }
 }
