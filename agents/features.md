@@ -1561,7 +1561,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   urgent one needs a fresh staff-passkey confirmation (design 6.2, `FreshConfirmation` in `UrgentDigestEndpoint`); `ModerationActions` asks for the passkey on the same press when refused with
   `passkey.confirmation-required` and sends it again with the statement typed.
 - **Sending (design 8.19, built 2026-11-16; owner 2026-11-17).** `Digest:Sending` `off` (default: prepared and reviewed the
-  same way, then dry runs, nothing for MPs in the outbox) or `automatic` (sent at its time; an urgent one at once). Two locks keep it off whatever
+  same way, then dry runs, nothing for MPs in the outbox) or `automatic` (sent at its time; an urgent one at once); read with `ISettings.GetCommittedAsync`, past the worker's cache. Two locks keep it off whatever
   the setting says (`SendingRules.State`, `MailLocks`): no introduction letter sent yet, and invented data (`Demo:Allowed`, or any synthetic parliament data: `IMpMailAddresses.HoldsInventedDataAsync`) without
   `Email:Caught` (deployment configuration; false in code and compose, true only in the local `.env`, where Mailpit catches
   everything). The trial switch `Digest:WithoutIntroduction` (owner, 2026-11-30; `LT2_TRIAL_NO_INTRODUCTION`, refused at

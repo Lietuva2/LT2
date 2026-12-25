@@ -6,6 +6,7 @@ using Lt2.Api.Contracts.Digests;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
+using Lt2.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,43 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             var html = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
             html.ShouldContain("Bandomoji suvestinė: niekam nesiųsta");
             html.ShouldContain("Bandymas: suvestinės sudaromos, bet Seimo nariams nesiunčiamos.");
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.1: the worker is another process than the one sending is switched off in, with a cache of its own. A summary whose time
+    /// comes right after that is a dry run all the same.
+    /// </summary>
+    [Fact]
+    public async Task A_worker_that_has_just_read_that_sending_is_on_sends_nothing_once_it_is_off()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(80);
+        await using var worker = Factory.WithWebHostBuilder(_ => { });
+        async Task<T> WorkAsync<T>(Func<IServiceProvider, Task<T>> work)
+        {
+            await using var scope = worker.Services.CreateAsyncScope();
+            return await work(scope.ServiceProvider);
+        }
+
+        Task<string> AsReadThereAsync() => WorkAsync(s => s.GetRequiredService<ISettings>().GetAsync(SettingKeys.DigestSending, TestContext.Current.CancellationToken));
+        try
+        {
+            (await admin.IntroduceAsync()).ShouldBeGreaterThan(0);
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE kind = ANY(@k)", ("k", MpSendingSteps.MpMailKinds));
+            (await AsReadThereAsync()).ShouldBe("automatic");
+
+            await admin.SetFreshAsync("Digest:Sending", "off");
+            (await AsReadThereAsync()).ShouldBe("automatic", "its cache still says on, or this test shows nothing");
+            var run = (await WorkAsync(s => s.GetRequiredService<IDigests>().RunDueAsync(MpSendingSteps.At(monday, 7, 5), TestContext.Current.CancellationToken))).Single();
+
+            run.Status.ShouldBe("dry-run");
+            (await Database.MpMailAsync()).ShouldBeEmpty();
         }
         finally
         {

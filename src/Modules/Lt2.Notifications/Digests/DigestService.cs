@@ -594,10 +594,13 @@ internal sealed class DigestService(
         return new DigestPending(run.DueAt ?? run.CreatedAt, bills, reasons);
     }
 
-    /// <summary>Sending as it is now (design 8.19.1): the setting, the letter, and the deployment's word on invented data.</summary>
+    /// <summary>
+    /// Sending as it is now (design 8.19.1): the setting, the letter, and the deployment's word on invented data. The setting is read past
+    /// the cache: the worker lets summaries go, and an administrator who switched sending off in the web counts on none going after that.
+    /// </summary>
     private async Task<SendingState> StateAsync(NotificationsDb db, CancellationToken ct) =>
         SendingRules.State(
-            await settings.GetAsync(SettingKeys.DigestSending, ct),
+            await settings.GetCommittedAsync(SettingKeys.DigestSending, ct),
             await db.IntroductionLetters.AnyAsync(l => l.SentAt != null, ct),
             await locks.InventedDataAsync(ct),
             locks.MailCaught,

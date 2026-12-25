@@ -463,7 +463,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await SetAsync("Identity:GroupMinimum", 1);
         await SetAsync("Digest:ThresholdMinimum", 1);
         await AddBillAsync();
-        var monday = ReasonsToComeSteps.MondayInWeeks(75); // no other test makes summaries there
+        var monday = ReasonsToComeSteps.MondayInWeeks(86); // no other test makes summaries there
         await Database.ExecuteAsync(
             "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
             ("b", Bill), ("d", monday.AddDays(3)));
@@ -595,7 +595,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await SetAsync("Digest:ThresholdMinimum", 1);
         await SetAsync("Digest:ProposalMinimum", 1);
         await AddBillAsync();
-        var (before, after) = (ReasonsToComeSteps.MondayInWeeks(78), ReasonsToComeSteps.MondayInWeeks(79)); // no other test makes summaries there
+        var (before, after) = (ReasonsToComeSteps.MondayInWeeks(78), ReasonsToComeSteps.MondayInWeeks(87)); // no other test makes summaries there
         Task PlanAsync(DateOnly monday) => Database.ExecuteAsync(
             """
             DELETE FROM parliament.planned_item WHERE bill_number = @b;
