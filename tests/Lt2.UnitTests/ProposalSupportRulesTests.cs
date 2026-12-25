@@ -33,6 +33,16 @@ public sealed class ProposalSupportRulesTests
         ProposalDescriptionRules.Order([a, b, c, d]).ShouldBe([d, c, b, a]);
     }
 
+    /// <summary>Owner, 2026-12-25: the mark goes before the planned date; each group keeps the order above.</summary>
+    [Fact]
+    public void Proposals_on_bills_marked_as_of_broad_interest_are_described_before_all_others()
+    {
+        ProposalToDescribe Of(int day, DateOnly? planned, bool marked) => new(Guid.NewGuid(), Guid.NewGuid(), Day.AddDays(day), planned, marked);
+        var (soon, markedOld, markedNew, markedPlanned) = (Of(9, Day.AddDays(10), false), Of(0, null, true), Of(3, null, true), Of(0, Day.AddDays(30), true));
+
+        ProposalDescriptionRules.Order([soon, markedOld, markedNew, markedPlanned]).ShouldBe([markedPlanned, markedNew, markedOld, soon]);
+    }
+
     [Fact]
     public void At_most_the_fifty_newest_of_one_bill_are_described()
     {

@@ -15,6 +15,7 @@ internal sealed class ProposalDescriptionReader(
     ProposalDescriber describer,
     IDbContextFactory<ParliamentDb> contexts,
     IPlannedAgenda agenda,
+    IBroadInterestMarks marks,
     BillProposalReads proposals,
     ISettings settings,
     TimeProvider clock,
@@ -64,11 +65,13 @@ internal sealed class ProposalDescriptionReader(
         // The newest fifty of a bill are chosen among all its open ones, described or not, so that the older are never reached.
         var facts = (await proposals.FactsAsync(db, p => !p.Withdrawn, cancellationToken)).Where(f => f.Facts.Open).ToList();
         var planned = await agenda.ForBillsAsync(facts.Select(f => f.Facts.BillNumber).Distinct().ToList(), cancellationToken);
+        var marked = await marks.MarkedAsync(cancellationToken);
         var waiting = (await db.ProposalAttempts.AsNoTracking().Where(a => a.NextAt == null || a.NextAt > now).Select(a => a.ProposalId).ToListAsync(cancellationToken))
             .ToHashSet();
         var described = facts.Where(f => f.Facts.Described).Select(f => f.Facts.Id).ToHashSet();
         var ids = ProposalDescriptionRules.Order(facts.Select(f => new ProposalToDescribe(
-                f.Facts.Id, f.BillId, f.Facts.RegisteredOn, planned.TryGetValue(f.Facts.BillNumber, out var date) ? date.Date : null)))
+                f.Facts.Id, f.BillId, f.Facts.RegisteredOn, planned.TryGetValue(f.Facts.BillNumber, out var date) ? date.Date : null,
+                marked.Contains(f.Facts.BillNumber))))
             .Select(p => p.Id)
             .Where(id => !described.Contains(id) && !waiting.Contains(id))
             .Take(ProposalDescriptionRules.PerRun)

@@ -383,6 +383,13 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         kept.Items.ShouldNotBeEmpty();
         kept.Items.ShouldAllBe(i => i.Summary.Vote.Bill != null && i.Summary.Vote.Bill.Number == AppealSteps.TaxBill);
         kept.Total.ShouldBe(all);
+
+        // The order proposals are described in (design 8.33.3) reads the same marks.
+        await using (var scope = Server.Services.CreateAsyncScope())
+        {
+            (await scope.ServiceProvider.GetRequiredService<Lt2.SharedKernel.IBroadInterestMarks>().MarkedAsync(CancellationToken.None)).ShouldBe([AppealSteps.TaxBill]);
+        }
+
         var theirs = await visitor.GetJsonAsync<MpVotesResponse>(mpVotes + "&broadInterest=true");
         theirs.Items.ShouldNotBeEmpty();
         theirs.Items.ShouldAllBe(v => v.Vote.Bill != null && v.Vote.Bill.Number == AppealSteps.TaxBill);

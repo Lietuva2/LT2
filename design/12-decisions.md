@@ -124,7 +124,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   "Pasiūlymai" under "Projektai".
 - A proposal stays open for support until the bill's final vote unless it is surely settled and could not come back, and a settled one
   shows its state; the main committee's opinion on each is read from its conclusions and shown as an opinion (8.33.2, 8.32.3, 2026-12-23); a moderator can have the AI describe one proposal or all of a bill's, decided ones too, within the day's
-  number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The designer's choice for the owner to review: the
+  number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The AI describes proposals on
+  bills marked "Aktualus daugeliui" first (8.33.3, 2026-12-25). The designer's choice for the owner to review: the
   state comes only from the Seimas's own votes, so most settled proposals have none; one refused at Svarstymas counts as not
   settled, since a fifth of the MPs can have it voted on again at Priėmimas.
 - Proposals take no comments of their own; an argument or a comment can mention several, also by typing "@", with who made each shown, and

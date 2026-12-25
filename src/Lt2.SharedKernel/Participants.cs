@@ -172,6 +172,16 @@ public interface IHandledRejections
     Task<IReadOnlyDictionary<string, DateTimeOffset>> ReopenedAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// The bills marked "Aktualus daugeliui" (design 8.13.4), for the order Parliament has their proposals described in (design
+/// 8.33.3). Implemented by the Appeals module.
+/// </summary>
+public interface IBroadInterestMarks
+{
+    /// <summary>The marked bills' numbers: described, open or closed, never a hidden record.</summary>
+    Task<IReadOnlySet<string>> MarkedAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>Looks up bills by number. Implemented by the Parliament module.</summary>
 public interface IBillCatalogue
 {
