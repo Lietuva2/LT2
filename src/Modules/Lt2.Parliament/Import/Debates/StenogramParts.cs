@@ -14,6 +14,9 @@ internal sealed record StenogramPart(string At, string Title, string Text);
 /// </summary>
 internal static partial class StenogramParts
 {
+    /// <summary>Fewer words than this in the whole part ("Persigalvojau.", "Atsisakau, ačiū.") give up the floor: that is no speech.</summary>
+    public const int SpeechMinWords = 3;
+
     /// <summary>A part longer than this is not sent (a whole sitting is about 220 000 characters).</summary>
     public const int MaxLength = 120_000;
 
@@ -25,6 +28,13 @@ internal static partial class StenogramParts
 
     [GeneratedRegex(@"\(\s*(?<words>[\p{L} ,]{4,60}?)\s*\)", RegexOptions.CultureInvariant)]
     private static partial Regex Brackets();
+
+    /// <summary>
+    /// Who speaks from this line on: "A. BUSILA ( LSDPF ). …", "J. OLEKAS. …", or the chair, with a name when they change
+    /// ("PIRMININKAS (D. GRIŠKEVIČIUS, DFVL). …").
+    /// </summary>
+    [GeneratedRegex(@"^(?<who>(?:(?:\p{Lu}\. ?){1,2}\p{Lu}[\p{Lu}\p{M}'’ –-]+|PIRMININK\p{Lu}+)\s*(?:\([^)]*\))?)\s*\.", RegexOptions.CultureInvariant)]
+    private static partial Regex SpeakerLabel();
 
     /// <summary>The id of the stenogram's e-seimas document in its address (<c>…/portal/legalAct/lt/TAK/{id}</c>), or null.</summary>
     public static string? DocumentId(string? address) =>
@@ -113,5 +123,41 @@ internal static partial class StenogramParts
         }
 
         return named.Count == 0 ? null : string.Join("\n\n", named.Select(p => p.Text));
+    }
+
+    /// <summary>
+    /// Whether any of these people speaks in an item's text (<see cref="Find"/>): at least <see cref="SpeechMinWords"/> words
+    /// under their surname. The open data also lists those who had put their names down and were absent or gave up the floor.
+    /// Loose on purpose, so nobody's speech is hidden: any part of a double surname will do, whatever the first name.
+    /// </summary>
+    /// <param name="names">First names, then the surname, as the open data gives them ("Agnė Jakavičiutė-Miliauskienė").</param>
+    public static bool AnyoneSpoke(string text, IEnumerable<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(names);
+        var words = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        string? who = null;
+        foreach (var line in text.Split('\n'))
+        {
+            var said = line;
+            if (Heading().IsMatch(line))
+            {
+                who = null;
+            }
+            else if (SpeakerLabel().Match(line) is { Success: true } label)
+            {
+                who = label.Groups["who"].Value;
+                said = line[label.Length..];
+            }
+
+            if (who is not null)
+            {
+                words[who] = words.GetValueOrDefault(who) + said.Split(' ').Count(w => w.Any(char.IsLetter));
+            }
+        }
+
+        return names
+            .Select(name => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Split('-', StringSplitOptions.RemoveEmptyEntries) ?? [])
+            .Any(surname => words.Where(w => surname.Any(s => w.Key.Contains(s, StringComparison.OrdinalIgnoreCase))).Sum(w => w.Value) >= SpeechMinWords);
     }
 }

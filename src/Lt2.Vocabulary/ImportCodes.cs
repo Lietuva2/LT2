@@ -281,6 +281,12 @@ public static class DebateAttemptOutcomes
     /// <summary>The provider failed or gave no usable answer, or the save was refused: tried again the next day.</summary>
     public const string Failed = "failed";
 
+    /// <summary>
+    /// The stenogram shows that nobody the open data lists spoke on the item: they had put their names down, and were absent or
+    /// gave up the floor. The item has no debate then (design 8.29.1), and is not tried again.
+    /// </summary>
+    public const string NobodySpoke = "nobody-spoke";
+
     /// <summary>A moderator removed the item's summaries: the server writes none again, whatever a try under way comes to.</summary>
     public const string Removed = "removed";
 }
@@ -295,6 +301,9 @@ public static class DebateSummaryStatuses
 
     /// <summary>Not saved; waits as its <see cref="DebateAttemptOutcomes"/> says.</summary>
     public const string Failed = "failed";
+
+    /// <summary>Nothing to summarise: nobody listed spoke (<see cref="DebateAttemptOutcomes.NobodySpoke"/>).</summary>
+    public const string NobodySpoke = "nobody-spoke";
 }
 
 /// <summary>Where a main committee's conclusion found in the open data stands (design 8.32.3, "Reading the conclusions").</summary>

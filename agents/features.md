@@ -557,7 +557,8 @@ others, since an item moved to another sitting stays listed under its own: vote 
 (the system: refused with `debate.exists` over saved summaries). After the queue it rewrites older AI summaries that hold
 questions without answers: `DebateRules.IsRewritten`, `IDebateSummaries.RewritesAsync` and `RewriteAsync`,
 `DebateSummaryRules.MayRewrite` (two tries at most). `parliament.debate_attempt` holds each item's last try
-(`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`); `DebateWrites.RemoveAsync` marks it `removed`, and it and the reader's
+(`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`; `nobody-spoke`, from `StenogramParts.AnyoneSpoke`, takes the debate off
+the votes' pages and the queue: vote -61461); `DebateWrites.RemoveAsync` marks it `removed`, and it and the reader's
 `AttemptAsync` take the agenda item's row lock (`DebateWrites.LockAsync`), so a try under way never reopens the item. Tests: unit `DebateRulesTests`, `DebateAnswersTests`,
 `ClaudeDraftMappingTests`; import
 `ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`,

@@ -167,6 +167,7 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
                            where s.StartsAt >= since
                                && db.Speeches.Any(x => x.AgendaItemId == i.Id)
                                && !db.Debates.Any(d => d.AgendaItemId == i.Id)
+                               && !db.DebateAttempts.Any(a => a.AgendaItemId == i.Id && a.Outcome == DebateAttemptOutcomes.NobodySpoke)
                            select new { i.Id, i.Title }).ToListAsync(cancellationToken);
         return (await QueueItemsAsync(db, items.Select(i => (i.Id, i.Title)).ToList(), cancellationToken)).Select(q => q.Item).ToList();
     }

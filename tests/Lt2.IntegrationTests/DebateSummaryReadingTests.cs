@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
@@ -141,6 +143,46 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         _stenogram.Asked.ShouldBe(2, "the day's two, not the day before's");
         (await Database.ScalarAsync<string>("SELECT string_agg(address || ' ' || code, ' ') FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal)))
             .ShouldBe($"{Portal} {ReadingProblems.NoPart}");
+    }
+
+    /// <summary>Design 8.29.1: people who had put their names down and were absent are not shown as having spoken.</summary>
+    [Fact]
+    public async Task An_item_nobody_listed_spoke_on_has_no_debate_and_is_not_asked_about_or_tried_again()
+    {
+        const long date = 99100097;
+        _stenogram.Html = _stenogram.Html
+            .Replace("L. ŽUKIENĖ (Finansų viceministrė). Teikiu įstatymo pataisą.", "PIRMININKĖ. Kviečiu L. Žukienę. Jos nėra.", StringComparison.Ordinal)
+            .Replace("Pataisa yra reikalinga.", "Persigalvojau.", StringComparison.Ordinal);
+        using var visitor = NewBrowser();
+        async Task<VoteResponse> VoteAsync(long id) =>
+            (await (await visitor.Client.GetAsync(ParliamentRoutes.VoteById(id))).Content.ReadFromJsonAsync<VoteResponse>()).ShouldNotBeNull();
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.vote SELECT (jsonb_populate_record(v, jsonb_build_object('id', @date, 'kind', 'Amendment', 'held_at', v.held_at - interval '1 minute'))).* FROM parliament.vote v WHERE v.id = @v",
+            ("date", date), ("v", Vote));
+        try
+        {
+            (await VoteAsync(Vote)).Debate.ShouldNotBeNull("until the stenogram is read they are shown as listed");
+            (await VoteAsync(date)).DebateVote.ShouldNotBeNull();
+
+            (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.NobodySpoke);
+
+            _assistant.Asked.ShouldBeEmpty();
+            (await Database.ScalarAsync<bool>(
+                    "SELECT outcome = 'nobody-spoke' AND next_at IS NULL AND NOT asked_provider FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item)))
+                .ShouldBeTrue();
+            (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it left the queue");
+            (await VoteAsync(Vote)).Debate.ShouldBeNull();
+            (await VoteAsync(date)).DebateVote.ShouldBeNull("there is nothing to link to");
+            (await (await visitor.Client.GetAsync($"/seimas/balsavimai/{Vote}")).Content.ReadAsStringAsync()).ShouldNotContain("id=\"debate\"");
+
+            // Summaries someone wrote are shown whatever the reader found.
+            await OlderSummariesAsync("moderator", "Klausė apie tarifą.");
+            (await VoteAsync(Vote)).Debate.ShouldNotBeNull();
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @date", ("date", date));
+        }
     }
 
     [Fact]
@@ -450,7 +492,7 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
     {
         public string Html { get; set; } =
             "<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( pateikimas, svarstymas ir priėmimas )</p>"
-            + "<p>L. ŽUKIENĖ (Finansų viceministrė). Pataisa.</p><p>M. ĄŽUOLAITIS (RPF). Už.</p>"
+            + "<p>L. ŽUKIENĖ (Finansų viceministrė). Teikiu įstatymo pataisą.</p><p>M. ĄŽUOLAITIS (RPF). Pataisa yra reikalinga.</p>"
             + "<p>10.45 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
 
         public Dictionary<string, string> Others { get; } = [];

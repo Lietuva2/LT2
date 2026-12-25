@@ -66,6 +66,42 @@ public sealed class RecordedStenogramTests
         StenogramParts.Find(parts, "XVP-0412", BillStages.Adoption).ShouldBe(parts[0].Text);
     }
 
+    /// <summary>The open data lists S. Čaplinskas on XVP-1951, but the chair says he is not there and the committee's chair speaks.</summary>
+    [Fact]
+    public void Someone_listed_but_absent_did_not_speak()
+    {
+        var part = StenogramParts.Find(Parts(), "XVP-1951", BillStages.Consideration).ShouldNotBeNull();
+
+        StenogramParts.AnyoneSpoke(part, ["Saulius Čaplinskas"]).ShouldBeFalse();
+        StenogramParts.AnyoneSpoke(part, ["Saulius Čaplinskas", "Artūras Busila"]).ShouldBeTrue("one of them spoke");
+    }
+
+    [Fact]
+    public void Withdrawing_a_proposal_in_four_words_is_a_speech()
+    {
+        var part = StenogramParts.Find(Parts(), "XVP-1918", BillStages.Consideration).ShouldNotBeNull();
+
+        StenogramParts.AnyoneSpoke(part, ["Simonas Gentvilas"]).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("J. PETRAITIS (RPF). Persigalvojau.", false)]
+    [InlineData("J. PETRAITIS (RPF). Atsisakau, ačiū.", false)]
+    [InlineData("PIRMININKĖ. Kviečiu J. Petraitį. Jo nėra salėje, tad balsuojame.", false)]
+    [InlineData("J. PETRAITIS ( RPF ). Pritariu šiam projektui.", true)]
+    [InlineData("J. PETRAITIS (RPF).\nPritariu šiam projektui.", true)]
+    [InlineData("J. PETRAITIS. Taip.\nPIRMININKĖ. Prašom.\nJ. PETRAITIS. Pritariu projektui.", true)]
+    [InlineData("PIRMININKAS (J. PETRAITIS, RPF). Tęsiame posėdį, kolegos.", true)]
+    [InlineData("J. PETRAITIS (RPF). Ačiū.\n10.45 val.\nKitas projektas ir jo ilgas pavadinimas", false)]
+    public void Giving_up_the_floor_is_not_a_speech(string lines, bool spoke) =>
+        StenogramParts.AnyoneSpoke("10.30 val.\nProjektas Nr. XVP-0412 (svarstymas)\n" + lines, ["Jonas Petraitis"]).ShouldBe(spoke);
+
+    [Theory]
+    [InlineData("R. MOCKUTĖ-JONAITIENĖ (PS). Pritariu šiam projektui.")]
+    [InlineData("R. MOCKUTĖ (PS). Pritariu šiam projektui.")]
+    public void Any_part_of_a_double_surname_is_the_speaker(string line) =>
+        StenogramParts.AnyoneSpoke(line, ["Rūta Mockutė-Jonaitienė"]).ShouldBeTrue();
+
     [Theory]
     [InlineData("https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/53504b40fae211f18945f85c0859be65", "53504b40fae211f18945f85c0859be65")]
     [InlineData("https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/53504b40fae211f18945f85c0859be65", null)]
