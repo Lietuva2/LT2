@@ -489,7 +489,16 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                          join i in db.AgendaItems on v.AgendaItemId equals i.Id
                          join s in db.Sittings on i.SittingId equals s.Id
                          where v.Id == id
-                         select new { v, i.Title, StartsAt = s.StartsAt ?? v.HeldAt, Spoke = db.Speeches.Any(x => x.AgendaItemId == v.AgendaItemId) })
+                         select new
+                         {
+                             v,
+                             i.Title,
+                             StartsAt = s.StartsAt ?? v.HeldAt,
+                             // Design 8.29.1: no debate when the stenogram shows that nobody listed spoke, unless it has summaries.
+                             Spoke = db.Speeches.Any(x => x.AgendaItemId == v.AgendaItemId)
+                                 && (db.Debates.Any(d => d.AgendaItemId == v.AgendaItemId)
+                                     || !db.DebateAttempts.Any(a => a.AgendaItemId == v.AgendaItemId && a.Outcome == DebateAttemptOutcomes.NobodySpoke)),
+                         })
             .FirstOrDefaultAsync(cancellationToken);
         if (row is null)
         {

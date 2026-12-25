@@ -21,7 +21,7 @@ internal static class DebateSummaryRules
     /// <summary>When an item may be tried again after a try that ended so (null: not again).</summary>
     public static DateTimeOffset? NextAt(string outcome, DateTimeOffset now) => outcome switch
     {
-        DebateAttemptOutcomes.Saved => null,
+        DebateAttemptOutcomes.Saved or DebateAttemptOutcomes.NobodySpoke => null,
         DebateAttemptOutcomes.NotFound => now.AddDays(7),
         _ => now.AddDays(1),
     };
@@ -214,6 +214,14 @@ internal sealed class DebateSummaryReader(
             }
 
             var speakers = state.Value.Debate.Speakers;
+            // The open data lists who put their name down, also when they were absent or gave up the floor (design 8.29.1).
+            if (rewrite is null && !StenogramParts.AnyoneSpoke(part, speakers.Select(s => s.Name)))
+            {
+                await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.NobodySpoke, askedProvider: false, again, now, cancellationToken);
+                outcomes.Add(new DebateSummaryOutcome(item.VoteId, DebateSummaryStatuses.NobodySpoke, null, null));
+                continue;
+            }
+
             asked++;
             var answer = await assistant.SummariseDebateAsync(
                 new DebateSource(item.AgendaItemTitle, DebateSummaryRules.StageWord(item.Stage), speakers.Select(s => new DebateSourceSpeaker(s.Name, s.Role)).ToList(), part),

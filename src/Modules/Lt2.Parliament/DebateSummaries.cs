@@ -59,6 +59,7 @@ public interface IDebateSummaries
 
     /// <summary>
     /// The debates of the last <see cref="Domain.DebateRules.QueueDays"/> days with speeches and no summaries, newest first,
+    /// without those where nobody listed spoke (<c>DebateAttemptOutcomes.NobodySpoke</c>),
     /// each with its stage-result vote if there is one, otherwise its latest vote.
     /// </summary>
     Task<IReadOnlyList<DebateQueueItem>> QueueAsync(CancellationToken cancellationToken);
