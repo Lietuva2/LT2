@@ -54,7 +54,7 @@ internal sealed class AppealsService(
         var found = Narrowed(searched, query.Only);
 
         // Design 8.13.4: the marked bills; each tab counts both them and every bill, whichever it shows.
-        var marked = await MarkedAsync(db, cancellationToken);
+        var marked = await BroadInterestMarks.OfAsync(db, cancellationToken);
         // "Uždarytuose rasta: n →" (design 8.12.5) is for a search, or "Mano": counted with only the filters its link carries.
         var otherCounted = searched is not null || query.CountOther;
         var other = otherCounted ? Narrowed(Narrowed(searched, query.OtherOnly), query.BroadInterestOnly ? marked : null) : null;
@@ -1339,15 +1339,8 @@ internal sealed class AppealsService(
     public async Task<IReadOnlySet<string>> BroadInterestBillsAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await MarkedAsync(db, cancellationToken);
+        return await BroadInterestMarks.OfAsync(db, cancellationToken);
     }
-
-    /// <summary>The bills marked "Aktualus daugeliui" (design 8.13.4) whose page shows the mark.</summary>
-    private static async Task<HashSet<string>> MarkedAsync(AppealsDb db, CancellationToken ct) =>
-        (await db.BillRecords
-            .Where(r => r.BroadInterest == true && r.Description != "" && r.Status != BillRecordStatuses.Rejected)
-            .Select(r => r.BillNumber)
-            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
     public async Task<IReadOnlyDictionary<string, string>> MySidesAsync(Guid userId, IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {

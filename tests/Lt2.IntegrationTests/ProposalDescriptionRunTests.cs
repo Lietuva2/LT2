@@ -31,6 +31,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
     private readonly Documents _documents = new();
     private readonly Assistant _assistant = new();
     private readonly Reopened _reopened = new();
+    private readonly Marks _marks = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -74,6 +75,24 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         (await RunAsync()).ShouldBeEmpty();
         _assistant.Asked.Count.ShouldBe(2);
+    }
+
+    /// <summary>Owner, 2026-12-25: with too few asks left for all, a marked bill's proposal goes before a newer one on another bill.</summary>
+    [Fact]
+    public async Task A_proposal_on_a_bill_marked_as_of_broad_interest_goes_before_a_newer_one_on_another_bill()
+    {
+        const string marked = "XVP-9882";
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @marked, 'Daugeliui aktuali pataisa');
+            UPDATE parliament.bill_proposal SET bill_id = (SELECT id FROM parliament.bill WHERE number = @marked), revision = @marked WHERE id = @older;
+            """,
+            ("marked", marked), ("older", Older));
+        _marks.Bills.Add(marked);
+        var admin = (await AdministratorAsync()).Browser;
+        await using var _s = await admin.WithSettingAsync("Ai:ProposalsPerDay", 1);
+
+        (await RunAsync()).ShouldHaveSingleItem().ProposalId.ShouldBe(Older);
     }
 
     [Fact]
@@ -329,6 +348,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
         services.RemoveAll<IAiAssistant>();
         services.AddSingleton<IAiAssistant>(_assistant);
         services.AddSingleton<IHandledRejections>(_reopened);
+        services.AddSingleton<IBroadInterestMarks>(_marks);
         services.AddSingleton(clock ?? TimeProvider.System);
         services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaDocumentReader.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => _documents)
@@ -363,6 +383,14 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         public Task<IReadOnlyDictionary<string, DateTimeOffset>> ReopenedAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<string, DateTimeOffset>>(Bills);
+    }
+
+    /// <summary>The bills marked "Aktualus daugeliui" (Appeals keeps the marks).</summary>
+    private sealed class Marks : IBroadInterestMarks
+    {
+        public HashSet<string> Bills { get; } = new(StringComparer.Ordinal);
+
+        public Task<IReadOnlySet<string>> MarkedAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlySet<string>>(Bills);
     }
 
     /// <summary>The AI provider: one answer for every proposal.</summary>

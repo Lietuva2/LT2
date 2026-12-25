@@ -125,7 +125,8 @@ internal static class ProposalAttemptOutcomes
 }
 
 /// <summary>A proposal as the rule on which are described next sees it (design 8.33.3).</summary>
-internal sealed record ProposalToDescribe(Guid Id, Guid BillId, DateOnly RegisteredOn, DateOnly? PlannedOn);
+/// <param name="BroadInterest">Its bill is marked "Aktualus daugeliui" (design 8.13.4).</param>
+internal sealed record ProposalToDescribe(Guid Id, Guid BillId, DateOnly RegisteredOn, DateOnly? PlannedOn, bool BroadInterest = false);
 
 /// <summary>
 /// Design 8.33.3 as pure functions: which open proposals are described next, what may be stored, and the reading of the AI's
@@ -150,13 +151,14 @@ internal static partial class ProposalDescriptionRules
     public const string NotEnoughAnswer = "Iš pateikto teksto neaišku, ką pasiūlymas keistų.";
 
     /// <summary>
-    /// The order they are described in: at most <see cref="PerBill"/> of a bill's newest, the bills planned soonest first, then the
-    /// newest proposals.
+    /// The order they are described in: at most <see cref="PerBill"/> of a bill's newest, the bills marked "Aktualus daugeliui"
+    /// first, in each group those planned soonest first, then the newest proposals.
     /// </summary>
     public static IReadOnlyList<ProposalToDescribe> Order(IEnumerable<ProposalToDescribe> open) =>
         open.GroupBy(p => p.BillId)
             .SelectMany(g => g.OrderByDescending(p => p.RegisteredOn).ThenBy(p => p.Id).Take(PerBill))
-            .OrderBy(p => p.PlannedOn ?? DateOnly.MaxValue)
+            .OrderByDescending(p => p.BroadInterest)
+            .ThenBy(p => p.PlannedOn ?? DateOnly.MaxValue)
             .ThenByDescending(p => p.RegisteredOn)
             .ThenBy(p => p.Id)
             .ToList();

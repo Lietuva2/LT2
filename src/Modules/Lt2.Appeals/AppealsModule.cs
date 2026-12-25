@@ -114,6 +114,9 @@ public static class AppealsModule
         services.AddScoped<IProposalMentions, ProposalMentionReads>();
         services.AddScoped<IHandledRejections, HandledRejections>();
 
+        // Design 8.33.3: proposals to the bills many are likely to care about are described first (Parliament).
+        services.AddScoped<IBroadInterestMarks, BroadInterestMarks>();
+
         // Design 8.14.14 (stage B): following organisations reads them through this; the codes are Identity's (IOrganisationCodeSwitch).
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();
         services.AddScoped<IAppealsMaintenance, AppealsMaintenance>();

@@ -435,7 +435,7 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 (what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`; `Settles` says when it closes; a vote's own proposal: `ProposalVoteRules.VotedOn`, `IBillProposals.OfVoteAsync`, `VoteResponse.Proposal`, `#vote-proposal` on `VotePage`; the main committee's opinion: the pure
 `ProposalOpinionRules` in `Domain/ProposalOpinions.cs`, `BillProposalReads.OpinionsAsync`, `#proposal-opinion-{id}`, `#proposal-again-{id}`;
 `Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
-`ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order, the
+`ProposalPages.MarkedText` marks struck `[-…-]` and bold `[+…+]` wording; `ProposalDescriptionRules` holds the order (marked bills first, from Appeals' `IBroadInterestMarks`), the
 retries and the answer's reading; one proposal is done by `ProposalDescriber`, which takes its place in the day's number first and checks it again before the provider is asked (`Place`, `KeepAsync`), for the run and for
 a moderator's "Parengti su DI": `IProposalAiDescriptions`, and `IBillConclusions` (`Application/BillConclusions`) for the bill's conclusions, asked by both buttons with it, both registered by `AddParliamentProposalTexts` in the web host; `IAiAssistant.DescribeProposalAsync`, `Ai/proposal-description.prompt.md`). Appeals owns the
 support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: under the person's lock, the refusals of a side;
