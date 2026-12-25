@@ -341,6 +341,77 @@ public sealed class RepresentativeRequirementTests(DatabaseFixture database) : A
     }
 
     /// <summary>
+    /// Design 6.2: a start for replacing a lost passkey and the removal of the confirmation, at one moment: whichever is first, no start is
+    /// left that could still replace a passkey.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_start_sent_while_the_confirmation_is_being_removed_is_ended_or_refused(bool startFirst)
+    {
+        const string Lock = "lt2.person-confirmations";
+        var (passkey, code, _, email, person) = await RepresentativeAsync();
+        Task<HttpResponseMessage> StartAsync() => code.PostAsync(IdentityRoutes.Start, new IdentityStartRequest { Purpose = "passkey" });
+        Task<HttpResponseMessage> RemoveAsync() => passkey.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine);
+
+        await using var held = await Database.HoldLockAsync(Lock);
+        var first = startFirst ? StartAsync() : RemoveAsync();
+        await Database.WaitingForLockAsync(Lock, first);
+        var second = startFirst ? RemoveAsync() : StartAsync();
+        await Database.WaitingForLockAsync(Lock, second, count: 2);
+        await held.ReleaseAsync();
+
+        await OkAsync(startFirst ? second : first);
+        var starting = startFirst ? first : second;
+        if (startFirst)
+        {
+            using var started = await starting;
+            started.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var state = Uri.UnescapeDataString(new Uri((await started.ReadAsync<IdentityStartResponse>()).Url).Query["?state=".Length..]);
+            await passkey.ConfirmIdentityAsync(person);
+            (await AnswerAsync(code.CompleteIdentityAsync(state, person))).ShouldBe((HttpStatusCode.BadRequest, "identity.attempt-invalid"));
+        }
+        else
+        {
+            (await AnswerAsync(starting)).ShouldBe((HttpStatusCode.Conflict, "identity.confirm-first"));
+        }
+
+        (await Database.ScalarAsync<long>(
+            "SELECT count(*) FROM identity.person_confirmation_attempt WHERE user_id = @u AND purpose = 'passkey' AND (used_at IS NULL OR proven_at IS NOT NULL OR session_id IS NOT NULL)",
+            ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Design 6.2: the provider answers after the confirmation was removed and the same person confirmed again. The answer belongs to a
+    /// recovery that ended with the first confirmation: it proves nothing, the passkeys stay, and a new recovery works.
+    /// </summary>
+    [Fact]
+    public async Task An_answer_that_comes_after_the_confirmation_was_removed_proves_nothing_even_for_the_same_person()
+    {
+        var (passkey, code, key, _, person) = await RepresentativeAsync();
+        var state = await code.StartIdentityAsync("passkey");
+        var slow = IdentitySteps.HoldAnswer(person);
+        var completing = code.CompleteIdentityAsync(state, person);
+        await slow.Asked;
+
+        await OkAsync(passkey.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine));
+        await passkey.ConfirmIdentityAsync(person);
+        slow.Release();
+
+        (await AnswerAsync(completing)).ShouldBe((HttpStatusCode.BadRequest, "identity.attempt-invalid"));
+        (await code.MeAsync()).PasskeyChange.ShouldBe("locked");
+        (await AnswerAsync(code.AddPasskeyAsync(Key()))).ShouldBe((HttpStatusCode.Forbidden, PasskeyRequired));
+        using (var again = Host.NewBrowser())
+        {
+            await OkAsync(again.SignInWithPasskeyAsync(key));
+        }
+
+        await OkAsync(code.CompleteIdentityAsync(await code.StartIdentityAsync("passkey"), person));
+        await OkAsync(code.AddPasskeyAsync(Key()));
+        (await code.MeAsync()).PasskeyCount.ShouldBe(1);
+    }
+
+    /// <summary>
     /// Design 6.2: two administrators at one moment, one setting the day, one switching confirming off. The changes go one after another,
     /// so the second is refused by what the first left, and only a day that was kept is told to the representatives.
     /// </summary>

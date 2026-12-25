@@ -96,9 +96,11 @@ internal sealed class ProposalSupportService(
     }
 
     public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken) =>
-        await CountsAsync(proposalIds, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, cancellationToken), cancellationToken);
+        await CountsAsync(
+            proposalIds, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, cancellationToken), await settings.ConfirmedMinimumAsync(cancellationToken), cancellationToken);
 
-    public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, int sideMinimum, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(
+        IReadOnlyCollection<Guid> proposalIds, int sideMinimum, int? confirmedMinimum, CancellationToken cancellationToken)
     {
         if (proposalIds.Count == 0)
         {
@@ -116,13 +118,12 @@ internal sealed class ProposalSupportService(
                           select new { g.Key, Supporters = g.Count(), For = g.Count(p => p != null && p.Side == Sides.For), Against = g.Count(p => p != null && p.Side == Sides.Against) })
             .ToListAsync(cancellationToken);
         // Design 6.6: none while confirming is switched off.
-        var confirmed = await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken)
-            ? await db.ConfirmedSupports.AsNoTracking().Where(c => ids.Contains(c.ProposalId)).ToDictionaryAsync(c => c.ProposalId, c => c.Supporters, cancellationToken)
-            : [];
-        var confirmedMinimum = confirmed.Count == 0 ? 0 : await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken);
+        var confirmed = confirmedMinimum is null
+            ? []
+            : await db.ConfirmedSupports.AsNoTracking().Where(c => ids.Contains(c.ProposalId)).ToDictionaryAsync(c => c.ProposalId, c => c.Supporters, cancellationToken);
         return rows.ToDictionary(r => r.Key, r => new ProposalSupportCount(r.Supporters, GroupRules.Publishable(r.For, sideMinimum), GroupRules.Publishable(r.Against, sideMinimum))
         {
-            Confirmed = confirmed.TryGetValue(r.Key, out var number) ? ConfirmedRules.Shown(number, r.Supporters, confirmedMinimum) : null,
+            Confirmed = confirmed.TryGetValue(r.Key, out var number) ? ConfirmedRules.Shown(number, r.Supporters, confirmedMinimum!.Value) : null,
         });
     }
 

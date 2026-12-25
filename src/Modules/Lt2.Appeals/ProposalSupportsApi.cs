@@ -36,6 +36,11 @@ public interface IProposalSupports
     /// <summary>The counts of the given proposals; one nobody supports, or whose bill's record is hidden, is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken);
 
-    /// <summary>The same with <paramref name="sideMinimum"/> in place of the setting <c>Proposals:SideMinimum</c>: a prepared summary keeps its own.</summary>
-    Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(IReadOnlyCollection<Guid> proposalIds, int sideMinimum, CancellationToken cancellationToken);
+    /// <summary>
+    /// The same with the caller's numbers in place of the settings: <paramref name="sideMinimum"/> of <c>Proposals:SideMinimum</c>, which a
+    /// prepared summary keeps its own of, and <paramref name="confirmedMinimum"/> of <c>Identity:GroupMinimum</c>, null for no number of
+    /// confirmed persons (design 6.6).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ProposalSupportCount>> CountsAsync(
+        IReadOnlyCollection<Guid> proposalIds, int sideMinimum, int? confirmedMinimum, CancellationToken cancellationToken);
 }

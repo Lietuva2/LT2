@@ -224,7 +224,8 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         using var _m = member;
 
         (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(
-            m => m.Offered.ShouldBeFalse(), m => m.OnlyByAdministrator.ShouldBeTrue("the page then says how, where it is needed"));
+            m => m.Offered.ShouldBeFalse(), m => m.Counting.ShouldBeTrue("counted whichever way they confirm"),
+            m => m.OnlyByAdministrator.ShouldBeTrue("the page then says how, where it is needed"));
         (await ConfirmByHandAsync(admin, email, "1")).ShouldBe((HttpStatusCode.BadRequest, "identity.code-invalid"));
         (await ConfirmByHandAsync(admin, email, "18001010007")).ShouldBe((HttpStatusCode.NoContent, null));
         var mine = await member.MyIdentityAsync();
@@ -580,6 +581,111 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         finally
         {
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
+    /// <summary>
+    /// Design 6.6: the worker is another process than the one the switch is turned in, with a cache of its own. Its count and its summary
+    /// follow the switch at once all the same, and a summary that went before keeps what it said.
+    /// </summary>
+    [Fact]
+    public async Task A_worker_that_has_just_read_the_switch_neither_counts_nor_freezes_confirmed_numbers_once_it_is_off()
+    {
+        await SetAsync("Identity:GroupMinimum", 1);
+        await SetAsync("Digest:ThresholdMinimum", 1);
+        await SetAsync("Digest:ProposalMinimum", 1);
+        await AddBillAsync();
+        var (before, after) = (ReasonsToComeSteps.MondayInWeeks(78), ReasonsToComeSteps.MondayInWeeks(79)); // no other test makes summaries there
+        Task PlanAsync(DateOnly monday) => Database.ExecuteAsync(
+            """
+            DELETE FROM parliament.planned_item WHERE bill_number = @b;
+            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now());
+            """,
+            ("b", Bill), ("d", monday.AddDays(3)));
+        var (member, _) = await Host.MemberAsync();
+        var (second, _) = await Host.MemberAsync();
+        using var _m = member;
+        using var _s = second;
+        using var visitor = Host.NewBrowser();
+        await using var worker = Host.WithWebHostBuilder(_ => { });
+        async Task WorkAsync(Func<IServiceProvider, Task> work)
+        {
+            await using var scope = worker.Services.CreateAsyncScope();
+            await work(scope.ServiceProvider);
+        }
+
+        Task<bool> SwitchAsReadAsync(IServiceProvider services) =>
+            services.GetRequiredService<Lt2.SharedKernel.ISettings>().GetAsync(Lt2.SharedKernel.SettingKeys.IdentityEnabled, TestContext.Current.CancellationToken);
+        Task CountThereAsync() => WorkAsync(s => s.GetRequiredService<IAppealsMaintenance>().CountConfirmedAsync(TestContext.Current.CancellationToken));
+        Task SummariseAsync(DateOnly monday)
+        {
+            var local = monday.ToDateTime(new TimeOnly(7, 5));
+            return WorkAsync(s => s.GetRequiredService<IDigests>()
+                .RunDueAsync(new DateTimeOffset(local, Lt2.SharedKernel.VilniusTime.Zone.GetUtcOffset(local)), TestContext.Current.CancellationToken));
+        }
+
+        async Task<(int Against, int? Confirmed, int? ProposalConfirmed)> SaidAsync(DateOnly monday)
+        {
+            var item = (await visitor.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items).Single(i => i.BillNumber == Bill);
+            return (item.Against, item.AgainstConfirmed, item.Proposals.ShouldNotBeNull().Named.ShouldHaveSingleItem().Confirmed);
+        }
+
+        try
+        {
+            var moderator = (await StaffMembers.SharedAsync(Host, Database, "moderator")).Browser;
+            await Database.PrepareBillAsync(member, moderator, Bill, "against", threshold: 1);
+            (await member.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Proposal))).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await member.ConfirmIdentityAsync();
+            await CountThereAsync();
+            await PlanAsync(before);
+            await SummariseAsync(before);
+            (await SaidAsync(before)).ShouldBe((1, 1, 1));
+
+            // Someone more to count, and the worker has just read that confirming is on.
+            (await second.TakeSideAsync(Bill, "against")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await second.ConfirmIdentityAsync();
+            await PlanAsync(after);
+            await WorkAsync(async s => (await SwitchAsReadAsync(s)).ShouldBeTrue());
+            await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+            {
+                await WorkAsync(async s => (await SwitchAsReadAsync(s)).ShouldBeTrue("its cache still says on, or this test shows nothing"));
+                await SummariseAsync(after);
+                (await SaidAsync(after)).ShouldBe((2, null, null));
+                WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + after.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
+                    .ShouldContain("senesnės nei 30 d.");
+                (await SaidAsync(before)).ShouldBe((1, 1, 1), "a summary already made keeps what it said");
+            }
+
+            // The count's own reading, from a cache that says on again.
+            await WorkAsync(s => s.GetRequiredService<Lt2.SharedKernel.ISettings>().GetCommittedAsync(Lt2.SharedKernel.SettingKeys.IdentityEnabled, TestContext.Current.CancellationToken));
+            await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+            {
+                await WorkAsync(async s => (await SwitchAsReadAsync(s)).ShouldBeTrue("its cache still says on, or this test shows nothing"));
+                await CountThereAsync();
+                (await Database.ScalarAsync<int?>("SELECT confirmed_against FROM appeals.bill_record WHERE bill_number = @b", ("b", Bill))).ShouldBe(1, "nothing was counted anew");
+            }
+
+            await CountThereAsync();
+            (await Database.ScalarAsync<int?>("SELECT confirmed_against FROM appeals.bill_record WHERE bill_number = @b", ("b", Bill))).ShouldBe(2, "on again, at once too");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
+    /// <summary>Design 6.6: what the account's part says of the counting follows the setting, whichever way the person was confirmed.</summary>
+    [Fact]
+    public async Task The_account_is_told_whether_confirmed_persons_are_counted()
+    {
+        var (member, _) = await Host.MemberAsync();
+        using var _m = member;
+        await member.ConfirmIdentityAsync();
+        (await member.MyIdentityAsync()).Counting.ShouldBeTrue();
+        await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+        {
+            var off = await member.MyIdentityAsync();
+            (off.Counting, off.Offered, off.ConfirmedAt is null).ShouldBe((false, false, false));
         }
     }
 

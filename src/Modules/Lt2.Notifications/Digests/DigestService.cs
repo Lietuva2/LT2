@@ -410,7 +410,7 @@ internal sealed class DigestService(
     private async Task<Dictionary<Guid, DateOnly>> NextDaysAsync(NotificationsDb db, IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken)
     {
         var result = new Dictionary<Guid, DateOnly>();
-        var candidates = (await source.CandidatesAsync(recordIds, cancellationToken)).Where(c => !c.Held).ToList();
+        var candidates = (await source.CandidatesAsync(recordIds, confirmedMinimum: null, cancellationToken)).Where(c => !c.Held).ToList();
         if (candidates.Count == 0)
         {
             return result;
@@ -500,7 +500,7 @@ internal sealed class DigestService(
         {
             // Only the prepared summaries' own bills, not every open one.
             var recordIds = await db.DigestItems.AsNoTracking().Where(i => prepared.Contains(i.RunId)).Select(i => i.RecordId).Distinct().ToListAsync(cancellationToken);
-            var candidates = (await source.CandidatesAsync(recordIds, cancellationToken)).ToDictionary(c => c.RecordId);
+            var candidates = (await source.CandidatesAsync(recordIds, await settings.CommittedConfirmedMinimumAsync(cancellationToken), cancellationToken)).ToDictionary(c => c.RecordId);
             var state = await StateAsync(db, cancellationToken);
             var recipients = (await mps.SittingMpsAsync(cancellationToken)).Where(m => m.HasOfficialAddress).ToList();
             var maxPerWeek = await settings.GetAsync(SettingKeys.DigestMaxPerWeek, cancellationToken);
@@ -804,14 +804,15 @@ internal sealed class DigestService(
         await ApplyReplacementsAsync(db, run.Id, pool, now, ct);
         var choices = await db.DigestChoices.AsNoTracking().Where(c => c.RunId == run.Id && c.LeftAt == null).ToListAsync(ct);
         var byId = pool.ToDictionary(r => r.Id);
-        var byRecord = (await source.CandidatesAsync(recordIds, ct)).ToDictionary(c => c.RecordId);
+        var minimums = await MinimumsAsync(run, ct);
+        var byRecord = (await source.CandidatesAsync(recordIds, minimums.Confirmed, ct)).ToDictionary(c => c.RecordId);
 
         // The organisations' line (design 8.14.4): statements public when the summary was prepared, of organisations confirmed,
         // not blocked and not kept out of summaries now.
         var lines = DigestOrganisationRules.ByBill(await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), ct), run.CreatedAt);
 
         // The supported proposals (design 8.33.5): still open now, described when the summary was prepared, their numbers now.
-        var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, await MinimumsAsync(run, ct), ct);
+        var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, minimums, ct);
         var plans = await PlansAsync(run, items, ct);
 
         // Design 8.32.5: each MP's committees on the preparation day, the bills' main committees and what Monday's summary held.
@@ -1323,12 +1324,14 @@ internal sealed class DigestService(
 
     /// <summary>
     /// The numbers a run names proposals by: those of its preparation (design 8.4), the settings now for one being prepared or
-    /// prepared before they were kept. A side's minimum raised since holds at once: it keeps small groups untold.
+    /// prepared before they were kept. A side's minimum raised since holds at once: it keeps small groups untold. So does the
+    /// confirmed persons' switch, read past the cache: what goes is written down for good.
     /// </summary>
     private async Task<DigestProposalMinimums> MinimumsAsync(DigestRun? run, CancellationToken ct) =>
         new(
             run?.ProposalMinimum ?? await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
-            Math.Max(run?.ProposalSideMinimum ?? 0, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct)));
+            Math.Max(run?.ProposalSideMinimum ?? 0, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct)),
+            await settings.CommittedConfirmedMinimumAsync(ct));
 
     private static List<DigestReason> Snapshot(DigestItem i) =>
         JsonSerializer.Deserialize<List<DigestReason>>(i.Reasons, JsonSerializerOptions.Web) ?? [];

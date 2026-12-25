@@ -25,6 +25,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
         return new IdentityConfirmationResponse(mine.Value.Offered, mine.Value.ConfirmedAt, mine.Value.Invented, mine.Value.ByAdministrator)
         {
             OnlyByAdministrator = mine.Value.OnlyByAdministrator,
+            Counting = mine.Value.Counting,
             RepresentativesFrom = standing.From,
             RepresentativeRefusal = standing.Refusal,
         };

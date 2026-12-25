@@ -1,6 +1,12 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Lt2.Api.Contracts.Me;
+using Lt2.Identity.Application.Confirmation;
+using Lt2.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Lt2.IntegrationTests.Infrastructure;
 
@@ -50,6 +56,56 @@ public static class IdentitySteps
 
     public static Task<IdentityConfirmationResponse> MyIdentityAsync(this TestBrowser browser) => browser.GetJsonAsync<IdentityConfirmationResponse>(IdentityRoutes.Mine);
 
+    /// <summary>The provider's next answer about <paramref name="person"/> waits until it is released, as one that is slow to answer.</summary>
+    public static SlowAnswer HoldAnswer(string person)
+    {
+        var answer = new SlowAnswer();
+        SlowProvider.Held[person] = answer;
+        return answer;
+    }
+
+    /// <summary>An answer of the provider that waits.</summary>
+    public sealed class SlowAnswer
+    {
+        private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Completes once the site has asked the provider.</summary>
+        public Task Asked => _asked.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        public void Release() => _released.TrySetResult();
+
+        internal Task WaitAsync(CancellationToken cancellationToken)
+        {
+            _asked.TrySetResult();
+            return _released.Task.WaitAsync(TimeSpan.FromSeconds(60), cancellationToken);
+        }
+    }
+
+    /// <summary>The invented provider, slow about the people of <see cref="HoldAnswer"/>.</summary>
+    private sealed class SlowProvider : IPersonProvider
+    {
+        public static readonly ConcurrentDictionary<string, SlowAnswer> Held = new();
+
+        private readonly TrialPersonProvider _provider = new();
+
+        public bool IsConfigured => true;
+
+        public bool IsInvented => true;
+
+        public Task<Result<Uri>> AddressAsync(PersonRequest request, CancellationToken cancellationToken) => _provider.AddressAsync(request, cancellationToken);
+
+        public async Task<Result<ProvenPerson>> PersonAsync(PersonAnswer answer, CancellationToken cancellationToken)
+        {
+            if (Held.TryRemove(answer.Code, out var held))
+            {
+                await held.WaitAsync(cancellationToken);
+            }
+
+            return await _provider.PersonAsync(answer, cancellationToken);
+        }
+    }
+
     private sealed class IdentityFactory(DatabaseFixture database) : Lt2Factory(database)
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -57,6 +113,7 @@ public static class IdentitySteps
             base.ConfigureWebHost(builder);
             builder.UseSetting("Demo:Allowed", "true");
             builder.UseSetting("Identity:InventedProvider", "true");
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<IPersonProvider, SlowProvider>()));
         }
     }
 }

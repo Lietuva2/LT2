@@ -345,7 +345,7 @@ internal sealed class PersonConfirmationAttempt
     /// <summary>One of <see cref="Lt2.Vocabulary.IdentityPurposes"/>.</summary>
     public string Purpose { get; set; } = "";
 
-    /// <summary>The session that asked: only it may bring the answer back. Null for an administrator's code until a session of the account uses it.</summary>
+    /// <summary>The session that asked: only it may bring the answer back. Null for an administrator's code until a session of the account uses it, and once the confirmation the attempt was about is removed.</summary>
     public Guid? SessionId { get; set; }
 
     /// <summary>

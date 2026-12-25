@@ -165,7 +165,7 @@ Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityR
 duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code` and drops them from the address; forms on
 that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
 transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
-`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`; none read or counted while `Identity:Enabled` is off.
+`bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`; none read or counted while `Identity:Enabled` is off (`SettingRules.ConfirmedMinimumAsync`, null then; `IdentityConfirmationResponse.Counting` for the account's part).
 Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
 XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 

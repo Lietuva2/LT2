@@ -425,9 +425,10 @@ public interface IIdentityModule
 /// Whether confirming one's identity (design 6.2) is offered here, and whether and when the caller confirmed theirs.
 /// <paramref name="Invented"/>: the site's provider is the invented one of a trial site; <paramref name="ByAdministrator"/>: an
 /// administrator confirmed it by hand; <paramref name="OnlyByAdministrator"/>: confirming is on without a provider, so an
-/// administrator who sees the person's document is the one way.
+/// administrator who sees the person's document is the one way; <paramref name="Counting"/>: confirming is switched on, so confirmed
+/// persons are counted at night (design 6.6).
 /// </summary>
-public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator);
+public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator, bool Counting);
 
 /// <summary>
 /// Whether the session may speak for an organisation (design 6.2): <paramref name="Refusal"/> is one of

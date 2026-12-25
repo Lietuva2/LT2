@@ -136,8 +136,10 @@ public sealed record DigestProposals(IReadOnlyList<DigestProposal> Named, int Op
 /// <summary>
 /// The two numbers a summary names proposals by, fixed when it is prepared (design 8.4: a changed setting applies from the next
 /// one): supporters in all to be named (<c>Digest:ProposalMinimum</c>), and of one side to be told of (<c>Proposals:SideMinimum</c>).
+/// <paramref name="Confirmed"/> is as it is now: the smallest group a number of confirmed persons is told for
+/// (<see cref="SettingRules.CommittedConfirmedMinimumAsync"/>), null while confirming is switched off.
 /// </summary>
-public sealed record DigestProposalMinimums(int Named, int Side);
+public sealed record DigestProposalMinimums(int Named, int Side, int? Confirmed);
 
 /// <summary>An open proposal as the summaries' rule sees it.</summary>
 public sealed record DigestProposalFacts(Guid Id, DateOnly RegisteredOn, DateTimeOffset? DescribedAt, int Supporters);
@@ -220,8 +222,12 @@ public interface IDigestSource
     /// <summary>One record as <see cref="CandidatesAsync"/> gives it; null when it is not open.</summary>
     Task<DigestCandidate?> CandidateAsync(Guid recordId, CancellationToken cancellationToken);
 
-    /// <summary>The given records as <see cref="CandidatesAsync"/> gives them, in one read; those not open are missing.</summary>
-    Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken);
+    /// <summary>
+    /// The given records as the reads above give them, in one read; those not open are missing. The caller says for how small a group the
+    /// confirmed persons are told, null for not at all, so a snapshot reads its bills and its proposals by one value
+    /// (<see cref="DigestProposalMinimums.Confirmed"/>).
+    /// </summary>
+    Task<IReadOnlyList<DigestCandidate>> CandidatesAsync(IReadOnlyCollection<Guid> recordIds, int? confirmedMinimum, CancellationToken cancellationToken);
 
     /// <summary>
     /// The arguments a summary may choose from on the given records (design 8.19.2, owner 2026-11-17): published now (so

@@ -20,7 +20,10 @@
             break;
         case Step.Confirmed:
             <p class="note note--quiet" role="status" id="identity-done"><span>@L["Identity.Done"]</span></p>
-            <p class="small">@L["Identity.CountedAtNight"]</p>
+            @if (_counting)
+            {
+                <p class="small" id="identity-counting">@L["Identity.CountedAtNight"]</p>
+            }
             <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
             break;
         case Step.MayReplacePasskey:
@@ -42,6 +45,9 @@
     private enum Step { Checking, Confirmed, MayReplacePasskey, SignedOut, Failed }
 
     private Step _step = Step.Checking;
+
+    /// <summary>Confirmed persons are counted at night: not when confirming was switched off while the person was at the provider (design 6.6).</summary>
+    private bool _counting;
 
     protected override async Task OnInitializedAsync()
     {
@@ -75,6 +81,7 @@
                 var completed = await Identity.CompleteAsync(new IdentityCompleteRequest { State = given.State, Code = given.Code });
                 if (Succeeded(completed))
                 {
+                    _counting = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Confirm && (await Identity.GetAsync()).Value is { Counting: true };
                     _step = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Passkey ? Step.MayReplacePasskey : Step.Confirmed;
                 }
             });
