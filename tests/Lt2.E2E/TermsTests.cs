@@ -33,7 +33,7 @@ public sealed class TermsTests : E2ETest
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
         // The registration's code is still in Mailpit (and no longer works): wait for the new one.
-        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(email));
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
         await page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
         await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();

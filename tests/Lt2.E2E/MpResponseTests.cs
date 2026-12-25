@@ -60,7 +60,7 @@ public sealed partial class MpResponseTests : E2ETest
             var claim = page.Locator("#mp-claim");
             await Assertions.Expect(claim).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             var claimQuery = $"to:\"{Official}\" subject:\"Seimo nario profilio perėmimas\"";
-            var claims = await Mailpit.CountAsync(claimQuery);
+            var claims = await Mailpit.IdsAsync(claimQuery);
             await claim.ClickAsync();
             await Assertions.Expect(page.Locator("#mp-link-sent")).ToBeVisibleAsync();
             var (_, _, mail, _, _) = await Mailpit.NewAsync(claimQuery, claims);

@@ -59,7 +59,7 @@ public sealed class KnownBrowserTests : E2ETest
                 select gen_random_uuid(), id, '\x00'::bytea, now() - interval '3 hours', now() - interval '3 hours', 0, now()
                 from identity."user", generate_series(1, 50) where email = '{email}'
                 """);
-            var before = await Mailpit.CountAsync($"to:\"{email}\"");
+            var before = await Mailpit.IdsAsync($"to:\"{email}\"");
 
             // 3. A stranger asks first: the page answers the same as ever.
             await AskForCodeAsync(stranger.Page, email);
@@ -68,13 +68,13 @@ public sealed class KnownBrowserTests : E2ETest
             //    browser's code has arrived, a code for the stranger would have arrived before it: exactly one came.
             await AskForCodeAsync(page, email);
             var until = DateTime.UtcNow.AddSeconds(45);
-            while (await Mailpit.CountAsync($"to:\"{email}\"") == before)
+            while ((await Mailpit.IdsAsync($"to:\"{email}\"")).IsSubsetOf(before))
             {
                 DateTime.UtcNow.ShouldBeLessThan(until, "the usual browser's code arrives in Mailpit");
                 await page.WaitForTimeoutAsync(500);
             }
 
-            (await Mailpit.CountAsync($"to:\"{email}\"")).ShouldBe(before + 1, "the shared limit holds for a stranger's browser");
+            (await Mailpit.IdsAsync($"to:\"{email}\"")).Except(before).Count().ShouldBe(1, "the shared limit holds for a stranger's browser");
             var code = await Mailpit.CodeAsync(email);
 
             // 5. The code is refused in the stranger's browser, and the usual one signs in with it.

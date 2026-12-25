@@ -166,7 +166,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
     }
 
     /// <summary>Registers an organisation with a website, whose confirming form then shows whether its representative may act; returns its page's path.</summary>
-    private static async Task<string> RegisterOrganisationAsync(IPage page)
+    internal static async Task<string> RegisterOrganisationAsync(IPage page)
     {
         var run = Guid.NewGuid().ToString("N")[..8];
         await page.GotoAsync(Base + "/organizacijos/nauja");
@@ -184,7 +184,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         await page.GotoAsync(Base + "/prisijungti");
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
-        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(email));
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
         await page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
         await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();

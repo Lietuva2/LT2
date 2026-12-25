@@ -10,11 +10,12 @@ internal static class E2EData
 {
     /// <summary>
     /// Before the test's accounts (<paramref name="emails"/>, quoted for SQL) are deleted: the reports, moderators' actions and
-    /// histories on their arguments and on the organisations they registered or alone represent. Returns those organisations,
-    /// deleted after the accounts (<see cref="DeleteOrganisationsAsync"/>: an account registered with an organisation's code
-    /// still refers to the code until then).
+    /// histories on their arguments and on the organisations they registered or alone represent. Returns what is deleted after
+    /// the accounts: those organisations (<see cref="DeleteOrganisationsAsync"/>: an account registered with an organisation's
+    /// code still refers to the code until then), and the ids of the texts that go with the accounts
+    /// (<see cref="ForgetMemberEventsAsync"/>), which nothing in the database tells afterwards.
     /// </summary>
-    public static async Task<IReadOnlyList<Guid>> ForgetAsync(string emails)
+    public static async Task<(IReadOnlyList<Guid> Organisations, IReadOnlyList<Guid> Texts)> ForgetAsync(string emails)
     {
         var output = await E2ESteps.SqlAsync(
             $"""
@@ -28,11 +29,30 @@ internal static class E2EData
             delete from appeals.report where target_kind = 'reason' and target_id in (select id from t_reason);
             delete from appeals.moderation_action where target_kind = 'reason' and target_id in (select id from t_reason);
             delete from appeals.revision where entity_kind = 'reason' and entity_id in (select id from t_reason);
-            select id from t_org;
+            select 'organisation ' || id from t_org;
+            select 'text ' || id from t_reason;
+            select 'text ' || id from appeals.comment
+             where author_user_id in (select id from t_user) or (target_kind = 'reason' and target_id in (select id from t_reason));
             commit;
             """);
-        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(l => Guid.TryParse(l, out _)).Select(Guid.Parse).ToList();
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return (Ids("organisation "), Ids("text "));
+
+        List<Guid> Ids(string kind) =>
+            lines.Where(l => l.StartsWith(kind, StringComparison.Ordinal)).Select(l => Guid.Parse(l[kind.Length..])).ToList();
+    }
+
+    /// <summary>
+    /// After the test's accounts are deleted: the follow job's records (<c>notify.bill_event</c>, kind <c>member</c>) of their
+    /// arguments and comments (<paramref name="texts"/>, from <see cref="ForgetAsync"/>), which the product keeps. By the texts
+    /// themselves, whoever else is followed: a record of anyone else's text stays.
+    /// </summary>
+    public static async Task ForgetMemberEventsAsync(IReadOnlyList<Guid> texts)
+    {
+        if (texts.Count > 0)
+        {
+            await E2ESteps.SqlAsync($"delete from notify.bill_event where kind = 'member' and key in ({string.Join(",", texts.Select(t => $"'{t}'"))})");
+        }
     }
 
     /// <summary>
@@ -43,10 +63,9 @@ internal static class E2EData
     /// the product), when nothing is left on it: no side, argument, flag, statement, response, comment, description, report,
     /// moderator's action or history.</item>
     /// <item>The follow job's records (<c>notify.bill_event</c>) of a planned date, a vote or an MP's answer made during the test
-    /// about a bill nobody follows any more, and of a member's new argument when nobody follows a member: nobody is left to
-    /// tell, so the job does not make them again. Its comment records
-    /// stay: they are also where its next window starts (design 8.23.14), so removing one would make it read comments again
-    /// (leftovers.sql does not count them).</item>
+    /// about a bill nobody follows any more: nobody is left to tell, so the job does not make them again. Those of a member's
+    /// new text go by the text (<see cref="ForgetMemberEventsAsync"/>). Its comment records stay: they are also where its next
+    /// window starts (design 8.23.14), so removing one would make it read comments again (leftovers.sql does not count them).</item>
     /// </list>
     /// Records and events from before the test, or still followed by someone else (the demonstration members), stay.
     /// </summary>
@@ -70,9 +89,6 @@ internal static class E2EData
             delete from notify.bill_event e
              where e.first_seen >= '{at}' and e.kind in ('planned', 'voted', 'response')
                and not exists (select 1 from notify.follow f where f.kind = 'bill' and f.key = e.bill_number);
-            delete from notify.bill_event e
-             where e.first_seen >= '{at}' and e.kind = 'member'
-               and not exists (select 1 from notify.follow f where f.kind = 'member');
             commit;
             """);
     }

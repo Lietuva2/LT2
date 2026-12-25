@@ -54,6 +54,35 @@ public sealed class PledgeTests(AdministratorFixture administrator) : E2ETest, I
         finally
         {
             await E2ESteps.SqlAsync($"delete from identity.pledge_campaign where title = '{title}'");
+            await GoneAsync(title);
+        }
+    }
+
+    /// <summary>
+    /// Waits until no page shows the campaign <paramref name="title"/>, deleted by SQL: the site keeps the campaign read last for
+    /// ten seconds (design 8.30.3) and drops it early only for a change made through it, so the next test could still meet
+    /// its line at the top of a page. First the campaign as the API gives it, whose answer is that copy itself; then the pledge
+    /// page and the start page as a new visitor gets them (the start page has a visitors' copy of its own, design 9.5).
+    /// </summary>
+    private static async Task GoneAsync(string title)
+    {
+        using var visitor = new HttpClient(new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true });
+        foreach (var path in new[] { "/api/v1/pledges/campaign", "/parama", "/" })
+        {
+            var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+            while (true)
+            {
+                using var answer = await visitor.GetAsync(E2ESteps.Base + path);
+                // Without a campaign the API answers 404 (pledge.no-campaign) and the pages 200; anything else tells nothing.
+                ((int)answer.StatusCode).ShouldBeOneOf([200, 404], path);
+                if (!System.Net.WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync()).Contains(title, StringComparison.Ordinal))
+                {
+                    break;
+                }
+
+                DateTime.UtcNow.ShouldBeLessThan(until, $"{path} no longer shows the deleted campaign");
+                await Task.Delay(500);
+            }
         }
     }
 

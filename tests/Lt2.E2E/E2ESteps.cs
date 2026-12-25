@@ -8,7 +8,7 @@ namespace Lt2.E2E;
 /// <summary>
 /// The local Mailpit the stack sends to: the newest message to an address, waited for. An address that gets other mail while
 /// a test runs (an MP's official address gets the summaries) is read by subject, and a message the test has just caused is
-/// waited for by count (<see cref="NewAsync"/>, <see cref="NewCodeAsync"/>), never taken as whatever is newest.
+/// waited for by id (<see cref="NewAsync"/>, <see cref="NewCodeAsync"/>), never taken as whatever is newest.
 /// </summary>
 internal static partial class Mailpit
 {
@@ -43,41 +43,31 @@ internal static partial class Mailpit
     /// The newest email matching a Mailpit <paramref name="query"/> (for example <c>subject:"…"</c>), waited for: its id,
     /// subject, text and HTML parts and its headers (design 8.19.3: <c>List-Unsubscribe</c>).
     /// </summary>
-    public static async Task<(string Id, string Subject, string Text, string Html, JsonElement Headers)> FullAsync(string query, TimeSpan? wait = null)
+    public static Task<(string Id, string Subject, string Text, string Html, JsonElement Headers)> FullAsync(string query, TimeSpan? wait = null) =>
+        NewAsync(query, new HashSet<string>(), wait);
+
+    /// <summary>
+    /// The newest email matching <paramref name="query"/> that is not one of <paramref name="before"/> (<see cref="IdsAsync"/>,
+    /// read before the act that sends it): the one the test has just caused, not an earlier one with the same subject. By id, not
+    /// by how many match: a full mailbox drops its oldest as new ones come, and the number then need not grow. Waits up
+    /// to <paramref name="wait"/> (60 s).
+    /// </summary>
+    public static async Task<(string Id, string Subject, string Text, string Html, JsonElement Headers)> NewAsync(string query, IReadOnlySet<string> before, TimeSpan? wait = null)
     {
         using var http = new HttpClient { BaseAddress = new Uri(Url) };
         var until = DateTime.UtcNow + (wait ?? TimeSpan.FromSeconds(60));
         while (true)
         {
-            var search = await http.GetFromJsonAsync<JsonElement>($"/api/v1/search?query={Uri.EscapeDataString(query)}");
-            var messages = search.GetProperty("messages");
-            if (messages.GetArrayLength() > 0)
+            if ((await SearchAsync(http, query)).FirstOrDefault(m => !before.Contains(m.Id)) is { Id: { } id } found)
             {
-                var id = messages[0].GetProperty("ID").GetString()!;
                 var message = await http.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}");
                 var headers = await http.GetFromJsonAsync<JsonElement>($"/api/v1/message/{id}/headers");
-                return (id, messages[0].GetProperty("Subject").GetString()!, message.GetProperty("Text").GetString()!, message.GetProperty("HTML").GetString() ?? "", headers);
+                return (id, found.Subject, message.GetProperty("Text").GetString()!, message.GetProperty("HTML").GetString() ?? "", headers);
             }
 
-            DateTime.UtcNow.ShouldBeLessThan(until, $"an email matching {query} arrives in Mailpit");
+            DateTime.UtcNow.ShouldBeLessThan(until, $"{(before.Count == 0 ? "an" : "a new")} email matching {query} arrives in Mailpit");
             await Task.Delay(500);
         }
-    }
-
-    /// <summary>
-    /// The newest email matching <paramref name="query"/> once more than <paramref name="before"/> match it: the one the test
-    /// has just caused, not an earlier one with the same subject. Waits up to <paramref name="wait"/> (60 s).
-    /// </summary>
-    public static async Task<(string Id, string Subject, string Text, string Html, JsonElement Headers)> NewAsync(string query, int before, TimeSpan? wait = null)
-    {
-        var until = DateTime.UtcNow + (wait ?? TimeSpan.FromSeconds(60));
-        while (await CountAsync(query) <= before)
-        {
-            DateTime.UtcNow.ShouldBeLessThan(until, $"a new email matching {query} arrives in Mailpit");
-            await Task.Delay(500);
-        }
-
-        return await FullAsync(query);
     }
 
     /// <summary>The Mailpit query for the registration emails to an MP's official address (design 8.5.2: the take-over link).</summary>
@@ -86,29 +76,31 @@ internal static partial class Mailpit
     /// <summary>The Mailpit query for the sign-in code emails to <paramref name="email"/>.</summary>
     public static string CodeQuery(string email) => $"to:\"{email}\" subject:\"prisijungimo kodas\"";
 
-    /// <summary>How many emails match a Mailpit <paramref name="query"/> now.</summary>
-    public static async Task<int> CountAsync(string query)
+    /// <summary>The ids of every email matching a Mailpit <paramref name="query"/> now.</summary>
+    public static async Task<IReadOnlySet<string>> IdsAsync(string query)
     {
         using var http = new HttpClient { BaseAddress = new Uri(Url) };
-        var search = await http.GetFromJsonAsync<JsonElement>($"/api/v1/search?query={Uri.EscapeDataString(query)}");
-        return search.GetProperty("messages_count").GetInt32();
+        return (await SearchAsync(http, query)).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>Every email matching <paramref name="query"/>, newest first (Mailpit gives 50 unless asked for more).</summary>
+    private static async Task<List<(string Id, string Subject)>> SearchAsync(HttpClient http, string query)
+    {
+        var search = await http.GetFromJsonAsync<JsonElement>($"/api/v1/search?limit=100000&query={Uri.EscapeDataString(query)}");
+        return search.GetProperty("messages").EnumerateArray()
+            .Select(m => (m.GetProperty("ID").GetString()!, m.GetProperty("Subject").GetString()!))
+            .ToList();
     }
 
     /// <summary>
-    /// The code of a sign-in email to <paramref name="email"/> newer than the <paramref name="before"/> such emails there were,
-    /// waited for (45 s).
+    /// The code of a sign-in email to <paramref name="email"/> that is not one of <paramref name="before"/> (<see cref="IdsAsync"/>
+    /// of <see cref="CodeQuery"/>), waited for (45 s).
     /// </summary>
-    public static async Task<string> NewCodeAsync(string email, int before)
+    public static async Task<string> NewCodeAsync(string email, IReadOnlySet<string> before)
     {
-        var query = CodeQuery(email);
-        var until = DateTime.UtcNow + TimeSpan.FromSeconds(45);
-        while (await CountAsync(query) <= before)
-        {
-            DateTime.UtcNow.ShouldBeLessThan(until, $"a new sign-in code for {email} arrives in Mailpit");
-            await Task.Delay(500);
-        }
-
-        return await CodeAsync(email);
+        var (_, subject, text, _, _) = await NewAsync(CodeQuery(email), before, TimeSpan.FromSeconds(45));
+        subject.ShouldStartWith("Lietuva 2.0 prisijungimo kodas");
+        return SixDigits().Match(text).Value;
     }
 
     /// <summary>Deletes every email to <paramref name="to"/> (a test's own address, after the test).</summary>
@@ -247,7 +239,7 @@ internal static partial class E2ESteps
 
         // An address may hold an earlier code (another test's sign-in) and other mail: only the new code. An MP's official
         // address gets the take-over link instead (RegisterWithOfficialAddressHereAsync).
-        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(email));
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
         await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
         // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest), also
         // when the code never comes.
@@ -267,7 +259,7 @@ internal static partial class E2ESteps
     /// <summary>
     /// Design 8.5.2, "Registering with the official address is the take-over": the registration form already open on
     /// <paramref name="page"/>, an MP's official address, the registration email (the take-over link, no six-digit code)
-    /// read from Mailpit by count, the link opened in this browser, and the name, the age and the terms of use on the
+    /// read from Mailpit by id, the link opened in this browser, and the name, the age and the terms of use on the
     /// take-over page. Leaves the page on the take-over itself (<c>#takeover</c>, the passkey not yet made) and returns the
     /// link, which is still good for the take-over.
     /// </summary>
@@ -278,8 +270,8 @@ internal static partial class E2ESteps
 
         // The official address may hold the mail of earlier runs and of other tests: only the email this registration sends.
         var query = Mailpit.MpRegistrationQuery(official);
-        var links = await Mailpit.CountAsync(query);
-        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(official));
+        var links = await Mailpit.IdsAsync(query);
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(official));
         await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
         // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest).
         await TestAccounts.RegisteredAsync(official, page.Context);
@@ -301,7 +293,7 @@ internal static partial class E2ESteps
         await registration.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
         await Assertions.Expect(page.Locator("#takeover")).ToBeVisibleAsync(new() { Timeout = Slow });
         page.Url.ShouldStartWith(Base + "/seimo-narys/perimti", Case.Sensitive, "the take-over follows on the same page");
-        (await Mailpit.CountAsync(Mailpit.CodeQuery(official))).ShouldBe(codes, "design 8.5.2: no six-digit code is sent with the link");
+        (await Mailpit.IdsAsync(Mailpit.CodeQuery(official))).Except(codes).ShouldBeEmpty("design 8.5.2: no six-digit code is sent with the link");
         return link;
     }
 

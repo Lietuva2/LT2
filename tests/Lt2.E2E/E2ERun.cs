@@ -366,7 +366,7 @@ internal static class TestAccounts
 
         using (var client = Client(null))
         {
-            var before = await Mailpit.CountAsync(Mailpit.CodeQuery(account.Email));
+            var before = await Mailpit.IdsAsync(Mailpit.CodeQuery(account.Email));
             var asked = await SendAsync(client, HttpMethod.Post, "/api/v1/auth/code", new { email = account.Email, botCheck = await E2ESteps.BotCheckAsync(client) });
             asked.ShouldBeOneOf([HttpStatusCode.OK, HttpStatusCode.NoContent, HttpStatusCode.Accepted], $"a sign-in code for {account.Email} to delete it");
             var code = await Mailpit.NewCodeAsync(account.Email, before);
@@ -499,11 +499,12 @@ public abstract class E2ETest : IAsyncLifetime
         _current = null;
         var problems = new List<string>();
         IReadOnlyList<Guid> organisations = [];
+        IReadOnlyList<Guid> texts = [];
         if (TestAccounts.EmailsOf(_id) is { } emails)
         {
             try
             {
-                organisations = await E2EData.ForgetAsync(emails);
+                (organisations, texts) = await E2EData.ForgetAsync(emails);
             }
             catch (Exception ex) when (ex is ShouldAssertException or InvalidOperationException)
             {
@@ -526,6 +527,7 @@ public abstract class E2ETest : IAsyncLifetime
 
         try
         {
+            await E2EData.ForgetMemberEventsAsync(texts);
             await E2EData.ForgetSinceAsync(_started);
         }
         catch (Exception ex) when (ex is ShouldAssertException or InvalidOperationException)
