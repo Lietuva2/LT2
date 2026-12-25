@@ -35,7 +35,11 @@ public sealed class DatePickTests : E2ETest
         (await native.GetAttributeAsync("aria-hidden")).ShouldBe("true");
         (await native.GetAttributeAsync("tabindex")).ShouldBe("-1");
         var box = (await native.BoundingBoxAsync())!;
-        (box.X, box.Y, box.Width, box.Height).ShouldBe((fieldBox.X, fieldBox.Y, fieldBox.Width, fieldBox.Height), "it lies over the text field");
+        // To the pixel: the script reads the field's size in whole pixels.
+        foreach (var (name, on, field) in new[] { ("x", box.X, fieldBox.X), ("y", box.Y, fieldBox.Y), ("width", box.Width, fieldBox.Width), ("height", box.Height, fieldBox.Height) })
+        {
+            on.ShouldBe(field, 1, $"it lies over the text field: {name}");
+        }
 
         // What the browser's popup would do on a pick: the input's value (always ISO) changes and "change" fires.
         await native.EvaluateAsync("el => { el.value = '2026-03-05'; el.dispatchEvent(new Event('change', { bubbles: true })); }");
@@ -47,7 +51,7 @@ public sealed class DatePickTests : E2ETest
         (await page.Locator("input[type=date]").CountAsync()).ShouldBe(1);
         (await native.InputValueAsync()).ShouldBe("2026-03-05");
 
-        await page.Locator("#votes-search button[type=submit]").ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync(u => u.Contains("iki=2026-03-05", StringComparison.Ordinal), new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(page.Locator("#votes-to")).ToHaveValueAsync("2026-03-05");
         session.ConsoleErrors.ShouldBeEmpty();
@@ -61,8 +65,10 @@ public sealed class DatePickTests : E2ETest
         var (text, button) = (page.Locator("#votes-to"), page.Locator("button[data-date-pick='votes-to']"));
 
         await text.FillAsync("2025-12-31");
-        await page.Locator("#votes-search button[type=submit]").ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync(u => u.Contains("iki=2025-12-31", StringComparison.Ordinal), new() { Timeout = E2ESteps.Slow });
+        // The address changes before the page is replaced in place: only the answer counts the filter that is set.
+        await Assertions.Expect(page.Locator("#votes-filters-toggle")).ToHaveTextAsync("Filtrai (1)");
         await Assertions.Expect(page.Locator("#votes-to")).ToHaveValueAsync("2025-12-31");
 
         await page.Locator("#votes-to").FillAsync("vakar");
@@ -81,7 +87,7 @@ public sealed class DatePickTests : E2ETest
         await Assertions.Expect(page.Locator("#votes-to")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("button[data-date-pick='votes-to']")).ToBeHiddenAsync();
         await page.Locator("#votes-to").FillAsync("2025-12-31");
-        await page.Locator("#votes-search button[type=submit]").ClickAsync();
+        await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync(u => u.Contains("iki=2025-12-31", StringComparison.Ordinal), new() { Timeout = E2ESteps.Slow });
     }
 
@@ -103,6 +109,7 @@ public sealed class DatePickTests : E2ETest
         };
         page.PageError += (_, error) => session.ConsoleErrors.Add("page error: " + error);
         await page.GotoAsync(Base + VotesPath);
+        await E2ESteps.OpenFiltersAsync(page, "votes-filters");
         await Assertions.Expect(page.Locator("#votes-to")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         return session;
     }

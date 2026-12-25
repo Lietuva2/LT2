@@ -200,11 +200,10 @@
     var hint = panel ? hintOf(panel) : null;
     if (!hint) return;
     var giveBack = focusInside(hint);
+    // Before closing: the browser itself gives the focus back while it closes the panel, and that must not open it again.
+    if (giveBack) stateOf(hint).noFocusOpen = true;
     close(hint);
-    if (giveBack) {
-      stateOf(hint).noFocusOpen = true;
-      triggerOf(hint).focus();
-    }
+    if (giveBack) triggerOf(hint).focus();
     event.preventDefault();
     event.stopPropagation();
   }, true);

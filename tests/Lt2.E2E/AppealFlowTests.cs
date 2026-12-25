@@ -81,7 +81,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await add.ClickAsync();
         // Design 8.15 (annex B25): "either side" is said by the switch itself and the methodology's "Argumentai".
         await Assertions.Expect(b.Locator("#write-reason")).Not.ToContainTextAsync("nepriklausomai nuo to, ko prašote patys");
-        await Assertions.Expect(b.Locator("#write-reason")).ToContainTextAsync("Argumentas bus viešas su jūsų vardu ir pasirinkta puse");
+        await Assertions.Expect(b.Locator("#write-reason")).ToContainTextAsync("Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.");
         // The side is the two-part switch "Už | Prieš" (owner, 2026-11-13): with no side of one's own, neither half.
         await Assertions.Expect(b.Locator("#reason-side .switch__half")).ToHaveTextAsync(["Už", "Prieš"]);
         await Assertions.Expect(b.Locator("#reason-side-for")).Not.ToBeCheckedAsync();
@@ -466,9 +466,9 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Gyventojų pajamų mokesčio įstatymo pataisa");
         await Assertions.Expect(page.Locator("#count-for .figure__num")).ToHaveTextAsync("6 800");
         await Assertions.Expect(page.Locator("#count-against .figure__num")).ToHaveTextAsync("4 280");
-        // The invented accounts age day by day, so the older-account counts grow from the seeded 6 150 and 3 900.
-        await Assertions.Expect(page.Locator("#count-for")).ToContainTextAsync(new Regex("\\d\\s\\d{3}\\s–\\spaskyros"));
-        await Assertions.Expect(page.Locator("#count-against")).ToContainTextAsync(new Regex("\\d\\s\\d{3}\\s–\\spaskyros"));
+        // The confirmed persons (design 6.2) take the place of the accounts older than 30 days.
+        await Assertions.Expect(page.Locator("#count-for")).ToContainTextAsync(new Regex("iš jų patvirtintų asmenų: \\d\\s\\d{3}"));
+        await Assertions.Expect(page.Locator("#count-against")).ToContainTextAsync(new Regex("iš jų patvirtintų asmenų: \\d\\s\\d{3}"));
         // The description and its label.
         await Assertions.Expect(page.Locator("#description-source")).ToContainTextAsync("Parašė moderatorius");
         await Assertions.Expect(page.GetByText("Didžiausias pajamas gaunantys dabar moka mažesnį efektyvųjį tarifą nei samdomi darbuotojai.")).ToBeVisibleAsync();
@@ -751,7 +751,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
     /// <summary>
     /// Under each argument one action row (design 8.16.1): "Man svarbu", "Aptarimas" and "⋯" on one line, one height of at
-    /// least 44 px, inside their column, under the name and on the name's left edge.
+    /// least 44 px, inside their column, under the name; the first one's text on the name's left edge (its padding stands outside).
     /// </summary>
     internal static async Task ActionsOnOneLineAsync(IPage page)
     {
@@ -769,7 +769,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
               if (boxes.some(b => b.height < 43.5)) out.push(row.id + ': an item lower than 44 px');
               if (Math.max(...boxes.map(b => b.right)) > said.getBoundingClientRect().right + 1) out.push(row.id + ': the row overflows its column');
               if (name && boxes[0].top < name.bottom - 1) out.push(row.id + ': the row is not under the name');
-              if (name && Math.abs(boxes[0].left - name.left) > 1) out.push(row.id + ': not on the name\'s left edge');
+              if (name && Math.abs(boxes[0].left + parseFloat(getComputedStyle(items[0]).paddingLeft) - name.left) > 1) out.push(row.id + ': not on the name\'s left edge');
               return out;
             })
             """);

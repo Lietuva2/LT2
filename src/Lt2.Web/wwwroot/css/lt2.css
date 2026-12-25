@@ -754,8 +754,9 @@ select.input:disabled { cursor: not-allowed; }
 .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
 @media (max-width: 36rem) { .totals { gap: var(--sp-3); } .totals .figure__num { font-size: 2.25rem; } }
 
-/* Plain tables for faction positions; they scroll inside themselves, never the page. */
-.table-wrap { overflow-x: auto; }
+/* Plain tables; they scroll inside themselves, never the page. Positioned, so that a heading for screen readers only
+   (.visually-hidden, absolute) in a column out of view is cut off with it rather than widening the page. */
+.table-wrap { position: relative; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .table th, .table td { text-align: left; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-top: 1px solid var(--rule); vertical-align: top; }
 .table th { font-weight: 700; color: var(--ink-2); }

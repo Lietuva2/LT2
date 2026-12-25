@@ -204,7 +204,7 @@ public sealed class MenuTests : E2ETest
         {
             await page.SetViewportSizeAsync(width, 900);
             await page.GotoAsync(E2ESteps.Base + "/metodika#where-to-find");
-            await Assertions.Expect(page.Locator("#where-to-find dd")).ToHaveCountAsync(13);
+            await Assertions.Expect(page.Locator("#where-to-find dd")).ToHaveCountAsync(15);
             await E2ESteps.NoSidewaysScrollAsync(page, $"/metodika at {width} px");
             await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, $"where-{width}.png"), FullPage = true });
         }

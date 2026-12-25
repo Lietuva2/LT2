@@ -291,6 +291,9 @@ services:
     image: axllent/mailpit:v1.35
     profiles: [local, mailpit]
     restart: unless-stopped
+    environment:
+      # The oldest emails go when there are more (500 is the viewer's own default).
+      MP_MAX_MESSAGES: ${LT2_MAILPIT_MAX_MESSAGES:-500}
     ports:
       - "127.0.0.1:${LT2_MAILPIT_PORT:-8025}:8025"
     read_only: true
