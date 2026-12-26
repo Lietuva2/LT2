@@ -6,7 +6,6 @@
 <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
 <data name="Error.Generic" xml:space="preserve"><value>Nepavyko. Bandykite dar kartą.</value></data>
 <data name="Error.Network" xml:space="preserve"><value>Nepavyko susisiekti su serveriu. Patikrinkite ryšį ir bandykite dar kartą.</value></data>
-<data name="Loading" xml:space="preserve"><value>Įkeliama…</value></data>
 <data name="Cancel" xml:space="preserve"><value>Atšaukti</value></data>
 <data name="Side.for" xml:space="preserve"><value>Prašau balsuoti už</value></data>
 <data name="Side.against" xml:space="preserve"><value>Prašau balsuoti prieš</value></data>

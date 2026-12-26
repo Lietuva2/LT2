@@ -86,8 +86,19 @@
         <Messages Message="@Message" Info="@Info" />
     </section>
 }
+else if (!_read)
+{
+    <Preloader Rows="@(Hidden ? 1 : 3)" />
+}
+else
+{
+    <Messages Inline="true" Message="@Message" />
+}
 
 @code {
+    /// <summary>The list was asked for and answered (or refused): the preloader is gone.</summary>
+    private bool _read;
+
     /// <summary>The moderators' tabs, told after an action so their counts are read again (design 8.3); null elsewhere.</summary>
     [CascadingParameter] public QueueChanges? QueueChanges { get; set; }
 
@@ -109,7 +120,8 @@
         if (RendererInfo.IsInteractive)
         {
             _administrator = await Account.IsAdministratorAsync(true);
-            Items = (await Profiles.GetModerationAsync()).Value;
+            Items = (await StartReadAsync(() => Profiles.GetModerationAsync())).Value;
+            _read = true;
         }
     }
 

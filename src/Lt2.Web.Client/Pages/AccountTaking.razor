@@ -9,7 +9,7 @@
    screens ("Moderavimas", "Nustatymai") are reached from the account item only (owner, 2026-11-19). *@
 @if (Me is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else
 {

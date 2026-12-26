@@ -13,7 +13,7 @@
     <h3 id="email-title">@L["EmailPart.Title"]</h3>
     @if (_me is null)
     {
-        <p class="small">@L["Loading"]</p>
+        <Preloader Stopped="@(Message is not null)" />
     }
     else
     {

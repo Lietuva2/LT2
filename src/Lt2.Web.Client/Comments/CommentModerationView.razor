@@ -21,9 +21,16 @@
         }
     </section>
 }
+else if (!_read)
+{
+    <Preloader Rows="@(Hidden ? 1 : 3)" />
+}
 <Messages Message="@Message" Info="@Info" />
 
 @code {
+    /// <summary>The list was asked for and answered (or refused): the preloader is gone.</summary>
+    private bool _read;
+
     [Parameter] public bool Hidden { get; set; }
 
     [PersistentState(AllowUpdates = true)] public CommentModerationResponse? Items { get; set; }
@@ -34,6 +41,7 @@
         {
             var result = await StartReadAsync(() => Moderation.GetAsync());
             Items = result.Value;
+            _read = true;
         }
     }
 }

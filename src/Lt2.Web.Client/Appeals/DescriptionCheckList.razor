@@ -14,7 +14,7 @@
 
 @if (Checks is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else if (Checks.Bills.Count == 0)
 {

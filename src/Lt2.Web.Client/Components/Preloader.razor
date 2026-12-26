@@ -1,0 +1,45 @@
+@inject IStringLocalizer<UiText> T
+
+@* What stands where a part of the page will be while it is read in the browser (design 8.16.7; owner, 2026-12-26): pale bars in the
+   shape of what is coming, with a slow sheen across them, and "Įkeliama…" for a screen reader. Only where something is certain
+   to come: a part that shows to some people only (an MP's, a representative's) says nothing until it is there. It is
+   drawn the same by the server and holds nothing of the reader's. The bars fade in after a moment, so a quick answer shows none; they stand
+   still with reduced motion and are not shown without script, where nothing would replace them. *@
+@if (!Stopped)
+{
+    <div class="preloader preloader--@Kind" id="@Id">
+        <span class="visually-hidden" role="status">@T["Loading"]</span>
+        @for (var row = 0; row < (Kind == Seats ? 1 : Rows); row++)
+        {
+            <div class="preloader__row" aria-hidden="true">
+                @for (var bar = 0; bar < Bars; bar++)
+                {
+                    <span class="preloader__bar"></span>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>A list's rows: a short line and a long one each.</summary>
+    public const string List = "list";
+
+    /// <summary>The cards of "Jūsų projektai", side by side as they will stand.</summary>
+    public const string Cards = "cards";
+
+    /// <summary>The hall's seats.</summary>
+    public const string Seats = "seats";
+
+    /// <summary>The shape of what is coming: <see cref="List"/>, <see cref="Cards"/> or <see cref="Seats"/>.</summary>
+    [Parameter] public string Kind { get; set; } = List;
+
+    [Parameter] public int Rows { get; set; } = 3;
+
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>The read has failed and the part's message says so: nothing is on its way any more.</summary>
+    [Parameter] public bool Stopped { get; set; }
+
+    private int Bars => Kind switch { Cards => 4, Seats => 1, _ => 2 };
+}

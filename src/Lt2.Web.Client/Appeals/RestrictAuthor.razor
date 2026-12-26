@@ -91,7 +91,7 @@
     {
         @if (Busy || !RendererInfo.IsInteractive)
         {
-            <p class="small">@L["Loading"]</p>
+            <Preloader Rows="2" />
         }
         <div class="row">
             <button type="button" class="btn btn--plain" id="restrict-cancel-@Key" disabled="@Busy" @onclick="CancelAsync">@L["Cancel"]</button>

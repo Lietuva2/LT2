@@ -19,7 +19,7 @@
     </ol>
     <h1>@L["Org.Invite.Title"]</h1>
     <NeedsScript />
-    @* Nothing until the browser has read the token: the server cannot know it. *@
+    @* The preloader until the browser has read the token: the server cannot know it. *@
     @if (_read && _token is null)
     {
         @* Owner, 2026-11-17: opened without the link's code, the page asks for the code shown beside the link. *@
@@ -49,6 +49,10 @@
                 <a class="btn btn--plain" href="@OrganisationWords.ProfilePath(Invite.Slug)">@L["Cancel"]</a>
             </div>
         </div>
+    }
+    else
+    {
+        <Preloader Rows="2" />
     }
     <Messages Message="@Message" Info="@Info" />
 </div>
