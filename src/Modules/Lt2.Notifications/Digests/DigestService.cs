@@ -500,7 +500,8 @@ internal sealed class DigestService(
         {
             // Only the prepared summaries' own bills, not every open one.
             var recordIds = await db.DigestItems.AsNoTracking().Where(i => prepared.Contains(i.RunId)).Select(i => i.RecordId).Distinct().ToListAsync(cancellationToken);
-            var candidates = (await source.CandidatesAsync(recordIds, await settings.CommittedConfirmedMinimumAsync(cancellationToken), cancellationToken)).ToDictionary(c => c.RecordId);
+            var confirmedMinimum = await settings.CommittedConfirmedMinimumAsync(cancellationToken);
+            var candidates = (await source.CandidatesAsync(recordIds, confirmedMinimum, cancellationToken)).ToDictionary(c => c.RecordId);
             var state = await StateAsync(db, cancellationToken);
             var recipients = (await mps.SittingMpsAsync(cancellationToken)).Where(m => m.HasOfficialAddress).ToList();
             var maxPerWeek = await settings.GetAsync(SettingKeys.DigestMaxPerWeek, cancellationToken);
@@ -523,7 +524,7 @@ internal sealed class DigestService(
                     await source.OrganisationStatementsAsync(items.Select(i => i.BillNumber).ToList(), cancellationToken), run.CreatedAt);
 
                 // And the supported proposals, as they would go now (design 8.33.5).
-                var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, await MinimumsAsync(run, cancellationToken), cancellationToken);
+                var proposals = await source.ProposalsAsync(items.Select(i => i.BillNumber).ToList(), run.CreatedAt, await MinimumsAsync(run, confirmedMinimum, cancellationToken), cancellationToken);
                 var plans = await PlansAsync(run, items, cancellationToken);
                 var committees = await CommitteesAsync(db, run, [], state.On, cancellationToken);
                 var leaves = items.ToDictionary(
@@ -547,10 +548,12 @@ internal sealed class DigestService(
                             .ToList();
                         var line = lines.GetValueOrDefault(i.BillNumber) ?? [];
                         var supported = proposals.GetValueOrDefault(i.BillNumber);
+                        // A closed bill's numbers are those of the preparation, without its confirmed persons: the switch or their minimum
+                        // may have changed since (design 6.6), and the bill does not go.
                         return c is null
                             ? new DigestReviewItem(i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                                 i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, Held: false, Gone: true, reasons,
-                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]) { ForConfirmed = i.ForConfirmed, AgainstConfirmed = i.AgainstConfirmed }
+                                Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id])
                             : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, c.Planned?.Stage ?? i.Stage, c.Planned?.Date ?? i.PlannedDate, c.For,
                                 c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days, c.SurgeSharePercent, c.SurgeWindowHours, c.Held, Gone: false, reasons,
                                 Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]) { ForConfirmed = c.ForConfirmed, AgainstConfirmed = c.AgainstConfirmed };
@@ -1331,10 +1334,14 @@ internal sealed class DigestService(
     /// confirmed persons' switch, read past the cache: what goes is written down for good.
     /// </summary>
     private async Task<DigestProposalMinimums> MinimumsAsync(DigestRun? run, CancellationToken ct) =>
+        await MinimumsAsync(run, await settings.CommittedConfirmedMinimumAsync(ct), ct);
+
+    /// <summary><see cref="MinimumsAsync(DigestRun?, CancellationToken)"/> with the confirmed persons' minimum already read for the bills.</summary>
+    private async Task<DigestProposalMinimums> MinimumsAsync(DigestRun? run, int? confirmed, CancellationToken ct) =>
         new(
             run?.ProposalMinimum ?? await settings.GetAsync(SettingKeys.DigestProposalMinimum, ct),
             Math.Max(run?.ProposalSideMinimum ?? 0, await settings.GetAsync(SettingKeys.ProposalsSideMinimum, ct)),
-            await settings.CommittedConfirmedMinimumAsync(ct));
+            confirmed);
 
     private static List<DigestReason> Snapshot(DigestItem i) =>
         JsonSerializer.Deserialize<List<DigestReason>>(i.Reasons, JsonSerializerOptions.Web) ?? [];

@@ -284,6 +284,7 @@
   <data name="ImportLog.Cause.no-connection" xml:space="preserve"><value>nepavyko prisijungti</value></data>
   <data name="ImportLog.Cause.paused" xml:space="preserve"><value>bandymai sustabdyti po kelių nesėkmių iš eilės</value></data>
   <data name="ImportLog.Cause.host-not-allowed" xml:space="preserve"><value>adresas neleidžiamas serverio nustatymuose</value></data>
+  <data name="ImportLog.Cause.incomplete" xml:space="preserve"><value>gautas ne visas dokumentas</value></data>
   <data name="ImportLog.Cause.no-form" xml:space="preserve"><value>e-seimo puslapyje nerasta reikiamos formos</value></data>
   <data name="ImportLog.Cause.no-results" xml:space="preserve"><value>paieška negrąžino rezultatų lentelės</value></data>
   <data name="ImportLog.Source.committee-conclusion" xml:space="preserve"><value>Komiteto išvada</value></data>

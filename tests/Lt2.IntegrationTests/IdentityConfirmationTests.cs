@@ -674,6 +674,71 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         }
     }
 
+    /// <summary>
+    /// Design 6.6: a prepared summary is still a preview. A bill closed since its preparation stays on the moderators' screen with the
+    /// numbers it had then, but never with its confirmed persons: confirming may have been switched off since, or their minimum raised.
+    /// </summary>
+    [Fact]
+    public async Task A_bill_closed_after_a_summary_was_prepared_is_shown_to_moderators_without_its_confirmed_persons()
+    {
+        await SetAsync("Identity:GroupMinimum", 1);
+        await SetAsync("Digest:ThresholdMinimum", 1);
+        await AddBillAsync();
+        await Database.ForgetPreparedAsync();
+        var (gone, coming) = (ReasonsToComeSteps.MondayInWeeks(88), ReasonsToComeSteps.MondayInWeeks(89)); // no other test makes summaries there
+        async Task SummariesAsync(DateOnly sitting, DateTimeOffset at)
+        {
+            await Database.PlanAsync(Bill, sitting);
+            await Host.RunDueAsync(at);
+        }
+
+        var (member, _) = await Host.MemberAsync();
+        var (second, _) = await Host.MemberAsync();
+        using var _m = member;
+        using var _s = second;
+        try
+        {
+            var moderator = (await StaffMembers.SharedAsync(Host, Database, "moderator")).Browser;
+            async Task<DigestReviewItemResponse> ShownAsync(DateOnly monday) =>
+                (await moderator.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation)).Runs.Single(r => r.RunDate == monday).Items.Single(i => i.BillNumber == Bill);
+            await Database.PrepareBillAsync(member, moderator, Bill, "against", threshold: 1);
+            await member.ConfirmIdentityAsync();
+            await CountAsync();
+            await SummariesAsync(gone.AddDays(3), MpSendingSteps.At(gone, 7, 5));
+            (await second.TakeSideAsync(Bill, "against")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await second.ConfirmIdentityAsync();
+            await CountAsync();
+            await SummariesAsync(coming.AddDays(3), MpSendingSteps.At(coming.AddDays(-1), 7, 5));
+            var open = await ShownAsync(coming);
+            (open.Gone, open.Against, open.AgainstConfirmed).ShouldBe((false, 2, 2));
+
+            await Database.ExecuteAsync(
+                "UPDATE appeals.bill_record SET status = 'closed', closed_at = now(), closed_reason = 'withdrawn', closed_for = 0, closed_for_older_than30days = 0, closed_against = 2, closed_against_older_than30days = 0 WHERE bill_number = @b",
+                ("b", Bill));
+            async Task NotSaidAsync(string when)
+            {
+                var item = await ShownAsync(coming);
+                (item.Gone, item.Against, item.ForConfirmed, item.AgainstConfirmed).ShouldBe((true, 2, null, null), when);
+                (await ShownAsync(gone)).AgainstConfirmed.ShouldBe(1, "a summary that went keeps what it said");
+            }
+
+            await using (await _admin.WithSettingAsync("Identity:GroupMinimum", 50))
+            {
+                await NotSaidAsync("two are fewer than the minimum now");
+            }
+
+            await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+            {
+                await NotSaidAsync("confirming is switched off");
+            }
+        }
+        finally
+        {
+            await Database.ForgetPreparedAsync();
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
+        }
+    }
+
     /// <summary>Design 6.6: what the account's part says of the counting follows the setting, whichever way the person was confirmed.</summary>
     [Fact]
     public async Task The_account_is_told_whether_confirmed_persons_are_counted()

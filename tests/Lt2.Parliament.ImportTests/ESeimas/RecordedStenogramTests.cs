@@ -1,4 +1,3 @@
-using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Debates;
 using Lt2.Vocabulary;
 
@@ -10,8 +9,9 @@ namespace Lt2.Parliament.ImportTests.ESeimas;
 /// </summary>
 public sealed class RecordedStenogramTests
 {
-    private static IReadOnlyList<StenogramPart> Parts() =>
-        StenogramParts.Split(BillTextPages.PlainText(RecordedAgendaTests.Recorded("stenogram-text.html.gz")));
+    private static string Html() => RecordedAgendaTests.Recorded("stenogram-text.html.gz");
+
+    private static IReadOnlyList<StenogramPart> Parts() => StenogramParts.Read(Html()).ShouldNotBeNull();
 
     [Fact]
     public void The_stenogram_splits_at_each_time_heading_with_the_item_s_title_after_it()
@@ -24,6 +24,35 @@ public sealed class RecordedStenogramTests
         parts[1].Title.ShouldBe("Aplinkos apsaugos įstatymo Nr. I-2223 pakeitimo įstatymo projektas Nr. XVP-1810(2) ( priėmimas )");
         parts.ShouldAllBe(p => p.Text.StartsWith(p.At + " val.\n" + p.Title, StringComparison.Ordinal));
         string.Join("\n", parts.Select(p => p.Text)).ShouldNotContain("STENOGRAMA", Case.Sensitive, "what comes before the first heading is left out");
+    }
+
+    [Fact]
+    public void A_stenogram_cut_off_on_the_way_is_not_read()
+    {
+        var html = Html();
+
+        StenogramParts.Read(html[..(html.Length / 2)]).ShouldBeNull();
+        StenogramParts.Read(html[..html.LastIndexOf("</html>", StringComparison.Ordinal)]).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("<html><body></body></html>", false)]
+    [InlineData("<html><body><p>Paslauga laikinai neveikia</p></body></html>", false)]
+    [InlineData("<html><body><p>STENOGRAMA</p><p>Iškilmingas posėdis be darbotvarkės klausimų.</p></body></html>", true)]
+    [InlineData("<html><body><p>10.00 val.</p><p>Projektas Nr. XVP-1</p><p>PIRMININKĖ. Pradedame.</p></body></html>", true)]
+    [InlineData("<html><body><p>10.00 val.</p><p>Projektas Nr. XVP-1</p><p>PIRMININKĖ. Pradedame.</p><p>10.30 val.</p></body></html>", false)]
+    [InlineData("<html><body><p>10.00 val.</p><p>Projektas Nr. XVP-1</p><p>PIRMININKĖ. Pradedame.</p><p>10.30 val.</p><p>Projektas Nr. XVP-2</p></body></html>", false)]
+    public void Only_a_whole_stenogram_is_read(string html, bool whole) => (StenogramParts.Read(html) is not null).ShouldBe(whole);
+
+    [Fact]
+    public void An_item_with_nothing_under_its_title_has_no_part()
+    {
+        var parts = StenogramParts.Read(
+            "<html><body><p>10.00 val.</p><p>Projektas Nr. XVP-0412 ( svarstymas )</p><p>10.30 val.</p><p>Projektas Nr. XVP-1</p><p>PIRMININKĖ. Pradedame.</p></body></html>").ShouldNotBeNull();
+
+        parts.ShouldHaveSingleItem().At.ShouldBe("10.30");
+        StenogramParts.Find(parts, "XVP-0412", BillStages.Consideration).ShouldBeNull();
     }
 
     [Fact]
@@ -83,6 +112,26 @@ public sealed class RecordedStenogramTests
 
         StenogramParts.AnyoneSpoke(part, ["Simonas Gentvilas"]).ShouldBeTrue();
     }
+
+    /// <summary>In the recorded text his only turn on XVP-970 starts "K . MASIULIS ( TS-LKDF ).": Word's formatting left the space.</summary>
+    [Fact]
+    public void A_space_the_formatting_left_in_a_speaker_s_name_does_not_hide_the_speech()
+    {
+        var part = StenogramParts.Find(Parts(), "XVP-970", BillStages.Consideration).ShouldNotBeNull();
+        part.ShouldContain("\nK . MASIULIS ( TS-LKDF ). Aš stengsiuosi labai trumpai.");
+
+        StenogramParts.AnyoneSpoke(part, ["Kęstutis Masiulis"]).ShouldBeTrue();
+        StenogramParts.AnyoneSpoke(part, ["Birutė Vėsaitė"]).ShouldBeFalse("the chair says she is not there");
+    }
+
+    [Theory]
+    [InlineData("K. SPŪDY S. Dėkoju už klausimą, kolegos.", true)]
+    [InlineData("K . S PŪDYS ( LSDPF ) . Dėkoju už klausimą, kolegos.", true)]
+    [InlineData("PIRMININKAS (K. SPŪDY S, LSDPF). Tęsiame posėdį, kolegos.", true)]
+    [InlineData("PIRMININKĖ . Kviečiu K. Spūdį. Jo nėra salėje, tad balsuojame.", false)]
+    [InlineData("K. SPŪDYS. Atsisakau.\nP IRMININKĖ . Dėkoju, tada balsuojame dėl viso projekto.", false)]
+    public void Spaces_inside_the_names_do_not_change_who_spoke(string lines, bool spoke) =>
+        StenogramParts.AnyoneSpoke("10.30 val.\nProjektas Nr. XVP-0412 (svarstymas)\n" + lines, ["Kęstutis Spūdys"]).ShouldBe(spoke);
 
     [Theory]
     [InlineData("J. PETRAITIS (RPF). Persigalvojau.", false)]
