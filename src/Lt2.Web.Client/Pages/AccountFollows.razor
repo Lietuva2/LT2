@@ -7,7 +7,7 @@
    8.20.1, 8.25.5) and how often they come (design 8.24). Every follow email links to #followed-items here. *@
 @if (Me is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else
 {
@@ -21,6 +21,8 @@ else
         <EmailRhythm />
     </section>
 }
+
+<Messages Message="@Message" Info="@Info" />
 
 @code {
     protected override async Task OnInitializedAsync() => await LoadMeAsync();

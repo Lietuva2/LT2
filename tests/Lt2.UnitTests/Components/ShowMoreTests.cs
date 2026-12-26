@@ -48,4 +48,19 @@ public sealed class ShowMoreTests : BunitContext
 
         Render<ShowMore>(p => p.Add(c => c.Id, "all").Add(c => c.Shown, 12).Add(c => c.Total, 12)).FindAll("a").ShouldBeEmpty();
     }
+
+    [Fact]
+    public void While_the_island_reads_the_next_page_the_preloader_stands_where_its_rows_will()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var page = new TaskCompletionSource();
+        var more = Render<ShowMore>(p => p.Add(c => c.Id, "comments-more").Add(c => c.Href, "/seimas/XVP-0412?komentarai=x-20").Add(c => c.OnMore, () => page.Task));
+        more.FindAll(".preloader").ShouldBeEmpty();
+
+        more.Find("a#comments-more").Click();
+        more.Find(".preloader + #comments-more-line").GetAttribute("aria-busy").ShouldBe("true");
+
+        page.SetResult();
+        more.WaitForAssertion(() => more.FindAll(".preloader").ShouldBeEmpty());
+    }
 }

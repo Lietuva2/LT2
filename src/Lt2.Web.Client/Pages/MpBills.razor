@@ -34,7 +34,7 @@
 }
 else if (_bills is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else
 {
@@ -106,6 +106,8 @@ else
     </section>
 }
 
+<Messages Inline="true" Message="@Message" />
+
 @code {
     private MpBillsResponse? _bills;
     private bool _refused;
@@ -118,8 +120,9 @@ else
             return;
         }
 
-        var result = await Responses.GetMyBillsAsync();
-        _refused = !result.IsSuccess;
+        // Lost on the network, the message says so; any other refusal means the account speaks for no MP.
+        var result = await StartReadAsync(() => Responses.GetMyBillsAsync());
+        _refused = !result.IsSuccess && Message is null;
         _bills = result.Value;
     }
 }

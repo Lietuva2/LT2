@@ -11,7 +11,7 @@
    (design 8.11.8); no share link (owner, 2026-11-19: it took too much room; the bill's page keeps it). Everything comes
    from the member's own answers (their follows, with each bill's planned date and last vote, and their sides), asked
    only in the browser, so nothing of them shows until they have loaded and nothing of them is
-   in the page's HTML: until then the panel is its frame with the heading (my-agenda--waiting), holding the agenda's place. When the member takes, changes or withdraws a side in a row of the timeline, the panel follows
+   in the page's HTML: until then the panel is its frame with the heading and the preloader (my-agenda--waiting), holding the agenda's place. When the member takes, changes or withdraws a side in a row of the timeline, the panel follows
    without a reload (MyAgendaState.Changed). The heading row stays at the top of the screen while the sheet scrolls past
    (.list-head, design 8.16.5). *@
 @if (_rows is { } rows && !(rows.Count == 0 && _startShown))
@@ -46,10 +46,11 @@
 }
 else if (_waiting && Message is null)
 {
-    @* Its frame while the member's own answer is read (rendered by the server too: the heading only, nothing of the member's),
+    @* Its frame while the member's own answer is read (rendered by the server too: the heading and pale bars, nothing of the member's),
        so the agenda below starts where it will stay instead of moving down when the panel fills in (design 8.7). *@
     <section class="sheet stack stack--tight my-agenda my-agenda--waiting" aria-labelledby="h-my-agenda" aria-busy="true" id="my-agenda-waiting">
         <div class="row list-head"><h2 id="h-my-agenda">@L["Mine.Title"]</h2></div>
+        <Preloader Kind="@Preloader.Cards" />
     </section>
 }
 else if (Message is not null)

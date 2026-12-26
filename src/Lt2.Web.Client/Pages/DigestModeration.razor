@@ -45,7 +45,7 @@
 }
 else if (Data is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else if (Data.Runs.Count == 0)
 {

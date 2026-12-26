@@ -81,8 +81,19 @@
         }
     </section>
 }
+else if (!_read)
+{
+    <Preloader Rows="1" />
+}
+else
+{
+    <Messages Inline="true" Message="@Message" />
+}
 
 @code {
+    /// <summary>The list was asked for and answered (or refused): the preloader is gone.</summary>
+    private bool _read;
+
     [PersistentState(AllowUpdates = true)] public HiddenOrganisationsResponse? Items { get; set; }
 
     /// <summary>
@@ -94,6 +105,7 @@
         if (RendererInfo.IsInteractive)
         {
             Items ??= (await StartReadAsync(() => Moderation.GetHiddenAsync())).Value;
+            _read = true;
         }
     }
 }

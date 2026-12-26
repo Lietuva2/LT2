@@ -39,7 +39,7 @@
 {
     @if (Administrator is null)
     {
-        <p class="small">@L["Loading"]</p>
+        <Preloader Stopped="@(Message is not null)" />
     }
     else
     {
@@ -54,7 +54,7 @@ else
         <p class="small">@L["Acc.Mps.Lead"]</p>
         @if (Links is null)
         {
-            <p class="small">@L["Loading"]</p>
+            <Preloader Stopped="@(Message is not null)" />
         }
         else if (Links.Count == 0)
         {
@@ -106,7 +106,7 @@ else
         <p class="small">@L["Acc.Locked.Lead"]</p>
         @if (LockedList is null)
         {
-            <p class="small">@L["Loading"]</p>
+            <Preloader Stopped="@(Message is not null)" />
         }
         else if (LockedList.Count == 0)
         {

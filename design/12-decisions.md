@@ -506,6 +506,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - `/projektai`'s "Planuojami per 14 dienų" is a box under the search form's "Filtrai", applied with the form, not a link on a
   line of its own; no date range filter, since planned dates reach about two weeks ahead (8.12.5; owner, 2026-11-21).
 
+- A part read in the browser after the page is there shows a preloader in its place until it comes: "Jūsų projektai" and
+  every other such part (8.16.7; owner, 2026-12-26).
+
 ## 8.19 Sending the summaries
 
 - A weekly or before-vote summary is prepared `Digest:ReviewHours` (24) before it goes: its bills and arguments are fixed

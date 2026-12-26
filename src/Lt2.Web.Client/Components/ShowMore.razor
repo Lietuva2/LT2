@@ -7,6 +7,11 @@
    handles OnMore, it fetches and appends the next page on its own. It focuses the first item added without scrolling.
    The browser and enhanced navigation leave the click to the island once it runs. Further links of the list (an older page)
    go in ChildContent, after it. *@
+@if (_busy)
+{
+    @* Design 8.16.7: the rows an island is reading, where they will stand. *@
+    <Preloader Rows="2" />
+}
 <div class="row show-more" id="@(Id + "-line")" aria-busy="@(_busy ? "true" : null)">
     @if (Total is { } total)
     {

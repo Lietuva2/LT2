@@ -201,7 +201,7 @@ public sealed class MyAgendaTests : BunitContext
         var mark = Mark(Sided, "2026-11-19-XVP-0412");
         var side = Side(Sided, "2026-11-19-XVP-0412");
 
-        // Only the panel's frame with its heading, holding the agenda's place: nothing of the member's.
+        // Only the panel's frame with its heading and the preloader, holding the agenda's place: nothing of the member's.
         panel.Find("#my-agenda-waiting").GetAttribute("aria-busy").ShouldBe("true");
         panel.Find("#my-agenda-waiting > .row.list-head:first-child > #h-my-agenda").TextContent.ShouldBe(Text("Mine.Title"));
         panel.FindAll("li").ShouldBeEmpty();
@@ -232,10 +232,12 @@ public sealed class MyAgendaTests : BunitContext
 
         panel.Find("#my-agenda-waiting h2").TextContent.ShouldBe(Text("Mine.Title"));
         panel.Find("#my-agenda-waiting").ClassList.ShouldContain("my-agenda");
+        panel.FindAll("#my-agenda-waiting .preloader--cards .preloader__row").Count.ShouldBe(3, "design 8.16.7: pale cards until the answer");
 
         answer.SetResult(Follows(Bill(Followed, plannedIn: 1), Bill(Sided, plannedIn: 3)));
         panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Count.ShouldBe(2));
         panel.FindAll("#my-agenda-waiting").ShouldBeEmpty();
+        panel.FindAll(".preloader").ShouldBeEmpty();
     }
 
     [Fact]

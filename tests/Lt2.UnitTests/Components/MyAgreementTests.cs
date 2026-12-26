@@ -10,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.26.4: "Kas Seime balsuoja taip, kaip prašote jūs" is filled only in the browser and only for the caller: nothing is asked or
-/// shown while the server prerenders, a visitor gets the sign-in link back to the page, and a member's rows show a share
+/// Design 8.26.4: "Kas Seime balsuoja taip, kaip prašote jūs" is filled only in the browser and only for the caller: nothing is asked while
+/// the server prerenders (its place holds the preloader), a visitor gets the sign-in link back to the page, and a member's rows show a share
 /// only from 20 common votes, "maža imtis" below.
 /// </summary>
 public sealed class MyAgreementTests : BunitContext
@@ -32,14 +32,15 @@ public sealed class MyAgreementTests : BunitContext
         new(bills, 0, 20, [new AgreementRowResponse("reformu-partijos-frakcija", "Reformų partijos frakcija", null, 30, false, 15, 20, 1, 0.75m)], mps);
 
     [Fact]
-    public void While_the_server_prerenders_nothing_is_asked_or_shown()
+    public void While_the_server_prerenders_nothing_is_asked_and_only_the_preloader_stands_there()
     {
         AddAuthorization().SetAuthorized("member@pavyzdys.test");
         SetRendererInfo(new RendererInfo("Server", isInteractive: false));
 
         var part = Render<MyAgreement>();
 
-        part.Markup.Trim().ShouldBeEmpty();
+        part.FindAll(".preloader--list .preloader__row").ShouldNotBeEmpty();
+        part.Find(".preloader").TextContent.Trim().ShouldBe("Įkeliama…", "nothing of the member's");
         _api.Calls.ShouldBeEmpty();
     }
 

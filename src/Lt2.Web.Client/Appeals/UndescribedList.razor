@@ -12,7 +12,7 @@
 
 @if (Undescribed is null)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else if (Undescribed.Bills.Count == 0)
 {

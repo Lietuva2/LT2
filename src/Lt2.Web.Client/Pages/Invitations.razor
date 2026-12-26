@@ -31,7 +31,7 @@
 }
 else if (Stats is not { } stats)
 {
-    <p class="small">@L["Loading"]</p>
+    <Preloader Stopped="@(Message is not null)" />
 }
 else
 {

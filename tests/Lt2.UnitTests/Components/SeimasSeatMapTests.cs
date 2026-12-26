@@ -105,7 +105,7 @@ public sealed class SeimasSeatMapTests : BunitContext
         var map = Open();
         var reading = map.InvokeAsync(() => map.Instance.Selected());
 
-        map.WaitForAssertion(() => map.Find("#seimas-seats-loading").TextContent.ShouldBe(L["Loading"].Value));
+        map.WaitForAssertion(() => map.Find("#seimas-seats-loading").TextContent.Trim().ShouldBe(L["Loading"].Value));
         release.SetResult(ApiResult<VoteResponse>.Ok(Vote(Ballots)));
         await reading;
         map.FindAll("#seimas-seats-loading").ShouldBeEmpty();
