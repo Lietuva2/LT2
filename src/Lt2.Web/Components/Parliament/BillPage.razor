@@ -5,6 +5,7 @@
 @using Lt2.Api.Contracts.Meta
 @using Lt2.Web.Client.Appeals
 @using Lt2.Web.Client.Organisations
+@using Lt2.Web.Client.Parliament
 @inject Lt2.Web.Services.Islands Islands
 @inject IParliamentApi Api
 @inject IMetaApi Meta
@@ -542,9 +543,10 @@
         : "";
 
     /// <summary>
-    /// "Stadijos Seime" (design 8.12.1): each stage's result from the open data, or "dar nebalsuota"; the stage a planned
-    /// date is for shows "Planuojama {date}" instead, and the date's source ("Iš kur ši data?") stands under the stages
-    /// (owner, 2026-11-18). One sheet: in the side column (a heading of the column's level) or, without one, full-width;
+    /// "Stadijos Seime" (design 8.12.1): each stage's result from the open data, "dar nebalsuota", or "Nėra duomenų"
+    /// for a stage whose vote the open data lacks (<see cref="BillStageRules.IsMissing"/>), filled as a stage behind the bill;
+    /// the stage a planned date is for shows "Planuojama {date}" instead, and the date's source ("Iš kur ši data?") stands
+    /// under the stages (owner, 2026-11-18). One sheet: in the side column (a heading of the column's level) or, without one, full-width;
     /// only the full-width one carries the e-seimas link, the side column's page having it in "Apie ką projektas".
     /// </summary>
     private RenderFragment StagesSheet(BillResponse b, bool inAside) =>
@@ -557,11 +559,15 @@
             {
                 <h2 id="h-stages">@F.T["Bill.Stages"]</h2>
             }
+            @{
+                var voted = VotedStages(b);
+            }
             <ol class="stages">
                 @foreach (var stage in Stages)
                 {
                     var result = b.Votes.LastOrDefault(v => v.Vote.Kind == VoteKinds.StageResult && v.Vote.Stage == stage);
-                    <li class="stage @(result is null ? "stage--next" : "")" id="stage-@stage">
+                    var missing = BillStageRules.IsMissing(stage, voted);
+                    <li class="stage @(result is null && !missing ? "stage--next" : "")" id="stage-@stage">
                         <span class="label">@F.Stage(stage)</span>
                         @if (result is null && PlannedStage(b) == stage && b.Planned is { } plan)
                         {
@@ -569,7 +575,7 @@
                         }
                         else if (result is null)
                         {
-                            <span class="small">@F.T["Bill.NotYet"]</span>
+                            <span class="small">@(missing ? F.T["Bill.NoData"] : F.T["Bill.NotYet"])</span>
                         }
                         else if (result.Vote.IsConsensus)
                         {
@@ -705,21 +711,13 @@
             }
         </section>;
 
-    /// <summary>
-    /// The stage a planned date is for: the one the agenda or the moderator names, else the first stage not voted on yet;
-    /// none when that stage already has a result.
-    /// </summary>
-    private static string? PlannedStage(BillResponse b)
-    {
-        if (b.Planned is null)
-        {
-            return null;
-        }
+    /// <summary>The stages with a result.</summary>
+    private static HashSet<string?> VotedStages(BillResponse b) =>
+        b.Votes.Where(v => v.Vote.Kind == VoteKinds.StageResult).Select(v => v.Vote.Stage).ToHashSet();
 
-        var voted = b.Votes.Where(v => v.Vote.Kind == VoteKinds.StageResult).Select(v => v.Vote.Stage).ToHashSet();
-        var stage = b.Planned.Stage ?? Stages.FirstOrDefault(s => !voted.Contains(s));
-        return stage is not null && !voted.Contains(stage) ? stage : null;
-    }
+    /// <summary>The stage a planned date is for (<see cref="BillStageRules.Planned"/>); none without one.</summary>
+    private static string? PlannedStage(BillResponse b) =>
+        b.Planned is { } planned ? BillStageRules.Planned(planned.Stage, VotedStages(b)) : null;
 
     /// <summary>The latest stage the Seimas voted on, shown when nothing is planned.</summary>
     internal static string? LastStage(BillResponse bill) =>

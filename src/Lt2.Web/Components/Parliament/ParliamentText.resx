@@ -117,6 +117,7 @@
   <data name="Bill.ESeimas" xml:space="preserve"><value>Projektas e. Seime</value></data>
   <data name="Bill.Stages" xml:space="preserve"><value>Stadijos Seime</value></data>
   <data name="Bill.NotYet" xml:space="preserve"><value>dar nebalsuota</value></data>
+  <data name="Bill.NoData" xml:space="preserve"><value>Nėra duomenų</value></data>
   <data name="Bill.Votes" xml:space="preserve"><value>Visi balsavimai dėl projekto</value></data>
   <data name="Bill.NoVotes" xml:space="preserve"><value>Balsavimų dar nėra.</value></data>
   <data name="Vote.Label" xml:space="preserve"><value>Balsavimas</value></data>
