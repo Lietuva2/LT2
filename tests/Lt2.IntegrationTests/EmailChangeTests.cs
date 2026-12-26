@@ -152,6 +152,7 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         var free = TestData.Email();
 
         using var toFree = await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = free });
+        var replaced = (await ChangeCodeAsync(free)).ShouldNotBeNull();
         using var toTaken = await browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = taken.ToUpperInvariant() });
 
         toTaken.StatusCode.ShouldBe(toFree.StatusCode);
@@ -162,7 +163,8 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         (await OutboxPayloadAsync("email.email-change-taken", taken)).EnumerateObject().Select(p => p.Name).ShouldBe(["to"], "no code, no link");
 
         // Nothing can be confirmed: the code of the free address was replaced by the request for the taken one.
-        await (await browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = (await ChangeCodeAsync(free))! }))
+        (await ChangeCodeAsync(free)).ShouldBeNull("its email, not sent yet, is taken back (design 6.8)");
+        await (await browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = replaced }))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
         (await browser.MeAsync()).Email.ShouldBe(email);
         (await holder.MeAsync()).Email.ShouldBe(taken);
@@ -221,6 +223,8 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         // Replaced by a newer one.
         var first = await AskAsync(browser, next);
         var second = await AskAsync(browser, next);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE kind = 'email.email-change-code' AND payload->>'to' = @e", ("e", next)))
+            .ShouldBe(1, "only the newest code's email waits");
         if (first != second)
         {
             await (await browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = first })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");

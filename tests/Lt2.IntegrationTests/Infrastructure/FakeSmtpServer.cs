@@ -6,18 +6,22 @@ namespace Lt2.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// A mail server on a loopback port that speaks just enough SMTP for MailKit: it counts the connections it was opened and
-/// closed, keeps each message's recipients, and can drop the connection after a given number of messages, as a real server
+/// closed and had open at once, keeps each message's sender and recipients, can refuse a connection beyond a limit, and can drop the connection after a given number of messages, as a real server
 /// does on an idle timeout or a cap on messages per connection.
 /// </summary>
 public sealed class FakeSmtpServer : IAsyncDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
-    private readonly List<string> _recipients = [];
+    private readonly List<(string From, string To)> _envelopes = [];
+    private readonly Lock _sessions = new();
     private readonly Task _accepting;
     private int _opened;
     private int _closed;
     private int _messages;
+    private int _open;
+    private int _mostOpen;
+    private int _refused;
 
     public FakeSmtpServer()
     {
@@ -30,18 +34,30 @@ public sealed class FakeSmtpServer : IAsyncDisposable
     /// <summary>After this many messages in all (counted from the start), the server closes the connection that took the last one.</summary>
     public int? DropAfter { get; set; }
 
+    /// <summary>How many connections may be open at once, as a provider limits an account; one more is refused with a 421.</summary>
+    public int? MaxSessions { get; set; }
+
+    /// <summary>The most connections open at once.</summary>
+    public int MostOpen => Volatile.Read(ref _mostOpen);
+
+    /// <summary>Connections refused for <see cref="MaxSessions"/>.</summary>
+    public int Refused => Volatile.Read(ref _refused);
+
     public int Opened => Volatile.Read(ref _opened);
 
     /// <summary>Connections that are over, by the client's QUIT or by the server's drop.</summary>
     public int Closed => Volatile.Read(ref _closed);
 
-    public IReadOnlyList<string> Recipients
+    public IReadOnlyList<string> Recipients => [.. Envelopes.Select(e => e.To)];
+
+    /// <summary>Each message's sender address and recipient, in the order taken.</summary>
+    public IReadOnlyList<(string From, string To)> Envelopes
     {
         get
         {
-            lock (_recipients)
+            lock (_envelopes)
             {
-                return [.. _recipients];
+                return [.. _envelopes];
             }
         }
     }
@@ -73,6 +89,14 @@ public sealed class FakeSmtpServer : IAsyncDisposable
 
     private async Task ServeAsync(TcpClient client)
     {
+        bool admitted;
+        lock (_sessions)
+        {
+            _open++;
+            _mostOpen = Math.Max(_mostOpen, _open);
+            admitted = MaxSessions is not { } most || _open <= most;
+        }
+
         try
         {
             using (client)
@@ -80,7 +104,15 @@ public sealed class FakeSmtpServer : IAsyncDisposable
             {
                 using var reader = new StreamReader(stream, Encoding.ASCII);
                 await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
+                if (!admitted)
+                {
+                    Interlocked.Increment(ref _refused);
+                    await writer.WriteLineAsync("421 Too many connections");
+                    return;
+                }
+
                 await writer.WriteLineAsync("220 smtp.pavyzdys.test ESMTP");
+                var from = "";
                 var to = new List<string>();
                 while (await reader.ReadLineAsync(_stop.Token) is { } line)
                 {
@@ -93,10 +125,11 @@ public sealed class FakeSmtpServer : IAsyncDisposable
                             break;
                         case "MAIL":
                             to.Clear();
+                            from = Address(line);
                             await writer.WriteLineAsync("250 OK");
                             break;
                         case "RCPT":
-                            to.Add(line[(line.IndexOf('<', StringComparison.Ordinal) + 1)..line.LastIndexOf('>')]);
+                            to.Add(Address(line));
                             await writer.WriteLineAsync("250 OK");
                             break;
                         case "DATA":
@@ -105,9 +138,9 @@ public sealed class FakeSmtpServer : IAsyncDisposable
                             {
                             }
 
-                            lock (_recipients)
+                            lock (_envelopes)
                             {
-                                _recipients.AddRange(to);
+                                _envelopes.AddRange(to.Select(t => (from, t)));
                             }
 
                             await writer.WriteLineAsync("250 Queued");
@@ -132,7 +165,18 @@ public sealed class FakeSmtpServer : IAsyncDisposable
         }
         finally
         {
+            lock (_sessions)
+            {
+                _open--;
+            }
+
             Interlocked.Increment(ref _closed);
         }
+    }
+
+    private static string Address(string line)
+    {
+        var start = line.IndexOf('<', StringComparison.Ordinal) + 1;
+        return line[start..line.IndexOf('>', start)];
     }
 }

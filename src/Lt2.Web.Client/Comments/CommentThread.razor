@@ -381,7 +381,14 @@
         }
 
         _loading = true;
-        await RunAsync(async () => _thread = (await Comments.GetThreadAsync(Kind, TargetId, Asked)).Value);
+        await RunAsync(async () =>
+        {
+            var read = await Comments.GetThreadAsync(Kind, TargetId, Asked);
+            if (Succeeded(read))
+            {
+                _thread = read.Value;
+            }
+        });
         _loading = false;
     }
 

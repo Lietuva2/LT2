@@ -162,6 +162,16 @@ public static class FactoryExtensions
             "SELECT count(*) FROM notify.outbox WHERE payload->>'to' = @to",
             ("to", email));
 
+    /// <summary>
+    /// How many codes were issued and emailed to the account (the two are written together), the replaced ones too: a replaced
+    /// code's unsent email is taken out of the outbox (design 6.8), so the outbox does not tell. Rows a test wrote itself have an
+    /// empty hash and do not count.
+    /// </summary>
+    public static Task<long> CodesSentAsync(this Lt2Factory factory, string email) =>
+        factory.Database.ScalarAsync<long>(
+            "SELECT count(*) FROM identity.sign_in_code c JOIN identity.\"user\" u ON u.id = c.user_id WHERE u.email = @e AND c.code_hash <> '\\x00'::bytea",
+            ("e", email));
+
     public static async Task<JsonElement> ProblemAsync(this HttpResponseMessage response)
     {
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");

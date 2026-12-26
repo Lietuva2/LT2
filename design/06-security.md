@@ -244,6 +244,11 @@ stand for an independent test, and nothing we publish calls it one.
   takes the code first. A stream at its ceiling or paused is left out of the batch. So a large batch of follow emails cannot
   delay a code by more than the time one email takes to send (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
+- **A replaced code is not sent after its replacement.** Where a new code replaces an earlier one (signing in, changing the
+  address, confirming an organisation, a pledge), the earlier one's email is taken out of the outbox in the same transaction,
+  and the dispatcher looks once more just before it starts a code's email. One already being sent goes ahead of the new one,
+  which waits for the next claim. This order is the one worker's: the site runs one. A known browser's code and another
+  browser's (6.2) do not replace each other, so both are sent.
 - **An email goes at least once, and no transaction waits for the mail server.** The dispatcher claims a batch in one
   short transaction (each row taken with `FOR UPDATE SKIP LOCKED` and given a lease of 15 minutes, during which it is due
   to no other worker), sends the rows four at a time, each with no transaction open, and finishes each in its own short transaction (deleted

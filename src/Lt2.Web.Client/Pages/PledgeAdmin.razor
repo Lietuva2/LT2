@@ -337,7 +337,7 @@ else
     {
         if (Campaigns is null)
         {
-            var list = await Pledges.CampaignsAsync();
+            var list = await StartReadAsync(() => Pledges.CampaignsAsync());
             _refused = list.Problem?.Status is 401 or 403;
             Campaigns = list.Value;
             if (!list.IsSuccess && !_refused)

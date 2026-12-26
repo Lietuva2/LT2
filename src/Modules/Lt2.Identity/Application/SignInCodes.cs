@@ -74,6 +74,11 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
             .Where(c => c.UserId == replaced && c.ConsumedAt == null && c.KnownDeviceId == browser)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedAt, now), cancellationToken);
 
+        // Its email goes with it if it was not sent yet: several emails go at once, so it could arrive after the new one (design 6.8).
+        // The key is the allowance's: the known browser's, else the account's.
+        var replaceKey = $"sign-in-code:{(sends ? browser ?? account : nobody)}";
+        await outbox.WithdrawAsync(replaceKey, transaction.GetDbTransaction(), cancellationToken);
+
         var id = Ids.New(clock);
         var code = SignInCodeRules.Generate();
         var hash = SignInCodeRules.Hash(id, code);
@@ -95,7 +100,7 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
 
         var email = new SignInCodeEmail(address!, code, (int)SignInCodeRules.Lifetime.TotalMinutes, purpose);
         await outbox.EnqueueAsync(
-            OutboxMessage.Create(MessageKinds.SignInCodeEmail, email),
+            OutboxMessage.Create(MessageKinds.SignInCodeEmail, email) with { ReplaceKey = replaceKey },
             transaction.GetDbTransaction(),
             cancellationToken);
     }

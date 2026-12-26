@@ -98,12 +98,12 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
             WHERE email = @e
             """,
             ("e", email));
-        var before = await _factory.OutboxCountAsync(email);
+        var before = await _factory.CodesSentAsync(email);
 
         using var response = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        (await _factory.OutboxCountAsync(email)).ShouldBe(before);
+        (await _factory.CodesSentAsync(email)).ShouldBe(before);
     }
 
     /// <summary>

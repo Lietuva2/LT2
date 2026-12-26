@@ -811,6 +811,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("recipient");
 
+                    b.Property<string>("ReplaceKey")
+                        .HasColumnType("text")
+                        .HasColumnName("replace_key");
+
                     b.HasKey("Id")
                         .HasName("pk_outbox");
 
@@ -829,6 +833,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
 
                     b.HasIndex("Recipient")
                         .HasDatabaseName("ix_outbox_recipient");
+
+                    b.HasIndex("ReplaceKey")
+                        .HasDatabaseName("ix_outbox_replace_key")
+                        .HasFilter("replace_key IS NOT NULL");
 
                     b.ToTable("outbox", "notify");
                 });

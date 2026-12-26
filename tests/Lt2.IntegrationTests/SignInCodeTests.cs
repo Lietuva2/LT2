@@ -58,12 +58,12 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
             tenth.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
 
-        (await Factory.OutboxCountAsync(email)).ShouldBe(2, "the tenth code of the day is sent");
+        (await Factory.CodesSentAsync(email)).ShouldBe(2, "the tenth code of the day is sent");
 
         using var eleventh = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
         eleventh.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await eleventh.Content.ReadAsStringAsync()).ShouldBeEmpty();
-        (await Factory.OutboxCountAsync(email)).ShouldBe(2, "the eleventh is not, though the hour has room");
+        (await Factory.CodesSentAsync(email)).ShouldBe(2, "the eleventh is not, though the hour has room");
         (await Database.ScalarAsync<long>(
             "SELECT count(*) FROM identity.sign_in_code c JOIN identity.\"user\" u ON u.id = c.user_id WHERE u.email = @e",
             ("e", email))).ShouldBe(10);
@@ -81,7 +81,7 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
             again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
 
-        (await Factory.OutboxCountAsync(email)).ShouldBe(5, "five codes an hour, whichever way they were asked for");
+        (await Factory.CodesSentAsync(email)).ShouldBe(5, "five codes an hour, whichever way they were asked for");
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
             .Select(_ => browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email })));
 
         answers.ShouldAllBe(a => a.StatusCode == HttpStatusCode.Accepted);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(5, "five codes an hour, however the requests arrive");
+        (await Factory.CodesSentAsync(email)).ShouldBe(5, "five codes an hour, however the requests arrive");
         (await Database.ScalarAsync<long>(
             "SELECT count(*) FROM identity.sign_in_code c JOIN identity.\"user\" u ON u.id = c.user_id WHERE u.email = @e",
             ("e", email))).ShouldBe(5);
@@ -116,6 +116,7 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
 
         var second = await Factory.LatestCodeAsync(email);
         second.ShouldNotBeNull();
+        (await Factory.OutboxCountAsync(email)).ShouldBe(1, "the replaced code's email, not sent yet, is taken back (design 6.8)");
         if (first != second)
         {
             using var old = await browser.PostAsync(ApiRoutes.Auth.SignIn, new SignInRequest { Email = email, Code = first });

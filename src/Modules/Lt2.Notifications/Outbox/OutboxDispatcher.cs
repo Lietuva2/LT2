@@ -17,7 +17,7 @@ namespace Lt2.Notifications.Outbox;
 /// closed when none are; each is then finished in its own short transaction: deleted on success, rescheduled with backoff on failure, given back untried when the mail server could not be reached. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
 /// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
 /// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the messages
-/// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
+/// being sent, the rest given back untried. A code replaced by a newer one is not sent once that is known. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
 /// the mail server refused, or whose mail server could not be reached, is left out of the batch for a while: its messages wait
 /// untouched while the other streams go on.
 /// </summary>
@@ -117,6 +117,13 @@ internal sealed class OutboxDispatcher(
                     continue;
                 }
 
+                if (row.Replaceable && !await StillThereAsync(row, claimed.Lease, cancellationToken))
+                {
+                    // A newer code replaced this one after the claim (design 6.8): it is not sent.
+                    untried = null;
+                    continue;
+                }
+
                 if (!first && stream != EmailStreams.Codes && await CodesWaitingAsync(claimed, cancellationToken))
                 {
                     // A code came due while this batch was going out: the rest goes back untried and the next claim takes the code first.
@@ -204,6 +211,18 @@ internal sealed class OutboxDispatcher(
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
+    /// <summary>
+    /// Whether a claimed row that a newer message can replace (<see cref="IOutbox.WithdrawAsync"/>) is still in the outbox. Asked
+    /// just before it is started; one replaced after that goes ahead of the newer one, which waits for the next claim.
+    /// </summary>
+    private async Task<bool> StillThereAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM notify.outbox WHERE id = @id AND claimed_until = @lease)");
+        command.Parameters.AddWithValue("id", row.Id);
+        command.Parameters.AddWithValue("lease", lease);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     public async Task<int> PurgeFailedAsync(CancellationToken cancellationToken)
     {
         await using var sends = dataSource.CreateCommand("DELETE FROM notify.stream_send WHERE sent_at < @cutoff");
@@ -242,7 +261,7 @@ internal sealed class OutboxDispatcher(
         var rows = new List<ClaimedRow>();
         await using (var select = new NpgsqlCommand(
             """
-            SELECT id, kind, payload::text, attempts
+            SELECT id, kind, payload::text, attempts, replace_key IS NOT NULL
             FROM notify.outbox
             WHERE failed_at IS NULL AND due_at <= @now AND (claimed_until IS NULL OR claimed_until <= @now) AND kind <> ALL(@held)
             ORDER BY kind = ANY(@first) DESC, due_at
@@ -259,7 +278,7 @@ internal sealed class OutboxDispatcher(
             await using var reader = await select.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                var row = new ClaimedRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3));
+                var row = new ClaimedRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), reader.GetBoolean(4));
                 if (StreamOf(row.Kind) is { } stream)
                 {
                     if (remaining[stream] <= 0)
@@ -683,8 +702,8 @@ internal sealed class OutboxDispatcher(
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    /// <summary>A row a claim took: what the send and the finish need.</summary>
-    internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts);
+    /// <summary>A row a claim took: what the send and the finish need, and whether a newer message can replace it.</summary>
+    internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts, bool Replaceable);
 
     /// <summary>
     /// A claimed batch, in the order to send it; its lease, until when a row of it may still be started, and whether the codes

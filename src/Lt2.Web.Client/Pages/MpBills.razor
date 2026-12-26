@@ -120,9 +120,13 @@ else
             return;
         }
 
-        // Lost on the network, the message says so; any other refusal means the account speaks for no MP.
+        // No session, no right or no linked MP: the page is not for this account. Any other failure says nothing about that.
         var result = await StartReadAsync(() => Responses.GetMyBillsAsync());
-        _refused = !result.IsSuccess && Message is null;
+        _refused = result.Problem?.Status is 401 or 403 or 404;
         _bills = result.Value;
+        if (!result.IsSuccess && !_refused)
+        {
+            Show(result.Problem);
+        }
     }
 }

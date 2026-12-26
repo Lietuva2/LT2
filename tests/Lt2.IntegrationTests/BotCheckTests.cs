@@ -64,12 +64,12 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
         using var browser = NewBrowser();
         var email = TestData.Email();
         await browser.RegisterAsync(email);
-        var before = await Factory.OutboxCountAsync(email);
+        var before = await Factory.CodesSentAsync(email);
 
         using var response = await browser.PostAsync(ApiRoutes.Auth.Code, Raw(email));
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bot-check.failed");
-        (await Factory.OutboxCountAsync(email)).ShouldBe(before);
+        (await Factory.CodesSentAsync(email)).ShouldBe(before);
     }
 
     [Theory]

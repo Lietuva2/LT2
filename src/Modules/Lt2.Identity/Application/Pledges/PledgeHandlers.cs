@@ -214,10 +214,12 @@ internal sealed partial class PledgeHandlers(
             return Result.Ok();
         }
 
-        // The newest request replaces the earlier ones.
+        // The newest request replaces the earlier ones, their unsent emails too (design 6.8).
         await db.PledgeRequests
             .Where(r => r.NormalizedEmail == normalized && r.ConsumedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ConsumedAt, now), cancellationToken);
+        var replaceKey = $"pledge-code:{normalized}";
+        await outbox.WithdrawAsync(replaceKey, transaction.GetDbTransaction(), cancellationToken);
 
         var id = Ids.New(clock);
         var code = SignInCodeRules.Generate();
@@ -240,7 +242,7 @@ internal sealed partial class PledgeHandlers(
         await outbox.EnqueueAsync(
             OutboxMessage.Create(
                 MessageKinds.PledgeCodeEmail,
-                new PledgeCodeEmail(email.Trim(), code, (int)SignInCodeRules.Lifetime.TotalMinutes, campaign.Title, pledge is null)),
+                new PledgeCodeEmail(email.Trim(), code, (int)SignInCodeRules.Lifetime.TotalMinutes, campaign.Title, pledge is null)) with { ReplaceKey = replaceKey },
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

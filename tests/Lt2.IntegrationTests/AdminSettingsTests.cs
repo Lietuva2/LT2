@@ -113,7 +113,7 @@ public sealed class AdminSettingsTests(DatabaseFixture database) : ApiTest(datab
                 request.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }
 
-            (await Factory.OutboxCountAsync(email)).ShouldBe(2);
+            (await Factory.CodesSentAsync(email)).ShouldBe(2);
         }
         finally
         {
