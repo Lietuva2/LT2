@@ -114,7 +114,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
             var record = (await SqlAsync($"select id from appeals.bill_record where bill_number = '{Bill}' and status = 'open'")).Trim();
             var date = (await SqlAsync("select to_char((now() at time zone 'Europe/Vilnius')::date, 'YYYY-MM-DD')")).Trim();
             var digestQuery = $"to:\"{Official}\" subject:\"Lietuva 2.0 suvestinė Seimo nariams, {date}\"";
-            var digestsBefore = await Mailpit.CountAsync(digestQuery);
+            var digestsBefore = await Mailpit.IdsAsync(digestQuery);
             await moderator.ConfirmFreshAsync();
             var (urgentStatus, urgentBody) = await E2ESteps.ApiAsync(mod, "POST", $"/api/v1/moderation/records/{record}/urgent", new { statement = "Bandymas (E2E): skubi suvestinė." });
             urgentStatus.ShouldBe(201, urgentBody);
@@ -122,7 +122,17 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
 
             // 5. The MP's mailbox: one email with both sides, the answer link, the closing lines and the one-click header.
             var digest = await Mailpit.NewAsync(digestQuery, digestsBefore);
-            (await Mailpit.CountAsync(digestQuery)).ShouldBe(digestsBefore + 1, "one email per MP");
+
+            // A sent email leaves the outbox (design 6.8), so once none of the summary's to this MP waits there, a second one would be
+            // in the mailbox too.
+            var untilSent = DateTime.UtcNow.AddSeconds(60);
+            while ((await SqlAsync($"select count(*) from notify.outbox where kind = 'email.mp-digest' and recipient = '{Official}' and created_at >= '{started}'::timestamp at time zone 'UTC'")).Trim() != "0")
+            {
+                DateTime.UtcNow.ShouldBeLessThan(untilSent, "every summary to the MP has left the outbox");
+                await Task.Delay(500);
+            }
+
+            (await Mailpit.IdsAsync(digestQuery)).Except(digestsBefore).ShouldBe([digest.Id], "one email per MP");
             digest.Text.ShouldContain($"{Bill} · Gyventojų pajamų mokesčio įstatymo pataisa");
             digest.Text.ShouldContain("Prašo balsuoti už:");
             digest.Text.ShouldContain("Prašo balsuoti prieš:");
@@ -155,7 +165,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
                 await E2ESteps.ShootBothAsync(page, Shots, "preferences");
                 // Each change is told to the official address; read the one just caused, not an earlier one (count first).
                 var changedQuery = $"to:\"{Official}\" subject:\"Lietuva 2.0: suvestinių nustatymai pakeisti\"";
-                var changes = await Mailpit.CountAsync(changedQuery);
+                var changes = await Mailpit.IdsAsync(changedQuery);
                 await page.Locator("#mp-mail-weekly").CheckAsync();
                 await page.Locator("#mp-mail-save").ClickAsync();
                 await Assertions.Expect(page.Locator("#mp-mail-info")).ToContainTextAsync("Išsaugota.", new() { Timeout = E2ESteps.Slow });
@@ -163,7 +173,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
                 var changed = await Mailpit.NewAsync(changedQuery, changes);
                 changed.Text.ShouldContain("Dabar: Tik kas savaitę.");
 
-                changes = await Mailpit.CountAsync(changedQuery);
+                changes = await Mailpit.IdsAsync(changedQuery);
                 using (var mailProgram = Insecure())
                 {
                     using var stop = await mailProgram.PostAsync(
@@ -178,7 +188,7 @@ public sealed partial class MpSendingTests(AppealFlowTests.ModeratorFixture mode
 
                 // 7. An extra recipient, confirmed from the official address; copies come only after that.
                 var confirmQuery = $"to:\"{Official}\" subject:\"Lietuva 2.0: patvirtinkite papildomą gavėją\"";
-                var confirms = await Mailpit.CountAsync(confirmQuery);
+                var confirms = await Mailpit.IdsAsync(confirmQuery);
                 await page.Locator("#mp-mail-extra-address").FillAsync(extra);
                 await page.Locator("#mp-mail-extra-ask").ClickAsync();
                 await Assertions.Expect(page.Locator("#mp-mail-extra-state")).ToHaveTextAsync("laukia patvirtinimo oficialiu adresu", new() { Timeout = E2ESteps.Slow });

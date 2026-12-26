@@ -134,7 +134,8 @@ public sealed class AdministratorFixture() : StaffFixture("administrator", "Admi
 {
     /// <summary>
     /// Sets <paramref name="key"/> to <paramref name="typed"/> (as typed into the screen's field) and returns what it was, for
-    /// <see cref="RestoreSettingAsync"/> in a <c>finally</c>.
+    /// <see cref="RestoreSettingAsync"/> in a <c>finally</c>. A change the screen did not confirm may still have been saved (the
+    /// answer lost on its way), so it is put back here before the failure is thrown: the caller has nothing to restore.
     /// </summary>
     public async Task<SettingBefore> ChangeSettingAsync(string key, string typed)
     {
@@ -145,18 +146,44 @@ public sealed class AdministratorFixture() : StaffFixture("administrator", "Admi
         var value = System.Text.Json.JsonDocument.Parse(body).RootElement.EnumerateArray()
             .Single(s => s.GetProperty("key").GetString() == key).GetProperty("value");
         var before = new SettingBefore(key, value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString()! : value.GetRawText(), stored);
-        await SaveAsync(key, typed);
+        try
+        {
+            await SaveAsync(key, typed);
+        }
+        catch (Exception change)
+        {
+            try
+            {
+                await RestoreSettingAsync(before);
+            }
+            catch (Exception restore)
+            {
+                throw new AggregateException($"{key} was not changed as asked, and could not be put back to {before.Typed} (stored: {before.Stored}).", change, restore);
+            }
+
+            throw;
+        }
+
         return before;
     }
 
     /// <summary>
     /// Puts a setting back as it was: through the screen, and when it had never been changed, its row (holding the default
-    /// by then) goes too, so the table is as before.
+    /// by then) goes too, so the table is as before. Saving the same value twice changes nothing, so a save the screen did not
+    /// confirm is made once more.
     /// </summary>
     public async Task RestoreSettingAsync(SettingBefore before)
     {
         ArgumentNullException.ThrowIfNull(before);
-        await SaveAsync(before.Key, before.Typed);
+        try
+        {
+            await SaveAsync(before.Key, before.Typed);
+        }
+        catch (Exception ex) when (ex is PlaywrightException or TimeoutException or ShouldAssertException)
+        {
+            await SaveAsync(before.Key, before.Typed);
+        }
+
         if (!before.Stored)
         {
             await E2ESteps.SqlAsync($"delete from config.setting where key = '{before.Key}'");
@@ -173,7 +200,11 @@ public sealed class AdministratorFixture() : StaffFixture("administrator", "Admi
         await field.FillAsync(typed);
         await field.DispatchEventAsync("change");
         await admin.Locator($"#row-{id} button").ClickAsync();
-        await Assertions.Expect(admin.GetByText("Išsaugota:", new() { Exact = false })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        // The screen says "Išsaugota: …" or, in an alert, what went wrong: a refusal fails at once, with its words.
+        var saved = admin.GetByText("Išsaugota:", new() { Exact = false });
+        var refused = admin.Locator(".toasts [role=alert]");
+        await Assertions.Expect(saved.Or(refused).First).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        (await refused.AllInnerTextsAsync()).ShouldBeEmpty($"{key} is saved as \"{typed}\"");
     }
 
     /// <summary>A setting's value before a test changed it, as typed into the screen, and whether it had a row.</summary>

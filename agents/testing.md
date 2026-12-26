@@ -13,9 +13,10 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   age and the terms of use; with an MP's official address, `RegisterWithOfficialAddressHereAsync`, through the take-over
   link its registration email carries, design 8.5.2; `Mailpit`, screenshots, API calls from the page, closing a test's organisation, `SqlAsync` against
   the stack's database); a staff fixture's `ConfirmFreshAsync` before an API call that needs a fresh confirmation.
-- **Mail in end-to-end tests.** Read a message the test has just caused by count, not as whatever is newest: count the
-  query first, act, then `Mailpit.NewAsync(query, before)` (a sign-in code: `Mailpit.NewCodeAsync(email, before)` with
-  `Mailpit.CodeQuery(email)`). An earlier code stays in Mailpit after it is used, and an MP's official address gets the
+- **Mail in end-to-end tests.** Read a message the test has just caused by its id, not as whatever is newest: read the
+  query's ids first (`Mailpit.IdsAsync(query)`), act, then `Mailpit.NewAsync(query, before)` (a sign-in code:
+  `Mailpit.NewCodeAsync(email, before)` with `Mailpit.CodeQuery(email)`). Never by how many match: a full mailbox drops its
+  oldest messages as new ones come. An earlier code stays in Mailpit after it is used, and an MP's official address gets the
   summaries and settings mail of other tests in the same run.
 - **Terms of use in tests (design 8.22.2).** Every member made through the shared steps accepts the terms (`TestBrowser`'s
   completion sends `AcceptsTerms`); an account older than them is made by deleting its `terms` consent (integration
@@ -56,7 +57,7 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   the accounts it registered through the shared steps (`E2ESteps.RegisterHereAsync`, `PasskeyTests.RegisterAsync`) are
   deleted through the product (`DELETE /api/v1/me`, from the session the browser ended with, else by a code sign-in;
   `TestAccounts`), and first what the product keeps on purpose and a test must not leave: moderators' actions and reports on
-  their arguments, the organisations they registered (`E2EData`); then what the product made because of the test and keeps with nothing left on it: a bill's record opened during the test, and the follow job's planned, voted and answer records about bills nobody follows any more (`E2EData.ForgetSinceAsync`; its comment records stay, being where its next window starts, and `leftovers.sql` does not count them). A staff fixture forgets its moderators' actions and deletes
+  their arguments, the organisations they registered (`E2EData`); then what the product made because of the test and keeps with nothing left on it: a bill's record opened during the test, and the follow job's planned, voted and answer records about bills nobody follows any more (`E2EData.ForgetSinceAsync`; its comment records stay, being where its next window starts, and `leftovers.sql` does not count them), and its records of the accounts' own arguments and comments, by those texts' ids (`ForgetMemberEventsAsync`). A staff fixture forgets its moderators' actions and deletes
   its account from its staff passkey session when the class is over. The run makes its own invitation through the migrator
   and deletes it at the end (`E2ERun`, an assembly fixture; `LT2_E2E_INVITATION` names an existing code instead, for a
   stack whose migrator cannot be run), and waits for the web host before the first test; on a stack made afresh it writes
@@ -71,9 +72,9 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
 - **End-to-end tests need the stand-in stack** (`deploy/.env` with `deploy/standin.env`): its invented identity provider and
   confirmed persons are what `IdentityTests` and `AppealFlowTests` read, and without `deploy/.env` the ordinary request limits
   stop a run. A list's filters stand closed under "Filtrai": open them with `E2ESteps.OpenFiltersAsync(page, id)`, which returns
-  the panel's "Rodyti". `PledgeTests` needs a stack with no open campaign and removes its own by SQL.
+  the panel's "Rodyti". `PledgeTests` needs a stack with no open campaign, removes its own by SQL and waits until no page shows it.
 - **Settings in end-to-end tests** are changed and put back through the settings screen
-  (`AdministratorFixture.ChangeSettingAsync`, `RestoreSettingAsync` in a `finally`), never by SQL: the site drops its cached
+  (`AdministratorFixture.ChangeSettingAsync`, which puts a change that failed back itself; `RestoreSettingAsync` in a `finally`), never by SQL: the site drops its cached
   copy (30 s) only for a change made through it, so a SQL change leaves the next test to the cache's timing. The worker
   keeps its own copy for 30 s either way; a test that needs the worker to see a value waits for the result (an email),
   longer than that.

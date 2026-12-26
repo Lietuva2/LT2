@@ -190,7 +190,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
         await Assertions.Expect(follow).ToHaveAttributeAsync("href", "/prisijungti#tikslas=%2Fseimas%2FXVP-0618", new() { Timeout = E2ESteps.Slow });
         await follow.ClickAsync();
         await SignUpTests.WaitForInteractivityAsync(again);
-        var codes = await Mailpit.CountAsync(Mailpit.CodeQuery(email));
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
         await again.GetByLabel("El. paštas").FillAsync(email);
         await again.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
         await again.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
