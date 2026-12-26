@@ -421,9 +421,11 @@ internal sealed class OrganisationsService(
             return new Error(ErrorKind.TooManyRequests, "confirm.too-many");
         }
 
-        // A new code replaces the earlier one.
+        // A new code replaces the earlier one, its unsent email too (design 6.8).
         await db.OrganisationCodes.Where(c => c.OrganisationId == o.Id && c.ConsumedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedAt, now), cancellationToken);
+        var replaceKey = $"organisation-code:{o.Id}";
+        await outbox.WithdrawAsync(replaceKey, transaction.GetDbTransaction(), cancellationToken);
         var id = Ids.New(clock);
         var code = OrganisationCodeRules.Generate();
         db.OrganisationCodes.Add(new OrganisationCode
@@ -440,7 +442,7 @@ internal sealed class OrganisationsService(
 
         // The mailbox exists only in this outbox row until the email is sent; the module keeps the domain.
         await outbox.EnqueueAsync(
-            OutboxMessage.Create(MessageKinds.OrganisationCodeEmail, new OrganisationCodeEmail(address.Trim(), code, (int)OrganisationCodeRules.Lifetime.TotalMinutes, o.Name, domain!)),
+            OutboxMessage.Create(MessageKinds.OrganisationCodeEmail, new OrganisationCodeEmail(address.Trim(), code, (int)OrganisationCodeRules.Lifetime.TotalMinutes, o.Name, domain!)) with { ReplaceKey = replaceKey },
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

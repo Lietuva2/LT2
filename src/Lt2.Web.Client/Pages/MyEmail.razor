@@ -105,7 +105,7 @@
             break;
     }
 
-    <Messages Message="@Message" Info="@Info" />
+    <Messages Inline="@(_me is null)" Message="@Message" Info="@Info" />
 </section>
 
 @code {
@@ -134,8 +134,8 @@
 
     private async Task ReadAsync()
     {
-        var me = await MeApi.GetAsync();
-        if (me.IsSuccess)
+        var me = await StartReadAsync(() => MeApi.GetAsync());
+        if (Succeeded(me))
         {
             _me = me.Value;
         }

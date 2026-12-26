@@ -58,12 +58,12 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         using var usual = NewBrowser();
         var email = await UsualBrowserAsync(usual);
         await UseUpSharedLimitsAsync(email);
-        var sent = await Factory.OutboxCountAsync(email);
+        var sent = await Factory.CodesSentAsync(email);
 
         // A stranger's browser gets nothing more, and the answer does not say so.
         using var stranger = NewBrowser();
         await RequestCodeAsync(stranger, email);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent, "the shared limits hold for every browser the account does not know");
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent, "the shared limits hold for every browser the account does not know");
 
         // The usual browser has its own allowance: five codes an hour, and no more.
         for (var i = 0; i < 6; i++)
@@ -71,7 +71,7 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
             await RequestCodeAsync(usual, email);
         }
 
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent + 5, "five codes an hour for the known browser");
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent + 5, "five codes an hour for the known browser");
         await usual.SignInWithCodeAsync(email);
         (await usual.MeAsync()).Email.ShouldBe(email);
     }
@@ -91,19 +91,19 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
             WHERE u.email = @e
             """,
             ("e", email));
-        var sent = await Factory.OutboxCountAsync(email);
+        var sent = await Factory.CodesSentAsync(email);
         using var refusedKnown = await usual.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent, "the eleventh code of the day for the known browser is not sent");
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent, "the eleventh code of the day for the known browser is not sent");
 
         // Another browser's shared allowance is untouched by them.
         using var stranger = NewBrowser();
         await RequestCodeAsync(stranger, email);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent + 1);
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent + 1);
 
         // Refused in the same way the shared limit refuses: the same status, the same empty body, nothing about the browser.
         await UseUpSharedLimitsAsync(email);
         using var refusedShared = await stranger.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent + 1);
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent + 1);
         refusedKnown.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         refusedKnown.StatusCode.ShouldBe(refusedShared.StatusCode);
         (await refusedKnown.Content.ReadAsStringAsync()).ShouldBe(await refusedShared.Content.ReadAsStringAsync());
@@ -128,6 +128,8 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         // A code asked for elsewhere replaces only the codes any browser may use.
         await RequestCodeAsync(stranger, email);
         var strangers = (await Factory.LatestCodeAsync(email))!;
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE kind = 'email.sign-in-code' AND payload->>'to' = @e AND payload->>'code' = ANY(@c)", ("e", email), ("c", new[] { code, strangers })))
+            .ShouldBe(code == strangers ? 1 : 2, "both emails still wait: neither code replaced the other");
 
         using (var signedIn = await SignInAsync(usual, email, code))
         {
@@ -193,9 +195,9 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         }
 
         await UseUpSharedLimitsAsync(email);
-        var sent = await Factory.OutboxCountAsync(email);
+        var sent = await Factory.CodesSentAsync(email);
         await RequestCodeAsync(usual, email);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent, "a forgotten browser shares the limits of strangers");
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent, "a forgotten browser shares the limits of strangers");
 
         // Another account's browser list is not reachable: a known browser's id of one account is unknown to another.
         var (other, _) = await Factory.MemberAsync();

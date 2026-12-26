@@ -25,7 +25,10 @@ else if (!_read)
 {
     <Preloader Rows="@(Hidden ? 1 : 3)" />
 }
-<Messages Message="@Message" Info="@Info" />
+else
+{
+    <Messages Inline="true" Message="@Message" />
+}
 
 @code {
     /// <summary>The list was asked for and answered (or refused): the preloader is gone.</summary>
@@ -40,7 +43,11 @@ else if (!_read)
         if (Items is null)
         {
             var result = await StartReadAsync(() => Moderation.GetAsync());
-            Items = result.Value;
+            if (Succeeded(result))
+            {
+                Items = result.Value;
+            }
+
             _read = true;
         }
     }

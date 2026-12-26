@@ -21,6 +21,9 @@ internal sealed class OutboxRow
     /// <summary>The members' profiles the message is about (<see cref="OutboxMessage.AboutMembers"/>, design 8.25.1).</summary>
     public List<string> AboutMembers { get; set; } = [];
 
+    /// <summary>What a later message replaces this one by (<see cref="OutboxMessage.ReplaceKey"/>, design 6.8); null for most.</summary>
+    public string? ReplaceKey { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset DueAt { get; set; }
@@ -49,7 +52,8 @@ internal sealed class OutboxOptions
 
     /// <summary>
     /// How many emails of a batch go at once, each over a connection of its own: a mail server answers in tenths of a second, so
-    /// one after another only a few a second would go. Few, since a provider limits an account's connections.
+    /// one after another only a few a second would go. Few, since a provider limits an account's connections: an account never has
+    /// more open than this, also when several streams use it.
     /// </summary>
     public int Senders { get; set; } = 4;
 

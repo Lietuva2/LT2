@@ -138,10 +138,12 @@ internal sealed class EmailChangeHandlers(
             return Result.Ok();
         }
 
-        // The newest replaces the earlier ones.
+        // The newest replaces the earlier ones, their unsent emails too (design 6.8).
         await db.EmailChanges
             .Where(c => c.UserId == user.Id && c.ConsumedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedAt, now), cancellationToken);
+        var replaceKey = $"email-change-code:{user.Id}";
+        await outbox.WithdrawAsync(replaceKey, transaction.GetDbTransaction(), cancellationToken);
 
         // Another member's account has the address: that account is told and gets no code. An account still pending on it
         // (never proven) does not hold it: the code goes as to a free address (design 6.2).
@@ -169,7 +171,7 @@ internal sealed class EmailChangeHandlers(
 
         var message = holder is not null
             ? OutboxMessage.Create(MessageKinds.EmailChangeTakenEmail, new EmailChangeTakenEmail(holder))
-            : OutboxMessage.Create(MessageKinds.EmailChangeCodeEmail, new EmailChangeCodeEmail(email.Trim(), code!, (int)SignInCodeRules.Lifetime.TotalMinutes));
+            : OutboxMessage.Create(MessageKinds.EmailChangeCodeEmail, new EmailChangeCodeEmail(email.Trim(), code!, (int)SignInCodeRules.Lifetime.TotalMinutes)) with { ReplaceKey = replaceKey };
         await outbox.EnqueueAsync(message, transaction.GetDbTransaction(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();

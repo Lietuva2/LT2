@@ -149,7 +149,7 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await again.Content.ReadAsStringAsync()).ShouldBe(CodeSentAnswer, "the same answer for every address");
         (await ProfileAsync<string>("invitation_code", email)).ShouldBe(other);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(2);
+        (await Factory.CodesSentAsync(email)).ShouldBe(2);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.profile WHERE normalized_email = @e", ("e", email.ToLowerInvariant()))).ShouldBe(1);
     }
 
@@ -167,7 +167,7 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await again.Content.ReadAsStringAsync()).ShouldBe(CodeSentAnswer, "the same answer for every address");
         (await UsesLeftAsync()).ShouldBe(usesBefore);
-        (await Factory.OutboxCountAsync(email)).ShouldBe(2, "the existing account receives a sign-in code");
+        (await Factory.CodesSentAsync(email)).ShouldBe(2, "the existing account receives a sign-in code");
         (await Factory.OutboxCountAsync(email.ToUpperInvariant())).ShouldBe(0, "what was typed is discarded");
         (await ProfileAsync<DateTime?>("registered_at", email)).ShouldNotBeNull();
     }

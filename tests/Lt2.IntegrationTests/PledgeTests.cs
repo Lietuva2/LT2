@@ -48,12 +48,14 @@ public sealed partial class PledgeTests(DatabaseFixture database) : ApiTest(data
             using var visitor = NewBrowser();
             var email = TestData.Email("remeja");
 
-            using (var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 10, Kind = "monthly", Months = 12 }))
+            for (var i = 0; i < 2; i++)
             {
+                using var asked = await visitor.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Email = email, Amount = 10, Kind = "monthly", Months = 12 });
                 asked.StatusCode.ShouldBe(HttpStatusCode.Accepted, await asked.Content.ReadAsStringAsync());
                 (await asked.Content.ReadAsStringAsync()).ShouldBeEmpty();
             }
 
+            (await OutboxAsync("email.pledge-code", email)).ShouldBe(1, "a replaced code's email, not sent yet, is taken back (design 6.8)");
             var before = await visitor.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign);
             (before.Sum, before.Count).ShouldBe((0L, 0), "nothing counts before the code");
 

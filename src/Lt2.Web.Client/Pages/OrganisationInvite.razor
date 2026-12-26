@@ -26,6 +26,11 @@
         <p id="invite-code-lead">@L["Org.Invite.CodeLead"]</p>
         <CodeEntry Label="@L["Org.Invite.CodeLabel"]" Entered="CodeEnteredAsync" IdPrefix="invite-" />
     }
+    else if (_failed)
+    {
+        @* Design 8.16.7: a read that failed says so in the invitation's place, and never that the invitation is missing. *@
+        <Messages Inline="true" Message="@Message" />
+    }
     else if (_read && Invite is null)
     {
         <p class="note" role="alert" id="invite-missing">@L["Org.Invite.Missing"]</p>
@@ -54,11 +59,17 @@
     {
         <Preloader Rows="2" />
     }
-    <Messages Message="@Message" Info="@Info" />
+    @if (!_failed)
+    {
+        <Messages Message="@Message" Info="@Info" />
+    }
 </div>
 
 @code {
     private bool _read;
+
+    /// <summary>The invitation of the link could not be read, which says nothing about whether it exists.</summary>
+    private bool _failed;
     private string? _token;
 
     private InviteResponse? Invite { get; set; }
@@ -71,27 +82,39 @@
         }
 
         _token = InvitationLink.Fragment(Navigation.Uri);
-        Invite = _token is null ? null : (await Organisations.GetInviteAsync(_token)).Value;
+        if (_token is { } token)
+        {
+            var found = await StartReadAsync(() => Organisations.GetInviteAsync(token));
+            Invite = found.Value;
+            _failed = found.Problem is { Status: not 404 };
+            if (_failed)
+            {
+                Show(found.Problem);
+            }
+        }
+
         _read = true;
     }
 
-    private async Task CodeEnteredAsync(string code)
+    private Task CodeEnteredAsync(string code) => RunAsync(async () =>
     {
-        _token = code;
-        await RunAsync(async () =>
+        // The same answer for an unknown and a wrong code; the field stays for another try, after a lost read too.
+        var found = await Organisations.GetInviteAsync(code);
+        if (Succeeded(found))
         {
-            var found = await Organisations.GetInviteAsync(code);
+            _token = code;
             Invite = found.Value;
-            if (!found.IsSuccess)
-            {
-                // The same answer for an unknown and a wrong code; the field stays for another try.
-                _token = null;
-                Show(found.Problem);
-            }
-        });
-    }
+        }
+    });
 
-    private async Task ReadAsync() => Invite = (await Organisations.GetInviteAsync(_token ?? "")).Value ?? Invite;
+    private async Task ReadAsync()
+    {
+        var found = await StartReadAsync(() => Organisations.GetInviteAsync(_token ?? ""));
+        if (Succeeded(found))
+        {
+            Invite = found.Value;
+        }
+    }
 
     private Task AcceptAsync() => RunAsync(async () =>
     {

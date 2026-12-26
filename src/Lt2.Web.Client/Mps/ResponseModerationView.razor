@@ -133,7 +133,12 @@ else
     {
         if (RendererInfo.IsInteractive)
         {
-            Items = (await StartReadAsync(() => Moderation.GetAsync())).Value;
+            var items = await StartReadAsync(() => Moderation.GetAsync());
+            if (Succeeded(items))
+            {
+                Items = items.Value;
+            }
+
             _read = true;
         }
     }

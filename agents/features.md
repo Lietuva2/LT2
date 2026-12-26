@@ -37,6 +37,9 @@ Voting with delegation is not designed; do not build towards it.
   `recipient`, which `OutboxWriter` writes from the payload's `to`. An email that names a member sets
   `OutboxMessage.AboutMembers` (stored in `about_members`, also on each `GatheredNotice`): `IMemberFollowEnd` takes such emails
   out by that column (`OutboxWriter.ForgetAboutMemberAsync`), so a new kind naming a member must set it.
+  An emailed code sets `OutboxMessage.ReplaceKey` (`replace_key`), and whoever replaces it calls `IOutbox.WithdrawAsync` with the key
+  before writing the new one (design 6.8); the dispatcher asks `StillThereAsync` before it starts such a row. Tests count codes
+  issued with `CodesSentAsync`, not the outbox's rows.
 - **Three streams (design 8.19.3, owner 2026-11-19).** The stream of an outbox kind is chosen in one table, `EmailStreams`
   (Notifications/Outbox), and the dispatcher stamps it on the message (`EmailMessage.Stream`); `EmailStreamTests` fails until a
   new kind is in the table. **`codes`** (sender `Email:Smtp:FromAddress`, account `Email:Smtp`): `email.sign-in-code`,
@@ -54,7 +57,7 @@ Voting with delegation is not designed; do not build towards it.
   15 minutes, each stream's share cut to its ceiling), sends the rows by `Outbox:Senders` (4) loops at once
   (`SendRowsAsync`, sharing one `Batch`; tests of an order or of a stream's stops set 1), with no transaction open, each loop over a connection kept from batch to batch
   (`_held`; closed when a call claims nothing or sends nothing, a loop's own when it breaks off; `SmtpEmailTransport` holds one SMTP connection per
-  stream and, when the server dropped a kept one, connects again once for that message), and finishes each row in its own
+  account, shared by the streams without their own, and, when the server dropped a kept one, connects again once for that message), and finishes each row in its own
   transaction matched on its lease (`SentAsync`, `FailedAsync`, `SuppressAsync`, `ReleaseAsync`); a finish that fails is logged and
   leaves the row claimed until the lease runs out; rows not started within `StartWithin` (10 minutes), of a stream paused
   mid-batch, or left when the worker stops go back untried; so does the rest of a batch when a code comes due while it is going

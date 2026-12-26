@@ -16,8 +16,8 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         var now = clock.GetUtcNow();
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, created_at, due_at, attempts)
-            VALUES (@id, @kind, @payload, @recipient, @about, @now, @due, 0)
+            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, replace_key, created_at, due_at, attempts)
+            VALUES (@id, @kind, @payload, @recipient, @about, @replaceKey, @now, @due, 0)
             """,
             npgsql.Connection,
             npgsql);
@@ -26,6 +26,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         command.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, message.Payload.GetRawText());
         command.Parameters.Add(new NpgsqlParameter("recipient", NpgsqlDbType.Text) { Value = (object?)RecipientOf(message) ?? DBNull.Value });
         command.Parameters.Add(new NpgsqlParameter("about", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = message.AboutMembers.ToArray() });
+        command.Parameters.Add(new NpgsqlParameter("replaceKey", NpgsqlDbType.Text) { Value = (object?)message.ReplaceKey ?? DBNull.Value });
         command.Parameters.AddWithValue("now", now);
         command.Parameters.AddWithValue("due", message.DueAt ?? now);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -45,6 +46,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         var payloads = new string[messages.Count];
         var recipients = new string?[messages.Count];
         var about = new string[messages.Count];
+        var replaceKeys = new string?[messages.Count];
         var created = new DateTimeOffset[messages.Count];
         var due = new DateTimeOffset[messages.Count];
         for (var i = 0; i < messages.Count; i++)
@@ -56,15 +58,16 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             payloads[i] = message.Payload.GetRawText();
             recipients[i] = RecipientOf(message);
             about[i] = JsonSerializer.Serialize(message.AboutMembers);
+            replaceKeys[i] = message.ReplaceKey;
             created[i] = now;
             due[i] = (message.DueAt ?? now).ToUniversalTime();
         }
 
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, created_at, due_at, attempts)
-            SELECT id, kind, payload, recipient, ARRAY(SELECT jsonb_array_elements_text(about)), created_at, due_at, 0
-            FROM unnest(@ids, @kinds, @payloads, @recipients, @about, @created, @due) AS m(id, kind, payload, recipient, about, created_at, due_at)
+            INSERT INTO notify.outbox (id, kind, payload, recipient, about_members, replace_key, created_at, due_at, attempts)
+            SELECT id, kind, payload, recipient, ARRAY(SELECT jsonb_array_elements_text(about)), replace_key, created_at, due_at, 0
+            FROM unnest(@ids, @kinds, @payloads, @recipients, @about, @replaceKeys, @created, @due) AS m(id, kind, payload, recipient, about, replace_key, created_at, due_at)
             """,
             npgsql.Connection,
             npgsql);
@@ -73,6 +76,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         command.Parameters.Add(new NpgsqlParameter("payloads", NpgsqlDbType.Array | NpgsqlDbType.Jsonb) { Value = payloads });
         command.Parameters.Add(new NpgsqlParameter("recipients", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = recipients });
         command.Parameters.Add(new NpgsqlParameter("about", NpgsqlDbType.Array | NpgsqlDbType.Jsonb) { Value = about });
+        command.Parameters.Add(new NpgsqlParameter("replaceKeys", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = replaceKeys });
         command.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = created });
         command.Parameters.Add(new NpgsqlParameter("due", NpgsqlDbType.Array | NpgsqlDbType.TimestampTz) { Value = due });
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -94,6 +98,17 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             npgsql);
         command.Parameters.AddWithValue("addresses", addresses.Select(a => a.Trim().ToLowerInvariant()).Distinct().ToArray());
         return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task WithdrawAsync(string replaceKey, DbTransaction transaction, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(replaceKey);
+        var npgsql = OpenTransaction(transaction);
+
+        // A claimed row goes too: the dispatcher looks for it once more just before it starts it (OutboxDispatcher.StillThereAsync).
+        await using var command = new NpgsqlCommand("DELETE FROM notify.outbox WHERE replace_key = @replaceKey", npgsql.Connection, npgsql);
+        command.Parameters.AddWithValue("replaceKey", replaceKey);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>

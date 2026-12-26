@@ -14,6 +14,7 @@
 else if (Queue is null)
 {
     <Preloader Stopped="@(Message is not null)" />
+    <Messages Inline="true" Message="@Message" />
 }
 else if (!Statements)
 {
@@ -111,8 +112,12 @@ else
         if (Queue is null && RendererInfo.IsInteractive)
         {
             var queue = await StartReadAsync(() => Moderation.GetQueueAsync());
-            _refused = !queue.IsSuccess;
+            _refused = queue.Problem?.Status is 401 or 403;
             Queue = queue.Value;
+            if (!queue.IsSuccess && !_refused)
+            {
+                Show(queue.Problem);
+            }
         }
     }
 }

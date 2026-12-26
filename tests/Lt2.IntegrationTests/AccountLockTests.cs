@@ -74,7 +74,7 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
 
         // The answers are those of an address nobody holds.
         using var stranger = NewBrowser();
-        var sent = await Factory.OutboxCountAsync(email);
+        var sent = await Factory.CodesSentAsync(email);
         using (var asked = await stranger.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email }))
         {
             asked.StatusCode.ShouldBe(HttpStatusCode.Accepted);
@@ -85,7 +85,7 @@ public sealed class AccountLockTests(DatabaseFixture database) : ApiTest(databas
             unknown.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
 
-        (await Factory.OutboxCountAsync(email)).ShouldBe(sent, "no code is sent to a locked account");
+        (await Factory.CodesSentAsync(email)).ShouldBe(sent, "no code is sent to a locked account");
         using (var typed = await SignInWithCodeAsync(stranger, email, before))
         {
             await typed.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");

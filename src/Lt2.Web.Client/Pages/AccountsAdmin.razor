@@ -205,7 +205,14 @@ else
         if (Administrator is null)
         {
             var me = await StartReadAsync(() => Me.GetAsync());
-            Administrator = me.IsSuccess && me.Value!.ActiveStaffRoles.Contains("administrator");
+            if (me.IsSuccess || me.Problem?.Status is 401 or 403)
+            {
+                Administrator = me.Value?.ActiveStaffRoles.Contains("administrator") == true;
+            }
+            else
+            {
+                Show(me.Problem);
+            }
         }
 
         if (Administrator is true && Links is null)

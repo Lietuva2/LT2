@@ -225,12 +225,19 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         }
 
         var mailbox = "pirmininke@mail." + host;
+        using (var first = await member.PostAsync(OrganisationRoutes.ConfirmationCodeOf(created.Slug), new ConfirmationCodeRequest { Address = "rastine@" + host }))
+        {
+            first.StatusCode.ShouldBe(HttpStatusCode.NoContent, await first.Content.ReadAsStringAsync());
+        }
+
+        (await Database.LatestOrganisationCodeAsync("rastine@" + host)).ShouldNotBeNull();
         using (var sent = await member.PostAsync(OrganisationRoutes.ConfirmationCodeOf(created.Slug), new ConfirmationCodeRequest { Address = mailbox }))
         {
             sent.StatusCode.ShouldBe(HttpStatusCode.NoContent, await sent.Content.ReadAsStringAsync());
         }
 
         var code = (await Database.LatestOrganisationCodeAsync(mailbox)).ShouldNotBeNull();
+        (await Database.LatestOrganisationCodeAsync("rastine@" + host)).ShouldBeNull("a replaced code's email, not sent yet, is taken back (design 6.8)");
 
         // The module keeps the domain, a hash, the expiry and attempts; never the mailbox (only the outbox row has it).
         (await Database.ScalarAsync<string>("SELECT domain FROM appeals.organisation_code WHERE organisation_id = @o ORDER BY created_at DESC LIMIT 1", ("o", created.Id))).ShouldBe(host);

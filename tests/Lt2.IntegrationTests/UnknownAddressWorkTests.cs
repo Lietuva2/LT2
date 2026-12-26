@@ -116,7 +116,7 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
             .ShouldBe(["identity.bot_check_use", "identity.user", "identity.profile", "identity.sign_in_code", "notify.outbox"]);
         knownSql.Count(s => s.Contains("FROM identity.\"user\"", StringComparison.Ordinal)).ShouldBe(1);
         knownSql.Where(s => !Account(s) && !SettingRead(s)).ShouldBe(freshSql.Where(s => !Account(s) && !SettingRead(s)), Show(knownSql, freshSql));
-        (await Factory.OutboxCountAsync(member)).ShouldBe(2, "the member's address got its code as before");
+        (await Factory.CodesSentAsync(member)).ShouldBe(2, "the member's address got its code as before");
     }
 
     /// <summary>A request of each kind first, so caches filled by the first request of a process do not differ between the two compared.</summary>

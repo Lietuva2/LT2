@@ -16,6 +16,12 @@ public sealed record OutboxMessage(string Kind, JsonElement Payload, DateTimeOff
     /// </summary>
     public IReadOnlyList<string> AboutMembers { get; init; } = [];
 
+    /// <summary>
+    /// What a later message replaces this one by (<see cref="IOutbox.WithdrawAsync"/>, design 6.8): set on an emailed code, one key
+    /// for all the codes of which only the newest works. Null for a message nothing replaces. Never shown or logged.
+    /// </summary>
+    public string? ReplaceKey { get; init; }
+
     public static OutboxMessage Create<T>(string kind, T payload, DateTimeOffset? dueAt = null) =>
         new(kind, JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web), dueAt);
 }
@@ -39,4 +45,11 @@ public interface IOutbox
     /// the outbox forgets a deleted account and an unfinished registration), in the caller's transaction. Returns how many.
     /// </summary>
     Task<int> ForgetAsync(IReadOnlyCollection<string> addresses, DbTransaction transaction, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes back every message with this <see cref="OutboxMessage.ReplaceKey"/> that was not sent, in the caller's transaction:
+    /// called where a code stops working because a new one replaces it, before the new one's message is written, so the
+    /// replaced code never arrives after it (design 6.8). A message being sent at that moment still goes, ahead of the new one.
+    /// </summary>
+    Task WithdrawAsync(string replaceKey, DbTransaction transaction, CancellationToken cancellationToken = default);
 }

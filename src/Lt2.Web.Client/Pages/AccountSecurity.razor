@@ -97,7 +97,7 @@ else
                     }
                 </ul>
             }
-            else
+            else if (KnownBrowsers is not null)
             {
                 <p class="small" id="known-browsers-none">@L["KnownBrowsers.None"]</p>
             }
@@ -194,10 +194,11 @@ else
         KnownBrowsers ??= await StartReadOrNullAsync(() => LoadKnownBrowsersAsync());
     }
 
-    private async Task<List<SessionResponse>> LoadSessionsAsync()
+    /// <summary>The account's sessions; what is shown already, with the message, when they could not be read.</summary>
+    private async Task<List<SessionResponse>?> LoadSessionsAsync()
     {
         var sessions = await MeApi.GetSessionsAsync();
-        return sessions.IsSuccess ? sessions.Value!.ToList() : [];
+        return Succeeded(sessions) ? sessions.Value!.ToList() : Sessions;
     }
 
     private Task AddPasskeyAsync() => RunAsync(async () =>
@@ -259,10 +260,11 @@ else
         Sessions = await LoadSessionsAsync();
     });
 
-    private async Task<List<KnownBrowserResponse>> LoadKnownBrowsersAsync()
+    /// <summary>The browsers the account knows; as <see cref="LoadSessionsAsync"/> when they could not be read.</summary>
+    private async Task<List<KnownBrowserResponse>?> LoadKnownBrowsersAsync()
     {
         var browsers = await MeApi.GetKnownBrowsersAsync();
-        return browsers.IsSuccess ? browsers.Value!.ToList() : [];
+        return Succeeded(browsers) ? browsers.Value!.ToList() : KnownBrowsers;
     }
 
     private Task ForgetBrowserAsync(Guid id) => RunAsync(async () =>

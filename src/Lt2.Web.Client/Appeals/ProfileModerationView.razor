@@ -120,7 +120,12 @@ else
         if (RendererInfo.IsInteractive)
         {
             _administrator = await Account.IsAdministratorAsync(true);
-            Items = (await StartReadAsync(() => Profiles.GetModerationAsync())).Value;
+            var items = await StartReadAsync(() => Profiles.GetModerationAsync());
+            if (Succeeded(items))
+            {
+                Items = items.Value;
+            }
+
             _read = true;
         }
     }

@@ -753,6 +753,174 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>
+    /// Design 6.8: a code replaced while its batch is going out, before it was started, is not sent; the new one goes, and so does
+    /// another browser's code to the same address.
+    /// </summary>
+    [Fact]
+    public async Task A_code_replaced_after_its_batch_was_claimed_is_not_sent()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            const string to = "pakeistas@streams.pavyzdys.test";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            await EnqueueCodeAsync(provider, "kitas@streams.pavyzdys.test", "111111", "kitas", DateTimeOffset.UtcNow.AddMinutes(-3));
+            await EnqueueCodeAsync(provider, to, "222222", "narsykle", DateTimeOffset.UtcNow.AddMinutes(-2));
+            await EnqueueCodeAsync(provider, to, "333333", "zinoma-narsykle", DateTimeOffset.UtcNow.AddMinutes(-1));
+            var replaced = 0;
+            transport.During = async _ =>
+            {
+                if (Interlocked.Exchange(ref replaced, 1) == 0)
+                {
+                    await EnqueueCodeAsync(provider, to, "444444", "narsykle");
+                }
+            };
+
+            await DrainAsync(provider);
+
+            CodesOf(transport).ShouldBe(["111111", "333333", "444444"]);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.stream_send WHERE stream = 'codes'")).ShouldBe(3, "the replaced one is not counted as sent");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 6.8: a code already being sent when it is replaced (a slow connection) arrives before the new one, never after it, and
+    /// another member's code does not wait for it.
+    /// </summary>
+    [Fact]
+    public async Task A_code_replaced_while_it_is_being_sent_arrives_before_the_new_one()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            const string to = "letas@streams.pavyzdys.test";
+            const string other = "kitas@streams.pavyzdys.test";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport, senders: 4);
+            await EnqueueCodeAsync(provider, to, "111111", "narsykle", DateTimeOffset.UtcNow.AddMinutes(-2));
+            await EnqueueCodeAsync(provider, other, "222222", "kitas", DateTimeOffset.UtcNow.AddMinutes(-1));
+            var held = new TaskCompletionSource();
+            var started = new TaskCompletionSource();
+            transport.During = async message =>
+            {
+                if (message.TextBody.Contains("111111", StringComparison.Ordinal))
+                {
+                    started.SetResult();
+                    await held.Task;
+                }
+            };
+
+            var draining = DrainAsync(provider);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            await EnqueueCodeAsync(provider, to, "333333", "narsykle");
+            await WaitForAsync(() => transport.Sent.Count > 0);
+            CodesOf(transport).ShouldBe(["222222"], "the other member's code goes on");
+            held.SetResult();
+            await draining;
+
+            CodesOf(transport).ShouldBe(["222222", "111111", "333333"]);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.19.3, 9.6: streams that use one account share each sender's connection to it, each with its own sender address, so
+    /// a provider that allows as many connections as there are senders refuses none.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(4, 3)]
+    public async Task Streams_on_one_account_never_open_more_connections_than_there_are_senders(int senders, int each)
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            await using var server = new FakeSmtpServer { MaxSessions = senders };
+            await using (var provider = WorkerServices(null, server, senders, batch: senders))
+            {
+                for (var i = 0; i < each * senders; i++)
+                {
+                    await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail($"kodas{i}@streams.pavyzdys.test", "246810", 10), DateTimeOffset.UtcNow.AddHours(-3));
+                    await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned($"pranesimas{i}@streams.pavyzdys.test"), DateTimeOffset.UtcNow.AddHours(-2));
+                    await EnqueueAsync(
+                        provider, MpMailKinds.Notice, new MpMailNoticeEmail($"narys{i}@streams.pavyzdys.test", MpMailNotices.NewLink, "Laima Uosytė", null, "/suvestines/nustatymai/x", null),
+                        DateTimeOffset.UtcNow.AddHours(-1));
+                }
+
+                await DrainAsync(provider);
+            }
+
+            server.Refused.ShouldBe(0, "no connection beyond the account's limit");
+            server.MostOpen.ShouldBeInRange(1, senders);
+            server.Envelopes.Count.ShouldBe(3 * each * senders, "every message went");
+            server.Envelopes.Where(e => e.To.StartsWith("kodas", StringComparison.Ordinal)).ShouldAllBe(e => e.From == "prisijungimas@lt2.localhost");
+            server.Envelopes.Where(e => e.To.StartsWith("pranesimas", StringComparison.Ordinal)).ShouldAllBe(e => e.From == "pranesimai@lt2.localhost");
+            server.Envelopes.Where(e => e.To.StartsWith("narys", StringComparison.Ordinal)).ShouldAllBe(e => e.From == "suvestines@lt2.localhost");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 8.19.3: a stream with an account of its own keeps a connection of its own.</summary>
+    [Fact]
+    public async Task A_stream_with_its_own_account_goes_over_its_own_connection()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            await using var common = new FakeSmtpServer { MaxSessions = 1 };
+            await using var own = new FakeSmtpServer { MaxSessions = 1 };
+            await using (var provider = WorkerServices(null, common, 1, noticesServer: own))
+            {
+                await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail("kodas@streams.pavyzdys.test", "246810", 10));
+                await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned("pranesimas@streams.pavyzdys.test"));
+                await DrainAsync(provider);
+            }
+
+            common.Recipients.ShouldBe(["kodas@streams.pavyzdys.test"]);
+            own.Recipients.ShouldBe(["pranesimas@streams.pavyzdys.test"]);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    private static List<string> CodesOf(RecordingTransport transport) =>
+        [.. transport.Sent.Select(m => new[] { "111111", "222222", "333333", "444444" }.Single(c => m.TextBody.Contains(c, StringComparison.Ordinal)))];
+
+    /// <summary>A code as its issuer writes it: the unsent email of the one it replaces is taken back in the same transaction.</summary>
+    private static async Task EnqueueCodeAsync(IServiceProvider provider, string to, string code, string replaceKey, DateTimeOffset? due = null)
+    {
+        await using var connection = await provider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var outbox = provider.GetRequiredService<IOutbox>();
+        await outbox.WithdrawAsync("test:" + replaceKey, transaction);
+        await outbox.EnqueueAsync(
+            OutboxMessage.Create(MessageKinds.SignInCodeEmail, new SignInCodeEmail(to, code, 10), due) with { ReplaceKey = "test:" + replaceKey }, transaction);
+        await transaction.CommitAsync();
+    }
+
     /// <summary>Design 6.8: when the worker stops mid-batch the rows not yet started go back at once; those being sent keep their claim.</summary>
     [Fact]
     public async Task A_worker_that_stops_mid_batch_gives_back_every_email_it_had_not_started()
@@ -846,7 +1014,7 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
     /// <summary>A worker whose mail goes over real SMTP (MailKit) to the given server, the notices on the common account.</summary>
     private ServiceProvider WorkerServices(FakeSmtpServer server, int senders = 1) => WorkerServices(null, server, senders);
 
-    private ServiceProvider WorkerServices(RecordingTransport? transport, FakeSmtpServer? server, int senders)
+    private ServiceProvider WorkerServices(RecordingTransport? transport, FakeSmtpServer? server, int senders, int? batch = null, FakeSmtpServer? noticesServer = null)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -857,6 +1025,17 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         {
             settings["Email:Smtp:Host"] = "127.0.0.1";
             settings["Email:Smtp:Port"] = server.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        if (noticesServer is not null)
+        {
+            settings["Email:Notices:Smtp:Host"] = "127.0.0.1";
+            settings["Email:Notices:Smtp:Port"] = noticesServer.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        if (batch is { } size)
+        {
+            settings["Outbox:BatchSize"] = size.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

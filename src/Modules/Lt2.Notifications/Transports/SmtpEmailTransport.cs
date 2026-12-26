@@ -60,23 +60,26 @@ internal sealed class NoticesStreamOptions
 
 /// <summary>
 /// Sends email over SMTP with MailKit. Locally this delivers to the Mailpit container. A connection (the dispatcher keeps one
-/// from batch to batch while messages are due) holds one SMTP connection per stream, made when its first message is sent and
-/// made again, once, if the server dropped it; notices and MP mail go on their own
-/// streams (design 8.19.3), so a refusal, a quota or an outage there does not stop sign-in codes on the common one.
+/// from batch to batch while messages are due) holds one SMTP connection per account, made when its first message is sent and
+/// made again, once, if the server dropped it; notices and MP mail go on their own streams (design 8.19.3) with their own
+/// sender address, over the common account's connection unless they have an account of their own.
 /// </summary>
 internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions<MpStreamOptions> mp, IOptions<NoticesStreamOptions> notices) : IEmailTransport
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
-        await using var connection = new StreamConnections(options.Value, mp.Value, notices.Value);
+        await using var connection = new AccountConnections(options.Value, mp.Value, notices.Value);
         await connection.SendAsync(message, cancellationToken);
     }
 
     public Task<IEmailConnection> ConnectAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IEmailConnection>(new StreamConnections(options.Value, mp.Value, notices.Value));
+        Task.FromResult<IEmailConnection>(new AccountConnections(options.Value, mp.Value, notices.Value));
 
-    /// <summary>The codes stream's connection (the common account) and, for notices and MP mail, their own: each made on first use.</summary>
-    private sealed class StreamConnections(SmtpOptions common, MpStreamOptions mp, NoticesStreamOptions notices) : IEmailConnection
+    /// <summary>
+    /// One SMTP connection per account, made on first use: the streams that fall back to the common account share its connection,
+    /// so a sender never has two open to one account (the provider limits them), each stream with its own sender address.
+    /// </summary>
+    private sealed class AccountConnections(SmtpOptions common, MpStreamOptions mp, NoticesStreamOptions notices) : IEmailConnection
     {
         private SmtpConnection? _common;
         private SmtpConnection? _notices;
@@ -85,15 +88,12 @@ internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions
         public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(message);
-            switch (message.Stream)
+            return message.Stream switch
             {
-                case EmailStreams.Mp:
-                    return (_mp ??= new SmtpConnection(Account(mp.Smtp))).SendAsync(message, mp.FromName, mp.FromAddress, cancellationToken);
-                case EmailStreams.Notices:
-                    return (_notices ??= new SmtpConnection(Account(notices.Smtp))).SendAsync(message, notices.FromName, notices.FromAddress, cancellationToken);
-                default:
-                    return (_common ??= new SmtpConnection(common)).SendAsync(message, common.FromName, common.FromAddress, cancellationToken);
-            }
+                EmailStreams.Mp => Of(mp.Smtp, ref _mp).SendAsync(message, mp.FromName, mp.FromAddress, cancellationToken),
+                EmailStreams.Notices => Of(notices.Smtp, ref _notices).SendAsync(message, notices.FromName, notices.FromAddress, cancellationToken),
+                _ => Common().SendAsync(message, common.FromName, common.FromAddress, cancellationToken),
+            };
         }
 
         public async ValueTask DisposeAsync()
@@ -107,8 +107,11 @@ internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions
             }
         }
 
-        /// <summary>A stream's own SMTP account when its host is set, else the common one.</summary>
-        private SmtpOptions Account(SmtpOptions? own) => string.IsNullOrWhiteSpace(own?.Host) ? common : own;
+        private SmtpConnection Common() => _common ??= new SmtpConnection(common);
+
+        /// <summary>The connection to a stream's own SMTP account when its host is set, else the common one.</summary>
+        private SmtpConnection Of(SmtpOptions? own, ref SmtpConnection? connection) =>
+            string.IsNullOrWhiteSpace(own?.Host) ? Common() : connection ??= new SmtpConnection(own);
     }
 
     private sealed class SmtpConnection(SmtpOptions settings) : IAsyncDisposable

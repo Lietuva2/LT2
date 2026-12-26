@@ -102,9 +102,14 @@ else
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
-        if (RendererInfo.IsInteractive)
+        if (Items is null && RendererInfo.IsInteractive)
         {
-            Items ??= (await StartReadAsync(() => Moderation.GetHiddenAsync())).Value;
+            var items = await StartReadAsync(() => Moderation.GetHiddenAsync());
+            if (Succeeded(items))
+            {
+                Items = items.Value;
+            }
+
             _read = true;
         }
     }

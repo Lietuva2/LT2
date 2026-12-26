@@ -134,7 +134,7 @@ else
     {
         if (State is null)
         {
-            var state = await Admin.GetIntroductionAsync();
+            var state = await StartReadAsync(() => Admin.GetIntroductionAsync());
             _refused = state.Problem?.Status is 401 or 403;
             State = state.Value;
             if (!state.IsSuccess && !_refused)

@@ -209,8 +209,9 @@ The provider is **plain SMTP**, for now `smtp.hostinger.com` (owner, 2026-11-19)
 account: sign-in codes and account security), `notices` (members' and the team's emails) and `mp` (MP mail), each with its own
 sender address and password (secrets `smtp_password`, `notices_smtp_password`, `mp_smtp_password`). A stream with no account of
 its own uses the common one, as on the local stack, where Mailpit takes all three. The worker sends four emails at once, each
-over a connection of its own (6.8; `src/Lt2.Worker/appsettings.json` `Outbox:Senders`); a provider that allows an account fewer
-connections needs a smaller number.
+over a connection of its own (6.8; `src/Lt2.Worker/appsettings.json` `Outbox:Senders`). Streams on one account share each
+sender's connection, so an account never has more connections than there are senders; a provider that allows fewer needs a
+smaller number.
 
 The provider caps each mailbox, at about 1 000 (Business Starter) or 3 000 (Premium) emails in a rolling 24 hours, and asks
 that bulk mail not go through it. So each stream has a **daily ceiling** that the owner sets a little under the cap
