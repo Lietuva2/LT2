@@ -266,7 +266,7 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(NpgsqlDataSource.Create(Database.WorkerConnectionString));
+        services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddAuditModule();
         services.AddNotificationsModule(new ConfigurationBuilder().Build());
         services.AddIdentityMaintenance();

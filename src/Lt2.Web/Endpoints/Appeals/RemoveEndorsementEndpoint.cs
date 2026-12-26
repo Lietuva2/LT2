@@ -22,13 +22,13 @@ internal static class RemoveEndorsementEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
 
     private static async Task<IResult> HandleAsync(
-        [Microsoft.AspNetCore.Mvc.FromRoute(Name = "id")] Guid reasonId, ClaimsPrincipal user,
+        [Microsoft.AspNetCore.Mvc.FromRoute(Name = "id")] Guid reasonId, HttpContext http, ClaimsPrincipal user,
         IAppealsModule appeals,
         ErrorMapper errors,
         CancellationToken cancellationToken)
     {
         var id = user.UserId()!.Value;
         var result = await appeals.RemoveEndorsementAsync(reasonId, id, cancellationToken);
-        return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
+        return VisitorCache.ChangedOnBill(http, result) ? TypedResults.NoContent() : errors.ToResult(result.Error!);
     }
 }

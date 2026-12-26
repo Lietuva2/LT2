@@ -19,7 +19,7 @@ public static class ClientServices
         // One HttpClient for the page, built here rather than by IHttpClientFactory: in the browser every request is a
         // fetch call, so there are no connections for a factory to pool or renew, and the factory's package is not worth
         // its download for one handler.
-        services.AddScoped(sp => new ApiHttp(new HttpClient(
+        services.AddSingleton(sp => new ApiHttp(new HttpClient(
             new AntiforgeryHandler(sp.GetRequiredService<AntiforgeryTokenCache>()) { InnerHandler = new HttpClientHandler() })
         {
             BaseAddress = baseAddress,
@@ -40,8 +40,8 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Comments.ICommentModerationApi, HttpCommentModerationApi>();
         services.AddScoped<IMyBillsApi, HttpMyBillsApi>();
         services.AddScoped<Lt2.Api.Contracts.Analytics.IAnalyticsApi, HttpAnalyticsApi>();
-        services.AddScoped<Lt2.Api.Contracts.Appeals.IAppealsApi, HttpAppealsApi>();
-        services.AddScoped<Lt2.Api.Contracts.Appeals.IModerationApi, HttpModerationApi>();
+        services.AddSingleton<Lt2.Api.Contracts.Appeals.IAppealsApi, HttpAppealsApi>();
+        services.AddSingleton<Lt2.Api.Contracts.Appeals.IModerationApi, HttpModerationApi>();
         services.AddScoped<Lt2.Api.Contracts.Follows.IFollowsApi, HttpFollowsApi>();
         services.AddScoped<Lt2.Api.Contracts.Me.IProfilesApi, HttpProfilesApi>();
         services.AddScoped<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, HttpNoticeFrequencyApi>();
@@ -56,6 +56,13 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationsApi, HttpOrganisationsApi>();
         services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, HttpOrganisationModerationApi>();
         services.AddLt2Validators();
+        services.AddScoped<Components.IPageAccount, Components.BrowserPageAccount>();
+
+        // What the server carried into the page is set on the instance the browser's root provider gives, while the islands
+        // take theirs from a scope: a scoped state would be two, and the islands would ask again for what the page brought.
+        // So the state and all it is built from are one for the tab.
+        services.AddSingleton<Components.PageScope>();
+        services.AddSingleton<Appeals.MyBillState>();
         services.AddLt2ClientComponents();
         return services;
     }
@@ -63,10 +70,10 @@ public static class ClientServices
     /// <summary>Services the interactive components need wherever they render (in the browser or prerendered).</summary>
     public static IServiceCollection AddLt2ClientComponents(this IServiceCollection services)
     {
-        services.AddScoped<Components.PageScope>();
+        services.TryAddScoped<Components.PageScope>();
         services.AddScoped<Passkeys>();
         services.AddScoped<BotCheckBrowser>();
-        services.AddScoped<Appeals.MyBillState>();
+        services.TryAddScoped<Appeals.MyBillState>();
 
         // The person's own answer on a bill, read while the server prerenders the page, is carried into the page once for
         // all its islands (MyBillState.CarriedMine), on the server and in the browser alike.
@@ -75,6 +82,7 @@ public static class ClientServices
         services.AddScoped<Appeals.MyProposalState>();
         services.AddScoped<Agenda.MyAgendaState>();
         services.AddScoped<Comments.CommentState>();
+        services.TryAddScoped<Components.IPageAccount, Components.NoPageAccount>();
         services.AddScoped<Components.MyAccountState>();
         services.TryAddSingleton(TimeProvider.System);
         return services;

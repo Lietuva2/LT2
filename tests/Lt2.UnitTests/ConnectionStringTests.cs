@@ -41,4 +41,11 @@ public sealed class ConnectionStringTests
         Built().NoResetOnClose.ShouldBeFalse();
         Built(("Database:NoResetOnClose", "true")).NoResetOnClose.ShouldBeTrue();
     }
+
+    [Fact]
+    public void A_connection_keeps_statements_prepared_only_where_the_host_says_how_many()
+    {
+        Built().MaxAutoPrepare.ShouldBe(0);
+        Built(("Database:MaxAutoPrepare", "200")).MaxAutoPrepare.ShouldBe(200);
+    }
 }

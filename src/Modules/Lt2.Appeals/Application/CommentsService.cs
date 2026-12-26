@@ -593,7 +593,7 @@ internal sealed class CommentsService(
         return Result.Ok();
     }
 
-    public async Task<Result<Unit>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken)
+    public async Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -628,7 +628,7 @@ internal sealed class CommentsService(
 
         if (await db.CommentAgreements.AnyAsync(a => a.CommentId == commentId && a.UserId == userId, cancellationToken))
         {
-            return Result.Ok();
+            return comment.BillNumber;
         }
 
         db.CommentAgreements.Add(new CommentAgreement { CommentId = commentId, UserId = userId, CreatedAt = clock.GetUtcNow() });
@@ -639,7 +639,7 @@ internal sealed class CommentsService(
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
         {
             // Pressed twice at once: one mark stands.
-            return Result.Ok();
+            return comment.BillNumber;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.ForeignKeyViolation })
         {
@@ -648,10 +648,10 @@ internal sealed class CommentsService(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return comment.BillNumber;
     }
 
-    public async Task<Result<Unit>> RemoveAgreementAsync(Guid userId, Guid commentId, CancellationToken cancellationToken)
+    public async Task<Result<string>> RemoveAgreementAsync(Guid userId, Guid commentId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -675,7 +675,7 @@ internal sealed class CommentsService(
 
         await db.CommentAgreements.Where(a => a.CommentId == commentId && a.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return comment.BillNumber;
     }
 
     public async Task<CommentModerationCounts> CountsAsync(CancellationToken cancellationToken)

@@ -186,5 +186,7 @@ code review.
   `Security/PageAntiforgeryStateProvider` (public API only; its `[PersistentState] CurrentToken` keeps Blazor's key, so members'
   islands restore it), which makes no token on those pages, so they carry none (Blazor otherwise writes one into every page's
   persisted state). A page goes on the list
-  only when it is the same for every visitor and posts no form; `VisitorCacheTests` renders every listed page for two
+  only when it is the same for every visitor and posts no form. The shared reads (`Services/SharedReads.cs`) reach members' pages
+  too: only reads whose answer never depends on who asks are on `SharedReads.Methods`, and `SharedReadsTests` compares each byte
+  for byte between a visitor, members and a moderator. `VisitorCacheTests` renders every listed page for two
   visitors and fails on any difference, a cookie, `no-store` or a token.

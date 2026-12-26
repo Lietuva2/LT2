@@ -23,6 +23,11 @@ Read before changing a page, a component or an island. The rules behind it are d
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
   with a page rendered without its data (`ComponentBase` ignores a cancelled task). Register a new server client the same way;
   a page that reads outside them wraps the read in `RequestCancellation.ReadAsync` (`Home`). `PageCancellationTests`.
+- **A page's public reads are shared for 5 seconds (design 9.5).** The same registration answers a read on
+  `SharedReads.Methods` from `Services/SharedReads.cs` while a page renders. A new client method that answers everyone alike
+  goes on that list (and `SharedReadsTests` then asks it as several people, so give it its arguments there); one that looks at
+  who asks never does. A parameter with the bill's number is called `number`, so a write about that bill ends the answer; a
+  write that changes nothing a page shows anyone else carries `.WithMetadata(ChangesNoPage.Instance)`.
 - **One way to do each thing in the interface.** An interactive component inherits `InteractiveBase<TText>`
   (`Lt2.Web.Client/Components`; `TText` is its resource marker; every API client it injects needs its `Http…Api` in
   `ClientServices.AddLt2HttpApiClients`, because the browser builds the island from those, not from the server's
@@ -77,7 +82,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   state that keeps the person's answers does both; a state that keeps them by bill keeps them in a `PageCache`. The
   person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
   once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
-  `AddLt2ClientComponents`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
+  `AddLt2ClientComponents`; in the browser it and all it is built from are singletons, because Blazor restores a carried value
+  into the root provider's instance, `ClientServicesTests`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
   into the page once per island). What an island carries from the server is `[PersistentState(AllowUpdates = true)]`: a state that comes with an enhanced navigation while WebAssembly runs reaches only such a property, and the island would otherwise read again what the server rendered; not where the value fills a form once on start (`MyProfile`, `IntroductionAdmin`, `PledgeAdmin`), and an island that grows its list in place takes the carried value only until it starts (`RecordReasons.CarriedColumns`); `CarriedStateTests` (architecture). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only

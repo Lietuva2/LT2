@@ -114,7 +114,9 @@ public sealed class PageLoadTests(DatabaseFixture database) : ApiTest(database)
             builder.UseSetting("PageLoad:QueueLength", queue.ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.UseSetting("PageLoad:TimeoutSeconds", timeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
             builder.ConfigureTestServices(services => services.AddScoped<IAgendaApi>(provider => RequestCancellationProxy<IAgendaApi>.Wrap(
-                new GatedAgenda(provider.GetRequiredService<ServerAgendaApi>(), gate), provider.GetRequiredService<IHttpContextAccessor>())));
+                new GatedAgenda(provider.GetRequiredService<ServerAgendaApi>(), gate),
+                provider.GetRequiredService<IHttpContextAccessor>(),
+                provider.GetRequiredService<SharedReads>())));
         }
     }
 }

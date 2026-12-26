@@ -492,9 +492,11 @@ public interface IAppealsModule
     /// </summary>
     Task<Result<ReasonCreated>> EditReasonAsync(Guid reasonId, Guid userId, NewReason request, CancellationToken cancellationToken);
 
-    Task<Result<Unit>> EndorseAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken);
+    /// <summary>"Man svarbu" on an argument; the answer is the number of the bill the argument is on.</summary>
+    Task<Result<string>> EndorseAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken);
 
-    Task<Result<Unit>> RemoveEndorsementAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken);
+    /// <summary>Takes back one's "Man svarbu"; the answer is the number of the bill the argument is on.</summary>
+    Task<Result<string>> RemoveEndorsementAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken);
 
     /// <summary>The author withdraws their own argument while the bill is open (design 8.2).</summary>
     Task<Result<Unit>> WithdrawReasonAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken);

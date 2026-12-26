@@ -130,6 +130,31 @@ public sealed class SharedReadTests : BunitContext
         _me.Calls.CountOf("GetAsync").ShouldBe(2);
     }
 
+    /// <summary>The page's script asked for the account already (the notices under the header): the islands take its answer, once a page.</summary>
+    [Fact]
+    public async Task The_accounts_first_read_takes_the_scripts_answer_and_the_next_pages_asks_the_server()
+    {
+        var script = new ScriptAnswer(MeFakes.MpAccount);
+        Services.AddScoped<IPageAccount>(_ => script);
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(MeFakes.Member));
+        var state = Services.GetRequiredService<MyAccountState>();
+
+        (await state.IsMpAccountAsync(interactive: true)).ShouldBeTrue();
+        (await state.MeAsync()).ShouldBe(MeFakes.MpAccount);
+        _me.Calls.ShouldBeEmpty();
+
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("/projektai");
+        (await state.IsMpAccountAsync(interactive: true)).ShouldBeFalse("read again for another page, and the script has nothing more");
+        _me.Calls.ShouldBe(["GetAsync"]);
+    }
+
+    private sealed class ScriptAnswer(MeResponse answer) : IPageAccount
+    {
+        private MeResponse? _left = answer;
+
+        public Task<MeResponse?> TakeAsync() => Task.FromResult(Interlocked.Exchange(ref _left, null));
+    }
+
     [Fact]
     public void A_shared_read_is_kept_while_it_runs_and_once_it_has_an_answer_only()
     {

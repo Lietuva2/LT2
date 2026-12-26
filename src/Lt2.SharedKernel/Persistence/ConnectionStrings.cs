@@ -21,7 +21,9 @@ public static class ConnectionStrings
     /// <c>Database:ApplicationName</c> names the connections in <c>pg_stat_activity</c>. <c>Database:NoResetOnClose</c> true
     /// keeps a connection's session as it is when it goes back to the pool (no <c>DISCARD ALL</c> before its next use): only
     /// for a host that leaves no session state behind, the web host (design 9.5); a host that takes session-level advisory
-    /// locks (the worker's import and jobs, the migrator) keeps the reset.
+    /// locks (the worker's import and jobs, the migrator) keeps the reset. <c>Database:MaxAutoPrepare</c> is how many of its
+    /// statements each connection keeps prepared once it has run them a few times (Npgsql's <c>Max Auto Prepare</c>; none when not
+    /// said), so PostgreSQL plans them once and not on every run: planning took four times as long as running them (design 9.5).
     /// </summary>
     public static string Build(IConfiguration configuration, string name = "Lt2", string passwordKey = "Database:Password")
     {
@@ -46,6 +48,11 @@ public static class ConnectionStrings
         if (configuration["Database:NoResetOnClose"] is { Length: > 0 } noReset)
         {
             builder.NoResetOnClose = bool.Parse(noReset);
+        }
+
+        if (configuration["Database:MaxAutoPrepare"] is { Length: > 0 } prepared)
+        {
+            builder.MaxAutoPrepare = int.Parse(prepared, System.Globalization.CultureInfo.InvariantCulture);
         }
 
         return builder.ConnectionString;

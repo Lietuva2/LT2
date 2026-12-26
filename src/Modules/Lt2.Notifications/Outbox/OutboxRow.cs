@@ -47,5 +47,11 @@ internal sealed class OutboxOptions
 
     public int BatchSize { get; set; } = 20;
 
+    /// <summary>
+    /// How many emails of a batch go at once, each over a connection of its own: a mail server answers in tenths of a second, so
+    /// one after another only a few a second would go. Few, since a provider limits an account's connections.
+    /// </summary>
+    public int Senders { get; set; } = 4;
+
     public int MaxAttempts { get; set; } = 8;
 }

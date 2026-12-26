@@ -16,6 +16,7 @@ internal static class FindSimilarReasonsEndpoint
     public static void Map(IEndpointRouteBuilder api) =>
         api.MapPost(ApiEndpoints.Relative(AppealRoutes.SimilarReasons), HandleAsync)
             .WithName("FindSimilarReasons")
+            .WithMetadata(ChangesNoPage.Instance)
             .WithTags("Appeals")
             .RequireAuthorization(Policies.Member)
             .WithValidation<ReasonRequest>()

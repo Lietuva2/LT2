@@ -135,11 +135,16 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                          AdoptedOn = db.BillOutcomes.Where(o => o.BillId == bill.Id && o.Outcome == BillOutcomeKinds.Adopted).Select(o => o.DecidedOn).FirstOrDefault(),
                      };
 
-        // Design 7.2, "How a bill ended": and the bills e-seimas's status says were rejected, each with its last vote.
+        // Design 7.2, "How a bill ended": and the bills e-seimas's status says were rejected, each with its last vote. The asked
+        // bills are named inside the votes too: the database ranks every vote it is given, and would rank all there are.
+        var asked = from vote in votes
+                    join bill in db.Bills.AsNoTracking() on vote.BillId equals bill.Id
+                    where list.Contains(bill.Number)
+                    select vote;
         var stated = from outcome in db.BillOutcomes.AsNoTracking()
                      join bill in db.Bills.AsNoTracking() on outcome.BillId equals bill.Id
                      where outcome.Outcome == BillOutcomeKinds.Rejected && list.Contains(bill.Number)
-                     from last in votes.Where(v => v.BillId == bill.Id).OrderByDescending(v => v.HeldAt).ThenBy(v => v.Id).Take(1).DefaultIfEmpty()
+                     from last in asked.Where(v => v.BillId == bill.Id).OrderByDescending(v => v.HeldAt).ThenBy(v => v.Id).Take(1).DefaultIfEmpty()
                      select new
                      {
                          bill.Number,

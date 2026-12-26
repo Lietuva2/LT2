@@ -854,7 +854,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(Npgsql.NpgsqlDataSource.Create(Database.WorkerConnectionString));
+        services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();

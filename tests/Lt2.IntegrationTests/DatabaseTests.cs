@@ -194,7 +194,7 @@ public sealed class DatabaseTests(DatabaseFixture database)
             }
         });
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(NpgsqlDataSource.Create(database.WorkerConnectionString));
+        services.AddSingleton(_ => NpgsqlDataSource.Create(database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();

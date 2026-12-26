@@ -34,6 +34,17 @@
     return mine;
   };
 
+  // The islands' own state (MyAccountState, PageAccount.cs) takes this page's answer instead of asking again, once a page
+  // load: whatever they ask later may follow something the person did meanwhile, so it is asked of the server.
+  let taken = false;
+  window.lt2Account = {
+    take: () => {
+      if (taken || !mine) return null;
+      taken = true;
+      return mine;
+    },
+  };
+
   // What counts as inside a disclosure: the whole item for "Projektai", whose panel stands beside its <details>.
   const area = (details) => (details.matches("[data-nav-menu]") && details.closest(".drop")) || details;
 
@@ -150,6 +161,7 @@
   if (window.Blazor && typeof window.Blazor.addEventListener === "function") {
     window.Blazor.addEventListener("enhancedload", () => {
       mine = undefined;
+      taken = true;
       return offer === undefined ? readNotices() : (applyOffer(), applyReview());
     });
   }
