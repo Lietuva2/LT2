@@ -1,7 +1,6 @@
 using Lt2.Parliament.Application;
 using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Agenda;
-using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Infrastructure;
 using Lt2.SharedKernel;
@@ -271,7 +270,7 @@ internal sealed class DebateSummaryReader(
         return outcomes;
     }
 
-    /// <summary>The stenogram's parts, or how its fetch failed.</summary>
+    /// <summary>The stenogram's parts, or how its fetch failed ("incomplete": e-seimas answered, but not with a whole stenogram).</summary>
     private async Task<(IReadOnlyList<StenogramPart>? Parts, string? Problem)> StenogramAsync(Uri baseAddress, string id, CancellationToken cancellationToken)
     {
         try
@@ -279,7 +278,8 @@ internal sealed class DebateSummaryReader(
             using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
             using var response = await client.GetAsync(new Uri(baseAddress, $"rs/legalact/TAK/{id}/"), cancellationToken);
             response.EnsureSuccessStatusCode();
-            return (StenogramParts.Split(BillTextPages.PlainText(await response.Content.ReadAsStringAsync(cancellationToken))), null);
+            var parts = StenogramParts.Read(await response.Content.ReadAsStringAsync(cancellationToken));
+            return (parts, parts is null ? "incomplete" : null);
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {

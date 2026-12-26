@@ -208,7 +208,7 @@ public static class ReadingProblems
     /// <summary>The document search failed; the detail says how (an HTTP status, no answer, no form, no results table).</summary>
     public const string SearchFailed = "search-failed";
 
-    /// <summary>The document could not be fetched; the detail says how.</summary>
+    /// <summary>The document could not be fetched, or not whole; the detail says how.</summary>
     public const string FetchFailed = "fetch-failed";
 
     /// <summary>A bill's page has no status or no chronology where they were; the detail is the status, when there is one.</summary>

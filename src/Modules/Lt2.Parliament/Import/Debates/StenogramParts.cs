@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Parsing;
 
 namespace Lt2.Parliament.Import.Debates;
@@ -17,6 +18,9 @@ internal static partial class StenogramParts
     /// <summary>Fewer words than this in the whole part ("Persigalvojau.", "Atsisakau, ačiū.") give up the floor: that is no speech.</summary>
     public const int SpeechMinWords = 3;
 
+    /// <summary>The lines a part starts with, before anything is said: the time and the title.</summary>
+    private const int TitleLines = 2;
+
     /// <summary>A part longer than this is not sent (a whole sitting is about 220 000 characters).</summary>
     public const int MaxLength = 120_000;
 
@@ -31,16 +35,36 @@ internal static partial class StenogramParts
 
     /// <summary>
     /// Who speaks from this line on: "A. BUSILA ( LSDPF ). …", "J. OLEKAS. …", or the chair, with a name when they change
-    /// ("PIRMININKAS (D. GRIŠKEVIČIUS, DFVL). …").
+    /// ("PIRMININKAS (D. GRIŠKEVIČIUS, DFVL). …"). The document's formatting leaves spaces inside a name: "K . MASIULIS",
+    /// "K. SPŪDY S.", "P IRMININKĖ .".
     /// </summary>
-    [GeneratedRegex(@"^(?<who>(?:(?:\p{Lu}\. ?){1,2}\p{Lu}[\p{Lu}\p{M}'’ –-]+|PIRMININK\p{Lu}+)\s*(?:\([^)]*\))?)\s*\.", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<who>(?:(?:\p{Lu} ?\. ?){1,2}\p{Lu}[\p{Lu}\p{M}'’ –-]+|P ?I ?R ?M ?I ?N ?I ?N ?K[\p{Lu} ]+)\s*(?:\([^)]*\))?)\s*\.", RegexOptions.CultureInvariant)]
     private static partial Regex SpeakerLabel();
 
     /// <summary>The id of the stenogram's e-seimas document in its address (<c>…/portal/legalAct/lt/TAK/{id}</c>), or null.</summary>
     public static string? DocumentId(string? address) =>
         address is not null && StenogramAddress().Match(address) is { Success: true } m ? m.Groups["id"].Value.ToLowerInvariant() : null;
 
-    /// <summary>The parts of a stenogram's plain text (one paragraph a line); what comes before the first heading is left out.</summary>
+    /// <summary>
+    /// The parts of the document e-seimas gave, or null when it is not a whole stenogram: empty, a page of something else, cut off
+    /// before the end of its HTML, or ending with an item's heading or title and nothing said under it. What such a document does
+    /// not hold may stand in the whole one.
+    /// </summary>
+    public static IReadOnlyList<StenogramPart>? Read(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        var text = BillTextPages.PlainText(html);
+        var lines = text.Split('\n');
+        var last = Array.FindLastIndex(lines, line => Heading().IsMatch(line));
+        var whole = html.Contains("</html>", StringComparison.OrdinalIgnoreCase)
+            && (last < 0 ? text.Contains("STENOGRAMA", StringComparison.Ordinal) : lines.Length - last > TitleLines);
+        return whole ? Split(text) : null;
+    }
+
+    /// <summary>
+    /// The parts of a stenogram's plain text (one paragraph a line); what comes before the first heading is left out, and so is an
+    /// item with nothing after its title.
+    /// </summary>
     public static IReadOnlyList<StenogramPart> Split(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -67,7 +91,7 @@ internal static partial class StenogramParts
 
         void Close()
         {
-            if (at is not null && lines.Count > 1)
+            if (at is not null && lines.Count > TitleLines)
             {
                 parts.Add(new StenogramPart(at, lines[1], string.Join('\n', lines)));
             }
@@ -146,7 +170,7 @@ internal static partial class StenogramParts
             }
             else if (SpeakerLabel().Match(line) is { Success: true } label)
             {
-                who = label.Groups["who"].Value;
+                who = string.Concat(label.Groups["who"].Value.Where(c => !char.IsWhiteSpace(c)));
                 said = line[label.Length..];
             }
 

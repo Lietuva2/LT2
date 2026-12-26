@@ -130,6 +130,45 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
             .ShouldBe($"{OtherPortal} {ReadingProblems.FetchFailed}");
     }
 
+    /// <summary>
+    /// Design 8.29.4: e-seimas may answer with an empty or cut-off document. That says nothing of who spoke, so nothing is settled and
+    /// the item is read again at the next run, whether the document is its own sitting's or another's of the day.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("<html><body></body></html>")]
+    [InlineData("<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( priėmimas )</p></body></html>")]
+    [InlineData("<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( priėmimas )</p><p>PIRMININKĖ. Kviečiu L. Žuk")]
+    public async Task An_item_waits_while_a_stenogram_is_not_whole_and_is_summarised_from_the_whole_one(string incomplete)
+    {
+        var whole = _stenogram.Html;
+        async Task WaitsAsync(string portal)
+        {
+            var outcome = (await RunAsync()).Single(o => o.VoteId == Vote);
+            (outcome.Status, outcome.Problem, outcome.Detail).ShouldBe((DebateSummaryStatuses.Waiting, (string?)ReadingProblems.FetchFailed, (string?)"incomplete"));
+            _assistant.Asked.ShouldBeEmpty();
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0, "it is tried at the next run");
+            (await Database.ScalarAsync<string>("SELECT string_agg(address || ' ' || code || ' ' || detail, ', ') FROM parliament.reading_problem WHERE address = @u", ("u", portal)))
+                .ShouldBe($"{portal} fetch-failed incomplete");
+        }
+
+        _stenogram.Html = incomplete;
+        await WaitsAsync(Portal);
+        using (var visitor = NewBrowser())
+        {
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimo-duomenys")).ShouldContain("gautas ne visas dokumentas");
+        }
+
+        _stenogram.Html = WithoutTheBill;
+        _stenogram.Others[OtherStenogramId] = incomplete;
+        await using var other = await OtherSittingAsync();
+        await WaitsAsync(OtherPortal);
+
+        _stenogram.Others[OtherStenogramId] = whole;
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+        (await Database.ScalarAsync<string>("SELECT stenogram_url FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(OtherPortal);
+    }
+
     [Fact]
     public async Task An_item_in_no_stenogram_of_the_day_is_noted_under_its_own_sittings()
     {
