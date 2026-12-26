@@ -110,14 +110,16 @@ internal sealed class RateLimitOptions
 {
     public const string Section = "RateLimits";
 
-    public FixedWindow CodeRequest { get; set; } = new() { PermitLimit = 10, WindowSeconds = 15 * 60 };
+    // Many people can share one address: a mobile operator's customers, an office, a school (design 6.4). The first four limits
+    // leave room for a hundred of them registering within an hour; a sign-up takes a challenge, a registration and a sign-in.
+    public FixedWindow CodeRequest { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
 
-    public FixedWindow Registration { get; set; } = new() { PermitLimit = 20, WindowSeconds = 60 * 60 };
+    public FixedWindow Registration { get; set; } = new() { PermitLimit = 100, WindowSeconds = 60 * 60 };
 
-    public FixedWindow SignIn { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
+    public FixedWindow SignIn { get; set; } = new() { PermitLimit = 100, WindowSeconds = 15 * 60 };
 
     /// <summary>A challenge costs the server one hash and costs a visitor's browser a fraction of a second of work; this stops a script asking for many.</summary>
-    public FixedWindow BotChallenge { get; set; } = new() { PermitLimit = 60, WindowSeconds = 15 * 60 };
+    public FixedWindow BotChallenge { get; set; } = new() { PermitLimit = 150, WindowSeconds = 15 * 60 };
 
     public FixedWindow RegisterOrganisation { get; set; } = new() { PermitLimit = 5, WindowSeconds = 60 * 60 };
 

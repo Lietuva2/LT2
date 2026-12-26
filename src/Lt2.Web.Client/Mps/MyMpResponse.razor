@@ -3,7 +3,7 @@
 @inherits InteractiveBase<AppealUi>
 @inject IMpResponsesApi Responses
 @inject IAppealsApi Appeals
-@inject IMeApi Me
+@inject MyAccountState Account
 @inject NavigationManager Navigation
 
 @* The linked account's form on a bill's page (design 8.5.6): stance and text, "Skelbti atsakymą", "Keisti", "Atsiimti".
@@ -127,7 +127,7 @@ else if (_mine is not null)
         // Only in the browser, and only for a linked account: the server's HTML never holds it.
         // The account's own answer says whether it speaks for an MP; only then is the form asked for (no refused request,
         // and no error in the console, for every other member).
-        if (RendererInfo.IsInteractive && await IsSignedInAsync() && (await Me.GetAsync()).Value?.Mp is not null)
+        if (RendererInfo.IsInteractive && await IsSignedInAsync() && (await Account.MeAsync())?.Mp is not null)
         {
             await LoadAsync();
         }

@@ -42,4 +42,26 @@ public sealed class ClientServicesTests
         found.ShouldBeGreaterThan(0, "the check finds the injected API clients (it is not empty)");
         missing.ShouldBeEmpty("API clients injected by client components but not registered in ClientServices.AddLt2HttpApiClients");
     }
+
+    /// <summary>
+    /// Blazor sets what the server carried into the page on the instance the browser's root provider gives, and the islands take
+    /// theirs from a scope: one that differed would never hold it, and the islands asked the server again.
+    /// </summary>
+    [Fact]
+    public void The_state_a_page_carries_is_the_one_its_islands_read_in_the_browser()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<NavigationManager, StandingNavigation>();
+        services.AddLt2HttpApiClients(new Uri("https://lt2.localhost/"));
+        using var root = services.BuildServiceProvider(validateScopes: true);
+        using var scope = root.CreateScope();
+
+        scope.ServiceProvider.GetRequiredService<Lt2.Web.Client.Appeals.MyBillState>()
+            .ShouldBeSameAs(root.GetRequiredService<Lt2.Web.Client.Appeals.MyBillState>());
+    }
+
+    private sealed class StandingNavigation : NavigationManager
+    {
+        public StandingNavigation() => Initialize("https://lt2.localhost/", "https://lt2.localhost/seimas/XVP-0412");
+    }
 }

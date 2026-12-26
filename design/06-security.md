@@ -65,11 +65,15 @@ floor; 8.4).
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
   display name, the similar reasons asked before writing one). Per IP means per address as a subscriber holds it: an IPv6
   client counts by its /64 prefix, an IPv4-mapped IPv6 address as the IPv4 address it carries (`ClientAddressKey`).
+  Many people can share one IPv4 address (a mobile operator's customers, an office, a school), so the limits of signing up
+  leave room for a hundred of them within an hour: 100 registrations an hour, 100 sign-ins, 30 requests for another code
+  and 150 bot-check challenges in 15 minutes. What stops guessing a code or flooding a mailbox is counted per email
+  address (6.2), and every registration and code request costs the sender a proof of work.
   **Not built.** A second layer per IP in Caddy.
 - **Bot check on registration and code requests** (6.2): a self-hosted proof of work in the ALTCHA protocol, written here and
   on the browser's own `crypto.subtle`, no package and no third-party script, nothing kept in the browser (no cookie, no
   storage key, so nothing for 8.22.1's list) and nothing for the person to do. `GET /api/v1/bot-check/challenge` (no
-  session, `no-store`, `RateLimits:BotChallenge`: 60 per 15 minutes per address, 429 beyond; 204 while the check is off)
+  session, `no-store`, `RateLimits:BotChallenge`: 150 per 15 minutes per address, 429 beyond; 204 while the check is off)
   answers `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: the salt is random hex with its expiry
   (`?expires=`, Unix seconds) and ends with `&`, which a number cannot contain, so the digits of a found number cannot be
   moved onto the expiry to give the same challenge a later date (a salt without it is refused), `challenge` = SHA-256(salt + a secret number from 0 to `maxnumber`), `signature` = HMAC-SHA-256
@@ -236,13 +240,13 @@ stand for an independent test, and nothing we publish calls it one.
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
 - **Codes go first.** The dispatcher sends the `codes` stream (sign-in and confirmation codes and the other account-security
   emails, 8.19.3) before any other waiting email: a batch claims codes first, and a code that comes due while a batch of
-  other emails is going out ends that batch after the email being sent, the rest given back untried for the next claim, which
+  other emails is going out ends that batch after the emails being sent, the rest given back untried for the next claim, which
   takes the code first. A stream at its ceiling or paused is left out of the batch. So a large batch of follow emails cannot
-  delay a code by more than one email's send (the streams also have their own sender address and
+  delay a code by more than the time one email takes to send (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
 - **An email goes at least once, and no transaction waits for the mail server.** The dispatcher claims a batch in one
   short transaction (each row taken with `FOR UPDATE SKIP LOCKED` and given a lease of 15 minutes, during which it is due
-  to no other worker), sends each row with no transaction open, and finishes each in its own short transaction (deleted
+  to no other worker), sends the rows four at a time, each with no transaction open, and finishes each in its own short transaction (deleted
   and counted, or rescheduled). A row whose finish failed, or whose worker stopped, comes due again when its lease runs
   out, so a duplicate is possible only for that one row; a row not started within 10 minutes of the claim goes back
   untried. Deleting an account never waits for a send.

@@ -51,13 +51,14 @@ Voting with delegation is not designed; do not build towards it.
   per email sent, purged after two days by the daily clean-up) and the rows under an unexpired claim, in one statement under an
   advisory lock, and leaves a stream at its ceiling out of the batch (`kind <> ALL(held)`), its rows untouched. The dispatcher
   (`OutboxDispatcher`, design 6.8) claims (`ClaimAsync`: `FOR UPDATE SKIP LOCKED`, then `notify.outbox.claimed_until` = now + `Lease`,
-  15 minutes, each stream's share cut to its ceiling), sends with no transaction open over a connection it keeps from batch to batch
-  (`_held`; closed when a call claims nothing or sends nothing, or the batch breaks off; `SmtpEmailTransport` holds one SMTP connection per
+  15 minutes, each stream's share cut to its ceiling), sends the rows by `Outbox:Senders` (4) loops at once
+  (`SendRowsAsync`, sharing one `Batch`; tests of an order or of a stream's stops set 1), with no transaction open, each loop over a connection kept from batch to batch
+  (`_held`; closed when a call claims nothing or sends nothing, a loop's own when it breaks off; `SmtpEmailTransport` holds one SMTP connection per
   stream and, when the server dropped a kept one, connects again once for that message), and finishes each row in its own
   transaction matched on its lease (`SentAsync`, `FailedAsync`, `SuppressAsync`, `ReleaseAsync`); a finish that fails is logged and
   leaves the row claimed until the lease runs out; rows not started within `StartWithin` (10 minutes), of a stream paused
   mid-batch, or left when the worker stops go back untried; so does the rest of a batch when a code comes due while it is going
-  out (`CodesWaitingAsync`, asked before each non-code row after the first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
+  out (`CodesWaitingAsync`, asked before each non-code row after a loop's first, not while the codes stream is held or paused). `SmtpRefusals.Classify` (Notifications/Transports) says whether a
   failed send is about the recipient's `Mailbox`, the `Sender` (a failed login, a reply to `MAIL FROM`, enhanced 4.7.x or
   5.7.x, reply text about a limit, quota or rate), `Unreachable` (the mail server could not be reached or talked to: socket,
   TLS, timeout, a broken reply, a 421 about no policy or limit) or `Other`: only `Mailbox` on an MP kind suppresses, and only

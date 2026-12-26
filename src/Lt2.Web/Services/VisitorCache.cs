@@ -42,6 +42,8 @@ internal static class VisitorCache
     public static IServiceCollection AddVisitorCache(this IServiceCollection services, IConfiguration configuration)
     {
         var options = configuration.GetSection(VisitorCacheOptions.Section).Get<VisitorCacheOptions>() ?? new VisitorCacheOptions();
+        services.Configure<SharedReadsOptions>(configuration.GetSection(SharedReadsOptions.Section));
+        services.AddSingleton<SharedReads>();
         services.AddOutputCache(cache =>
         {
             cache.UseCaseSensitivePaths = true;
@@ -74,6 +76,24 @@ internal static class VisitorCache
         {
             feature.Context.AllowCacheStorage = false;
         }
+    }
+
+    private static readonly object ChangedBill = new();
+
+    /// <summary>
+    /// Whether a write succeeded; one that did changed only the bill it answers with, though its address does not name it
+    /// ("Man svarbu", "Sutinku"), so it evicts that bill's pages and not every page.
+    /// </summary>
+    public static bool ChangedOnBill(HttpContext context, Lt2.SharedKernel.Result<string> write)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(write);
+        if (write.IsSuccess)
+        {
+            context.Items[ChangedBill] = write.Value;
+        }
+
+        return write.IsSuccess;
     }
 
     /// <summary>Blazor's answer to its enhanced navigation: "allow", in small letters.</summary>
@@ -155,11 +175,14 @@ internal static class VisitorCache
     /// <summary>
     /// On every <c>/api/v1</c> write that succeeds (any method but GET, HEAD and OPTIONS; sign-in and the bot check aside, which
     /// change no page), the visitors' copies it may have changed are evicted before the answer is sent: a write about one bill
-    /// (its route names the bill) evicts that bill's pages and the front page's; any other write (an argument, a mark, a
-    /// comment, a statement, a response, a moderator's action, a profile, an account) evicts every copy. The lists of bills
-    /// and other pages that show the bill keep their copy for its seconds.
+    /// (its route names the bill, or its handler told it, <see cref="ChangedOnBill"/>: the marks, which come most often) evicts
+    /// that bill's pages and the front page's; any other write (an argument's edit, a comment, a statement, a response, a
+    /// moderator's action, a profile, an account) evicts every copy. The lists of bills and other pages that show the bill keep
+    /// their copy for its seconds. The <see cref="SharedReads"/> end with them, the lists
+    /// too: a member sees at once what they did. A write that changes nothing anyone else sees (<see cref="ChangesNoPage"/>)
+    /// evicts nothing.
     /// </summary>
-    internal sealed class Eviction(IOutputCacheStore store) : IEndpointFilter
+    internal sealed class Eviction(IOutputCacheStore store, SharedReads shared) : IEndpointFilter
     {
         public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
         {
@@ -168,14 +191,26 @@ internal static class VisitorCache
             var http = context.HttpContext;
             var method = http.Request.Method;
             if (!(HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method))
+                && http.GetEndpoint()?.Metadata.GetMetadata<ChangesNoPage>() is null
                 && !http.Request.Path.StartsWithSegments(ApiRoutes.Auth.Group, StringComparison.OrdinalIgnoreCase)
                 && !http.Request.Path.StartsWithSegments(ApiRoutes.BotCheck.Group, StringComparison.OrdinalIgnoreCase))
             {
-                var tags = http.GetRouteValue("number") is string number ? new[] { BillTag(number), FrontTag } : [AllTag];
                 http.Response.OnStarting(async () =>
                 {
+                    var bill = http.GetRouteValue("number") as string ?? http.Items[ChangedBill] as string;
+                    var tags = bill is null ? new[] { AllTag } : [BillTag(bill), FrontTag];
                     if (http.Response.StatusCode < StatusCodes.Status400BadRequest)
                     {
+                        // The reads first: a page rendered between the two is then built from fresh ones.
+                        if (bill is null)
+                        {
+                            shared.EndAll();
+                        }
+                        else
+                        {
+                            shared.EndBill(bill);
+                        }
+
                         foreach (var tag in tags)
                         {
                             await store.EvictByTagAsync(tag, CancellationToken.None);
@@ -186,6 +221,19 @@ internal static class VisitorCache
 
             return await next(context);
         }
+    }
+}
+
+/// <summary>
+/// On an endpoint whose write changes nothing a public page shows (<c>.WithMetadata(ChangesNoPage.Instance)</c>): a member's own
+/// "seen" mark, sent on every bill's page they open, would otherwise evict that bill's copy for everyone.
+/// </summary>
+internal sealed class ChangesNoPage
+{
+    public static readonly ChangesNoPage Instance = new();
+
+    private ChangesNoPage()
+    {
     }
 }
 

@@ -1,5 +1,5 @@
 @inherits InteractiveBase<UiText>
-@inject IMeApi MeApi
+@inject MyAccountState Account
 
 @* Design 8.5.1, 8.5.4 on "Profilis" (owner, 2026-11-17): one line for an account whose address is an MP's official address,
    "Seimo narys: …" with the way to take the profile over until it is taken over, then which profile it manages, with links.
@@ -28,7 +28,7 @@ else if (_link is { } link)
             return;
         }
 
-        var me = (await MeApi.GetAsync()).Value;
+        var me = await Account.MeAsync();
         _offer = me?.MpOffer;
         _link = me?.Mp;
     }

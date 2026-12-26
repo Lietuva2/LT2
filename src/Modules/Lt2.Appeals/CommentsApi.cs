@@ -153,9 +153,11 @@ public interface IComments
     /// </summary>
     Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken);
 
-    Task<Result<Unit>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
+    /// <summary>"Sutinku" on a comment; the answer is the number of the bill the comment is on.</summary>
+    Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
 
-    Task<Result<Unit>> RemoveAgreementAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
+    /// <summary>Takes back one's "Sutinku"; the answer is the number of the bill the comment is on.</summary>
+    Task<Result<string>> RemoveAgreementAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
 }
 
 /// <summary>

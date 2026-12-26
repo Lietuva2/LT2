@@ -622,6 +622,190 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>Design 6.8: four emails of a batch go at once, each on a connection of its own, kept over the batches; each goes once.</summary>
+    [Fact]
+    public async Task Several_emails_go_at_once_each_exactly_once_over_as_many_connections()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var notices = Enumerable.Range(0, 45).Select(i => $"kartu{i}@streams.pavyzdys.test").ToList();
+            var underway = 0;
+            var most = 0;
+            var transport = new RecordingTransport
+            {
+                During = async _ =>
+                {
+                    InterlockedMax(ref most, Interlocked.Increment(ref underway));
+                    await Task.Delay(20);
+                    Interlocked.Decrement(ref underway);
+                },
+            };
+            await using (var provider = WorkerServices(transport, senders: 4))
+            {
+                await EnqueueNoticesAsync(provider, notices);
+                await DrainAsync(provider);
+            }
+
+            transport.Sent.Select(m => m.To).Order(StringComparer.Ordinal).ShouldBe(notices.Order(StringComparer.Ordinal), "each once");
+            most.ShouldBe(4);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.stream_send WHERE stream = 'notices'")).ShouldBe(45);
+
+            await using var server = new FakeSmtpServer();
+            await using (var provider = WorkerServices(server, senders: 4))
+            {
+                await EnqueueNoticesAsync(provider, notices);
+                await DrainAsync(provider);
+                server.Recipients.Order(StringComparer.Ordinal).ShouldBe(notices.Order(StringComparer.Ordinal), "each once");
+                server.Opened.ShouldBeInRange(1, 4, "one connection a sender for every batch");
+                await WaitForAsync(() => server.Closed == server.Opened);
+                server.Closed.ShouldBe(server.Opened, "closed once the outbox had nothing due");
+            }
+
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 6.8: with several going at once a code still waits only for the emails being sent, never for the rest of the batch.</summary>
+    [Fact]
+    public async Task A_code_that_comes_due_while_several_go_at_once_waits_only_for_those()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var code = "kodas-kartu@streams.pavyzdys.test";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport, senders: 4);
+            await EnqueueNoticesAsync(provider, [.. Enumerable.Range(0, 20).Select(i => $"partija{i}@streams.pavyzdys.test")]);
+
+            var queued = new TaskCompletionSource();
+            var first = 0;
+            transport.During = async message =>
+            {
+                if (message.Stream == "notices" && Interlocked.Exchange(ref first, 1) == 0)
+                {
+                    await EnqueueAsync(provider, MessageKinds.SignInCodeEmail, new SignInCodeEmail(code, "135790", 10));
+                    queued.SetResult();
+                }
+
+                await queued.Task;
+            };
+
+            var dispatcher = provider.GetRequiredService<INotificationsDispatcher>();
+            var handled = await dispatcher.DispatchDueAsync(CancellationToken.None);
+            handled.ShouldBeInRange(1, 4, "only the emails being sent");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'partija%@streams.pavyzdys.test' AND claimed_until IS NULL AND attempts = 0"))
+                .ShouldBe(20 - handled, "the rest of the batch went back untried");
+            var before = transport.Sent.Count;
+            transport.During = null;
+            await using (var alone = WorkerServices(transport))
+            {
+                await DrainAsync(alone);
+            }
+
+            transport.Sent[before].To.ShouldBe(code);
+            transport.Sent.Count.ShouldBe(21);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 8.19.6: the run of mailbox refusals is counted in the database, so several at once suppress no more than four.</summary>
+    [Fact]
+    public async Task Mailbox_refusals_of_emails_sent_at_once_suppress_no_more_than_four()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var transport = new RecordingTransport
+            {
+                Refuse = m => new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, (SmtpStatusCode)550, new MimeKit.MailboxAddress("", m.To), "550 5.1.1 User unknown"),
+            };
+            await using var provider = WorkerServices(transport, senders: 4);
+            for (var i = 0; i < 12; i++)
+            {
+                await EnqueueAsync(
+                    provider, MpMailKinds.Notice, new MpMailNoticeEmail($"atmestas{i}@streams.pavyzdys.test", MpMailNotices.NewLink, "Laima Uosytė", null, "/suvestines/nustatymai/x", null));
+            }
+
+            await DrainAsync(provider);
+
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.suppression WHERE id <> ALL(@known)", ("known", _knownSuppressions))).ShouldBe(4);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'atmestas%@streams.pavyzdys.test' AND failed_at IS NULL AND claimed_until IS NULL"))
+                .ShouldBe(8, "the rest wait for the stream");
+            transport.Tried.ShouldBeInRange(5, 8, "the fifth refusal paused the stream; at most three more were being sent then");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 6.8: when the worker stops mid-batch the rows not yet started go back at once; those being sent keep their claim.</summary>
+    [Fact]
+    public async Task A_worker_that_stops_mid_batch_gives_back_every_email_it_had_not_started()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            using var stopping = new CancellationTokenSource();
+            var underway = 0;
+            var transport = new RecordingTransport
+            {
+                During = async _ =>
+                {
+                    if (Interlocked.Increment(ref underway) == 4)
+                    {
+                        await stopping.CancelAsync();
+                    }
+
+                    await Task.Delay(Timeout.Infinite, stopping.Token);
+                },
+            };
+            await using var provider = WorkerServices(transport, senders: 4);
+            await EnqueueNoticesAsync(provider, [.. Enumerable.Range(0, 20).Select(i => $"stabdoma{i}@streams.pavyzdys.test")]);
+
+            await Should.ThrowAsync<OperationCanceledException>(() => provider.GetRequiredService<INotificationsDispatcher>().DispatchDueAsync(stopping.Token));
+
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'stabdoma%@streams.pavyzdys.test' AND claimed_until IS NULL")).ShouldBe(16);
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE 'stabdoma%@streams.pavyzdys.test' AND claimed_until > now()")).ShouldBe(4, "they may have gone");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    private static void InterlockedMax(ref int target, int value)
+    {
+        for (var seen = Volatile.Read(ref target); value > seen; seen = Volatile.Read(ref target))
+        {
+            Interlocked.CompareExchange(ref target, value, seen);
+        }
+    }
+
+    private static async Task EnqueueNoticesAsync(IServiceProvider provider, IReadOnlyList<string> notices)
+    {
+        foreach (var to in notices)
+        {
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(to), DateTimeOffset.UtcNow.AddHours(-1));
+        }
+    }
+
     private static async Task WaitForAsync(Func<bool> condition)
     {
         for (var i = 0; i < 100 && !condition(); i++)
@@ -656,14 +840,19 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
-    private ServiceProvider WorkerServices(RecordingTransport transport) => WorkerServices(transport, null);
+    /// <summary>One email at a time unless the test says otherwise: the tests of a stream's stops and of the order count on it.</summary>
+    private ServiceProvider WorkerServices(RecordingTransport transport, int senders = 1) => WorkerServices(transport, null, senders);
 
     /// <summary>A worker whose mail goes over real SMTP (MailKit) to the given server, the notices on the common account.</summary>
-    private ServiceProvider WorkerServices(FakeSmtpServer server) => WorkerServices(null, server);
+    private ServiceProvider WorkerServices(FakeSmtpServer server, int senders = 1) => WorkerServices(null, server, senders);
 
-    private ServiceProvider WorkerServices(RecordingTransport? transport, FakeSmtpServer? server)
+    private ServiceProvider WorkerServices(RecordingTransport? transport, FakeSmtpServer? server, int senders)
     {
-        var settings = new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key" };
+        var settings = new Dictionary<string, string?>
+        {
+            ["Security:MailHashKey"] = "test-mail-hash-key",
+            ["Outbox:Senders"] = senders.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
         if (server is not null)
         {
             settings["Email:Smtp:Host"] = "127.0.0.1";

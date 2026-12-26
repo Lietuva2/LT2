@@ -741,7 +741,7 @@ internal sealed class AppealsService(
         return new ReasonCreated(reason.Id, reason.Status);
     }
 
-    public async Task<Result<Unit>> EndorseAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<string>> EndorseAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -777,7 +777,7 @@ internal sealed class AppealsService(
 
         if (await db.Endorsements.AnyAsync(e => e.ReasonId == reasonId && e.UserId == userId, cancellationToken))
         {
-            return Result.Ok();
+            return record.BillNumber;
         }
 
         // Either side, with or without one's own (owner, 2026-11-18): the side decides only whether the mark counts, when the
@@ -792,10 +792,10 @@ internal sealed class AppealsService(
         db.Endorsements.Add(new Endorsement { ReasonId = reasonId, UserId = userId, RecordId = record.Id, CreatedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return record.BillNumber;
     }
 
-    public async Task<Result<Unit>> RemoveEndorsementAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken)
+    public async Task<Result<string>> RemoveEndorsementAsync(Guid reasonId, Guid userId, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -814,7 +814,7 @@ internal sealed class AppealsService(
 
         await db.Endorsements.Where(e => e.ReasonId == reasonId && e.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
+        return record.BillNumber;
     }
 
     /// <summary>

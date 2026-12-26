@@ -31,6 +31,7 @@ internal static class MyBillsEndpoint
         api.MapPost(ApiEndpoints.Relative(ApiRoutes.Me.BillSeen), async (string number, ClaimsPrincipal user, MyBillsReads reads, CancellationToken ct) =>
                 TypedResults.Ok(await reads.SeenAsync(user.UserId()!.Value, number, ct)))
             .WithName("SeenBill")
+            .WithMetadata(ChangesNoPage.Instance)
             .WithTags("Me")
             .RequireAuthorization(Policies.Member)
             .RequireRateLimiting(RateLimitPolicies.OwnRead)

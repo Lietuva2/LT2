@@ -23,7 +23,8 @@ public static class AppealsModule
     public static IServiceCollection AddAppealsModule(this IServiceCollection services)
     {
         // A context per operation: a page renders several components at once, and they must not share one context.
-        services.AddDbContextFactory<AppealsDb>((sp, options) => options.UseLt2Npgsql(sp.GetRequiredService<NpgsqlDataSource>(), Schema));
+        // Pooled (design 9.5): a page makes a context for each read, and making one costs more than many a read does.
+        services.AddPooledDbContextFactory<AppealsDb>((sp, options) => options.UseLt2Npgsql(sp.GetRequiredService<NpgsqlDataSource>(), Schema));
         services.AddSingleton<IModuleDatabase, AppealsModuleDatabase>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IPositionErasure, PositionErasure>();

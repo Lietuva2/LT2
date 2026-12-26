@@ -74,11 +74,11 @@ services:
       Feedback__IssuesUrl: ${LT2_FEEDBACK_ISSUES_URL:-}
       # Requests per client address in each window (design 6.4). The defaults here are the code's; only the local .env
       # raises them, so hand testing and end-to-end runs on one machine never meet a 429.
-      RateLimits__CodeRequest__PermitLimit: ${LT2_RATE_CODE_REQUESTS:-10}
-      RateLimits__Registration__PermitLimit: ${LT2_RATE_REGISTRATIONS:-20}
-      RateLimits__SignIn__PermitLimit: ${LT2_RATE_SIGN_INS:-30}
+      RateLimits__CodeRequest__PermitLimit: ${LT2_RATE_CODE_REQUESTS:-30}
+      RateLimits__Registration__PermitLimit: ${LT2_RATE_REGISTRATIONS:-100}
+      RateLimits__SignIn__PermitLimit: ${LT2_RATE_SIGN_INS:-100}
       RateLimits__OneTimeCode__PermitLimit: ${LT2_RATE_ONE_TIME_CODES:-30}
-      RateLimits__BotChallenge__PermitLimit: ${LT2_RATE_BOT_CHALLENGES:-60}
+      RateLimits__BotChallenge__PermitLimit: ${LT2_RATE_BOT_CHALLENGES:-150}
       # The MP's link (design 8.19.7): its pages and token routes per client address; only the local .env raises it.
       RateLimits__MpMail__PermitLimit: ${LT2_RATE_MP_MAIL:-60}
       # Design 8.19.1: where the data is invented (Demo:Allowed), MP mail goes only when the deployment declares all its mail

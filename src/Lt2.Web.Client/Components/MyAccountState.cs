@@ -7,9 +7,10 @@ namespace Lt2.Web.Client.Components;
 /// The caller's own account (<c>GET /me</c>) as the browser reads it, asked once a page and shared by the islands that need to know
 /// whether it is an MP's own account (design 8.5.4, owner 2026-11-17: the MP's own account takes no part, so its forms are not
 /// shown). Never asked while the server prerenders: the server's own answer leaves the MP's link out (design 8.5.4), so the
-/// served HTML is the same for every member, and the islands hide their forms once they run. A failed answer is not kept.
+/// served HTML is the same for every member, and the islands hide their forms once they run. The first read after a page load
+/// takes the answer the page's script asked for (<see cref="IPageAccount"/>). A failed answer is not kept.
 /// </summary>
-public sealed class MyAccountState(IMeApi me, PageScope page)
+public sealed class MyAccountState(IMeApi me, IPageAccount script, PageScope page)
 {
     private Task<MeResponse?>? _me;
     private int _page;
@@ -48,7 +49,7 @@ public sealed class MyAccountState(IMeApi me, PageScope page)
 
         if (!SharedRead.Keeps(_me))
         {
-            _me = SharedRead.QuietAsync(async () => (await me.GetAsync()).Value);
+            _me = SharedRead.QuietAsync(async () => await script.TakeAsync() ?? (await me.GetAsync()).Value);
         }
 
         return _me;

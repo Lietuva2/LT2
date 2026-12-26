@@ -15,6 +15,7 @@ internal static class CompleteRegistrationEndpoint
     public static void Map(IEndpointRouteBuilder api) =>
         api.MapPut(ApiEndpoints.Relative(ApiRoutes.Me.Registration), HandleAsync)
             .WithName("CompleteRegistration")
+            .WithMetadata(ChangesNoPage.Instance) // a new member has nothing on any page yet
             .WithTags("Me")
             .RequireAuthorization()
             .WithValidation<CompleteRegistrationRequest>()

@@ -43,7 +43,7 @@ src/Lt2.Web.Client         Blazor WebAssembly components and HTTP implementation
                            for three options: a bill's sides and a statement's stance only; other choices stay radios and
                            consents plain checkboxes, design 8.16), PasskeyStep ("Patvirtinti prieigos raktu" in
                            place, design 6.2) and MyAccountState (the browser's one GET /me: whether the caller is an MP's
-                           own account, design 8.5.4)
+                           own account, design 8.5.4; the first of a page is the answer js/lt2-account.js already has, PageAccount)
 src/Lt2.Api.Contracts      DTOs, routes, client interfaces, validators (shared by server, client and tests)
 src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabulary, referencing only the base library
                            (ModuleBoundaryTests), referenced by Lt2.SharedKernel and Lt2.Api.Contracts and so seen by
@@ -120,6 +120,8 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            composes the agenda (GET /api/v1/agenda) and /me/follows from the modules' interfaces, and
                            a reached bill's summary day on the list rows (Services/RowSummaryServices.cs: RowSummaries over
                            IDigests.SummaryDaysAsync, the rule Lt2.Web.Client/Agenda/RowSummaryRules; design 8.12.2).
+                           What pages read that is the same for everyone is kept 5 s (Services/SharedReads.cs), and a
+                           visitor's whole page 10 s (Services/VisitorCache.cs), design 9.5.
                            Identity also owns MPs' links (Application/Politicians: politician_link, politician_token,
                            design 8.5); "whose official address is this" is IMpDirectory.OfficialAddressOwnerAsync
                            (Parliament's OfficialAddresses, the one definition), and the MP's own account is refused as a

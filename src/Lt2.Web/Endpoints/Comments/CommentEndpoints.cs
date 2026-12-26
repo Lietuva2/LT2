@@ -60,13 +60,13 @@ internal static class CommentEndpoints
             .WithValidation<CommentRequest>().RequireRateLimiting(RateLimitPolicies.WriteComment)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapPut(ApiEndpoints.Relative(CommentRoutes.Agreement), async (Guid id, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
-                Done(await comments.AgreeAsync(user.UserId()!.Value, id, ct), errors))
+        api.MapPut(ApiEndpoints.Relative(CommentRoutes.Agreement), async (HttpContext http, Guid id, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
+                Marked(http, await comments.AgreeAsync(user.UserId()!.Value, id, ct), errors))
             .WithName("AgreeWithComment").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapDelete(ApiEndpoints.Relative(CommentRoutes.Agreement), async (Guid id, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
-                Done(await comments.RemoveAgreementAsync(user.UserId()!.Value, id, ct), errors))
+        api.MapDelete(ApiEndpoints.Relative(CommentRoutes.Agreement), async (HttpContext http, Guid id, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
+                Marked(http, await comments.RemoveAgreementAsync(user.UserId()!.Value, id, ct), errors))
             .WithName("RemoveCommentAgreement").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -109,4 +109,8 @@ internal static class CommentEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
     private static IResult Done(Result<Unit> result, ErrorMapper errors) => result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
+
+    /// <summary>A mark given or taken back: it ends the kept pages of the bill it is on, no other's.</summary>
+    private static IResult Marked(HttpContext http, Result<string> mark, ErrorMapper errors) =>
+        VisitorCache.ChangedOnBill(http, mark) ? TypedResults.NoContent() : errors.ToResult(mark.Error!);
 }

@@ -12,11 +12,11 @@ namespace Lt2.Notifications.Outbox;
 /// <summary>
 /// Sends due outbox messages in three steps, so no transaction is open while the mail server is talking (design 6.8). A short
 /// transaction claims a batch (<c>FOR UPDATE SKIP LOCKED</c>, then <c>claimed_until</c> set to a lease), so several workers never
-/// send the same message; each claimed row is rendered with its kind's template and sent outside any transaction, over a
-/// connection kept from batch to batch while messages are due and closed when none are; each is then finished in its own short
-/// transaction: deleted on success, rescheduled with backoff on failure, given back untried when the mail server could not be reached. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
+/// send the same message; the batch's rows are then sent several at once (<see cref="OutboxOptions.Senders"/>), each rendered with
+/// its kind's template and sent outside any transaction, over connections kept from batch to batch while messages are due and
+/// closed when none are; each is then finished in its own short transaction: deleted on success, rescheduled with backoff on failure, given back untried when the mail server could not be reached. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
 /// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
-/// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the message
+/// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the messages
 /// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
 /// the mail server refused, or whose mail server could not be reached, is left out of the batch for a while: its messages wait
 /// untouched while the other streams go on.
@@ -57,55 +57,79 @@ internal sealed class OutboxDispatcher(
     /// </summary>
     private readonly ConcurrentDictionary<string, DateTimeOffset> _pausedUntil = new(StringComparer.Ordinal);
 
-    /// <summary>The mail connection kept from one batch to the next while the outbox has due messages; closed when it has none.</summary>
-    private IEmailConnection? _held;
+    /// <summary>The mail connections kept from one batch to the next while the outbox has due messages, one a sender; closed when it has none.</summary>
+    private readonly ConcurrentBag<IEmailConnection> _held = [];
 
     public async Task<int> DispatchDueAsync(CancellationToken cancellationToken)
     {
         var claimed = await ClaimAsync(cancellationToken);
         if (claimed.Rows.Count == 0)
         {
-            // Nothing due: the mail server is not kept waiting on an idle connection.
+            // Nothing due: the mail server is not kept waiting on idle connections.
             await CloseAsync();
             return 0;
         }
 
-        IEmailConnection? mail = null;
-        var keep = false;
-        var handled = 0;
-        var next = 0;
-        var sending = false;
+        var batch = new Batch(claimed);
         try
         {
-            // The connection of the run so far, if this worker has one; another call at the same time makes its own.
-            mail = Interlocked.Exchange(ref _held, null) ?? await transport.ConnectAsync(cancellationToken);
-            for (; next < claimed.Rows.Count; next++)
+            var senders = Math.Clamp(options.Value.Senders, 1, claimed.Rows.Count);
+            await Task.WhenAll(Enumerable.Range(0, senders).Select(_ => SendRowsAsync(batch, cancellationToken)));
+        }
+        finally
+        {
+            // A code came due, the worker is stopping or a sender broke off: the rows not yet started go back untried at once
+            // rather than when their lease runs out. A row that was being sent then keeps its lease, since it may have gone.
+            while (batch.Next() is { } rest)
             {
-                var row = claimed.Rows[next];
+                await FinishAsync(rest, (c, t) => ReleaseAsync(c, t, rest, claimed.Lease, CancellationToken.None), CancellationToken.None);
+            }
+        }
+
+        if (batch.Handled == 0)
+        {
+            // A batch that sent nothing (its rows all went back) leaves the connections idle as well.
+            await CloseAsync();
+        }
+
+        return batch.Handled;
+    }
+
+    /// <summary>One sender of a batch: takes the next row until none is left or the batch stops, over a connection of its own.</summary>
+    private async Task SendRowsAsync(Batch batch, CancellationToken cancellationToken)
+    {
+        var claimed = batch.Claimed;
+        IEmailConnection? mail = null;
+        ClaimedRow? untried = null;
+        var whole = false;
+        var first = true;
+        try
+        {
+            while (!batch.Stopped && batch.Next() is { } row)
+            {
+                untried = row;
                 var stream = StreamOf(row.Kind);
                 if (clock.GetUtcNow() >= claimed.StartBefore || (stream is not null && IsPaused(stream, clock.GetUtcNow())))
                 {
                     // The batch ran long, or the server refused the stream's sender or could not be reached earlier in this batch: the row goes back as it was.
                     await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, cancellationToken), cancellationToken);
+                    untried = null;
                     continue;
                 }
 
-                if (handled > 0 && stream != EmailStreams.Codes && await CodesWaitingAsync(claimed, cancellationToken))
+                if (!first && stream != EmailStreams.Codes && await CodesWaitingAsync(claimed, cancellationToken))
                 {
                     // A code came due while this batch was going out: the rest goes back untried and the next claim takes the code first.
-                    for (; next < claimed.Rows.Count; next++)
-                    {
-                        var rest = claimed.Rows[next];
-                        await FinishAsync(rest, (c, t) => ReleaseAsync(c, t, rest, claimed.Lease, cancellationToken), cancellationToken);
-                    }
-
+                    batch.Stop();
                     break;
                 }
 
-                handled++;
-                sending = true;
+                // A connection of the run so far, if this worker has one free.
+                mail ??= _held.TryTake(out var held) ? held : await transport.ConnectAsync(cancellationToken);
+                first = false;
+                untried = null;
+                batch.Count();
                 var outcome = await SendAsync(mail, row, claimed.Lease, stream, cancellationToken);
-                sending = false;
                 if (outcome is (Outcome.SenderRefused or Outcome.RefusalRun or Outcome.Unreachable) && stream is not null)
                 {
                     // Not the recipient's fault, or (a run of mailbox refusals) likely not: the stream stops for a while.
@@ -113,34 +137,37 @@ internal sealed class OutboxDispatcher(
                 }
             }
 
-            // A batch that sent nothing (its rows all went back) leaves the connection idle as well.
-            keep = handled > 0;
-        }
-        catch (OperationCanceledException)
-        {
-            // The worker is stopping: the rows not yet started go back at once rather than when their lease runs out. The one being
-            // sent keeps its lease, since it may have gone.
-            for (next += sending ? 1 : 0; next < claimed.Rows.Count; next++)
-            {
-                var row = claimed.Rows[next];
-                await FinishAsync(row, (c, t) => ReleaseAsync(c, t, row, claimed.Lease, CancellationToken.None), CancellationToken.None);
-            }
-
-            throw;
+            whole = true;
         }
         finally
         {
-            // Kept for the next batch of the run; closed if the batch broke off, or if another call kept its own meanwhile.
-            if (mail is not null && (!keep || Interlocked.CompareExchange(ref _held, mail, null) is not null))
+            if (!whole)
             {
-                await mail.DisposeAsync();
+                batch.Stop();
+            }
+
+            if (untried is { } back)
+            {
+                // Taken from the batch and not started.
+                await FinishAsync(back, (c, t) => ReleaseAsync(c, t, back, claimed.Lease, CancellationToken.None), CancellationToken.None);
+            }
+
+            // Kept for the next batch of the run; closed if this sender broke off, or if other calls have kept enough meanwhile.
+            if (mail is not null)
+            {
+                if (whole && _held.Count < options.Value.Senders)
+                {
+                    _held.Add(mail);
+                }
+                else
+                {
+                    await mail.DisposeAsync();
+                }
             }
         }
-
-        return handled;
     }
 
-    /// <summary>Closes the connection kept between batches when the worker stops.</summary>
+    /// <summary>Closes the connections kept between batches when the worker stops.</summary>
     public ValueTask DisposeAsync() => CloseAsync();
 
     /// <inheritdoc cref="DisposeAsync"/>
@@ -148,7 +175,7 @@ internal sealed class OutboxDispatcher(
 
     private async ValueTask CloseAsync()
     {
-        if (Interlocked.Exchange(ref _held, null) is { } held)
+        while (_held.TryTake(out var held))
         {
             await held.DisposeAsync();
         }
@@ -664,4 +691,26 @@ internal sealed class OutboxDispatcher(
     /// stream was left out of it (at its ceiling or paused).
     /// </summary>
     internal sealed record Claim(IReadOnlyList<ClaimedRow> Rows, DateTimeOffset Lease, DateTimeOffset StartBefore, bool CodesHeld);
+
+    /// <summary>A claimed batch while its senders share it: each row is given out once, in order.</summary>
+    private sealed class Batch(Claim claimed)
+    {
+        private int _next = -1;
+        private int _handled;
+        private volatile bool _stopped;
+
+        public Claim Claimed { get; } = claimed;
+
+        /// <summary>How many rows a sender started to send.</summary>
+        public int Handled => _handled;
+
+        /// <summary>No sender takes another row; what is left goes back untried.</summary>
+        public bool Stopped => _stopped;
+
+        public ClaimedRow? Next() => Interlocked.Increment(ref _next) is var i && i < Claimed.Rows.Count ? Claimed.Rows[i] : null;
+
+        public void Count() => Interlocked.Increment(ref _handled);
+
+        public void Stop() => _stopped = true;
+    }
 }

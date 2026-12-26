@@ -127,6 +127,9 @@ than a pool waits for a free connection (up to Npgsql's 15-second timeout) inste
 connections go back to its pool as they are, without the reset (`Database:NoResetOnClose`), because nothing there keeps
 state in a session: its advisory locks are transaction-level and it sets nothing on a connection. The worker and the
 migrator reset theirs, because the import, the jobs' single runs and the migrations take session-level advisory locks.
+The web host's connections keep their statements prepared (`Database:MaxAutoPrepare`, 200 a connection): PostgreSQL
+otherwise plans every statement each time, which in the load test took it four times longer than running them. The
+Parliament and Appeals modules' contexts are pooled, since a page makes one for each read.
 
 A bill's page is built from a few reads, however many arguments and marks it has: the record, the bill's catalogue entry,
 its final vote, its rejection and its planned date are each read once per GET or HEAD request and shared by the page, its
@@ -139,6 +142,20 @@ whole list of active bills; the discussions of a list
 come in one request, their targets read in one query per kind (8.23). `BillPageReadTests` holds the page's count of
 database commands where it was measured. The session's staff rules (6.2) and MP link (8.5.4) are read in one statement,
 once per request, and shared by every check in it; a change to them in the request makes the next check read again.
+
+**The shared reads.** Most of what a member's page reads is the same for everyone: the bill, its counts, arguments and
+comments, the lists, the votes, the MPs. The web host keeps such an answer for **5 seconds** in its memory and gives it to
+every page rendered meanwhile, a member's too (`SharedReads`; `appsettings.json` `SharedReads:Seconds`, an option of the
+host, 0 turns it off). The rules:
+
+- Only the reads on the list `SharedReads.Methods`, none of which depends on who asks (`SharedReadsTests` asks each as a
+  visitor, a member, a representative and a moderator); never what is the caller's own: their side, marks, follows,
+  comments and "Mano" lists are read for them every time.
+- Only pages take them. An API request, and any write, reads the database.
+- A successful write through the API ends at once, before its answer is sent, what it may have changed: a write about one
+  bill that bill's reads and every read that names no bill (the lists), any other write all of them. So a member sees
+  their own side in the totals at once. An answer read while such a write was going on is not kept. What the worker changes
+  shows within the 5 seconds.
 
 **The visitors' copy.** A signed-out visitor's public page is the same for every visitor (6.8), so the web host keeps its
 HTML for **10 seconds** and answers other visitors from it (ASP.NET Core's output cache in the web process's memory,
@@ -154,18 +171,19 @@ HTML for **10 seconds** and answers other visitors from it (ASP.NET Core's outpu
 - A copy is per path (case kept), the whole query, and whether Blazor's enhanced navigation asked; a request for the same
   page while it is being rendered waits for that render instead of rendering it again.
 - A successful write through the API evicts at once what it changed, before its answer is sent: a write about one bill
-  (its address names the bill: a side, the description, a planned date) that bill's page and history and the front page;
-  any other write (an argument, a mark, a comment, a statement, a response, a moderator's action, a profile or an account)
-  every copy. Sign-in and the bot check evict nothing. What else shows the change (the lists of bills, a member's or an
+  (a side, an argument, the description, a planned date, a mark on an argument or a comment) that bill's page and history
+  and the front page; any other write (a comment, a statement, a response, a moderator's action, a profile or an account)
+  every copy. Sign-in, the bot check and a write that changes no page for anyone else (`ChangesNoPage`: noting that a member
+  opened a bill, finishing a registration, asking for similar arguments) evict nothing. What else shows the change (the lists of bills, a member's or an
   organisation's page after a bill's write) and what the worker changes (imports, the summary and closing jobs, the
-  members' emails' effects) shows within the 10 seconds. A visitor's page that started rendering before a write and ends
+  members' emails' effects) shows within 15 seconds: the 10 of the copy and the 5 of the reads it was made from. A visitor's page that started rendering before a write and ends
   after it may be kept with the older numbers, for those seconds at most.
 - A page answered from the copy still counts as a view (8.27) and still carries the security headers.
 
-The copy is per web process: with one `web` instance there is one copy. Two instances would each keep their own, and a
-write would evict only its own instance's copies; the others' would show the change within the 10 seconds.
+The copy and the shared reads are per web process: with one `web` instance there is one of each. Two instances would each
+keep their own, and a write would end only its own instance's; the others' would show the change within the seconds.
 
-Side counts and surge notes are counted live, for a list of bills at once, from two indexes on `appeals.position`
+Side counts and surge notes are counted from the sides themselves, for a list of bills at once, from two indexes on `appeals.position`
 (`record_id, side, member_since` and `record_id, created_at` including `member_since`), so a count reads only the index
 entries of the bills it counts, never the whole table.
 
@@ -190,7 +208,9 @@ The provider is **plain SMTP**, for now `smtp.hostinger.com` (owner, 2026-11-19)
 `LT2_NOTICES_SMTP_*`, `LT2_MP_SMTP_*`; README). There are **three mailboxes**, one per stream (8.19.3): `codes` (the common
 account: sign-in codes and account security), `notices` (members' and the team's emails) and `mp` (MP mail), each with its own
 sender address and password (secrets `smtp_password`, `notices_smtp_password`, `mp_smtp_password`). A stream with no account of
-its own uses the common one, as on the local stack, where Mailpit takes all three.
+its own uses the common one, as on the local stack, where Mailpit takes all three. The worker sends four emails at once, each
+over a connection of its own (6.8; `src/Lt2.Worker/appsettings.json` `Outbox:Senders`); a provider that allows an account fewer
+connections needs a smaller number.
 
 The provider caps each mailbox, at about 1 000 (Business Starter) or 3 000 (Premium) emails in a rolling 24 hours, and asks
 that bulk mail not go through it. So each stream has a **daily ceiling** that the owner sets a little under the cap
