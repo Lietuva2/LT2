@@ -863,7 +863,7 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(NpgsqlDataSource.Create(database.WorkerConnectionString));
+        services.AddSingleton(_ => NpgsqlDataSource.Create(database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
