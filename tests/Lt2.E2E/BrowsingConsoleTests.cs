@@ -87,6 +87,41 @@ public sealed class BrowsingConsoleTests : E2ETest
     }
 
     /// <summary>
+    /// Owner, 2026-12-27: Back pressed before the followed page has come gives the page that was left, also when its address has a
+    /// fragment (Blazor alone lets the followed page in under the address of the one that was left).
+    /// </summary>
+    [E2EFact]
+    public async Task Back_before_the_next_page_has_come_keeps_the_page_of_the_address()
+    {
+        await using var visitor = await PasskeyBrowser.StartAsync("native", 1280, 800);
+        var page = visitor.Page;
+        await page.RouteAsync("**/projektai", async route =>
+        {
+            await Task.Delay(1500);
+            try
+            {
+                await route.ContinueAsync();
+            }
+            catch (PlaywrightException)
+            {
+                // Back ended the request.
+            }
+        });
+        foreach (var address in new[] { "/seimas/XVP-0412", "/seimas/XVP-0412#proposals", "/seimas/XVP-0412?kalbos=visos#proposals" })
+        {
+            await page.GotoAsync(Base + address);
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await page.Locator("a[href='/projektai']").Locator("visible=true").First.ClickAsync();
+            await page.WaitForURLAsync("**/projektai");
+            await page.GoBackAsync();
+            await page.WaitForTimeoutAsync(2500); // longer than the held page needs
+            page.Url.ShouldBe(Base + address);
+            await Assertions.Expect(page.Locator("#proposals")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#nav-progress")).Not.ToHaveClassAsync(new System.Text.RegularExpressions.Regex("nav-progress--on"));
+        }
+    }
+
+    /// <summary>
     /// Owner, 2026-12-23: the bill's proposals are open after Back as they were when the reader left by a link in them, with that
     /// link on the screen; reached by a link, the page has them closed as at first. Each visit has its own: a second one, left
     /// with the proposals closed, does not close them in the first.
