@@ -60,7 +60,9 @@ VPS, which also runs the owner's other sites:
   that the owner keeps in their own private storage, to read the emails from another device. It is nowhere else: in no
   repository and on no developer's machine. Whoever changes the password replaces the owner's copy too. Its own
   hostname, not a path of the site: the viewer shows the HTML of emails and must not share the site's origin. No port
-  is opened for it; the SMTP port stays on the internal network. Locally Mailpit stays without a password.
+  is opened for it; the SMTP port stays on the internal network. The newest 500 emails are kept on the server's disk (a
+  Docker volume) and survive a deploy (owner, 2026-12-27); older ones are deleted as new ones come. Locally Mailpit stays
+  without a password and keeps nothing over a restart.
 - **Delivery.** Images are built from the deployed commit, tagged with it (`LT2_IMAGE_TAG`), and copied to the server
   over SSH; nothing is pushed to a registry. They are built either on the developer's machine or by the `deploy-trial`
   GitHub Actions workflow, which only the owner approves (owner, 2026-11-28); its key can run nothing on the server but
