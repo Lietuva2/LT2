@@ -14,9 +14,10 @@ public sealed record MyAgendaRow(FollowedBillResponse Bill, string? Side);
 /// <summary>
 /// The member's own answer for a page of the timeline: their rows by bill number, and whether they have given the positions
 /// consent (design 6.5), so a row knows whether to ask for it before a first side; and whether the caller is an MP's own
-/// account (design 8.5.4, owner 2026-11-17), whose rows offer no sides.
+/// account (design 8.5.4, owner 2026-11-17), whose rows offer no sides; and whether their consent is to an older text, so the
+/// start is not shown to someone who has taken part before (design 8.28.3).
 /// </summary>
-public sealed record MyAgendaAnswer(IReadOnlyDictionary<string, MyBillResponse> Bills, bool HasPositionConsent, bool MpAccount = false);
+public sealed record MyAgendaAnswer(IReadOnlyDictionary<string, MyBillResponse> Bills, bool HasPositionConsent, bool MpAccount = false, bool PositionConsentOutdated = false);
 
 /// <summary>
 /// The member's own answers for the front page (design 8.7), the agenda page (8.11.1, owner 2026-11-19: the same rows) and the
@@ -241,12 +242,13 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
 
     /// <summary>
     /// Design 8.28.3: the new member's start is shown to a member who has never taken a side, which the answer says by the
-    /// positions consent not given (asked before the first side, design 6.5); never to an MP's own account (8.5.4).
+    /// positions consent never given, or withdrawn (asked before the first side, design 6.5): one given to an older text counts
+    /// as given here, though it is asked again before the next side; never to an MP's own account (8.5.4).
     /// </summary>
     public static bool ShowsStart(MyAgendaAnswer answer)
     {
         ArgumentNullException.ThrowIfNull(answer);
-        return !answer.HasPositionConsent && !answer.MpAccount;
+        return !answer.HasPositionConsent && !answer.PositionConsentOutdated && !answer.MpAccount;
     }
 
     /// <summary>Notes the consent as given, or as missing when the server refused a side without it.</summary>
@@ -354,7 +356,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             }
         }
 
-        return _latest is { } latest ? new MyAgendaAnswer(own, latest.HasPositionConsent, latest.MpAccount) : null;
+        return _latest is { } latest ? latest with { Bills = own } : null;
     }
 
     private async Task<MyAgendaAnswer?> FetchAsync(List<string> numbers)
@@ -363,7 +365,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         {
             // Nothing on the agenda to ask about: the consent and the MP's own account come from the account's own GET /me.
             return await account.MeAsync() is { } me
-                ? new MyAgendaAnswer(new Dictionary<string, MyBillResponse>(StringComparer.OrdinalIgnoreCase), me.HasPositionConsent, me.Mp is { Part: PoliticianParts.Mp })
+                ? new MyAgendaAnswer(new Dictionary<string, MyBillResponse>(StringComparer.OrdinalIgnoreCase), me.HasPositionConsent, me.Mp is { Part: PoliticianParts.Mp }, me.PositionConsentOutdated)
                 : null;
         }
 
@@ -385,7 +387,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         }
 
         var first = answers[0].Value!;
-        return new MyAgendaAnswer(all, first.HasPositionConsent, first.MpAccount);
+        return new MyAgendaAnswer(all, first.HasPositionConsent, first.MpAccount, first.PositionConsentOutdated);
     }
 
     /// <summary>The bill numbers asked in one turn and the one request that answers them.</summary>

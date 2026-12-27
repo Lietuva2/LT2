@@ -48,8 +48,8 @@ public sealed class MyStartTests : BunitContext
         _follows.On("GetMineAsync", ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([], [], [])));
     }
 
-    private static ApiResult<MyBillsResponse> Answer(bool consent, bool mp = false) =>
-        ApiResult<MyBillsResponse>.Ok(new MyBillsResponse([new MyBillResponse("XVP-0412", null, false)], consent, mp));
+    private static ApiResult<MyBillsResponse> Answer(bool consent, bool mp = false, bool outdated = false) =>
+        ApiResult<MyBillsResponse>.Ok(new MyBillsResponse([new MyBillResponse("XVP-0412", null, false)], consent, mp, outdated));
 
     private string Text(string key) => Services.GetRequiredService<IStringLocalizer<AppealUi>>()[key];
 
@@ -160,6 +160,22 @@ public sealed class MyStartTests : BunitContext
         _bills.On("GetAsync", Answer(consent: true));
 
         var start = Start();
+
+        start.Find("#home-title").TextContent.ShouldBe("Sveiki sugrįžę");
+        start.FindAll("#home-start").ShouldBeEmpty();
+    }
+
+    /// <summary>Design 8.28.3: when the consent's text changes, everyone who has taken part is still greeted as someone coming back.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_member_whose_consent_is_to_an_older_text_is_greeted_back_with_no_start(bool rows)
+    {
+        Interactive();
+        _bills.On("GetAsync", Answer(consent: false, outdated: true));
+        _me.On("GetAsync", ApiResult<Lt2.Api.Contracts.Me.MeResponse>.Ok(MeFakes.Member with { PositionConsentOutdated = true }));
+
+        var start = Start(numbers: rows ? null : []);
 
         start.Find("#home-title").TextContent.ShouldBe("Sveiki sugrįžę");
         start.FindAll("#home-start").ShouldBeEmpty();

@@ -7,7 +7,7 @@
    island starts and without script, the title is "Sveiki" for every member, with nothing else: the page's HTML is the same
    whether a member sees the start or not. Once the member's own answer is read in the browser (MyAgendaState: /me/bills for
    the rows shown, GET /me when the agenda is empty) the title is completed, "Sveiki prisijungę" for a member who has never
-   taken a side (the positions consent not given) and "Sveiki sugrįžę" for everyone else, and the start is shown to the first.
+   taken a side (the positions consent never given, or withdrawn) and "Sveiki sugrįžę" for everyone else, and the start is shown to the first.
    It goes away by itself when the member takes a first side in a row (MyAgendaState.Changed), without a reload; it has no
    button to close it and nothing is stored. The full steps are the visitor's numbered steps; the short ones, one line a
    step, are shown under 54rem (CSS, no script). The controls' names in the steps are the controls' own texts.

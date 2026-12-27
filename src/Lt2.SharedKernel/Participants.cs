@@ -10,13 +10,18 @@ namespace Lt2.SharedKernel;
 /// <param name="DisplayName">The public name, or <c>null</c> if the person gave none.</param>
 /// <param name="Email">The address on the account, for notices to the author (moderation, design 8.3).</param>
 /// <param name="MemberSince">When the registration was completed; the "accounts older than 30 days" count uses it.</param>
-/// <param name="HasPositionConsent">The explicit consent to store positions (design 6.5) is given and not withdrawn.</param>
+/// <param name="HasPositionConsent">The explicit consent to store positions (design 6.5) is given to the text in force and not withdrawn.</param>
 /// <param name="IsMpAccount">
 /// The account is an MP's own linked account (design 8.5.4: the MP's part of a <c>politician_link</c>, not an office
 /// member's), read from the database on every call, so ending a link works at once. See <see cref="MpAccounts"/>.
 /// </param>
 /// <param name="IsLocked">An administrator locked the account (design 8.3): its follows send nothing.</param>
-public sealed record ParticipantFacts(Guid UserId, string? DisplayName, string Email, DateTimeOffset MemberSince, bool HasPositionConsent, bool IsMpAccount = false, bool IsLocked = false);
+/// <param name="OlderPositionConsent">
+/// No consent to the positions text in force, but one to an older text, not withdrawn (design 6.5): the person has taken part
+/// before, and is asked again before the next side.
+/// </param>
+public sealed record ParticipantFacts(Guid UserId, string? DisplayName, string Email, DateTimeOffset MemberSince, bool HasPositionConsent, bool IsMpAccount = false, bool IsLocked = false,
+    bool OlderPositionConsent = false);
 
 /// <summary>
 /// Design 8.5.4 <b>[decided by the owner, 2026-11-17]</b>: the MP's own linked account takes no part as a

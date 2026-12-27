@@ -248,8 +248,8 @@ for the lawyer).
 6. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
    hosts. If no: a rule for that one suffix.
 
-To check before it is relied on: a real iPhone (added to the home screen) and a real Android phone, from the trial.
-Everything up to the push service is tested; the delivery itself cannot be tested without a device.
+To check before it is relied on: a real iPhone (added to the home screen), from the trial. On a real Android phone installing
+the site and the first notification work (owner, 2026-12-27).
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a

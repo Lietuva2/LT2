@@ -12,6 +12,13 @@ internal static class CurrentPositionConsent
     public const string ExistsSql =
         "EXISTS (SELECT 1 FROM identity.consent c WHERE c.user_id = p.user_id AND c.kind = @consent_kind AND c.text_version = @consent_version AND c.withdrawn_at IS NULL)";
 
+    /// <summary>
+    /// As <see cref="ExistsSql"/>, a consent not withdrawn whatever its text version (<see cref="Live"/>). Parameter
+    /// <c>@consent_kind</c>.
+    /// </summary>
+    public const string LiveExistsSql =
+        "EXISTS (SELECT 1 FROM identity.consent c WHERE c.user_id = p.user_id AND c.kind = @consent_kind AND c.withdrawn_at IS NULL)";
+
     public static IQueryable<Consent> Of(IQueryable<Consent> consents, Guid userId) =>
         consents.Where(c => c.UserId == userId && c.Kind == PositionConsent.Kind && c.TextVersion == PositionConsent.TextVersion && c.WithdrawnAt == null);
 

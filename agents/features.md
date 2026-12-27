@@ -1254,7 +1254,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   **The greeting and the new member's start (design 8.28.3).** `MyStart` (`Lt2.Web.Client/Agenda`, an island) renders the
   member's `h1#home-title`: "Sveiki" as served and before the island runs, then "Sveiki prisijungę" with the start
   (`#home-start`: the full steps `.intro-steps.starter__full`, the short `.starter__short` under 54rem, "Kaip tai veikia →" to
-  `/metodika#how-it-works`) while `MyAgendaState.ShowsStart` (positions consent not given, not the MP's own account; from
+  `/metodika#how-it-works`) while `MyAgendaState.ShowsStart` (positions consent never given or withdrawn, one to an older text counting as given; not the MP's own account; from
   the rows' `/me/bills` answer, or `GET /me` through `MyAccountState` when the agenda is empty), else "Sveiki sugrįžę". It
   follows `MyAgendaState.Changed`, so a first side takes it away without a reload. Step 4 is the same text as "Kaip tai
   veikia" (`HowItWorks.4.*` in `AppealUi`, which `HowItWorks.razor` reads for its fourth step); the steps name the controls
