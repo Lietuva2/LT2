@@ -248,6 +248,7 @@ stand for an independent test, and nothing we publish calls it one.
   SMTP account; this is the order within the queue).
 - **A replaced code is not sent after its replacement.** Where a new code replaces an earlier one (signing in, changing the
   address, confirming an organisation, a pledge), the earlier one's email is taken out of the outbox in the same transaction,
+  under one lock for everything the new code replaces (an account's address changes, whatever addresses they name),
   and the dispatcher looks once more just before it starts a code's email. One already being sent goes ahead of the new one,
   which waits for the next claim. This order is the one worker's: the site runs one. A known browser's code and another
   browser's (6.2) do not replace each other, so both are sent.

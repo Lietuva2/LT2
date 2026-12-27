@@ -68,11 +68,14 @@ public sealed class FailedReadTests : BunitContext
     private string Text(string key) => Services.GetRequiredService<IStringLocalizer<AppealUi>>()[key];
 
     /// <summary>What the part says of a failure: a lost read's message, or the general one for an answer without a detail.</summary>
-    private string Said(string failure) => Text(failure == "unreachable" ? "Error.Network" : "Error.Generic");
+    private string Said(string failure) => Text(failure is "unreachable" or "timeout" ? "Error.Network" : "Error.Generic");
 
-    private static Task<ApiResult<T>> Failed<T>(string failure) => failure == "unreachable"
-        ? ApiFake.Unreachable<T>()
-        : Task.FromResult(ApiResult<T>.Fail(new ApiProblem { Status = 503, Code = "http.503" }));
+    private static Task<ApiResult<T>> Failed<T>(string failure) => failure switch
+    {
+        "unreachable" => ApiFake.Unreachable<T>(),
+        "timeout" => ApiFake.TimedOut<T>(),
+        _ => Task.FromResult(ApiResult<T>.Fail(new ApiProblem { Status = 503, Code = "http.503" })),
+    };
 
     private void SaysOnly<T>(IRenderedComponent<T> part, string failure)
         where T : IComponent
@@ -237,5 +240,114 @@ public sealed class FailedReadTests : BunitContext
 
         SaysOnly(part, failure);
         part.FindAll("#email-current").ShouldBeEmpty();
+    }
+
+    private static readonly SessionResponse ThisSession = new() { Id = Guid.NewGuid(), Method = "pop", Device = "Ši naršyklė", IsCurrent = true };
+    private static readonly SessionResponse OtherSession = new() { Id = Guid.NewGuid(), Method = "otp", Device = "Kitas telefonas" };
+    private static readonly KnownBrowserResponse ThisBrowser = new(Guid.NewGuid(), "Žinoma čia", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, true);
+    private static readonly KnownBrowserResponse OtherBrowser = new(Guid.NewGuid(), "Žinoma kitur", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, false);
+
+    /// <summary>"Saugumas ir duomenys" with two sessions and two known browsers; each list's second read gets the given answer.</summary>
+    private IRenderedComponent<AccountSecurity> OpenSecurity(string refresh)
+    {
+        _me.OnEachTask("GetSessionsAsync", Task.FromResult(ApiResult<IReadOnlyList<SessionResponse>>.Ok([ThisSession, OtherSession])), Failed<IReadOnlyList<SessionResponse>>(refresh));
+        _me.OnEachTask("GetKnownBrowsersAsync", Task.FromResult(ApiResult<IReadOnlyList<KnownBrowserResponse>>.Ok([ThisBrowser, OtherBrowser])), Failed<IReadOnlyList<KnownBrowserResponse>>(refresh));
+        return Render<AccountSecurity>();
+    }
+
+    private static AngleSharp.Dom.IElement ButtonOf(IRenderedComponent<AccountSecurity> page, string device) =>
+        page.FindAll(".rows > li").Single(r => r.TextContent.Contains(device, StringComparison.Ordinal)).QuerySelector("button")!;
+
+    private void SaysOf(IRenderedComponent<AccountSecurity> page, string failure) =>
+        page.WaitForAssertion(() => page.FindAll("[role=alert]").Select(a => a.QuerySelector("p")?.TextContent).ShouldContain(Said(failure)));
+
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timeout")]
+    [InlineData("503")]
+    public void An_ended_session_goes_from_the_list_though_the_list_could_not_be_read_again(string failure)
+    {
+        _me.On("EndSessionAsync", ApiResult.Ok());
+        var page = OpenSecurity(failure);
+
+        ButtonOf(page, OtherSession.Device!).Click();
+
+        SaysOf(page, failure);
+        page.Markup.ShouldNotContain(OtherSession.Device!, customMessage: "nothing to end twice");
+        page.Markup.ShouldContain(ThisSession.Device!);
+        page.Markup.ShouldContain(OtherBrowser.Device!);
+    }
+
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timeout")]
+    [InlineData("503")]
+    public void A_forgotten_browser_goes_from_the_list_though_the_list_could_not_be_read_again(string failure)
+    {
+        _me.On("ForgetKnownBrowserAsync", ApiResult.Ok());
+        var page = OpenSecurity(failure);
+
+        ButtonOf(page, OtherBrowser.Device!).Click();
+
+        SaysOf(page, failure);
+        page.Find("#known-browser-list").TextContent.ShouldNotContain(OtherBrowser.Device!, customMessage: "nothing to forget twice");
+        page.Find("#known-browser-list").TextContent.ShouldContain(ThisBrowser.Device!);
+        page.Markup.ShouldContain(OtherSession.Device!);
+    }
+
+    [Fact]
+    public void A_session_or_browser_the_server_did_not_remove_stays_in_its_list()
+    {
+        var refused = ApiResult.Fail(new ApiProblem { Status = 503, Code = "http.503" });
+        _me.On("EndSessionAsync", refused);
+        _me.On("ForgetKnownBrowserAsync", refused);
+        var page = OpenSecurity("503");
+
+        ButtonOf(page, OtherSession.Device!).Click();
+        ButtonOf(page, OtherBrowser.Device!).Click();
+
+        SaysOf(page, "503");
+        ButtonOf(page, OtherSession.Device!).HasAttribute("disabled").ShouldBeFalse();
+        ButtonOf(page, OtherBrowser.Device!).HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("503")]
+    public void A_lifted_restriction_goes_from_the_list_though_the_list_could_not_be_read_again(string failure)
+    {
+        var lifted = new RestrictionResponse(Guid.NewGuid(), "Tomas", null, "Priežastis.", DateTimeOffset.UnixEpoch, true, null, null);
+        var held = lifted with { Id = Guid.NewGuid(), DisplayName = "Ona Jonaitienė" };
+        _moderation.OnEachTask("GetRestrictionsAsync", Task.FromResult(ApiResult<IReadOnlyList<RestrictionResponse>>.Ok([lifted, held])), Failed<IReadOnlyList<RestrictionResponse>>(failure));
+        _moderation.On("LiftRestrictionAsync", ApiResult.Ok());
+        var list = Render<RestrictionList>();
+
+        list.Find($"#lift-open-{lifted.Id}").Click();
+        list.Find($"#lift-statement-{lifted.Id}").Change("Paaiškinimas.");
+        list.Find($"#restriction-{lifted.Id} form").Submit();
+
+        list.WaitForAssertion(() => list.Find("[role=alert] p").TextContent.ShouldBe(Said(failure)));
+        list.FindAll($"#restriction-{lifted.Id}").ShouldBeEmpty();
+        list.FindAll($"#restriction-{held.Id}").ShouldNotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("503")]
+    public void A_removed_representative_goes_from_the_list_though_the_list_could_not_be_read_again(string failure)
+    {
+        var me = new RepresentativeResponse(Guid.NewGuid(), "Rūta Mockutė", true, DateTimeOffset.UnixEpoch);
+        var removed = new RepresentativeResponse(Guid.NewGuid(), "Tomas", false, DateTimeOffset.UnixEpoch);
+        _organisations.OnEachTask("GetManagementAsync",
+            Task.FromResult(ApiResult<OrganisationManagementResponse>.Ok(new(true, [me, removed], "confirm.no-website", null, [], null))), Failed<OrganisationManagementResponse>(failure));
+        _organisations.On("RemoveRepresentativeAsync", ApiResult.Ok());
+        _organisations.On("GetInvitationAsync", ApiResult<OrganisationInvitationResponse>.Fail(new ApiProblem { Status = 404, Code = "invitation.not-found" }));
+        var part = Render<OrganisationManage>(p => p.Add(c => c.Slug, "pavyzdine-asociacija").Add(c => c.Status, OrganisationStatuses.Active));
+
+        part.Find($"#remove-{removed.Id}").Click();
+
+        part.WaitForAssertion(() => part.Find("[role=alert] p").TextContent.ShouldBe(Said(failure)));
+        part.FindAll($"#representative-{removed.Id}").ShouldBeEmpty();
+        part.FindAll($"#representative-{me.Id}").ShouldNotBeEmpty();
     }
 }

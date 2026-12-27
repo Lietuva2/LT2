@@ -68,13 +68,6 @@
         }
     }
 
-    /// <summary>Reloads the list after a restriction is set elsewhere on the page.</summary>
-    public async Task ReloadAsync()
-    {
-        Items = (await ModerationApi.GetRestrictionsAsync()).Value?.ToList() ?? Items;
-        StateHasChanged();
-    }
-
     private void StartLifting(Guid id)
     {
         _lifting = id;
@@ -92,7 +85,15 @@
         _lifting = null;
         _statement = "";
         Info = L["Restrict.Lifted"];
-        await ReloadAsync();
+
+        // Lifted whether or not the list can be read again.
+        Items = Items?.Where(i => i.Id != id).ToList();
+        var items = await ModerationApi.GetRestrictionsAsync();
+        if (Succeeded(items))
+        {
+            Items = items.Value!.ToList();
+        }
+
         await (QueueChanges?.ChangedAsync() ?? Task.CompletedTask);
     });
 }

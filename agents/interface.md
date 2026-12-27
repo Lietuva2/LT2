@@ -132,7 +132,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   nothing until it is there). It goes away when the read fails: `Stopped="@(Message is not null)"`, or a `_read` flag where a
   refusal has no message; the read goes through `StartReadAsync` so a lost one has a message, and its answer through `Succeeded` or
   `Show`, since a service's 503 is an answer, not an exception. Only the statuses that mean it (401, 403, a 404) show "refused" or
-  "missing", and a failed list is never `[]` (`FailedReadTests`). `ShowMore` shows its own while `OnMore` runs.
+  "missing", and a failed list is never `[]` (`FailedReadTests`). After a removal the server acknowledged, take the item out of the
+  list first, then read the list again. A read outside `RunAsync` (`InvokeAsync` from a state's event) goes through `StartReadAsync` too:
+  a timeout is a cancellation, which `catch (HttpRequestException)` lets through. `ShowMore` shows its own while `OnMore` runs.
 - **The menu's items come from one list (design 8.28.2).** A new item of the menu or the footer is one entry in
   `MenuSections.Items` with its name and its line (`Menu.{Key}`, `Menu.{Key}.Line` in `UiText`); the menu, the dropdown,
   the tab row, the footer and "Kur ką rasti" follow. Never write a menu or footer link by hand.
