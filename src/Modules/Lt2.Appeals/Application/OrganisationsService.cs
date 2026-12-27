@@ -37,9 +37,9 @@ internal sealed class OrganisationsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var active = await db.Organisations.AsNoTracking().Where(o => o.Status == OrganisationStatuses.Active).ToListAsync(cancellationToken);
-        var words = (search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var words = SearchText.Words(search).Select(SearchText.Fold).ToList();
         var matching = active
-            .Where(o => words.All(w => o.Name.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .Where(o => SearchText.Fold(o.Name) is var name && words.All(w => name.Contains(w, StringComparison.Ordinal)))
             .OrderBy(o => o.Name, OrganisationReads.NameOrder)
             .ThenBy(o => o.Slug, StringComparer.Ordinal)
             .ToList();
@@ -442,7 +442,7 @@ internal sealed class OrganisationsService(
 
         // The mailbox exists only in this outbox row until the email is sent; the module keeps the domain.
         await outbox.EnqueueAsync(
-            OutboxMessage.Create(MessageKinds.OrganisationCodeEmail, new OrganisationCodeEmail(address.Trim(), code, (int)OrganisationCodeRules.Lifetime.TotalMinutes, o.Name, domain!)) with { ReplaceKey = replaceKey },
+            OutboxMessage.Create(MessageKinds.OrganisationCodeEmail, new OrganisationCodeEmail(address.Trim(), code, (int)OrganisationCodeRules.Lifetime.TotalMinutes, o.Name, domain!)) with { ReplaceKey = replaceKey, UsefulUntil = now + OrganisationCodeRules.Lifetime },
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

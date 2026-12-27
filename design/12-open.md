@@ -311,6 +311,10 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
   `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
   `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`).
+- 8.3: an argument waiting for a moderator, as its author sees it: "Laukia moderatoriaus." and "Argumentas bus ištrintas." (`AppealUi`
+  `Reasons.Waiting`, `Reasons.WithdrawWaiting`).
+- 8.14.14: an organisation's invitation: "Kad galėtumėte priimti kvietimą, prisijunkite arba registruokitės." and, beside the link one
+  makes, "Kolegai reikės Lietuva 2.0 paskyros: ją galima susikurti atidarius nuorodą." (`AppealUi` `Org.Invite.SignInFirst`, `Org.Invite.Made`).
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
   and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), mentioning proposals in an argument or a comment
   (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)

@@ -75,6 +75,7 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.Property(x => x.AboutMembers).HasDefaultValueSql("'{}'::text[]");
             b.HasIndex(x => x.Recipient);
             b.HasIndex(x => x.ReplaceKey).HasFilter("replace_key IS NOT NULL");
+            b.HasIndex(x => x.UsefulUntil).HasFilter("useful_until IS NOT NULL AND failed_at IS NULL");
             b.HasIndex(x => x.AboutMembers).HasMethod("gin");
         });
         modelBuilder.Entity<StreamSend>(b =>

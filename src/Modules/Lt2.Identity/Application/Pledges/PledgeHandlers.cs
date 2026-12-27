@@ -242,7 +242,7 @@ internal sealed partial class PledgeHandlers(
         await outbox.EnqueueAsync(
             OutboxMessage.Create(
                 MessageKinds.PledgeCodeEmail,
-                new PledgeCodeEmail(email.Trim(), code, (int)SignInCodeRules.Lifetime.TotalMinutes, campaign.Title, pledge is null)) with { ReplaceKey = replaceKey },
+                new PledgeCodeEmail(email.Trim(), code, (int)SignInCodeRules.Lifetime.TotalMinutes, campaign.Title, pledge is null)) with { ReplaceKey = replaceKey, UsefulUntil = now + SignInCodeRules.Lifetime },
             transaction.GetDbTransaction(),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);

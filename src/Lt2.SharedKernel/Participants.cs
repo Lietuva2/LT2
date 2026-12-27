@@ -274,7 +274,7 @@ public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string S
 /// <param name="Approved">The Seimas approved the sitting's agenda with the bill on it, as the open data lists it (design 8.4).</param>
 /// <param name="Since">
 /// When the site first had this date for this bill (the earliest row with it, from any source), so a follower is not told of a
-/// date that was already on the bill's page when they followed (design 8.11.2). Set by <see cref="IPlannedAgenda.ForBillsAsync"/>.
+/// date that was already on the bill's page when they followed (design 8.11.2). Set by <see cref="IPlannedAgenda.DaysForBillsAsync"/>.
 /// </param>
 /// <param name="Position">
 /// The bill's place in its day's agenda, 1 first (design 8.11.1, "The order within a day"); null when no row of that day
@@ -312,7 +312,14 @@ public interface IPlannedAgenda
     /// The current planned date of each given bill that has one today or later (the first of its days, owner, 2026-12-04), with
     /// when the site first had that date.
     /// </summary>
-    Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
+    async Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken) =>
+        (await DaysForBillsAsync(numbers, cancellationToken)).ToDictionary(b => b.Key, b => b.Value[0], StringComparer.Ordinal);
+
+    /// <summary>
+    /// Every current planned day, today or later, of each given bill that has one, the earliest first, each with its own stage
+    /// and when the site first had it: a bill considered on Tuesday and adopted on Thursday has both (design 8.4).
+    /// </summary>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<PlannedDate>>> DaysForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
     /// <summary>
     /// Every current planned item with a date in [<paramref name="from"/>, <paramref name="to"/>], with its place in its day; a bill

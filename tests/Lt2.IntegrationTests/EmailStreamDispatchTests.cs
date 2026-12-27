@@ -791,6 +791,42 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>
+    /// Design 6.8: a code whose time is over before it could go (the mail service was down) is given up, not sent, and forgotten a
+    /// day later; one still good goes, and one that runs out while its batch is going out does not.
+    /// </summary>
+    [Fact]
+    public async Task A_code_past_its_time_is_given_up_and_never_sent()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            const string expired = "SELECT count(*) FROM notify.outbox WHERE payload->>'to' LIKE '%@streams.pavyzdys.test' AND failed_at IS NOT NULL";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            await EnqueueCodeAsync(provider, "senas@streams.pavyzdys.test", "111111", "senas", DateTimeOffset.UtcNow.AddMinutes(-11), usefulFor: TimeSpan.FromMinutes(-1));
+            await EnqueueCodeAsync(provider, "geras@streams.pavyzdys.test", "222222", "geras", DateTimeOffset.UtcNow.AddMinutes(-2), usefulFor: TimeSpan.FromMinutes(8));
+            await EnqueueCodeAsync(provider, "bebaigiantis@streams.pavyzdys.test", "333333", "bebaigiantis", DateTimeOffset.UtcNow.AddMinutes(-1), usefulFor: TimeSpan.FromMinutes(8));
+            transport.During = _ => database.ExecuteAsync("UPDATE notify.outbox SET useful_until = now() - interval '1 second' WHERE payload->>'code' = '333333'");
+
+            await DrainAsync(provider);
+
+            CodesOf(transport).ShouldBe(["222222"]);
+            (await database.ScalarAsync<long>(expired)).ShouldBe(1, "the one that ran out in the batch stays claimed until the claim is over");
+            await database.ExecuteAsync("UPDATE notify.outbox SET claimed_until = now() - interval '1 second' WHERE payload->>'code' = '333333'");
+            await DrainAsync(provider);
+            CodesOf(transport).ShouldBe(["222222"]);
+            (await database.ScalarAsync<long>(expired)).ShouldBe(2, "given up, not waiting");
+            (await database.ScalarAsync<string>("SELECT last_error FROM notify.outbox WHERE payload->>'code' = '111111'")).ShouldBe("Expired");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
     /// <summary>Design 6.8: codes are replaced by what they are for, never by their digits, which two of them may share.</summary>
     [Fact]
     public async Task Two_codes_with_the_same_digits_are_two_emails_and_replacing_one_leaves_the_other()
@@ -940,14 +976,19 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         [.. transport.Sent.Select(m => new[] { "111111", "222222", "333333", "444444" }.Single(c => m.TextBody.Contains(c, StringComparison.Ordinal)))];
 
     /// <summary>A code as its issuer writes it: the unsent email of the one it replaces is taken back in the same transaction.</summary>
-    private static async Task EnqueueCodeAsync(IServiceProvider provider, string to, string code, string replaceKey, DateTimeOffset? due = null)
+    private static async Task EnqueueCodeAsync(IServiceProvider provider, string to, string code, string replaceKey, DateTimeOffset? due = null, TimeSpan? usefulFor = null)
     {
         await using var connection = await provider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         var outbox = provider.GetRequiredService<IOutbox>();
         await outbox.WithdrawAsync("test:" + replaceKey, transaction);
         await outbox.EnqueueAsync(
-            OutboxMessage.Create(MessageKinds.SignInCodeEmail, new SignInCodeEmail(to, code, 10), due) with { ReplaceKey = "test:" + replaceKey }, transaction);
+            OutboxMessage.Create(MessageKinds.SignInCodeEmail, new SignInCodeEmail(to, code, 10), due) with
+            {
+                ReplaceKey = "test:" + replaceKey,
+                UsefulUntil = usefulFor is { } time ? DateTimeOffset.UtcNow + time : null,
+            },
+            transaction);
         await transaction.CommitAsync();
     }
 

@@ -59,9 +59,10 @@ public static partial class LandingPath
 
     /// <summary>
     /// A bill's page and the pages under <c>/seimas/</c>; the account screens (design 8.21: a visitor sent to sign in from one
-    /// comes back to it); a member's public page (design 8.25.2: its "Sekti" for a visitor); the statistics page (design 8.26.4:
-    /// a member's own comparison, owner 2026-11-17 at <c>/statistika</c>).
+    /// comes back to it); the other pages with "Sekti", which a visitor follows from (design 8.11.3): an MP's and their votes, an
+    /// organisation's, a member's (design 8.25.2); registering an organisation (design 8.14.14); the statistics page (design
+    /// 8.26.4: a member's own comparison, owner 2026-11-17 at <c>/statistika</c>).
     /// </summary>
-    [GeneratedRegex(@"^(/seimas/[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*|/paskyra(/[a-z]+)?|/nariai/([a-z0-9]+-)*[a-z0-9]{10}|/statistika)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(/seimas/[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*|/paskyra(/[a-z]+)?|/p/[a-z0-9\-]+(/balsavimai)?|/o/[a-z0-9\-]+|/organizacijos/nauja|/nariai/([a-z0-9]+-)*[a-z0-9]{10}|/statistika)$", RegexOptions.CultureInvariant)]
     private static partial Regex Shape();
 }

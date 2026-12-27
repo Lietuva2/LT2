@@ -220,6 +220,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   then holds the bills of all its sittings' latest agendas, recomputed on every import run; the agendas of the next
   `Seimas:UpcomingSittings` (4) sittings that have not started are read on every run; a day with a sitting dated by its
   agenda is a sitting day for the import's 15-minute runs.
+- A bill on two sittings' agendas in one week is in the summary before the second vote too, though Monday's summary held it for
+  the first (8.4; owner, 2026-12-27).
 - The timing of a summary is changed by a moderator, on flags from people (2026-11-12). "Data neteisinga?" takes an
   optional "Tikroji data (jei žinote)", shown to the moderators (2026-11-17).
 - A dry-run summary does not count as a summary sent (2026-11-13).

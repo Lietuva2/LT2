@@ -240,6 +240,10 @@ stand for an independent test, and nothing we publish calls it one.
   addressed to that person that were not sent. Rows that failed are deleted after 30 days; until then `jobs outbox-retry`
   (6.3) can make them due again. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
+- **A code past its time is not sent.** An emailed code (signing in, changing the address, confirming an organisation, a
+  pledge) carries the time it stops working. One still waiting then (the mail service was down) is given up: it is never
+  sent, `jobs outbox-retry` leaves it, and its row is deleted a day later. It is looked at when a batch is claimed and once
+  more just before the code's email is started. The alert on codes counts it until a code goes again (9.4).
 - **Codes go first.** The dispatcher sends the `codes` stream (sign-in and confirmation codes and the other account-security
   emails, 8.19.3) before any other waiting email: a batch claims codes first, and a code that comes due while a batch of
   other emails is going out ends that batch after the emails being sent, the rest given back untried for the next claim, which
@@ -339,4 +343,5 @@ stand for an independent test, and nothing we publish calls it one.
   the item, the old and new status and who did it, without the note's or the feedback's text.
 - **Signing in from a bill brings the person back to it (8.11.5).** The sign-in links on a bill's page (taking a
   side, following, reporting) carry the page as `tikslas`, after the `#` like every such link (6.8), so signing in or
-  registering ends on that bill, not on the account page.
+  registering ends on that bill, not on the account page. "Sekti" on an MP's, an organisation's and a member's page does the
+  same (8.11.5 lists the pages).

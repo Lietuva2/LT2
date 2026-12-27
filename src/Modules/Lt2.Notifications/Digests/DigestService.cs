@@ -445,9 +445,8 @@ internal sealed class DigestService(
                 .Select(r => r.SittingDate!.Value).ToListAsync(cancellationToken))
             .ToHashSet();
 
-        // Whether the Monday summary of a record's planned week (a counting one, prepared or gone) holds it with that sitting
-        // date: one read for every record planned, compared here.
-        var plannedWeeks = eligible.Where(c => c.Planned is not null).Select(c => DigestRules.WeekStart(c.Planned!.Date)).ToList();
+        // Which sittings the Monday summary of a record's planned week (a counting one, prepared or gone) holds it with: one read for every record planned, compared here.
+        var plannedWeeks = eligible.SelectMany(c => c.PlannedDays).Select(p => DigestRules.WeekStart(p.Date)).Distinct().ToList();
         var mondays = new List<(Guid RecordId, DateOnly RunDate, DateOnly Sitting)>();
         if (plannedWeeks.Count > 0)
         {
@@ -468,8 +467,7 @@ internal sealed class DigestService(
 
         foreach (var candidate in eligible)
         {
-            var covered = candidate.Planned is { } planned
-                && mondays.Any(m => m.RecordId == candidate.RecordId && m.RunDate == DigestRules.WeekStart(planned.Date) && m.Sitting == planned.Date);
+            var covered = mondays.Where(m => m.RecordId == candidate.RecordId && m.RunDate == DigestRules.WeekStart(m.Sitting)).Select(m => m.Sitting).ToHashSet();
             var day = DigestRules.NextSendingDay(candidate, new NextSummaryFacts(
                 now,
                 weeklyAt,
@@ -546,6 +544,7 @@ internal sealed class DigestService(
                                 .OrderByDescending(x => x.Reason.Endorsements).ThenBy(x => x.Choice.Place)
                                 .Select(x => new DigestReviewReason(x.Reason.Id, side, x.Reason.Text, x.Reason.Endorsements, x.Choice.Replacement) { Proposals = x.Reason.Proposals }))
                             .ToList();
+                        var planned = c is null ? null : DigestRules.DayOf(run.Kind, run.SittingDate, c);
                         var line = lines.GetValueOrDefault(i.BillNumber) ?? [];
                         var supported = proposals.GetValueOrDefault(i.BillNumber);
                         // A closed bill's numbers are those of the preparation, without its confirmed persons: the switch or their minimum
@@ -554,7 +553,7 @@ internal sealed class DigestService(
                             ? new DigestReviewItem(i.RecordId, i.BillNumber, i.BillTitle, i.Stage, i.PlannedDate, i.ForCount, i.ForOlderThan30Days, i.AgainstCount,
                                 i.AgainstOlderThan30Days, i.SurgeSharePercent, i.SurgeWindowHours, Held: false, Gone: true, reasons,
                                 Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id])
-                            : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, c.Planned?.Stage ?? i.Stage, c.Planned?.Date ?? i.PlannedDate, c.For,
+                            : new DigestReviewItem(i.RecordId, c.BillNumber, c.BillTitle, planned?.Stage ?? i.Stage, planned?.Date ?? i.PlannedDate, c.For,
                                 c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days, c.SurgeSharePercent, c.SurgeWindowHours, c.Held, Gone: false, reasons,
                                 Published(pool, i.RecordId, Sides.For), Published(pool, i.RecordId, Sides.Against), line, supported, leaves[i.Id]) { ForConfirmed = c.ForConfirmed, AgainstConfirmed = c.AgainstConfirmed };
                     }).ToList()));
@@ -653,6 +652,7 @@ internal sealed class DigestService(
         foreach (var c in items)
         {
             var committee = committeeOf?.Invoke(c);
+            var planned = DigestRules.DayOf(kind, sitting, c);
             db.DigestItems.Add(new DigestItem
             {
                 Committee = committee?.Committee,
@@ -666,8 +666,8 @@ internal sealed class DigestService(
                 RecordId = c.RecordId,
                 BillNumber = c.BillNumber,
                 BillTitle = c.BillTitle,
-                Stage = c.Planned?.Stage,
-                PlannedDate = c.Planned?.Date,
+                Stage = planned?.Stage,
+                PlannedDate = planned?.Date,
                 ForCount = c.For,
                 ForOlderThan30Days = c.ForOlderThan30Days,
                 AgainstCount = c.Against,
@@ -844,8 +844,9 @@ internal sealed class DigestService(
             item.BillNumber = c.BillNumber;
             item.BillTitle = c.BillTitle;
             // The planned day and stage as they are now: none for a bill no longer on the agenda, never the one it had.
-            item.Stage = c.Planned?.Stage;
-            item.PlannedDate = c.Planned?.Date;
+            var planned = DigestRules.DayOf(run.Kind, run.SittingDate, c);
+            item.Stage = planned?.Stage;
+            item.PlannedDate = planned?.Date;
             item.ForCount = c.For;
             item.ForOlderThan30Days = c.ForOlderThan30Days;
             item.AgainstCount = c.Against;

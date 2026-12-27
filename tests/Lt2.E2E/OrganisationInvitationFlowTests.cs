@@ -19,6 +19,45 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
 
     private static string Shots => Environment.GetEnvironmentVariable("LT2_E2E_ORGB_SHOTS") is { Length: > 0 } dir ? dir : Path.Combine("output", "organisations-b", "shots");
 
+    /// <summary>
+    /// Design 8.14.14: a colleague without an account opens a representative's link, registers on the invitation's own page and is
+    /// then offered the invitation, the code never leaving the part after the "#".
+    /// </summary>
+    [E2EFact]
+    public async Task A_visitor_registers_on_a_representatives_invitation_and_accepts_it()
+    {
+        await using var representative = await PasskeyBrowser.StartAsync("native", 1280, 900);
+        var r = representative.Page;
+        await PasskeyTests.RegisterAsync(r, "Kviečianti Atstovė");
+        var (created, body) = await E2ESteps.ApiAsync(r, "POST", "/api/v1/organisations",
+            new { name = $"Kviečianti draugija {DateTime.UtcNow:HHmmssfff} {OrganisationFlowTests.Marker}", description = "Išgalvota organizacija (E2E bandymas)." });
+        created.ShouldBe(201, body);
+        var slug = JsonDocument.Parse(body).RootElement.GetProperty("slug").GetString()!;
+        try
+        {
+            var (made, inviteBody) = await E2ESteps.ApiAsync(r, "POST", $"/api/v1/organisations/{slug}/invites", new { });
+            made.ShouldBe(200, inviteBody);
+            var invite = JsonDocument.Parse(inviteBody).RootElement.GetProperty("path").GetString()!;
+
+            await using var visitor = await PasskeyBrowser.StartAsync("native", 1280, 900);
+            var page = visitor.Page;
+            await page.GotoAsync(Base + invite);
+            await Assertions.Expect(page.Locator("#invite-sign-in")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+            await SignUpTests.WaitForInteractivityAsync(page);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Registruokitės su kvietimo kodu." }).ClickAsync();
+            await E2ESteps.RegisterHereAsync(page, E2ESteps.NewEmail("pakviesta.kolege"), "Pakviesta Kolegė", SignUpTests.Invitation);
+
+            await Assertions.Expect(page.Locator("#invite-accept")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+            await page.Locator("#invite-accept").ClickAsync();
+            await page.WaitForURLAsync(new Regex($"/o/{slug}$"), new() { Timeout = E2ESteps.Slow });
+            visitor.ConsoleErrors.ShouldBeEmpty();
+        }
+        finally
+        {
+            await E2ESteps.CloseOrganisationAsync(r, slug);
+        }
+    }
+
     [E2EFact]
     public async Task A_new_member_comes_by_the_organisations_link_and_a_follower_is_emailed_about_its_new_statement()
     {

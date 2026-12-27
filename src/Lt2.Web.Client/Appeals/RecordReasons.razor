@@ -143,7 +143,36 @@
                 var shown = column.Items.Where(r => State.Keeps(Number, r.Id)).ToList();
                 <div class="stack" id="reasons-@side">
                     <h3><span class="choice choice--@side">@L["Reasons." + side]</span></h3>
-                    @if (shown.Count == 0 && !OnlyNew)
+                    @foreach (var waiting in Own(ReasonStatuses.Pending, side))
+                    {
+                        @* The author's own argument while it waits for a moderator (design 8.3), first in its side's column, for them
+                           only as a hidden one is: they see that it is kept, and can change it or take it back. *@
+                        <div class="said said--waiting" id="waiting-reason-@waiting.Id" @key="waiting.Id" tabindex="-1" @ref="_said[waiting.Id]">
+                            <div class="said__by"><b class="said__name">@(waiting.AuthorName ?? L["Reasons.Anonymous"])</b></div>
+                            <LongText Text="@waiting.Text" BubbleClass="bubble bubble--people voice" Id="@($"waiting-reason-more-{waiting.Id}")" />
+                            <p class="small hidden-why" id="waiting-reason-why-@waiting.Id">@L["Reasons.Waiting"] @L["Reasons.HiddenOnlyYou"]</p>
+                            @if (record.Status == BillRecordStatuses.Open)
+                            {
+                                <div class="act">
+                                    @if (MayEdit(waiting))
+                                    {
+                                        <button class="mark act__item" type="button" id="edit-@waiting.Id" disabled="@Locked" @onclick="() => StartEditingAsync(waiting)">@L["Reasons.Edit"]</button>
+                                    }
+                                    <button class="mark act__item" type="button" id="withdraw-@waiting.Id" disabled="@Locked"
+                                            @onclick="() => _withdrawing = _withdrawing == waiting.Id ? null : waiting.Id">@L["Reasons.Withdraw"]</button>
+                                    @if (_editing == waiting.Id)
+                                    {
+                                        @EditForm(waiting)
+                                    }
+                                    @if (_withdrawing == waiting.Id)
+                                    {
+                                        @WithdrawPanel(waiting)
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (shown.Count == 0 && !OnlyNew && !Own(ReasonStatuses.Pending, side).Any())
                     {
                         <p class="small">@L["Reasons.None"]</p>
                     }
@@ -251,44 +280,11 @@
                                 }
                                 @if (_editing == reason.Id)
                                 {
-                                    <form class="act__panel sheet sheet--quiet stack" @onsubmit="() => SaveEditAsync(reason.Id)" novalidate aria-labelledby="edit-title-@reason.Id" id="edit-reason-@reason.Id">
-                                        <h3 id="edit-title-@reason.Id">@L["Reasons.EditTitle"]</h3>
-                                        <fieldset class="field stack stack--tight @ErrorClass("side")">
-                                            <legend>@L["Reasons.SideLegend"]</legend>
-                                            <div class="switch" id="edit-side-@reason.Id">
-                                                @foreach (var half in Sides.All)
-                                                {
-                                                    <label class="switch__half switch__half--@half">
-                                                        <input class="switch__input" type="radio" name="edit-side-@reason.Id" id="edit-side-@half-@reason.Id" value="@half" checked="@(_editSide == half)"
-                                                               @onchange="() => _editSide = half" disabled="@Locked" aria-invalid="@Invalid("side")" />
-                                                        <span>@L["Reasons.Switch." + half]</span>
-                                                    </label>
-                                                }
-                                            </div>
-                                            <FieldError Errors="Errors" Field="side" For="@($"edit-side-{reason.Id}")" />
-                                        </fieldset>
-                                        <div class="field @ErrorClass("text")">
-                                            <label for="edit-text-@reason.Id">@L["Reasons.Label"]</label>
-                                            <textarea class="textarea" id="edit-text-@reason.Id" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)"
-                                                      aria-describedby="@DescribedBy("text", $"edit-text-{reason.Id}", $"edit-hint-{reason.Id}", $"edit-layout-{reason.Id}")"
-                                                      aria-invalid="@Invalid("text")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
-                                            <p class="field__hint num" id="edit-hint-@reason.Id">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
-                                            <TextLayoutHint Id="@($"edit-layout-{reason.Id}")" />
-                                        </div>
-                                        <ProposalPick Id="@($"edit-proposal-{reason.Id}")" Number="@Number" TextId="@($"edit-text-{reason.Id}")" @bind-Value="_editProposals" Disabled="Locked" />
-                                        <div class="row">
-                                            <button type="submit" class="btn" id="edit-save-@reason.Id" disabled="@(Locked || string.IsNullOrWhiteSpace(_editText))">@L["Reasons.Save"]</button>
-                                            <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelEditing">@L["Cancel"]</button>
-                                        </div>
-                                    </form>
+                                    @EditForm(reason)
                                 }
                                 @if (_withdrawing == reason.Id)
                                 {
-                                    <div class="act__panel row sheet sheet--quiet" role="group" aria-label="@L["Reasons.Withdraw"]">
-                                        <p class="small">@L["Reasons.WithdrawConfirm"]</p>
-                                        <button class="btn" type="button" id="withdraw-confirm" disabled="@Locked" @onclick="() => WithdrawAsync(reason.Id)">@L["Reasons.WithdrawYes"]</button>
-                                        <button class="btn btn--plain" type="button" disabled="@Locked" @onclick="() => _withdrawing = null">@L["Cancel"]</button>
-                                    </div>
+                                    @WithdrawPanel(reason)
                                 }
                                 @if (_moderating == reason.Id && moderated is not null)
                                 {
@@ -299,7 +295,7 @@
                             </div>
                         </div>
                     }
-                    @foreach (var hidden in OwnHidden(side))
+                    @foreach (var hidden in Own(ReasonStatuses.Hidden, side))
                     {
                         @* Owner, 2026-11-17: the author's own hidden argument, in its side's column, for them only (the never-cached
                            answer, once the island runs), quiet, with the moderator's explanation; no actions. *@
@@ -371,8 +367,8 @@
     /// </summary>
     private Guid? _written;
 
-    /// <summary>The published argument is brought into view and given the focus once, after the render that shows it.</summary>
-    private bool _focusWritten;
+    /// <summary>The argument just written, shown or waiting, is brought into view and given the focus once, after the render that shows it.</summary>
+    private Guid? _focusWritten;
 
     /// <summary>Each shown argument, to bring the one just published into view.</summary>
     private readonly Dictionary<Guid, ElementReference> _said = [];
@@ -394,9 +390,9 @@
             }
         }
 
-        if (_focusWritten && !Busy && _written is { } written && _said.TryGetValue(written, out var said))
+        if (_focusWritten is { } written && !Busy && _said.TryGetValue(written, out var said))
         {
-            _focusWritten = false;
+            _focusWritten = null;
             try
             {
                 // Focusing scrolls it into view, as a link to an argument does (design 8.12.1).
@@ -828,13 +824,53 @@
     private bool MayReport(ReasonResponse reason) => !RendererInfo.IsInteractive || (!Moderator && !IsMine(reason));
 
     /// <summary>
-    /// The caller's own hidden arguments of one side (owner, 2026-11-17), from the never-cached answer and only once the island
-    /// runs, so the served HTML stays the same for everyone; not under "Rodyti tik naujus". A record hidden as a whole shows none.
+    /// The caller's own arguments of one side that nobody else sees, hidden (owner, 2026-11-17) or waiting for a moderator
+    /// (design 8.3), from the never-cached answer and only once the island runs, so the served HTML stays the same for everyone;
+    /// not under "Rodyti tik naujus". A record hidden as a whole shows none.
     /// </summary>
-    private IEnumerable<ReasonResponse> OwnHidden(string side) =>
+    private IEnumerable<ReasonResponse> Own(string status, string side) =>
         RendererInfo.IsInteractive && !OnlyNew && Record?.Status is BillRecordStatuses.Open or BillRecordStatuses.Closed && Mine is { } mine
-            ? mine.MyReasons.Where(r => r.Status == ReasonStatuses.Hidden && r.Side == side)
+            ? mine.MyReasons.Where(r => r.Status == status && r.Side == side)
             : [];
+
+    /// <summary>The form of "Redaguoti" on one's own argument, shown or waiting for a moderator (design 8.2).</summary>
+    private RenderFragment EditForm(ReasonResponse reason) => @<form class="act__panel sheet sheet--quiet stack" @onsubmit="() => SaveEditAsync(reason.Id)" novalidate aria-labelledby="edit-title-@reason.Id" id="edit-reason-@reason.Id">
+        <h3 id="edit-title-@reason.Id">@L["Reasons.EditTitle"]</h3>
+        <fieldset class="field stack stack--tight @ErrorClass("side")">
+            <legend>@L["Reasons.SideLegend"]</legend>
+            <div class="switch" id="edit-side-@reason.Id">
+                @foreach (var half in Sides.All)
+                {
+                    <label class="switch__half switch__half--@half">
+                        <input class="switch__input" type="radio" name="edit-side-@reason.Id" id="edit-side-@half-@reason.Id" value="@half" checked="@(_editSide == half)"
+                               @onchange="() => _editSide = half" disabled="@Locked" aria-invalid="@Invalid("side")" />
+                        <span>@L["Reasons.Switch." + half]</span>
+                    </label>
+                }
+            </div>
+            <FieldError Errors="Errors" Field="side" For="@($"edit-side-{reason.Id}")" />
+        </fieldset>
+        <div class="field @ErrorClass("text")">
+            <label for="edit-text-@reason.Id">@L["Reasons.Label"]</label>
+            <textarea class="textarea" id="edit-text-@reason.Id" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)"
+                      aria-describedby="@DescribedBy("text", $"edit-text-{reason.Id}", $"edit-hint-{reason.Id}", $"edit-layout-{reason.Id}")"
+                      aria-invalid="@Invalid("text")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
+            <p class="field__hint num" id="edit-hint-@reason.Id">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
+            <TextLayoutHint Id="@($"edit-layout-{reason.Id}")" />
+        </div>
+        <ProposalPick Id="@($"edit-proposal-{reason.Id}")" Number="@Number" TextId="@($"edit-text-{reason.Id}")" @bind-Value="_editProposals" Disabled="Locked" />
+        <div class="row">
+            <button type="submit" class="btn" id="edit-save-@reason.Id" disabled="@(Locked || string.IsNullOrWhiteSpace(_editText))">@L["Reasons.Save"]</button>
+            <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelEditing">@L["Cancel"]</button>
+        </div>
+    </form>;
+
+    /// <summary>"Atsiimti" asked about in place, for one's own argument, shown or waiting for a moderator (design 8.2).</summary>
+    private RenderFragment WithdrawPanel(ReasonResponse reason) => @<div class="act__panel row sheet sheet--quiet" role="group" aria-label="@L["Reasons.Withdraw"]">
+        <p class="small">@L[reason.Status == ReasonStatuses.Pending ? "Reasons.WithdrawWaiting" : "Reasons.WithdrawConfirm"]</p>
+        <button class="btn" type="button" id="withdraw-confirm" disabled="@Locked" @onclick="() => WithdrawAsync(reason.Id)">@L["Reasons.WithdrawYes"]</button>
+        <button class="btn btn--plain" type="button" disabled="@Locked" @onclick="() => _withdrawing = null">@L["Cancel"]</button>
+    </div>;
 
     /// <summary>The argument whose edit form is open below its row ("⋯" → "Redaguoti").</summary>
     private Guid? _editing;
@@ -859,7 +895,7 @@
         _editProposals = reason.Proposals;
         _withdrawing = null;
         _reporting = null;
-        Errors = NoErrors();
+        ClearErrors();
     });
 
     private void CancelEditing()
@@ -868,7 +904,7 @@
         _editSide = null;
         _editText = "";
         _editProposals = [];
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     /// <summary>Saves the edit in place: the list is read again; a text pre-screening flags waits for a moderator (not shown).</summary>
@@ -977,7 +1013,7 @@
     {
         _side = side;
         _similar = null;
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     /// <summary>
@@ -1099,7 +1135,8 @@
         CancelWriting();
         if (written.Value!.Status == ReasonStatuses.Pending)
         {
-            // Waiting for a moderator (design 8.3): not public, so nothing of it is shown.
+            // Waiting for a moderator (design 8.3): not public, so only its author sees it, first in its side's column.
+            _focusWritten = written.Value.Id;
             Info = L["Reasons.Pending"];
             await ReloadAsync();
             return;
@@ -1107,7 +1144,7 @@
 
         // Published: shown first in its side's column, where the person sees it, until the page is read again.
         _written = written.Value.Id;
-        _focusWritten = true;
+        _focusWritten = _written;
         Info = L["Reasons.Published"];
         await ReloadAsync();
         Named(request.ProposalIds.Count > 0);
@@ -1122,7 +1159,7 @@
         _similar = null;
         _tooShort = false;
         _shortConfirmed = false;
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     /// <summary>

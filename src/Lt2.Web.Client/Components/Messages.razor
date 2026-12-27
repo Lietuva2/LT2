@@ -8,7 +8,7 @@
    polite: its live region is in the page before anything is said in it, since a status region that arrives already filled
    is often not read; `.live` takes no room while empty. A floating note has a close button; a confirmation also goes by
    itself after a while that grows with its length, paused while the pointer or the focus is on it; an error stays until it
-   is closed or the next action. Only one floating note shows at a time: a new one, from any island, hides the one before. *@
+   is closed or the next action succeeds, in whichever island. Only one floating note shows at a time: a new one, from any island, hides the one before. *@
 @if (Inline)
 {
     @if (Message is not null)
@@ -46,6 +46,11 @@ else
     /// <summary>The floating note shown now, from whichever island: a new one hides it (WebAssembly runs every island).</summary>
     private static event Action<Messages>? Showing;
 
+    /// <summary>An action on the page went through: a floating error said before it is over, whichever island said it.</summary>
+    private static event Action? ErrorsOver;
+
+    internal static void HideErrors() => ErrorsOver?.Invoke();
+
     private string? _shownMessage;
     private string? _shownInfo;
     private bool _hidden;
@@ -74,6 +79,7 @@ else
         if (!Inline && OperatingSystem.IsBrowser())
         {
             Showing += Other;
+            ErrorsOver += HideError;
             _listening = true;
         }
     }
@@ -111,6 +117,15 @@ else
         Stop();
         _hidden = true;
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HideError()
+    {
+        if (!_hidden && _shownMessage is not null)
+        {
+            _hidden = true;
+            _ = InvokeAsync(StateHasChanged);
+        }
     }
 
     /// <summary>A confirmation alone goes by itself; an error stays.</summary>
@@ -176,6 +191,7 @@ else
         if (_listening)
         {
             Showing -= Other;
+            ErrorsOver -= HideError;
         }
     }
 }

@@ -1,15 +1,18 @@
 @page "/organizacijos/kvietimas"
-@attribute [Authorize]
 @rendermode InteractiveWebAssembly
 @using Lt2.Api.Contracts.Organisations
 @inherits InteractiveBase<AppealUi>
 @inject IOrganisationsApi Organisations
+@inject IMeApi MeApi
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* A representative's one-time link (design 8.14.14): a signed-in member who opens it and agrees becomes a representative.
    The link works once, within seven days; nobody is looked up by email. Design 6.8: the token is after the "#", read in the
    browser and sent in request bodies, so the page rendered on the server knows nothing of it. Opened without it, the page
-   asks for the same code, typed (owner, 2026-11-17: shown beside the link). *@
+   asks for the same code, typed (owner, 2026-11-17: shown beside the link). A visitor signs in or registers here, and the page
+   is then loaded again with the link's code still after the "#": the sign-in page could not bring them back to it, since a
+   redirect leaves the code behind. The page itself is open to everyone; the API answers only a member. *@
 <PageTitle>@L["Org.Invite.PageTitle"]</PageTitle>
 
 <div class="stack">
@@ -25,6 +28,11 @@
         @* Owner, 2026-11-17: opened without the link's code, the page asks for the code shown beside the link. *@
         <p id="invite-code-lead">@L["Org.Invite.CodeLead"]</p>
         <CodeEntry Label="@L["Org.Invite.CodeLabel"]" Entered="CodeEnteredAsync" IdPrefix="invite-" />
+    }
+    else if (_signInFirst)
+    {
+        <p id="invite-sign-in-lead">@L["Org.Invite.SignInFirst"]</p>
+        <div class="invite-sign-in" id="invite-sign-in"><SignInFlow ReturnTo="@_here" /></div>
     }
     else if (_failed)
     {
@@ -72,6 +80,12 @@
     private bool _failed;
     private string? _token;
 
+    /// <summary>Not signed in, or a registration still to finish: the steps are on this page and come back to it.</summary>
+    private bool _signInFirst;
+
+    /// <summary>This page with the invitation's code after its "#", for the sign-in steps.</summary>
+    private string _here = OrganisationLimits.InvitePage;
+
     private InviteResponse? Invite { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -81,23 +95,72 @@
             return;
         }
 
-        _token = InvitationLink.Fragment(Navigation.Uri);
+        var address = await PageAddress.CurrentAsync(JS, Navigation);
+        _token = InvitationLink.Fragment(address);
         if (_token is { } token)
         {
-            var found = await StartReadAsync(() => Organisations.GetInviteAsync(token));
-            Invite = found.Value;
-            _failed = found.Problem is { Status: not 404 };
-            if (_failed)
+            _here = OrganisationLimits.InvitePage + address[address.IndexOf('#', StringComparison.Ordinal)..];
+            if (await StartReadAsync(MemberAsync) is { Problem: { } unknown })
             {
-                Show(found.Problem);
+                Fail(unknown);
+            }
+            else if (!_signInFirst)
+            {
+                var found = await StartReadAsync(() => Organisations.GetInviteAsync(token));
+                Invite = found.Value;
+                if (found.Problem is { Status: not 404 } problem)
+                {
+                    Fail(problem);
+                }
             }
         }
 
         _read = true;
     }
 
+    private void Fail(ApiProblem problem)
+    {
+        _failed = true;
+        Show(problem);
+    }
+
+    /// <summary>
+    /// Whether the invitation can be read: only by a signed-in member. Sets <see cref="_signInFirst"/>; fails only when a
+    /// signed-in person's account could not be read. A visitor is not asked about (the answer would be 401).
+    /// </summary>
+    private async Task<ApiResult<bool>> MemberAsync()
+    {
+        if (!await IsSignedInAsync())
+        {
+            _signInFirst = true;
+            return ApiResult<bool>.Ok(false);
+        }
+
+        var me = await MeApi.GetAsync();
+        if (me.Problem is { Status: not 401 } problem)
+        {
+            return ApiResult<bool>.Fail(problem);
+        }
+
+        _signInFirst = me.Value is not { RegistrationComplete: true };
+        return ApiResult<bool>.Ok(!_signInFirst);
+    }
+
+    /// <summary>The code typed on the page: it is now after the "#" of the address too, so the sign-in steps keep it.</summary>
     private Task CodeEnteredAsync(string code) => RunAsync(async () =>
     {
+        _here = OrganisationLimits.InvitePage + "#" + code;
+        if (!Succeeded(await MemberAsync()))
+        {
+            return;
+        }
+
+        if (_signInFirst)
+        {
+            _token = code;
+            return;
+        }
+
         // The same answer for an unknown and a wrong code; the field stays for another try, after a lost read too.
         var found = await Organisations.GetInviteAsync(code);
         if (Succeeded(found))

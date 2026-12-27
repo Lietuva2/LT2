@@ -4,7 +4,7 @@ namespace Lt2.Notifications.Outbox;
 
 /// <summary>
 /// Makes the messages that gave up due again (design 6.8, the worker's <c>jobs outbox-retry</c>): each starts again with no
-/// attempts, at once, and the MP delivery it stands for goes back to waiting (<c>queued</c>, or <c>introduced</c> for an
+/// attempts, at once, but never one that is no longer of use (an expired code); and the MP delivery it stands for goes back to waiting (<c>queued</c>, or <c>introduced</c> for an
 /// introduction letter in place of a summary), so it is marked with what becomes of it.
 /// </summary>
 internal sealed class OutboxRetry(NpgsqlDataSource dataSource, TimeProvider clock) : IOutboxRetry
@@ -15,7 +15,7 @@ internal sealed class OutboxRetry(NpgsqlDataSource dataSource, TimeProvider cloc
             """
             WITH retried AS (
                 UPDATE notify.outbox SET failed_at = NULL, attempts = 0, due_at = @now, claimed_until = NULL
-                WHERE failed_at IS NOT NULL
+                WHERE failed_at IS NOT NULL AND (useful_until IS NULL OR useful_until > @now)
                 RETURNING kind, payload),
             waiting AS (
                 UPDATE notify.digest_delivery d

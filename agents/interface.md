@@ -122,7 +122,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   figure with more lines needs the span raised.
 - **What an action says is `<Messages Message Info />` (design 8.16.6):** it floats at the bottom of the window (`.toasts`,
   `.toast`), one at a time across islands, a confirmation going by itself after `Messages.Stays(text)`, an error staying
-  until closed; field errors stay under their fields, and `InteractiveBase` adds the floating "Pataisykite pažymėtus laukus."
+  until closed, or until any island's `RunAsync` ends without one (`Messages.HideErrors`); a form that closes calls
+  `InteractiveBase.ClearErrors()`, never `Errors = NoErrors()` alone; field errors stay under their fields, and `InteractiveBase` adds the floating "Pataisykite pažymėtus laukus."
   (`Error.Fields`) unless the component overrides `NoteForFieldErrors`. `Inline="true"` keeps it in place for a note about the thing beside it
   (a queue item's done, a list that failed to load, the sign-in steps). Never write a form's `.note` or `role="status"` by
   hand, except a confirmation that replaces its form.

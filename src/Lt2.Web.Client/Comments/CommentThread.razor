@@ -677,7 +677,7 @@
         _writing = false;
         _text = "";
         _proposals = [];
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     private Task SubmitAsync() => RunAsync(async () =>
@@ -736,7 +736,7 @@
         _editProposals = comment.Proposals;
         _deleting = null;
         _reporting = null;
-        Errors = NoErrors();
+        ClearErrors();
     });
 
     private void CancelEditing()
@@ -744,7 +744,7 @@
         _editingComment = null;
         _editText = "";
         _editProposals = [];
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     private Task SaveEditAsync(Guid id) => RunAsync(async () =>

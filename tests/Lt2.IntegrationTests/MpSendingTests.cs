@@ -564,6 +564,39 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>
+    /// Design 8.4: a bill considered on Tuesday and adopted on Thursday is in the summary before Thursday's vote too, with that
+    /// day and stage, though Monday's held it for Tuesday; it goes with Tuesday over, and drops out when Thursday's is taken off.
+    /// </summary>
+    [Fact]
+    public async Task A_bill_on_tuesdays_and_thursdays_agenda_is_in_the_summary_before_thursdays_vote()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, bill, monday) = await SummaryWeekAsync(62);
+        try
+        {
+            var (tuesday, thursday) = (monday.AddDays(1), monday.AddDays(3));
+            await Database.PlanAsync(bill.Number, tuesday);
+            await Database.PlanAlsoAsync(bill.Number, thursday, "adoption");
+
+            var weekly = (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Of("weekly");
+            weekly.Items.Single().PlannedDate.ShouldBe(tuesday, "the first of its days");
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday, 12, 5))).ShouldNotContain(r => r.Kind == "before-vote" && r.SittingDate == tuesday, "covered by Monday's");
+
+            var prepared = (await Factory.RunDueAsync(MpSendingSteps.At(tuesday, 12, 5))).Of("before-vote");
+            prepared.SittingDate.ShouldBe(thursday);
+            var item = prepared.Items.Single();
+            (item.BillNumber, item.PlannedDate, item.Stage).ShouldBe((bill.Number, (DateOnly?)thursday, "adoption"));
+
+            var gone = (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(2), 12, 5))).Single(r => r.Id == prepared.Id);
+            (gone.Status, gone.Items.Single().PlannedDate).ShouldBe(("dry-run", (DateOnly?)thursday));
+        }
+        finally
+        {
+            await CleanUpAsync(admin);
+        }
+    }
+
     [Fact]
     public async Task No_summary_goes_before_the_introduction_letter()
     {

@@ -909,6 +909,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("replace_key");
 
+                    b.Property<DateTimeOffset?>("UsefulUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("useful_until");
+
                     b.HasKey("Id")
                         .HasName("pk_outbox");
 
@@ -931,6 +935,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.HasIndex("ReplaceKey")
                         .HasDatabaseName("ix_outbox_replace_key")
                         .HasFilter("replace_key IS NOT NULL");
+
+                    b.HasIndex("UsefulUntil")
+                        .HasDatabaseName("ix_outbox_useful_until")
+                        .HasFilter("useful_until IS NOT NULL AND failed_at IS NULL");
 
                     b.ToTable("outbox", "notify");
                 });

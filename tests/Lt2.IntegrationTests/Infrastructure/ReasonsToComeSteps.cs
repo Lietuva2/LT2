@@ -20,6 +20,12 @@ public static class ReasonsToComeSteps
     public static async Task PlanAsync(this DatabaseFixture database, string bill, DateOnly date, string stage = "consideration", int? position = null)
     {
         await database.UnplanAsync(bill);
+        await database.PlanAlsoAsync(bill, date, stage, position);
+    }
+
+    /// <summary>The bill is on that day's agenda besides the days it is planned for already.</summary>
+    public static async Task PlanAlsoAsync(this DatabaseFixture database, string bill, DateOnly date, string stage, int? position = null)
+    {
         await database.ExecuteAsync(
             """
             INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, position, source_url, source, first_seen, last_seen)

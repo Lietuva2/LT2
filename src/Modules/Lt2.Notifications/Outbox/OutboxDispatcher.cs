@@ -150,7 +150,7 @@ internal sealed class OutboxDispatcher(
 
                 if (row.Replaceable && !await StillThereAsync(row, claimed.Lease, cancellationToken))
                 {
-                    // A newer code replaced this one after the claim (design 6.8): it is not sent.
+                    // A newer code replaced this one after the claim, or it expired (design 6.8): it is not sent.
                     untried = null;
                     continue;
                 }
@@ -244,12 +244,14 @@ internal sealed class OutboxDispatcher(
 
     /// <summary>
     /// Whether a claimed row that a newer message can replace (<see cref="IOutbox.WithdrawAsync"/>) is still in the outbox. Asked
-    /// just before it is started; one replaced after that goes ahead of the newer one, which waits for the next claim.
+    /// just before it is started; one replaced after that goes ahead of the newer one, which waits for the next claim. One whose
+    /// time ran out since the claim is not started either: it is given up once its lease runs out (<see cref="GiveUpUselessAsync"/>).
     /// </summary>
     private async Task<bool> StillThereAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM notify.outbox WHERE id = @id AND claimed_until = @lease)");
+        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND (useful_until IS NULL OR useful_until > @now))");
         command.Parameters.AddWithValue("id", row.Id);
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
         command.Parameters.AddWithValue("lease", lease);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
@@ -260,8 +262,12 @@ internal sealed class OutboxDispatcher(
         sends.Parameters.AddWithValue("cutoff", clock.GetUtcNow() - KeepSends);
         await sends.ExecuteNonQueryAsync(cancellationToken);
 
-        await using var command = dataSource.CreateCommand("DELETE FROM notify.outbox WHERE failed_at IS NOT NULL AND failed_at < @cutoff");
+        // An expired code is never made due again, so its address is kept only as long as the alert counts it (design 9.4).
+        await using var command = dataSource.CreateCommand(
+            "DELETE FROM notify.outbox WHERE failed_at < @cutoff OR (failed_at < @uselessCutoff AND useful_until <= @now)");
         command.Parameters.AddWithValue("cutoff", clock.GetUtcNow() - KeepFailed);
+        command.Parameters.AddWithValue("uselessCutoff", clock.GetUtcNow() - OutboxAlertRules.FailedWindow);
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -286,6 +292,7 @@ internal sealed class OutboxDispatcher(
         var lease = now + Lease;
         lease = lease.AddTicks(-(lease.Ticks % 10));
 
+        await GiveUpUselessAsync(connection, transaction, now, cancellationToken);
         var remaining = await RemainingAsync(connection, transaction, ceilings, now, cancellationToken);
         var heldKinds = EmailStreams.All.Where(s => remaining[s] <= 0 || IsPaused(s, now)).SelectMany(EmailStreams.KindsOf).ToArray();
 
@@ -336,6 +343,34 @@ internal sealed class OutboxDispatcher(
         await transaction.CommitAsync(cancellationToken);
         return new Claim(rows, lease, now + StartWithin, remaining[EmailStreams.Codes] <= 0 || IsPaused(EmailStreams.Codes, now));
     }
+
+    /// <summary>
+    /// Gives up the messages that waited past the time they were of use (<see cref="OutboxMessage.UsefulUntil"/>, design 6.8): a
+    /// code the mail server would not take while it still worked never arrives later. They count as given up, so an outage that
+    /// cost people their codes is still seen (<see cref="OutboxHealth"/>). A paused or held stream's rows too.
+    /// </summary>
+    private async Task GiveUpUselessAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE notify.outbox SET failed_at = @now, claimed_until = NULL, last_error = coalesce(last_error, @expired)
+            WHERE id IN (
+                SELECT id FROM notify.outbox
+                WHERE useful_until <= @now AND failed_at IS NULL AND (claimed_until IS NULL OR claimed_until <= @now)
+                FOR UPDATE SKIP LOCKED)
+            """,
+            connection,
+            transaction);
+        command.Parameters.AddWithValue("now", now);
+        command.Parameters.AddWithValue("expired", Expired);
+        if (await command.ExecuteNonQueryAsync(cancellationToken) is > 0 and var expired)
+        {
+            logger.LogWarning("{Count} codes expired before their email could be sent; they are not sent", expired);
+        }
+    }
+
+    /// <summary>The <c>last_error</c> of a message given up without a failed attempt, because its time ran out.</summary>
+    internal const string Expired = "Expired";
 
     /// <summary>Each stream's daily ceiling (design 8.19.3), read from the settings.</summary>
     private async Task<Dictionary<string, int>> CeilingsAsync(CancellationToken cancellationToken)

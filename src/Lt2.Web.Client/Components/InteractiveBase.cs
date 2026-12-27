@@ -79,6 +79,12 @@ public abstract class InteractiveBase<TText> : ComponentBase
         {
             Busy = false;
         }
+
+        if (Message is null && Errors.Count == 0)
+        {
+            // Design 8.16.6: an error said elsewhere on the page stays until the next action, whichever part of the page it is in.
+            Messages.HideErrors();
+        }
     }
 
     /// <summary>
@@ -133,6 +139,16 @@ public abstract class InteractiveBase<TText> : ComponentBase
     {
         Message = null;
         Info = null;
+        Errors = NoErrors();
+    }
+
+    /// <summary>
+    /// A form opened, closed or answered differently: its refused fields and the note about them go together (design 8.16.6).
+    /// A confirmation said meanwhile stays.
+    /// </summary>
+    protected void ClearErrors()
+    {
+        Message = null;
         Errors = NoErrors();
     }
 
