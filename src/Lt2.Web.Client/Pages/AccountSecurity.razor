@@ -3,6 +3,7 @@
 @rendermode InteractiveWebAssembly
 @inherits AccountScreenBase
 @inject IAuthApi Auth
+@inject PhoneBrowser Phone
 @inject Passkeys PasskeyBrowser
 
 @* "Saugumas ir duomenys" (design 8.21): the email address (design 6.2, #email-address), passkeys, sessions, known browsers
@@ -330,6 +331,7 @@ else
     {
         if (Succeeded(await Auth.SignOutAsync()))
         {
+            await Phone.DisableAsync();
             Navigation.NavigateTo("/", forceLoad: true);
         }
     });

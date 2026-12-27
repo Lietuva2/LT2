@@ -100,6 +100,7 @@ public static class DatabaseRoles
         "notify.stream_send", // design 8.19.3: one row per email sent, by stream, for the daily ceilings; no address
         "notify.mailbox_refusal_run", // design 8.19.6: per stream, the mailbox refusals in a row since its last send; no address
         "notify.member_mail_token", // design 8.24.1: the members' stop links, by hash, beside their accounts
+        "notify.push_device", "notify.push_message", // design 8.34: the browsers members turned notifications on in, and what waits to go to them
         "notify.introduction_letter", "notify.mp_email_pref", "notify.mp_mail_token", "notify.suppression",
         "appeals.__ef_migrations_history", "audit.__ef_migrations_history", "identity.__ef_migrations_history",
         "notify.__ef_migrations_history", "parliament.__ef_migrations_history",

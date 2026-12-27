@@ -139,6 +139,9 @@ code review.
 - Outbound requests go only to the allowlisted hosts, and follow no redirect to another host. The allowlist is a handler
   in every client the factory makes; `CodeRuleTests` (architecture) fails on code that makes an `HttpClient` or a primary
   handler itself.
+- A phone's push address and keys (`notify.push_device`, design 8.34.4) are secrets of the browser's: never answered by the API,
+  logged or exported, and a send failure is logged as the service and the error's kind. A notification says nothing about a
+  side. The push hosts join the worker's allowlist only with `Push:PrivateKey`.
 - Codes and tokens are not sent in addresses: a link the site makes carries its secret after the `#` (`/prisijungti#kodas=…`,
   a share line's `/seimas/{number}#kodas=…`, a representative's `/organizacijos/kvietimas#…`, an MP's take-over link
   `/seimo-narys/perimti#…`, an office member's `/seimo-narys/biuras#…`, the old address's link back after the account's

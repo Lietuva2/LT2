@@ -1,20 +1,21 @@
 using Lt2.Notifications.Follows;
 using Lt2.Notifications.Infrastructure;
 using Lt2.Notifications.MpMail;
+using Lt2.Notifications.Push;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Lt2.Notifications.Rhythm;
 
-/// <summary>What one delivery wrote: things told and emails written to the outbox.</summary>
-internal sealed record DeliveryOutcome(int Notices, int Emails);
+/// <summary>What one delivery wrote: things told by email, emails written to the outbox, and phone notifications.</summary>
+internal sealed record DeliveryOutcome(int Notices, int Emails, int Phones);
 
 /// <summary>
 /// The one place that decides, for every member and every thing a kind has for them, whether it goes now or waits, and writes
 /// the emails (design 8.24). Each run makes, in this order, the run's emails ("Iš karto"), the "planned" dates that cannot wait,
 /// the daily email when its morning has come and the weekly one on Monday; then it gathers everything for one person into one
-/// email. Nothing here knows a kind: each <see cref="IMemberNoticeKind"/> says what it has for a pass.
+/// email. Between the hours of design 8.34 it also writes the run's phone notifications, one a device. Nothing here knows a kind: each <see cref="IMemberNoticeKind"/> says what it has for a pass.
 /// </summary>
 internal sealed class NoticeDelivery(
     IDbContextFactory<NotificationsDb> contexts,
@@ -23,6 +24,8 @@ internal sealed class NoticeDelivery(
     ISettings settings,
     IOutbox outbox,
     MailKeys keys,
+    PushKeys pushKeys,
+    PushNotes pushNotes,
     TimeProvider clock)
 {
     /// <summary>
@@ -89,8 +92,48 @@ internal sealed class NoticeDelivery(
         }
 
         var emails = await WriteAsync(db, due, transaction, cancellationToken);
+        var phones = pushKeys.PublicKey is not null && PushRules.InHours(now) ? await WritePhonesAsync(new NoticePass(Pass.Phone, null, morningAt, db, run), cancellationToken) : 0;
         await transaction.CommitAsync(cancellationToken);
-        return new DeliveryOutcome(due.Count, emails);
+        return new DeliveryOutcome(due.Count, emails, phones);
+    }
+
+    /// <summary>
+    /// The run's phone notifications (design 8.34): at most one a device, whatever the run holds for the person, with what was
+    /// first seen after notifications were turned on in it. Written beside the emails, whatever the person chose about those;
+    /// the worker's own loop sends them after the commit. A locked account is told nothing, as by email.
+    /// </summary>
+    private async Task<int> WritePhonesAsync(NoticePass pass, CancellationToken ct)
+    {
+        var due = new List<DueNotice>();
+        foreach (var kind in kinds)
+        {
+            due.AddRange(await kind.TakeAsync(pass, ct));
+        }
+
+        var members = due.Count == 0 ? new Dictionary<Guid, ParticipantFacts>() : await participants.FindManyAsync(due.Select(d => d.UserId).Distinct().ToList(), ct);
+        var written = 0;
+        foreach (var person in due.GroupBy(d => d.UserId))
+        {
+            if (members.GetValueOrDefault(person.Key) is not { IsLocked: false })
+            {
+                continue;
+            }
+
+            // The words come from the email the thing would be, written to nobody: a phone needs neither the address nor the stop link.
+            var things = person.Select(d => (d.Seen, Message: d.Write(new NoticeAddress("", "")))).ToList();
+            foreach (var phone in pass.Run.Phones[person.Key])
+            {
+                var told = things.Where(t => PushRules.Tells(phone.AddedAt, t.Seen)).Select(t => t.Message).ToList();
+                if (told.Count > 0)
+                {
+                    pass.Db.PushMessages.Add(PushService.MessageFor(phone.DeviceId, pushNotes.Of(told), pushKeys.Site, clock.GetUtcNow()));
+                    written++;
+                }
+            }
+        }
+
+        await pass.Db.SaveChangesAsync(ct);
+        return written;
     }
 
     /// <summary>

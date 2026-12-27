@@ -18,6 +18,8 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
 
     protected override bool TakesEarly => true;
 
+    protected override bool TakesPhone => true;
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -44,13 +46,15 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
         var planned = await pass.Run.ManyAsync<string, PlannedDate>("planned", numbers, missing => agenda.ForBillsAsync(missing, cancellationToken));
         var facts = await BillsAsync(pass, numbers, cancellationToken);
 
-        // Under "Iš karto": when each bill last had a "planned" email, for the limit of one a day (design 8.11.2).
-        var lastSent = pass.Which != Pass.Immediate
+        // Under "Iš karto" and on a phone: when each bill was last told so, for the limit of one a day (design 8.11.2, 8.34).
+        var phone = pass.Which == Pass.Phone;
+        var oneADay = phone || pass.Which == Pass.Immediate;
+        var lastSent = !oneADay
             ? []
             : (await pass.Db.BillEvents.AsNoTracking()
-                .Where(e => e.Kind == BillEventKinds.Planned && numbers.Contains(e.BillNumber) && e.SentAt != null)
+                .Where(e => e.Kind == BillEventKinds.Planned && numbers.Contains(e.BillNumber) && (phone ? e.PushedAt : e.SentAt) != null)
                 .GroupBy(e => e.BillNumber)
-                .Select(g => new { Number = g.Key, Last = g.Max(e => e.SentAt) })
+                .Select(g => new { Number = g.Key, Last = g.Max(e => phone ? e.PushedAt : e.SentAt) })
                 .ToListAsync(cancellationToken))
             .ToDictionary(x => x.Number, x => x.Last, StringComparer.Ordinal);
 
@@ -73,15 +77,16 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
                 {
                     e.Outcome = BillEventOutcomes.Superseded;
                 }
-                else
+                else if (!phone)
                 {
+                    // Left unmarked for the phone: a mark is the day's one notification, and an old event falls out by itself.
                     FollowEvents.Taken(e, pass);
                 }
 
                 continue;
             }
 
-            if (pass.Which == Pass.Immediate && !FollowRules.PlannedMaySendNow(lastSent.GetValueOrDefault(e.BillNumber), pass.Now))
+            if (oneADay && !FollowRules.PlannedMaySendNow(lastSent.GetValueOrDefault(e.BillNumber), pass.Now))
             {
                 continue;
             }
@@ -114,7 +119,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
             }
 
             FollowEvents.Taken(e, pass);
-            if (pass.Which == Pass.Immediate)
+            if (oneADay)
             {
                 lastSent[e.BillNumber] = pass.Now;
             }

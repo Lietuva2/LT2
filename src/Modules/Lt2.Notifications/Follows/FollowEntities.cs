@@ -111,6 +111,9 @@ internal sealed class BillEvent
 
     /// <summary>When the job decided whether a "planned" event could wait for the gathered emails (design 8.24); null until then.</summary>
     public DateTimeOffset? EarlyAt { get; set; }
+
+    /// <summary>When the followers' phones were told (design 8.34), whether or not any follower has one; null until then.</summary>
+    public DateTimeOffset? PushedAt { get; set; }
 }
 
 internal static class BillEventKinds

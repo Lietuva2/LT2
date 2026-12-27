@@ -16,6 +16,44 @@ public interface INotificationsDispatcher
     Task<int> PurgeFailedAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Sends waiting phone notifications (design 8.34). Called in a loop by the worker.</summary>
+public interface IPushDispatcher
+{
+    /// <summary>
+    /// Takes one batch of waiting notifications, sends each to its browser's push service, and returns how many it took. One the
+    /// service could not take now is tried again later, for a day; a device whose subscription ended is forgotten. Nothing is
+    /// sent where the site has no push key.
+    /// </summary>
+    Task<int> DispatchDueAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>A browser the person turned phone notifications on in (design 8.34).</summary>
+/// <param name="Id">The SHA-256 of the browser's address at its push service, which that browser can work out: "this device".</param>
+/// <param name="Service">One of <see cref="PushServices"/>.</param>
+public sealed record PushDeviceInfo(string Id, string Service, DateTimeOffset AddedAt);
+
+/// <summary>
+/// Phone notifications about the bills a member follows (design 8.34): the devices they are turned on in. Every operation is the
+/// person's own.
+/// </summary>
+public interface IPushNotices
+{
+    /// <summary>The site's public key, which a browser subscribes to; null where the site offers no phone notifications.</summary>
+    string? PublicKey { get; }
+
+    Task<IReadOnlyList<PushDeviceInfo>> DevicesAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Turns notifications on in the browser that made this subscription, and sends it a first one; the same browser again only
+    /// keeps its keys current, and one that told another account tells this one alone. <c>push.not-offered</c>,
+    /// <c>push.browser-unsupported</c> (a push service not on the list), <c>push.subscription-invalid</c>, <c>member.required</c>.
+    /// </summary>
+    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> AddAsync(Guid userId, string? endpoint, string? p256dh, string? auth, CancellationToken cancellationToken);
+
+    /// <summary>Forgets one of the person's devices, with what waits to go to it; one that is not theirs changes nothing.</summary>
+    Task RemoveAsync(Guid userId, string id, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Makes the outbox messages that gave up after their retries due again (design 6.3, 6.8: the worker's <c>jobs outbox-retry</c>),
 /// for after a fault that outlasted the retries has been put right.

@@ -1110,6 +1110,28 @@
   <data name="Rhythm.weekly" xml:space="preserve"><value>Kartą per savaitę ir artėjant balsavimui</value></data>
   <data name="Rhythm.weekly.Hint" xml:space="preserve"><value>Vienas laiškas pirmadienio rytą. Jei sekamas projektas planuojamas svarstyti anksčiau, nei ateis kitas laiškas, apie tai parašome iš karto.</value></data>
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
+  <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
+  <data name="Phone.Lead" xml:space="preserve"><value>Apie projektus, kuriuos sekate, pranešame ir telefone: kada juos planuojama svarstyti, kuo baigėsi balsavimas ir ką atsakė Seimo nariai. Paspaudus pranešimą atsiveria projekto arba balsavimo puslapis. Pranešimus siunčiame nuo 8 iki 22 val.; laiškų nustatymai jiems negalioja.</value></data>
+  <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>
+  <data name="Phone.On" xml:space="preserve"><value>Šiame įrenginyje pranešimai įjungti.</value></data>
+  <data name="Phone.Disable" xml:space="preserve"><value>Išjungti</value></data>
+  <data name="Phone.Enabled" xml:space="preserve"><value>Įjungta. Netrukus ateis pirmas pranešimas.</value></data>
+  <data name="Phone.Disabled" xml:space="preserve"><value>Šiame įrenginyje pranešimų neberodysime.</value></data>
+  <data name="Phone.Removed" xml:space="preserve"><value>Į tą įrenginį pranešimų nebesiųsime.</value></data>
+  <data name="Phone.Dismissed" xml:space="preserve"><value>Kad galėtume pranešti, naršyklei paklausus paspauskite „Leisti“.</value></data>
+  <data name="Phone.Failed" xml:space="preserve"><value>Šioje naršyklėje pranešimų įjungti nepavyko. Pabandykite dar kartą arba kita naršykle.</value></data>
+  <data name="Phone.Blocked" xml:space="preserve"><value>Šioje naršyklėje „Lietuva 2.0“ pranešimai užblokuoti. Leiskite juos naršyklės ar telefono nustatymuose ir vėl atverkite šį puslapį.</value></data>
+  <data name="Phone.Unsupported" xml:space="preserve"><value>Ši naršyklė pranešimų rodyti negali. Atverkite šį puslapį telefone, „Chrome“, „Firefox“ ar „Safari“ naršyklėje.</value></data>
+  <data name="Phone.HomeScreen" xml:space="preserve"><value>„iPhone“ ir „iPad“ rodo tik tų svetainių pranešimus, kurios pridėtos į pradžios ekraną:</value></data>
+  <data name="Phone.HomeScreen.1" xml:space="preserve"><value>Naršyklėje paspauskite „Share“ (kvadratas su rodykle aukštyn) ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną).</value></data>
+  <data name="Phone.HomeScreen.2" xml:space="preserve"><value>Atverkite „Lietuva 2.0“ iš pradžios ekrano ir prisijunkite.</value></data>
+  <data name="Phone.HomeScreen.3" xml:space="preserve"><value>Paskyroje, dalyje „Sekimas ir laiškai“, įjunkite pranešimus.</value></data>
+  <data name="Phone.Others" xml:space="preserve"><value>Kiti jūsų įrenginiai</value></data>
+  <data name="Phone.Service.apple" xml:space="preserve"><value>„Safari“ („iPhone“, „iPad“ ar „Mac“)</value></data>
+  <data name="Phone.Service.google" xml:space="preserve"><value>„Chrome“ ar panaši naršyklė</value></data>
+  <data name="Phone.Service.mozilla" xml:space="preserve"><value>„Firefox“</value></data>
+  <data name="Phone.Since" xml:space="preserve"><value>įjungta {0}</value></data>
+  <data name="Phone.Remove" xml:space="preserve"><value>Pašalinti</value></data>
   <data name="Comments.Title" xml:space="preserve"><value>Aptarimas</value></data>
   <data name="Comments.Title.Count" xml:space="preserve"><value>Aptarimas ({0})</value></data>
   <data name="Comments.None" xml:space="preserve"><value>Komentarų dar nėra.</value></data>

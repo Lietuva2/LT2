@@ -374,6 +374,19 @@ internal sealed class HttpNoticeFrequencyApi(ApiHttp http) : Lt2.Api.Contracts.F
         http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Follows.NoticeFrequencyRoutes.Mine, request, cancellationToken);
 }
 
+/// <summary>Design 8.34: the caller's phone notifications.</summary>
+internal sealed class HttpPhoneNoticesApi(ApiHttp http) : Lt2.Api.Contracts.Follows.IPhoneNoticesApi
+{
+    public Task<ApiResult<Lt2.Api.Contracts.Follows.PhoneNoticesResponse>> GetAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Follows.PhoneNoticesResponse>(HttpMethod.Get, Lt2.Api.Contracts.Follows.PhoneNoticeRoutes.Mine, null, cancellationToken);
+
+    public Task<ApiResult> AddDeviceAsync(Lt2.Api.Contracts.Follows.PhoneDeviceRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Follows.PhoneNoticeRoutes.Devices, request, cancellationToken);
+
+    public Task<ApiResult> RemoveDeviceAsync(string id, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.PhoneNoticeRoutes.DeviceOf(id), null, cancellationToken);
+}
+
 /// <summary>Design 8.24.1: a member's stop link; the page is server-rendered, so the browser calls this only for completeness.</summary>
 internal sealed class HttpNoticeStopApi(ApiHttp http) : Lt2.Api.Contracts.Follows.INoticeStopApi
 {

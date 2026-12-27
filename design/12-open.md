@@ -37,6 +37,9 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 
 - 8.32: additional committees' agendas and conclusions.
 - 8.33: telling a member what became of one they supported (8.33.8).
+- 8.34: ideas for later, none agreed: the two sides as buttons on the notification (Android and computers show them, an iPhone
+  does not); telling about bills marked "Aktualus daugeliui", a vote in which the person's MP voted differently, replies
+  to comments.
 
 ## Where the code does not do what a rule says
 
@@ -236,6 +239,19 @@ for the lawyer).
 13. The follow job's records are kept 30 days, a planned date only until it is past. If no: another number of days.
 14. 8.24.1: one press of a stop link turns off every notice switch of "Sekimas ir laiškai"; the follows stay.
 
+**8.34 Phone notifications.** Built as proposed; "no" names what changes:
+1. Turning them on for a device gives all three kinds (planned, voted or closed, MPs' answers). If no: a switch for each.
+2. They come whatever the email switches and the frequency say, so a member may hear of one thing twice. If no: what
+   was told on a phone is left out of the email.
+3. Only from 08:00 to 22:00. If no: other hours, or a setting.
+4. The bill's title shows on a locked screen. If no: only "Naujiena apie sekamą projektą", the title after opening.
+5. Signing out turns them off in that browser. If no: they go on until turned off.
+6. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
+   hosts. If no: a rule for that one suffix.
+
+To check before it is relied on: a real iPhone (added to the home screen) and a real Android phone, from the trial.
+Everything up to the push service is tested; the delivery itself cannot be tested without a device.
+
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
   card also for members without a page.
@@ -293,6 +309,9 @@ for the lawyer).
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
   `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
+- 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
+  `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
+  `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`).
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
   and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), mentioning proposals in an argument or a comment
   (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)
@@ -466,6 +485,9 @@ them all once, before going live.
   deliberate publication, public with name and chosen side, and withdrawable. The consent covers "Man svarbu" marks as
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
   treats it so)? Is a permit from the State Data Protection Inspectorate needed?
+- **8.34 Phone notifications.** Apple, Google and Mozilla get the device's address and an encrypted message: are they the site's
+  processors or the person's own providers, and what does the notice have to say of a transfer outside the EU? Is turning
+  them on enough consent for a bill's title on a locked screen (following a bill is not a side on it)?
 - **6.2 Confirming one's identity.** The legal basis for receiving the personal code and keeping a keyed hash of it (consent by
   pressing the button, or another; and, by hand, asking to be confirmed), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
   whether the consent to store positions covers counting them among the confirmed persons'. If the basis is consent: may a

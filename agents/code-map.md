@@ -103,7 +103,8 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            also owns the summaries (Digests/: preparing, review, sending, ChoiceRules, SendingRules), MP mail (MpMail/:
                            the links' tokens, the MPs' choices, the introduction letter, the suppression list, MpSender)
                            and following (Follows/: follows, email switches, bill
-                           events, the follow kinds; Rhythm/: how often a member's emails come, design 8.24). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
+                           events, the follow kinds; Rhythm/: how often a member's emails come, design 8.24) and phone
+                           notifications (Push/: devices, encryption, sending, design 8.34). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
                            IPlannedAgenda, IMpDirectory, IMpMailAddresses (the one way an official address leaves
                            Parliament, for sending), IDigestSource, IPartySupporters, IAccountData (one per module),
                            IPositionErasure, IConfirmedPersons (Identity tells Appeals whose identity is confirmed, in its own transaction; design 6.6), IOutbox, IAuditLog, ISettings, IBillProposals (Parliament), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IBroadInterestMarks (Appeals: the bills marked "Aktualus daugeliui", whose proposals Parliament has described first), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also

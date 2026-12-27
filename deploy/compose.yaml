@@ -135,6 +135,8 @@ services:
         target: Security__PersonHashKey
       - source: bot_check_key
         target: Security__BotCheckKey
+      - source: push_private_key
+        target: Push__PrivateKey
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -221,6 +223,8 @@ services:
         target: Security__MailHashKey
       - source: ai_api_key
         target: Ai__ApiKey
+      - source: push_private_key
+        target: Push__PrivateKey
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -356,6 +360,8 @@ secrets:
     file: ${LT2_SECRETS_DIR:-./secrets}/device_hash_key
   bot_check_key:
     file: ${LT2_SECRETS_DIR:-./secrets}/bot_check_key
+  push_private_key:
+    file: ${LT2_SECRETS_DIR:-./secrets}/push_private_key
   ai_api_key:
     file: ${LT2_SECRETS_DIR:-./secrets}/ai_api_key
   authentigate_client_secret:

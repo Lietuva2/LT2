@@ -47,6 +47,11 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     /// <summary>The daily and weekly emails made, one row per period (design 8.24): never two for one day or one week.</summary>
     public DbSet<Rhythm.RhythmPassMade> RhythmPasses => Set<Rhythm.RhythmPassMade>();
 
+    /// <summary>The browsers members turned phone notifications on in (design 8.34).</summary>
+    public DbSet<Push.PushDevice> PushDevices => Set<Push.PushDevice>();
+
+    public DbSet<Push.PushMessage> PushMessages => Set<Push.PushMessage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(NotificationsModule.Schema);
@@ -212,6 +217,24 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.ToTable("rhythm_pass");
             b.HasKey(x => new { x.Pass, x.Period });
             b.Property(x => x.Pass).HasMaxLength(10);
+        });
+
+        // Design 8.34: phone notifications, the devices and what waits to go to them.
+        modelBuilder.Entity<Push.PushDevice>(b =>
+        {
+            b.ToTable("push_device");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasMaxLength(64);
+            b.Property(x => x.Endpoint).HasMaxLength(Push.PushRules.MaxEndpointLength);
+            b.Property(x => x.Service).HasMaxLength(16);
+            b.HasIndex(x => x.UserId);
+        });
+        modelBuilder.Entity<Push.PushMessage>(b =>
+        {
+            b.ToTable("push_message");
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => x.DueAt);
+            b.HasOne<Push.PushDevice>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

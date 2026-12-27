@@ -19,7 +19,7 @@ internal static class Frequencies
     public static bool IsValid(string? value) => value is not null && All.Contains(value, StringComparer.Ordinal);
 }
 
-/// <summary>The emails of one run of the follow job (design 8.24): which of them is being made.</summary>
+/// <summary>The emails of one run of the follow job (design 8.24), and its phone notifications (8.34): which of them is being made.</summary>
 internal enum Pass
 {
     /// <summary>The run's own emails, for "Iš karto".</summary>
@@ -33,6 +33,9 @@ internal enum Pass
 
     /// <summary>The Monday email of "Kartą per savaitę ir artėjant balsavimui".</summary>
     Weekly,
+
+    /// <summary>The run's notifications on the phones people turned them on in (design 8.34): no email, and no choice of how often.</summary>
+    Phone,
 }
 
 /// <summary>

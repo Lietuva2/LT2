@@ -1,5 +1,6 @@
 using Lt2.Notifications.Follows;
 using Lt2.Notifications.Infrastructure;
+using Lt2.Notifications.Push;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,6 +81,12 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
     /// <summary>Reads the switches and choices of those of <paramref name="userIds"/> the run has not read yet.</summary>
     public async Task KnowAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {
+        if (which == Pass.Phone)
+        {
+            await KnowPhonesAsync(userIds, cancellationToken);
+            return;
+        }
+
         var missing = userIds.Where(u => !run.Settings.ContainsKey(u)).Distinct().ToList();
         if (missing.Count == 0)
         {
@@ -93,6 +100,23 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
         }
     }
 
+    /// <summary>Reads the devices of those of <paramref name="userIds"/> the run has not read yet (design 8.34).</summary>
+    private async Task KnowPhonesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var missing = userIds.Where(u => !run.Phones.ContainsKey(u)).Distinct().ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        var found = (await db.PushDevices.AsNoTracking().Where(d => missing.Contains(d.UserId)).Select(d => new { d.UserId, d.Id, d.AddedAt }).ToListAsync(cancellationToken))
+            .ToLookup(d => d.UserId, d => new Phone(d.Id, d.AddedAt));
+        foreach (var userId in missing)
+        {
+            run.Phones[userId] = [.. found[userId]];
+        }
+    }
+
     /// <summary>Whether a gathered pass may take an event first seen at <paramref name="seen"/>; the other passes take any.</summary>
     public bool Takes(DateTimeOffset seen) => cut is not { } c || RhythmRules.InGathered(seen, c);
 
@@ -101,12 +125,15 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
 
     /// <summary>
     /// Whether this pass tells the person about an event first seen at <paramref name="seen"/>: the kind's switch is on, and the
-    /// event belongs to a choice this pass serves.
+    /// event belongs to a choice this pass serves. On a phone (design 8.34) the emails' switches and choice say nothing: whoever
+    /// turned notifications on before the event was first seen is told.
     /// </summary>
     public bool Tells(Guid userId, DateTimeOffset seen, Func<NoticeSetting, bool> switchOn)
     {
         ArgumentNullException.ThrowIfNull(switchOn);
-        return switchOn(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
+        return which == Pass.Phone
+            ? run.Phones[userId].Any(p => PushRules.Tells(p.AddedAt, seen))
+            : switchOn(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
     }
 
     private RhythmChoice Choice(Guid userId) => Setting(userId) is { } s

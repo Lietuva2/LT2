@@ -98,7 +98,7 @@ floor; 8.4).
   8.11.4) is on the web host's list only while the provider is configured, and on the worker's (the summary job, 8.13)
   on the same condition. Paysera's API (`api.paysera.com`, 8.30.5) is on the web host's list only while Paysera is
   configured, and so is Authentigate's address (6.2). e-seimas (`e-seimas.lrs.lt`) is on both hosts' lists only while `ESeimas:BaseAddress` is set: the worker's
-  readers (8.4, 8.32.3, 8.13, 7.2) and, on the web, a moderator's AI draft (8.13). A server that a source admits by its IPv4 address alone (lrs.lt behind Cloudflare) connects over IPv4
+  readers (8.4, 8.32.3, 8.13, 7.2) and, on the web, a moderator's AI draft (8.13). The three push services' hosts (8.34.4) are on the worker's list only while the site has a push key. A server that a source admits by its IPv4 address alone (lrs.lt behind Cloudflare) connects over IPv4
   only (`Outbound:IPv4Only`).
 
 ## 6.5 Data protection

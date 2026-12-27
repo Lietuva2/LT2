@@ -18,6 +18,7 @@ Local secret files for `deploy/compose.yaml`, one value per file. Created by
 | `person_hash_key` | web | Key of the hashes that keep one confirmed person to one account (design 6.2). In no database backup, so keep a copy apart from them: losing or changing it lets everyone who confirmed confirm a second account. |
 | `authentigate_client_secret` | web | Client secret of SK ID Solutions' Authentigate (Smart-ID and Mobile-ID, design 6.2); with `LT2_AUTHENTIGATE_ADDRESS` and `LT2_AUTHENTIGATE_CLIENT_ID` it makes confirming an identity possible; empty keeps it off. |
 | `bot_check_key` | web | Key of the proof of work's signatures on registration and code requests (design 6.4). Changing it voids the challenges in flight; a browser asks for a new one by itself. All web instances must share it. |
+| `push_private_key` | web, worker | Base64 of 32 bytes: the site's private key towards the browsers' push services (design 8.34), under which its phone notifications are signed. Changing it ends them on every phone until each person turns them on again; empty: not offered. |
 | `notices_smtp_password` | worker | Password of the notices stream's own SMTP account (`LT2_NOTICES_SMTP_*`); empty while notices use the common account. |
 | `mp_smtp_password` | worker | Password of MP mail's own SMTP account (`LT2_MP_SMTP_*`); empty while MP mail uses the common account. |
 | `ai_api_key` | web, worker | Claude API key; empty keeps the AI features off. |

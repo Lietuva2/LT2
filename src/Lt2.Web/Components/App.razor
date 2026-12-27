@@ -6,6 +6,9 @@
     <meta name="color-scheme" content="light dark" />
     <base href="/" />
     <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    @* Design 8.34: the site can stand on a phone's home screen, where an iPhone shows its notifications. *@
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="@Assets["img/app/apple-touch-icon.png"]" />
     <link rel="stylesheet" href="@Assets["fonts/fonts.css"]" />
     <link rel="stylesheet" href="@Assets["css/lt2.css"]" />
     @* Not deferred: a stored theme choice applies before the first paint (design/ui/README.md). *@

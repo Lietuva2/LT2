@@ -4,7 +4,7 @@
 @inherits AccountScreenBase
 
 @* "Sekimas ir laiškai" (design 8.21): what the person follows and which follow emails they get (design 8.11.2, 8.14.14,
-   8.20.1, 8.25.5) and how often they come (design 8.24). Every follow email links to #followed-items here. *@
+   8.20.1, 8.25.5) and how often they come (design 8.24), and notifications on the phone (design 8.34). Every follow email links to #followed-items here. *@
 @if (Me is null)
 {
     <Preloader Stopped="@(Message is not null)" />
@@ -19,6 +19,9 @@ else
 
         @* Design 8.24: how often the emails come, its own sheet beside the switches (#email-frequency). *@
         <EmailRhythm />
+
+        @* Design 8.34: the followed bills' notifications on a phone (#phone-notices); nothing where the site does not offer them. *@
+        <PhoneNotices />
     </section>
 }
 

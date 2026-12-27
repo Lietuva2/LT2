@@ -1,4 +1,5 @@
 using Lt2.Notifications.Infrastructure;
+using Lt2.Notifications.Push;
 using Lt2.Notifications.Rhythm;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ internal static class FollowEvents
             Pass.Early => query.Where(e => e.EarlyAt == null && e.Outcome != BillEventOutcomes.Skipped),
             Pass.Daily => query.Where(e => e.DailyAt == null && e.Outcome != BillEventOutcomes.Skipped && e.FirstSeen < pass.Cut),
             Pass.Weekly => query.Where(e => e.WeeklyAt == null && e.Outcome != BillEventOutcomes.Skipped && e.FirstSeen < pass.Cut),
+            Pass.Phone => query.Where(e => e.PushedAt == null && e.Outcome != BillEventOutcomes.Skipped && e.FirstSeen > pass.Now - PushRules.Freshness),
             _ => query.Where(_ => false),
         };
         return await query.OrderBy(e => e.FirstSeen).ToListAsync(ct);
@@ -44,6 +46,9 @@ internal static class FollowEvents
                 break;
             case Pass.Weekly:
                 e.WeeklyAt = pass.Now;
+                break;
+            case Pass.Phone:
+                e.PushedAt = pass.Now;
                 break;
         }
     }
@@ -127,7 +132,7 @@ internal static class FollowEvents
 
 /// <summary>
 /// What every follow kind does alike (design 8.24): a pass takes the kind's pending events (none in the early pass unless the
-/// kind has dates that cannot wait), and names bills as members' emails do, from one read of the run.
+/// kind has dates that cannot wait, none for the phone unless the kind is told there, design 8.34), and names bills as members' emails do, from one read of the run.
 /// </summary>
 internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles titles) : IMemberNoticeKind
 {
@@ -140,12 +145,15 @@ internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles t
     /// <summary>Whether the kind has anything for the early pass ("planned" dates that cannot wait).</summary>
     protected virtual bool TakesEarly => false;
 
+    /// <summary>Whether the kind is told on a phone as well (design 8.34); its email's payload then has words in <c>PushNotes</c>.</summary>
+    protected virtual bool TakesPhone => false;
+
     public abstract Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken);
 
     public async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pass);
-        if (pass.Which == Pass.Early && !TakesEarly)
+        if ((pass.Which == Pass.Early && !TakesEarly) || (pass.Which == Pass.Phone && !TakesPhone))
         {
             return [];
         }

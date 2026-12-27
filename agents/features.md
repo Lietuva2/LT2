@@ -1345,6 +1345,15 @@ The line of what the approval changed, on the agenda page and the front page (de
   voted, statements, MPs' answers, followed members (`MemberNotices`, switch `members`) and comments under one's arguments
   (`CommentNotices`, switch `comments`); codes, account and moderation
   notices, feedback and MP mail never go through it.
+- **Phone notifications (design 8.34; owner 2026-12-27: a site for the home screen, not an app).** `Lt2.Notifications/Push`:
+  `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),
+  `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
+  `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
+  `bill_event.pushed_at`, and a kind joins by taking that pass (planned, voted, closed, responses do). `GET /me/phone-notices`,
+  `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
+  side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. Every way of signing out in the
+  browser calls `PhoneBrowser.DisableAsync` (or `lt2-account.js` for the menu's form). Tests: `PushTests` (with the RFC's own
+  example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
   Every email of the rhythm carries `List-Unsubscribe` (`/api/v1/notices/{token}/stop`) with `List-Unsubscribe-Post`
   (`EmailLayout.StopHeaders`) and, in the footer (owner, 2026-11-17), "Keisti laiškų dažnį" to `AccountScreens.EmailRhythm`

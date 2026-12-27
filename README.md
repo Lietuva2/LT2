@@ -248,6 +248,7 @@ separate secret. Nothing secret is committed; `deploy/secrets/README.md` lists e
 | `Authentigate:Authority`, `:ClientId`, `:ClientSecret` | Web: Smart-ID and Mobile-ID through SK ID Solutions' Authentigate (design 6.2), `LT2_AUTHENTIGATE_ADDRESS`, `LT2_AUTHENTIGATE_CLIENT_ID` and the secret `authentigate_client_secret`; all three set make it possible, the setting `Identity:Enabled` then offers it |
 | `Identity:InventedProvider` | Web: the invented identity provider of a site with invented data (`LT2_INVENTED_IDENTITY`, off by default); the web refuses to start with it on unless `Demo:Allowed` is true |
 | `Security:BotCheckKey` | Web: key of the proof of work's signatures on registration and code requests (design 6.4), the secret `bot_check_key`; without it the host signs with a key of its own that holds on that instance only, and logs a warning at start |
+| `Push:PrivateKey` | Web and worker: the key phone notifications are signed with (design 8.34.4), the secret `push_private_key`; without it, or without `Site:Address`, they are not offered and nothing is sent. Changing it turns them off on every device |
 | `Email:Smtp:*` | SMTP host, port, security, user, password, from address (Mailpit locally; the provider is not chosen yet) |
 | `ReverseProxy:Address` | The proxy whose `X-Forwarded-For`/`-Proto` are believed (design 6.8): a host name resolved through Docker's DNS (again when the proxy's address changes) or an IP address; `caddy` in `compose.yaml`, `LT2_PROXY_HOST` with `compose.shared-proxy.yaml`; empty (the default) believes no forwarding header |
 | `RateLimits:*` | Per-IP limits for code requests, registration and sign-in attempts |
@@ -325,7 +326,7 @@ replace the link token. Real hostnames, addresses and paths live only on the ser
 On a server set up before MP mail (design 8.19), run `sudo python3 deploy/init-secrets.py $LT2_HOME/secrets` once more
 before the first deploy of the new compose file: it adds `mail_hash_key` and `mp_smtp_password` (and, since the notices stream, `notices_smtp_password`) and keeps the rest. The same
 again on a server set up before known browsers (design 8.20.2): it adds `device_hash_key` (web); and before the bot check (design 6.4): it adds `bot_check_key` (web); and before confirming an identity (design 6.2): it adds `person_hash_key` and an empty
-`authentigate_client_secret` (web).
+`authentigate_client_secret` (web); and before phone notifications (design 8.34): it adds `push_private_key` (web and worker).
 
 What survives a redeploy lives outside the application tree, here `$LT2_HOME` (for example a directory under `/srv`,
 owned by root):

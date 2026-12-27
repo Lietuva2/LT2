@@ -33,6 +33,9 @@ public static class AccountScreens
     /// </summary>
     public const string EmailRhythm = Follows + "#email-frequency";
 
+    /// <summary>"Pranešimai telefone": turning phone notifications on and off (design 8.34); the first notification opens it.</summary>
+    public const string PhoneNotices = Follows + "#phone-notices";
+
     /// <summary>"El. pašto adresas": the address in use and changing it (design 6.2).</summary>
     public const string Email = Security + "#email-address";
 

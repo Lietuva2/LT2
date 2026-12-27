@@ -100,7 +100,7 @@ public sealed class TermsTests : E2ETest
         await page.Locator("footer").GetByRole(AriaRole.Link, new() { Name = "Privatumas" }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/privatumas$"));
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Privatumo pranešimas");
-        await Assertions.Expect(page.Locator("#storage-inventory tbody tr")).ToHaveCountAsync(8);
+        await Assertions.Expect(page.Locator("#storage-inventory tbody tr")).ToHaveCountAsync(9);
         await E2ESteps.ShootBothAsync(page, Shots, "privacy");
     }
 
