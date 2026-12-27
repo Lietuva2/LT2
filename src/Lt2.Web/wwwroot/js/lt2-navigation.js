@@ -16,6 +16,9 @@
  *   - on a link whose fragment the patched page does not show yet, goes there when it does: a signed-in member's islands
  *     bring an argument or a comment further down the list, or open its discussion, only after the page is patched
  *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins.
+ *   - on Back or Forward to the page still in the document, pressed before the next one has come, asks Blazor for that page
+ *     again when its address has a fragment: Blazor takes the step for one within the page, does nothing, and the next
+ *     page then came in under this one's address (owner, 2026-12-27).
  * Nothing is stored. Without Blazor (no script, a full page load) nothing here runs.
  */
 (function () {
@@ -46,7 +49,9 @@
     return url.origin + url.pathname + url.search;
   }
 
+  // The page the reader is going to, and the one the document holds: apart only while a page is on its way.
   var shown = pageOf(window.location.href);
+  var held = shown;
 
   function start() {
     shown = pageOf(window.location.href);
@@ -142,15 +147,22 @@
     start();
   });
 
-  window.addEventListener('popstate', function () {
-    if (pageOf(window.location.href) === shown) return; // a fragment on the same page
+  window.addEventListener('popstate', function (event) {
+    var to = pageOf(window.location.href);
+    if (to === shown) return; // a fragment on the same page
     toTop = false;
     toFragment = false;
     start();
+    // Blazor's own test for a step within the page (onPopState in NavigationEnhancement.ts): it left the pending load running.
+    // Asking for the page ends that load.
+    if (to === held && window.location.hash !== '' && event.state === null) {
+      window.Blazor.navigateTo(window.location.href, { replaceHistoryEntry: true });
+    }
   });
 
   window.Blazor.addEventListener('enhancedload', function () {
     shown = pageOf(window.location.href);
+    held = shown;
     stop();
     if (toTop) {
       toTop = false;
