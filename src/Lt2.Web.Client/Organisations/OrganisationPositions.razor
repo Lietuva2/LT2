@@ -363,13 +363,13 @@
         _text = org.Statement?.Text ?? "";
         _link = org.Statement?.Link;
         _goal = org.Statement?.Goal is { } goal ? goal.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     private void Cancel()
     {
         _editing = null;
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     private Task SaveAsync(string slug) => RunAsync(async () =>

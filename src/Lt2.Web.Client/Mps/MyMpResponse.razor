@@ -98,7 +98,7 @@ else if (_mine is not null)
                     <button type="submit" class="btn" id="my-response-submit" disabled="@(Locked || !mine.MayWrite || _stance is null || string.IsNullOrWhiteSpace(_text))">@L["MpResponse.Publish"]</button>
                     @if (_editing)
                     {
-                        <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => _editing = false">@L["Cancel"]</button>
+                        <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
                     }
                 </div>
             </form>
@@ -150,7 +150,13 @@ else if (_mine is not null)
         _withdrawing = false;
         _stance = _mine?.Response?.Stance;
         _text = _mine?.Response?.Text ?? "";
-        Errors = NoErrors();
+        ClearErrors();
+    }
+
+    private void Close()
+    {
+        _editing = false;
+        ClearErrors();
     }
 
     private Task SaveAsync() => RunAsync(async () =>

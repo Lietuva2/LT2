@@ -175,7 +175,7 @@ internal sealed class EmailChangeHandlers(
 
         var message = holder is not null
             ? OutboxMessage.Create(MessageKinds.EmailChangeTakenEmail, new EmailChangeTakenEmail(holder))
-            : OutboxMessage.Create(MessageKinds.EmailChangeCodeEmail, new EmailChangeCodeEmail(email.Trim(), code!, (int)SignInCodeRules.Lifetime.TotalMinutes)) with { ReplaceKey = replaceKey };
+            : OutboxMessage.Create(MessageKinds.EmailChangeCodeEmail, new EmailChangeCodeEmail(email.Trim(), code!, (int)SignInCodeRules.Lifetime.TotalMinutes)) with { ReplaceKey = replaceKey, UsefulUntil = now + SignInCodeRules.Lifetime };
         await outbox.EnqueueAsync(message, transaction.GetDbTransaction(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();

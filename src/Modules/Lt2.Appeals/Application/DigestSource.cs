@@ -80,7 +80,7 @@ internal sealed class DigestSource(
         var counts = AppealReads.WithConfirmed(appeals, await reads.CountsAsync(db, ids, cancellationToken), confirmedMinimum);
         var thresholdSettings = await reads.ThresholdSettingsAsync(cancellationToken);
         var titles = await bills.FindManyAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
-        var planned = await agenda.ForBillsAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
+        var planned = await agenda.DaysForBillsAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
         var surges = await reads.SurgesAsync(db, ids, cancellationToken);
 
         var result = new List<DigestCandidate>();
@@ -89,6 +89,7 @@ internal sealed class DigestSource(
             var c = counts[record.Id];
             var threshold = AppealReads.Threshold(record, c, thresholdSettings);
             var surge = surges.GetValueOrDefault(record.Id);
+            var days = planned.GetValueOrDefault(record.BillNumber) ?? [];
             result.Add(new DigestCandidate(
                 record.Id,
                 record.BillNumber,
@@ -102,8 +103,9 @@ internal sealed class DigestSource(
                 record.Sending == "held",
                 surge?.SharePercent,
                 surge?.WindowHours,
-                planned.GetValueOrDefault(record.BillNumber))
+                days.Count > 0 ? days[0] : null)
             {
+                PlannedDays = days,
                 ForConfirmed = c.ForConfirmed,
                 AgainstConfirmed = c.AgainstConfirmed,
             });

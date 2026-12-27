@@ -22,6 +22,12 @@ public sealed record OutboxMessage(string Kind, JsonElement Payload, DateTimeOff
     /// </summary>
     public string? ReplaceKey { get; init; }
 
+    /// <summary>
+    /// Until when the message is of any use to the person (design 6.8): set on an emailed code, to when the code expires. A
+    /// message not sent by then is given up, never sent late, and is not made due again. Null for a message that can wait.
+    /// </summary>
+    public DateTimeOffset? UsefulUntil { get; init; }
+
     public static OutboxMessage Create<T>(string kind, T payload, DateTimeOffset? dueAt = null) =>
         new(kind, JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web), dueAt);
 }

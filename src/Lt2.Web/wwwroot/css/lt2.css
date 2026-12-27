@@ -1825,17 +1825,17 @@ a.said__name { color: inherit; font-weight: 700; }
 .said--linked, .tl-item--linked { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
 .comment, .said, .tl-item--linked { scroll-margin-top: var(--sp-6); }
 /* Owner, 2026-11-17: the author's own hidden argument or comment, in its place for them only, quiet, with the moderator's
-   explanation under it; the island draws it from the author's own answer. */
+   explanation under it; the island draws it from the author's own answer. One waiting for a moderator is dashed too, not faded. */
 .said--hidden, .comment--hidden { opacity: 0.6; }
-.said--hidden .bubble, .comment--hidden .bubble { border-style: dashed; }
+.said--hidden .bubble, .comment--hidden .bubble, .said--waiting .bubble { border-style: dashed; }
 .hidden-why { color: var(--ink-2); }
 /* Design 8.11.8: under "Rodyti tik naujus" a server-rendered response that is neither new nor has new comments leaves, and the
    responses' part with it when none stands (NewMark leaves the markers; the islands filter their own lists). */
 #responses-list > li:has(.new-out) { display: none; }
 #responses:has(.new-out):not(:has(.new-keep)) { display: none; }
 
-/* Design 8.5.3 (owner, 2026-11-17): the sign-in steps on the office invitation's page, as narrow as on the sign-in page. */
-.office-sign-in { max-inline-size: 30rem; }
+/* Design 8.5.3 (owner, 2026-11-17): the sign-in steps on an invitation's page (an MP's office, an organisation), as narrow as on the sign-in page. */
+.office-sign-in, .invite-sign-in { max-inline-size: 30rem; }
 /* Design 8.5.3 (owner, 2026-11-17): an office invitation's code, large enough to read out and type. */
 .code-big { font-size: var(--fs-4); font-weight: 700; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 /* An organisation's confirmed label (design 8.14.2, owner 2026-11-18): "Patvirtinta" in the chip, how it was confirmed in a

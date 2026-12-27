@@ -195,6 +195,9 @@ public sealed record DigestCandidate(
     public int? ForConfirmed { get; init; }
 
     public int? AgainstConfirmed { get; init; }
+
+    /// <summary>Every day the bill is planned for from today on, the earliest (<see cref="Planned"/>) first; each summary takes the day it is about.</summary>
+    public IReadOnlyList<PlannedDate> PlannedDays { get; init; } = Planned is null ? [] : [Planned];
 }
 
 /// <summary>

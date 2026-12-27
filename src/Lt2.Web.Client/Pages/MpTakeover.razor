@@ -75,7 +75,7 @@
             return;
         }
 
-        var address = await BrowserAddressAsync();
+        var address = await PageAddress.CurrentAsync(JS, Navigation);
         _token = InvitationLink.Fragment(address);
         _here = MpRoutes.TakeoverPage + (_token is null ? "" : "#" + _token);
         _signedIn = await IsSignedInAsync();
@@ -116,19 +116,6 @@
         await JS.InvokeVoidAsync("history.replaceState", null, "", MpRoutes.TakeoverPage + "#" + token);
         await JS.InvokeVoidAsync("location.reload");
         return true;
-    }
-
-    /// <summary>The address the browser shows, with its "#" part (the navigation manager's when the browser cannot be asked).</summary>
-    private async Task<string> BrowserAddressAsync()
-    {
-        try
-        {
-            return await JS.InvokeAsync<string?>("location.toString") ?? Navigation.Uri;
-        }
-        catch (JSException)
-        {
-            return Navigation.Uri;
-        }
     }
 
     private Task TakeOverAsync() => RunAsync(async () =>

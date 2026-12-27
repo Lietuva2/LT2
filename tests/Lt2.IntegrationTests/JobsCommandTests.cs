@@ -76,6 +76,15 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
                     now() - interval '2 hours', now() - interval '1 hour', 8, now() - interval '1 hour', 'SmtpCommandException 554', now() - interval '1 hour')
             """,
             ("id", id));
+        // A code whose time is over: useless by now, so it is not sent again (design 6.8).
+        var expired = Guid.NewGuid();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts, last_error, failed_at, useful_until)
+            VALUES (@id, 'email.sign-in-code', '{"to":"grazina@retry.pavyzdys.test","code":"246810","minutes":10}', 'grazina@retry.pavyzdys.test',
+                    now() - interval '2 hours', now() - interval '2 hours', 3, 'Expired', now() - interval '1 hour', now() - interval '110 minutes')
+            """,
+            ("id", expired));
         try
         {
             var (code, output) = await RunAsync("jobs", "outbox-retry");
@@ -85,13 +94,14 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
             (await Database.ScalarAsync<string>(
                 "SELECT concat_ws('|', (failed_at IS NULL)::text, attempts, (due_at <= now())::text, (claimed_until IS NULL)::text) FROM notify.outbox WHERE id = @id",
                 ("id", id))).ShouldBe("true|0|true|true");
+            (await Database.ScalarAsync<bool>("SELECT failed_at IS NOT NULL FROM notify.outbox WHERE id = @id", ("id", expired))).ShouldBeTrue("a code past its time stays given up");
             (await Database.ScalarAsync<string>(
                 "SELECT concat_ws('|', coalesce(actor_user_id::text, '-'), actor_role, details->>'emails') FROM audit.event WHERE action = @a ORDER BY occurred_at DESC, id DESC LIMIT 1",
                 ("a", JobsCommand.OutboxRetryAuditAction))).ShouldBe($"-|system|{others.Length + 1}");
         }
         finally
         {
-            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE id = @id", ("id", id));
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE id = ANY(@ids)", ("ids", new[] { id, expired }));
             await Database.ExecuteAsync("UPDATE notify.outbox SET failed_at = now() WHERE id = ANY(@ids)", ("ids", others));
         }
     }

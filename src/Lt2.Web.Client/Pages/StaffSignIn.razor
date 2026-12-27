@@ -38,7 +38,7 @@
             return;
         }
 
-        _back = StaffSessionPage.Back(InvitationLink.FromFragment(await BrowserAddressAsync(), StaffSessionPage.BackParameter));
+        _back = StaffSessionPage.Back(InvitationLink.FromFragment(await PageAddress.CurrentAsync(JS, Navigation), StaffSessionPage.BackParameter));
         var me = await Me.GetAsync();
         if (!me.IsSuccess)
         {
@@ -89,17 +89,4 @@
             Navigation.NavigateTo(_back ?? "/", forceLoad: true);
         }
     });
-
-    /// <summary>The address the browser shows, with its "#" part; the navigation manager's when the browser cannot be asked.</summary>
-    private async Task<string> BrowserAddressAsync()
-    {
-        try
-        {
-            return await JS.InvokeAsync<string?>("location.toString") ?? Navigation.Uri;
-        }
-        catch (JSException)
-        {
-            return Navigation.Uri;
-        }
-    }
 }

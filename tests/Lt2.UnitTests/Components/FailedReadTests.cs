@@ -1,5 +1,6 @@
 using System.Reflection;
 using Bunit;
+using Bunit.TestDoubles;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Admin;
 using Lt2.Api.Contracts.Appeals;
@@ -11,6 +12,7 @@ using Lt2.Api.Contracts.Organisations;
 using Lt2.Web.Client;
 using Lt2.Web.Client.Appeals;
 using Lt2.Web.Client.Comments;
+using Lt2.Web.Client.Components;
 using Lt2.Web.Client.Mps;
 using Lt2.Web.Client.Organisations;
 using Lt2.Web.Client.Pages;
@@ -35,6 +37,7 @@ public sealed class FailedReadTests : BunitContext
     private readonly ApiFake _moderation;
     private readonly ApiFake _admin;
     private readonly ApiFake _me;
+    private readonly BunitAuthorizationContext _auth;
 
     public FailedReadTests()
     {
@@ -52,7 +55,8 @@ public sealed class FailedReadTests : BunitContext
         Add<IAuthApi>();
         Add<IIdentityConfirmationApi>();
         _me = MeFakes.Add(Services);
-        AddAuthorization().SetAuthorized(MeFakes.Member.Email);
+        _auth = AddAuthorization();
+        _auth.SetAuthorized(MeFakes.Member.Email);
         JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
@@ -209,6 +213,45 @@ public sealed class FailedReadTests : BunitContext
         page.Find("#invite-missing").TextContent.ShouldBe(Text("Org.Invite.Missing"));
         page.FindAll("[role=alert]").Count.ShouldBe(1);
         page.FindAll(".preloader").ShouldBeEmpty();
+    }
+
+    /// <summary>Design 8.14.14: a visitor signs in or registers on the invitation's page; the invitation is asked for only by a member.</summary>
+    [Fact]
+    public void An_invitation_opened_by_a_visitor_asks_to_sign_in_there_and_does_not_read_it()
+    {
+        _auth.SetNotAuthorized();
+
+        var page = OpenInvitation();
+
+        page.Find("#invite-sign-in-lead").TextContent.ShouldBe(Text("Org.Invite.SignInFirst"));
+        page.FindComponent<SignInFlow>().Instance.ReturnTo.ShouldBe("/organizacijos/kvietimas#ABCD-EFGH-JKMN");
+        page.FindAll("#invite-missing").ShouldBeEmpty();
+        _organisations.Calls.ShouldNotContain("GetInviteAsync");
+        _me.Calls.ShouldNotContain("GetAsync", "a visitor has no account to read");
+    }
+
+    [Fact]
+    public void An_invitation_opened_before_the_registration_is_finished_asks_to_finish_it_first()
+    {
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(MeFakes.Member with { RegistrationComplete = false }));
+
+        var page = OpenInvitation();
+
+        page.FindAll("#invite-sign-in").Count.ShouldBe(1);
+        _organisations.Calls.ShouldNotContain("GetInviteAsync");
+    }
+
+    [Fact]
+    public void A_visitor_who_types_the_invitations_code_keeps_it_through_the_sign_in()
+    {
+        _auth.SetNotAuthorized();
+        var page = OpenInvitation("/organizacijos/kvietimas");
+
+        page.Find("input").Input("ABCD-EFGH-JKMN");
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => page.FindComponent<SignInFlow>().Instance.ReturnTo.ShouldBe("/organizacijos/kvietimas#ABCD-EFGH-JKMN"));
+        _organisations.Calls.ShouldNotContain("GetInviteAsync");
     }
 
     [Theory]

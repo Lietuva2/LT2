@@ -93,7 +93,26 @@ internal static class DigestRules
     /// Whether a before-vote summary's bill is still planned for its sitting at a voted stage when the summary goes (design
     /// 8.19.2): one moved or taken off the agenda drops out, as <see cref="BeforeVoteItems"/> would not have chosen it.
     /// </summary>
-    public static bool StillOnSitting(PlannedDate? planned, DateOnly sitting) => planned is { Stage: not null } p && p.Date == sitting;
+    public static bool StillOnSitting(DigestCandidate candidate, DateOnly sitting) => VotedOn(candidate, sitting) is not null;
+
+    /// <summary>
+    /// The bill's planned day at that sitting when it is voted on there, whichever of its days it is: a bill considered on Tuesday
+    /// and adopted on Thursday is voted on at both.
+    /// </summary>
+    private static PlannedDate? VotedOn(DigestCandidate candidate, DateOnly sitting) =>
+        candidate.PlannedDays.FirstOrDefault(p => p.Date == sitting && p.Stage is not null);
+
+    /// <summary>
+    /// The planned day and stage a summary gives for a bill: a before-vote summary's is its own <paramref name="sitting"/>'s, any
+    /// other's the bill's first.
+    /// </summary>
+    public static PlannedDate? DayOf(string kind, DateOnly? sitting, DigestCandidate candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        return kind == BeforeVote && sitting is { } vote ? VotedOn(candidate, vote) : candidate.Planned;
+    }
+
+    private static bool PlannedInWeek(DigestCandidate c, DateOnly weekStart) => c.PlannedDays.Any(p => WeekStart(p.Date) == weekStart);
 
     /// <summary>A record enters summaries when it reached its own threshold and its sending is not held.</summary>
     public static bool Eligible(DigestCandidate candidate) => candidate.ReachedThreshold && !candidate.Held;
@@ -122,16 +141,17 @@ internal static class DigestRules
     /// there only for its committee day goes only to that committee's members (design 8.32.5).
     /// </summary>
     public static bool ForEveryone(DigestCandidate c, DateOnly weekStart, IReadOnlyDictionary<Guid, int> participantsAtLastSummary, decimal notableShare) =>
-        (c.Planned is { } p && p.Date >= weekStart && p.Date < weekStart.AddDays(7))
+        PlannedInWeek(c, weekStart)
         || ChangedNotably(c.For + c.Against, participantsAtLastSummary.TryGetValue(c.RecordId, out var last) ? last : null, notableShare);
 
     /// <summary>
-    /// The before-vote summary: eligible records whose bill is planned for that sitting at a stage that is voted on, unless
-    /// that week's Monday summary already covered the same sitting for them.
+    /// The before-vote summary: eligible records whose bill is planned for that sitting at a stage that is voted on, on an earlier
+    /// day's agenda too or not, unless that week's Monday summary already covered the same sitting for them.
     /// </summary>
     public static IReadOnlyList<DigestCandidate> BeforeVoteItems(
         IEnumerable<DigestCandidate> candidates, DateOnly sitting, IReadOnlySet<Guid> coveredByMonday) =>
-        Order(candidates.Where(c => Eligible(c) && c.Planned is { } p && p.Date == sitting && p.Stage is not null && !coveredByMonday.Contains(c.RecordId)));
+        Order(candidates.Where(c => Eligible(c) && StillOnSitting(c, sitting) && !coveredByMonday.Contains(c.RecordId))
+            .Select(c => c with { Planned = VotedOn(c, sitting) }));
 
     /// <summary>
     /// The summary before a committee's sitting (design 8.32.5, owner 2026-12-23): the bills on their main committee's agenda that
@@ -162,7 +182,7 @@ internal static class DigestRules
         string kind, DateOnly? sitting, DigestCandidate? now, string? committee, DigestCommitteePlan? plan, DigestProposals? proposals, bool hasRecipient) =>
         now is null ? DigestLeaving.Closed
         : now.Held ? DigestLeaving.Held
-        : kind == BeforeVote && sitting is { } vote && !StillOnSitting(now.Planned, vote) ? DigestLeaving.Moved
+        : kind == BeforeVote && sitting is { } vote && !StillOnSitting(now, vote) ? DigestLeaving.Moved
         : kind == BeforeCommittee && sitting is { } day && !(plan is { } p && p.Day == day && p.Committee == committee) ? DigestLeaving.Moved
         : kind == BeforeCommittee && !now.ReachedThreshold && proposals is not { Named.Count: > 0 } ? DigestLeaving.Support
         : hasRecipient ? null
@@ -183,7 +203,7 @@ internal static class DigestRules
     /// The day the next summary that would hold a record goes (design 8.12.2, owner 2026-11-18: the bill's page says it once
     /// the threshold is reached), by the rules of 8.4 as they stand now, for a record no prepared summary holds yet: the
     /// weekly summary of the first week from now that has a known sitting and is not prepared yet, when the record is planned
-    /// that week or changed notably since its last summary; the before-vote summary of its planned sitting at a voted stage,
+    /// that week or changed notably since its last summary; the before-vote summary of the first of its planned sittings at a voted stage,
     /// unless that week's Monday summary holds it (one already made, or one still to come, which holds every eligible record
     /// planned that week); whichever goes first. Null when the record is not eligible or no such summary is known yet (the
     /// Seimas's sittings are known about 10 days ahead; a time setting may be off). Moderators may still hold the bill or
@@ -212,7 +232,7 @@ internal static class DigestRules
                     continue;
                 }
 
-                if (notably || (candidate.Planned is { } p && p.Date >= week && p.Date < week.AddDays(7)))
+                if (notably || PlannedInWeek(candidate, week))
                 {
                     weekly = week;
                     break;
@@ -221,15 +241,19 @@ internal static class DigestRules
         }
 
         DateOnly? beforeVote = null;
-        if (facts.BeforeVoteAt is not null && candidate.Planned is { Stage: not null } planned && planned.Date > today
-            && facts.SittingDays.Contains(planned.Date) && !facts.BeforeVoteMade.Contains(planned.Date))
+        if (facts.BeforeVoteAt is not null)
         {
-            var day = WorkingDayBefore(planned.Date);
-            var weekStart = WeekStart(planned.Date);
-            var mondayToCome = facts.WeeklyAt is not null && weekStart >= firstMonday && !facts.WeeklyMade.Contains(weekStart);
-            if (day >= today && !facts.CoveredByMonday && !mondayToCome)
+            foreach (var sitting in candidate.PlannedDays.Where(p => p.Stage is not null && p.Date > today).Select(p => p.Date))
             {
-                beforeVote = day;
+                var day = WorkingDayBefore(sitting);
+                var weekStart = WeekStart(sitting);
+                var mondayToCome = facts.WeeklyAt is not null && weekStart >= firstMonday && !facts.WeeklyMade.Contains(weekStart);
+                if (day >= today && facts.SittingDays.Contains(sitting) && !facts.BeforeVoteMade.Contains(sitting)
+                    && !facts.CoveredByMonday.Contains(sitting) && !mondayToCome)
+                {
+                    beforeVote = day;
+                    break;
+                }
             }
         }
 
@@ -260,8 +284,8 @@ internal enum DigestPreparation
 /// <summary>
 /// What <see cref="DigestRules.NextSendingDay"/> reads besides the record: the time now, the time settings ("off" as null),
 /// the sitting days known from today; the Mondays whose weekly summary is made (any status) and
-/// the sittings whose before-vote summary is made; whether that week's Monday summary already holds the record for its
-/// planned sitting; its participants in its last counting summary (none: never in one); and <c>Digest:NotableChange</c>.
+/// the sittings whose before-vote summary is made; the sittings that week's Monday summary already holds the record
+/// for; its participants in its last counting summary (none: never in one); and <c>Digest:NotableChange</c>.
 /// </summary>
 internal sealed record NextSummaryFacts(
     DateTimeOffset Now,
@@ -270,6 +294,6 @@ internal sealed record NextSummaryFacts(
     IReadOnlySet<DateOnly> SittingDays,
     IReadOnlySet<DateOnly> WeeklyMade,
     IReadOnlySet<DateOnly> BeforeVoteMade,
-    bool CoveredByMonday,
+    IReadOnlySet<DateOnly> CoveredByMonday,
     int? ParticipantsAtLastSummary,
     decimal NotableShare);

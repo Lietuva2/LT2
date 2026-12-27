@@ -99,13 +99,19 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
 
         await using (var batch = dataSource.CreateBatch())
         {
-            // A row written after its due time waits from when it was written.
+            // A row written after its due time waits from when it was written. A code that expired unsent still counts as waiting
+            // until one goes: the codes are no less stopped because nobody has asked for another.
             var due = new NpgsqlBatchCommand(
                 """
                 SELECT kind, min(greatest(due_at, created_at)) FROM notify.outbox
-                WHERE failed_at IS NULL AND due_at <= @now GROUP BY kind
+                WHERE (failed_at IS NULL AND due_at <= @now)
+                    OR (failed_at > @failedSince AND useful_until <= @now
+                        AND failed_at > coalesce((SELECT max(sent_at) FROM notify.stream_send WHERE stream = @codes), '-infinity'))
+                GROUP BY kind
                 """);
             due.Parameters.AddWithValue("now", now);
+            due.Parameters.AddWithValue("codes", EmailStreams.Codes);
+            due.Parameters.AddWithValue("failedSince", now - OutboxAlertRules.FailedWindow);
             batch.BatchCommands.Add(due);
 
             var sends = new NpgsqlBatchCommand(

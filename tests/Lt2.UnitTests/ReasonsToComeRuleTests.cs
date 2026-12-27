@@ -241,6 +241,14 @@ public sealed class LandingPathTests
     [InlineData("/nariai/ruta-mockute-abcdefgh23")]
     public void An_account_screen_and_a_members_page_are_accepted(string path) => LandingPath.Accept(path).ShouldBe(path);
 
+    /// <summary>Design 8.11.5: a visitor who pressed "Sekti" on an MP or an organisation, or came to register one, comes back to it.</summary>
+    [Theory]
+    [InlineData("/p/jonas-petraitis")]
+    [InlineData("/p/jonas-petraitis/balsavimai")]
+    [InlineData("/o/pavyzdine-asociacija")]
+    [InlineData("/organizacijos/nauja")]
+    public void An_mps_and_an_organisations_page_and_registering_one_are_accepted(string path) => LandingPath.Accept(path).ShouldBe(path);
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -254,6 +262,12 @@ public sealed class LandingPathTests
     [InlineData("/paskyra/Sekimas")]
     [InlineData("/nariai/trumpas")]
     [InlineData("/sveiki")]
+    [InlineData("/p/")]
+    [InlineData("/p/Jonas")]
+    [InlineData("/p/jonas-petraitis/kita")]
+    [InlineData("/p//piktas.example")]
+    [InlineData("/o/pavyzdine/valdymas")]
+    [InlineData("/organizacijos/kvietimas#ABCD")]
     [InlineData("/nariai/Ruta-abcdefgh23")]
     [InlineData("/nariai/abcdefgh23/x")]
     [InlineData("/administravimas/nustatymai")]

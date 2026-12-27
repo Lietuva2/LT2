@@ -84,7 +84,7 @@
         OpenAction = action;
         StatementText = "";
         Done = null;
-        Errors = NoErrors();
+        ClearErrors();
     }
 
     private Task RestrictedAsync() => RestrictedAsync(() => OnDone.InvokeAsync(Done));

@@ -108,7 +108,7 @@ expand-then-contract so the old and new versions can run side by side.
   | Word | What has stopped | When |
   |---|---|---|
   | `worker` | The worker is not looking for due emails, so nothing goes | Its pulse (`notify.pulse`, `outbox`, written every 30 seconds) is 5 minutes old, or there is none |
-  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10 |
+  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10. Codes that ran out unsent in the last 24 hours keep it on until one goes |
   | `notices`, `mp`, `alerts` | The members' and the team's notices; the MPs' emails; the alerts below | Emails are due and none has gone on that stream for 30 minutes, so a long batch that is going is no alert; a stream at its daily ceiling (8.19.3) waits on purpose, and counts only when one email has waited 24 hours |
   | `failed` | Emails that gave up after their retries | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
   | `unknown` | The outbox could not be read | The database did not answer |

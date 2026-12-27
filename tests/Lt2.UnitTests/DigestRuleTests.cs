@@ -79,10 +79,41 @@ public sealed class DigestRuleTests
     {
         var thursday = Monday.AddDays(3);
         PlannedDate Plan(DateOnly day, string? stage = "consideration") => new("XVP-0412", day, stage, null, false);
-        DigestRules.StillOnSitting(Plan(thursday), thursday).ShouldBeTrue();
-        DigestRules.StillOnSitting(Plan(thursday.AddDays(1)), thursday).ShouldBeFalse("moved to another day");
-        DigestRules.StillOnSitting(Plan(thursday, stage: null), thursday).ShouldBeFalse("no longer at a voted stage");
-        DigestRules.StillOnSitting(null, thursday).ShouldBeFalse("off the agenda");
+        DigestRules.StillOnSitting(Candidate("XVP-0412", planned: Plan(thursday)), thursday).ShouldBeTrue();
+        DigestRules.StillOnSitting(Candidate("XVP-0412", planned: Plan(thursday.AddDays(1))), thursday).ShouldBeFalse("moved to another day");
+        DigestRules.StillOnSitting(Candidate("XVP-0412", planned: Plan(thursday, stage: null)), thursday).ShouldBeFalse("no longer at a voted stage");
+        DigestRules.StillOnSitting(Candidate("XVP-0412"), thursday).ShouldBeFalse("off the agenda");
+    }
+
+    /// <summary>Considered on Tuesday and adopted on Thursday: two sittings, two votes.</summary>
+    private static DigestCandidate OnTwoDays(string bill = "XVP-0412", string? tuesdayStage = "consideration", int participants = 100)
+    {
+        var tuesday = new PlannedDate(bill, Monday.AddDays(1), tuesdayStage, null, false);
+        return Candidate(bill, planned: tuesday, participants: participants) with
+        {
+            PlannedDays = [tuesday, new PlannedDate(bill, Monday.AddDays(3), "adoption", null, false)],
+        };
+    }
+
+    [Fact]
+    public void A_bill_planned_for_two_sittings_is_in_the_before_vote_summary_of_each_with_that_sittings_day_and_stage()
+    {
+        var (tuesday, thursday) = (Monday.AddDays(1), Monday.AddDays(3));
+        var bill = OnTwoDays();
+        var covered = new HashSet<Guid>();
+
+        DigestRules.BeforeVoteItems([bill], tuesday, covered).Single().Planned!.Stage.ShouldBe("consideration");
+        var adopted = DigestRules.BeforeVoteItems([bill], thursday, covered).Single().Planned!;
+        (adopted.Date, adopted.Stage).ShouldBe((thursday, "adoption"));
+        DigestRules.BeforeVoteItems([bill], Monday.AddDays(2), covered).ShouldBeEmpty("no sitting of it that day");
+        DigestRules.BeforeVoteItems([OnTwoDays(tuesdayStage: null)], tuesday, covered).ShouldBeEmpty("not voted on that day");
+        DigestRules.BeforeVoteItems([OnTwoDays(tuesdayStage: null)], thursday, covered).Count.ShouldBe(1, "voted on that day, whatever the earlier one is");
+
+        DigestRules.DayOf(DigestRules.BeforeVote, thursday, bill)!.Date.ShouldBe(thursday);
+        DigestRules.DayOf(DigestRules.Weekly, null, bill)!.Date.ShouldBe(tuesday, "Monday's summary gives the first of the bill's days");
+        DigestRules.Leaves(DigestRules.BeforeVote, thursday, bill, null, null, null, hasRecipient: true).ShouldBeNull("still planned for that sitting");
+        DigestRules.Leaves(DigestRules.BeforeVote, thursday, Candidate("XVP-0412", planned: bill.Planned), null, null, null, hasRecipient: true)
+            .ShouldBe(DigestLeaving.Moved, "Thursday's adoption was taken off the agenda");
     }
 
     [Fact]
@@ -277,9 +308,9 @@ public sealed class DigestRuleTests
 
     private static NextSummaryFacts Facts(
         DateTimeOffset now, DateOnly[] sittings, DateOnly[]? weeklyMade = null, DateOnly[]? beforeVoteMade = null,
-        bool covered = false, int? last = null, bool weekly = true, bool beforeVote = true) =>
+        DateOnly[]? covered = null, int? last = null, bool weekly = true, bool beforeVote = true) =>
         new(now, weekly ? Seven : null, beforeVote ? Noon : null, sittings.ToHashSet(), (weeklyMade ?? []).ToHashSet(),
-            (beforeVoteMade ?? []).ToHashSet(), covered, last, 0.10m);
+            (beforeVoteMade ?? []).ToHashSet(), (covered ?? []).ToHashSet(), last, 0.10m);
 
     private static PlannedDate Planned(DateOnly day, string? stage = "adoption") => new("XVP-0412", day, stage, null, false);
 
@@ -325,13 +356,27 @@ public sealed class DigestRuleTests
         var bill = Candidate("XVP-0412", planned: Planned(thursday), participants: 105);
         DigestRules.NextSendingDay(bill, Facts(tuesday, [thursday, Monday.AddDays(8)], weeklyMade: [Monday], last: 100))
             .ShouldBe(Monday.AddDays(2), "12:00 on the working day before the sitting");
-        DigestRules.NextSendingDay(bill, Facts(tuesday, [thursday, Monday.AddDays(8)], weeklyMade: [Monday], covered: true, last: 100))
+        DigestRules.NextSendingDay(bill, Facts(tuesday, [thursday, Monday.AddDays(8)], weeklyMade: [Monday], covered: [thursday], last: 100))
             .ShouldBeNull("Monday's summary already held it for that sitting");
         DigestRules.NextSendingDay(bill, Facts(tuesday, [thursday], weeklyMade: [Monday], beforeVoteMade: [thursday], last: 100))
             .ShouldBeNull("that sitting's before-vote summary is made already");
         DigestRules.NextSendingDay(Candidate("XVP-0412", planned: Planned(thursday, stage: null), participants: 105),
                 Facts(tuesday, [thursday], weeklyMade: [Monday], last: 100))
             .ShouldBeNull("a stage that is not voted on has no before-vote summary");
+    }
+
+    [Fact]
+    public void A_bill_on_two_sittings_has_a_next_summary_before_the_second_when_the_first_is_covered_or_past_due()
+    {
+        var (tuesday, thursday) = (Monday.AddDays(1), Monday.AddDays(3));
+        var monday = Vilnius(Monday, 10);
+        DigestRules.NextSendingDay(OnTwoDays(participants: 105), Facts(monday, [tuesday, thursday], weeklyMade: [Monday], covered: [tuesday], last: 100))
+            .ShouldBe(Monday.AddDays(2), "Monday's summary held it for Tuesday, not for Thursday");
+        DigestRules.NextSendingDay(OnTwoDays(participants: 105), Facts(monday, [tuesday, thursday], weeklyMade: [Monday], last: 100))
+            .ShouldBe(Monday, "in no summary yet: the one before Tuesday comes first");
+        DigestRules.NextSendingDay(OnTwoDays(participants: 105),
+                Facts(monday, [tuesday, thursday], weeklyMade: [Monday], beforeVoteMade: [thursday], covered: [tuesday], last: 100))
+            .ShouldBeNull("both sittings have their summary");
     }
 
     [Fact]

@@ -49,6 +49,9 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         AppealPageTests.HintOf(html, "label-meaning").ShouldBe(("Ką reiškia ši žyma?", "„Nepatvirtinta“: niekas nepatikrino, ar organizacija tikrai valdo nurodytą svetainę.", "/metodika#m-organisation-labels"));
         var listed = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/organizacijos?q=" + Uri.EscapeDataString(name)));
         listed.ShouldContain(name);
+        // Design 8.14.3: found without Lithuanian letters too, and by its words in any order.
+        var words = name.Replace("ė", "e", StringComparison.Ordinal).ToUpperInvariant().Split(' ').Reverse();
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/organizacijos?q=" + Uri.EscapeDataString(string.Join(' ', words)))).ShouldContain(name);
         // The labels repeat in the rows: what they mean is said once, beside the list.
         AppealPageTests.HintOf(listed, "labels-what").Trigger.ShouldBe("Ką reiškia žymos?");
         // Design 8.16.5: the list's sheet has no heading of its own, so the page's title stays at the top of the screen.

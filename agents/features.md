@@ -38,7 +38,9 @@ Voting with delegation is not designed; do not build towards it.
   `OutboxMessage.AboutMembers` (stored in `about_members`, also on each `GatheredNotice`): `IMemberFollowEnd` takes such emails
   out by that column (`OutboxWriter.ForgetAboutMemberAsync`), so a new kind naming a member must set it.
   An emailed code sets `OutboxMessage.ReplaceKey` (`replace_key`), and whoever replaces it calls `IOutbox.WithdrawAsync` with the key
-  before writing the new one (design 6.8); the dispatcher asks `StillThereAsync` before it starts such a row. Tests count codes
+  before writing the new one (design 6.8); the dispatcher asks `StillThereAsync` before it starts such a row. It also sets
+  `OutboxMessage.UsefulUntil` (`useful_until`): past it the dispatcher gives the row up (`GiveUpUselessAsync`, error `Expired`),
+  `OutboxRetry` leaves it and the daily clean-up deletes it after a day. Tests count codes
   issued with `CodesSentAsync`, not the outbox's rows.
 - **Four streams (design 8.19.3, owner 2026-11-19; `alerts`, design 9.4).** The stream of an outbox kind is chosen in one table, `EmailStreams`
   (Notifications/Outbox), and the dispatcher stamps it on the message (`EmailMessage.Stream`); `EmailStreamTests` fails until a
@@ -1155,7 +1157,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   counted), and its place in the day's agenda (`AgendaItemResponse.Place`). The answer's days are by activity
   (`AgendaRules.WithinDay`); `/darbotvarke?rikiuoti=seimo` reorders them on the page by place (`AgendaRules.InAgendaOrder`,
   `#sort`, `AgendaPaging.AgendaBySeimas` keeps the order in "Rodyti daugiau"; owner 2026-12-04). A bill on several days'
-  agendas is on each (`PlannedAgenda.Days`, `PlannedDaysTests`; its planned date elsewhere is the first), and each day
+  agendas is on each (`PlannedAgenda.Days`, `PlannedDaysTests`; its planned date elsewhere is the first, except in a before-vote summary: `IPlannedAgenda.DaysForBillsAsync`, `DigestRules.DayOf`), and each day
   links its own document (`AgendaDayResponse.SourceUrl` from `IPlannedAgenda.DayDocumentsAsync`, `#day-…-source` in
   `TimelineDate`; `AgendaEntryTests.A_bill_on_two_days_agendas_*`). Tests:
   `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
@@ -1431,7 +1433,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   its own `#kodas=`) and forgets it after the registration or a sign-in to a finished account. The old query forms
   (`?kodas=`, `?tikslas=`) are not read (owner: "we don't need old links to work").
 - Sign-in links on a bill's page (side picker, follow, report; owner 2026-11-15) carry the page to come back to
-  (`LandingPath.SignInLink`: `/prisijungti#tikslas=...`), so signing in and registering both end on the bill.
+  (`LandingPath.SignInLink`: `/prisijungti#tikslas=...`), so signing in and registering both end on the bill. The paths a
+  sign-in may come back to are one pattern in `LandingPath`; a page with a new sign-in link is added there.
 - **Link previews (design 8.22.5, owner 2026-11-17).** `Components/Layout/LinkPreview` (`<HeadContent>`: `description`, Open
   Graph, `twitter:card`) placed by each public server-rendered page with `Title`, `Description` (default `Home.Lead`),
   `Type` (`article` on a bill), `Image` (default `LinkPreviewText.Image`; the start page passes `HomeImage`, owner 2026-11-26) and `Path` (default the requested path without its query); `og:url` and `og:image` only with
@@ -1515,7 +1518,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
 - Representatives come only by a one-time link (seven days, at most ten; its code shown beside it and typed on
   `/organizacijos/kvietimas`, owner 2026-11-17), working only while its maker is a representative (`AcceptInviteAsync` and
   `InviteViewAsync` answer `invite.not-found` otherwise; `RemoveRepresentativeAsync` and `LeaveAsync` delete the person's
-  unused links); they see each other's display names and
+  unused links; a visitor signs in or registers on the page itself, `SignInFlow` with the code after the "#" of `ReturnTo`); they see each other's display names and
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a

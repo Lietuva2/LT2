@@ -24,6 +24,9 @@ internal sealed class OutboxRow
     /// <summary>What a later message replaces this one by (<see cref="OutboxMessage.ReplaceKey"/>, design 6.8); null for most.</summary>
     public string? ReplaceKey { get; set; }
 
+    /// <summary>Until when it may be sent (<see cref="OutboxMessage.UsefulUntil"/>, design 6.8); null for a message that can wait.</summary>
+    public DateTimeOffset? UsefulUntil { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset DueAt { get; set; }

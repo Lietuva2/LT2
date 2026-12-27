@@ -109,6 +109,18 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
         await ShouldAnswerAsync(null);
     }
 
+    /// <summary>Design 9.4: codes stopped is still so when the waiting ones ran out and were given up, until one goes.</summary>
+    [Fact]
+    public async Task Codes_that_ran_out_unsent_keep_the_alert_until_a_code_goes()
+    {
+        await WaitingAsync("email.sign-in-code", minutes: 20);
+        await Database.ExecuteAsync($"UPDATE notify.outbox SET useful_until = now() - interval '10 minutes', failed_at = now() - interval '9 minutes', last_error = 'Expired' WHERE {Mine}");
+        await ShouldAnswerAsync("codes");
+
+        await Database.ExecuteAsync("INSERT INTO notify.stream_send (id, stream, sent_at) VALUES (gen_random_uuid(), 'codes', now())");
+        await ShouldAnswerAsync(null);
+    }
+
     [Fact]
     public async Task A_silent_worker_is_an_alert_until_a_worker_looks_for_due_emails_again()
     {

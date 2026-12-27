@@ -273,18 +273,57 @@ public sealed class RecordReasonsTests : BunitContext
         JSInterop.Invocations.ShouldContain(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal), "brought into view");
     }
 
-    /// <summary>A waiting argument (pre-screened, design 8.3) is not public: the person is told so and nothing of it is shown.</summary>
+    /// <summary>
+    /// A waiting argument (pre-screened, design 8.3) is not public: the person is told so, and it stands in its side's column for
+    /// them alone, from their own answer, with "Redaguoti" and "Atsiimti" and nothing others could do with it.
+    /// </summary>
     [Fact]
-    public void A_waiting_argument_is_not_shown()
+    public void A_waiting_argument_is_shown_to_its_author_alone_who_can_edit_it_and_take_it_back()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var waiting = Guid.Parse("0193a1b2-0000-7000-8000-00000000000e");
+        _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(
+            new MyBillRecordResponse("for", [], null, [Reason(waiting, 0) with { Status = "pending" }], null, true) { Editable = [waiting] }));
         var reasons = WriteAnArgument(new ReasonCreatedResponse(waiting, "pending"), Reason(First, 3), Reason(Second, 2));
 
         reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("Pirmiausia argumentą peržiūrės moderatorius."));
         reasons.FindAll($"#reason-{waiting}").ShouldBeEmpty();
         reasons.FindAll(".said--linked").ShouldBeEmpty();
-        reasons.FindAll("#reasons-for .said").Select(s => s.Id).ShouldBe([$"reason-{First}", $"reason-{Second}"]);
+        reasons.FindAll("#reasons-for .said").Select(s => s.Id).ShouldBe([$"waiting-reason-{waiting}", $"reason-{First}", $"reason-{Second}"]);
+        reasons.Find($"#waiting-reason-why-{waiting}").TextContent.ShouldBe("Laukia moderatoriaus. Jį matote tik jūs.");
+        reasons.FindAll($"#mark-{waiting}, #report-{waiting}, #more-reason-{waiting}").ShouldBeEmpty();
+        JSInterop.Invocations.ShouldContain(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal), "brought into view");
+
+        reasons.Find($"#edit-{waiting}").Click();
+        reasons.Find($"#edit-text-{waiting}").GetAttribute("value").ShouldBe("Argumentas e");
+        reasons.Find($"#withdraw-{waiting}").Click();
+        reasons.Markup.ShouldContain("Argumentas bus ištrintas.");
+
+        Arguments();
+        var alone = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+        alone.Find("#reasons-for").TextContent.ShouldNotContain("Argumentų dar nėra.", Case.Sensitive, "their own stands there");
+        alone.Find("#reasons-against").TextContent.ShouldContain("Argumentų dar nėra.");
+
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).Markup.ShouldNotContain($"{waiting}", Case.Sensitive, "never in the served page");
+    }
+
+    /// <summary>UI review, 2026-12-27: a form's error belongs to the form: it goes when the form closes, and never stands beside a later success.</summary>
+    [Fact]
+    public void A_refused_arguments_error_goes_with_its_form()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
+        _appeals.On("FindSimilarAsync", ApiResult<IReadOnlyList<ReasonResponse>>.Ok([]));
+        _appeals.On("WriteReasonAsync", ApiResult<ReasonCreatedResponse>.Fail(new ApiProblem { Status = 422, Code = "reason.limit", Detail = "Šiandien daugiau argumentų rašyti negalite." }));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+        reasons.Find("#add-reason").Click();
+        reasons.Find("#reason-text").Input("Mokesčiai turi būti paprastesni.");
+        reasons.Find("#write-reason").Submit();
+        reasons.WaitForAssertion(() => reasons.Markup.ShouldContain("daugiau argumentų rašyti negalite"));
+
+        reasons.Find("#write-reason button[type=button].btn--plain").Click();
+        reasons.Markup.ShouldNotContain("daugiau argumentų rašyti negalite");
     }
 
     /// <summary>

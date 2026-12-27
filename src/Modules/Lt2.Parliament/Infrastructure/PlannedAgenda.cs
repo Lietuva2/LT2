@@ -10,7 +10,7 @@ namespace Lt2.Parliament.Infrastructure;
 /// <summary><see cref="IPlannedAgenda"/>: the current planned date of bills, the moderator's row first.</summary>
 internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, TimeProvider clock) : IPlannedAgenda
 {
-    public async Task<IReadOnlyDictionary<string, PlannedDate>> ForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<PlannedDate>>> DaysForBillsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
     {
         var list = numbers.ToList();
         var today = Today();
@@ -19,23 +19,19 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
         var rows = await db.PlannedItems.AsNoTracking()
             .Where(p => list.Contains(p.BillNumber) && p.PlannedDate >= today)
             .ToListAsync(cancellationToken);
-        // A bill's planned date is the first of its days (owner, 2026-12-04): the one a follower needs to hear about first.
         return rows.Where(p => p.GoneAt == null)
             .GroupBy(p => p.BillNumber)
             .ToDictionary(
                 g => g.Key,
-                g =>
-                {
-                    var current = Days(g)[0];
-                    var since = rows.Where(r => r.BillNumber == current.BillNumber && r.PlannedDate == current.PlannedDate).Min(r => r.FirstSeen);
-                    return ToDate(current) with { Since = since };
-                },
+                g => (IReadOnlyList<PlannedDate>)Days(g)
+                    .Select(day => ToDate(day) with { Since = rows.Where(r => r.BillNumber == day.BillNumber && r.PlannedDate == day.PlannedDate).Min(r => r.FirstSeen) })
+                    .ToList(),
                 StringComparer.Ordinal);
     }
 
     public async Task<IReadOnlyList<PlannedDate>> BetweenAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        // The same order as ForBillsAsync: rows outside the window are left out first, then each bill's days are chosen, so a
+        // The same order as DaysForBillsAsync: rows outside the window are left out first, then each bill's days are chosen, so a
         // moderator's row whose date has passed does not hide a newer date from the agenda page. A bill on two days' agendas
         // (svarstymas on Tuesday, priėmimas on Thursday) is on both (owner, 2026-12-04).
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
