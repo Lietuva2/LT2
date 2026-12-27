@@ -391,6 +391,85 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         }
     }
 
+    /// <summary>
+    /// Design 8.29.5 (owner, 2026-12-27): the bill's page says how much was said about it and has the debates themselves only at the
+    /// address that asks for them, the latest first, each under the vote it stands on.
+    /// </summary>
+    [Fact]
+    public async Task A_bills_page_says_how_much_was_said_and_brings_the_debates_only_when_asked()
+    {
+        const string bill = "XVP-0412";
+        const long later = 99403201;
+        using var visitor = NewBrowser();
+        (await GetAsync<BillResponse>(visitor, ParliamentRoutes.BillByNumber(bill))).Debates.ShouldBeNull("nobody's words are summarised yet");
+        (await GetAsync<BillDebatesResponse>(visitor, ParliamentRoutes.BillDebatesByNumber(bill))).Items.ShouldBeEmpty();
+        (await PageAsync(visitor, $"/seimas/{bill}?kalbos=visos")).ShouldNotContain("id=\"debates\"");
+        using (var unknown = await visitor.Client.GetAsync(ParliamentRoutes.BillDebatesByNumber("XVP-9869")))
+        {
+            unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        }
+
+        using (var moderator = await ModeratorAsync())
+        using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.VoteDebateOf(Vote), new DebateSaveRequest
+        {
+            StenogramUrl = Stenogram, WrittenByAi = true,
+            Speakers = [new DebateSpeakerSave { Key = Expert, Text = "Pristatė pataisą." }, new DebateSpeakerSave { Key = Petraitis, Text = "Klausė, kiek tai kainuos." }],
+        }))
+        {
+            saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        // A later stage, with a vote on a date after its result: the debate stands on the result.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.agenda_item (id, sitting_id, bill_id, number, title, stage, position, listed)
+            SELECT @id, sitting_id, bill_id, '9', title, 'Svarstymas', NULL, false FROM parliament.agenda_item WHERE id = @item;
+            INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result, "for", against, abstain, voted, seats)
+            SELECT @id, @id, bill_id, held_at + interval '9 days', 'Pritarta – dėl pritarimo po svarstymo', 'x', 'StageResult', 'Consideration', false, true, 71, 20, 10, 101, 141 FROM parliament.vote WHERE id = @v;
+            INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, type, kind, stage, is_consensus, has_result)
+            SELECT @id + 1, @id, bill_id, held_at + interval '1 minute', 'Pritarta bendru sutarimu – pasiūlymui paskirti datą', 'x', 'Amendment', 'Consideration', true, false FROM parliament.vote WHERE id = @id;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE agenda_item_id = @id;
+            INSERT INTO parliament.speech SELECT (jsonb_populate_record(s, jsonb_build_object('id', @id, 'agenda_item_id', @id))).*
+            FROM parliament.speech s WHERE agenda_item_id = @item AND seimas_person_id = 99000001;
+            INSERT INTO parliament.debate (agenda_item_id, stenogram_url, source, written_at) VALUES (@id, NULL, 'moderator', now());
+            INSERT INTO parliament.debate_speaker (agenda_item_id, speaker_key, text, motive) VALUES (@id, @who, 'Sakė, kad pataisa naudinga ne visiems.', 'against');
+            """,
+            ("id", later), ("item", Item), ("v", Vote), ("who", Petraitis));
+        try
+        {
+            var said = (await GetAsync<BillDebatesResponse>(visitor, ParliamentRoutes.BillDebatesByNumber(bill))).Items;
+            said.Select(d => (d.Vote.Id, d.Vote.Stage, d.Name, d.Totals.For, d.Debate.Source, d.Debate.Speakers.Count)).ShouldBe(
+            [
+                (later, "consideration", "Pritarta – dėl pritarimo po svarstymo", 71, "moderator", 1),
+                (Vote, "presentation", said[1].Vote.Wording, said[1].Totals.For, "ai", 4),
+            ], "the latest first, each once");
+            said[1].Debate.ShouldBeEquivalentTo((await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate, "as on the vote's own page");
+            var summary = (await GetAsync<BillResponse>(visitor, ParliamentRoutes.BillByNumber(bill))).Debates.ShouldNotBeNull();
+            (summary.Debates, summary.Summaries, summary.LatestStage, summary.LatestAt).ShouldBe((2, 3, "consideration", said[0].Vote.HeldAt));
+
+            var closed = await PageAsync(visitor, $"/seimas/{bill}");
+            closed.ShouldContain("Balsavimai su kalbomis: 2 · kalbų santraukos: 3");
+            closed.ShouldContain($"href=\"/seimas/{bill}?kalbos=visos#debates\"");
+            closed.ShouldNotContain("Klausė, kiek tai kainuos.", Case.Sensitive, "not in the page until asked for");
+            closed.ShouldNotContain("id=\"debates-details\"");
+
+            var opened = await PageAsync(visitor, $"/seimas/{bill}?kalbos=visos");
+            opened.ShouldContain("<details class=\"props\" id=\"debates-details\" open");
+            opened.IndexOf("Sakė, kad pataisa naudinga ne visiems.", StringComparison.Ordinal).ShouldBeInRange(1, opened.IndexOf("Klausė, kiek tai kainuos.", StringComparison.Ordinal));
+            opened.ShouldContain($"href=\"/seimas/balsavimai/{later}#debate\"");
+            opened.ShouldNotContain("id=\"debates-show\"");
+        }
+        finally
+        {
+            await Database.ExecuteAsync(
+                """
+                DELETE FROM parliament.debate_speaker WHERE agenda_item_id = @id; DELETE FROM parliament.debate WHERE agenda_item_id = @id;
+                DELETE FROM parliament.speech WHERE agenda_item_id = @id; DELETE FROM parliament.vote_bill WHERE vote_id IN (@id, @id + 1);
+                DELETE FROM parliament.vote WHERE agenda_item_id = @id; DELETE FROM parliament.agenda_item WHERE id = @id;
+                """, ("id", later));
+        }
+    }
+
     /// <summary>A column of the debate: from its element to the next column, the report link or the section's end.</summary>
     private static string Section(string page, string id)
     {

@@ -260,6 +260,31 @@
 <data name="Mod.Action.describe" xml:space="preserve"><value>Taisyti aprašymą</value></data>
 <data name="ModPanel.Title" xml:space="preserve"><value>Moderavimas</value></data>
 <data name="Mod.Tab.Debates" xml:space="preserve"><value>Kalbos be santraukų</value></data>
+<data name="Debate.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
+<data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. Seime</value></data>
+<data name="Debate.How" xml:space="preserve"><value>Kaip tai parengta?</value></data>
+<data name="Debate.How.Answer" xml:space="preserve"><value>Kalbėtojų sąrašą gauname iš Seimo atvirųjų duomenų. Santraukos rengiamos pagal posėdžio stenogramą: glaustai perteikiama, ką kiekvienas kalbėtojas pasakė, be vertinimų. Atsakymas į klausimą rodomas po klausimu. Prie santraukų nurodyta, kas jas parengė. Kalbėtojai grupuojami pagal posėdžio pirmininko paskelbtus motyvus už ar prieš. Jei motyvai nenurodyti, atsižvelgiama į tai, kaip kalbėtojas balsavo.</value></data>
+<data name="Debate.WholeItem" xml:space="preserve"><value>Kalbėta apie visą darbotvarkės klausimą, ne tik apie šį balsavimą.</value></data>
+<data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
+<data name="Debate.RepliedBy" xml:space="preserve"><value>Atsakė</value></data>
+<data name="Debate.RepliesElsewhere" xml:space="preserve"><value>Atsakymai į klausimus rodomi po klausimais.</value></data>
+<data name="Debate.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
+<data name="Debate.Motive.for" xml:space="preserve"><value>Motyvai už</value></data>
+<data name="Debate.Motive.against" xml:space="preserve"><value>Motyvai prieš</value></data>
+<data name="Debate.Ballot.for" xml:space="preserve"><value>Balsavo už</value></data>
+<data name="Debate.Ballot.against" xml:space="preserve"><value>Balsavo prieš</value></data>
+<data name="Debate.Ballot.abstain" xml:space="preserve"><value>Susilaikė</value></data>
+<data name="Debate.Ballot.did-not-vote" xml:space="preserve"><value>Nebalsavo</value></data>
+<data name="Debate.Source.ai" xml:space="preserve"><value>Sukurta DI · žmonių neperžiūrėta</value></data>
+<data name="Debate.Source.ai-draft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
+<data name="Debate.Source.moderator" xml:space="preserve"><value>Parašė moderatorius</value></data>
+<data name="Debates.Heading" xml:space="preserve"><value>Kas pasakyta Seimo posėdžiuose</value></data>
+<data name="Debates.Summary" xml:space="preserve"><value>Balsavimai su kalbomis: {0} · kalbų santraukos: {1}</value></data>
+<data name="Debates.Latest" xml:space="preserve"><value>Vėliausias: {0}</value></data>
+<data name="Debates.Show" xml:space="preserve"><value>Rodyti kalbas</value></data>
+<data name="Debates.Hide" xml:space="preserve"><value>Slėpti kalbas</value></data>
+<data name="Debates.Lead" xml:space="preserve"><value>Ką Seimo nariai ir pranešėjai sakė svarstant šį projektą. Kalbos sugrupuotos pagal balsavimą, vėliausios – viršuje.</value></data>
+<data name="Debates.None" xml:space="preserve"><value>Kalbų santraukų šiuo metu nėra.</value></data>
 <data name="DebateQueue.Lead" xml:space="preserve"><value>Čia rodomi per pastarąsias 30 dienų posėdžiuose aptarti klausimai, kuriems trūksta kalbų santraukų. Naujausi klausimai rodomi pirmiausia. Santraukas galite parašyti balsavimo puslapio skiltyje „Kalbų santraukos“.</value></data>
 <data name="DebateQueue.None" xml:space="preserve"><value>Visų per pastarąsias 30 dienų aptartų klausimų kalbos jau apibendrintos.</value></data>
 <data name="DebateQueue.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>

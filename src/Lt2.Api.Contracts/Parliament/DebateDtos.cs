@@ -28,6 +28,21 @@ public sealed record DebateSpeakerResponse(
 /// </summary>
 public sealed record DebateReplyResponse(string Key, MpLink? Mp, string Name, string? Role, string Text);
 
+/// <summary>
+/// The debates on a bill that have summaries (design 8.29.5), as its page's closed section says them: how many, how many
+/// speakers' summaries they hold, and the stage (<c>BillStages</c>, null for none) and time of the vote the latest one stands on.
+/// </summary>
+public sealed record BillDebatesSummaryResponse(int Debates, int Summaries, string? LatestStage, DateTimeOffset LatestAt);
+
+/// <summary>
+/// One debate on a bill (design 8.29.5): the vote it stands on, the vote's name as the bill's list of votes has it, its numbers,
+/// and the debate.
+/// </summary>
+public sealed record BillDebateResponse(VoteLink Vote, string Name, VoteTotalsResponse Totals, DebateResponse Debate);
+
+/// <summary>A bill's debates with summaries, the latest first.</summary>
+public sealed record BillDebatesResponse(IReadOnlyList<BillDebateResponse> Items);
+
 /// <summary>The moderators' part "Kalbų santraukos" (design 8.29.4): the sitting's page on lrs.lt and the debate.</summary>
 public sealed record DebateModerationResponse(long VoteId, string SittingPageUrl, DebateResponse Debate);
 

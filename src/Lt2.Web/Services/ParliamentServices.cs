@@ -222,7 +222,23 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
             Act = b.Act is { } act
                 ? new BillActResponse(act.Kind, act.Number, act.Title, act.AdoptedOn, act.PublishedOn, act.InForceOn, act.InForceNote, act.RepealedOn, act.TarCode, act.Url)
                 : null,
+            Debates = b.Debates is { } said ? new BillDebatesSummaryResponse(said.Debates, said.Summaries, said.LatestStage, said.LatestAt) : null,
         };
+    }
+
+    /// <summary>Design 8.29.5: the debates on the bill that have summaries, each with the vote it stands on, named as in the page's list of votes.</summary>
+    public async Task<Result<BillDebatesResponse>> BillDebatesAsync(string number, CancellationToken ct)
+    {
+        if (await queries.BillDebatesAsync(number, ct) is not { } debates)
+        {
+            return NotFound;
+        }
+
+        return new BillDebatesResponse(debates.Select(d =>
+        {
+            var vote = d.Vote.ToResponse();
+            return new BillDebateResponse(vote.Vote, Components.Parliament.VotePage.NameOnBill(vote, d.AgendaItemTitle), vote.Totals, d.Debate.ToResponse());
+        }).ToList());
     }
 
     /// <summary>Design 7.3: the bills an MP made proposals to, latest first, with their readable titles; the limit as <see cref="ProposalLimits"/> reads it.</summary>
@@ -487,6 +503,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ProposalReads p
 
     public async Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, Guid? proposal = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await proposals.OfBillAsync(number, limit, proposal, cancellationToken));
+
+    public async Task<ApiResult<BillDebatesResponse>> GetBillDebatesAsync(string number, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillDebatesAsync(number, cancellationToken));
 
     public async Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpProposalsAsync(slug, limit, cancellationToken));

@@ -1,0 +1,23 @@
+@using Lt2.Api.Contracts.Parliament
+@inject IStringLocalizer<AppealUi> L
+
+@* Under a debate's heading, on its vote's page and on the bill's (design 8.29.3, 8.29.5): who wrote the summaries and the
+   stenogram they were written from. What else stands on the line ("Kaip tai parengta?") is the child content. *@
+<p class="row small debate__source" id="@(Id + "-source")">
+    <span class="tag">@L["Debate.Source." + Debate.Source]</span>
+    @if (Debate.StenogramUrl is { } stenogram)
+    {
+        <a href="@stenogram" target="_blank" rel="noopener" id="@(Id + "-stenogram")">@L["Debate.Stenogram"]</a>
+    }
+    @ChildContent
+</p>
+
+@code {
+    /// <summary>A debate with summaries.</summary>
+    [Parameter, EditorRequired] public DebateResponse Debate { get; set; } = default!;
+
+    /// <summary>What the elements' ids begin with.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

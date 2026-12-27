@@ -1174,6 +1174,8 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Those on no side stand apart from the sides, and a post carries no square: the square is a side's or a ballot's mark. */
 .debate__others { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
 .debate__post { font-weight: 700; }
+/* On the bill's page each debate stands under its vote, apart from the one before it (design 8.29.5). */
+.debate + .debate { padding-block-start: var(--sp-6); border-block-start: 2px solid var(--rule); }
 /* The answer to a speaker's question, in the asker's card: set in with a rule, as a comment under an argument. */
 .debate__reply { margin-block-start: var(--sp-1); padding-inline-start: var(--sp-4); border-inline-start: 2px solid var(--rule); }
 .debate__replied { color: var(--ink-2); }
@@ -1435,10 +1437,11 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 
 /* "Pasiūlymai, kaip keisti projektą" (design 8.33.1; owner, 2026-12-23: closed at first): the whole head is the browser's own
    disclosure, what there is on the left and what a press does on the right, under it on a phone. */
-.props > summary {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-5);
-  cursor: pointer; list-style: none;
-}
+.props > summary, .props--ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.props > summary { cursor: pointer; list-style: none; }
+/* A section whose content is read only when asked for (design 8.29.5): the whole head answers the press, as a summary does. */
+.props--ask { position: relative; }
+.props--ask > .btn::after { content: ""; position: absolute; inset: 0; }
 .props > summary::-webkit-details-marker { display: none; }
 .props__what { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; overflow-wrap: break-word; }
 .props__what h2 { margin: 0; }
@@ -1451,8 +1454,8 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 
 @media (max-width: 64rem) { .intro-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 54rem) {
-  .props > summary { grid-template-columns: minmax(0, 1fr); }
-  .props > summary > .btn { justify-self: start; }
+  .props > summary, .props--ask { grid-template-columns: minmax(0, 1fr); }
+  .props > summary > .btn, .props--ask > .btn { justify-self: start; }
 }
 @media (max-width: 54rem) {
   .home-head { grid-template-columns: 6.5rem minmax(0, 1fr); }

@@ -1,11 +1,11 @@
 @using Lt2.Api.Contracts.Parliament
-@inject Formats F
+@inject IStringLocalizer<AppealUi> L
 
-@* One speaker's card in "Ką kalbėjo posėdyje" (design 8.29.3): the line above the name says where its column came from (the
+@* One speaker's card in a debate (design 8.29.3): the line above the name says where its column came from (the
    motive the stenogram records, the MP's ballot, or the post of someone who is not an MP), so the bubble's tail points at the
    name; then the summary, when there is one; and under a question its answer, with who gave it. The card of the one who
    answered says that the answers stand there. *@
-<article class="said" id="debate-speaker-@Anchor">
+<article class="said" id="@($"{Id}-speaker-{Anchor}")">
     @if (Line() is { } line)
     {
         <p class="said__side"><span class="@line.Class">@line.Text</span></p>
@@ -30,12 +30,12 @@
     }
     @if (RepliedToOthers)
     {
-        <p class="small debate__elsewhere">@F.T["Debate.RepliesElsewhere"]</p>
+        <p class="small debate__elsewhere">@L["Debate.RepliesElsewhere"]</p>
     }
     @if (Speaker.Reply is { } reply)
     {
         <div class="said debate__reply">
-            <p class="said__side debate__replied">@(reply.Role is { } role ? F.T["Debate.RepliedBy"] + " · " + role : F.T["Debate.RepliedBy"])</p>
+            <p class="said__side debate__replied">@(reply.Role is { } role ? L["Debate.RepliedBy"] + " · " + role : L["Debate.RepliedBy"])</p>
             <p class="row statement__who">
                 @if (reply.Mp is { } who && who.Slug.Length > 0)
                 {
@@ -54,6 +54,9 @@
 @code {
     [Parameter, EditorRequired] public DebateSpeakerResponse Speaker { get; set; } = default!;
 
+    /// <summary>What the card's element id begins with: a bill's page has several debates, often with the same speakers.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
     /// <summary>This speaker's answers stand under others' questions (design 8.29.3).</summary>
     [Parameter] public bool RepliedToOthers { get; set; }
 
@@ -62,8 +65,8 @@
 
     private (string Text, string Class)? Line() => Speaker.Basis switch
     {
-        DebatePlaceBases.Motive => (F.T["Debate.Motive." + Speaker.Column], Formats.ChoiceClass(Speaker.Column)),
-        DebatePlaceBases.Ballot when Speaker.Choice is { } choice => (F.T["Debate.Ballot." + choice], Formats.ChoiceClass(choice)),
+        DebatePlaceBases.Motive => (L["Debate.Motive." + Speaker.Column], ChoiceMarks.Class(Speaker.Column)),
+        DebatePlaceBases.Ballot when Speaker.Choice is { } choice => (L["Debate.Ballot." + choice], ChoiceMarks.Class(choice)),
         DebatePlaceBases.Role when Speaker.Role is { } role => (role, "debate__post"),
         _ => null,
     };

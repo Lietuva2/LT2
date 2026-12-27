@@ -71,6 +71,9 @@ public interface IParliamentApi
     /// </summary>
     Task<ApiResult<BillProposalsResponse>> GetBillProposalsAsync(string number, int? limit = null, Guid? proposal = null, CancellationToken cancellationToken = default);
 
+    /// <summary>Design 8.29.5: what was said about a bill in the Seimas: the debates with summaries, the latest first.</summary>
+    Task<ApiResult<BillDebatesResponse>> GetBillDebatesAsync(string number, CancellationToken cancellationToken = default);
+
     /// <summary>Design 7.3: the bills an MP made proposals to, latest first, <paramref name="limit"/> of them (<see cref="ProposalLimits"/>).</summary>
     Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default);
 

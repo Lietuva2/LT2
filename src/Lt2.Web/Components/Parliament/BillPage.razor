@@ -212,6 +212,7 @@
                 </div>
 
                 @ProposalsSection(b)
+                @DebatesSection(b)
 
                 @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
                    opened "Aptarimas" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
@@ -235,6 +236,7 @@
                 @* No side column (a hidden record, or a finished bill nobody took part in): the stages stand full-width here. *@
                 @StagesSheet(b, inAside: false)
                 @ProposalsSection(b)
+                @DebatesSection(b)
             }
 
             @if (_moderator && _record is null)
@@ -362,6 +364,12 @@
     /// <summary>The bill's proposals as far as shown (design 7.2, 8.33.1); null when they could not be read.</summary>
     private BillProposalsResponse? _proposals;
 
+    /// <summary><c>?kalbos=visos</c> (design 8.29.5), made by "Rodyti kalbas": what was said in the Seimas is served with the page.</summary>
+    [SupplyParameterFromQuery(Name = Lt2.Vocabulary.BillTextLinks.DebatesParameter)] public string? ShownDebates { get; set; }
+
+    /// <summary>The debates on the bill, read only for an address that asks for them.</summary>
+    private BillDebatesResponse? _debates;
+
     /// <summary>
     /// The linked comment's place, resolved once here and handed to the parts (the islands get it as a parameter, so they start
     /// in the same state): null for none, and for a comment not shown or on another bill, whatever the reason; the page then
@@ -393,6 +401,11 @@
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
         _proposals = (await Api.GetBillProposalsAsync(bill.Number, ProposalLimits.Of(VoteListQuery.Number(ShownProposals)), Lt2.Vocabulary.BillTextLinks.Parse(LinkedProposal))).Value;
         _linkedProposal = Lt2.Vocabulary.BillTextLinks.Parse(LinkedProposal) is { } proposal && _proposals?.Items.Concat(_proposals.Decided).Any(p => p.Id == proposal) == true ? proposal : null;
+        if (bill.Debates is not null && ShownDebates == Lt2.Vocabulary.BillTextLinks.AllDebates)
+        {
+            _debates = (await Api.GetBillDebatesAsync(bill.Number)).Value;
+        }
+
         _followers = (await Follows.GetBillFollowersAsync(bill.Number)).Value?.Followers ?? 0;
 
         // The empty open state for an active bill nobody took part in; nothing for a finished one (the bill only).
@@ -437,6 +450,15 @@
             {
                 <BillProposals Number="@b.Number" Proposals="proposals" Closed="@(_record is { Status: BillRecordStatuses.Rejected })"
                                Opened="@(VoteListQuery.Number(ShownProposals) is not null || _linkedProposal is not null)" Linked="_linkedProposal" Moderator="_moderator" @rendermode="Islands.Mode" />
+            }
+        </text>;
+
+    /// <summary>"Kas pasakyta Seimo posėdžiuose" (design 8.29.5): closed at first, under the proposals; none for a bill without summaries.</summary>
+    private RenderFragment DebatesSection(BillResponse b) =>
+        @<text>
+            @if (b.Debates is { } said)
+            {
+                <BillDebates Number="@b.Number" Summary="said" Debates="_debates" @rendermode="Islands.Mode" />
             }
         </text>;
 

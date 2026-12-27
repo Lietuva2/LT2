@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject IParliamentApi Parliament
 @inject MyBillState State
+@inject NavigationManager Navigation
 @inject Microsoft.JSInterop.IJSRuntime JS
 
 @* "Pasiūlymai, kaip keisti projektą" on the bill's page (design 8.33.1; owner, 2026-12-23: closed at first, with how many and
@@ -200,7 +201,7 @@
         await ReadAsync(limit);
         if (_limit == limit)
         {
-            await JS.InvokeVoidAsync("history.replaceState", null, "", Lt2.Vocabulary.BillTextLinks.ToProposals(Number, limit).Split('#')[0]);
+            await PageAddress.PutAsync(JS, Navigation, Lt2.Vocabulary.BillTextLinks.ProposalsParameter, limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }
 

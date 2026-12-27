@@ -37,13 +37,7 @@ internal sealed class Formats(IStringLocalizer<ParliamentText> t)
     public string Choice(string? code) => code is null ? t["Consensus.Tag"] : t[$"Choice.{code}"];
 
     /// <summary>The mark of an MP's choice or a faction's position: for, against, or the hollow mark for no vote.</summary>
-    public static string ChoiceClass(string? code) => code switch
-    {
-        BallotChoices.For => "choice choice--for",
-        BallotChoices.Against => "choice choice--against",
-        BallotChoices.DidNotVote or FactionPositions.Free or FactionPositions.NobodyVoted => "choice choice--absent",
-        _ => "choice",
-    };
+    public static string ChoiceClass(string? code) => Lt2.Web.Client.Parliament.ChoiceMarks.Class(code);
 
     public string Stage(string? code) => code is null ? "" : t[$"Stage.{code}"];
 

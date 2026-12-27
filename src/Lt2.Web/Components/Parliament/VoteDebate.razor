@@ -1,8 +1,10 @@
 @using Lt2.Api.Contracts.Parliament
 @inject Formats F
-@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@using Lt2.Web.Client.Appeals
+@using Lt2.Web.Client.Parliament
+@inject IStringLocalizer<AppealUi> U
 
-@* Design 8.29.3: "Ką kalbėjo posėdyje" on a vote's page, server-rendered: the stage, the time of the debate and how many
+@* Design 8.29.3: "Kas pasakyta posėdyje" on a vote's page, server-rendered: the stage, the time of the debate and how many
    spoke; with summaries their label, the stenogram and "Kaip tai parengta?"; the speakers in the columns "Už" and "Prieš" as
    the bill's arguments, a side nobody spoke on left out, then, apart from them, "Pranešėjai ir kiti". Each card is the line saying where its column came from (DebateRules.Place),
    the name (an MP's linked to the profile) with the faction of their ballot, and the summary in a grey bubble: an AI's
@@ -12,59 +14,21 @@
     <div class="stack stack--tight">
         <h2 id="h-debate">@F.T["Debate.Title"]</h2>
         <p class="small num" id="debate-when">@string.Join(" · ", When())</p>
-        @if (Debate.Source is { } source)
+        @if (Debate.Source is not null)
         {
-            <p class="row small debate__source" id="debate-source">
-                <span class="tag">@A["What.Source." + source]</span>
-                @if (Debate.StenogramUrl is { } stenogram)
-                {
-                    <a href="@stenogram" target="_blank" rel="noopener" id="debate-stenogram">@F.T["Debate.Stenogram"]</a>
-                }
-                <Lt2.Web.Client.Components.Hint Id="debate-how" Text="@F.T["Debate.How"]" Answer="@F.T["Debate.How.Answer"]" />
-            </p>
+            <DebateSource Debate="Debate" Id="debate">
+                <Lt2.Web.Client.Components.Hint Id="debate-how" Text="@U["Debate.How"]" Answer="@U["Debate.How.Answer"]" />
+            </DebateSource>
         }
         else
         {
             <p class="small" id="debate-none">@F.T["Debate.NoSummaries"]</p>
         }
     </div>
-    @if (Kind == VoteKinds.Amendment)
-    {
-        <p class="small" id="debate-whole-item">@F.T["Debate.WholeItem"]</p>
-    }
-    @if (Sides is { Length: > 0 } sides)
-    {
-        @* Two sides stand beside each other; one alone takes the width, its cards beside each other. *@
-        <div class="@(sides.Length > 1 ? "pair pair--reasons" : null)">
-            @foreach (var side in sides)
-            {
-                <div class="stack" id="debate-@side">
-                    <h3><span class="choice choice--@side">@F.Choice(side)</span></h3>
-                    <div class="@(sides.Length > 1 ? "stack" : "pair pair--reasons")">
-                        @foreach (var s in Column(side))
-                        {
-                            <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-    }
-    @if (Column(DebateColumns.Other) is { Count: > 0 } others)
-    {
-        <div class="stack @(Sides.Length > 0 ? "debate__others" : null)" id="debate-other">
-            <h3>@F.T["Debate.Others"]</h3>
-            <div class="pair pair--reasons">
-                @foreach (var s in others)
-                {
-                    <VoteDebateCard Speaker="s" RepliedToOthers="@Repliers.Contains(s.Key)" />
-                }
-            </div>
-        </div>
-    }
+    <DebateSpeakers Debate="Debate" Kind="@Kind" Id="debate" />
     @if (Debate.Source is not null)
     {
-        <p class="small"><a href="/atsiliepimai" id="debate-report">@F.T["Debate.Report"]</a></p>
+        <p class="small"><a href="/atsiliepimai" id="debate-report">@U["Debate.Report"]</a></p>
     }
 </section>
 
@@ -76,17 +40,6 @@
 
     /// <summary>The vote's kind (<c>VoteKinds</c>): at a vote on an amendment or a date, a line says the speeches are about the whole item.</summary>
     [Parameter] public string? Kind { get; set; }
-
-    private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
-
-    /// <summary>
-    /// The sides someone spoke on: an empty "Prieš" right above "Pranešėjai ir kiti" made the presenter read as against
-    /// (owner, 2026-12-23). A side's column and its ballot have the same code.
-    /// </summary>
-    private string[] Sides => new[] { DebateColumns.For, DebateColumns.Against }.Where(c => Column(c).Count > 0).ToArray();
-
-    /// <summary>The keys of those whose answers stand under others' questions.</summary>
-    private HashSet<string> Repliers => Debate.Speakers.Select(s => s.Reply?.Key).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     private IEnumerable<string> When()
     {
@@ -100,6 +53,6 @@
             yield return Debate.To is { } to && to > from ? $"{Display.DayTime(from)}–{Display.Time(to)}" : Display.DayTime(from);
         }
 
-        yield return F.T.Format("Debate.Spoke", Display.Number(Debate.Speakers.Count));
+        yield return U.Format("Debate.Spoke", Display.Number(Debate.Speakers.Count));
     }
 }

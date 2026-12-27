@@ -573,7 +573,7 @@ into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no s
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
-`#debate-against`, `#debate-other`) and `VoteDebateCard` (an answer, `.debate__reply`, stands under its question in the
+`#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
 `Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who
 answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill
@@ -595,7 +595,12 @@ the votes' pages and the queue: vote -61461); `DebateWrites.RemoveAsync` marks i
 `ClaudeDraftMappingTests`; import
 `ParserTests.Proceedings_keep_each_speech_under_its_agenda_item_with_the_mp_or_the_post_and_vilnius_times`,
 `ESeimas/RecordedStenogramTests` (the real stenogram of 2026-12-17's evening sitting); integration `DebateTests`,
-`DebateSummaryReadingTests`.
+`DebateSummaryReadingTests`. On the bill's page (design 8.29.5): `BillResponse.Debates` has the counts, `ParliamentRoutes.BillDebates`
+(`IParliamentQueries.BillDebatesAsync`, the host's `ParliamentReads.BillDebatesAsync`) the debates; the island
+`Lt2.Web.Client/Parliament/BillDebates` (`#debates`, closed `#debates-closed` with `#debates-show`, read `#debates-details`,
+`#debates-list`, each `#debate-{vote id}`) is opened by `?kalbos=visos` (`BillTextLinks.DebatesParameter`), which it puts in the
+address with `PageAddress.PutAsync` (`Components/PageAddress`: changes one parameter and keeps the others, read from the bar
+itself; the proposals' "Rodyti daugiau" uses it too). Tests: unit `BillDebatesTests`, `PageAddressTests`.
 
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three

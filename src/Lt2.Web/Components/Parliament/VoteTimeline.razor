@@ -54,8 +54,7 @@ else
         var wording = string.IsNullOrWhiteSpace(vote.Wording) ? null : vote.Wording;
         if (OnBillPage)
         {
-            // Design 7.2, 8.18: an adoption the open data words as no decision goes by its motion alone; its page says why.
-            return (wording is not null && VotePage.IsAdoption(item.Summary) ? VotePage.Motion(wording).Motion : wording ?? item.AgendaItemTitle, null);
+            return (VotePage.NameOnBill(item.Summary, item.AgendaItemTitle), null);
         }
 
         if (vote.Bill is { } bill)

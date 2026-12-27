@@ -128,6 +128,9 @@ public sealed record BillResponse(
 
     /// <summary>The act the Seimas adopted from it, as the Register of Legal Acts lists it (design 7.2, 8.12.1); null when none matches.</summary>
     public BillActResponse? Act { get; init; }
+
+    /// <summary>How much of what was said about it in the Seimas has summaries (design 8.29.5); null when none has. The debates: <c>GET …/debates</c>.</summary>
+    public BillDebatesSummaryResponse? Debates { get; init; }
 }
 
 /// <summary>

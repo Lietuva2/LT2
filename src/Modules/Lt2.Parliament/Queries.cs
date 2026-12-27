@@ -110,7 +110,19 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
 
     /// <summary>The act the Seimas adopted from it (design 7.2, <c>LegalActMatch</c>); null when none matches.</summary>
     public LegalActInfo? Act { get; init; }
+
+    /// <summary>How much of what was said about it has summaries (design 8.29.5); null when none has.</summary>
+    public BillDebatesInfo? Debates { get; init; }
 }
+
+/// <summary>
+/// The debates on a bill that have summaries (design 8.29.5): how many, how many speakers' summaries they hold, and the stage
+/// (<c>BillStages</c>, null for none) and time of the vote the latest one stands on.
+/// </summary>
+public sealed record BillDebatesInfo(int Debates, int Summaries, string? LatestStage, DateTimeOffset LatestAt);
+
+/// <summary>One debate on a bill with the vote it stands on (design 8.29.3, "On one vote").</summary>
+public sealed record BillDebateInfo(VoteSummary Vote, string AgendaItemTitle, DebateInfo Debate);
 
 /// <summary>An act the Seimas adopted, as the Register of Legal Acts lists it (design 7.2).</summary>
 public sealed record LegalActInfo(
@@ -283,6 +295,12 @@ public interface IParliamentQueries
     Task<BillPage> BillsAsync(IReadOnlyCollection<string>? billNumbers, string? cursor, int limit, CancellationToken cancellationToken);
 
     Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Design 8.29.5: the debates with summaries on the agenda items of a bill's votes, the latest first, each with the vote it
+    /// stands on; null for an unknown bill.
+    /// </summary>
+    Task<IReadOnlyList<BillDebateInfo>?> BillDebatesAsync(string number, CancellationToken cancellationToken);
 
     /// <summary>
     /// The given proposals with who made each (design 7.2, 8.33.1), by id; an unknown one is missing. Which are open, and their
