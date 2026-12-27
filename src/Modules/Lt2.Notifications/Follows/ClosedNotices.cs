@@ -17,6 +17,8 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
 {
     protected override string Kind => BillEventKinds.Closed;
 
+    protected override bool TakesPhone => true;
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);

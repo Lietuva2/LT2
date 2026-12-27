@@ -17,6 +17,9 @@ internal sealed class NoticeRun(DateTimeOffset now)
     /// <summary>The people's switches and choices, read for the people the run's passes have found (null: no row, the defaults).</summary>
     internal Dictionary<Guid, NoticeSetting?> Settings { get; } = [];
 
+    /// <summary>The devices of the people the phone pass has found (design 8.34); empty for someone with none.</summary>
+    internal Dictionary<Guid, IReadOnlyList<Phone>> Phones { get; } = [];
+
     /// <summary>A read with no arguments that vary within a run (<paramref name="read"/> names it), made the first time it is asked for.</summary>
     public async Task<T> OnceAsync<T>(string read, Func<Task<T>> fetch)
         where T : notnull
@@ -86,3 +89,6 @@ internal sealed class NoticeRun(DateTimeOffset now)
 
     private sealed record Window<T>(DateTimeOffset From, IReadOnlyList<T> Items);
 }
+
+/// <summary>A device a person turned notifications on in (design 8.34), as a run needs it: which, and since when.</summary>
+internal sealed record Phone(string DeviceId, DateTimeOffset AddedAt);

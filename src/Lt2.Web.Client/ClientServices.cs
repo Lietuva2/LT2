@@ -45,6 +45,7 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Follows.IFollowsApi, HttpFollowsApi>();
         services.AddScoped<Lt2.Api.Contracts.Me.IProfilesApi, HttpProfilesApi>();
         services.AddScoped<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, HttpNoticeFrequencyApi>();
+        services.AddScoped<Lt2.Api.Contracts.Follows.IPhoneNoticesApi, HttpPhoneNoticesApi>();
         services.AddScoped<Lt2.Api.Contracts.Follows.INoticeStopApi, HttpNoticeStopApi>();
         services.AddScoped<Lt2.Api.Contracts.Feedback.IFeedbackApi, HttpFeedbackApi>();
         services.AddScoped<Lt2.Api.Contracts.Pledges.IPledgeApi, HttpPledgeApi>();
@@ -74,6 +75,7 @@ public static class ClientServices
         services.TryAddScoped<Components.PageScope>();
         services.AddScoped<Passkeys>();
         services.AddScoped<BotCheckBrowser>();
+        services.AddScoped<PhoneBrowser>();
         services.TryAddScoped<Appeals.MyBillState>();
 
         // The person's own answer on a bill, read while the server prerenders the page, is carried into the page once for

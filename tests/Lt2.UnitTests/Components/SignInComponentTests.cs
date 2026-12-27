@@ -39,6 +39,11 @@ public sealed class SignInComponentTests : BunitContext
         ((ApiFake)(object)frequency).On("GetAsync", ApiResult<Lt2.Api.Contracts.Follows.NoticeFrequencyResponse>.Ok(new("immediate")));
         Services.AddSingleton(frequency);
 
+        // Design 8.34: phone notifications, offered and turned on nowhere.
+        var phones = System.Reflection.DispatchProxy.Create<Lt2.Api.Contracts.Follows.IPhoneNoticesApi, ApiFake>();
+        ((ApiFake)(object)phones).On("GetAsync", ApiResult<Lt2.Api.Contracts.Follows.PhoneNoticesResponse>.Ok(new("key", [])));
+        Services.AddSingleton(phones);
+
         // Design 6.2: confirming one's identity, not offered.
         var identity = System.Reflection.DispatchProxy.Create<IIdentityConfirmationApi, ApiFake>();
         ((ApiFake)(object)identity).On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new(false, null, false)));

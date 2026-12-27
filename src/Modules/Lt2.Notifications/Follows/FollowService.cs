@@ -327,7 +327,8 @@ internal sealed class FollowService(
         var recorded = await delivery.RecordAsync(now, cancellationToken);
         var delivered = await delivery.DeliverAsync(now, cancellationToken);
         var outcome = new FollowRunOutcome(recorded, delivered.Notices, delivered.Emails);
-        logger.LogInformation("Follow job: {Recorded} events recorded, {Sent} things told, {Emails} emails", outcome.Recorded, outcome.Sent, outcome.Emails);
+        logger.LogInformation(
+            "Follow job: {Recorded} events recorded, {Sent} things told, {Emails} emails, {Phones} phone notifications", outcome.Recorded, outcome.Sent, outcome.Emails, delivered.Phones);
         return outcome;
     }
 

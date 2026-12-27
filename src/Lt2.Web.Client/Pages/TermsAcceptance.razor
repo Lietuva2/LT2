@@ -4,6 +4,7 @@
 @inherits InteractiveBase<UiText>
 @inject IMeApi MeApi
 @inject IAuthApi Auth
+@inject PhoneBrowser Phone
 @inject NavigationManager Navigation
 
 @* Design 8.22.2: the one screen a member sees after signing in while the terms of use in force are not accepted (an account
@@ -64,6 +65,7 @@
     {
         if (Succeeded(await Auth.SignOutAsync()))
         {
+            await Phone.DisableAsync();
             Navigation.NavigateTo("/", forceLoad: true);
         }
     });

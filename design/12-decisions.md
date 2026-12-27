@@ -728,6 +728,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Members find committee work on the rows ("Komitete planuojama …"), the bill's page, a committee filter in the list,
   the agenda page and the committee's page (2026-12-04).
 
+## 8.34 Phone notifications
+
+- Instead of an app in the app stores, the site can be added to a phone's home screen and sends notifications there, for
+  followed bills first (2026-12-27).
+
 ## 9. Hosting
 
 - A signed-out visitor's public page may be answered from a copy kept 10 seconds in the web process, evicted by the

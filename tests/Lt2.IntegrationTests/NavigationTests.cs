@@ -323,6 +323,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             ("blazor-resource-hash:Lt2.Web.Client", "local"),
             ("lt2.return-path", "session"),
             ("lt2.invitation-code", "session"),
+            ("/push-worker.js", "worker"),
         ]);
     }
 

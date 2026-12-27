@@ -1,0 +1,145 @@
+@using Lt2.Api.Contracts.Follows
+@inherits InteractiveBase<AppealUi>
+@inject IPhoneNoticesApi Phones
+@inject PhoneBrowser Browser
+
+@* Design 8.34: notifications on the phone (or computer) this page is open on, about the bills the person follows; and the
+   person's other devices, each with "Pašalinti". Nothing where the site has no key for it. What the browser can do is known only
+   in the browser, so the server shows the lead and a disabled button. *@
+@if (Current is { PublicKey: { } key } current)
+{
+    <section class="sheet stack" aria-labelledby="phone-notices-title" id="phone-notices">
+        <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
+        <p>@L["Phone.Lead"]</p>
+        @switch (_browser?.Support)
+        {
+            case PhoneSupport.HomeScreen:
+                <div class="stack stack--tight" id="phone-home-screen">
+                    <p>@L["Phone.HomeScreen"]</p>
+                    <ol class="typed-list typed-list--numbered">
+                        <li>@L["Phone.HomeScreen.1"]</li>
+                        <li>@L["Phone.HomeScreen.2"]</li>
+                        <li>@L["Phone.HomeScreen.3"]</li>
+                    </ol>
+                </div>
+                break;
+            case PhoneSupport.Unsupported:
+                <p id="phone-unsupported">@L["Phone.Unsupported"]</p>
+                break;
+            case PhoneSupport.Blocked:
+                <p id="phone-blocked">@L["Phone.Blocked"]</p>
+                break;
+            default:
+                @if (IsOn(current))
+                {
+                    <div class="row">
+                        <p id="phone-on">@L["Phone.On"]</p>
+                        <button type="button" class="btn btn--plain" id="phone-disable" disabled="@Locked" @onclick="DisableAsync">@L["Phone.Disable"]</button>
+                    </div>
+                }
+                else
+                {
+                    <p><button type="button" class="btn" id="phone-enable" disabled="@(Locked || _browser is null)" @onclick="() => EnableAsync(key)">@L["Phone.Enable"]</button></p>
+                }
+                break;
+        }
+        @if (current.Devices.Where(d => d.Id != _browser?.DeviceId).ToList() is { Count: > 0 } others && _browser is not null)
+        {
+            <h4>@L["Phone.Others"]</h4>
+            <ul class="rows" id="phone-devices">
+                @foreach (var device in others)
+                {
+                    <li @key="device.Id">
+                        <div class="rows__main">
+                            @L["Phone.Service." + device.Service]
+                            <span class="small">@L.Format("Phone.Since", Display.Day(device.AddedAt))</span>
+                        </div>
+                        <div class="rows__side">
+                            <button type="button" class="btn btn--plain btn--compact" disabled="@Locked" @onclick="() => RemoveAsync(device.Id)">@L["Phone.Remove"]</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <Messages Message="@Message" Info="@Info" />
+    </section>
+}
+
+@code {
+    private PhoneState? _browser;
+
+    [PersistentState(AllowUpdates = true)] public PhoneNoticesResponse? Current { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Current ??= (await StartReadAsync(() => Phones.GetAsync())).Value;
+        if (RendererInfo.IsInteractive && Current?.PublicKey is { } key)
+        {
+            _browser = await Browser.StateAsync(key);
+        }
+    }
+
+    // The browser is subscribed and the account knows it: subscribed for another account, or removed elsewhere, it is off here.
+    private bool IsOn(PhoneNoticesResponse current) => _browser?.DeviceId is { } id && current.Devices.Any(d => d.Id == id);
+
+    private Task EnableAsync(string publicKey) => RunAsync(async () =>
+    {
+        // The browser's question first, with nothing awaited before it: it must follow from the press itself.
+        var enabled = await Browser.EnableAsync(publicKey);
+        switch (enabled.Outcome)
+        {
+            case PhoneOutcomes.On:
+                if (Succeeded(await Phones.AddDeviceAsync(new PhoneDeviceRequest { Endpoint = enabled.Endpoint ?? "", P256dh = enabled.P256dh ?? "", Auth = enabled.Auth ?? "" })))
+                {
+                    await ReadAsync(new PhoneState(PhoneSupport.Ready, enabled.DeviceId));
+                    Info = L["Phone.Enabled"];
+                }
+                else
+                {
+                    // Refused (a push service the site does not send to): the browser is left as it was.
+                    await Browser.DisableAsync();
+                }
+
+                break;
+            case PhoneOutcomes.Blocked:
+                _browser = new PhoneState(PhoneSupport.Blocked, null);
+                break;
+            case PhoneOutcomes.Dismissed:
+                Message = L["Phone.Dismissed"];
+                break;
+            default:
+                Message = L["Phone.Failed"];
+                break;
+        }
+    });
+
+    private Task DisableAsync() => RunAsync(async () =>
+    {
+        var id = _browser?.DeviceId;
+        if (id is null || Succeeded(await Phones.RemoveDeviceAsync(id)))
+        {
+            await Browser.DisableAsync();
+            await ReadAsync(new PhoneState(PhoneSupport.Ready, null));
+            Info = L["Phone.Disabled"];
+        }
+    });
+
+    private Task RemoveAsync(string id) => RunAsync(async () =>
+    {
+        if (Succeeded(await Phones.RemoveDeviceAsync(id)))
+        {
+            await ReadAsync(_browser);
+            Info = L["Phone.Removed"];
+        }
+    });
+
+    private async Task ReadAsync(PhoneState? browser)
+    {
+        if ((await Phones.GetAsync()).Value is { } now)
+        {
+            Current = now;
+        }
+
+        _browser = browser;
+    }
+}

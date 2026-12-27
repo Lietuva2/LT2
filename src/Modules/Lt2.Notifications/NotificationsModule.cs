@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Resources;
 using Lt2.Notifications.Alerts;
 using Lt2.Notifications.Infrastructure;
@@ -5,6 +6,7 @@ using Lt2.Notifications.Outbox;
 using Lt2.Notifications.Templates;
 using Lt2.Notifications.Transports;
 using Lt2.SharedKernel;
+using Lt2.SharedKernel.Http;
 using Lt2.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +54,12 @@ public static class NotificationsModule
         // Design 8.19.3 (owner, 2026-11-17): Identity ends an office member's copies when the office link ends.
         services.AddSingleton<IOfficeCopiesEnd, MpMail.OfficeCopiesEnd>();
         services.AddScoped<IFollows, Follows.FollowService>();
+
+        // Design 8.34: phone notifications, offered only where the site has its push key.
+        services.AddSingleton(new Push.PushKeys(configuration));
+        services.AddSingleton<Push.PushNotes>();
+        services.AddScoped<IPushNotices, Push.PushService>();
+        services.AddScoped<IAccountData, Push.PushAccountData>();
 
         // Design 8.24: the member emails that go in the person's rhythm, each declaring itself; the delivery knows none of them.
         services.AddScoped<Rhythm.NoticeDelivery>();
@@ -166,6 +174,7 @@ public static class NotificationsModule
         services.AddEmail<AlertEmail, AlertTemplates>(MessageKinds.AlertEmail, t => t.Alert);
         services.AddEmail<AlertTestEmail, AlertTemplates>(MessageKinds.AlertTestEmail, t => t.Test);
         services.AddSingleton<INotificationsDispatcher, OutboxDispatcher>();
+        AddPushDispatcher(services, configuration);
 
         // Design 9.4: the alerts, checked by the worker. The Parliament and Identity modules add their own sources.
         services.AddSingleton<ISiteCertificate, SiteCertificate>();
@@ -176,6 +185,31 @@ public static class NotificationsModule
         services.AddScoped<IAlertSource, CertificateSource>();
         services.AddScoped<IAlertCheck, AlertCheck>();
         return services;
+    }
+
+    /// <summary>
+    /// Sending phone notifications (design 8.34): the browsers' push services join the worker's allowlist only where the site has
+    /// its push key. A browser's address there is a secret, so its client writes no log line and no trace, and sends no trace
+    /// headers either.
+    /// </summary>
+    private static void AddPushDispatcher(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IPushDispatcher, Push.PushDispatcher>();
+        services.AddHttpClient(Push.PushDispatcher.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = OutboundAllowlist.PrimaryHandler(configuration.GetValue<bool>(OutboundAllowlist.IPv4OnlyKey) ? AddressFamily.InterNetwork : AddressFamily.Unspecified);
+                handler.ActivityHeadersPropagator = null;
+                return handler;
+            })
+            .RemoveAllLoggers();
+        if (!string.IsNullOrWhiteSpace(configuration[Push.PushKeys.ConfigurationKey]))
+        {
+            foreach (var host in Push.PushRules.Hosts.Keys)
+            {
+                services.AddOutboundHost(host);
+            }
+        }
     }
 
     private static void AddEmail<TModel, TTemplate>(this IServiceCollection services, string kind, Func<TTemplate, Func<TModel, EmailMessage>> render)

@@ -16,6 +16,9 @@ internal static class BrowserStorage
     public const string Local = "local";
     public const string Session = "session";
 
+    /// <summary>A service worker with the browser's push subscription (design 8.34).</summary>
+    public const string Worker = "worker";
+
     /// <summary>The request-forgery cookie's name (design 6.4), set by <see cref="SecurityServices"/>.</summary>
     public const string AntiforgeryCookieName = "__Host-lt2.af";
 
@@ -33,5 +36,6 @@ internal static class BrowserStorage
         (BrowserKeys.FrameworkResourceHash, Local, "Framework"),
         (BrowserKeys.Landing, Session, "Landing"),
         (BrowserKeys.InvitationCode, Session, "InvitationCode"),
+        (BrowserKeys.PushWorker, Worker, "PushWorker"),
     ];
 }

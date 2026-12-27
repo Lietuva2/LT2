@@ -1,0 +1,480 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Follows;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Notifications;
+using Lt2.SharedKernel;
+using Lt2.SharedKernel.Http;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.34: phone notifications over HTTP, through the follow job and through the worker's sender. The devices are the
+/// person's own; a run writes at most one notification a device, by day only, whatever the emails are set to; what is sent can be
+/// read by that browser alone; a push service's answer decides what happens to the message and the device. The job runs at
+/// moments of a week of this class's own (<see cref="ReasonsToComeSteps.MondayInWeeks"/> 91).
+/// </summary>
+public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(database)
+{
+    private const string VotedBill = AppealSteps.TaxBill;
+    private const string PlannedBill = AppealSteps.SecondBill;
+
+    private static readonly string PrivateKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private static readonly Lock Gate = new();
+    private static SharedFactory<PushFactory>? _push;
+
+    private static readonly DateOnly Monday = ReasonsToComeSteps.MondayInWeeks(91);
+
+    private static DateTimeOffset At(int hour, int minute = 0, int day = 1) => VilniusTime.StartOf(Monday.AddDays(day)).AddHours(hour).AddMinutes(minute);
+
+    /// <summary>A site with the push key and its address, as a deployment has them.</summary>
+    private PushFactory Site
+    {
+        get
+        {
+            lock (Gate)
+            {
+                _push ??= new SharedFactory<PushFactory>(() => new PushFactory(Database, PrivateKey));
+            }
+
+            return _push.Take();
+        }
+    }
+
+    private static async Task<PhoneNoticesResponse> MineAsync(TestBrowser browser) => await browser.GetJsonAsync<PhoneNoticesResponse>(PhoneNoticeRoutes.Mine);
+
+    private static async Task TurnOnAsync(TestBrowser browser, Phone phone)
+    {
+        using var added = await browser.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, phone.Request);
+        added.StatusCode.ShouldBe(HttpStatusCode.NoContent, await added.Content.ReadAsStringAsync());
+    }
+
+    private async Task RunAtAsync(DateTimeOffset now)
+    {
+        await using var scope = Site.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IFollows>().RunAsync(now, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>What waits to go to the phone, oldest first, without its welcome.</summary>
+    private async Task<List<JsonElement>> WaitingAsync(Phone phone)
+    {
+        using var rows = JsonDocument.Parse(await Database.ScalarAsync<string>(
+            "SELECT coalesce(json_agg(payload::json->'notification' ORDER BY created_at, id), '[]'::json)::text FROM notify.push_message WHERE device_id = @d", ("d", phone.Id)) ?? "[]");
+        return rows.RootElement.EnumerateArray().Where(n => n.GetProperty("title").GetString() != "Pranešimai įjungti").Select(n => n.Clone()).ToList();
+    }
+
+    private async Task<(TestBrowser Browser, string Email, Phone Phone)> FollowerAsync(params string[] bills)
+    {
+        var (browser, email) = await Site.MemberAsync();
+        foreach (var bill in bills)
+        {
+            await browser.FollowBillAsync(bill);
+        }
+
+        await Database.AgeFollowsAsync(email, TimeSpan.FromDays(400));
+        var phone = new Phone();
+        await TurnOnAsync(browser, phone);
+        return (browser, email, phone);
+    }
+
+    private async Task<DateTime> StartAsync()
+    {
+        await Database.ForgetEventsAsync(VotedBill);
+        await Database.ForgetEventsAsync(PlannedBill);
+        await Database.UnplanAsync(PlannedBill);
+        await Database.ForgetRhythmPassesAsync();
+        return await Database.MoveVoteAsync(ReasonsToComeSteps.TaxConsiderationVote, At(9));
+    }
+
+    private async Task EndAsync(DateTime vote)
+    {
+        await Database.RestoreVoteAsync(ReasonsToComeSteps.TaxConsiderationVote, vote);
+        await Database.UnplanAsync(PlannedBill);
+        await Database.ForgetEventsAsync(VotedBill);
+        await Database.ForgetEventsAsync(PlannedBill);
+        await Database.ForgetRhythmPassesAsync();
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    [Fact]
+    public async Task A_member_turns_them_on_and_off_in_their_own_browsers_only_and_the_address_is_never_answered()
+    {
+        using (var visitor = Site.NewBrowser())
+        {
+            (await visitor.Client.GetAsync(PhoneNoticeRoutes.Mine)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            (await visitor.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            (await visitor.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf("aa"))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var (other, _) = await Site.MemberAsync(consent: false);
+        using var _o = other;
+        var mine = await MineAsync(member);
+        Base64Url.DecodeFromChars(mine.PublicKey!).Length.ShouldBe(65);
+        mine.Devices.ShouldBeEmpty();
+
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        await TurnOnAsync(member, phone);
+        using (var raw = await member.Client.GetAsync(PhoneNoticeRoutes.Mine))
+        {
+            var json = await raw.Content.ReadAsStringAsync();
+            json.ShouldNotContain("web.push.apple.com");
+            json.ShouldNotContain(phone.Request.Auth);
+            raw.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        }
+
+        var device = (await MineAsync(member)).Devices.ShouldHaveSingleItem("the same browser again is the same device");
+        (device.Id, device.Service).ShouldBe((phone.Id, "apple"));
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id))).ShouldBe(1, "one welcome");
+
+        // Another member cannot remove it, and turning the same browser on for them moves it to them alone.
+        (await other.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(phone.Id))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await MineAsync(member)).Devices.Count.ShouldBe(1);
+        await TurnOnAsync(other, phone);
+        (await MineAsync(member)).Devices.ShouldBeEmpty();
+        (await MineAsync(other)).Devices.Count.ShouldBe(1);
+
+        (await other.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(phone.Id))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await MineAsync(other)).Devices.ShouldBeEmpty();
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id))).ShouldBe(0, "what waited goes with it");
+    }
+
+    [Fact]
+    public async Task A_subscription_at_an_unknown_push_service_or_with_wrong_keys_is_refused_and_a_site_without_a_key_offers_nothing()
+    {
+        var (member, email) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        foreach (var address in new[] { "https://wns2-db5p.notify.windows.com/w/?token=x", "https://postgres/", "" })
+        {
+            using var refused = await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request with { Endpoint = address });
+            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "push.browser-unsupported");
+        }
+
+        using (var refused = await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request with { P256dh = "AAAA" }))
+        {
+            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "push.subscription-invalid");
+        }
+
+        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldContain("id=\"phone-notices\"");
+
+        var (elsewhere, _) = await Factory.MemberAsync(consent: false);
+        using var _e = elsewhere;
+        (await MineAsync(elsewhere)).PublicKey.ShouldBeNull();
+        (await elsewhere.Client.GetStringAsync("/paskyra/sekimas")).ShouldNotContain("id=\"phone-notices\"");
+        using var none = await elsewhere.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request);
+        await none.ShouldBeProblemAsync(HttpStatusCode.Conflict, "push.not-offered");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_device WHERE user_id = @u", ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_eleventh_device_replaces_the_oldest()
+    {
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var phones = Enumerable.Range(0, 11).Select(_ => new Phone()).ToList();
+        foreach (var phone in phones)
+        {
+            await TurnOnAsync(member, phone);
+        }
+
+        (await MineAsync(member)).Devices.Select(d => d.Id).ShouldBe(phones.Skip(1).Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task A_vote_is_told_once_on_every_phone_whatever_the_emails_are_set_to_and_opens_the_vote()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(VotedBill);
+            using var _m = member;
+            var second = new Phone();
+            await TurnOnAsync(member, second);
+            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false, Voted = false, Statements = false, Responses = false, Members = false, Comments = false }))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var (stranger, _, strangers) = await FollowerAsync();
+            using var _s = stranger;
+
+            await RunAtAsync(At(10));
+            await RunAtAsync(At(10, 15));
+            foreach (var one in new[] { phone, second })
+            {
+                var told = (await WaitingAsync(one)).ShouldHaveSingleItem();
+                told.GetProperty("title").GetString()!.ShouldStartWith("Seimas balsavo: už ");
+                told.GetProperty("body").GetString()!.ShouldStartWith(VotedBill + " · ");
+                told.GetProperty("navigate").GetString().ShouldBe($"{PushFactory.Address}/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}");
+                told.GetRawText().ShouldNotContain(email);
+            }
+
+            (await WaitingAsync(strangers)).ShouldBeEmpty("does not follow the bill");
+            (await Database.InboxAsync(email)).ShouldNotContain(m => m.Kind == MessageKinds.FollowVotedEmail, "the email is switched off");
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    [Fact]
+    public async Task What_a_run_finds_comes_together_and_nothing_goes_at_night()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, _, phone) = await FollowerAsync(VotedBill, PlannedBill);
+            using var _m = member;
+            await Database.MoveVoteAsync(ReasonsToComeSteps.TaxConsiderationVote, At(22, 5));
+            await RunAtAsync(At(22, 7));
+            (await WaitingAsync(phone)).ShouldBeEmpty("after ten in the evening");
+            await Database.PlanAsync(PlannedBill, Monday.AddDays(9), "adoption");
+            await RunAtAsync(At(7, 52, day: 2));
+            (await WaitingAsync(phone)).ShouldBeEmpty("before eight");
+
+            await RunAtAsync(At(8, 7, day: 2));
+            var told = (await WaitingAsync(phone)).ShouldHaveSingleItem("one notification for both");
+            told.GetProperty("title").GetString().ShouldBe("Naujienos apie sekamus projektus: 2");
+            told.GetProperty("body").GetString()!.ShouldContain($"{PlannedBill}: Planuojama ");
+            told.GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + "/");
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    [Fact]
+    public async Task A_planned_date_that_keeps_moving_is_told_once_a_day()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, _, phone) = await FollowerAsync(PlannedBill);
+            using var _m = member;
+            await Database.PlanAsync(PlannedBill, Monday.AddDays(9), "adoption");
+            await RunAtAsync(At(10));
+            await Database.PlanAsync(PlannedBill, Monday.AddDays(10), "adoption");
+            await RunAtAsync(At(11));
+            (await WaitingAsync(phone)).ShouldHaveSingleItem("the date moved again the same day");
+            await RunAtAsync(At(8, 7, day: 2));
+            var told = await WaitingAsync(phone);
+            told.Count.ShouldBe(2);
+            told[1].GetProperty("title").GetString()!.ShouldStartWith("Perkelta: planuojama " + Monday.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    [Fact]
+    public async Task Nothing_from_before_the_phone_was_turned_on_and_nothing_to_a_locked_account()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(VotedBill);
+            using var _m = member;
+            await Database.ExecuteAsync("UPDATE notify.push_device SET added_at = @at WHERE id = @d", ("at", At(10, 1).UtcDateTime), ("d", phone.Id));
+            var (locked, lockedEmail, lockedPhone) = await FollowerAsync(VotedBill);
+            using var _l = locked;
+            await Database.ExecuteAsync("UPDATE identity.profile SET locked_at = now() WHERE user_id = @u", ("u", await Database.UserIdAsync(lockedEmail)));
+            await RunAtAsync(At(10));
+            (await WaitingAsync(phone)).ShouldBeEmpty();
+            (await WaitingAsync(lockedPhone)).ShouldBeEmpty();
+            (await Database.InboxAsync(email)).ShouldContain(m => m.Kind == MessageKinds.FollowVotedEmail, "the email still comes");
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    [Fact]
+    public async Task The_export_says_which_service_and_since_when_without_the_address_and_deleting_the_account_takes_all_of_it()
+    {
+        var (member, email, phone) = await FollowerAsync();
+        using var _m = member;
+        var userId = await Database.UserIdAsync(email);
+        var json = await member.Client.GetStringAsync(ApiRoutes.Me.Export);
+        using (var export = JsonDocument.Parse(json))
+        {
+            var device = export.RootElement.GetProperty("phoneNotices").EnumerateArray().ShouldHaveSingleItem();
+            device.EnumerateObject().Select(p => p.Name).ShouldBe(["service", "addedAt"], ignoreOrder: true);
+        }
+
+        json.ShouldNotContain("web.push.apple.com");
+        (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_device WHERE user_id = @u", ("u", userId))).ShouldBe(0);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_worker_sends_what_only_that_browser_can_read_and_a_services_answer_decides_the_rest()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        Phone reached = new(), gone = new(), busy = new(), refused = new();
+        foreach (var phone in new[] { reached, gone, busy, refused })
+        {
+            await TurnOnAsync(member, phone);
+        }
+
+        var service = new PushServiceStandIn(address =>
+            address == gone.Request.Endpoint ? HttpStatusCode.Gone
+            : address == busy.Request.Endpoint ? HttpStatusCode.TooManyRequests
+            : address == refused.Request.Endpoint ? HttpStatusCode.Forbidden
+            : HttpStatusCode.Created);
+        await using var worker = Worker(service, PrivateKey);
+        var dispatcher = worker.GetRequiredService<IPushDispatcher>();
+        (await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(4);
+        (await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(0, "the busy one waits its turn");
+
+        var sent = service.Sent.Single(s => s.Address == reached.Request.Endpoint);
+        sent.Encoding.ShouldBe("aes128gcm");
+        sent.Authorization.ShouldStartWith("vapid t=");
+        sent.TimeToLive.ShouldBeInRange(86_000, 86_400);
+        var text = reached.Read(sent.Body);
+        using (var message = JsonDocument.Parse(text))
+        {
+            message.RootElement.GetProperty("notification").GetProperty("title").GetString().ShouldBe("Pranešimai įjungti");
+            message.RootElement.GetProperty("notification").GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + "/paskyra/sekimas#phone-notices");
+        }
+
+        Should.Throw<CryptographicException>(() => gone.Read(sent.Body));
+        (await MineAsync(member)).Devices.Select(d => d.Id).ShouldBe([reached.Id, busy.Id, refused.Id], ignoreOrder: true, "the one whose subscription ended is forgotten");
+        (await Database.ScalarAsync<string>("SELECT string_agg(device_id, ',') FROM notify.push_message")).ShouldBe(busy.Id, "sent and refused ones are gone");
+        (await Database.ScalarAsync<int>("SELECT attempts FROM notify.push_message")).ShouldBe(1);
+        (await Database.ScalarAsync<bool>("SELECT due_at BETWEEN now() + interval '30 seconds' AND now() + interval '90 seconds' FROM notify.push_message")).ShouldBeTrue();
+
+        // Past its day, it is dropped untried.
+        await Database.ExecuteAsync("UPDATE notify.push_message SET due_at = now(), expires_at = now()");
+        var tried = service.Sent.Count;
+        (await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+        service.Sent.Count.ShouldBe(tried);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message")).ShouldBe(0);
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    [Fact]
+    public async Task The_push_services_are_on_the_allowlist_only_where_the_site_has_its_key()
+    {
+        await using var with = Worker(new PushServiceStandIn(_ => HttpStatusCode.Created), PrivateKey);
+        with.GetRequiredService<AllowedHosts>().Hosts.ShouldBe(["web.push.apple.com", "fcm.googleapis.com", "updates.push.services.mozilla.com"], ignoreOrder: true);
+        await using var without = Worker(new PushServiceStandIn(_ => HttpStatusCode.Created), "");
+        without.GetRequiredService<AllowedHosts>().Hosts.ShouldBeEmpty();
+        (await without.GetRequiredService<IPushDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("/manifest.webmanifest", "application/manifest+json")]
+    [InlineData("/push-worker.js", "text/javascript")]
+    [InlineData("/img/app/icon-192.png", "image/png")]
+    public async Task What_a_phone_needs_to_install_the_site_is_served(string path, string type)
+    {
+        using var visitor = NewBrowser();
+        using var served = await visitor.Client.GetAsync(path);
+        served.StatusCode.ShouldBe(HttpStatusCode.OK);
+        served.Content.Headers.ContentType!.MediaType.ShouldBe(type);
+        (await visitor.Client.GetStringAsync("/")).ShouldContain("""<link rel="manifest" href="/manifest.webmanifest">""");
+    }
+
+    private ServiceProvider Worker(PushServiceStandIn service, string key)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Security:MailHashKey"] = "test-mail-hash-key", ["Push:PrivateKey"] = key, ["Site:Address"] = PushFactory.Address,
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
+        services.AddNotificationsModule(configuration);
+        services.AddNotificationsDispatcher(configuration);
+        services.AddOutboundAllowlist(configuration);
+        services.AddHttpClient("push").ConfigurePrimaryHttpMessageHandler(() => service);
+        return services.BuildServiceProvider();
+    }
+
+    private sealed class PushFactory(DatabaseFixture database, string key) : Lt2Factory(database)
+    {
+        public const string Address = "https://lt2.test";
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("Site:Address", Address);
+            builder.UseSetting("Push:PrivateKey", key);
+        }
+    }
+
+    /// <summary>A phone's browser, invented: its subscription, and reading what was encrypted for it (RFC 8291, the browser's side).</summary>
+    private sealed class Phone
+    {
+        private readonly ECDiffieHellman _key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        private readonly byte[] _auth = RandomNumberGenerator.GetBytes(16);
+        private readonly byte[] _point;
+
+        public Phone()
+        {
+            var q = _key.ExportParameters(false).Q;
+            _point = [4, .. q.X!, .. q.Y!];
+            Request = new PhoneDeviceRequest
+            {
+                Endpoint = "https://web.push.apple.com/" + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(48)),
+                P256dh = Base64Url.EncodeToString(_point),
+                Auth = Base64Url.EncodeToString(_auth),
+            };
+        }
+
+        public PhoneDeviceRequest Request { get; }
+
+        public string Id => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Request.Endpoint)));
+
+        public string Read(byte[] body)
+        {
+            var salt = body[..16];
+            var theirs = body[21..86];
+            using var sender = ECDiffieHellman.Create(new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = theirs[1..33], Y = theirs[33..] } });
+            var material = HKDF.DeriveKey(HashAlgorithmName.SHA256, _key.DeriveRawSecretAgreement(sender.PublicKey), 32, _auth, [.. "WebPush: info\0"u8, .. _point, .. theirs]);
+            using var aes = new AesGcm(HKDF.DeriveKey(HashAlgorithmName.SHA256, material, 16, salt, "Content-Encoding: aes128gcm\0"u8.ToArray()), 16);
+            var plain = new byte[body.Length - 86 - 16];
+            aes.Decrypt(HKDF.DeriveKey(HashAlgorithmName.SHA256, material, 12, salt, "Content-Encoding: nonce\0"u8.ToArray()), body.AsSpan(86, plain.Length), body.AsSpan(body.Length - 16), plain);
+            plain[^1].ShouldBe((byte)2, "the last record");
+            return Encoding.UTF8.GetString(plain[..^1]);
+        }
+    }
+
+    private sealed record Pushed(string Address, string Authorization, string Encoding, int TimeToLive, byte[] Body);
+
+    private sealed class PushServiceStandIn(Func<string, HttpStatusCode> answer) : HttpMessageHandler
+    {
+        private readonly Lock _gate = new();
+
+        public List<Pushed> Sent { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            var address = request.RequestUri!.AbsoluteUri;
+            lock (_gate)
+            {
+                Sent.Add(new Pushed(
+                    address, request.Headers.GetValues("Authorization").Single(), request.Content.Headers.ContentEncoding.Single(),
+                    int.Parse(request.Headers.GetValues("TTL").Single(), System.Globalization.CultureInfo.InvariantCulture), body));
+            }
+
+            return new HttpResponseMessage(answer(address));
+        }
+    }
+}

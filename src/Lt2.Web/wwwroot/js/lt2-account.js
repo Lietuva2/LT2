@@ -172,6 +172,17 @@
     if (details instanceof HTMLDetailsElement && details.matches(ACCOUNT) && details.open) fill(details);
   }, true);
 
+  // Design 8.34: signing out in a browser that shows the account's notifications ends them there first (lt2-push.js), for a
+  // second at most; then the form goes as it would have. Without notifications the form is left alone.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== "nav-sign-out") return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    event.preventDefault();
+    const ended = import("/js/lt2-push.js").then((push) => push.disable()).catch(() => {});
+    Promise.race([ended, new Promise((done) => setTimeout(done, 1000))]).then(() => form.submit());
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     for (const details of document.querySelectorAll(MENU)) {

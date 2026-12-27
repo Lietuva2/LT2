@@ -50,6 +50,41 @@ internal sealed class OutboxDispatchLoop(
     }
 }
 
+/// <summary>
+/// Sends the waiting phone notifications (design 8.34), in its own loop: a push service that answers slowly never holds an email
+/// back. Several worker instances are safe, as in <see cref="OutboxDispatchLoop"/>.
+/// </summary>
+internal sealed class PushDispatchLoop(IPushDispatcher dispatcher, ILogger<PushDispatchLoop> logger) : BackgroundService
+{
+    /// <summary>How long to wait when nothing waits: the first notification should come while the person still looks at the page.</summary>
+    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(3);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (await dispatcher.DispatchDueAsync(stoppingToken) == 0)
+                {
+                    await Task.Delay(Idle, stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+#pragma warning disable CA1031 // The loop must survive a lost database connection; it retries.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                logger.LogError(ex, "Sending phone notifications failed; retrying shortly");
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
+    }
+}
+
 /// <summary>Registers the recurring Hangfire jobs at start-up, in Vilnius time (design 3: <c>Europe/Vilnius</c> for schedules).</summary>
 internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration configuration) : IHostedService
 {

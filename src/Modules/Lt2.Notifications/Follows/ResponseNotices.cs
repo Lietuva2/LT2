@@ -20,6 +20,8 @@ internal sealed class ResponseNotices(
 
     protected override string Kind => BillEventKinds.Response;
 
+    protected override bool TakesPhone => true;
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);

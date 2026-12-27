@@ -30,4 +30,10 @@ public static class BrowserKeys
     /// signed in to a finished account.
     /// </summary>
     public const string InvitationCode = "lt2.invitation-code";
+
+    /// <summary>
+    /// The site's one service worker (design 8.34), registered with the browser's push subscription when a member turns phone
+    /// notifications on (js/lt2-push.js), removed when they turn them off or sign out.
+    /// </summary>
+    public const string PushWorker = "/push-worker.js";
 }

@@ -70,6 +70,7 @@ builder.Services.AddHangfireServer(options =>
 });
 builder.Services.Configure<OutboxLoopOptions>(configuration.GetSection(OutboxLoopOptions.Section));
 builder.Services.AddHostedService<OutboxDispatchLoop>();
+builder.Services.AddHostedService<PushDispatchLoop>();
 builder.Services.AddHostedService<RecurringJobs>();
 
 await builder.Build().RunAsync();

@@ -36,6 +36,7 @@ FILES = {
     "device_hash_key": 32,  # keys the known browsers' hashes (design 8.20.2)
     "person_hash_key": 32,  # keys the hashes of confirmed persons' personal codes (design 6.2); keep a copy apart from the database's
     "bot_check_key": 32,  # keys the proof of work's signatures on registration and code requests (design 6.4)
+    "push_private_key": 32,  # signs the phone notifications (design 8.34); must be exactly 32 bytes; empty: not offered
     "data_protection_key": 32,  # wraps the data-protection key ring; must be exactly 32 bytes
     "smtp_password": 0,  # empty locally: Mailpit needs no password
     "notices_smtp_password": 0,  # the notices stream's own SMTP account (design 8.19.3); empty: the common account is used
