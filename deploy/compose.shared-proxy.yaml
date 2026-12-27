@@ -10,7 +10,8 @@
 # Mailpit (profile "local", a trial with caught emails) joins the same network as lt2-mailpit for the optional mail
 # viewer block, and asks for a name and password itself, from the password file mailpit_ui_auth in the secrets
 # directory (htpasswd lines, bcrypt), on every route to it, the server's loopback port included. Whoever reads it reads
-# every sign-in code (design 9.2). Locally, without this file, Mailpit stays open for the end-to-end tests.
+# every sign-in code (design 9.2). Here it also keeps its emails in a volume, so a deploy that makes its container again
+# does not empty it. Locally, without this file, Mailpit stays open for the end-to-end tests and forgets its emails.
 
 services:
   caddy:
@@ -31,8 +32,13 @@ services:
   mailpit:
     environment:
       MP_UI_AUTH_FILE: /run/secrets/mailpit_ui_auth
+      # Without a path Mailpit keeps its database in /tmp and deletes it when it stops. MP_MAX_MESSAGES (compose.yaml)
+      # still limits how many emails stay.
+      MP_DATABASE: /data/mailpit.db
     secrets:
       - mailpit_ui_auth
+    volumes:
+      - mailpit:/data
     networks:
       shared-proxy:
         aliases: [lt2-mailpit]
@@ -41,6 +47,9 @@ networks:
   shared-proxy:
     name: ${LT2_PROXY_NETWORK:?set LT2_PROXY_NETWORK to the Docker network of the server's Caddy}
     external: true
+
+volumes:
+  mailpit:
 
 secrets:
   mailpit_ui_auth:

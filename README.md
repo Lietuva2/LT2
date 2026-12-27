@@ -483,8 +483,12 @@ as it is. Use a Caddy image already on the server if there is one.
 The viewer gets its own hostname, never a path of the site, from the second block of `deploy/shared-proxy.Caddyfile`
 (`mail.example.org` replaced), appended and reloaded like the first. The name is `lt2`; the owner takes the password
 over SSH once (`cat $LT2_HOME/mailpit-password`) into their own private storage. To change it, write a new password
-file and hash as above, run `up -d --no-build --no-deps --force-recreate mailpit` (Mailpit keeps no messages over a
-restart), and replace the owner's copy with the new password.
+file and hash as above, run `up -d --no-build --no-deps --force-recreate mailpit`, and replace the owner's copy with the
+new password.
+
+On a server the emails are kept in the Docker volume `lt2_mailpit`, so they survive a deploy, a restart and a change of the
+password. The newest 500 stay (`LT2_MAILPIT_MAX_MESSAGES` in `lt2.env` changes that); older ones are deleted as new ones
+come. To empty the mailbox, delete the emails in the viewer. Locally Mailpit starts empty each time it is started.
 
 ## Conventions
 
