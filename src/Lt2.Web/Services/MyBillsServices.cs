@@ -54,7 +54,7 @@ internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IPa
             }
         }
 
-        return new MyBillsResponse(rows, consent, facts?.IsMpAccount == true);
+        return new MyBillsResponse(rows, consent, facts?.IsMpAccount == true, facts?.OlderPositionConsent == true);
     }
 
     /// <summary>

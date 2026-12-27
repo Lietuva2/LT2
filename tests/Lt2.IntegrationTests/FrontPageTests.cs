@@ -129,7 +129,7 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         using var raw = await first.Client.GetAsync(ApiRoutes.Me.Bills + "?" + query);
         raw.Headers.CacheControl!.NoStore.ShouldBeTrue("a member's own answer is never stored");
         using var document = JsonDocument.Parse(await raw.Content.ReadAsStringAsync());
-        document.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["bills", "hasPositionConsent", "mpAccount"]);
+        document.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["bills", "hasPositionConsent", "mpAccount", "positionConsentOutdated"]);
         document.RootElement.GetProperty("hasPositionConsent").GetBoolean().ShouldBeTrue("the caller's own consent, once on the answer");
         foreach (var row in document.RootElement.GetProperty("bills").EnumerateArray())
         {
@@ -138,17 +138,29 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         }
 
         // Design 8.7: whether the caller gave the positions consent, so a row of the front page knows whether to ask.
-        var (unconsented, _) = await Factory.MemberAsync(consent: false);
+        var (unconsented, unconsentedEmail) = await Factory.MemberAsync(consent: false);
         using var _u = unconsented;
         var theirsWithout = await unconsented.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?" + query);
         theirsWithout.Bills.ShouldBeEmpty();
-        theirsWithout.HasPositionConsent.ShouldBeFalse();
+        (theirsWithout.HasPositionConsent, theirsWithout.PositionConsentOutdated).ShouldBe((false, false));
         using (var given = await unconsented.SendAsync(HttpMethod.Put, ApiRoutes.Me.PositionConsent, new PositionConsentRequest { TextVersion = PositionConsentText.Version }))
         {
             given.IsSuccessStatusCode.ShouldBeTrue(await given.Content.ReadAsStringAsync());
         }
 
         (await unconsented.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?" + query)).HasPositionConsent.ShouldBeTrue("given now");
+
+        // Design 8.28.3: a consent to an older text is not in force, and says that the member has taken part before.
+        await Database.ExecuteAsync("UPDATE identity.consent SET text_version = '2026-11-13' WHERE kind = 'positions' AND user_id = @u", ("u", await Database.UserIdAsync(unconsentedEmail)));
+        var older = await unconsented.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?" + query);
+        (older.HasPositionConsent, older.PositionConsentOutdated).ShouldBe((false, true));
+        using (var withdrawn = await unconsented.SendAsync(HttpMethod.Delete, ApiRoutes.Me.PositionConsent))
+        {
+            withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var after = await unconsented.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?" + query);
+        (after.HasPositionConsent, after.PositionConsentOutdated).ShouldBe((false, false), "withdrawn: the start again");
 
         using var visitor = NewBrowser();
         using var refused = await visitor.Client.GetAsync(ApiRoutes.Me.Bills + "?" + query);

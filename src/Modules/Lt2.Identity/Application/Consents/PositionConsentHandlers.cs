@@ -224,7 +224,7 @@ internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource) : IParti
             $"""
             SELECT p.user_id, p.display_name, u.email, p.registered_at, {CurrentPositionConsent.ExistsSql},
                    EXISTS (SELECT 1 FROM identity.politician_link l WHERE l.user_id = p.user_id AND l.part = 'mp' AND l.ended_at IS NULL),
-                   p.locked_at IS NOT NULL
+                   p.locked_at IS NOT NULL, {CurrentPositionConsent.LiveExistsSql}
             FROM identity.profile p JOIN identity."user" u ON u.id = p.user_id
             WHERE p.user_id = ANY(@ids) AND p.registered_at IS NOT NULL
             """);
@@ -235,14 +235,16 @@ internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource) : IParti
         while (await reader.ReadAsync(cancellationToken))
         {
             var id = reader.GetGuid(0);
+            var consent = reader.GetBoolean(4);
             result[id] = new ParticipantFacts(
                 id,
                 reader.IsDBNull(1) ? null : reader.GetString(1),
                 reader.GetString(2),
                 reader.GetFieldValue<DateTimeOffset>(3),
-                reader.GetBoolean(4),
+                consent,
                 reader.GetBoolean(5),
-                reader.GetBoolean(6));
+                reader.GetBoolean(6),
+                !consent && reader.GetBoolean(7));
         }
 
         return result;
