@@ -25,8 +25,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 - 8.4, 8.19.6: a sending subdomain with SPF, DKIM and DMARC; complaint and bounce reports from an email provider.
 - 9.1: a second web instance, the backup container (pgBackRest), the telemetry collector, host hardening, CDN and DDoS
   protection, a rehearsed recovery. 9.2: separate staging and production. 9.3: an image per commit in a registry, an
-  approved deploy, expand-then-contract migrations. 9.4: an external uptime check, a telemetry backend, dashboards,
-  alerts, runbooks, restore drills.
+  approved deploy, expand-then-contract migrations. 9.4: the outside service that watches `/health/ready` and
+  `/health/email`, a telemetry backend, dashboards, the other alerts, runbooks, restore drills.
 - 10: a load test.
 - 8.11.6: summaries of official positions; a weekly email about followed MPs (perhaps covered by the weekly rhythm,
   8.24).

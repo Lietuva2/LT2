@@ -72,7 +72,8 @@ VPS, which also runs the owner's other sites:
   the last five kept; when the copy fails, nothing is deployed. After the restart the deploy fails unless `/health/ready`
   answers and the worker, which has no health address, is running and has not restarted 20 seconds on; a failed deploy
   leaves going back to the `rollback` command (the database stays as migrated).
-- **Not built there:** the host hardening, two `web` instances, backups, telemetry and alerts (9.4), real email.
+- **Not built there:** the host hardening, two `web` instances, backups, telemetry, the alerts that 9.4
+  lists as not built, real email.
 
 **Not built.** A separate staging and production pair: staging on its own small VPS or isolated project, synthetic
 data only, emails captured and never delivered, never receiving production data.
@@ -95,13 +96,29 @@ expand-then-contract so the old and new versions can run side by side.
 
 ## 9.4 Watching it
 
-- Health endpoints: `/health/live` (liveness) and `/health/ready` (readiness).
+- Health endpoints: `/health/live` (liveness), `/health/ready` (readiness) and `/health/email` (whether emails go).
+- **The alert about email comes from outside.** An email of ours cannot say that our emails have stopped, so the site only
+  answers whether they go, and a monitoring service outside our server asks every few minutes and tells the owner through
+  its own channels. The same service watches `/health/ready`, which covers a server or a site that is down. `/health/email`
+  is open to anyone, like the other two; it answers 200 with `ok`, or 503 with the words below, separated by spaces: no
+  number, time or address. It is no part of readiness: the site serves its pages while emails wait.
+
+  | Word | What has stopped | When |
+  |---|---|---|
+  | `worker` | The worker is not looking for due emails, so nothing goes | Its pulse (`notify.dispatcher_pulse`, written every 30 seconds) is 5 minutes old, or there is none |
+  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10 |
+  | `notices`, `mp` | The members' and the team's notices; the MPs' emails | Emails are due and none has gone on that stream for 30 minutes, so a long batch that is going is no alert; a stream at its daily ceiling (8.19.3) waits on purpose, and counts only when one email has waited 24 hours |
+  | `failed` | Emails that gave up after their retries | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
+  | `unknown` | The outbox could not be read | The database did not answer |
+
+  Why a stream has stopped is in the worker's log (8.19.6: refused, or the mail server not reached). The limits are
+  constants, tied to the pauses and to how long a code is good for (`OutboxAlertRules`).
 - Telemetry: Serilog and OpenTelemetry traces, metrics and logs go over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set;
   health requests are not traced. Failed imports and summary runs are logged as errors.
 
-**Not built.** An external uptime check; one telemetry backend with EU storage (a hosted free tier or a self-hosted
-single-node stack) with dashboards (request errors, import freshness, outbox age, digest runs, email bounces,
-registrations per day); alerts (import older than expected, agenda watcher failing, outbox stuck, bounce rate up, backup
+**Not built.** The monitoring service itself is not chosen or set up; one telemetry backend with EU storage (a hosted
+free tier or a self-hosted single-node stack) with dashboards (request errors, import freshness, outbox age, digest runs, email bounces,
+registrations per day); alerts (import older than expected, agenda watcher failing, bounce rate up, backup
 missed, certificate near expiry, an unusual jump in registrations); runbooks in `deploy/runbooks/` (restore from backup,
 rotate secrets, stop all outgoing email, respond to a data incident, including the 72-hour notification duty); a
 restore drill before launch and every quarter.

@@ -69,6 +69,9 @@ public static class NotificationsModule
         services.AddScoped<IFollowerCounts, Follows.FollowerCounts>();
         services.AddSingleton<IModuleDatabase, NotificationsModuleDatabase>();
         services.AddOutboxRetry();
+
+        // Design 9.4: whether emails go, asked by the web host's /health/email.
+        services.AddSingleton<IOutboxHealth, OutboxHealth>();
         return services;
     }
 

@@ -733,6 +733,23 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.ToTable("notice_setting", "notify");
                 });
 
+            modelBuilder.Entity("Lt2.Notifications.Outbox.DispatcherPulse", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.HasKey("Name")
+                        .HasName("pk_dispatcher_pulse");
+
+                    b.ToTable("dispatcher_pulse", "notify");
+                });
+
             modelBuilder.Entity("Lt2.Notifications.Outbox.MailboxRefusalRun", b =>
                 {
                     b.Property<string>("Stream")

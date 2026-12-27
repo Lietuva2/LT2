@@ -73,6 +73,11 @@ Voting with delegation is not designed; do not build towards it.
   fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
   (`IOutboxRetry`, `OutboxRetry`: attempts back to 0, its MP delivery back to `queued` or `introduced`; `JobsCommandTests`). Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
   in `Infrastructure/` for the kept and dropped connection).
+- **Whether emails go (design 9.4).** `GET /health/email` (`EmailHealthCheck`, Web/Services/Problems.cs) asks `IOutboxHealth`
+  (`OutboxHealth`, Notifications/Outbox/OutboxAlerts.cs, in the web host: the worker may be what has stopped) and answers 200 `ok` or 503
+  with the words of `EmailAlertCodes` (Lt2.Vocabulary). The rule is `OutboxAlertRules.Stopped` over each stream's `StreamState`;
+  the dispatcher writes `notify.dispatcher_pulse` at most every `PulseEvery` (30 seconds). Tests: `OutboxAlertRuleTests` (unit),
+  `EmailAlertTests` (integration).
 - **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
   payload types and `OutboxMessage.Create` through `OutboxWriter`, so the worker renders them with the real renderers and Mailpit

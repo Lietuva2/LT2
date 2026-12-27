@@ -49,6 +49,9 @@ internal sealed class OutboxDispatcher(
     /// </summary>
     internal static readonly TimeSpan StartWithin = TimeSpan.FromMinutes(10);
 
+    /// <summary>How often the worker writes that it is looking for due emails: well inside <see cref="OutboxAlertRules.WorkerSilence"/>.</summary>
+    internal static readonly TimeSpan PulseEvery = TimeSpan.FromSeconds(30);
+
     private readonly Dictionary<string, IEmailRenderer> _renderers = renderers.ToDictionary(h => h.Kind, StringComparer.Ordinal);
 
     /// <summary>
@@ -60,8 +63,12 @@ internal sealed class OutboxDispatcher(
     /// <summary>The mail connections kept from one batch to the next while the outbox has due messages, one a sender; closed when it has none.</summary>
     private readonly ConcurrentBag<IEmailConnection> _held = [];
 
+    /// <summary>When this worker last wrote its pulse; null before the first.</summary>
+    private DateTimeOffset? _pulsedAt;
+
     public async Task<int> DispatchDueAsync(CancellationToken cancellationToken)
     {
+        await PulseAsync(cancellationToken);
         var claimed = await ClaimAsync(cancellationToken);
         if (claimed.Rows.Count == 0)
         {
@@ -93,6 +100,29 @@ internal sealed class OutboxDispatcher(
         }
 
         return batch.Handled;
+    }
+
+    /// <summary>
+    /// Writes that a worker is looking for due emails (design 9.4), at most every <see cref="PulseEvery"/>, so the web host can tell
+    /// when none does. Of several workers any one keeps the row fresh.
+    /// </summary>
+    private async Task PulseAsync(CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (_pulsedAt is { } last && now - last < PulseEvery)
+        {
+            return;
+        }
+
+        await using var command = dataSource.CreateCommand(
+            """
+            INSERT INTO notify.dispatcher_pulse (name, seen_at) VALUES (@name, @now)
+            ON CONFLICT (name) DO UPDATE SET seen_at = excluded.seen_at
+            """);
+        command.Parameters.AddWithValue("name", DispatcherPulse.Outbox);
+        command.Parameters.AddWithValue("now", now);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        _pulsedAt = now;
     }
 
     /// <summary>One sender of a batch: takes the next row until none is left or the batch stops, over a connection of its own.</summary>

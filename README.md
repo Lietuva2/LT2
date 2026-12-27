@@ -147,7 +147,8 @@ with an activated staff role can be deleted only from a session signed in with i
 
 Stop with `docker compose -f deploy/compose.yaml down` (add `-v` to delete the database).
 
-Other useful addresses: `/openapi/v1.json` (API description), `/health/live`, `/health/ready`.
+Other useful addresses: `/openapi/v1.json` (API description), `/health/live`, `/health/ready`,
+`/health/email` (whether emails go).
 
 ## Build and test
 

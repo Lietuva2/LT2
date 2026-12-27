@@ -94,7 +94,8 @@ internal static class WebHost
         services.AddSingleton<IpHasher>();
         services.AddPageLoad(configuration);
         services.AddVisitorCache(configuration);
-        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
+            .AddCheck<EmailHealthCheck>(EmailHealthCheck.Name, tags: [EmailHealthCheck.Name]);
 
         // Blazor: static server rendering for public pages, Interactive WebAssembly for signed-in features.
         services.AddRazorComponents()
@@ -281,6 +282,11 @@ internal static class WebHost
         Previews.BillPreviewImages.Map(app);
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+        app.MapHealthChecks("/health/email", new HealthCheckOptions
+        {
+            Predicate = check => check.Tags.Contains(EmailHealthCheck.Name),
+            ResponseWriter = EmailHealthCheck.WriteAsync,
+        });
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapLt2Api();
         app.MapLt2JobsDashboard();

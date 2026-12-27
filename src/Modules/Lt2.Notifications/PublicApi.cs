@@ -26,6 +26,13 @@ public interface IOutboxRetry
     Task<int> RetryFailedAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Whether emails go (design 9.4), for the web host's <c>/health/email</c>, which an outside monitor reads.</summary>
+public interface IOutboxHealth
+{
+    /// <summary>The words of <see cref="Lt2.Vocabulary.EmailAlertCodes"/> for what has stopped; empty when all is well.</summary>
+    Task<IReadOnlyList<string>> StoppedAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>An email ready to send: plain text always, light HTML optionally.</summary>
 /// <param name="Stream">
 /// The email stream (design 8.19.3), set by the dispatcher from the outbox kind (<c>EmailStreams</c>): <c>codes</c> (or

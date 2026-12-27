@@ -17,6 +17,9 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     /// <summary>Per stream, the mailbox refusals in a row since its last successful send (design 8.19.6).</summary>
     public DbSet<MailboxRefusalRun> MailboxRefusalRuns => Set<MailboxRefusalRun>();
 
+    /// <summary>When a worker last looked for due emails (design 9.4): one row.</summary>
+    public DbSet<DispatcherPulse> DispatcherPulses => Set<DispatcherPulse>();
+
     public DbSet<Digests.DigestRun> DigestRuns => Set<Digests.DigestRun>();
 
     public DbSet<Digests.DigestItem> DigestItems => Set<Digests.DigestItem>();
@@ -75,6 +78,12 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.ToTable("mailbox_refusal_run");
             b.HasKey(x => x.Stream);
             b.Property(x => x.Stream).HasMaxLength(20);
+        });
+        modelBuilder.Entity<DispatcherPulse>(b =>
+        {
+            b.ToTable("dispatcher_pulse");
+            b.HasKey(x => x.Name);
+            b.Property(x => x.Name).HasMaxLength(20);
         });
         modelBuilder.Entity<Digests.DigestRun>(b =>
         {
