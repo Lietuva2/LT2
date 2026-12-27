@@ -129,6 +129,7 @@ internal sealed class BillProposalReads(
                               b.Number,
                               p.RegisteredOn,
                               p.Withdrawn,
+                              p.WithdrawnAt,
                               Title = d == null ? null : d.Title,
                               Text = d == null ? null : d.Text,
                               Source = d == null ? null : d.Source,
@@ -153,6 +154,7 @@ internal sealed class BillProposalReads(
                 Decisions = r.Withdrawn ? [] : decided,
                 Opinion = opinions.GetValueOrDefault(r.Id),
                 ConsideredOn = open && decided.Count == 0 && voted.TryGetValue((r.BillId, BillStage.Consideration), out var day) && day >= r.RegisteredOn ? day : null,
+                WithdrawnAt = r.WithdrawnAt,
             }, r.BillId);
         }).ToList();
     }
@@ -210,7 +212,7 @@ internal sealed class BillProposalReads(
         var lines = await (from l in db.ConclusionOpinions.AsNoTracking()
                            join d in db.ConclusionDocuments.AsNoTracking() on l.DocumentId equals d.Id
                            where numbers.Contains(d.BillNumber)
-                           select new { d.BillNumber, d.Day, d.FoundAt, Line = l }).ToListAsync(cancellationToken);
+                           select new { d.BillNumber, d.Day, d.FoundAt, d.ReadAt, Line = l }).ToListAsync(cancellationToken);
         if (lines.Count == 0)
         {
             return opinions;
@@ -221,9 +223,10 @@ internal sealed class BillProposalReads(
         {
             var conclusions = bill.GroupBy(l => (l.Line.DocumentId, l.Day, l.FoundAt)).OrderBy(d => d.Key.Day).ThenBy(d => d.Key.FoundAt)
                 .Select(d => (AgendaDocumentReader.PortalAddress(d.Key.DocumentId), (IReadOnlyList<ConclusionOpinion>)d.Select(l => l.Line).OrderBy(l => l.Position).ToList()));
+            var read = bill.DistinctBy(l => l.Line.DocumentId).ToDictionary(l => AgendaDocumentReader.PortalAddress(l.Line.DocumentId), l => (l.Day, KnownAt: l.ReadAt ?? l.FoundAt), StringComparer.Ordinal);
             foreach (var (id, opinion) in ProposalOpinionRules.Opinions(listed[bills[bill.Key]].ToList(), conclusions))
             {
-                opinions[id] = opinion;
+                opinions[id] = opinion with { On = read[opinion.Url].Day, KnownAt = read[opinion.Url].KnownAt };
             }
         }
 

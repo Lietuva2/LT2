@@ -715,6 +715,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("previous_since");
 
+                    b.Property<bool>("Proposals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("proposals");
+
                     b.Property<bool>("Responses")
                         .HasColumnType("boolean")
                         .HasColumnName("responses");

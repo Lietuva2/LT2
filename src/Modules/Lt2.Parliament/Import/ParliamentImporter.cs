@@ -1352,6 +1352,8 @@ internal sealed class ParliamentImporter(
             row.Revision = p.Revision;
             row.RegisteredOn = p.RegisteredOn;
             row.Url = p.Url;
+            // When it was withdrawn, for its supporters' email (design 8.33.8); one withdrawn before that was kept has no moment.
+            row.WithdrawnAt = !p.Withdrawn ? null : row.Withdrawn ? row.WithdrawnAt : clock.GetUtcNow();
             row.Withdrawn = p.Withdrawn;
             row.Institution = p.Institution;
             row.GoneAt = null;

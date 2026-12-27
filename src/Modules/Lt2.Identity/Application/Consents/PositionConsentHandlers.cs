@@ -12,9 +12,9 @@ namespace Lt2.Identity.Application.Consents;
 /// <summary>
 /// The explicit consent before a first position or a first "Man svarbu" (design 6.5): given against a versioned text and
 /// stored; withdrawing it (every version given) deletes the person's positions and marks in the same transaction (through
-/// <see cref="IPositionErasure"/>, owned by Appeals). A context of its own per operation.
+/// <see cref="IPositionErasure"/>, owned by Appeals), and the emails about supported proposals that have not gone yet. A context of its own per operation.
 /// </summary>
-internal sealed class PositionConsentHandlers(IDbContextFactory<IdentityDb> contexts, IPositionErasure erasure, TimeProvider clock)
+internal sealed class PositionConsentHandlers(IDbContextFactory<IdentityDb> contexts, IPositionErasure erasure, IOutbox outbox, TimeProvider clock)
 {
     public async Task<Result<Unit>> GiveAsync(ClaimsPrincipal principal, string textVersion, CancellationToken cancellationToken)
     {
@@ -61,6 +61,13 @@ internal sealed class PositionConsentHandlers(IDbContextFactory<IdentityDb> cont
         await CurrentPositionConsent.Live(db.Consents, userId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.WithdrawnAt, now), cancellationToken);
         await erasure.EraseAsync(userId, transaction.GetDbTransaction(), cancellationToken);
+
+        // Design 8.33.8: an email about a supported proposal that has not gone yet tells of that support.
+        if (await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken) is { } address)
+        {
+            await outbox.ForgetKindAsync(address, MessageKinds.ProposalNewsEmail, transaction.GetDbTransaction(), cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }

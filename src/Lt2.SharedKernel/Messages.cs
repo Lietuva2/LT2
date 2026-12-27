@@ -96,6 +96,9 @@ public static class MessageKinds
     /// </summary>
     public const string CommentNoticeEmail = "email.comment-notice";
 
+    /// <summary>What became of a proposal the person supports (design 8.33.8), in the person's email rhythm.</summary>
+    public const string ProposalNewsEmail = "email.proposal-news";
+
     /// <summary>
     /// A summary to MPs was prepared and goes at its time unless a moderator acts (design 8.19.2, owner 2026-11-17): one to every
     /// moderator and administrator account.
@@ -123,6 +126,26 @@ public static class LithuanianCounts
         return tens is >= 11 and <= 19 || units == 0 ? many : units == 1 ? one : few;
     }
 }
+
+/// <summary>
+/// One line of what became of a proposal (design 8.33.8). <paramref name="Outcome"/> and <paramref name="Part"/> are a decision's,
+/// <paramref name="Opinions"/> the main committee's, the numbers the final vote's (null while the site has not read them).
+/// </summary>
+/// <param name="Kind">One of <see cref="Lt2.Vocabulary.ProposalNewsKinds"/>.</param>
+/// <param name="AtAdoption">The decision was at Priėmimas.</param>
+/// <param name="MayReturn">Refused at Svarstymas and still open: it can be put to a vote again at Priėmimas.</param>
+public sealed record ProposalNewsLine(
+    string Kind, DateOnly? On = null, string? Outcome = null, string? Part = null, bool AtAdoption = false, bool MayReturn = false,
+    IReadOnlyList<ProposalOpinionPart>? Opinions = null, bool IsConsensus = false, int? For = null, int? Against = null, int? Abstain = null);
+
+/// <summary>
+/// Payload of <see cref="MessageKinds.ProposalNewsEmail"/> (design 8.33.8): what became of one proposal. It names the proposal and
+/// never says that the person supports it, nor their side or a count.
+/// </summary>
+/// <param name="NotKnown">The bill had its final vote and nothing tells whether the proposal is in it.</param>
+public sealed record ProposalNewsEmail(
+    string To, string BillNumber, string BillTitle, string Title, bool TitleByAi, IReadOnlyList<ProposalNewsLine> Lines, bool NotKnown,
+    string ProposalPath, string AccountPath, string? StopToken = null);
 
 /// <summary>One argument of the person's that got a comment (design 8.23.9): the bill and the link to the argument; never the comment.</summary>
 public sealed record CommentedArgumentLine(string BillNumber, string BillTitle, string Path, DateOnly? Day = null);

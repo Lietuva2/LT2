@@ -125,7 +125,7 @@ internal static partial class ProposalVoteRules
         foreach (var (id, on) in Matched(listed, votes, consideredOn))
         {
             // One doubtful vote, or two that say different things of the same, and nothing is said.
-            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id, v.Vote.Stage == BillStage.Adoption))).ToList();
+            var facts = on.Select(v => (v.Told, Fact: new ProposalDecisionFact(v.Read.Outcome ?? "", v.Read.Part, v.Vote.On, v.Vote.Id == 0 ? null : v.Vote.Id, v.Vote.Stage == BillStage.Adoption, v.Vote.HeldAt))).ToList();
             var whole = facts.Exists(f => f.Fact.Part is null);
             if (facts.TrueForAll(f => f.Told) && facts.GroupBy(f => f.Fact.Part).All(g => g.DistinctBy(f => f.Fact.Outcome).Count() == 1)
                 && (!whole || facts.DistinctBy(f => f.Fact.Outcome).Count() == 1))

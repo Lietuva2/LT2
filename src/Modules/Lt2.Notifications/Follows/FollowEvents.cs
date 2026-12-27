@@ -164,6 +164,16 @@ internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles t
         return pass.Run.ManyAsync<string, BillFacts>("bills", numbers.Distinct().ToList(), missing => Bills.FindManyAsync(titles, missing, cancellationToken));
     }
 
+    /// <summary>The bills' stage-result votes of the look-back, oldest first, read once per run.</summary>
+    protected Task<IReadOnlyDictionary<string, List<StageVoteFacts>>> StageVotesAsync(NoticePass pass, IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pass);
+        return pass.Run.ManyAsync<string, List<StageVoteFacts>>("stage-votes", numbers, async missing =>
+            (await Bills.StageResultsAsync(missing, pass.Now - FollowRules.EventLookBack, cancellationToken))
+                .GroupBy(v => v.BillNumber, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase));
+    }
+
     /// <summary>A bill as the email names it; one the catalogue no longer has is named by its number.</summary>
     protected static BillFacts Bill(IReadOnlyDictionary<string, BillFacts> facts, string number) =>
         facts.GetValueOrDefault(number) ?? new BillFacts(number, number);
