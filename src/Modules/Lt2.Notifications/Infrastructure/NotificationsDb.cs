@@ -17,6 +17,15 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     /// <summary>Per stream, the mailbox refusals in a row since its last successful send (design 8.19.6).</summary>
     public DbSet<MailboxRefusalRun> MailboxRefusalRuns => Set<MailboxRefusalRun>();
 
+    /// <summary>When each thing that must happen again and again last did (design 9.4).</summary>
+    public DbSet<Alerts.Pulse> Pulses => Set<Alerts.Pulse>();
+
+    /// <summary>What each alert says now (design 9.4).</summary>
+    public DbSet<Alerts.Alert> Alerts => Set<Alerts.Alert>();
+
+    /// <summary>Who gets which alerts (design 9.4).</summary>
+    public DbSet<Alerts.AlertReceiver> AlertReceivers => Set<Alerts.AlertReceiver>();
+
     public DbSet<Digests.DigestRun> DigestRuns => Set<Digests.DigestRun>();
 
     public DbSet<Digests.DigestItem> DigestItems => Set<Digests.DigestItem>();
@@ -75,6 +84,26 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.ToTable("mailbox_refusal_run");
             b.HasKey(x => x.Stream);
             b.Property(x => x.Stream).HasMaxLength(20);
+        });
+        modelBuilder.Entity<Alerts.Pulse>(b =>
+        {
+            b.ToTable("pulse");
+            b.HasKey(x => x.Name);
+            b.Property(x => x.Name).HasMaxLength(40);
+        });
+        modelBuilder.Entity<Alerts.Alert>(b =>
+        {
+            b.ToTable("alert");
+            b.HasKey(x => x.Kind);
+            b.Property(x => x.Kind).HasMaxLength(40);
+            b.Property(x => x.State).HasMaxLength(20);
+            b.Property(x => x.Detail).HasMaxLength(500);
+        });
+        modelBuilder.Entity<Alerts.AlertReceiver>(b =>
+        {
+            b.ToTable("alert_receiver");
+            b.HasKey(x => x.UserId);
+            b.Property(x => x.UserId).ValueGeneratedNever();
         });
         modelBuilder.Entity<Digests.DigestRun>(b =>
         {

@@ -1,4 +1,5 @@
 using System.Resources;
+using Lt2.Notifications.Alerts;
 using Lt2.Notifications.Infrastructure;
 using Lt2.Notifications.Outbox;
 using Lt2.Notifications.Templates;
@@ -70,16 +71,23 @@ public static class NotificationsModule
         services.AddScoped<IFollowerCounts, Follows.FollowerCounts>();
         services.AddSingleton<IModuleDatabase, NotificationsModuleDatabase>();
         services.AddOutboxRetry();
+
+        // Design 9.4: whether emails go, asked by the web host's /health/email.
+        services.AddSingleton<IOutboxHealth, OutboxHealth>();
+
+        // Design 9.4: who gets which alerts, chosen on the administrators' page.
+        services.AddScoped<IAlertChoices, AlertChoices>();
         return services;
     }
 
     /// <summary>
-    /// Registers <see cref="IOutboxRetry"/> alone, for the worker's <c>jobs</c> command, which has the database and nothing else
-    /// of the module (design 6.3).
+    /// Registers <see cref="IOutboxRetry"/> and <see cref="IPulses"/> alone, for the worker's <c>jobs</c> command, which has the
+    /// database and nothing else of the module (design 6.3).
     /// </summary>
     public static IServiceCollection AddOutboxRetry(this IServiceCollection services)
     {
         services.TryAddSingleton<IOutboxRetry, OutboxRetry>();
+        services.TryAddSingleton<IPulses, Pulses>();
         return services;
     }
 
@@ -91,6 +99,7 @@ public static class NotificationsModule
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.Section));
         services.AddOptions<MpStreamOptions>().Bind(configuration.GetSection(MpStreamOptions.Section));
         services.AddOptions<NoticesStreamOptions>().Bind(configuration.GetSection(NoticesStreamOptions.Section));
+        services.AddOptions<AlertsStreamOptions>().Bind(configuration.GetSection(AlertsStreamOptions.Section));
         services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
         services.AddSingleton<SignInCodeTemplate>();
         services.AddSingleton<AccountNoticeTemplate>();
@@ -153,7 +162,19 @@ public static class NotificationsModule
         services.AddEmail<MpMail.MpDigestEmail, MpMailTemplates>(MpMail.MpMailKinds.Digest, t => t.Digest);
         services.AddEmail<MpMail.MpIntroductionEmail, MpMailTemplates>(MpMail.MpMailKinds.Introduction, t => t.Introduction);
         services.AddEmail<MpMail.MpMailNoticeEmail, MpMailTemplates>(MpMail.MpMailKinds.Notice, t => t.Notice);
+        services.AddSingleton<AlertTemplates>();
+        services.AddEmail<AlertEmail, AlertTemplates>(MessageKinds.AlertEmail, t => t.Alert);
+        services.AddEmail<AlertTestEmail, AlertTemplates>(MessageKinds.AlertTestEmail, t => t.Test);
         services.AddSingleton<INotificationsDispatcher, OutboxDispatcher>();
+
+        // Design 9.4: the alerts, checked by the worker. The Parliament and Identity modules add their own sources.
+        services.AddSingleton<ISiteCertificate, SiteCertificate>();
+        services.AddScoped<IAlertSource, EmailsStoppedSource>();
+        services.AddScoped<IAlertSource, BouncesSource>();
+        services.AddScoped<IAlertSource, AgendaFailingSource>();
+        services.AddScoped<IAlertSource, BackupMissedSource>();
+        services.AddScoped<IAlertSource, CertificateSource>();
+        services.AddScoped<IAlertCheck, AlertCheck>();
         return services;
     }
 

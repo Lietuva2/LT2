@@ -347,6 +347,43 @@
   <data name="DigestReview.Reason.One" xml:space="preserve"><value>{0} argumentas</value></data>
   <data name="DigestReview.Reason.Few" xml:space="preserve"><value>{0} argumentai</value></data>
   <data name="DigestReview.Reason.Many" xml:space="preserve"><value>{0} argumentų</value></data>
+  <data name="Alert.Subject.raised" xml:space="preserve"><value>Lietuva 2.0 įspėjimas: {0}</value></data>
+  <data name="Alert.Subject.still" xml:space="preserve"><value>Lietuva 2.0 įspėjimas tebegalioja: {0}</value></data>
+  <data name="Alert.Subject.over" xml:space="preserve"><value>Lietuva 2.0 įspėjimas baigėsi: {0}</value></data>
+  <data name="Alert.Name.emails-stopped" xml:space="preserve"><value>laiškai neišeina</value></data>
+  <data name="Alert.Name.bounces" xml:space="preserve"><value>grįžta laiškai Seimo nariams</value></data>
+  <data name="Alert.Name.import-late" xml:space="preserve"><value>vėluoja Seimo duomenys</value></data>
+  <data name="Alert.Name.agenda-failing" xml:space="preserve"><value>nepavyksta perskaityti darbotvarkių</value></data>
+  <data name="Alert.Name.backup-missed" xml:space="preserve"><value>nepadaryta atsarginė kopija</value></data>
+  <data name="Alert.Name.certificate" xml:space="preserve"><value>baigiasi svetainės sertifikatas</value></data>
+  <data name="Alert.Name.registrations" xml:space="preserve"><value>neįprastai daug registracijų</value></data>
+  <data name="Alert.Email.codes" xml:space="preserve"><value>Prisijungimo kodai laukia ilgiau nei tris minutes.</value></data>
+  <data name="Alert.Email.notices" xml:space="preserve"><value>Pranešimai nariams ir komandai laukia ir neišeina.</value></data>
+  <data name="Alert.Email.mp" xml:space="preserve"><value>Laiškai Seimo nariams laukia ir neišeina.</value></data>
+  <data name="Alert.Email.alerts" xml:space="preserve"><value>Įspėjimai laukia ir neišeina.</value></data>
+  <data name="Alert.Email.failed" xml:space="preserve"><value>Per parą kelių laiškų nepavyko išsiųsti ir jų nebebandoma siųsti.</value></data>
+  <data name="Alert.Detail.bounces" xml:space="preserve"><value>Per parą grįžo laiškų Seimo nariams: {0} iš {1}.</value></data>
+  <data name="Alert.Detail.import-late" xml:space="preserve"><value>Seimo duomenys paskutinį kartą sėkmingai importuoti {0}.</value></data>
+  <data name="Alert.Never.import-late" xml:space="preserve"><value>Seimo duomenys dar nė karto nebuvo sėkmingai importuoti.</value></data>
+  <data name="Alert.Detail.agenda-failing" xml:space="preserve"><value>Seimo darbotvarkių nepavyksta perskaityti nuo {0}.</value></data>
+  <data name="Alert.Detail.backup-missed" xml:space="preserve"><value>Paskutinė atsarginė kopija padaryta {0}.</value></data>
+  <data name="Alert.Detail.certificate" xml:space="preserve"><value>Svetainės sertifikatas galioja iki {0}.</value></data>
+  <data name="Alert.Detail.registrations" xml:space="preserve"><value>Registracijų per parą: {0}. Įprastai per dieną: {1}.</value></data>
+  <data name="Alert.What.emails-stopped" xml:space="preserve"><value>Patikrinkite, ar veikia pašto serveris. Laukiantys laiškai išeis patys, kai jis veiks; tuos, kurių nebebandoma siųsti, vėl į eilę įtraukia komanda „jobs outbox-retry“.</value></data>
+  <data name="Alert.What.bounces" xml:space="preserve"><value>Grįžusių laiškų adresai įrašyti į sąrašą „Nesiunčiama“. Patikrinkite, ar tie adresai tebegalioja ir ar Seimo pašto serveris neatmeta siuntėjo.</value></data>
+  <data name="Alert.What.import-late" xml:space="preserve"><value>Svetainė rodo paskutinius gautus duomenis. Patikrinkite, ar veikia Seimo atvirų duomenų tarnyba ir kuo baigėsi importo darbai.</value></data>
+  <data name="Alert.What.agenda-failing" xml:space="preserve"><value>Patikrinkite, ar pasiekiamos lrs.lt ir e-seimas svetainės. Darbotvarkę galima įvesti ir ranka moderavimo puslapyje „Seimo darbotvarkė“.</value></data>
+  <data name="Alert.What.backup-missed" xml:space="preserve"><value>Patikrinkite atsarginių kopijų darbą serveryje.</value></data>
+  <data name="Alert.What.certificate" xml:space="preserve"><value>Sertifikatą jau turėjo pratęsti Caddy. Patikrinkite jo žurnalą ir ar serveris pasiekiamas per 80 ir 443 prievadus.</value></data>
+  <data name="Alert.What.registrations" xml:space="preserve"><value>Patikrinkite, ar registruojasi žmonės: galbūt apie svetainę rašo žiniasklaida, o gal registruojasi robotai.</value></data>
+  <data name="Alert.Since" xml:space="preserve"><value>nuo {0} galioja svetainės įspėjimas.</value></data>
+  <data name="Alert.Over" xml:space="preserve"><value>svetainės įspėjimas galiojo nuo {0} iki {1} ir baigėsi.</value></data>
+  <data name="Alert.Was" xml:space="preserve"><value>Įspėjimo priežastis: {0}</value></data>
+  <data name="Alert.Link" xml:space="preserve"><value>Kuriuos įspėjimus gauti, pasirenkate čia (reikia darbuotojo prieigos rakto): {0}</value></data>
+  <data name="AlertTest.Subject" xml:space="preserve"><value>Lietuva 2.0: bandomasis įspėjimo laiškas</value></data>
+  <data name="AlertTest.Body" xml:space="preserve"><value>tai bandomasis laiškas. Taip jus pasieks svetainės įspėjimai.</value></data>
+  <data name="AlertTest.Kinds" xml:space="preserve"><value>Pasirinkote gauti šiuos įspėjimus: {0}.</value></data>
+  <data name="AlertTest.None" xml:space="preserve"><value>Kol kas nepasirinkote nė vieno įspėjimo.</value></data>
   <data name="Digest.CopyOfOffice" xml:space="preserve"><value>Tai Seimo nario suvestinės kopija, siunčiama jums kaip jo biuro nariui. Seimo narys: {0}. Kaip dažnai gauti kopijas, pasirenkate savo paskyroje: {1}</value></data>
   <data name="Report.Subject" xml:space="preserve"><value>Jūsų pranešimas išnagrinėtas</value></data>
   <data name="Report.Body" xml:space="preserve"><value>išnagrinėjome jūsų pranešimą apie {0}.</value></data>

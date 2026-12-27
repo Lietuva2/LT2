@@ -260,6 +260,9 @@ public static class IdentityModule
 
         // The worker's daily notice of new feedback (design 8.10).
         services.AddScoped<IFeedback, Application.Feedback.FeedbackHandlers>();
+
+        // The worker's alert on many registrations in a day (design 9.4).
+        services.AddScoped<IAlertSource, RegistrationsSource>();
         return services;
     }
 

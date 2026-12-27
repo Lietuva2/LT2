@@ -179,7 +179,7 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
     public async Task For_staff_nothing_in_an_island_can_be_used_before_it_has_started()
     {
         var mod = await moderator.PageAsync();
-        foreach (var path in new[] { "/moderavimas", "/moderavimas?skiltis=argumentai", "/moderavimas?skiltis=komentarai", "/moderavimas?skiltis=be-aprasymo", "/moderavimas?skiltis=paslepti", "/moderavimas?skiltis=apribojimai", "/moderavimas/atsiliepimai", "/moderavimas/suvestines", "/moderavimas/darbotvarke", "/seimas/XVP-0412", "/seimas/XVP-0533", "/seimas/XVP-0618" })
+        foreach (var path in new[] { "/moderavimas", "/moderavimas?skiltis=argumentai", "/moderavimas?skiltis=komentarai", "/moderavimas?skiltis=be-aprasymo", "/moderavimas?skiltis=paslepti", "/moderavimas?skiltis=apribojimai", "/moderavimas/atsiliepimai", "/moderavimas/suvestines", "/moderavimas/darbotvarke", "/moderavimas/ispejimai", "/seimas/XVP-0412", "/seimas/XVP-0533", "/seimas/XVP-0618" })
         {
             await NothingUsableBeforeStartAsync(mod.Context, path);
         }

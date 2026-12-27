@@ -25,8 +25,8 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 - 8.4, 8.19.6: a sending subdomain with SPF, DKIM and DMARC; complaint and bounce reports from an email provider.
 - 9.1: a second web instance, the backup container (pgBackRest), the telemetry collector, host hardening, CDN and DDoS
   protection, a rehearsed recovery. 9.2: separate staging and production. 9.3: an image per commit in a registry, an
-  approved deploy, expand-then-contract migrations. 9.4: an external uptime check, a telemetry backend, dashboards,
-  alerts, runbooks, restore drills.
+  approved deploy, expand-then-contract migrations. 9.4: the outside service that watches `/health/ready` and
+  `/health/email`, a telemetry backend, dashboards, an SMTP account of the alerts' own, runbooks, restore drills.
 - 10: a load test.
 - 8.11.6: summaries of official positions; a weekly email about followed MPs (perhaps covered by the weekly rhythm,
   8.24).
@@ -344,6 +344,7 @@ for the lawyer).
 - 8.4, 8.19.3: the heading of a side with more than two published arguments, "Dažniausi argumentai už (iš {0}):" / "prieš (iš {0}):"
   (`EmailTemplates` `Digest.ReasonsOf.*`), and the same count beside a side on the public copy ("(iš {0})", `AppealText` `Digests.OfSide`) and on the moderators' screen (`AppealUi` `DigMod.OfSide`).
 - 8.19.3: the settings screen's group "Laiškų siuntimo ribos" and the three daily ceilings of the email streams (`AppealUi` `Admin.Group.email`, `Admin.Setting.Email:Ceiling*PerDay`, `Admin.Help.Email:Ceiling*PerDay`, `Admin.Unit.Email:Ceiling*PerDay`).
+- 9.4: the alerts' page "Įspėjimai" (`AppealUi` `Alerts.*`), the alerts' emails (`EmailTemplates` `Alert.*`, `AlertTest.*`) and the refusal of an unknown one (`ProblemText` `alerts.kind-unknown`, `ValidationMessages` `Alerts.Kinds`).
 - 6.5, 8.4, 8.25.1: the refusals when a consent text in force is not the one the form showed, "Galioja kitas sutikimo
   tekstas. …" (`ProblemText` `consent.outdated`, `party.consent-outdated`, `profile.consent-outdated`).
 - 6.2: the texts while registering needs no invitation: "Registruokitės." (`UiText` `SignIn.ToRegister`), "Atėjote su kvietimo

@@ -19,7 +19,7 @@ Policy-based, with resource handlers where ownership matters.
 | Visitor | Read all public pages and public API. |
 | Member (confirmed email; invited while registration needs an invitation, 6.2) | Take a side, write and endorse reasons, report content; comment under arguments, statements and responses and mark a comment "Sutinku" (8.23). |
 | Verified MP / office member (`politician_link`) | Publish and edit that MP's response; manage that MP's email preferences; comment as the MP under that MP's own response, in a passkey session (8.23.2). |
-| Moderator | Review bills' records and reasons, merge, hide (reported comments too, 8.23.8), correct planned dates, hold a send, approve an urgent send, restrict an account from writing and lift that. |
+| Moderator | Review bills' records and reasons, merge, hide (reported comments too, 8.23.8), correct planned dates, hold a send, approve an urgent send, restrict an account from writing and lift that, choose which of the site's alerts to get (9.4). |
 | Administrator | Roles, resetting an account, locking and unlocking an account (8.3), ending an MP's link, runtime settings, invitation codes, usage statistics, the MP sending screens, and the jobs dashboard ("Foniniai darbai", `/administravimas/darbai`: the recurring jobs, their runs and failures, "Trigger now"); every moderator action, restricting an account from writing and lifting that included. Cannot read individual positions through any screen. |
 
 The same jobs are reached from the worker's container, for whoever can already run commands there (and so reach the
@@ -27,7 +27,8 @@ database and its secrets): `dotnet Lt2.Worker.dll jobs list` lists them with the
 fires), next and last run, and `jobs trigger {id}` is "Trigger now", enqueued for the worker and audited
 (`jobs.command-trigger`, by the system, the job's id as the target, no details); `jobs outbox-retry` makes the emails
 that gave up after their retries (6.8) due again at once, with no attempts counted, and is audited
-(`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details). No web address serves it, so the
+(`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details); `jobs backup-done` is the backup script's word that a backup was made (9.4),
+audited as `jobs.command-backup-done`. No web address serves it, so the
 dashboard keeps its rule; it is how an operator or an agent without a staff passkey runs a job on a local stack
 (`docker exec {project}-worker-1 dotnet Lt2.Worker.dll jobs trigger parliament-members`).
 `dotnet Lt2.Worker.dll seimas-probe` asks the Seimas's open data and one e-seimas document (as the open data links it)

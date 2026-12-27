@@ -59,31 +59,49 @@ internal sealed class NoticesStreamOptions
 }
 
 /// <summary>
+/// The alerts stream (design 9.4): from its own sender address (<c>Email:Alerts:FromAddress</c>) and, when
+/// <c>Email:Alerts:Smtp:Host</c> is set, over its own SMTP account (<c>Email:Alerts:Smtp</c>); otherwise the common account, where
+/// an alert that emails have stopped waits with them.
+/// </summary>
+internal sealed class AlertsStreamOptions
+{
+    public const string Section = "Email:Alerts";
+
+    public string FromAddress { get; set; } = "ispejimai@lt2.localhost";
+
+    public string FromName { get; set; } = "Lietuva 2.0";
+
+    public SmtpOptions? Smtp { get; set; }
+}
+
+/// <summary>
 /// Sends email over SMTP with MailKit. Locally this delivers to the Mailpit container. A connection (the dispatcher keeps one
 /// from batch to batch while messages are due) holds one SMTP connection per account, made when its first message is sent and
-/// made again, once, if the server dropped it; notices and MP mail go on their own streams (design 8.19.3) with their own
+/// made again, once, if the server dropped it; notices, MP mail and alerts go on their own streams (design 8.19.3) with their own
 /// sender address, over the common account's connection unless they have an account of their own.
 /// </summary>
-internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions<MpStreamOptions> mp, IOptions<NoticesStreamOptions> notices) : IEmailTransport
+internal sealed class SmtpEmailTransport(
+    IOptions<SmtpOptions> options, IOptions<MpStreamOptions> mp, IOptions<NoticesStreamOptions> notices, IOptions<AlertsStreamOptions> alerts) : IEmailTransport
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
-        await using var connection = new AccountConnections(options.Value, mp.Value, notices.Value);
+        await using var connection = new AccountConnections(options.Value, mp.Value, notices.Value, alerts.Value);
         await connection.SendAsync(message, cancellationToken);
     }
 
     public Task<IEmailConnection> ConnectAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IEmailConnection>(new AccountConnections(options.Value, mp.Value, notices.Value));
+        Task.FromResult<IEmailConnection>(new AccountConnections(options.Value, mp.Value, notices.Value, alerts.Value));
 
     /// <summary>
     /// One SMTP connection per account, made on first use: the streams that fall back to the common account share its connection,
     /// so a sender never has two open to one account (the provider limits them), each stream with its own sender address.
     /// </summary>
-    private sealed class AccountConnections(SmtpOptions common, MpStreamOptions mp, NoticesStreamOptions notices) : IEmailConnection
+    private sealed class AccountConnections(SmtpOptions common, MpStreamOptions mp, NoticesStreamOptions notices, AlertsStreamOptions alerts) : IEmailConnection
     {
         private SmtpConnection? _common;
         private SmtpConnection? _notices;
         private SmtpConnection? _mp;
+        private SmtpConnection? _alerts;
 
         public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
         {
@@ -92,13 +110,14 @@ internal sealed class SmtpEmailTransport(IOptions<SmtpOptions> options, IOptions
             {
                 EmailStreams.Mp => Of(mp.Smtp, ref _mp).SendAsync(message, mp.FromName, mp.FromAddress, cancellationToken),
                 EmailStreams.Notices => Of(notices.Smtp, ref _notices).SendAsync(message, notices.FromName, notices.FromAddress, cancellationToken),
+                EmailStreams.Alerts => Of(alerts.Smtp, ref _alerts).SendAsync(message, alerts.FromName, alerts.FromAddress, cancellationToken),
                 _ => Common().SendAsync(message, common.FromName, common.FromAddress, cancellationToken),
             };
         }
 
         public async ValueTask DisposeAsync()
         {
-            foreach (var connection in new[] { _common, _notices, _mp })
+            foreach (var connection in new[] { _common, _notices, _mp, _alerts })
             {
                 if (connection is not null)
                 {

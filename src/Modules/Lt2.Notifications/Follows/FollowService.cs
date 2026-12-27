@@ -415,7 +415,10 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
         // Design 8.19.3 (owner, 2026-11-17): an office member's own choice of copies of the MP's summaries.
         var officeCopies = await db.OfficeCopies.AsNoTracking().Where(c => c.UserId == userId)
             .Select(c => new { mpSeimasPersonId = c.SeimasPersonId, frequency = c.Frequency, changedAt = c.ChangedAt }).ToListAsync(cancellationToken);
-        return new { follows, emails = notices, officeCopies };
+        // Design 9.4: the alerts a moderator or an administrator chose to get.
+        var alerts = await db.AlertReceivers.AsNoTracking().Where(r => r.UserId == userId)
+            .Select(r => new { kinds = r.Kinds, changedAt = r.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
+        return new { follows, emails = notices, officeCopies, alerts };
     }
 
     public async Task EraseAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken)
@@ -430,6 +433,7 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
                  {
                      "DELETE FROM notify.follow WHERE user_id = @user", "DELETE FROM notify.notice_setting WHERE user_id = @user",
                      "DELETE FROM notify.member_mail_token WHERE user_id = @user",
+                     "DELETE FROM notify.alert_receiver WHERE user_id = @user",
 
                      // An office member's copies (design 8.19.3): the choice, and the delivery rows that name the account.
                      "DELETE FROM notify.office_copy WHERE user_id = @user",
