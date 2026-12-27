@@ -72,7 +72,8 @@ VPS, which also runs the owner's other sites:
   the last five kept; when the copy fails, nothing is deployed. After the restart the deploy fails unless `/health/ready`
   answers and the worker, which has no health address, is running and has not restarted 20 seconds on; a failed deploy
   leaves going back to the `rollback` command (the database stays as migrated).
-- **Not built there:** the host hardening, two `web` instances, backups, telemetry and alerts (9.4), real email.
+- **Not built there:** the host hardening, two `web` instances, backups, telemetry, the alerts that 9.4
+  lists as not built, real email.
 
 **Not built.** A separate staging and production pair: staging on its own small VPS or isolated project, synthetic
 data only, emails captured and never delivered, never receiving production data.
@@ -95,14 +96,57 @@ expand-then-contract so the old and new versions can run side by side.
 
 ## 9.4 Watching it
 
-- Health endpoints: `/health/live` (liveness) and `/health/ready` (readiness).
+- Health endpoints: `/health/live` (liveness), `/health/ready` (readiness) and `/health/email` (whether emails go).
+- **The alert about email comes from outside.** An email of ours cannot say that our emails have stopped, so the site only
+  answers whether they go, and a monitoring service outside our server asks every few minutes and tells the owner through
+  its own channels. The same service watches `/health/ready`, which covers a server or a site that is down. `/health/email`
+  is open to anyone, like the other two; it answers 200 with `ok`, or 503 with the words below, separated by spaces: no
+  number, time or address. It is no part of readiness: the site serves its pages while emails wait.
+
+  | Word | What has stopped | When |
+  |---|---|---|
+  | `worker` | The worker is not looking for due emails, so nothing goes | Its pulse (`notify.pulse`, `outbox`, written every 30 seconds) is 5 minutes old, or there is none |
+  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10 |
+  | `notices`, `mp`, `alerts` | The members' and the team's notices; the MPs' emails; the alerts below | Emails are due and none has gone on that stream for 30 minutes, so a long batch that is going is no alert; a stream at its daily ceiling (8.19.3) waits on purpose, and counts only when one email has waited 24 hours |
+  | `failed` | Emails that gave up after their retries | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
+  | `unknown` | The outbox could not be read | The database did not answer |
+
+  Why a stream has stopped is in the worker's log (8.19.6: refused, or the mail server not reached). The limits are
+  constants, tied to the pauses and to how long a code is good for (`OutboxAlertRules`).
+- **The site's own alerts** go by email to the moderators and administrators, each choosing for themselves which ones to get;
+  until they tick one they get none. Every five minutes the worker (the job `alerts`) looks at each:
+
+  | Alert | Raised when |
+  |---|---|
+  | `emails-stopped` | `/health/email` would name anything but `worker`: a silent worker sends no alert either, so only the outside monitor can tell of it |
+  | `bounces` | In 24 hours at least 3 MPs' addresses were refused by their mail server, and that is at least 5 % of the emails to MPs. Plain SMTP tells only of a refusal at once, not of a later bounce (8.19.6) |
+  | `import-late` | The last import that succeeded ended more than 6 hours ago, or none has in 6 hours of trying |
+  | `agenda-failing` | The agenda watcher or the reader of the draft agenda documents (8.4) failed 3 runs in a row; one that is switched off is not looked at |
+  | `backup-missed` | The backup script last said `jobs backup-done` more than 26 hours ago; before the first time nothing is expected |
+  | `certificate` | The certificate the site serves at its own address ends in less than 10 days; Caddy renews it a month before. Read at most once an hour, over a connection to the site's own address and nowhere else, refused once the date is seen; not on a local address |
+  | `registrations` | At least 50 registrations in 24 hours, and at least 3 times the usual day of the 14 days before |
+
+  Who chose an alert gets an email when an alert is raised, one a day while it stays raised, and one when it is over: 30 minutes
+  after the readings turned good, so what comes and goes is one alert. What cannot be looked at (`unknown`) neither raises
+  an alert nor ends one. A later email about an alert takes the place of an earlier one still waiting. The emails hold what
+  was seen, in one sentence, and what to look at: never a person. The limits are constants (`AlertRules`,
+  `ImportAlertRules`, `RegistrationAlertRules`); what is chosen is which alerts one gets.
+- **The staff's page "Įspėjimai"** (`/moderavimas/ispejimai`, linked from "Moderavimas" and from the settings; the moderators'
+  policy, 6.3): every alert with a tick box for oneself, saved at once, when it is raised, what it says now, and "Šio įspėjimo
+  niekas negauna" where nobody chose it; never who did. A button sends a test email to oneself. The emails go to the
+  account's own address, read when they are written, so a changed address needs nothing here, and only while the account
+  holds an activated moderator's or administrator's role: a choice made in a role taken away sends nothing. An alert no
+  longer chosen and not yet sent is withdrawn. A changed choice is audited; the choice is in the person's export and goes
+  with the account.
+- **The alerts are an email stream of their own** (`alerts`, 8.19.3, 9.6), with no daily ceiling. Until it has its own SMTP
+  account an alert that emails have stopped waits in the same queue as they do, and where all mail is caught it reaches
+  nobody.
 - Telemetry: Serilog and OpenTelemetry traces, metrics and logs go over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set;
   health requests are not traced. Failed imports and summary runs are logged as errors.
 
-**Not built.** An external uptime check; one telemetry backend with EU storage (a hosted free tier or a self-hosted
-single-node stack) with dashboards (request errors, import freshness, outbox age, digest runs, email bounces,
-registrations per day); alerts (import older than expected, agenda watcher failing, outbox stuck, bounce rate up, backup
-missed, certificate near expiry, an unusual jump in registrations); runbooks in `deploy/runbooks/` (restore from backup,
+**Not built.** The monitoring service itself is not chosen or set up; one telemetry backend with EU storage (a hosted
+free tier or a self-hosted single-node stack) with dashboards (request errors, import freshness, outbox age, digest runs, email bounces,
+registrations per day); the backups themselves (9.1), so nothing says `jobs backup-done` yet; an own SMTP account for the alerts; runbooks in `deploy/runbooks/` (restore from backup,
 rotate secrets, stop all outgoing email, respond to a data incident, including the 72-hour notification duty); a
 restore drill before launch and every quarter.
 
@@ -205,10 +249,11 @@ a page is the visitors' copy above, in the web process).
 ## 9.6 Email
 
 The provider is **plain SMTP**, for now `smtp.hostinger.com` (owner, 2026-11-19), configured like any host (`LT2_SMTP_*`,
-`LT2_NOTICES_SMTP_*`, `LT2_MP_SMTP_*`; README). There are **three mailboxes**, one per stream (8.19.3): `codes` (the common
+`LT2_NOTICES_SMTP_*`, `LT2_MP_SMTP_*`; README). There are **three mailboxes**, one per stream of 8.19.3 but the alerts': `codes` (the common
 account: sign-in codes and account security), `notices` (members' and the team's emails) and `mp` (MP mail), each with its own
 sender address and password (secrets `smtp_password`, `notices_smtp_password`, `mp_smtp_password`). A stream with no account of
-its own uses the common one, as on the local stack, where Mailpit takes all three. The worker sends four emails at once, each
+its own uses the common one, as on the local stack, where Mailpit takes all of them. The **alerts** (9.4, `LT2_ALERTS_SMTP_*`, secret `alerts_smtp_password`)
+do best on an account at another provider, so that they go when the rest does not. The worker sends four emails at once, each
 over a connection of its own (6.8; `src/Lt2.Worker/appsettings.json` `Outbox:Senders`). Streams on one account share each
 sender's connection, so an account never has more connections than there are senders; a provider that allows fewer needs a
 smaller number.

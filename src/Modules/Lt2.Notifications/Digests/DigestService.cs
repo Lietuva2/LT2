@@ -624,7 +624,7 @@ internal sealed class DigestService(
     {
         var pool = await source.ReasonPoolAsync(items.Select(i => i.RecordId).ToList(), now, ct);
         var chosen = ChoiceRules.Choose(pool, DigestRules.ReasonsPerSide);
-        var moderators = approved is null ? await staff.ModeratorAddressesAsync(ct) : [];
+        var moderators = approved is null ? (await staff.AddressesByAccountAsync(ct)).Values : [];
         var minimums = await MinimumsAsync(null, ct);
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);

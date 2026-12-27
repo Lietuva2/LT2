@@ -40,7 +40,7 @@ Voting with delegation is not designed; do not build towards it.
   An emailed code sets `OutboxMessage.ReplaceKey` (`replace_key`), and whoever replaces it calls `IOutbox.WithdrawAsync` with the key
   before writing the new one (design 6.8); the dispatcher asks `StillThereAsync` before it starts such a row. Tests count codes
   issued with `CodesSentAsync`, not the outbox's rows.
-- **Three streams (design 8.19.3, owner 2026-11-19).** The stream of an outbox kind is chosen in one table, `EmailStreams`
+- **Four streams (design 8.19.3, owner 2026-11-19; `alerts`, design 9.4).** The stream of an outbox kind is chosen in one table, `EmailStreams`
   (Notifications/Outbox), and the dispatcher stamps it on the message (`EmailMessage.Stream`); `EmailStreamTests` fails until a
   new kind is in the table. **`codes`** (sender `Email:Smtp:FromAddress`, account `Email:Smtp`): `email.sign-in-code`,
   `email.account-notice` (passkey added, role granted or activated, account reset, MP link and office changes),
@@ -48,7 +48,8 @@ Voting with delegation is not designed; do not build towards it.
   `email.mp-takeover-link`. **`notices`** (`Email:Notices:FromAddress`, `Email:Notices:Smtp` when its host is set, else the common
   account; secret `notices_smtp_password`): every other `email.*` kind (follow, gathered, comment, moderation, report-decided,
   writing-restriction, feedback reply and notice, organisation notice, profile notice, MP-response notice, office
-  invitation, digest-review). **`mp`**: the three `email.mp-*` kinds (`Email:Mp`). Each stream has a daily ceiling, the
+  invitation, digest-review). **`mp`**: the three `email.mp-*` kinds (`Email:Mp`). **`alerts`**: `email.alert` and
+  `email.alert-test` (`Email:Alerts`, secret `alerts_smtp_password`), no ceiling. Each other stream has a daily ceiling, the
   settings `Email:CeilingCodesPerDay`, `Email:CeilingNoticesPerDay`, `Email:CeilingMpPerDay` (0 = none, group "Laiškų siuntimo
   ribos" on the settings screen), the rule `StreamCeilings.Remaining`; the dispatcher counts `notify.stream_send` (one row
   per email sent, purged after two days by the daily clean-up) and the rows under an unexpired claim, in one statement under an
@@ -73,6 +74,21 @@ Voting with delegation is not designed; do not build towards it.
   fails no row. A row that gave up after `Outbox:MaxAttempts` is due again by the worker's `jobs outbox-retry`
   (`IOutboxRetry`, `OutboxRetry`: attempts back to 0, its MP delivery back to `queued` or `introduced`; `JobsCommandTests`). Tests: `EmailStreamTests` (unit), `EmailStreamDispatchTests` (integration, a fake transport, or real SMTP to `FakeSmtpServer`
   in `Infrastructure/` for the kept and dropped connection).
+- **Whether emails go (design 9.4).** `GET /health/email` (`EmailHealthCheck`, Web/Services/Problems.cs) asks `IOutboxHealth`
+  (`OutboxHealth`, Notifications/Outbox/OutboxAlerts.cs, in the web host: the worker may be what has stopped) and answers 200 `ok` or 503
+  with the words of `EmailAlertCodes` (Lt2.Vocabulary). The rule is `OutboxAlertRules.Stopped` over each stream's `StreamState`;
+  the dispatcher writes `notify.pulse` (`Pulse.Outbox`) at most every `PulseEvery` (30 seconds). Tests: `OutboxAlertRuleTests` (unit),
+  `EmailAlertTests` (integration).
+- **The site's own alerts (design 9.4).** The kinds are `AlertKinds`; each is one `IAlertSource` (SharedKernel) in the module that owns
+  its data: `ImportLateSource` (Parliament), `RegistrationsSource` (Identity), the rest in `Notifications/Alerts/AlertSources.cs`
+  (`SiteCertificate` reads the certificate of `Site:Address`). `AlertsJob` (every 5 minutes) runs `IAlertCheck`
+  (`AlertCheck`): the pure `AlertRules.Take` says which email a reading calls for (`AlertSteps`), one `email.alert` per moderator or administrator
+  who chose the kind (`notify.alert_receiver`; the address from `IStaffAddresses`), with `ReplaceKey` `alert:{kind}:{user}`. A job or a command says how its run went through `IPulses`
+  (`PulseNames`; `AgendaWatchJob`, `AgendaDocumentsJob`, `jobs backup-done`). An alert's sentence is `Alert.Detail.{kind}`
+  in `EmailTemplates.resx`, written into `notify.alert.detail` so the page shows the same. A new alert: a constant in `AlertKinds`, its source, and its texts (`Alert.Name.`,
+  `Alert.Detail.`, `Alert.What.`; `AppealUi` `Alerts.Kind.`, `Alerts.When.`), which `AlertTemplateTests` asks for. The page is
+  `AlertsStaff.razor` over `IAlertsApi` (`/api/v1/moderation/alerts`, `AlertReads`, `IAlertChoices`). Tests: `AlertRuleTests`,
+  `AlertTemplateTests` (unit), `AlertsTests` (integration).
 - **Demonstration emails (owner, 2026-11-20).** `migrator --demo-emails` (`DemoEmails`, `src/Lt2.DemoData`, through `IOutbox`) queues one email of every
   outbox kind in `EmailStreams`, and of each variant a kind has, from invented data to `NAME@pavyzdys.test`, written with the real
   payload types and `OutboxMessage.Create` through `OutboxWriter`, so the worker renders them with the real renderers and Mailpit

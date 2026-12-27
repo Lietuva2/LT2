@@ -147,7 +147,8 @@ with an activated staff role can be deleted only from a session signed in with i
 
 Stop with `docker compose -f deploy/compose.yaml down` (add `-v` to delete the database).
 
-Other useful addresses: `/openapi/v1.json` (API description), `/health/live`, `/health/ready`.
+Other useful addresses: `/openapi/v1.json` (API description), `/health/live`, `/health/ready`,
+`/health/email` (whether emails go).
 
 ## Build and test
 
@@ -278,8 +279,8 @@ request a second),
 `apps.lrs.lt` is the only host the worker may call; a redirect to another host is refused too), and mount real secrets.
 
 The email provider is plain SMTP (design 9, 8.19.3): for now a Hostinger mailbox per stream (`smtp.hostinger.com`, port 587 with
-`StartTls`, or 465 with `SslOnConnect`), configurable like any other host. Email goes on three streams, each with its own sender
-address, optionally its own SMTP account and its own daily ceiling (runtime settings `Email:CeilingCodesPerDay`,
+`StartTls`, or 465 with `SslOnConnect`), configurable like any other host. Email goes on four streams, each with its own sender
+address, optionally its own SMTP account and, but for the alerts, its own daily ceiling (runtime settings `Email:CeilingCodesPerDay`,
 `Email:CeilingNoticesPerDay`, `Email:CeilingMpPerDay`, 0 = none, on the settings screen). `LT2_SMTP_*` and `LT2_MAIL_FROM` are the
 common account and the sender of the **codes** stream (sign-in codes and every account-security email); the **notices** stream
 (everything else to members and the team) adds:
@@ -288,6 +289,16 @@ common account and the sender of the **codes** stream (sign-in codes and every a
 |---|---|
 | `LT2_MAIL_FROM_NOTICES` | `Email:Notices:FromAddress`: the sender of members' and the team's emails, an address of the sending domain. |
 | `LT2_NOTICES_SMTP_HOST`, `LT2_NOTICES_SMTP_PORT`, `LT2_NOTICES_SMTP_SECURITY`, `LT2_NOTICES_SMTP_USERNAME` | `Email:Notices:Smtp`: the notices' own SMTP account (port 587 and `StartTls` by default); with the host empty notices use the common account (`LT2_SMTP_*`). Its password is the secret `notices_smtp_password`. |
+
+The **alerts** to whoever keeps the site running (design 9.4; moderators and administrators each choose theirs on `/moderavimas/ispejimai`) add:
+
+| Variable | Meaning |
+|---|---|
+| `LT2_MAIL_FROM_ALERTS` | `Email:Alerts:FromAddress`: the alerts' sender, an address the account below may send from. |
+| `LT2_ALERTS_SMTP_HOST`, `LT2_ALERTS_SMTP_PORT`, `LT2_ALERTS_SMTP_SECURITY`, `LT2_ALERTS_SMTP_USERNAME` | `Email:Alerts:Smtp`: the alerts' own SMTP account (port 587 and `StartTls` by default), best at another provider than the rest; with the host empty alerts use the common account (`LT2_SMTP_*`), so an alert that emails have stopped waits with them, and on a stack whose mail is caught it reaches nobody. Its password is the secret `alerts_smtp_password`. |
+
+A backup script tells the site that it made a backup and copied it away with
+`docker exec lt2-worker-1 dotnet Lt2.Worker.dll jobs backup-done`; from the first time on, 26 hours without it raise an alert.
 
 MP mail (design 8.19) adds:
 
@@ -301,9 +312,10 @@ MP mail (design 8.19) adds:
 | `LT2_RATE_MP_MAIL` | Requests per client address to an MP's link pages and token routes in 15 minutes (default 60); only the local `.env` raises it. |
 | `LT2_RATE_BOT_CHALLENGES` | Proof-of-work challenges per client address in 15 minutes (design 6.4; default 150); only the local `.env` raises it. |
 
-and three secrets, `mail_hash_key` (web and worker: the suppression list's keyed hashes, the MPs' link tokens and the members' stop links of design 8.24.1; changing
+and four secrets, `mail_hash_key` (web and worker: the suppression list's keyed hashes, the MPs' link tokens and the members' stop links of design 8.24.1; changing
 it breaks every link already emailed and forgets the suppressed addresses), `mp_smtp_password` (worker; empty while
-MP mail uses the common account) and `notices_smtp_password` (worker; empty while notices use the common account). **On an
+MP mail uses the common account), `notices_smtp_password` (worker; empty while notices use the common account) and
+`alerts_smtp_password` (worker; empty while alerts use the common account). **On an
 existing deployment, run `init-secrets.py` again (with the same directory, as root on Linux) before using the new compose
 file:** it creates the missing files and keeps the others; without them compose refuses to start.
 

@@ -54,6 +54,7 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Digests.IDigestsApi, HttpDigestsApi>();
         services.AddScoped<Lt2.Api.Contracts.Digests.IMpMailApi, HttpMpMailApi>();
         services.AddScoped<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, HttpMpSendingAdminApi>();
+        services.AddScoped<Lt2.Api.Contracts.Alerts.IAlertsApi, HttpAlertsApi>();
         services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationsApi, HttpOrganisationsApi>();
         services.AddScoped<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, HttpOrganisationModerationApi>();
         services.AddLt2Validators();

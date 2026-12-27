@@ -94,6 +94,7 @@ public static class ParliamentModule
         services.AddTransient<ISeimasClient, SeimasClient>();
         services.AddScoped<IParliamentStatistics, ParliamentStatistics>();
         services.AddScoped<IParliamentImport, ParliamentImporter>();
+        services.AddScoped<IAlertSource, ImportLateSource>();
         services.AddParliamentAgenda(configuration);
         services.AddParliamentAgendaDocuments(configuration);
         services.AddParliamentBillTexts(configuration);

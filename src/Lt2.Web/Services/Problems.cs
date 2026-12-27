@@ -1,5 +1,6 @@
 using Lt2.Api.Contracts;
 using Lt2.SharedKernel;
+using Lt2.Vocabulary;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Extensions.Localization;
 
@@ -146,5 +147,34 @@ internal sealed class DatabaseHealthCheck(Npgsql.NpgsqlDataSource dataSource) : 
         {
             return Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("Database unavailable", ex);
         }
+    }
+}
+
+/// <summary>
+/// Whether emails go (design 9.4), for an outside monitor: an alert about email cannot be an email of ours. Not part of readiness: the
+/// site serves its pages while emails wait.
+/// </summary>
+internal sealed class EmailHealthCheck(Lt2.Notifications.IOutboxHealth outbox) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
+{
+    public const string Name = "email";
+
+    public async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(
+        Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var stopped = await outbox.StoppedAsync(cancellationToken);
+        return stopped.Count == 0
+            ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(EmailAlertCodes.Ok)
+            : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy(string.Join(' ', stopped));
+    }
+
+    /// <summary>The words alone, as plain text; of an outbox that could not be read only that, never the error's text.</summary>
+    public static Task WriteAsync(HttpContext http, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(report);
+        var entry = report.Entries[Name];
+        http.Response.ContentType = "text/plain; charset=utf-8";
+        return http.Response.WriteAsync(entry.Exception is null && entry.Description is { } words ? words : EmailAlertCodes.Unknown, http.RequestAborted);
     }
 }

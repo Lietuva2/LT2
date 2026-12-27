@@ -15,8 +15,8 @@ using Lt2.Worker;
 using Npgsql;
 
 // Lt2.Worker: Hangfire server for scheduled and retried jobs, plus the outbox dispatcher (design 3, 9.1).
-// "jobs list" and "jobs trigger {id}" instead list or trigger the recurring jobs and exit, with no server, and "jobs outbox-retry"
-// makes the emails that gave up due again (design 6.3). "seimas-probe" says whether this server reaches lrs.lt over IPv4
+// "jobs list" and "jobs trigger {id}" instead list or trigger the recurring jobs and exit, with no server, "jobs outbox-retry"
+// makes the emails that gave up due again (design 6.3), and "jobs backup-done" notes a backup for the alert on a missed one (9.4). "seimas-probe" says whether this server reaches lrs.lt over IPv4
 // and IPv6 (design 7.2), and exits.
 if (JobsCommand.Matches(args))
 {
@@ -105,6 +105,7 @@ static async Task<int> RunJobsCommandAsync(string[] args)
         host.Services.GetRequiredService<JobStorage>(),
         host.Services.GetRequiredService<IAuditLog>(),
         host.Services.GetRequiredService<IOutboxRetry>(),
+        host.Services.GetRequiredService<IPulses>(),
         Console.Out,
         CancellationToken.None);
 }

@@ -98,8 +98,10 @@ public sealed class EmailStreamTests
     [Fact]
     public void Every_stream_has_its_own_ceiling_setting_that_is_off_by_default_and_never_negative()
     {
-        var keys = EmailStreams.All.Select(StreamCeilings.KeyOf).ToList();
-        keys.Select(k => k.Name).Distinct().Count().ShouldBe(EmailStreams.All.Count);
+        // The alerts (design 9.4) have none: they are few, and say when the rest has stopped.
+        StreamCeilings.KeyOf(EmailStreams.Alerts).ShouldBeNull();
+        var keys = EmailStreams.All.Select(StreamCeilings.KeyOf).OfType<SettingKey<int>>().ToList();
+        keys.Select(k => k.Name).Distinct().Count().ShouldBe(EmailStreams.All.Count - 1);
         foreach (var key in keys)
         {
             key.Default.ShouldBe(0, key.Name);

@@ -171,6 +171,14 @@ services:
       Email__Mp__Smtp__Port: ${LT2_MP_SMTP_PORT:-587}
       Email__Mp__Smtp__Security: ${LT2_MP_SMTP_SECURITY:-StartTls}
       Email__Mp__Smtp__UserName: ${LT2_MP_SMTP_USERNAME:-}
+      # The alerts to whoever keeps the site running (design 9.4): their sender address and, when LT2_ALERTS_SMTP_HOST is set,
+      # their own SMTP account, best at another provider (password in secrets/alerts_smtp_password); otherwise the common
+      # account above, where an alert that emails have stopped waits with them.
+      Email__Alerts__FromAddress: ${LT2_MAIL_FROM_ALERTS:-ispejimai@lt2.localhost}
+      Email__Alerts__Smtp__Host: ${LT2_ALERTS_SMTP_HOST:-}
+      Email__Alerts__Smtp__Port: ${LT2_ALERTS_SMTP_PORT:-587}
+      Email__Alerts__Smtp__Security: ${LT2_ALERTS_SMTP_SECURITY:-StartTls}
+      Email__Alerts__Smtp__UserName: ${LT2_ALERTS_SMTP_USERNAME:-}
       # Design 8.19.1, as for the web: invented data sends MP mail only where all mail is caught.
       Demo__Allowed: ${LT2_DEMO_DATA:-false}
       Email__Caught: ${LT2_MAIL_CAUGHT:-false}
@@ -219,6 +227,8 @@ services:
         target: Email__Notices__Smtp__Password
       - source: mp_smtp_password
         target: Email__Mp__Smtp__Password
+      - source: alerts_smtp_password
+        target: Email__Alerts__Smtp__Password
       - source: mail_hash_key
         target: Security__MailHashKey
       - source: ai_api_key
@@ -354,6 +364,8 @@ secrets:
     file: ${LT2_SECRETS_DIR:-./secrets}/notices_smtp_password
   mp_smtp_password:
     file: ${LT2_SECRETS_DIR:-./secrets}/mp_smtp_password
+  alerts_smtp_password:
+    file: ${LT2_SECRETS_DIR:-./secrets}/alerts_smtp_password
   mail_hash_key:
     file: ${LT2_SECRETS_DIR:-./secrets}/mail_hash_key
   device_hash_key:

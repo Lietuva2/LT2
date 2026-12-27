@@ -18,14 +18,22 @@ internal static class StreamCeilings
     /// <summary>Whether the stream has sent its ceiling and must wait.</summary>
     public static bool Reached(int ceiling, int sentInWindow) => Remaining(ceiling, sentInWindow) == 0;
 
-    /// <summary>The setting that holds a stream's ceiling.</summary>
-    public static SettingKey<int> KeyOf(string stream) => stream switch
+    /// <summary>
+    /// The setting that holds a stream's ceiling; null for the alerts (design 9.4), a few emails to a few people, which must go when
+    /// the rest does not.
+    /// </summary>
+    public static SettingKey<int>? KeyOf(string stream) => stream switch
     {
+        EmailStreams.Alerts => null,
         EmailStreams.Codes => SettingKeys.EmailCeilingCodesPerDay,
         EmailStreams.Notices => SettingKeys.EmailCeilingNoticesPerDay,
         EmailStreams.Mp => SettingKeys.EmailCeilingMpPerDay,
         _ => throw new ArgumentOutOfRangeException(nameof(stream), stream, "Unknown email stream."),
     };
+
+    /// <summary>The stream's ceiling now; 0, none, for a stream without a setting.</summary>
+    public static async Task<int> OfAsync(string stream, ISettings settings, CancellationToken cancellationToken) =>
+        KeyOf(stream) is { } key ? await settings.GetAsync(key, cancellationToken) : 0;
 }
 
 /// <summary>A row of <c>notify.stream_send</c>: one email sent on a stream, so the ceiling can count the last 24 hours. No address, no kind.</summary>

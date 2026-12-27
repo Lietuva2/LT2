@@ -137,6 +137,7 @@ internal static class ApiEndpoints
         DigestSendingEndpoints.Map(api);
         MpMail.MpMailEndpoints.Map(api);
         MpSendingAdminEndpoints.Map(api);
+        AlertEndpoints.Map(api);
 
         // Design 8.19.4: the one-click stop is the one write a mail program sends, without an Origin header or an antiforgery
         // token, so it alone is mapped on the application, outside the group's filter (the group adds the filter to every

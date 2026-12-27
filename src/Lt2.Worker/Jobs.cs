@@ -173,6 +173,9 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             job => job.RunAsync(CancellationToken.None),
             "35 7-22 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
+
+        // Design 9.4: every five minutes, the alerts to whoever keeps the site running.
+        jobs.AddOrUpdate<AlertsJob>(AlertsJob.Id, job => job.RunAsync(CancellationToken.None), "*/5 * * * *", new RecurringJobOptions { TimeZone = vilnius });
         jobs.AddOrUpdate<FeedbackNoticeJob>(
             "feedback-notice",
             job => job.RunAsync(CancellationToken.None),

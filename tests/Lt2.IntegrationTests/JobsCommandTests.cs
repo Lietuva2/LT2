@@ -96,6 +96,27 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
         }
     }
 
+    /// <summary>Design 9.4: the backup script's word starts the alert on a missed backup, and is audited by the system.</summary>
+    [Fact]
+    public async Task A_backup_reported_is_noted_for_its_alert_and_audited()
+    {
+        try
+        {
+            var (code, output) = await RunAsync("jobs", "backup-done");
+
+            code.ShouldBe(JobsCommand.Done, output);
+            (await Database.ScalarAsync<string>(
+                "SELECT concat_ws('|', (good_at > now() - interval '1 minute')::text, failures) FROM notify.pulse WHERE name = 'backup'")).ShouldBe("true|0");
+            (await Database.ScalarAsync<string>(
+                "SELECT concat_ws('|', coalesce(actor_user_id::text, '-'), actor_role, target) FROM audit.event WHERE action = @a ORDER BY occurred_at DESC, id DESC LIMIT 1",
+                ("a", JobsCommand.BackupDoneAuditAction))).ShouldBe("-|system|backup");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.pulse WHERE name = 'backup'");
+        }
+    }
+
     [Fact]
     public async Task An_unknown_job_or_unclear_arguments_change_nothing()
     {
@@ -140,6 +161,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
             Factory.Services.GetRequiredService<JobStorage>(),
             Factory.Services.GetRequiredService<IAuditLog>(),
             Factory.Services.GetRequiredService<Lt2.Notifications.IOutboxRetry>(),
+            Factory.Services.GetRequiredService<Lt2.Notifications.IPulses>(),
             output,
             TestContext.Current.CancellationToken);
         return (code, output.ToString());
