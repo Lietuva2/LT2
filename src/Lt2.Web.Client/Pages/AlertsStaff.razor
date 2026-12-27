@@ -1,0 +1,127 @@
+@page "/moderavimas/ispejimai"
+@attribute [Authorize]
+@rendermode InteractiveWebAssembly
+@using Lt2.Api.Contracts.Alerts
+@using Lt2.Vocabulary
+@inherits InteractiveBase<AppealUi>
+@inject IAlertsApi Api
+
+@* Design 9.4: "Įspėjimai". Every moderator and administrator ticks the alerts they get, for themselves only; a tick is saved at
+   once, like the follow emails' switches. Beside each: when it is raised, what it says now, and whether nobody gets it. *@
+<PageTitle>@L["Alerts.PageTitle"]</PageTitle>
+
+<div class="stack">
+    <ol class="crumbs">
+        <li><a href="/moderavimas">@L["Mod.Title"]</a></li>
+        <li>@L["Alerts.Title"]</li>
+    </ol>
+    <h1>@L["Alerts.Title"]</h1>
+    <NeedsScript />
+    <p class="lead">@L["Alerts.Lead"]</p>
+</div>
+
+<Messages Message="@Message" Info="@Info" />
+
+@if (_refused)
+{
+    <p class="note" role="alert">@L["Mod.Refused"]</p>
+    <PasskeyStep Staff="true" />
+}
+else if (Alerts is null)
+{
+    <Preloader Stopped="@(Message is not null)" />
+}
+else
+{
+    <section class="sheet stack" aria-labelledby="alerts-h-mine">
+        <h2 id="alerts-h-mine">@L["Alerts.Mine"]</h2>
+        <ul class="rows" id="alerts-list" @key="_shown">
+            @foreach (var alert in Alerts.Alerts)
+            {
+                <li id="alert-@alert.Kind" data-state="@alert.State" @key="alert.Kind">
+                    <div class="rows__main">
+                        <label class="check">
+                            <input type="checkbox" id="alert-choice-@alert.Kind" checked="@Alerts.Mine.Contains(alert.Kind)" disabled="@Locked"
+                                   aria-describedby="alert-when-@alert.Kind" @onchange="e => ToggleAsync(alert.Kind, e.Value is true)" />
+                            <b>@L["Alerts.Kind." + alert.Kind]</b>
+                        </label>
+                        <span class="small" id="alert-when-@alert.Kind">@L["Alerts.When." + alert.Kind]</span>
+                    </div>
+                    <div class="rows__side small">
+                        @if (alert.State == AlertStates.Raised)
+                        {
+                            <b>@L.Format("Alerts.Raised", Display.DayTime(alert.Since ?? default))</b>
+                            <span>@alert.Detail</span>
+                        }
+                        else
+                        {
+                            <span>@L["Alerts.State." + alert.State]</span>
+                        }
+                        @if (!alert.Received)
+                        {
+                            <span id="alert-nobody-@alert.Kind">@L["Alerts.Nobody"]</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        <div class="row">
+            <button type="button" class="btn btn--plain" id="alerts-test" disabled="@Locked" @onclick="TestAsync">@L["Alerts.Test"]</button>
+        </div>
+        @if (CheckedAt is { } at)
+        {
+            <p class="small num" id="alerts-checked">@L.Format("Alerts.Checked", Display.DayTime(at))</p>
+        }
+        <p class="note note--quiet" id="alerts-outside">@L["Alerts.Outside"]</p>
+    </section>
+}
+
+@code {
+    private bool _refused;
+
+    /// <summary>Raised when a tick is refused, so the boxes are drawn again as they are saved.</summary>
+    private int _shown;
+
+    [PersistentState(AllowUpdates = true)] public AlertsResponse? Alerts { get; set; }
+
+    private DateTimeOffset? CheckedAt => Alerts?.Alerts.Max(a => a.CheckedAt);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Alerts is null)
+        {
+            var read = await StartReadAsync(() => Api.GetAsync());
+            _refused = read.Problem?.Status is 401 or 403;
+            Alerts = read.Value;
+            if (!read.IsSuccess && !_refused)
+            {
+                Show(read.Problem);
+            }
+        }
+    }
+
+    private Task ToggleAsync(string kind, bool on) => RunAsync(async () =>
+    {
+        var mine = Alerts!.Mine.Where(k => k != kind);
+        if (!Succeeded(await Api.ChooseAsync(new ChooseAlertsRequest { Kinds = [.. on ? mine.Append(kind) : mine] })))
+        {
+            _shown++;
+            return;
+        }
+
+        var read = await Api.GetAsync();
+        if (Succeeded(read))
+        {
+            Alerts = read.Value;
+            Info = L["Alerts.Saved"];
+        }
+    });
+
+    private Task TestAsync() => RunAsync(async () =>
+    {
+        if (Succeeded(await Api.TestAsync()))
+        {
+            Info = L["Alerts.Tested"];
+        }
+    });
+}

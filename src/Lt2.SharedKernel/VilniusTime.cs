@@ -15,6 +15,10 @@ public static class VilniusTime
     /// <summary>Today in Vilnius.</summary>
     public static DateOnly Today(TimeProvider clock) => DateOf(clock.GetUtcNow());
 
+    /// <summary>An instant as its Vilnius day and minute, <c>yyyy-MM-dd HH:mm</c>.</summary>
+    public static string Minute(DateTimeOffset instant) =>
+        TimeZoneInfo.ConvertTime(instant, Zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>The instant (UTC) a Vilnius calendar day begins: its local midnight.</summary>
     public static DateTimeOffset StartOf(DateOnly day)
     {

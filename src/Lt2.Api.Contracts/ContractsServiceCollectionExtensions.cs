@@ -94,6 +94,7 @@ public static class ContractsServiceCollectionExtensions
         services.AddScoped<IValidator<Digests.IntroductionRequest>, Digests.IntroductionRequestValidator>();
         services.AddScoped<IValidator<Digests.SuppressRequest>, Digests.SuppressRequestValidator>();
         services.AddScoped<IValidator<Digests.UnsuppressRequest>, Digests.UnsuppressRequestValidator>();
+        services.AddScoped<IValidator<Alerts.ChooseAlertsRequest>, Alerts.ChooseAlertsRequestValidator>();
         return services;
     }
 }

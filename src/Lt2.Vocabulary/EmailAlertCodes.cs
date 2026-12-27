@@ -20,6 +20,9 @@ public static class EmailAlertCodes
     /// <summary>The MPs' emails wait and none goes.</summary>
     public const string Mp = "mp";
 
+    /// <summary>The alerts to the site's operators wait and none goes.</summary>
+    public const string Alerts = "alerts";
+
     /// <summary>Several emails gave up after their retries in the last day.</summary>
     public const string Failed = "failed";
 

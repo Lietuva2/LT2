@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Lt2.Notifications.Alerts;
 using Lt2.Notifications.Transports;
 using Lt2.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -116,10 +117,10 @@ internal sealed class OutboxDispatcher(
 
         await using var command = dataSource.CreateCommand(
             """
-            INSERT INTO notify.dispatcher_pulse (name, seen_at) VALUES (@name, @now)
-            ON CONFLICT (name) DO UPDATE SET seen_at = excluded.seen_at
+            INSERT INTO notify.pulse (name, good_at, failures) VALUES (@name, @now, 0)
+            ON CONFLICT (name) DO UPDATE SET good_at = excluded.good_at
             """);
-        command.Parameters.AddWithValue("name", DispatcherPulse.Outbox);
+        command.Parameters.AddWithValue("name", Pulse.Outbox);
         command.Parameters.AddWithValue("now", now);
         await command.ExecuteNonQueryAsync(cancellationToken);
         _pulsedAt = now;
@@ -344,7 +345,7 @@ internal sealed class OutboxDispatcher(
         var settings = scope.ServiceProvider.GetRequiredService<ISettings>();
         foreach (var stream in EmailStreams.All)
         {
-            ceilings[stream] = await settings.GetAsync(StreamCeilings.KeyOf(stream), cancellationToken);
+            ceilings[stream] = await StreamCeilings.OfAsync(stream, settings, cancellationToken);
         }
 
         return ceilings;

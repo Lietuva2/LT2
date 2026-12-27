@@ -1,3 +1,4 @@
+using Lt2.Notifications.Alerts;
 using Lt2.SharedKernel;
 using Lt2.Vocabulary;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +81,7 @@ internal static class OutboxAlertRules
         EmailStreams.Codes => EmailAlertCodes.Codes,
         EmailStreams.Notices => EmailAlertCodes.Notices,
         EmailStreams.Mp => EmailAlertCodes.Mp,
+        EmailStreams.Alerts => EmailAlertCodes.Alerts,
         _ => throw new ArgumentOutOfRangeException(nameof(stream), stream, "Unknown email stream."),
     };
 }
@@ -112,7 +114,8 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
             batch.BatchCommands.Add(sends);
 
             var rest = new NpgsqlBatchCommand(
-                "SELECT (SELECT max(seen_at) FROM notify.dispatcher_pulse), (SELECT count(*) FROM notify.outbox WHERE failed_at > @failedSince)");
+                "SELECT (SELECT good_at FROM notify.pulse WHERE name = @pulse), (SELECT count(*) FROM notify.outbox WHERE failed_at > @failedSince)");
+            rest.Parameters.AddWithValue("pulse", Pulse.Outbox);
             rest.Parameters.AddWithValue("failedSince", now - OutboxAlertRules.FailedWindow);
             batch.BatchCommands.Add(rest);
 
@@ -146,7 +149,7 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
         var settings = scope.ServiceProvider.GetRequiredService<ISettings>();
         foreach (var stream in EmailStreams.All)
         {
-            var ceiling = await settings.GetAsync(StreamCeilings.KeyOf(stream), cancellationToken);
+            var ceiling = await StreamCeilings.OfAsync(stream, settings, cancellationToken);
             DateTimeOffset? lastSent = null;
             var count = 0;
             if (sent.TryGetValue(stream, out var sends))
@@ -161,18 +164,4 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
 
         return OutboxAlertRules.Stopped(now, workerSeenAt, streams, gaveUp);
     }
-}
-
-/// <summary>
-/// The one row of <c>notify.dispatcher_pulse</c>: when a worker last looked for due emails (design 9.4), so the web host can tell a
-/// worker that has stopped from an empty outbox. No address.
-/// </summary>
-internal sealed class DispatcherPulse
-{
-    /// <summary>The row's fixed key.</summary>
-    public const string Outbox = "outbox";
-
-    public string Name { get; set; } = "";
-
-    public DateTimeOffset SeenAt { get; set; }
 }

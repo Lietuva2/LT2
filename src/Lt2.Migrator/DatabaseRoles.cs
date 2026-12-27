@@ -99,7 +99,8 @@ public static class DatabaseRoles
         "notify.notice_setting", "notify.office_copy", "notify.outbox", "notify.rhythm_pass",
         "notify.stream_send", // design 8.19.3: one row per email sent, by stream, for the daily ceilings; no address
         "notify.mailbox_refusal_run", // design 8.19.6: per stream, the mailbox refusals in a row since its last send; no address
-        "notify.dispatcher_pulse", // design 9.4: when a worker last looked for due emails; no address
+        "notify.pulse", "notify.alert", // design 9.4: when each repeated work last went well, and what each alert says; no address
+        "notify.alert_receiver", // design 9.4: which alerts a moderator's or an administrator's account gets
         "notify.member_mail_token", // design 8.24.1: the members' stop links, by hash, beside their accounts
         "notify.introduction_letter", "notify.mp_email_pref", "notify.mp_mail_token", "notify.suppression",
         "appeals.__ef_migrations_history", "audit.__ef_migrations_history", "identity.__ef_migrations_history",

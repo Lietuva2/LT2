@@ -263,7 +263,7 @@ public sealed class ConfirmedCountsJob(IAppealsMaintenance maintenance, ILogger<
 /// it cannot read is an error line (the alert of design 8.4) and changes nothing. Each run, also while the watcher is off, first
 /// deletes the kept pages not fetched for 90 days (design 5.1).
 /// </summary>
-public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> logger)
+public sealed class AgendaWatchJob(IAgendaWatch watch, IPulses pulses, ILogger<AgendaWatchJob> logger)
 {
     [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
@@ -274,6 +274,14 @@ public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> l
         {
             logger.LogError("Agenda watcher {Status}: {Problem}", outcome.Status, outcome.Problem);
         }
+
+        // Design 9.4: several failed runs in a row are an alert.
+        await (outcome.Status switch
+        {
+            AgendaWatchStatuses.Refused or AgendaWatchStatuses.Failed => pulses.FailedAsync(PulseNames.AgendaWatch, cancellationToken),
+            AgendaWatchStatuses.Off => pulses.ForgetAsync(PulseNames.AgendaWatch, cancellationToken),
+            _ => pulses.GoodAsync(PulseNames.AgendaWatch, cancellationToken),
+        });
     }
 }
 
@@ -281,11 +289,38 @@ public sealed class AgendaWatchJob(IAgendaWatch watch, ILogger<AgendaWatchJob> l
 /// Design 8.4, "Reading the draft agenda": hourly in the day, reads the upcoming sitting days' draft agenda documents on
 /// e-seimas and saves each changed day after the checks. A held or unreadable document is logged as an error by the reader.
 /// </summary>
-public sealed class AgendaDocumentsJob(IAgendaDocuments documents)
+public sealed class AgendaDocumentsJob(IAgendaDocuments documents, IPulses pulses)
 {
     [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
-    public async Task RunAsync(CancellationToken cancellationToken) => await documents.RunAsync(cancellationToken);
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var outcomes = await documents.RunAsync(cancellationToken);
+
+        // Design 9.4: several failed runs in a row are an alert. No outcome is a reader switched off or no sitting ahead.
+        await (outcomes.Any(o => o.Status == AgendaDocumentStatuses.Failed)
+            ? pulses.FailedAsync(PulseNames.AgendaDocuments, cancellationToken)
+            : outcomes.Count == 0
+                ? pulses.ForgetAsync(PulseNames.AgendaDocuments, cancellationToken)
+                : pulses.GoodAsync(PulseNames.AgendaDocuments, cancellationToken));
+    }
+}
+
+/// <summary>Design 9.4: every five minutes, looks at each of the site's alerts and emails its receivers what changed.</summary>
+public sealed class AlertsJob(IAlertCheck alerts, ILogger<AlertsJob> logger)
+{
+    public const string Id = "alerts";
+
+    [SingleRun]
+    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var written = await alerts.RunAsync(cancellationToken);
+        if (written > 0)
+        {
+            logger.LogInformation("Alert emails written: {Count}", written);
+        }
+    }
 }
 
 /// <summary>

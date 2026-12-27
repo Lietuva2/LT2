@@ -353,13 +353,14 @@ public interface IMpDirectory
 public sealed record DigestCommitteePlan(string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt);
 
 /// <summary>
-/// Design 8.19.2 (owner, 2026-11-17): where the notice of a prepared summary goes. Implemented by Identity: the own addresses of
-/// the accounts holding an activated moderator or administrator role (as <c>GET /me</c>'s <c>staffAccount</c>), used only to
-/// write outbox rows; never logged or shown.
+/// Where the staff's own emails go: the notice of a prepared summary (design 8.19.2; owner, 2026-11-17) and the alerts (9.4).
+/// Implemented by Identity: the own addresses of the accounts holding an activated moderator or administrator role (as
+/// <c>GET /me</c>'s <c>staffAccount</c>), used only to write outbox rows; never logged or shown.
 /// </summary>
 public interface IStaffAddresses
 {
-    Task<IReadOnlyList<string>> ModeratorAddressesAsync(CancellationToken cancellationToken);
+    /// <summary>The address of each such account, by the account's id.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> AddressesByAccountAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>

@@ -4,8 +4,8 @@ using Lt2.Notifications.MpMail;
 namespace Lt2.Notifications.Outbox;
 
 /// <summary>
-/// The three email streams (design 8.19.3): each has its own sender address, may have its own SMTP account and has its own
-/// daily ceiling, so a flood on one can never stop another. Which stream an outbox kind goes on is decided here, in one place,
+/// The four email streams (design 8.19.3): each has its own sender address, may have its own SMTP account and, but for the
+/// alerts, has its own daily ceiling, so a flood on one can never stop another. Which stream an outbox kind goes on is decided here, in one place,
 /// beside the kinds: <see cref="Of"/> throws for a kind that is not in the table, and a unit test fails until a new kind is added.
 /// </summary>
 internal static class EmailStreams
@@ -19,8 +19,11 @@ internal static class EmailStreams
     /// <summary>MP mail (design 8.19).</summary>
     public const string Mp = MpMailKinds.Stream;
 
-    /// <summary>The streams in the order the dispatcher serves them: codes first.</summary>
-    public static readonly IReadOnlyList<string> All = [Codes, Notices, Mp];
+    /// <summary>The alerts to the site's operators (design 9.4): best on an account of their own, since they say when the others stop.</summary>
+    public const string Alerts = "alerts";
+
+    /// <summary>Every stream. The dispatcher serves the codes first, then the rest by their due time.</summary>
+    public static readonly IReadOnlyList<string> All = [Codes, Notices, Mp, Alerts];
 
     private static readonly Dictionary<string, string> Table = new(StringComparer.Ordinal)
     {
@@ -63,6 +66,10 @@ internal static class EmailStreams
         [MpMailKinds.Digest] = Mp,
         [MpMailKinds.Introduction] = Mp,
         [MpMailKinds.Notice] = Mp,
+
+        // alerts: the site's operators.
+        [MessageKinds.AlertEmail] = Alerts,
+        [MessageKinds.AlertTestEmail] = Alerts,
     };
 
     /// <summary>Every kind that has a stream.</summary>

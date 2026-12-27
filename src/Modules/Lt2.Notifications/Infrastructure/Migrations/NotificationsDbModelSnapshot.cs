@@ -24,6 +24,92 @@ namespace Lt2.Notifications.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Lt2.Notifications.Alerts.Alert", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("detail");
+
+                    b.Property<DateTimeOffset?>("GoodSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("good_since");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset?>("ToldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("told_at");
+
+                    b.HasKey("Kind")
+                        .HasName("pk_alert");
+
+                    b.ToTable("alert", "notify");
+                });
+
+            modelBuilder.Entity("Lt2.Notifications.Alerts.AlertReceiver", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.PrimitiveCollection<string[]>("Kinds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("kinds");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_alert_receiver");
+
+                    b.ToTable("alert_receiver", "notify");
+                });
+
+            modelBuilder.Entity("Lt2.Notifications.Alerts.Pulse", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("FailingSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failing_since");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer")
+                        .HasColumnName("failures");
+
+                    b.Property<DateTimeOffset?>("GoodAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("good_at");
+
+                    b.HasKey("Name")
+                        .HasName("pk_pulse");
+
+                    b.ToTable("pulse", "notify");
+                });
+
             modelBuilder.Entity("Lt2.Notifications.Digests.DigestChoice", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -731,23 +817,6 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasName("pk_notice_setting");
 
                     b.ToTable("notice_setting", "notify");
-                });
-
-            modelBuilder.Entity("Lt2.Notifications.Outbox.DispatcherPulse", b =>
-                {
-                    b.Property<string>("Name")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("name");
-
-                    b.Property<DateTimeOffset>("SeenAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("seen_at");
-
-                    b.HasKey("Name")
-                        .HasName("pk_dispatcher_pulse");
-
-                    b.ToTable("dispatcher_pulse", "notify");
                 });
 
             modelBuilder.Entity("Lt2.Notifications.Outbox.MailboxRefusalRun", b =>

@@ -42,6 +42,12 @@ public static class MessageKinds
     public const string PledgeReminderEmail = "email.pledge-reminder";
 
 
+    /// <summary>One of the site's alerts to whoever keeps it running (design 9.4).</summary>
+    public const string AlertEmail = "email.alert";
+
+    /// <summary>A test of the way an alert goes, asked by the one who gets it (design 9.4).</summary>
+    public const string AlertTestEmail = "email.alert-test";
+
     /// <summary>A followed bill has a planned date (design 8.11.2).</summary>
     public const string FollowPlannedEmail = "email.follow-planned";
 
@@ -636,6 +642,17 @@ public sealed record FeedbackReplyEmail(string To, string Reply, string Excerpt)
 
 /// <summary>Payload of <see cref="MessageKinds.FeedbackNoticeEmail"/>: how many new feedback items wait, never their text.</summary>
 public sealed record FeedbackNoticeEmail(string To, int Count, string StaffPath);
+
+/// <summary>Payload of <see cref="MessageKinds.AlertEmail"/> (design 9.4): never a person or a number about one.</summary>
+/// <param name="Kind">One of <see cref="AlertKinds"/>.</param>
+/// <param name="Step">One of <see cref="AlertSteps"/>.</param>
+/// <param name="Since">Since when the alert is raised, or was.</param>
+/// <param name="Until">Until when it was, once it is over.</param>
+/// <param name="Detail">What was seen, one sentence.</param>
+public sealed record AlertEmail(string To, string Kind, string Step, DateTimeOffset Since, DateTimeOffset? Until, string Detail);
+
+/// <summary>Payload of <see cref="MessageKinds.AlertTestEmail"/>: the alerts its receiver chose.</summary>
+public sealed record AlertTestEmail(string To, IReadOnlyList<string> Kinds);
 
 /// <summary>Payload of <see cref="MessageKinds.PledgeCodeEmail"/>: the code that confirms a visitor's pledge or its withdrawal (design 8.30.2).</summary>
 /// <param name="Withdraw">The code confirms withdrawing the pledge, not making it.</param>

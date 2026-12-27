@@ -9,11 +9,12 @@ namespace Lt2.Jobs;
 /// <summary>
 /// Design 6.3: the recurring jobs from the command line of the worker's container, for whoever can already run commands
 /// there (and so reach the database and its secrets): <c>dotnet Lt2.Worker.dll jobs list</c> lists them as the dashboard
-/// does, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server), and
-/// <c>jobs outbox-retry</c> makes the emails that gave up after their retries due again (<see cref="IOutboxRetry"/>).
+/// does, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server),
+/// <c>jobs outbox-retry</c> makes the emails that gave up after their retries due again (<see cref="IOutboxRetry"/>), and
+/// <c>jobs backup-done</c> is the backup script's word that a backup was made and copied away (design 9.4, <see cref="IPulses"/>).
 /// No web address serves it, so the dashboard keeps its rule (an administrator in a staff-passkey session); a trigger is
 /// audited as <see cref="AuditAction"/> by the system, with the job's id as the target and no details; a retry as
-/// <see cref="OutboxRetryAuditAction"/> by the system, with <c>outbox</c> as the target and how many emails as the details.
+/// <see cref="OutboxRetryAuditAction"/> by the system, with <c>outbox</c> as the target and how many emails as the details; a backup as <see cref="BackupDoneAuditAction"/>.
 /// </summary>
 public static class JobsCommand
 {
@@ -24,6 +25,9 @@ public static class JobsCommand
 
     /// <summary>The audit entry of <c>jobs outbox-retry</c>.</summary>
     public const string OutboxRetryAuditAction = "jobs.command-outbox-retry";
+
+    /// <summary>The audit entry of <c>jobs backup-done</c>.</summary>
+    public const string BackupDoneAuditAction = "jobs.command-backup-done";
 
     /// <summary>Exit code: done.</summary>
     public const int Done = 0;
@@ -42,12 +46,13 @@ public static class JobsCommand
     }
 
     public static async Task<int> RunAsync(
-        IReadOnlyList<string> args, JobStorage storage, IAuditLog audit, IOutboxRetry outbox, TextWriter output, CancellationToken cancellationToken)
+        IReadOnlyList<string> args, JobStorage storage, IAuditLog audit, IOutboxRetry outbox, IPulses pulses, TextWriter output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(audit);
         ArgumentNullException.ThrowIfNull(outbox);
+        ArgumentNullException.ThrowIfNull(pulses);
         ArgumentNullException.ThrowIfNull(output);
 
         switch (args.Skip(1).ToArray())
@@ -79,8 +84,13 @@ public static class JobsCommand
                     cancellationToken);
                 await output.WriteLineAsync($"Due again: {retried} emails that had given up.");
                 return Done;
+            case ["backup-done"]:
+                await pulses.GoodAsync(PulseNames.Backup, cancellationToken);
+                await audit.WriteAsync(new AuditEntry(BackupDoneAuditAction, null, "system", PulseNames.Backup, null), transaction: null, cancellationToken);
+                await output.WriteLineAsync("Noted: a backup was made. An alert follows when the next is not reported within 26 hours.");
+                return Done;
             default:
-                await output.WriteLineAsync("Usage: jobs list | jobs trigger <id> | jobs outbox-retry");
+                await output.WriteLineAsync("Usage: jobs list | jobs trigger <id> | jobs outbox-retry | jobs backup-done");
                 return Usage;
         }
     }

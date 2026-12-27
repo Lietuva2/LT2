@@ -1004,6 +1004,33 @@
   <data name="Intro.SendYes" xml:space="preserve"><value>Taip, siųsti</value></data>
   <data name="Intro.SentTo" xml:space="preserve"><value>Laiškas išsiųstas Seimo nariams: {0}.</value></data>
   <data name="Intro.Public" xml:space="preserve"><value>Viešas laiško puslapis →</value></data>
+  <data name="Alerts.PageTitle" xml:space="preserve"><value>Įspėjimai · Moderavimas · Lietuva 2.0</value></data>
+  <data name="Alerts.Title" xml:space="preserve"><value>Įspėjimai</value></data>
+  <data name="Alerts.Lead" xml:space="preserve"><value>Svetainė kas penkias minutes tikrina, ar viskas veikia, ir apie sutrikimus praneša el. paštu. Pažymėkite, kuriuos įspėjimus norite gauti savo paskyros adresu.</value></data>
+  <data name="Alerts.Mine" xml:space="preserve"><value>Mano įspėjimai</value></data>
+  <data name="Alerts.Test" xml:space="preserve"><value>Siųsti man bandomąjį laišką</value></data>
+  <data name="Alerts.Saved" xml:space="preserve"><value>Pasirinkimas išsaugotas.</value></data>
+  <data name="Alerts.Tested" xml:space="preserve"><value>Bandomasis laiškas siunčiamas jūsų paskyros adresu.</value></data>
+  <data name="Alerts.Raised" xml:space="preserve"><value>Įspėjama nuo {0}</value></data>
+  <data name="Alerts.State.clear" xml:space="preserve"><value>Viskas gerai</value></data>
+  <data name="Alerts.State.unknown" xml:space="preserve"><value>Duomenų nėra</value></data>
+  <data name="Alerts.Nobody" xml:space="preserve"><value>Šio įspėjimo niekas negauna</value></data>
+  <data name="Alerts.Checked" xml:space="preserve"><value>Paskutinį kartą tikrinta {0}.</value></data>
+  <data name="Alerts.Outside" xml:space="preserve"><value>Jei neveikia visa svetainė ar laiškų siuntimas, šie įspėjimai gali neišeiti. Tokiu atveju praneša tik išorinė stebėjimo paslauga, tikrinanti adresus /health/ready ir /health/email.</value></data>
+  <data name="Alerts.Kind.emails-stopped" xml:space="preserve"><value>Laiškai neišeina</value></data>
+  <data name="Alerts.Kind.bounces" xml:space="preserve"><value>Grįžta laiškai Seimo nariams</value></data>
+  <data name="Alerts.Kind.import-late" xml:space="preserve"><value>Vėluoja Seimo duomenys</value></data>
+  <data name="Alerts.Kind.agenda-failing" xml:space="preserve"><value>Nepavyksta perskaityti darbotvarkių</value></data>
+  <data name="Alerts.Kind.backup-missed" xml:space="preserve"><value>Nepadaryta atsarginė kopija</value></data>
+  <data name="Alerts.Kind.certificate" xml:space="preserve"><value>Baigiasi svetainės sertifikatas</value></data>
+  <data name="Alerts.Kind.registrations" xml:space="preserve"><value>Neįprastai daug registracijų</value></data>
+  <data name="Alerts.When.emails-stopped" xml:space="preserve"><value>Prisijungimo kodas laukia 3 minutes, kiti laiškai nejuda 30 minučių arba per parą nepavyko išsiųsti 5 laiškų.</value></data>
+  <data name="Alerts.When.bounces" xml:space="preserve"><value>Per parą grįžo bent 3 laiškai ir bent 5 % visų laiškų Seimo nariams.</value></data>
+  <data name="Alerts.When.import-late" xml:space="preserve"><value>Paskutinis sėkmingas importas buvo daugiau nei prieš 6 valandas.</value></data>
+  <data name="Alerts.When.agenda-failing" xml:space="preserve"><value>Seimo darbotvarkių nepavyko perskaityti 3 kartus iš eilės.</value></data>
+  <data name="Alerts.When.backup-missed" xml:space="preserve"><value>Apie padarytą atsarginę kopiją nepranešta 26 valandas.</value></data>
+  <data name="Alerts.When.certificate" xml:space="preserve"><value>Iki sertifikato galiojimo pabaigos liko mažiau nei 10 dienų.</value></data>
+  <data name="Alerts.When.registrations" xml:space="preserve"><value>Per parą užsiregistravo bent 50 žmonių ir bent 3 kartus daugiau nei įprastai.</value></data>
   <data name="Supp.PageTitle" xml:space="preserve"><value>Nesiunčiama · Administravimas · Lietuva 2.0</value></data>
   <data name="Supp.Title" xml:space="preserve"><value>Nesiunčiama</value></data>
   <data name="Supp.Lead" xml:space="preserve"><value>Adresai, kuriais laiškai Seimo nariams nebesiunčiami. Saugomas tik užkoduotas adreso atspaudas, ne pats adresas.</value></data>

@@ -77,6 +77,7 @@
   <data name="Comment.TooLong" xml:space="preserve"><value>Komentaras per ilgas: ne daugiau kaip {0} ženklų.</value></data>
   <data name="Digest.CancelTooShort" xml:space="preserve"><value>Paaiškinimas per trumpas. Parašykite bent 20 ženklų.</value></data>
   <data name="MpMail.Frequency" xml:space="preserve"><value>Pasirinkite, kaip dažnai siųsti suvestines.</value></data>
+  <data name="Alerts.Kinds" xml:space="preserve"><value>Tokio įspėjimo nėra.</value></data>
   <data name="MpMail.Address" xml:space="preserve"><value>Įveskite vieną el. pašto adresą (ne daugiau kaip 254 ženklai).</value></data>
   <data name="Introduction.Subject" xml:space="preserve"><value>Laiško tema – nuo 1 iki 200 ženklų.</value></data>
   <data name="Introduction.Text" xml:space="preserve"><value>Laiško tekstas – nuo 1 iki 10 000 ženklų.</value></data>

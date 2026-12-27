@@ -184,6 +184,8 @@ internal static class WebHost
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpMailApi, ServerMpMailApi>();
         services.AddScoped<MpSendingAdminReads>();
         services.AddServerApi<Lt2.Api.Contracts.Digests.IMpSendingAdminApi, ServerMpSendingAdminApi>();
+        services.AddScoped<AlertReads>();
+        services.AddServerApi<Lt2.Api.Contracts.Alerts.IAlertsApi, ServerAlertsApi>();
         services.AddScoped<Lt2.Web.Components.Parliament.Formats>();
         services.AddSingleton<Previews.VotePreviewImages>();
         services.AddSingleton<Previews.BillPreviewImages>();

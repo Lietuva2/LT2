@@ -32,7 +32,7 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
     {
         await Database.ExecuteAsync($"DELETE FROM notify.outbox WHERE {Mine}");
         await Database.ExecuteAsync("DELETE FROM notify.stream_send");
-        await Database.ExecuteAsync("DELETE FROM notify.dispatcher_pulse");
+        await Database.ExecuteAsync("DELETE FROM notify.pulse");
         await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = due_at - interval '30 days' WHERE id = ANY(@ids)", ("ids", _due));
         await Database.ExecuteAsync("UPDATE notify.outbox SET failed_at = failed_at + interval '30 days' WHERE id = ANY(@ids)", ("ids", _failed));
     }
@@ -150,7 +150,7 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
 
     private Task PulseAsync(string at) =>
         Database.ExecuteAsync(
-            $"INSERT INTO notify.dispatcher_pulse (name, seen_at) VALUES ('outbox', {at}) ON CONFLICT (name) DO UPDATE SET seen_at = excluded.seen_at");
+            $"INSERT INTO notify.pulse (name, good_at, failures) VALUES ('outbox', {at}, 0) ON CONFLICT (name) DO UPDATE SET good_at = excluded.good_at");
 
     private async Task<Guid[]> MoveAsync(string change, string which) =>
         await Database.ScalarAsync<Guid[]>(

@@ -24,7 +24,7 @@ src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, agg
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
                            jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'
                            search copy refreshed at the worker's start, Cron.Never(); JobsCommand: the worker's "jobs list",
-                           "jobs trigger {id}" and "jobs outbox-retry" (IOutboxRetry, Outbox/OutboxRetry.cs) (design 6.3), run in the worker's container without a server; SeimasProbeCommand:
+                           "jobs trigger {id}", "jobs outbox-retry" (IOutboxRetry, Outbox/OutboxRetry.cs) and "jobs backup-done" (IPulses) (design 6.3, 9.4), run in the worker's container without a server; SeimasProbeCommand:
                            "seimas-probe", whether the server reaches the open data and e-seimas over IPv4 and IPv6 (design 6.3); SingleRun.cs:
                            JobQueues (the import's jobs carry [Queue(JobQueues.Import)]), [SingleRun] and SingleRunFilter
 src/Lt2.Hosting            what the web host and the worker set up the same way: Serilog and OpenTelemetry
@@ -242,7 +242,7 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   entry, agenda, analytics; for Appeals, Moderation and Admin: `AppealsReads`, `ModerationReads`, `AdminReads`; for Auth
   and Me: `AuthReads`, `AuthWrites`, `MeReads`, `MeWrites`; for the rest: `CommentReads`, `OrganisationReads`, `MpReads`,
   `MpResponseReads`, `MpMailReads`, `DigestReads`, `FollowReads`, `MemberReads`, `MyProfileForms`, `MyBillsReads`,
-  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`, `PledgeReads`). Each `/api/v1` operation's logic is
+  `UsageReads`, `FeedbackReads`, `MpSendingAdminReads`, `AlertReads`, `PledgeReads`). Each `/api/v1` operation's logic is
   written once, in a
   host handler class in `src/Lt2.Web/Services` named `<Area>Reads` or `<Area>Writes` (`ParliamentReads`,
   `VoteClassificationReads`, `AgendaEntryWrites`, `AgendaReads`, `AnalyticsReads`): it takes typed parameters and reads

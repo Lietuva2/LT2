@@ -262,28 +262,28 @@ internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource) : IParti
 }
 
 /// <summary>
-/// <see cref="IStaffAddresses"/> for the notice of a prepared summary (design 8.19.2): the accounts with an activated moderator
-/// or administrator role and a staff passkey, as <c>StaffAccess</c> reads them. Plain SQL, a connection per call.
+/// <see cref="IStaffAddresses"/> for the staff's own emails (design 8.19.2, 9.4): the accounts with an activated moderator
+/// or administrator role and a staff passkey, as <c>StaffAccess</c> reads them, and not locked (design 8.3). Plain SQL, a connection per call.
 /// </summary>
 internal sealed class StaffAddressDirectory(NpgsqlDataSource dataSource) : IStaffAddresses
 {
-    public async Task<IReadOnlyList<string>> ModeratorAddressesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, string>> AddressesByAccountAsync(CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
             """
-            SELECT DISTINCT u.email FROM identity."user" u
-            JOIN identity.profile p ON p.user_id = u.id AND p.staff_passkey_id IS NOT NULL
+            SELECT DISTINCT u.id, u.email FROM identity."user" u
+            JOIN identity.profile p ON p.user_id = u.id AND p.staff_passkey_id IS NOT NULL AND p.locked_at IS NULL
             JOIN identity.user_role ur ON ur.user_id = u.id
             JOIN identity.role r ON r.id = ur.role_id AND r.name = ANY(@roles)
             WHERE u.email IS NOT NULL
               AND EXISTS (SELECT 1 FROM identity.role_activation a WHERE a.user_id = u.id AND a.role = r.name AND a.used_at IS NOT NULL)
             """);
         command.Parameters.AddWithValue("roles", new[] { Roles.Moderator, Roles.Administrator });
-        var result = new List<string>();
+        var result = new Dictionary<Guid, string>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            result.Add(reader.GetString(0));
+            result[reader.GetGuid(0)] = reader.GetString(1);
         }
 
         return result;

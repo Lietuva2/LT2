@@ -219,6 +219,7 @@
   <data name="mp-mail.not-caught" xml:space="preserve"><value>Šioje aplinkoje duomenys išgalvoti, o laiškai neperimami: Seimo nariams laiškų siųsti negalima.</value></data>
   <data name="introduction.none" xml:space="preserve"><value>Pristatymo laiškas dar neparašytas.</value></data>
   <data name="introduction.invalid" xml:space="preserve"><value>Įrašykite laiško temą ir tekstą, taip pat jį pasirašančio asmens vardą, pavardę ir pareigas.</value></data>
+  <data name="alerts.kind-unknown" xml:space="preserve"><value>Tokio įspėjimo nėra.</value></data>
   <data name="suppression.exists" xml:space="preserve"><value>Šis adresas jau yra sąraše.</value></data>
   <data name="suppression.not-found" xml:space="preserve"><value>Tokio įrašo sąraše nėra.</value></data>
   <data name="Title.410" xml:space="preserve"><value>Nebėra</value></data>

@@ -40,6 +40,7 @@ FILES = {
     "smtp_password": 0,  # empty locally: Mailpit needs no password
     "notices_smtp_password": 0,  # the notices stream's own SMTP account (design 8.19.3); empty: the common account is used
     "mp_smtp_password": 0,  # MP mail's own SMTP account (design 8.19.3); empty: the common account is used
+    "alerts_smtp_password": 0,  # the alerts' own SMTP account (design 9.4); empty: the common account is used
     "ai_api_key": 0,  # empty: the AI draft (design 8.11.4) stays off until a Claude API key is put here and LT2_AI_PROVIDER=claude
     "authentigate_client_secret": 0,  # empty: confirming an identity (design 6.2) stays off until SK's client secret is put here
     "paysera_client_secret": 0,  # empty: paying through Paysera (design 8.30.5) stays off until the Checkout project's client secret is put here

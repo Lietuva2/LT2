@@ -33,12 +33,75 @@ public interface IOutboxHealth
     Task<IReadOnlyList<string>> StoppedAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// The last good run of each thing that must happen again and again (design 9.4), told by whoever runs it, for the alerts.
+/// </summary>
+public interface IPulses
+{
+    /// <summary>It ran and did its work.</summary>
+    Task GoodAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>It ran and failed.</summary>
+    Task FailedAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>It is switched off: nothing is expected of it.</summary>
+    Task ForgetAsync(string name, CancellationToken cancellationToken);
+}
+
+/// <summary>The names <see cref="IPulses"/> knows, besides the outbox's own.</summary>
+public static class PulseNames
+{
+    /// <summary>The agenda watcher's run (design 8.4).</summary>
+    public const string AgendaWatch = "agenda-watch";
+
+    /// <summary>The run that reads the draft agenda documents (design 8.4).</summary>
+    public const string AgendaDocuments = "agenda-documents";
+
+    /// <summary>A backup was made and copied away; the backup script says so with <c>jobs backup-done</c> (design 6.3).</summary>
+    public const string Backup = "backup";
+}
+
+/// <summary>Looks at every alert and emails the receivers what changed (design 9.4); the worker runs it every five minutes.</summary>
+public interface IAlertCheck
+{
+    /// <summary>Returns how many emails it wrote.</summary>
+    Task<int> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>One alert as the staff see it (design 9.4).</summary>
+/// <param name="Kind">One of <see cref="Lt2.Vocabulary.AlertKinds"/>.</param>
+/// <param name="State">One of <see cref="Lt2.Vocabulary.AlertStates"/>.</param>
+/// <param name="Since">Since when it says so; null before the first check.</param>
+/// <param name="CheckedAt">When it was last looked at; null before the first check.</param>
+/// <param name="Detail">What was seen, one sentence, while it is raised.</param>
+/// <param name="Received">Whether anyone gets it.</param>
+public sealed record AlertInfo(string Kind, string State, DateTimeOffset? Since, DateTimeOffset? CheckedAt, string? Detail, bool Received);
+
+/// <summary>The alerts, and the kinds the person asking chose.</summary>
+public sealed record AlertsInfo(IReadOnlyList<AlertInfo> Alerts, IReadOnlyList<string> Mine);
+
+/// <summary>
+/// Which alerts a moderator or an administrator gets (design 9.4), each choosing for themselves; the emails go to their
+/// account's address, for as long as they hold an activated staff role.
+/// </summary>
+public interface IAlertChoices
+{
+    Task<AlertsInfo> GetAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the alerts the person gets; audited. An alert no longer chosen and not yet sent is withdrawn.</summary>
+    Task<Result<Unit>> ChooseAsync(IReadOnlyList<string> kinds, StaffActor person, CancellationToken cancellationToken);
+
+    /// <summary>Sends the person a test email the way an alert goes.</summary>
+    Task<Result<Unit>> TestAsync(Guid userId, CancellationToken cancellationToken);
+}
+
 /// <summary>An email ready to send: plain text always, light HTML optionally.</summary>
 /// <param name="Stream">
 /// The email stream (design 8.19.3), set by the dispatcher from the outbox kind (<c>EmailStreams</c>): <c>codes</c> (or
 /// <c>null</c>, as a template leaves it) for sign-in codes and account security, from <c>Email:Smtp:FromAddress</c> over
 /// <c>Email:Smtp</c>; <c>notices</c>, from <c>Email:Notices:FromAddress</c> and, when configured, over <c>Email:Notices:Smtp</c>;
-/// <c>mp</c> for MP mail, from <c>Email:Mp:FromAddress</c> and, when configured, over <c>Email:Mp:Smtp</c>. So trouble on one
+/// <c>mp</c> for MP mail, from <c>Email:Mp:FromAddress</c> and, when configured, over <c>Email:Mp:Smtp</c>; <c>alerts</c> for the
+/// site's operators, from <c>Email:Alerts:FromAddress</c> and, when configured, over <c>Email:Alerts:Smtp</c>. So trouble on one
 /// cannot block the others.
 /// </param>
 /// <param name="Headers">Extra headers, for example <c>List-Unsubscribe</c> and <c>List-Unsubscribe-Post</c>.</param>

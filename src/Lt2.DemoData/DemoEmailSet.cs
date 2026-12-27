@@ -143,6 +143,15 @@ public static class DemoEmailSet
 
         Add(MessageKinds.DigestReviewEmail, "digest-review-before-committee", to => new DigestReviewEmail(to, "before-committee", now.AddDays(1), 2, 5, "/moderavimas/suvestines"));
 
+        // Alerts stream: the site's operators.
+        Add(MessageKinds.AlertEmail, "alert-raised", to => new AlertEmail(
+            to, AlertKinds.EmailsStopped, AlertSteps.Raised, now.AddMinutes(-5), null, "Prisijungimo kodai laukia ilgiau nei tris minutes."));
+        Add(MessageKinds.AlertEmail, "alert-still", to => new AlertEmail(
+            to, AlertKinds.ImportLate, AlertSteps.Still, now.AddDays(-1), null, "Seimo duomenys paskutinį kartą sėkmingai importuoti 2026-11-15 04:15."));
+        Add(MessageKinds.AlertEmail, "alert-over", to => new AlertEmail(
+            to, AlertKinds.EmailsStopped, AlertSteps.Over, now.AddHours(-3), now.AddMinutes(-30), "Prisijungimo kodai laukia ilgiau nei tris minutes."));
+        Add(MessageKinds.AlertTestEmail, "alert-test", to => new AlertTestEmail(to, [AlertKinds.EmailsStopped, AlertKinds.ImportLate]));
+
         // Notices stream: organisations and the MP's own notices.
         foreach (var notice in OrganisationNotices.All)
         {
