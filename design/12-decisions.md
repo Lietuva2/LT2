@@ -682,8 +682,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - A vote's page shows who spoke on its item and an AI summary of each speaker's speeches from the stenogram, one card per
   speaker in the "Už" and "Prieš" columns as the bill's arguments: the motive the chair announced first, the MP's ballot
-  when there is none, otherwise "Pranešėjai ir kiti"; the bill's page does not show debates; questions belong on the
+  when there is none, otherwise "Pranešėjai ir kiti"; questions belong on the
   asker's card (2026-12-01).
+- The bill's page says how much was said about it and brings the summaries from all its votes only when asked, the latest
+  first, each with its vote (2026-12-27).
 - An answer stands under its question, in the asker's card, not in the card of the one who answered (2026-12-22).
 - The server writes again the older AI summaries that hold questions and no answers; the others stay as they are
   (2026-12-23).

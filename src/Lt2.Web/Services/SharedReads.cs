@@ -42,7 +42,8 @@ internal sealed class SharedReads(IOptions<SharedReadsOptions> options) : IDispo
         [typeof(IParliamentApi)] = Names(
             nameof(IParliamentApi.GetCurrentTermAsync), nameof(IParliamentApi.GetMpsAsync), nameof(IParliamentApi.GetMpAsync), nameof(IParliamentApi.GetMpVotesAsync),
             nameof(IParliamentApi.GetFactionsAsync), nameof(IParliamentApi.GetFactionAsync), nameof(IParliamentApi.GetCommitteesAsync), nameof(IParliamentApi.GetCommitteeAsync),
-            nameof(IParliamentApi.GetBillsAsync), nameof(IParliamentApi.GetBillAsync), nameof(IParliamentApi.GetBillProposalsAsync), nameof(IParliamentApi.GetMpProposalsAsync),
+            nameof(IParliamentApi.GetBillsAsync), nameof(IParliamentApi.GetBillAsync), nameof(IParliamentApi.GetBillProposalsAsync), nameof(IParliamentApi.GetBillDebatesAsync),
+            nameof(IParliamentApi.GetMpProposalsAsync),
             nameof(IParliamentApi.GetVotesAsync), nameof(IParliamentApi.GetVoteAsync)),
         [typeof(IMetaApi)] = Names(nameof(IMetaApi.GetImportsAsync), nameof(IMetaApi.GetImportLogAsync)),
         [typeof(IProposalsApi)] = Names(nameof(IProposalsApi.GetProposalsAsync)),

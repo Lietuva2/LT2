@@ -1,0 +1,162 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IParliamentApi Parliament
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<UiText> T
+
+@* "Kas pasakyta Seimo posėdžiuose" on the bill's page (design 8.29.5; owner, 2026-12-27): closed at first, with how much there is
+   and when it was last spoken of. The debates are not in the page until they are asked for: "Rodyti kalbas" is a link to the same
+   page with them (?kalbos=visos), so it works without JavaScript; the running island reads them in place and puts that address
+   in the bar, so Back finds them open. Once here, the section is the browser's own disclosure, as the proposals' (8.33.1). Each
+   debate stands under the vote it was held before, the latest first. *@
+<section class="sheet" id="@BillTextLinks.DebatesElement" aria-labelledby="h-debates">
+    @if (_said is { } said)
+    {
+        <details class="props" id="debates-details" open>
+            <summary @ref="_summary">
+                @Head
+                <span class="btn btn--plain when-closed">@L["Debates.Show"]</span>
+                <span class="btn btn--plain when-open">@L["Debates.Hide"]</span>
+            </summary>
+            <div class="stack stack--loose props__body" id="@BillTextLinks.DebateListElement">
+                <p>@L["Debates.Lead"] <Hint Id="debates-how" Text="@L["Debate.How"]" Answer="@L["Debate.How.Answer"]" /></p>
+                @if (said.Count == 0)
+                {
+                    <p id="debates-none">@L["Debates.None"]</p>
+                }
+                @foreach (var d in said)
+                {
+                    var id = "debate-" + d.Vote.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    <article class="stack debate" id="@id" aria-labelledby="@(id + "-vote")" @key="d.Vote.Id">
+                        <div class="stack stack--tight">
+                            <p class="row">
+                                @if (d.Vote.Stage is { } stage)
+                                {
+                                    <span class="tag">@L["Mod.Stage." + stage]</span>
+                                }
+                                <time class="tag num" datetime="@Display.Day(d.Vote.HeldAt)">@Display.Day(d.Vote.HeldAt)</time>
+                            </p>
+                            <h3 id="@(id + "-vote")"><a href="@VoteLinks.Page(d.Vote.Id)#debate">@d.Name</a></h3>
+                            <p class="small num" id="@(id + "-when")">@string.Join(" · ", When(d))</p>
+                            <DebateSource Debate="d.Debate" Id="@id" />
+                        </div>
+                        <DebateSpeakers Debate="d.Debate" Kind="@d.Vote.Kind" Id="@id" UnderHeading="true" />
+                    </article>
+                }
+                <p class="small"><a href="/atsiliepimai" id="debates-report">@L["Debate.Report"]</a></p>
+            </div>
+        </details>
+    }
+    else
+    {
+        <div class="props props--ask" id="debates-closed" aria-busy="@(Busy ? "true" : null)">
+            @Head
+            @if (RendererInfo.IsInteractive)
+            {
+                <a class="btn btn--plain" id="debates-show" href="@Address" data-enhance-nav="false" @onclick="ReadAsync" @onclick:preventDefault="true">@L["Debates.Show"]</a>
+            }
+            else
+            {
+                <a class="btn btn--plain" id="debates-show" href="@Address">@L["Debates.Show"]</a>
+            }
+        </div>
+        @if (Busy)
+        {
+            <Preloader Id="debates-reading" />
+        }
+    }
+    <Messages Message="@Message" Info="@Info" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>What the closed section says.</summary>
+    [Parameter, EditorRequired] public BillDebatesSummaryResponse Summary { get; set; } = default!;
+
+    /// <summary>The debates as the server read them for an address that asks for them; null otherwise.</summary>
+    [Parameter] public BillDebatesResponse? Debates { get; set; }
+
+    private string? _number;
+    private IReadOnlyList<BillDebateResponse>? _said;
+    private ElementReference _summary;
+    private bool _focus;
+
+    protected override void OnParametersSet()
+    {
+        // The page read again in place keeps what the reader opened, unless it brings the debates itself.
+        if (Debates is not null || _number != Number)
+        {
+            _said = Debates?.Items;
+        }
+
+        _number = Number;
+    }
+
+    /// <summary>The same page with the debates; every other part of the address stays.</summary>
+    private string Address => PageAddress.With(Navigation.Uri, BillTextLinks.DebatesParameter, BillTextLinks.AllDebates) + "#" + BillTextLinks.DebatesElement;
+
+    private async Task ReadAsync()
+    {
+        // One press, one read: the link stays pressable while the answer is on its way.
+        if (Busy)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var read = await Parliament.GetBillDebatesAsync(Number);
+            if (Succeeded(read))
+            {
+                (_said, _focus) = (read.Value!.Items, true);
+            }
+        });
+        if (_said is not null)
+        {
+            await PageAddress.PutAsync(JS, Navigation, BillTextLinks.DebatesParameter, BillTextLinks.AllDebates);
+        }
+    }
+
+    /// <summary>The pressed link is gone with the closed section: the keyboard goes on from the same place.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus)
+        {
+            _focus = false;
+            try
+            {
+                await _summary.FocusAsync(preventScroll: true);
+            }
+            catch (JSException)
+            {
+                // The section was left meanwhile.
+            }
+        }
+    }
+
+    private RenderFragment Head =>
+        @<span class="props__what">
+            <h2 id="h-debates">@L["Debates.Heading"]</h2>
+            <span class="num" id="debates-summary">@L.Format("Debates.Summary", Display.Number(Summary.Debates), Display.Number(Summary.Summaries))</span>
+            <span class="small num when-closed" id="debates-latest">@L.Format("Debates.Latest", Latest)</span>
+        </span>;
+
+    private string Latest => (Summary.LatestStage is { } stage ? L["Mod.Stage." + stage] + ", " : "") + Display.Day(Summary.LatestAt);
+
+    /// <summary>The vote's numbers, when it had any, how many spoke, and from when to when.</summary>
+    private IEnumerable<string> When(BillDebateResponse d)
+    {
+        if (!d.Vote.IsConsensus && d.Vote.HasResult)
+        {
+            yield return T.Format("Seimas.Result", Display.Number(d.Totals.For), Display.Number(d.Totals.Against), Display.Number(d.Totals.Abstain));
+        }
+
+        yield return L.Format("Debate.Spoke", Display.Number(d.Debate.Speakers.Count));
+        if (d.Debate.From is { } from)
+        {
+            yield return d.Debate.To is { } to && to > from ? $"{Display.Time(from)}–{Display.Time(to)}" : Display.Time(from);
+        }
+    }
+}

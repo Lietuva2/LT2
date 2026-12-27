@@ -284,12 +284,13 @@ public sealed class BillProposalsTests : BunitContext
     public void Showing_more_puts_the_number_in_the_address()
     {
         _parliament.On("GetBillProposalsAsync", ApiResult<BillProposalsResponse>.Ok(new BillProposalsResponse([Proposal(First, "Mažesnis tarifas"), Proposal(Second, "Didesnė riba")], 2)));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/seimas/XVP-0412?kalbos=visos#debates");
         var section = Section(new BillProposalsResponse([Proposal(First, "Mažesnis tarifas")], 2));
 
         section.Find("#proposals-more").Click(new MouseEventArgs { Detail = 1 });
 
         section.WaitForAssertion(() => section.FindAll("#proposals-open > li").Count.ShouldBe(2));
-        section.WaitForAssertion(() => JSInterop.Invocations["history.replaceState"].Single().Arguments[2].ShouldBe("/seimas/XVP-0412?pasiulymai=55"));
+        section.WaitForAssertion(() => JSInterop.Invocations["history.replaceState"].Single().Arguments[2].ShouldBe("/seimas/XVP-0412?kalbos=visos&pasiulymai=55", "what another part of the page put there stays"));
     }
 
     /// <summary>Design 8.33.3 (owner, 2026-12-23): with nothing left to describe, the committee's conclusion is still looked up and the rows read again.</summary>

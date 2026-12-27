@@ -1,0 +1,68 @@
+@using Lt2.Api.Contracts.Parliament
+@inject IStringLocalizer<AppealUi> L
+@inject IStringLocalizer<UiText> T
+
+@* A debate's speakers (design 8.29.3), the same on its vote's page and on the bill's (8.29.5): the columns "Už" and "Prieš" as
+   the bill's arguments, a side nobody spoke on left out, then, apart from them, "Pranešėjai ir kiti". Plain markup, drawn by the
+   server on the vote's page and in the browser when the bill's section is opened there. *@
+@if (Kind == VoteKinds.Amendment)
+{
+    <p class="small" id="@(Id + "-whole-item")">@L["Debate.WholeItem"]</p>
+}
+@if (Sides is { Length: > 0 } sides)
+{
+    @* Two sides stand beside each other; one alone takes the width, its cards beside each other. *@
+    <div class="@(sides.Length > 1 ? "pair pair--reasons" : null)">
+        @foreach (var side in sides)
+        {
+            <div class="stack" id="@($"{Id}-{side}")">
+                @Heading(@<span class="@ChoiceMarks.Class(side)">@T["SeatMap.Choice." + side]</span>)
+                <div class="@(sides.Length > 1 ? "stack" : "pair pair--reasons")">
+                    @foreach (var s in Column(side))
+                    {
+                        <DebateCard Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+@if (Column(DebateColumns.Other) is { Count: > 0 } others)
+{
+    <div class="stack @(Sides.Length > 0 ? "debate__others" : null)" id="@(Id + "-other")">
+        @Heading(@<text>@L["Debate.Others"]</text>)
+        <div class="pair pair--reasons">
+            @foreach (var s in others)
+            {
+                <DebateCard Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DebateResponse Debate { get; set; } = default!;
+
+    /// <summary>What the elements' ids begin with: a bill's page has several debates.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>The vote's kind (<c>VoteKinds</c>): at a vote on an amendment or a date, a line says the speeches are about the whole item.</summary>
+    [Parameter] public string? Kind { get; set; }
+
+    /// <summary>The columns' headings stand under a debate's own heading (the bill's page): a level lower.</summary>
+    [Parameter] public bool UnderHeading { get; set; }
+
+    private RenderFragment Heading(RenderFragment words) =>
+        UnderHeading ? @<h4>@words</h4> : @<h3>@words</h3>;
+
+    private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
+
+    /// <summary>
+    /// The sides someone spoke on: an empty "Prieš" right above "Pranešėjai ir kiti" made the presenter read as against
+    /// (owner, 2026-12-23). A side's column and its ballot have the same code.
+    /// </summary>
+    private string[] Sides => new[] { DebateColumns.For, DebateColumns.Against }.Where(c => Column(c).Count > 0).ToArray();
+
+    /// <summary>The keys of those whose answers stand under others' questions.</summary>
+    private HashSet<string> Repliers => Debate.Speakers.Select(s => s.Reply?.Key).OfType<string>().ToHashSet(StringComparer.Ordinal);
+}

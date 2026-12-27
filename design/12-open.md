@@ -472,7 +472,9 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.29.4: `/seimo-duomenys` says of a stenogram e-seimas gave empty or cut off "gautas ne visas dokumentas" (`ParliamentText`
   `ImportLog.Cause.incomplete`).
 - 8.29.3: "Kalbėta apie visą darbotvarkės klausimą. Kalbos rodomos prie balsavimo:" and "Kalbėta apie visą darbotvarkės
-  klausimą, ne tik apie šį balsavimą." (`ParliamentText` `Debate.Elsewhere`, `Debate.WholeItem`).
+  klausimą, ne tik apie šį balsavimą." (`ParliamentText` `Debate.Elsewhere`, `AppealUi` `Debate.WholeItem`).
+- 8.29.5: "Kas pasakyta Seimo posėdžiuose", "Balsavimai su kalbomis: … · kalbų santraukos: …", "Vėliausias: …", "Rodyti
+  kalbas", "Slėpti kalbas", the section's first line and "Kalbų santraukų šiuo metu nėra." (`AppealUi` `Debates.*`).
 - Appendix A: the summary email's texts, above all "Iš nurodžiusių, kad palaiko {party}:" with the party's name not
   declined.
 

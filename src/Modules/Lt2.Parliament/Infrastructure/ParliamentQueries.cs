@@ -374,7 +374,68 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         {
             Together = await TogetherAsync(db, bill, rows.Select(r => new BillRef(r.Number, r.Title)), cancellationToken),
             Act = await ActAsync(db, bill, votes, cancellationToken),
+            Debates = await DebatesOfAsync(db, votes, cancellationToken) is { Count: > 0 } debates
+                ? new BillDebatesInfo(debates.Count, debates.Sum(d => d.Summaries), Codes.Of(debates[0].Vote.Stage), debates[0].Vote.HeldAt)
+                : null,
         };
+    }
+
+    /// <summary>
+    /// Design 8.29.5: the debates with summaries on the agenda items of a bill's <paramref name="votes"/>, the latest first: the vote
+    /// each stands on (<see cref="DebateRules.VoteOf"/>, of all the item's votes, as on that vote's page) and how many speakers'
+    /// summaries it holds. Nothing is read for a bill without votes.
+    /// </summary>
+    private static async Task<List<(Vote Vote, int Summaries)>> DebatesOfAsync(ParliamentDb db, IReadOnlyCollection<Vote> votes, CancellationToken cancellationToken)
+    {
+        var items = votes.Select(v => v.AgendaItemId).Distinct().ToList();
+        if (items.Count == 0)
+        {
+            return [];
+        }
+
+        var written = await db.Debates.AsNoTracking()
+            .Where(d => items.Contains(d.AgendaItemId) && db.Speeches.Any(s => s.AgendaItemId == d.AgendaItemId))
+            .Select(d => new { d.AgendaItemId, Summaries = db.DebateSpeakers.Count(s => s.AgendaItemId == d.AgendaItemId && s.Text != "") })
+            .ToDictionaryAsync(d => d.AgendaItemId, d => d.Summaries, cancellationToken);
+        if (written.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = written.Keys.ToList();
+        return (await db.Votes.AsNoTracking().Where(v => ids.Contains(v.AgendaItemId)).ToListAsync(cancellationToken))
+            .GroupBy(v => v.AgendaItemId)
+            .Select(g => (Vote: DebateRules.VoteOf(g, v => (v.Kind, v.HeldAt, v.Id)), Summaries: written[g.Key]))
+            .OrderByDescending(d => d.Vote.HeldAt).ThenByDescending(d => d.Vote.Id)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<BillDebateInfo>?> BillDebatesAsync(string number, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await db.Bills.AsNoTracking().Where(b => b.Number == number).Select(b => (Guid?)b.Id).FirstOrDefaultAsync(cancellationToken) is not { } bill)
+        {
+            return null;
+        }
+
+        var votes = await (from l in db.VoteBills.AsNoTracking()
+                           join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
+                           where l.BillId == bill
+                           select v).ToListAsync(cancellationToken);
+        var stands = (await DebatesOfAsync(db, votes, cancellationToken)).Select(d => d.Vote).ToList();
+        if (stands.Count == 0)
+        {
+            return [];
+        }
+
+        var items = stands.Select(v => v.AgendaItemId).ToList();
+        var titles = await db.AgendaItems.AsNoTracking().Where(i => items.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Title, cancellationToken);
+        var bills = await BillsOfVotesAsync(db, stands, cancellationToken);
+        var debates = await DebatesAsync(db, stands, cancellationToken);
+
+        // One whose summaries a moderator removed between the reads is left out.
+        return stands.Where(v => debates.GetValueOrDefault(v.AgendaItemId) is { Source: not null })
+            .Select(v => new BillDebateInfo(Summary(v, bills), titles[v.AgendaItemId], debates[v.AgendaItemId])).ToList();
     }
 
     /// <summary>
@@ -548,33 +609,49 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
     /// </summary>
     internal static async Task<DebateInfo?> DebateAsync(ParliamentDb db, long agendaItemId, long voteId, CancellationToken cancellationToken)
     {
-        var speeches = await db.Speeches.AsNoTracking().Where(s => s.AgendaItemId == agendaItemId).ToListAsync(cancellationToken);
+        var vote = await db.Votes.AsNoTracking().FirstAsync(v => v.Id == voteId, cancellationToken);
+        return (await DebatesAsync(db, [vote], cancellationToken)).GetValueOrDefault(agendaItemId);
+    }
+
+    /// <summary>
+    /// The debates of several agenda items, each at the one of its votes given, by the item (<see cref="DebateAsync"/>): the same few
+    /// reads however many they are. An item nobody spoke on is missing.
+    /// </summary>
+    private static async Task<Dictionary<long, DebateInfo>> DebatesAsync(ParliamentDb db, IReadOnlyCollection<Vote> votes, CancellationToken cancellationToken)
+    {
+        var items = votes.Select(v => v.AgendaItemId).ToList();
+        var speeches = (await db.Speeches.AsNoTracking().Where(s => items.Contains(s.AgendaItemId)).ToListAsync(cancellationToken))
+            .GroupBy(s => s.AgendaItemId).ToDictionary(g => g.Key, g => g.ToList());
         if (speeches.Count == 0)
         {
-            return null;
+            return [];
         }
 
-        var seimasIds = speeches.Select(s => s.SeimasPersonId).OfType<long>().Distinct().ToList();
-        var known = await (from p in db.People.AsNoTracking()
-                           join b in db.Ballots.Where(b => b.VoteId == voteId) on p.Id equals b.PersonId into bs
-                           from b in bs.DefaultIfEmpty()
-                           where seimasIds.Contains(p.SeimasPersonId)
-                           select new { p, b }).ToListAsync(cancellationToken);
-        var people = known.ToDictionary(x => x.p.SeimasPersonId, x => x.p);
-        var ballots = known.Where(x => x.b is not null).ToDictionary(x => x.p.Id, x => x.b!);
-        var kind = await db.Votes.AsNoTracking().Where(v => v.Id == voteId).Select(v => v.Kind).FirstAsync(cancellationToken);
-        var hasBallots = await db.Ballots.AsNoTracking().AnyAsync(b => b.VoteId == voteId, cancellationToken);
-        var debate = await db.Debates.AsNoTracking().FirstOrDefaultAsync(d => d.AgendaItemId == agendaItemId, cancellationToken);
-        var written = debate is null
-            ? new Dictionary<string, DebateSpeaker>(StringComparer.Ordinal)
-            : await db.DebateSpeakers.AsNoTracking().Where(d => d.AgendaItemId == agendaItemId).ToDictionaryAsync(d => d.SpeakerKey, StringComparer.Ordinal, cancellationToken);
+        var voteIds = votes.Select(v => v.Id).ToList();
+        var seimasIds = speeches.Values.SelectMany(l => l).Select(s => s.SeimasPersonId).OfType<long>().Distinct().ToList();
+        var people = await db.People.AsNoTracking().Where(p => seimasIds.Contains(p.SeimasPersonId)).ToDictionaryAsync(p => p.SeimasPersonId, cancellationToken);
+        var personIds = people.Values.Select(p => p.Id).ToList();
+        var ballots = (await db.Ballots.AsNoTracking().Where(b => voteIds.Contains(b.VoteId) && personIds.Contains(b.PersonId)).ToListAsync(cancellationToken))
+            .ToDictionary(b => (b.VoteId, b.PersonId));
+        var withBallots = (await db.Votes.AsNoTracking().Where(v => voteIds.Contains(v.Id) && db.Ballots.Any(b => b.VoteId == v.Id)).Select(v => v.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var debates = await db.Debates.AsNoTracking().Where(d => items.Contains(d.AgendaItemId)).ToDictionaryAsync(d => d.AgendaItemId, cancellationToken);
+        var written = (await db.DebateSpeakers.AsNoTracking().Where(d => items.Contains(d.AgendaItemId)).ToListAsync(cancellationToken))
+            .ToLookup(d => d.AgendaItemId);
+        return votes.Where(v => speeches.ContainsKey(v.AgendaItemId)).ToDictionary(v => v.AgendaItemId, v => DebateOf(
+            v, speeches[v.AgendaItemId], people, ballots, withBallots.Contains(v.Id), debates.GetValueOrDefault(v.AgendaItemId),
+            debates.ContainsKey(v.AgendaItemId) ? written[v.AgendaItemId].ToDictionary(d => d.SpeakerKey, StringComparer.Ordinal) : []));
+    }
 
+    private static DebateInfo DebateOf(
+        Vote vote, List<Speech> speeches, Dictionary<long, Person> people, Dictionary<(long VoteId, Guid PersonId), Ballot> ballots, bool hasBallots, Debate? debate,
+        Dictionary<string, DebateSpeaker> written)
+    {
         var speakers = DebateRules.Speakers(speeches.Select(s => new SpeechLine(s.SeimasPersonId, s.SpeakerName, s.SpeakerRole, s.StartsAt, s.Id)))
             .Select(line =>
             {
                 var person = line.SeimasPersonId is { } sid && people.TryGetValue(sid, out var p) ? p : null;
-                var ballot = person is not null && ballots.TryGetValue(person.Id, out var b) ? b : null;
-                var choice = !DebateRules.BallotIsSide(kind) ? null : ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
+                var ballot = person is not null && ballots.TryGetValue((vote.Id, person.Id), out var b) ? b : null;
+                var choice = !DebateRules.BallotIsSide(vote.Kind) ? null : ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
                 var summary = written.GetValueOrDefault(line.Key);
                 var place = DebateRules.Place(summary?.Motive, line.SeimasPersonId is not null, choice);
                 return new DebateSpeakerInfo(

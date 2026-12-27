@@ -60,6 +60,18 @@ public static class BillTextLinks
     public static string ToProposals(string billNumber, int shown = 5) =>
         Page(billNumber) + "?" + ProposalsParameter + "=" + shown.ToString(CultureInfo.InvariantCulture) + "#" + ProposalListElement;
 
+    /// <summary>
+    /// "Kas pasakyta Seimo posėdžiuose" on the bill's page (design 8.29.5): the section, the debates inside it, and the page's
+    /// query parameter with which it is served opened.
+    /// </summary>
+    public const string DebatesElement = "debates";
+
+    public const string DebateListElement = "debates-list";
+
+    public const string DebatesParameter = "kalbos";
+
+    public const string AllDebates = "visos";
+
     /// <summary>The page's parameter naming one proposal (design 8.33.7): its section is served opened, with that proposal's row in it.</summary>
     public const string ProposalParameter = "pasiulymas";
 

@@ -16,9 +16,10 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     /// <summary>
     /// A visitor's page of a bill with an argument, a statement and a comment under each (55 before the reads were shared, 39
     /// before the statements' counts used the record already read; one more for the bill's main committee, design 8.32.4, one
-    /// for the bills considered together, 8.12.1, and one for its proposals, of which it has none, 7.2).
+    /// for the bills considered together, 8.12.1, one for its proposals, of which it has none, 7.2, and one for the speeches'
+    /// summaries, of which it has none, 8.29.5).
     /// </summary>
-    private const int VisitorPageCommands = 41;
+    private const int VisitorPageCommands = 42;
 
     /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
     private const int MemberPageCommands = 67;
@@ -101,7 +102,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
                  {
                      ($"/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}", 7),
                      ($"/img/votes/{ReasonsToComeSteps.TaxConsiderationVote}/0000000000000000.png", 7),
-                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 8), // the bill's read includes the bills considered together (8.12.1)
+                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 9), // the bill's read includes the bills considered together (8.12.1) and whether speeches are summarised (8.29.5)
                  })
         {
             (await counter.GetAsync(visitor.Client, path)).Response.Dispose();

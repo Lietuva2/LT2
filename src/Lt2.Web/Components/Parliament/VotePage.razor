@@ -317,6 +317,13 @@
     private string DebateVoteName(VoteLink stands) =>
         (string.IsNullOrWhiteSpace(stands.Wording) ? F.Kind(stands.Kind) : Motion(stands.Wording).Motion.TrimEnd('.')) + ", " + Display.Time(stands.HeldAt);
 
+    /// <summary>
+    /// A vote's name where its bill is known, on the bill's page: its wording, or the agenda item's title without one. An adoption
+    /// the open data words as no decision goes by its motion alone; its own page says why (design 7.2, 8.18).
+    /// </summary>
+    internal static string NameOnBill(VoteSummaryResponse summary, string agendaItemTitle) =>
+        string.IsNullOrWhiteSpace(summary.Vote.Wording) ? agendaItemTitle : IsAdoption(summary) ? Motion(summary.Vote.Wording).Motion : summary.Vote.Wording;
+
     /// <summary>Whether the vote is an adoption that the open data words as no decision (design 7.2), and is classified as one.</summary>
     internal static bool IsAdoption(VoteSummaryResponse summary) =>
         summary.Vote is { Kind: VoteKinds.StageResult, Stage: BillStages.Adoption }
