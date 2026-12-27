@@ -4,6 +4,9 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Web.Services;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -132,6 +135,8 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
         var bill = await GetAsync<BillResponse>(visitor, ParliamentRoutes.BillByNumber("XVP-9106"));
         (bill.Planned?.Date, bill.Planned?.Stage).ShouldBe((Day, BillStages.Consideration), "the first of its days");
 
+        // The page reads a copy of the agenda kept a minute (design 8.7), which a test just before may have made.
+        Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
         page.ShouldContain($"id=\"agenda-{Day:yyyy-MM-dd}-XVP-9106\"");
         page.ShouldContain($"id=\"agenda-{NextDay:yyyy-MM-dd}-XVP-9106\"");
