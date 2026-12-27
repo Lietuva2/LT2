@@ -49,7 +49,7 @@ public sealed class ProposalVoteRulesTests
 
         Decide([proposal, By("Ona Jonaitienė")], vote).ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             d => d.Key.ShouldBe(proposal.Id),
-            d => d.Value.ShouldBe([new ProposalDecisionFact(outcome, part, Considered, vote.Id)]));
+            d => d.Value.ShouldBe([new ProposalDecisionFact(outcome, part, Considered, vote.Id, HeldAt: vote.HeldAt)]));
     }
 
     /// <summary>Owner, 2026-12-23: only what nothing can change any more settles a proposal; a refused one can be proposed again until the final vote.</summary>

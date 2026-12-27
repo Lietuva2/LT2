@@ -108,7 +108,8 @@ floor; 8.4).
   first supported proposal (8.33.2), with the consent text versioned and stored. Withdrawing deletes all three. The form says
   that the person's side on bills, which arguments they mark "Man svarbu" and which proposals they support are their political
   opinion, kept only with this consent and shown to nobody, and that withdrawing deletes them; the box is "Sutinku, kad Lietuva 2.0 saugotų mano
-  pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta." (version 2026-12-23). The account page's
+  pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta." (version 2026-12-27). It also says that the person is told by email what became of a
+  proposal they support, and can switch that off; withdrawing the consent takes out such emails not sent yet (8.33.8). The account page's
   part is "Sutikimas saugoti pozicijas, žymas ir palaikomus pasiūlymus", shown for any positions consent not withdrawn, whatever text it was
   given to; its withdrawal is one step and ends every version, deleting what they covered. A consent to an older text is
   not the consent in force: the form is asked again, in place, before the next new side or mark; meanwhile nothing is

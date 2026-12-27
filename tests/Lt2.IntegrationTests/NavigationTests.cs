@@ -291,7 +291,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     [Theory]
     [InlineData("/taisykles", "Naudojimo taisyklės", "id=\"leave\"", "2026-11-17")]
-    [InlineData("/privatumas", "Privatumo pranešimas", "id=\"storage\"", "2026-12-24")]
+    [InlineData("/privatumas", "Privatumo pranešimas", "id=\"storage\"", "2026-12-27")]
     public async Task The_terms_and_the_privacy_notice_are_static_pages_with_a_version(string path, string title, string part, string version)
     {
         using var visitor = NewBrowser();

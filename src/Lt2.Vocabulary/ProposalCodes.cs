@@ -36,6 +36,28 @@ public static class ProposalOutcomes
     public const string Rejected = "rejected";
 }
 
+/// <summary>What a proposal's supporters are told became of it (design 8.33.8).</summary>
+public static class ProposalNewsKinds
+{
+    /// <summary>The main committee's opinion of it: never the Seimas's decision.</summary>
+    public const string Opinion = "opinion";
+
+    /// <summary>The Seimas decided on it, or on a part of it, in a vote of its own.</summary>
+    public const string Decided = "decided";
+
+    /// <summary>Those who made it withdrew it.</summary>
+    public const string Withdrawn = "withdrawn";
+
+    /// <summary>The Seimas held the final vote on the bill.</summary>
+    public const string FinalVote = "final-vote";
+
+    /// <summary>The Seimas rejected the bill before its final vote.</summary>
+    public const string BillRejected = "bill-rejected";
+
+    /// <summary>The bill's initiators withdrew it.</summary>
+    public const string BillWithdrawn = "bill-withdrawn";
+}
+
 /// <summary>What a part of a proposal is called when the main committee's conclusion names no article for it.</summary>
 public static class ProposalParts
 {

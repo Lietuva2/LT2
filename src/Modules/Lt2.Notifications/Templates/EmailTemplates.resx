@@ -466,4 +466,29 @@
   <data name="Pledge.Confirmed.ChangeMember" xml:space="preserve"><value>Pažadą galite pakeisti ar atšaukti prisijungę prie savo paskyros ir atvėrę paramos puslapį:</value></data>
   <data name="Pledge.Paid" xml:space="preserve"><value>Jau gavome {0} € – ačiū!</value></data>
   <data name="Pledge.NotReached.Paid" xml:space="preserve"><value>Ačiū už jau gautą paramą ({0} €). Šias lėšas VšĮ LT2.0 naudos svetainei išlaikyti ir plėtoti. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
+  <data name="Follow.Proposal.Subject" xml:space="preserve"><value>Lietuva 2.0: pasiūlymas, kaip keisti {0}</value></data>
+  <data name="Follow.Proposal.Body" xml:space="preserve"><value>štai kas žinoma apie pasiūlymą „{0}“, kaip keisti projektą {1}:</value></data>
+  <data name="Follow.Proposal.Opinion" xml:space="preserve"><value>Pagrindinio komiteto nuomonė: {0}.</value></data>
+  <data name="Follow.Proposal.OpinionNext" xml:space="preserve"><value>Sprendimą priims Seimas.</value></data>
+  <data name="Follow.Proposal.Opinion.accepted" xml:space="preserve"><value>pritarti</value></data>
+  <data name="Follow.Proposal.Opinion.partly" xml:space="preserve"><value>pritarti iš dalies</value></data>
+  <data name="Follow.Proposal.Opinion.rejected" xml:space="preserve"><value>nepritarti</value></data>
+  <data name="Follow.Proposal.Opinion.other" xml:space="preserve"><value>kita dalis</value></data>
+  <data name="Follow.Proposal.Decided.accepted" xml:space="preserve"><value>{0} Seimas pasiūlymui pritarė.</value></data>
+  <data name="Follow.Proposal.Decided.partly" xml:space="preserve"><value>{0} Seimas pasiūlymui pritarė iš dalies.</value></data>
+  <data name="Follow.Proposal.Decided.rejected" xml:space="preserve"><value>{0} svarstydamas projektą Seimas pasiūlymui nepritarė.</value></data>
+  <data name="Follow.Proposal.Decided.rejected.adoption" xml:space="preserve"><value>{0} balsuodamas dėl projekto priėmimo Seimas pasiūlymui nepritarė.</value></data>
+  <data name="Follow.Proposal.Part.accepted" xml:space="preserve"><value>{0} Seimas pritarė pasiūlymo daliai: {1}.</value></data>
+  <data name="Follow.Proposal.Part.partly" xml:space="preserve"><value>{0} Seimas iš dalies pritarė pasiūlymo daliai: {1}.</value></data>
+  <data name="Follow.Proposal.Part.rejected" xml:space="preserve"><value>{0} Seimas nepritarė pasiūlymo daliai: {1}.</value></data>
+  <data name="Follow.Proposal.MayReturn" xml:space="preserve"><value>Pataisą dar galima pateikti iš naujo: priimant projektą dėl jos būtų balsuojama, jei ją paremtų bent penktadalis Seimo narių.</value></data>
+  <data name="Follow.Proposal.Withdrawn" xml:space="preserve"><value>Pasiūlymas atsiimtas.</value></data>
+  <data name="Follow.Proposal.FinalVote" xml:space="preserve"><value>{0} Seimas balsavo dėl projekto priėmimo.</value></data>
+  <data name="Follow.Proposal.BillRejected" xml:space="preserve"><value>{0} Seimas projektą atmetė.</value></data>
+  <data name="Follow.Proposal.BillWithdrawn" xml:space="preserve"><value>{0} projektą atsiėmė jo iniciatoriai.</value></data>
+  <data name="Follow.Proposal.NotKnown" xml:space="preserve"><value>Ar pasiūlymas įtrauktas į projektą, balsavimų duomenys nerodo.</value></data>
+  <data name="Follow.Proposal.Link" xml:space="preserve"><value>Pasiūlymas: {0}</value></data>
+  <data name="Follow.Proposal.Ai" xml:space="preserve"><value>Pasiūlymo pavadinimą sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
+  <data name="Gathered.Proposals.Title" xml:space="preserve"><value>Pasiūlymai, kaip keisti projektus:</value></data>
+  <data name="Gathered.Proposals.Line" xml:space="preserve"><value>– „{0}“ ({1})</value></data>
 </root>

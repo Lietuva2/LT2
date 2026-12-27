@@ -40,10 +40,7 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
         var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
-        var votes = (await pass.Run.ManyAsync<string, List<StageVoteFacts>>("stage-votes", numbers, async missing =>
-                (await Bills.StageResultsAsync(missing, pass.Now - FollowRules.EventLookBack, cancellationToken))
-                    .GroupBy(v => v.BillNumber, StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase)))
+        var votes = (await StageVotesAsync(pass, numbers, cancellationToken))
             .Values.SelectMany(v => v)
             .ToDictionary(v => FollowRules.VotedKey(v.VoteId), StringComparer.Ordinal);
         var facts = await BillsAsync(pass, numbers, cancellationToken);
