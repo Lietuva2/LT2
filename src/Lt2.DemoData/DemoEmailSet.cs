@@ -194,6 +194,9 @@ public static class DemoEmailSet
         Add(MessageKinds.FollowMemberEmail, "follow-member-argument", to => follows.MemberArgument with { To = to });
         Add(MessageKinds.FollowMemberEmail, "follow-member-comment", to => follows.MemberComment with { To = to });
         Add(MessageKinds.CommentNoticeEmail, "comment-notice", to => follows.Comments with { To = to });
+        Add(MessageKinds.ProposalNewsEmail, "proposal-opinion", to => follows.ProposalOpinion with { To = to });
+        Add(MessageKinds.ProposalNewsEmail, "proposal-decided", to => follows.ProposalDecided with { To = to });
+        Add(MessageKinds.ProposalNewsEmail, "proposal-final-vote", to => follows.ProposalFinalVote with { To = to });
         foreach (var rhythm in new[] { "immediate", "daily", "weekly" })
         {
             Add(MessageKinds.GatheredNoticesEmail, "gathered-" + rhythm, to => new GatheredNoticesEmail(
@@ -209,6 +212,8 @@ public static class DemoEmailSet
                     Part(MessageKinds.FollowResponsesEmail, follows.Responses with { To = to }),
                     Part(MessageKinds.FollowMemberEmail, follows.MemberArgument with { To = to }),
                     Part(MessageKinds.CommentNoticeEmail, follows.Comments with { To = to }),
+                    Part(MessageKinds.ProposalNewsEmail, follows.ProposalOpinion with { To = to }),
+                    Part(MessageKinds.ProposalNewsEmail, follows.ProposalFinalVote with { To = to }),
                 ],
                 AccountScreens.EmailRhythm,
                 Token));
@@ -234,7 +239,10 @@ public static class DemoEmailSet
         FollowResponsesEmail Responses,
         FollowMemberEmail MemberArgument,
         FollowMemberEmail MemberComment,
-        CommentNoticeEmail Comments);
+        CommentNoticeEmail Comments,
+        ProposalNewsEmail ProposalOpinion,
+        ProposalNewsEmail ProposalDecided,
+        ProposalNewsEmail ProposalFinalVote);
 
     private static FollowSet FollowPayloads(DateOnly today)
     {
@@ -246,6 +254,11 @@ public static class DemoEmailSet
         var statement = new FollowStatementEmail(to, Organisation, ConfirmationKinds.Domain, "pavyzdys.test", Bill, BillTitle, StatementStances.Remarks, BillPath, account, today, Token);
         var argumentId = Guid.Parse("0193a1b2-0000-7000-8000-0000000000bb");
         var closed = new FollowClosedEmail(to, OtherBill, OtherBillTitle, ClosingReasons.Rejected, today.AddDays(-2), "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/pavyzdys", OtherBillPath, account, Token);
+        var proposalId = Guid.Parse("0193a1b2-0000-7000-8000-0000000000cc");
+        var opinion = new ProposalNewsEmail(
+            to, Bill, BillTitle, "Mažesnis tarifas parduodant šeimos verslą", true,
+            [new ProposalNewsLine(ProposalNewsKinds.Opinion, Opinions: [new ProposalOpinionPart(ProposalOutcomes.Accepted, "4 straipsnis"), new ProposalOpinionPart(ProposalOutcomes.Rejected, "5 straipsnis")])],
+            false, BillTextLinks.ToProposal(Bill, proposalId), account, Token);
         return new FollowSet(
             new FollowPlannedEmail(to, Bill, BillTitle, BillStages.Adoption, today.AddDays(3), BillPath, account, Token),
             new FollowPlannedEmail(to, OtherBill, OtherBillTitle, BillStages.Consideration, today.AddDays(5), OtherBillPath, account, Token, today.AddDays(2)),
@@ -268,7 +281,29 @@ public static class DemoEmailSet
                 to,
                 [new CommentedArgumentLine(Bill, BillTitle, BillTextLinks.ToComment(Bill, argumentId), today), new CommentedArgumentLine(OtherBill, OtherBillTitle, BillTextLinks.ToComment(OtherBill, argumentId), today)],
                 account,
-                Token));
+                Token),
+            opinion,
+            opinion with
+            {
+                Lines =
+                [
+                    new ProposalNewsLine(ProposalNewsKinds.Decided, today.AddDays(-1), ProposalOutcomes.Rejected, MayReturn: true),
+                ],
+            },
+            opinion with
+            {
+                BillNumber = OtherBill,
+                BillTitle = OtherBillTitle,
+                Title = "Didesnė riba smulkioms įmonėms",
+                TitleByAi = false,
+                Lines =
+                [
+                    opinion.Lines[0],
+                    new ProposalNewsLine(ProposalNewsKinds.FinalVote, today.AddDays(-1), For: 74, Against: 44, Abstain: 10),
+                ],
+                NotKnown = true,
+                ProposalPath = BillTextLinks.ToProposal(OtherBill, proposalId),
+            });
     }
 
     private static void AddMpMail(List<DemoEmail> list, DateTimeOffset now, DateOnly today)

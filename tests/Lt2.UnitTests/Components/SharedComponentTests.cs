@@ -218,7 +218,7 @@ public sealed class SharedComponentTests : BunitContext
     [InlineData(true, "Consent.Submit.mark")]
     public void The_positions_consent_form_covers_sides_and_man_svarbu_marks(bool forMark, string submit)
     {
-        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-23", "the wording that names the marks and the supported proposals");
+        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-27", "the wording that names the marks, the supported proposals and the emails about them");
         var form = Render<PositionConsentForm>(p => p.Add(c => c.Side, "for").Add(c => c.ForMark, forMark).Add(c => c.IdPrefix, "r-"));
 
         form.Find("#r-consent-title").TextContent.ShouldBe(Text("Consent.Title"));

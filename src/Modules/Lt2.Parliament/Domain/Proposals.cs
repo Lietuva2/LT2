@@ -34,6 +34,9 @@ internal sealed class BillProposal
     /// <summary>The title says it was withdrawn ("(atsiimtas)").</summary>
     public bool Withdrawn { get; set; }
 
+    /// <summary>When the import first saw it withdrawn, for its supporters' email (design 8.33.8); null while it is not.</summary>
+    public DateTimeOffset? WithdrawnAt { get; set; }
+
     /// <summary>The institution or organisation that sent it, for a proposal from outside the Seimas; null for MPs' proposals.</summary>
     public string? Institution { get; set; }
 

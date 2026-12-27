@@ -62,6 +62,7 @@ public static class NotificationsModule
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.ResponseNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.MemberNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.CommentNotices>();
+        services.AddScoped<Rhythm.IMemberNoticeKind, Follows.ProposalNotices>();
         services.AddScoped<IAccountData, Follows.FollowAccountData>();
 
         // Design 8.25, 8.11.2: following a member ends with their public profile; how many follow a thing is a number only.
@@ -144,6 +145,8 @@ public static class NotificationsModule
         services.AddNoticePart<FollowMemberEmail, FollowTemplates>(MessageKinds.FollowMemberEmail, 50, t => t.MemberPart);
         services.AddNoticePart<CommentNoticeEmail, FollowTemplates>(MessageKinds.CommentNoticeEmail, 60, t => t.CommentsPart);
         services.AddEmail<CommentNoticeEmail, FollowTemplates>(MessageKinds.CommentNoticeEmail, t => t.Comments);
+        services.AddNoticePart<ProposalNewsEmail, FollowTemplates>(MessageKinds.ProposalNewsEmail, 70, t => t.ProposalsPart);
+        services.AddEmail<ProposalNewsEmail, FollowTemplates>(MessageKinds.ProposalNewsEmail, t => t.Proposal);
         services.AddEmail<MpTakeoverLinkEmail, MpTemplates>(MessageKinds.MpTakeoverLinkEmail, t => t.Render);
         services.AddEmail<MpOfficeInvitationEmail, MpTemplates>(MessageKinds.MpOfficeInvitationEmail, t => t.OfficeInvitation);
         services.AddEmail<MpResponseNoticeEmail, MpTemplates>(MessageKinds.MpResponseNoticeEmail, t => t.Response);

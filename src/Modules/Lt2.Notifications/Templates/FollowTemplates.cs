@@ -352,6 +352,81 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         return Message(model.To, l["Comments.Notice.Subject"], paragraphs, l[model.Arguments.Count == 1 ? "Comments.Notice.Reason.One" : "Comments.Notice.Reason.Many"], model.AccountPath, model.StopToken);
     }
 
+    /// <summary>
+    /// What became of a proposal the person supports (design 8.33.8): the proposal, its bill and a line for each thing known. Nothing
+    /// in it says that the person supports it, which is a political opinion: the footer names only their settings.
+    /// </summary>
+    public EmailMessage Proposal(ProposalNewsEmail model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var paragraphs = new List<string>
+        {
+            l[EmailText.Greeting],
+            Format("Follow.Proposal.Body", model.Title, $"{model.BillNumber} · {model.BillTitle}") + "\n" + string.Join("\n", ProposalLines(model).Select(line => "– " + line)),
+            Format("Follow.Proposal.Link", Link(model.ProposalPath)),
+        };
+        if (model.TitleByAi)
+        {
+            paragraphs.Add(l["Follow.Proposal.Ai"]);
+        }
+
+        paragraphs.Add(l[EmailText.Signature]);
+        return Message(model.To, Format("Follow.Proposal.Subject", model.BillNumber), paragraphs, l["Gathered.Reason"], model.AccountPath, model.StopToken);
+    }
+
+    /// <summary>The proposals' part of a gathered email (design 8.33.8): each proposal with its bill, what became of it and its link.</summary>
+    public string ProposalsPart(IReadOnlyList<ProposalNewsEmail> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var lines = items.Select(m => Format("Gathered.Proposals.Line", m.Title, $"{m.BillNumber} · {m.BillTitle}")
+            + string.Concat(ProposalLines(m).Select(line => "\n  " + line)) + "\n  " + Format("Follow.Proposal.Link", Link(m.ProposalPath)));
+        var part = l["Gathered.Proposals.Title"] + "\n" + string.Join("\n", lines);
+        return items.Any(m => m.TitleByAi) ? part + "\n\n" + l["Digest.Proposals.Ai"] : part;
+    }
+
+    private IEnumerable<string> ProposalLines(ProposalNewsEmail model)
+    {
+        var ended = model.Lines.Any(n => n.Kind is ProposalNewsKinds.FinalVote or ProposalNewsKinds.BillRejected or ProposalNewsKinds.BillWithdrawn);
+        var lines = model.Lines.Select(n => ProposalLine(n, ended));
+        return model.NotKnown ? lines.Append(l["Follow.Proposal.NotKnown"]) : lines;
+    }
+
+    private string ProposalLine(ProposalNewsLine line, bool ended)
+    {
+        var day = line.On is { } on ? Day(on) : "";
+        switch (line.Kind)
+        {
+            case ProposalNewsKinds.Opinion:
+                var opinion = Format("Follow.Proposal.Opinion", Opinions(line.Opinions ?? []));
+                return ended ? opinion : opinion + " " + l["Follow.Proposal.OpinionNext"];
+            case ProposalNewsKinds.Withdrawn:
+                return l["Follow.Proposal.Withdrawn"];
+            case ProposalNewsKinds.BillRejected:
+                return Format("Follow.Proposal.BillRejected", day);
+            case ProposalNewsKinds.BillWithdrawn:
+                return Format("Follow.Proposal.BillWithdrawn", day);
+            case ProposalNewsKinds.FinalVote:
+                var vote = Format("Follow.Proposal.FinalVote", day);
+                return line.IsConsensus ? vote + " " + l["Follow.Voted.Consensus"]
+                    : line.For is null ? vote
+                    : vote + " " + Format("Follow.Voted.Result", Number(line.For), Number(line.Against), Number(line.Abstain));
+            default:
+                var decided = line.Part is { } part
+                    ? Format("Follow.Proposal.Part." + line.Outcome, day, part)
+                    : Format("Follow.Proposal.Decided." + line.Outcome + (line is { Outcome: ProposalOutcomes.Rejected, AtAdoption: true } ? ".adoption" : ""), day);
+                return line.MayReturn ? decided + " " + l["Follow.Proposal.MayReturn"] : decided;
+        }
+    }
+
+    /// <summary>"nepritarti", or "pritarti (3 straipsnis), nepritarti (5 straipsnis, kita dalis)", as on the bill's page.</summary>
+    private string Opinions(IReadOnlyList<ProposalOpinionPart> opinions) =>
+        string.Join(", ", opinions.GroupBy(o => o.Opinion).Select(g =>
+        {
+            var parts = g.Where(o => o.Part is not null).Select(o => o.Part == ProposalParts.Other ? l["Follow.Proposal.Opinion.other"].Value : o.Part!).ToList();
+            var said = l["Follow.Proposal.Opinion." + g.Key].Value;
+            return parts.Count == 0 ? said : $"{said} ({string.Join(", ", parts)})";
+        }));
+
     private string CommentLine(CommentedArgumentLine a) =>
         Format("Comments.Notice.Line", $"{a.BillNumber} · {a.BillTitle}", Link(a.Path), a.Day is { } day ? Day(day) : "").TrimStart();
 

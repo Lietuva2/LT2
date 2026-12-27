@@ -155,6 +155,44 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
         (await ListedAsync()).ShouldBe([$"true | {number} | true"]);
     }
 
+    /// <summary>
+    /// Design 8.33.8: the first run that sees a proposal withdrawn keeps when, once, for its supporters' email; one withdrawn before
+    /// that was kept gets no moment.
+    /// </summary>
+    [Fact]
+    public async Task When_a_proposal_is_first_seen_withdrawn_is_kept_once_and_goes_when_it_is_considered_again()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses, On);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        var original = Encoding.UTF8.GetString(responses.Proposals!);
+        var withdrawn = original.Replace("reg_nr\": \"XVP-0412\",\n   \"pavadinimas\": \"PASIŪLYMAS dėl Gyventojų pajamų mokesčio įstatymo pataisos projekto\",",
+            "reg_nr\": \"XVP-0412\",\n   \"pavadinimas\": \"PASIŪLYMAS dėl Gyventojų pajamų mokesčio įstatymo pataisos projekto (atsiimtas)\",", StringComparison.Ordinal);
+        withdrawn.ShouldNotBe(original);
+        async Task<DateTimeOffset> ReadAsync(string json)
+        {
+            responses.Proposals = Encoding.UTF8.GetBytes(json);
+            import.Clock.Advance(TimeSpan.FromHours(7));
+            (await import.RunAsync()).Status.ShouldBe("succeeded");
+            return import.Clock.GetUtcNow();
+        }
+
+        Task<List<string>> KeptAsync(int row) =>
+            database.RowsAsync($"SELECT withdrawn, (extract(epoch FROM withdrawn_at)::bigint)::text FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-00000000000{row}'");
+        (await KeptAsync(1)).ShouldBe(["False | ∅"]);
+        var seen = await ReadAsync(withdrawn);
+        var expected = $"True | {seen.ToUnixTimeSeconds()}";
+        (await KeptAsync(1)).ShouldBe([expected]);
+        await ReadAsync(withdrawn);
+        (await KeptAsync(1)).ShouldBe([expected], "read again it is the same moment");
+        await ReadAsync(original);
+        (await KeptAsync(1)).ShouldBe(["False | ∅"]);
+
+        await database.RowsAsync("WITH u AS (UPDATE parliament.bill_proposal SET withdrawn_at = NULL WHERE withdrawn RETURNING 1) SELECT 1 FROM u");
+        await ReadAsync(withdrawn);
+        (await KeptAsync(3)).ShouldBe(["True | ∅"], "withdrawn before the moment was kept");
+    }
+
     [Fact]
     public async Task An_empty_answer_changes_nothing()
     {

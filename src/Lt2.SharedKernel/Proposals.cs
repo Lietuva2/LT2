@@ -22,6 +22,9 @@ public sealed record ProposalFacts(
     /// open and no vote says what became of it: it may be in the bill already. Null otherwise.
     /// </summary>
     public DateOnly? ConsideredOn { get; init; }
+
+    /// <summary>When the import first saw that it was withdrawn; null while it is not, and for one withdrawn before this was kept.</summary>
+    public DateTimeOffset? WithdrawnAt { get; init; }
 }
 
 /// <summary>
@@ -29,7 +32,8 @@ public sealed record ProposalFacts(
 /// <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, the day, the vote when it can be told which one it was, and whether it was at
 /// Priėmimas, after which nothing can be proposed again.
 /// </summary>
-public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false);
+/// <param name="HeldAt">When the vote was held; of several votes that decided alike, the last one.</param>
+public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false, DateTimeOffset? HeldAt = null);
 
 /// <summary>The proposal a vote of the Seimas was on, and the part of it the vote names ("3 straipsnis", null for the whole).</summary>
 public sealed record VotedProposalFact(ProposalFacts Proposal, string? Part);
@@ -38,7 +42,14 @@ public sealed record VotedProposalFact(ProposalFacts Proposal, string? Part);
 /// The main committee's opinion of a proposal: one for the whole of it, or one for each part its conclusion names, and the
 /// conclusion's address on e-seimas.
 /// </summary>
-public sealed record ProposalOpinionFact(IReadOnlyList<ProposalOpinionPart> Parts, string Url);
+public sealed record ProposalOpinionFact(IReadOnlyList<ProposalOpinionPart> Parts, string Url)
+{
+    /// <summary>The day the conclusion is dated, when its text gives one.</summary>
+    public DateOnly? On { get; init; }
+
+    /// <summary>When the site read the conclusion, and so could first show the opinion.</summary>
+    public DateTimeOffset? KnownAt { get; init; }
+}
 
 /// <summary>One of <see cref="Lt2.Vocabulary.ProposalOutcomes"/>, and the part it is of ("3 straipsnis", <see cref="Lt2.Vocabulary.ProposalParts.Other"/>, null for the whole).</summary>
 public sealed record ProposalOpinionPart(string Opinion, string? Part);
@@ -77,6 +88,25 @@ public interface IBillProposals
 
     /// <summary>Who made each of the given proposals; an unknown one is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+}
+
+/// <summary>A proposal somebody supports, and its bill.</summary>
+public sealed record SupportedProposal(Guid ProposalId, string BillNumber);
+
+/// <summary>Somebody's support of a proposal, since when.</summary>
+public sealed record ProposalSupporter(Guid ProposalId, Guid UserId, DateTimeOffset Since);
+
+/// <summary>
+/// Who supports what, only so that they can be told what became of it (design 8.33.8). A political opinion: read by the follow job
+/// and nowhere else, and never shown, logged or stored with an event. Implemented by the Appeals module, which owns it; the support
+/// on a hidden record is left out.
+/// </summary>
+public interface IProposalSupporters
+{
+    /// <summary>The proposals with support, on records still open or closed at or after <paramref name="closedSince"/>.</summary>
+    Task<IReadOnlyList<SupportedProposal>> SupportedAsync(DateTimeOffset closedSince, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ProposalSupporter>> SupportersAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken);
 }
 
 /// <summary>The proposal most of one side supports, and how many of that side do.</summary>

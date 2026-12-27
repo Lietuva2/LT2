@@ -195,4 +195,58 @@ public sealed class FollowTemplateTests
     public void A_consensus_vote_says_so_without_numbers() =>
         Templates().Voted(new FollowVotedEmail("r@pavyzdys.test", "XVP-0533", "Pataisa", "presentation", new DateOnly(2026, 3, 17), true, null, null, null, null, "/seimas/balsavimai/1", [], "/paskyra#followed-items"))
             .TextBody.ShouldContain("bendru sutarimu");
+
+    private static string Proposal(bool notKnown, params ProposalNewsLine[] lines) =>
+        Templates().Proposal(new ProposalNewsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
+            lines, notKnown, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency")).TextBody;
+
+    /// <summary>Design 8.33.8: support of a proposal is a political opinion, so neither the subject nor a line nor the footer says that the person gave it.</summary>
+    [Fact]
+    public void The_proposal_email_names_the_proposal_and_its_bill_and_never_says_that_the_person_supports_it()
+    {
+        var email = Templates().Proposal(new ProposalNewsEmail(
+            "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
+            [new ProposalNewsLine("decided", new DateOnly(2026, 11, 17), "rejected", MayReturn: true)], false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+        email.Subject.ShouldBe("Lietuva 2.0: pasiūlymas, kaip keisti XVP-0412");
+        email.TextBody.ShouldContain("pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“, kaip keisti projektą XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa:");
+        email.TextBody.ShouldContain("– 2026-11-17 svarstydamas projektą Seimas pasiūlymui nepritarė. Pataisą dar galima pateikti iš naujo");
+        email.TextBody.ShouldContain("/seimas/XVP-0412?pasiulymai=5#proposals-list");
+        email.TextBody.ShouldContain("Pasiūlymo pavadinimą sukūrė DI");
+        email.TextBody.ShouldContain("Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.");
+        email.TextBody.ShouldNotContain("{", Case.Sensitive, "every placeholder is filled");
+        foreach (var said in new[] { email.Subject, email.TextBody, email.HtmlBody! })
+        {
+            said.ShouldNotContain("palaik", Case.Insensitive);
+            said.ShouldNotContain("jūsų pasiūlym", Case.Insensitive);
+        }
+
+        email.HtmlBody!.ShouldNotContain("<img", Case.Insensitive);
+    }
+
+    [Theory]
+    [InlineData("accepted", null, false, "Seimas pasiūlymui pritarė.")]
+    [InlineData("partly", null, false, "Seimas pasiūlymui pritarė iš dalies.")]
+    [InlineData("rejected", null, true, "balsuodamas dėl projekto priėmimo Seimas pasiūlymui nepritarė.")]
+    [InlineData("accepted", "3 straipsnis", false, "Seimas pritarė pasiūlymo daliai: 3 straipsnis.")]
+    [InlineData("partly", "3 straipsnis", true, "Seimas iš dalies pritarė pasiūlymo daliai: 3 straipsnis.")]
+    [InlineData("rejected", "3 straipsnis", true, "Seimas nepritarė pasiūlymo daliai: 3 straipsnis.")]
+    public void Every_decision_on_a_proposal_has_its_words(string outcome, string? part, bool atAdoption, string words) =>
+        Proposal(false, new ProposalNewsLine("decided", new DateOnly(2026, 11, 17), outcome, part, atAdoption)).ShouldContain("– 2026-11-17 " + words);
+
+    [Fact]
+    public void The_end_of_the_bill_is_told_with_the_votes_numbers_and_never_as_an_adoption_the_data_does_not_state()
+    {
+        var day = new DateOnly(2026, 11, 24);
+        var opinion = new ProposalNewsLine("opinion", Opinions: [new ProposalOpinionPart("accepted", "3 straipsnis"), new ProposalOpinionPart("rejected", "5 straipsnis"), new ProposalOpinionPart("rejected", "other")]);
+        var ended = Proposal(true, opinion, new ProposalNewsLine("final-vote", day, For: 74, Against: 44, Abstain: 10));
+        ended.ShouldContain("– Pagrindinio komiteto nuomonė: pritarti (3 straipsnis), nepritarti (5 straipsnis, kita dalis).");
+        ended.ShouldNotContain("Sprendimą priims Seimas", Case.Sensitive, "nothing is left to decide");
+        ended.ShouldContain("– 2026-11-24 Seimas balsavo dėl projekto priėmimo. ");
+        ended.ShouldContain("74");
+        ended.ShouldContain("– Ar pasiūlymas įtrauktas į projektą, balsavimų duomenys nerodo.");
+        ended.ShouldNotContain("priimtas", Case.Insensitive);
+        Proposal(false, new ProposalNewsLine("final-vote", day, IsConsensus: true)).ShouldContain("bendru sutarimu");
+        Proposal(false, new ProposalNewsLine("bill-rejected", day)).ShouldContain("– 2026-11-24 Seimas projektą atmetė.");
+        Proposal(false, new ProposalNewsLine("bill-withdrawn", day)).ShouldContain("– 2026-11-24 projektą atsiėmė jo iniciatoriai.");
+    }
 }

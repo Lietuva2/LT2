@@ -31,6 +31,7 @@ public sealed class GatheredEmailTests
             new NoticePart<FollowStatementEmail>(MessageKinds.FollowStatementEmail, 30, follow.StatementPart),
             new NoticePart<FollowVotedEmail>(MessageKinds.FollowVotedEmail, 20, follow.VotedPart),
             new NoticePart<CommentNoticeEmail>(MessageKinds.CommentNoticeEmail, 60, follow.CommentsPart),
+            new NoticePart<ProposalNewsEmail>(MessageKinds.ProposalNewsEmail, 70, follow.ProposalsPart),
             new NoticePart<FollowMemberEmail>(MessageKinds.FollowMemberEmail, 50, follow.MemberPart),
         ];
         return new GatheredTemplates(L, site, parts);
@@ -169,5 +170,28 @@ public sealed class GatheredEmailTests
         text.ShouldContain("– XVP-0412 · " + Title + ": https://lietuva2.test/seimas/XVP-0412#reason-a");
         text.ShouldContain("– XVP-0533 · Kita pataisa: https://lietuva2.test/seimas/XVP-0533#reason-c");
         text.ShouldNotContain("Sutinku", Case.Insensitive);
+    }
+
+    /// <summary>Design 8.33.8: what became of proposals comes last, each with its bill, a line for each thing known and its link.</summary>
+    [Fact]
+    public void What_became_of_proposals_has_its_part_last_and_never_says_that_the_person_supports_them()
+    {
+        ProposalNewsEmail News(string title, bool byAi, params ProposalNewsLine[] lines) =>
+            new(To, Bill, Title, title, byAi, lines, false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency");
+        var everything = Everything("daily");
+        var text = Templates().Render(everything with
+        {
+            Notices =
+            [
+                Item(MessageKinds.ProposalNewsEmail, News("Mažesnis tarifas parduodant šeimos verslą", true, new ProposalNewsLine("opinion", Opinions: [new ProposalOpinionPart("rejected", null)]))),
+                Item(MessageKinds.ProposalNewsEmail, News("Įsigaliotų vėliau", false, new ProposalNewsLine("withdrawn"))),
+                .. everything.Notices,
+            ],
+        }).TextBody;
+        text.IndexOf("Pasiūlymai, kaip keisti projektus:", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("Seimo narių atsakymai:", StringComparison.Ordinal));
+        text.ShouldContain("– „Mažesnis tarifas parduodant šeimos verslą“ (XVP-0412 · " + Title + ")\n  Pagrindinio komiteto nuomonė: nepritarti. Sprendimą priims Seimas.\n  Pasiūlymas: https://lietuva2.test/seimas/XVP-0412?pasiulymai=5#proposals-list");
+        text.ShouldContain("– „Įsigaliotų vėliau“ (XVP-0412 · " + Title + ")\n  Pasiūlymas atsiimtas.");
+        text.ShouldContain("sukūrė DI");
+        text.ShouldNotContain("palaik", Case.Insensitive);
     }
 }
