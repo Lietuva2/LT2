@@ -110,6 +110,7 @@ public static class AppealsModule
 
         // Design 8.33.2: supporting a proposal to a bill.
         services.AddScoped<IProposalSupports, ProposalSupportService>();
+        services.AddScoped<IProposalSupporters, ProposalSupporters>();
 
         // Design 8.33.7: the arguments and comments that name a proposal.
         services.AddScoped<IProposalMentions, ProposalMentionReads>();

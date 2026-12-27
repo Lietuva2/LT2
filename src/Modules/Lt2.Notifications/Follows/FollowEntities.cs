@@ -58,6 +58,9 @@ internal sealed class NoticeSetting
     /// <summary>Someone commented under the person's own argument (design 8.23.9, "Kai mano argumentą pakomentuoja").</summary>
     public bool Comments { get; set; } = true;
 
+    /// <summary>It became known what happened to a proposal the person supports (design 8.33.8).</summary>
+    public bool Proposals { get; set; } = true;
+
     public DateTimeOffset ChangedAt { get; set; }
 }
 
@@ -145,6 +148,12 @@ internal static class BillEventKinds
     /// moment). No person and no text; the latest one's <see cref="BillEvent.FirstSeen"/> is where the next run starts reading.
     /// </summary>
     public const string Comment = "comment";
+
+    /// <summary>
+    /// Something became of a proposal somebody supports (design 8.33.8; key: <see cref="ProposalNewsRules"/>, the proposal and what
+    /// happened). No person.
+    /// </summary>
+    public const string Proposal = "proposal";
 }
 
 internal static class BillEventOutcomes

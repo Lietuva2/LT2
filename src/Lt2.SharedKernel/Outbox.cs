@@ -52,4 +52,10 @@ public interface IOutbox
     /// replaced code never arrives after it (design 6.8). A message being sent at that moment still goes, ahead of the new one.
     /// </summary>
     Task WithdrawAsync(string replaceKey, DbTransaction transaction, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the messages of one kind addressed to <paramref name="address"/> that were not sent, also as a part of a gathered
+    /// email, in the caller's transaction (design 8.33.8: a withdrawn consent takes the emails about supported proposals with it).
+    /// </summary>
+    Task ForgetKindAsync(string address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default);
 }

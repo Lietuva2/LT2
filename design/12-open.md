@@ -36,7 +36,6 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
   "Awaiting the owner", 8.31).
 
 - 8.32: additional committees' agendas and conclusions.
-- 8.33: telling a member what became of one they supported (8.33.8).
 - 8.34: ideas for later, none agreed: the two sides as buttons on the notification (Android and computers show them, an iPhone
   does not); telling about bills marked "Aktualus daugeliui", a vote in which the person's MP voted differently, replies
   to comments.
@@ -317,8 +316,9 @@ Everything up to the push service is tested; the delivery itself cannot be teste
   (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)
   (`AppealUi` `Proposals.*`, `Proposal.*`, `Sides.Proposal`, `Digest.Proposals*`), the list (`AppealText` `ProposalList.*`,
   `List.Tab.Proposals`), the methodology (`Method.Proposals*`, `Method.Digests.Proposals*`), the summaries (`EmailTemplates`
-  `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-23 with the account page's
-  part (`Consent.*`, `PositionConsent.*`) and the privacy notice (`Privacy.Positions.*`), and the titles and texts the AI writes.
+  `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-27 with the account page's
+  part (`Consent.*`, `PositionConsent.*`), the email about what became of a supported proposal with its part and its switch
+  (`EmailTemplates` `Follow.Proposal.*`, `Gathered.Proposals.*`; `AppealUi` `Follows.Email.proposals`) and the privacy notice (`Privacy.Positions.*`), and the titles and texts the AI writes.
 - 8.32: the committees' copy: the row tag "Komitete planuojama {month} {day} d.", the bill page's committee block and its
   hint, the agenda's sheet "Komitetų posėdžiai" with its filter ("Komitetas", "Visi komitetai", "Šis komitetas per
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the

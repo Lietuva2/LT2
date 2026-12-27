@@ -456,6 +456,17 @@ the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `Propo
 `MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `ProposalOpinionRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
 
+**What became of a supported proposal (design 8.33.8; owner 2026-12-27).** The follow kind `ProposalNotices` (Notifications,
+`Follows/ProposalNotices.cs`; `bill_event` kind `proposal`, switch `proposals`, `#notice-proposals`); the pure `ProposalNewsRules`:
+`Of` (what there is to tell), `Told` (the lines, with what was known before once the bill ended), `IsRecent`, `IsSendable`, and the
+event's key: the proposal's id, a letter for what happened and a hash of its content. Supporters come from `IProposalSupporters` (Appeals'
+`ProposalSupporters`), read by the follow job alone; `ProposalFacts.WithdrawnAt`, `ProposalDecisionFact.HeldAt` and
+`ProposalOpinionFact.KnownAt` say since when. Outbox kind `email.proposal-news` (`ProposalNewsEmail`, `ProposalNewsKinds`,
+`FollowTemplates.Proposal` and `ProposalsPart`, order 70); no text of it says that the person supports the proposal. Withdrawing
+the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails of one kind out, alone or inside a gathered one.
+Tests: unit `ProposalNewsRulesTests`, `FollowTemplateTests`, `GatheredEmailTests`; import `ProposalImportTests`; integration
+`ProposalNewsTests`.
+
 **Mentioning proposals in a text (design 8.33.7; owner 2026-12-23).** `reason.proposal_ids` and `comment.proposal_ids` (Appeals,
 `uuid[]` with a GIN index; no foreign key, the proposals are Parliament's). `AppealReads.NameableProposalsAsync` checks them where the text is
 written or edited, `NamedProposalsAsync` reads the titles and makers for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
@@ -779,7 +790,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   rest (`TextExcerpt`, one file in Lt2.Vocabulary; `Components/LongText`): an argument
   about 300 characters, a statement or a response about 1 500; the moderators' queue keeps texts whole.
 - "Man svarbu" endorses a reason of either side, with or without a side of one's own, never one you wrote, and needs the
-  positions consent, whose text (version 2026-12-23) names the marks and the supported proposals (`PositionConsent.TextVersion`, `Consent.*` in
+  positions consent, whose text (version 2026-12-27) names the marks, the supported proposals and the emails about them (`PositionConsent.TextVersion`, `Consent.*` in
   `AppealUi`, `PositionConsent.*` in `UiText`; a consent to an older text counts as none: `CurrentPositionConsent.Of`;
   the account page shows any not withdrawn, `CurrentPositionConsent.Live`, with its withdrawal, and for an older text
   (`MeResponse.PositionConsentOutdated`, owner 2026-11-19) the line `#consent-outdated` and the text in force in place,
@@ -1343,7 +1354,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   event belongs to the choice the person had when the job first saw it. A member email kind joins by declaring itself: an
   `IMemberNoticeKind` (record, then take per pass and mark its events) and its part (`AddNoticePart`). The kinds: planned,
   voted, statements, MPs' answers, followed members (`MemberNotices`, switch `members`) and comments under one's arguments
-  (`CommentNotices`, switch `comments`); codes, account and moderation
+  (`CommentNotices`, switch `comments`), what became of supported proposals (`ProposalNotices`, switch `proposals`); codes, account and moderation
   notices, feedback and MP mail never go through it.
 - **Phone notifications (design 8.34; owner 2026-12-27: a site for the home screen, not an app).** `Lt2.Notifications/Push`:
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),

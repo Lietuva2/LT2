@@ -86,8 +86,8 @@ public static class DemoAppeal
         // now, so re-running this command brings an existing local database up to date.
         var termsAccepted = await InventedMembers.AcceptTermsAsync(modules, people.Members, cancellationToken);
 
-        // Design 6.5: likewise the positions consent's newest text (2026-12-23: it covers "Man svarbu" and supported proposals
-        // too), so the invented sides, marks and supports rest on the consent in force and the closed bills still find these accounts.
+        // Design 6.5: likewise the positions consent's newest text (2026-12-27: it covers "Man svarbu", supported proposals and
+        // the emails about them too), so the invented sides, marks and supports rest on the consent in force and the closed bills still find these accounts.
         var consentsGiven = await InventedMembers.GivePositionConsentAsync(modules, people.Members, cancellationToken);
         var outcome = await InventedRecord.SeedAsync(modules, people.Record, cancellationToken);
         if (outcome == InventedRecordOutcome.BillTaken)

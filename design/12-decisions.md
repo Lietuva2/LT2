@@ -128,6 +128,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   bills marked "Aktualus daugeliui" first (8.33.3, 2026-12-25). The designer's choice for the owner to review: the
   state comes only from the Seimas's own votes, so most settled proposals have none; one refused at Svarstymas counts as not
   settled, since a fifth of the MPs can have it voted on again at Priėmimas.
+- Members are told what became of a proposal they supported: the main committee's opinion, a Seimas vote on it, how the bill ended
+  (8.33.8, 2026-12-27). The designer's choices as built, for the owner to review: a switch of its own, on at first; a withdrawn
+  proposal is told too; the email never says that the person supports the proposal; the last one repeats what was known before
+  and says when the votes do not tell whether the proposal is in the bill.
 - Proposals take no comments of their own; an argument or a comment can mention several, also by typing "@", with who made each shown, and
   a proposal says how many texts mention it (8.33.7, 2026-12-23). The designer's choices for the owner to review: five a text at most; decided
   ones can be mentioned too; "@" writes the title as plain words, the link standing under the text; the line goes with an argument into the summaries to MPs.

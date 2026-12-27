@@ -111,6 +111,32 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task ForgetKindAsync(string address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        var npgsql = OpenTransaction(transaction);
+        var recipient = address.Trim().ToLowerInvariant();
+        await using (var alone = new NpgsqlCommand("DELETE FROM notify.outbox WHERE recipient = @recipient AND kind = @kind", npgsql.Connection, npgsql))
+        {
+            alone.Parameters.AddWithValue("recipient", recipient);
+            alone.Parameters.AddWithValue("kind", kind);
+            await alone.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        List<(Guid Id, GatheredNoticesEmail Email)> gathered;
+        await using (var read = new NpgsqlCommand("SELECT id, payload FROM notify.outbox WHERE kind = @gathered AND recipient = @recipient FOR UPDATE", npgsql.Connection, npgsql))
+        {
+            read.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
+            read.Parameters.AddWithValue("recipient", recipient);
+            gathered = await GatheredAsync(read, cancellationToken);
+        }
+
+        foreach (var (id, email) in gathered.Where(g => g.Email.Notices.Any(n => n.Kind == kind)))
+        {
+            await KeepAsync(npgsql, id, email, email.Notices.Where(n => n.Kind != kind).ToList(), cancellationToken);
+        }
+    }
+
     /// <summary>
     /// Takes every waiting message about the member's profile out of the outbox (design 8.25.1), in the caller's transaction: a
     /// message about it alone is deleted, and its things are taken out of a gathered email, which is deleted when nothing is
@@ -127,40 +153,53 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             await alone.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        var gathered = new List<(Guid Id, GatheredNoticesEmail Email)>();
+        List<(Guid Id, GatheredNoticesEmail Email)> gathered;
         await using (var read = new NpgsqlCommand("SELECT id, payload FROM notify.outbox WHERE kind = @gathered AND about_members @> ARRAY[@profile] FOR UPDATE", connection, transaction))
         {
             read.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
             read.Parameters.AddWithValue("profile", profileId);
-            await using var reader = await read.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                var email = JsonSerializer.Deserialize<GatheredNoticesEmail>(reader.GetString(1), JsonSerializerOptions.Web)
-                    ?? throw new InvalidOperationException("An empty gathered email in the outbox.");
-                gathered.Add((reader.GetGuid(0), email));
-            }
+            gathered = await GatheredAsync(read, cancellationToken);
         }
 
         foreach (var (id, email) in gathered)
         {
-            var kept = email.Notices.Where(n => n.AboutMembers?.Contains(profileId, StringComparer.Ordinal) != true).ToList();
-#pragma warning disable CA2100 // Constant SQL; the values are parameters.
-            await using var write = new NpgsqlCommand(
-                kept.Count == 0
-                    ? "DELETE FROM notify.outbox WHERE id = @id"
-                    : "UPDATE notify.outbox SET payload = @payload, about_members = array_remove(about_members, @profile) WHERE id = @id",
-                connection,
-                transaction);
-#pragma warning restore CA2100
-            write.Parameters.AddWithValue("id", id);
-            if (kept.Count > 0)
-            {
-                write.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, JsonSerializer.Serialize(email with { Notices = kept }, JsonSerializerOptions.Web));
-                write.Parameters.AddWithValue("profile", profileId);
-            }
-
-            await write.ExecuteNonQueryAsync(cancellationToken);
+            await KeepAsync(transaction, id, email, email.Notices.Where(n => n.AboutMembers?.Contains(profileId, StringComparer.Ordinal) != true).ToList(), cancellationToken);
         }
+    }
+
+    private static async Task<List<(Guid Id, GatheredNoticesEmail Email)>> GatheredAsync(NpgsqlCommand read, CancellationToken cancellationToken)
+    {
+        var gathered = new List<(Guid Id, GatheredNoticesEmail Email)>();
+        await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var email = JsonSerializer.Deserialize<GatheredNoticesEmail>(reader.GetString(1), JsonSerializerOptions.Web)
+                ?? throw new InvalidOperationException("An empty gathered email in the outbox.");
+            gathered.Add((reader.GetGuid(0), email));
+        }
+
+        return gathered;
+    }
+
+    /// <summary>A gathered email with only the given things left in it, and the profiles they are about; deleted when there is none.</summary>
+    private static async Task KeepAsync(NpgsqlTransaction transaction, Guid id, GatheredNoticesEmail email, List<GatheredNotice> kept, CancellationToken cancellationToken)
+    {
+#pragma warning disable CA2100 // Constant SQL; the values are parameters.
+        await using var write = new NpgsqlCommand(
+            kept.Count == 0
+                ? "DELETE FROM notify.outbox WHERE id = @id"
+                : "UPDATE notify.outbox SET payload = @payload, about_members = @about WHERE id = @id",
+            transaction.Connection,
+            transaction);
+#pragma warning restore CA2100
+        write.Parameters.AddWithValue("id", id);
+        if (kept.Count > 0)
+        {
+            write.Parameters.AddWithValue("payload", NpgsqlDbType.Jsonb, JsonSerializer.Serialize(email with { Notices = kept }, JsonSerializerOptions.Web));
+            write.Parameters.AddWithValue("about", kept.SelectMany(n => n.AboutMembers ?? []).Distinct(StringComparer.Ordinal).ToArray());
+        }
+
+        await write.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>

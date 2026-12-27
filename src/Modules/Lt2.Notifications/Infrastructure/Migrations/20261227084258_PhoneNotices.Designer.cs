@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Notifications.Infrastructure.Migrations
 {
     [DbContext(typeof(NotificationsDb))]
-    [Migration("20261227013541_PhoneNotices")]
+    [Migration("20261227084258_PhoneNotices")]
     partial class PhoneNotices
     {
         /// <inheritdoc />
@@ -721,6 +721,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("PreviousSince")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("previous_since");
+
+                    b.Property<bool>("Proposals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("proposals");
 
                     b.Property<bool>("Responses")
                         .HasColumnType("boolean")

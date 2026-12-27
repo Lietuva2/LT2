@@ -292,6 +292,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("withdrawn");
 
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
                     b.HasKey("Id")
                         .HasName("pk_bill_proposal");
 

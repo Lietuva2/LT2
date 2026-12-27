@@ -16,7 +16,7 @@
 <data name="Side.MpAccount" xml:space="preserve"><value>Naudodamiesi Seimo nario paskyra negalite pasirinkti pozicijos.</value></data>
   <data name="Side.MpAccount.Respond" xml:space="preserve"><value>Seimo nario atsakymas</value></data>
 <data name="Consent.Title" xml:space="preserve"><value>Prieš išsaugant jūsų pasirinkimą</value></data>
-<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
+<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Jums patiems laišku pranešime, kas nutiko jūsų palaikomam pasiūlymui; tokius laiškus galite išjungti. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
 <data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas, žymas ir palaikomus pasiūlymus – privatumo pranešime</value></data>
 <data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta.</value></data>
 <data name="Consent.Submit.for" xml:space="preserve"><value>Sutinku ir prašau balsuoti už</value></data>
@@ -1199,6 +1199,7 @@
   <data name="Admin.Help.Comments:PerPersonPerTarget" xml:space="preserve"><value>Kiek rodomų komentarų vienas žmogus gali turėti po vienu argumentu, pozicija ar atsakymu; 0 – neribojama. Įjungus jau parašyti nepašalinami.</value></data>
   <data name="Admin.Unit.Comments:PerPersonPerTarget" xml:space="preserve"><value>komentarai (0 – neribojama)</value></data>
   <data name="Follows.Email.comments" xml:space="preserve"><value>Kai mano argumentą pakomentuoja</value></data>
+  <data name="Follows.Email.proposals" xml:space="preserve"><value>Kai paaiškėja, kas nutiko mano palaikomam pasiūlymui</value></data>
   <data name="Sides.for" xml:space="preserve"><value>Prašo balsuoti už</value></data>
   <data name="Sides.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
