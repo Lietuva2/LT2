@@ -134,10 +134,12 @@ public sealed class SeimasSeatMapTests : BunitContext
         Api.Calls.Count.ShouldBe(2);
     }
 
-    [Fact]
-    public async Task A_lost_connection_is_said_with_the_network_message()
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timeout")]
+    public async Task A_lost_connection_is_said_with_the_network_message(string failure)
     {
-        Api.OnCall<VoteResponse>("GetVoteAsync", _ => throw new HttpRequestException("down"));
+        Api.OnTask("GetVoteAsync", failure == "timeout" ? ApiFake.TimedOut<VoteResponse>() : ApiFake.Unreachable<VoteResponse>());
         var map = Open();
 
         await Choose(map);

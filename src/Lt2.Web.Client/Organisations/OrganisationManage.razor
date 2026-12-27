@@ -264,8 +264,14 @@
             return;
         }
 
-        Management = (await Organisations.GetManagementAsync(Slug)).Value ?? Management;
+        // Removed whether or not the list can be read again.
         Info = L["Org.Reps.Removed"];
+        Management = Management is { } known ? known with { Representatives = known.Representatives.Where(r => r.Id != id).ToList() } : null;
+        var management = await Organisations.GetManagementAsync(Slug);
+        if (Succeeded(management))
+        {
+            Management = management.Value;
+        }
     });
 
     private Task FinishAsync(string what) => RunAsync(async () =>

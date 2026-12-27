@@ -610,15 +610,7 @@
         {
             _ = InvokeAsync(async () =>
             {
-                try
-                {
-                    await ReadNewAsync();
-                }
-                catch (HttpRequestException)
-                {
-                    // The arguments shown stay.
-                }
-
+                await ReadNewAsync();
                 StateHasChanged();
             });
         }
@@ -791,11 +783,24 @@
         }
 
         var shown = AllShownReasons.Select(r => r.Id).ToHashSet();
-        foreach (var id in news.Reasons.Where(id => !shown.Contains(id)))
+        var missing = news.Reasons.Where(id => !shown.Contains(id)).ToList();
+        if (missing.Count > 0)
         {
-            if ((await Appeals.GetReasonAsync(id)).Value is { } found && Columns.TryGetValue(found.Reason.Side, out var column))
+            Message = null;
+        }
+
+        foreach (var id in missing)
+        {
+            var read = await StartReadAsync(() => Appeals.GetReasonAsync(id));
+            if (read.Value is { } found && Columns.TryGetValue(found.Reason.Side, out var column))
             {
                 Columns[found.Reason.Side] = ReasonPaging.Pin(column, found.Reason, found.Cards, first: false);
+            }
+            else if (read.Problem is { Status: not 404 } problem)
+            {
+                // The arguments shown stay, and the next switching on reads again; one taken back meanwhile (404) is not missing.
+                Show(problem);
+                return;
             }
         }
     }

@@ -24,6 +24,11 @@
     <summary class="act__item discuss__toggle" id="discussion-summary-@Key" aria-controls="discussion-panel-@Key"><Icon Name="chat" /><span class="discuss__word">@L["Comments.Title"]</span>@if (ShownCount > 0) {@(" ")<span class="num">(@Display.Number(ShownCount))</span>}</summary>
 </details>
 <div class="discuss__panel comments stack stack--tight" id="discussion-panel-@Key">
+    @if (_newUnread is not null && MissesNew)
+    {
+        @* Design 8.16.7: "Rodyti tik naujus" opened this discussion for a comment that could not be read; each discussion says its own. *@
+        <Messages Inline="true" Message="@_newUnread" />
+    }
     @if (_thread is { } thread)
     {
         @* Design 8.25.4: the card of each public profile among this thread's names, once per thread, for js/lt2-cards.js. *@
@@ -319,9 +324,16 @@
     /// </summary>
     private bool ShowsNew => BillState.OnlyNew(Number) && BillState.News(Number)?.HasNewComments(TargetId) == true;
 
+    /// <summary>"Rodyti tik naujus" is on and a new comment of this discussion is not among the ones read.</summary>
+    private bool MissesNew => ShowsNew && BillState.News(Number)!.CommentsByTarget[TargetId].Any(id => _thread?.Items.Any(i => i.Id == id) != true);
+
+    /// <summary>Why the new comments could not be read, until a read succeeds.</summary>
+    private string? _newUnread;
+
     /// <summary>
     /// What is new arrived, or "Rodyti tik naujus" was switched: the marks are drawn again, and a discussion opened by the switch
-    /// reads its comments through the last new one (new comments come last, and may stand beyond the first ten).
+    /// reads its comments through the last new one (new comments come last, and may stand beyond the first ten). A read that fails
+    /// keeps what is shown and says so in the discussion; the next switching on reads again.
     /// </summary>
     private void OnNewsChanged(string number)
     {
@@ -332,23 +344,29 @@
 
         _ = InvokeAsync(async () =>
         {
-            var wanted = ShowsNew ? BillState.News(Number)?.CommentsByTarget.GetValueOrDefault(TargetId) : null;
-            var missing = wanted is not null && (_thread is not { } shown || wanted.Any(id => shown.Items.All(i => i.Id != id)));
-            if (missing && !_loading)
+            if (MissesNew && !_loading)
             {
                 _loading = true;
+                _newUnread = null;
                 StateHasChanged();
                 try
                 {
                     var all = Math.Max(_thread?.Count ?? Count, Asked ?? 0);
-                    _thread = (await Comments.GetThreadAsync(Kind, TargetId, all > 0 ? all : null)).Value ?? _thread;
+                    var read = await StartReadAsync(() => Comments.GetThreadAsync(Kind, TargetId, all > 0 ? all : null));
+                    if (Succeeded(read))
+                    {
+                        _thread = read.Value;
+                    }
+                    else
+                    {
+                        // Said in the discussion, not in the floating note, which shows one at a time.
+                        (_newUnread, Message) = (Message, null);
+                    }
                 }
-                catch (HttpRequestException)
+                finally
                 {
-                    // The discussion shows what it has.
+                    _loading = false;
                 }
-
-                _loading = false;
             }
 
             StateHasChanged();

@@ -172,6 +172,41 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         await holder.DeleteAccountAsync();
     }
 
+    /// <summary>
+    /// Design 6.8: two tabs ask for different free addresses at one moment. The first is held just before it takes back the replaced
+    /// code's email, its earlier changes already ended; the second starts then.
+    /// </summary>
+    [Fact]
+    public async Task Two_changes_asked_for_at_one_moment_leave_one_open_and_its_code_is_the_one_that_is_sent()
+    {
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
+        using var _b = browser;
+        using var _k = key;
+        var user = await Database.UserIdAsync(email);
+        string[] asked = [TestData.Email("pirmas"), TestData.Email("antras")];
+
+        await using (var held = await Database.HoldAsync("LOCK TABLE notify.outbox IN EXCLUSIVE MODE"))
+        {
+            var first = browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = asked[0] });
+            await Database.WaitingForTableAsync("notify.outbox", first);
+            var second = browser.PostAsync(ApiRoutes.Me.EmailChange, new EmailChangeRequest { Email = asked[1] });
+            await Database.WaitingForLockAsync("lt2.email-change-code:" + user.ToString("N"), second);
+            await held.ReleaseAsync();
+            foreach (var answer in await Task.WhenAll(first, second))
+            {
+                answer.StatusCode.ShouldBe(HttpStatusCode.Accepted, await answer.Content.ReadAsStringAsync());
+                answer.Dispose();
+            }
+        }
+
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.email_change WHERE user_id = @u AND consumed_at IS NULL", ("u", user))).ShouldBe(1);
+        var open = await Database.ScalarAsync<string>("SELECT email FROM identity.email_change WHERE user_id = @u AND consumed_at IS NULL", ("u", user));
+        open.ShouldBe(asked[1], "the later request replaces the earlier one");
+        (await ChangeCodeAsync(asked[0])).ShouldBeNull("its code would not work");
+        (await ConfirmAsync(browser, (await ChangeCodeAsync(asked[1])).ShouldNotBeNull())).Email.ShouldBe(asked[1]);
+        await browser.DeleteAccountAsync();
+    }
+
     [Fact]
     public async Task An_address_held_only_by_a_pending_account_is_free_and_that_account_goes_on_confirming()
     {

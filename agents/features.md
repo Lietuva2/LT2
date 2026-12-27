@@ -213,7 +213,7 @@ the address (`email.invalid`, `email.disposable`, `email.same` by `EmailAddress.
 (`email.proof-required` without it, `auth.code-invalid` on `proofCode` for a wrong one, used up by `SignInCodeUse`, shared with
 the code sign-in); a staff account only its staff-passkey session freshly confirmed (`passkey.staff-required`,
 `passkey.confirmation-required`), the MP's own account only a passkey session (`mp.passkey-required`). Then, under
-`IdentityLocks.EmailAddressAsync` (the new normalised address), the sign-in code's two settings count every row of
+`IdentityLocks.EmailChangeCodesAsync` (the account) and, after it, `EmailAddressAsync` (the new normalised address), the sign-in code's two settings count every row of
 `identity.email_change` to that address (beyond them nothing is sent, same answer); the account's earlier rows are replaced; a
 code goes to the address (`email.email-change-code`, `EmailChangeCodeEmail`), or, when a member's account holds it, that
 account's own address is told and no code is made (`email.email-change-taken`, a row without a hash still counted).

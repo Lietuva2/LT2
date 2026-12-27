@@ -112,7 +112,7 @@ else if (_loading)
                 Show(answer.Problem);
             }
         }
-        catch (HttpRequestException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             message = L["Error.Network"];
         }

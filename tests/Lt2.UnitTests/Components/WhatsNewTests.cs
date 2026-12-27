@@ -29,6 +29,7 @@ public sealed class WhatsNewTests : BunitContext
 
     private readonly ApiFake _myBills;
     private readonly ApiFake _comments;
+    private readonly ApiFake _appeals;
     private readonly BunitAuthorizationContext _auth;
 
     public WhatsNewTests()
@@ -39,7 +40,7 @@ public sealed class WhatsNewTests : BunitContext
         MeFakes.Add(Services);
         (_comments, _) = CommentFakes.Add(Services);
         var appeals = DispatchProxy.Create<IAppealsApi, ApiFake>();
-        var a = (ApiFake)(object)appeals;
+        var a = _appeals = (ApiFake)(object)appeals;
         ReasonFakes.Serve(a, Bill, Reason(First), Reason(Second), Reason(Third));
         a.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse("for", [], null, [], null, true)));
         a.On("GetMyRestrictionAsync", ApiResult<MyRestrictionResponse>.Ok(new MyRestrictionResponse(false, null, null)));
@@ -174,6 +175,88 @@ public sealed class WhatsNewTests : BunitContext
 
         rendered.Find($"#{CommentLimits.ElementId(NewComment)} .tag--new").TextContent.ShouldBe("Nauja");
         rendered.FindAll($"#{CommentLimits.ElementId(old)} .tag--new").ShouldBeEmpty();
+    }
+
+    /// <summary>The discussion of the second argument: ten comments shown, the new one is the eleventh.</summary>
+    private static CommentThreadResponse Discussion(int shown) => new("reason", Second, Bill, 11, true, true,
+        [.. Enumerable.Range(1, shown).Select(i => new CommentResponse(
+            i == 11 ? NewComment : Guid.Parse($"0193a1b2-0000-7000-8000-0000000001{i:00}"),
+            new CommentAuthorResponse("person", "Tomas", null, null, null), $"Komentaras {i}.", LastVisit.AddHours(i - 11), []))]);
+
+    private static Task<ApiResult<T>> Failed<T>(string failure) => failure switch
+    {
+        "unreachable" => ApiFake.Unreachable<T>(),
+        "timeout" => ApiFake.TimedOut<T>(),
+        _ => Task.FromResult(ApiResult<T>.Fail(new ApiProblem { Status = 503, Code = "http.503", Detail = "Nepavyko." })),
+    };
+
+    /// <summary>
+    /// Design 8.16.7: "Rodyti tik naujus" reads the comments up to the new one; a read that fails says so in the discussion, keeps the
+    /// comments shown, and the next switching on reads again.
+    /// </summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timeout")]
+    [InlineData("503")]
+    public void A_new_comment_that_could_not_be_read_is_said_in_its_discussion_and_read_at_the_next_switching(string failure)
+    {
+        var state = Services.GetRequiredService<MyBillState>();
+        state.SetNews(Bill, new NewTexts(new BillSeenResponse(true, LastVisit, [], [new NewCommentResponse(NewComment, "reason", Second)], [], [])));
+        _comments.OnEachTask("GetThreadAsync", Failed<CommentThreadResponse>(failure), Task.FromResult(ApiResult<CommentThreadResponse>.Ok(Discussion(11))));
+        var rendered = Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Second).Add(c => c.Number, Bill)
+            .Add(c => c.Thread, Discussion(10)).Add(c => c.Count, 11).Add(c => c.PagePath, "/seimas/" + Bill));
+
+        state.ShowOnlyNew(Bill, true);
+
+        rendered.WaitForAssertion(() => rendered.Find($"#discussion-panel-{Second:N} [role=alert]").TextContent.ShouldNotBeNullOrWhiteSpace());
+        rendered.FindAll("[role=alert]").Count.ShouldBe(1);
+        rendered.FindAll("li.comment").Count.ShouldBe(10, "what is shown stays");
+
+        state.ShowOnlyNew(Bill, false);
+        rendered.WaitForAssertion(() => rendered.FindAll("[role=alert]").ShouldBeEmpty("nothing is missing from what the discussion says it shows"));
+        state.ShowOnlyNew(Bill, true);
+
+        rendered.WaitForAssertion(() => rendered.FindAll($"#{CommentLimits.ElementId(NewComment)}").Count.ShouldBe(1));
+        rendered.FindAll("[role=alert]").ShouldBeEmpty();
+        _comments.Calls.CountOf("GetThreadAsync").ShouldBe(2);
+    }
+
+    /// <summary>The same for the new arguments beyond the ones shown.</summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("timeout")]
+    [InlineData("503")]
+    public void A_new_argument_that_could_not_be_read_is_said_and_read_at_the_next_switching(string failure)
+    {
+        SeenAnswers();
+        _appeals.OnEachTask("GetReasonAsync", Failed<ReasonOnBillResponse>(failure), Task.FromResult(ApiResult<ReasonOnBillResponse>.Ok(new(Bill, Reason(Third), []))));
+        var toggle = Render<WhatsNew>(p => p.Add(c => c.Number, Bill));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+
+        toggle.Find("#only-new").Change(true);
+
+        reasons.WaitForAssertion(() => reasons.FindAll("[role=alert]").Count.ShouldBe(1));
+        reasons.FindAll($"#reason-{Second}").ShouldNotBeEmpty("what is shown stays");
+
+        toggle.Find("#only-new").Change(false);
+        toggle.Find("#only-new").Change(true);
+
+        reasons.WaitForAssertion(() => reasons.FindAll($"#reason-{Third}").ShouldNotBeEmpty());
+        reasons.FindAll("[role=alert]").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_new_argument_taken_back_meanwhile_is_not_an_error()
+    {
+        SeenAnswers();
+        _appeals.On("GetReasonAsync", ApiResult<ReasonOnBillResponse>.Fail(new ApiProblem { Status = 404, Code = "reason.not-found" }));
+        var toggle = Render<WhatsNew>(p => p.Add(c => c.Number, Bill));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+
+        toggle.Find("#only-new").Change(true);
+
+        reasons.WaitForAssertion(() => _appeals.Calls.ShouldContain("GetReasonAsync"));
+        reasons.FindAll("[role=alert]").ShouldBeEmpty();
     }
 
     [Fact]

@@ -128,8 +128,10 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         // A code asked for elsewhere replaces only the codes any browser may use.
         await RequestCodeAsync(stranger, email);
         var strangers = (await Factory.LatestCodeAsync(email))!;
-        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE kind = 'email.sign-in-code' AND payload->>'to' = @e AND payload->>'code' = ANY(@c)", ("e", email), ("c", new[] { code, strangers })))
-            .ShouldBe(code == strangers ? 1 : 2, "both emails still wait: neither code replaced the other");
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE kind = 'email.sign-in-code' AND payload->>'to' = @e", ("e", email)))
+            .ShouldBe(2, "both emails still wait: neither code replaced the other");
+        (await Database.ScalarAsync<long>("SELECT count(DISTINCT replace_key) FROM notify.outbox WHERE kind = 'email.sign-in-code' AND payload->>'to' = @e", ("e", email)))
+            .ShouldBe(2, "told apart by their keys: two codes may have the same digits");
 
         using (var signedIn = await SignInAsync(usual, email, code))
         {

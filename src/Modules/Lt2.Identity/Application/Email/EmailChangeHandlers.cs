@@ -123,6 +123,10 @@ internal sealed class EmailChangeHandlers(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        // One account's requests go one after another, whatever addresses they name: each replaces the changes and the unsent emails
+        // of the ones before it (design 6.8). The account's lock comes before the address's, as when the code is confirmed.
+        await IdentityLocks.EmailChangeCodesAsync(db, user.Id, cancellationToken);
+
         // The address's limits are counted under its lock, so parallel requests cannot pass them together (design 6.8): the
         // sign-in code's two settings, for every email of a change to this address, whichever account asked.
         await IdentityLocks.EmailAddressAsync(db, normalized, cancellationToken);

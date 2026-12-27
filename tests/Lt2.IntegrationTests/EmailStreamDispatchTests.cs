@@ -791,6 +791,36 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         }
     }
 
+    /// <summary>Design 6.8: codes are replaced by what they are for, never by their digits, which two of them may share.</summary>
+    [Fact]
+    public async Task Two_codes_with_the_same_digits_are_two_emails_and_replacing_one_leaves_the_other()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            const string to = "vienodi@streams.pavyzdys.test";
+            const string waiting = "SELECT count(*) FROM notify.outbox WHERE payload->>'to' = 'vienodi@streams.pavyzdys.test'";
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            await EnqueueCodeAsync(provider, to, "111111", "narsykle", DateTimeOffset.UtcNow.AddMinutes(-3));
+            await EnqueueCodeAsync(provider, to, "111111", "zinoma-narsykle", DateTimeOffset.UtcNow.AddMinutes(-2));
+            (await database.ScalarAsync<long>(waiting)).ShouldBe(2);
+
+            await EnqueueCodeAsync(provider, to, "222222", "narsykle", DateTimeOffset.UtcNow.AddMinutes(-1));
+            (await database.ScalarAsync<long>(waiting)).ShouldBe(2, "the new one took the place of its own earlier one");
+
+            await DrainAsync(provider);
+
+            CodesOf(transport).ShouldBe(["111111", "222222"], ignoreOrder: true);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
     /// <summary>
     /// Design 6.8: a code already being sent when it is replaced (a slow connection) arrives before the new one, never after it, and
     /// another member's code does not wait for it.

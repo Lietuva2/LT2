@@ -257,7 +257,12 @@ else
 
     private Task EndSessionAsync(Guid id) => RunAsync(async () =>
     {
-        Succeeded(await MeApi.EndSessionAsync(id));
+        if (Succeeded(await MeApi.EndSessionAsync(id)))
+        {
+            // Gone whether or not the list can be read again.
+            Sessions = Sessions?.Where(s => s.Id != id).ToList();
+        }
+
         Sessions = await LoadSessionsAsync();
     });
 
@@ -272,6 +277,7 @@ else
     {
         if (Succeeded(await MeApi.ForgetKnownBrowserAsync(id)))
         {
+            KnownBrowsers = KnownBrowsers?.Where(b => b.Id != id).ToList();
             Info = L["KnownBrowsers.Forgotten"];
         }
 
