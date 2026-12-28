@@ -74,6 +74,9 @@ public static class MigrationRunner
 
         try
         {
+            // Before the first change, so a database this version refuses keeps its passwords, grants and schemas, and the
+            // version still running on it goes on.
+            await SquashedMigrations.CheckAsync(held, cancellationToken);
             await RunLockedAsync(configuration, args, cancellationToken);
         }
         finally

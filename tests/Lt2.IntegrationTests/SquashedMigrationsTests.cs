@@ -2,12 +2,13 @@ using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Testcontainers.PostgreSql;
 
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// A database made by the migrations that <see cref="SquashedMigrations"/> replaced goes on without losing anything; one that
-/// stopped earlier is refused and left as it was. Each test uses a database of its own.
+/// A database made by the migrations that <see cref="SquashedMigrations"/> replaced goes on without losing anything; any other
+/// old one is refused and left as it was. Each test uses a database of its own.
 /// </summary>
 public sealed class SquashedMigrationsTests(DatabaseFixture database)
 {
@@ -15,39 +16,92 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
     public async Task A_database_with_all_the_old_migrations_keeps_its_rows_and_takes_the_new_history() =>
         await WithOwnDatabaseAsync("lt2_squashed_all", async (configuration, connection) =>
         {
-            foreach (var (schema, lastOld, _) in SquashedMigrations.Modules)
+            foreach (var (schema, _, old) in SquashedMigrations.Modules)
             {
-                await RewriteHistoryAsync(connection, schema, "20261112000000_Initial", lastOld);
+                await RewriteHistoryAsync(connection, schema, old);
             }
 
-            await MigrationRunner.RunAsync(configuration, [], TestContext.Current.CancellationToken);
-
-            foreach (var (schema, _, initial) in SquashedMigrations.Modules)
+            foreach (var run in new[] { "the upgrade", "a second run" })
             {
-                (await HistoryAsync(connection, schema)).ShouldBe([initial], schema);
-            }
+                await MigrationRunner.RunAsync(configuration, [], TestContext.Current.CancellationToken);
 
-            (await ScalarAsync(connection, "SELECT count(*) FROM identity.invitation")).ShouldBe(1L);
+                foreach (var (schema, initial, _) in SquashedMigrations.Modules)
+                {
+                    (await HistoryAsync(connection, schema)).ShouldBe([initial], $"{schema}, {run}");
+                }
+
+                (await ScalarAsync(connection, "SELECT count(*) FROM identity.invitation")).ShouldBe(1L, run);
+            }
         });
 
-    [Fact]
-    public async Task A_database_that_stopped_at_an_older_migration_is_refused_and_left_as_it_was() =>
-        await WithOwnDatabaseAsync("lt2_squashed_older", async (configuration, connection) =>
+    [Theory]
+    [InlineData("20261227180441_OutboxUsefulUntil", null, "lacks 1 of the 30 migrations this version continues from, the first 20261227180441_OutboxUsefulUntil")]
+    [InlineData(null, "20261228100000_NeverMerged", "does not know: 20261228100000_NeverMerged")]
+    public async Task An_old_history_with_a_gap_or_an_unknown_migration_is_refused_though_it_has_the_last_one(string? without, string? with, string reason) =>
+        await WithOwnDatabaseAsync(without is null ? "lt2_squashed_unknown" : "lt2_squashed_gap", async (configuration, connection) =>
         {
-            foreach (var (schema, lastOld, _) in SquashedMigrations.Modules)
+            foreach (var (schema, _, old) in SquashedMigrations.Modules)
             {
-                await RewriteHistoryAsync(connection, schema, schema == "appeals" ? "20261222142713_BroadInterest" : lastOld);
+                await RewriteHistoryAsync(connection, schema, schema == "notify" ? [.. old.Where(id => id != without), .. with is null ? [] : new[] { with }] : old);
             }
+
+            var before = await StateAsync(connection);
 
             var refused = await Should.ThrowAsync<InvalidOperationException>(
                 () => MigrationRunner.RunAsync(configuration, [], TestContext.Current.CancellationToken));
 
-            refused.Message.ShouldContain("20261222142713_BroadInterest");
-            foreach (var (schema, lastOld, _) in SquashedMigrations.Modules)
-            {
-                (await HistoryAsync(connection, schema)).ShouldBe([schema == "appeals" ? "20261222142713_BroadInterest" : lastOld], schema);
-            }
+            refused.Message.ShouldContain("notify");
+            refused.Message.ShouldContain(reason);
+            (await StateAsync(connection)).ShouldBe(before);
         });
+
+    /// <summary>
+    /// The upgrade a deploy tries with new passwords, while the previous version still runs: refused before the first change, so
+    /// that version still signs in to the database. In a PostgreSQL of its own, since roles belong to the whole server.
+    /// </summary>
+    [Fact]
+    public async Task A_refused_upgrade_changes_no_password_owner_grant_or_schema()
+    {
+        await using var container = new PostgreSqlBuilder("postgres:19").WithDatabase("lt2").WithUsername("postgres").WithPassword("postgres-test-password").Build();
+        await container.StartAsync(TestContext.Current.CancellationToken);
+        await MigrationRunner.RunAsync(Configuration("old"), [], TestContext.Current.CancellationToken);
+        await using var connection = new NpgsqlConnection(As("postgres", "postgres-test-password"));
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        foreach (var (schema, _, old) in SquashedMigrations.Modules)
+        {
+            await RewriteHistoryAsync(connection, schema, schema == "appeals" ? old.TakeWhile(id => id != "20261222234037_DescriptionCheckAsksPerDay") : old);
+        }
+
+        // What the refused run would have put back or made: the owner, a grant, a schema.
+        await ScalarAsync(connection, "ALTER DATABASE lt2 OWNER TO postgres; REVOKE CONNECT ON DATABASE lt2 FROM lt2_readonly; DROP SCHEMA usage CASCADE");
+        var before = await StateAsync(connection);
+
+        var refused = await Should.ThrowAsync<InvalidOperationException>(
+            () => MigrationRunner.RunAsync(Configuration("new"), [], TestContext.Current.CancellationToken));
+
+        refused.Message.ShouldContain("The appeals schema lacks 5 of the 45 migrations this version continues from, the first 20261222234037_DescriptionCheckAsksPerDay");
+        (await StateAsync(connection)).ShouldBe(before);
+        foreach (var role in new[] { DatabaseRoles.App, DatabaseRoles.Worker })
+        {
+            await using var running = new NpgsqlConnection(As(role, "old-" + role));
+            await running.OpenAsync(TestContext.Current.CancellationToken);
+        }
+
+        string As(string role, string password) =>
+            new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Username = role, Password = password, Pooling = false }.ConnectionString;
+
+        IConfiguration Configuration(string passwords) => new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Admin"] = As("postgres", "postgres-test-password"),
+                ["ConnectionStrings:Lt2"] = As(DatabaseRoles.Migrator, $"{passwords}-{DatabaseRoles.Migrator}"),
+                ["Database:Password"] = $"{passwords}-{DatabaseRoles.Migrator}",
+                ["Database:AppPassword"] = $"{passwords}-{DatabaseRoles.App}",
+                ["Database:WorkerPassword"] = $"{passwords}-{DatabaseRoles.Worker}",
+                ["Database:ReadonlyPassword"] = $"{passwords}-{DatabaseRoles.Readonly}",
+            })
+            .Build();
+    }
 
     private async Task WithOwnDatabaseAsync(string name, Func<IConfiguration, NpgsqlConnection, Task> test)
     {
@@ -76,25 +130,44 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         }
     }
 
-    private static async Task RewriteHistoryAsync(NpgsqlConnection connection, string schema, params string[] applied)
+    /// <summary>What a refused run must leave alone: the histories, the roles with their passwords, the owner, the schemas and every grant.</summary>
+    private static async Task<List<string>> StateAsync(NpgsqlConnection connection)
+    {
+        var state = new List<string>();
+        foreach (var (schema, _, _) in SquashedMigrations.Modules)
+        {
+            state.AddRange((await HistoryAsync(connection, schema)).Select(id => $"{schema} {id}"));
+        }
+
+        state.AddRange(await ColumnAsync(connection, "SELECT concat_ws(' ', rolname, rolcanlogin, rolpassword) FROM pg_authid WHERE rolname LIKE 'lt2%' ORDER BY 1"));
+        state.AddRange(await ColumnAsync(connection, "SELECT concat_ws(' ', datname, datdba::regrole, datacl) FROM pg_database WHERE datname = current_database()"));
+        state.AddRange(await ColumnAsync(connection, "SELECT concat_ws(' ', nspname, nspowner::regrole, nspacl) FROM pg_namespace ORDER BY 1"));
+        state.AddRange(await ColumnAsync(connection, "SELECT concat_ws(' ', oid::regclass, relacl) FROM pg_class WHERE relkind IN ('r', 'S') ORDER BY 1"));
+        return state;
+    }
+
+    private static async Task RewriteHistoryAsync(NpgsqlConnection connection, string schema, IEnumerable<string> applied)
     {
         await using var command = new NpgsqlCommand(
             $"DELETE FROM {schema}.__ef_migrations_history; INSERT INTO {schema}.__ef_migrations_history SELECT unnest(@applied), '10.0.16'", connection);
-        command.Parameters.AddWithValue("applied", applied);
+        command.Parameters.AddWithValue("applied", applied.ToArray());
         await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task<List<string>> HistoryAsync(NpgsqlConnection connection, string schema)
+    private static Task<List<string>> HistoryAsync(NpgsqlConnection connection, string schema) =>
+        ColumnAsync(connection, $"SELECT migration_id FROM {schema}.__ef_migrations_history ORDER BY 1");
+
+    private static async Task<List<string>> ColumnAsync(NpgsqlConnection connection, string sql)
     {
-        await using var command = new NpgsqlCommand($"SELECT migration_id FROM {schema}.__ef_migrations_history ORDER BY 1", connection);
+        await using var command = new NpgsqlCommand(sql, connection);
         await using var rows = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-        var applied = new List<string>();
+        var values = new List<string>();
         while (await rows.ReadAsync(TestContext.Current.CancellationToken))
         {
-            applied.Add(rows.GetString(0));
+            values.Add(rows.GetString(0));
         }
 
-        return applied;
+        return values;
     }
 
     private static async Task<object?> ScalarAsync(NpgsqlConnection connection, string sql)

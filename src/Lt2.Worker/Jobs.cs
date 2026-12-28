@@ -97,6 +97,7 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var vilnius = Lt2.SharedKernel.VilniusTime.Zone;
+        RetiredJobs.Remove(jobs);
         jobs.AddOrUpdate<IdentityPurgeJob>(
             "identity-purge",
             job => job.RunAsync(CancellationToken.None),
