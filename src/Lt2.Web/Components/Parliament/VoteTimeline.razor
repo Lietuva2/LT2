@@ -13,7 +13,7 @@
 }
 else
 {
-    @foreach (var day in VoteHistory.Days(Votes))
+    @foreach (var day in VoteList.Days(Votes, v => v.Summary.Vote.HeldAt))
     {
         <section class="tl-day tl-past" aria-label="@F.Date(day.Day)" id="day-@Display.Day(day.Day)">
             <TimelineDate Label="@F.T.Format("Votes.Year", day.Day.Year)" Day="day.Day" />
@@ -38,7 +38,7 @@ else
         var summary = item.Summary;
         var vote = summary.Vote;
         var (title, wording) = Describe(item);
-        <li class="tl-item" id="@VoteHistory.Row(number)">
+        <li class="tl-item" id="@VoteList.Row(number)">
             <VotedItemMain Number="@(OnBillPage ? null : vote.Bill?.Number)" Title="@title" PlainTitle="@(OnBillPage ? null : vote.Bill?.PlainTitle)" VoteId="vote.Id" Stage="@vote.Stage"
                            Kind="@vote.Kind" Day="@(OnBillPage ? Display.DayOf(vote.HeldAt) : null)" Wording="@wording"
                            BroadInterest="@(!OnBillPage && vote.Bill?.BroadInterest == true)" OfficialNote="@summary.OfficialNote" />

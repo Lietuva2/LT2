@@ -221,7 +221,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   (`ListPaging.RowStep`), a list of members' long texts +20 (`ListPaging.TextStep`; `Lt2.Vocabulary/ListPaging.cs`); a list's own `Step` constant names one of the two, never a literal. Further links of the list (an
   older page) as its child content, plain `<a>` too. Never
   hidden rows in the page. On a server-rendered page that is all: enhanced navigation (blazor.web.js) fetches the link
-  without a reload or a scroll reset (`VoteHistory`, `BillListPaging`, `MpVotePaging`, `AnalyticsList`, `ResponsePaging`, `BallotList`, the
+  without a reload or a scroll reset (`VoteList`, `BillListPaging`, `AnalyticsList`, `ResponsePaging`, `BallotList`, the
   member page, the agenda's and the front page's days through `AgendaPaging`). In an island pass `OnMore`: once the island runs the link carries `data-enhance-nav="false"` and
   `@onclick:preventDefault`, and the island reads the next page from the API (`limit`, `cursor`), adds it in place and
   focuses the first item added without scrolling (tabindex -1, `FocusAsync(preventScroll: true)`), the `Href` still the grown address (`RecordReasons`,

@@ -6,7 +6,7 @@
     @for (var i = 0; i < Votes.Count; i++)
     {
         var v = Votes[i];
-        <VoteRow Vote="v.Vote" Id="@(First is { } first ? Lt2.Web.Client.Parliament.MpVotePaging.Row(first + i) : null)" ShowDate="ShowDate">
+        <VoteRow Vote="v.Vote" Id="@(First is { } first ? Lt2.Web.Client.Parliament.VoteList.Row(first + i) : null)" ShowDate="ShowDate">
             @if (v.Vote.IsConsensus)
             {
                 <span class="tag">@F.T["Consensus.Tag"]</span>

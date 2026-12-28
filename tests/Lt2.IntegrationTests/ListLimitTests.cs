@@ -123,8 +123,8 @@ public sealed partial class ListLimitTests(DatabaseFixture database) : ApiTest(d
         // the screen; the way back above it scrolls away.
         ListHeadSteps.PageHead(html).ShouldMatch("^<div class=\"page-head\" id=\"page-head\"><h1>[^<]+: balsavimai</h1></div>$");
         html.ShouldContain($"href=\"/seimas/balsavimai/{all.Items[0].Vote.Id}\"");
-        Regex.Count(html, "id=\"vote-\\d+\"").ShouldBe(Math.Min(all.Items.Count, Lt2.Web.Client.Parliament.MpVotePaging.First));
-        if (all.Items.Count > Lt2.Web.Client.Parliament.MpVotePaging.First)
+        Regex.Count(html, "id=\"vote-\\d+\"").ShouldBe(Math.Min(all.Items.Count, Lt2.Web.Client.Parliament.VoteList.OfMp(Slug).First));
+        if (all.Items.Count > Lt2.Web.Client.Parliament.VoteList.OfMp(Slug).First)
         {
             html.ShouldContain($"href=\"/p/{Slug}/balsavimai?rodyti=100\" id=\"mp-votes-more\"");
         }

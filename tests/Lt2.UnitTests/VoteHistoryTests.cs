@@ -10,7 +10,9 @@ namespace Lt2.UnitTests;
 /// </summary>
 public sealed class VoteHistoryTests
 {
-    private static readonly VoteHistoryState Plain = VoteHistory.Read(null, null, null, null);
+    private static readonly VoteListState Plain = VoteList.Seimas.Read(null, null, null, null);
+
+    private static DateTimeOffset HeldAt(VoteListItem vote) => vote.Summary.Vote.HeldAt;
 
     /// <summary>A vote held at a Vilnius time (in November Vilnius is UTC+2).</summary>
     private static VoteListItem Vote(long id, int year, int month, int day, int hour) =>
@@ -32,10 +34,10 @@ public sealed class VoteHistoryTests
     [Fact]
     public void The_plain_address_is_the_stage_results_from_the_latest_vote_30_at_a_time()
     {
-        Plain.ShouldBe(new VoteHistoryState(null, "etapai", null, 30));
+        Plain.ShouldBe(new VoteListState(VoteList.Seimas, null, "etapai", null, 30));
         Plain.ApiKind.ShouldBe(VoteListQuery.StageResults);
         Plain.Filtered.ShouldBeFalse();
-        VoteHistory.Address(Plain).ShouldBe("/seimas/balsavimai");
+        Plain.Address().ShouldBe("/seimas/balsavimai");
     }
 
     [Theory]
@@ -43,7 +45,7 @@ public sealed class VoteHistoryTests
     [InlineData("visi", VoteListQuery.All)]
     [InlineData("etapai", VoteListQuery.StageResults)]
     public void Each_choice_of_the_dropdown_asks_the_api_for_its_kind(string kindSlug, string kind) =>
-        VoteHistory.Read(null, kindSlug, null, null).ApiKind.ShouldBe(kind);
+        VoteList.Seimas.Read(null, kindSlug, null, null).ApiKind.ShouldBe(kind);
 
     [Theory]
     [InlineData(null, "nera", "2026-13-01", "abc")]
@@ -53,52 +55,52 @@ public sealed class VoteHistoryTests
     [InlineData(null, null, "", "29")]
     [InlineData(null, null, null, "301")]
     public void Unknown_malformed_or_oversized_values_fall_back_to_the_defaults(string? q, string? kindSlug, string? until, string? show) =>
-        VoteHistory.Read(q, kindSlug, until, show).ShouldBe(Plain);
+        VoteList.Seimas.Read(q, kindSlug, until, show).ShouldBe(Plain);
 
     [Fact]
     public void An_oversized_search_is_no_search() =>
-        VoteHistory.Read(new string('a', 101), null, null, null).Query.ShouldBeNull();
+        VoteList.Seimas.Read(new string('a', 101), null, null, null).Query.ShouldBeNull();
 
     [Fact]
     public void The_state_is_read_back_into_the_same_address()
     {
-        var state = VoteHistory.Read(" Žuvininkystės ", "visi", " 2026-05-19 ", "90");
+        var state = VoteList.Seimas.Read(" Žuvininkystės ", "visi", " 2026-05-19 ", "90");
 
-        state.ShouldBe(new VoteHistoryState("Žuvininkystės", "visi", new DateOnly(2026, 5, 19), 90));
+        state.ShouldBe(new VoteListState(VoteList.Seimas, "Žuvininkystės", "visi", new DateOnly(2026, 5, 19), 90));
         state.Filtered.ShouldBeTrue();
-        VoteHistory.Address(state, "vote-61").ShouldBe("/seimas/balsavimai?q=%C5%BDuvininkyst%C4%97s&kas=visi&iki=2026-05-19&rodyti=90#vote-61");
-        VoteHistory.Read(null, null, null, "300").Shown.ShouldBe(300);
+        state.Address("vote-61").ShouldBe("/seimas/balsavimai?q=%C5%BDuvininkyst%C4%97s&kas=visi&iki=2026-05-19&rodyti=90#vote-61");
+        VoteList.Seimas.Read(null, null, null, "300").Shown.ShouldBe(300);
     }
 
     [Fact]
     public void The_lists_open_with_the_votes_on_the_marked_bills_until_something_is_searched_or_filtered()
     {
         Plain.Opened.BroadInterest.ShouldBe(true);
-        VoteHistory.Address(Plain.Opened).ShouldBe("/seimas/balsavimai", "what the list opens with is not in its address");
-        VoteHistory.Read("pajamu", null, null, null).Opened.BroadInterest.ShouldBeNull();
-        VoteHistory.Read(null, "visi", null, null).Opened.BroadInterest.ShouldBeNull();
-        var mine = VoteHistory.Read(null, null, null, null, mine: "taip", broadInterest: "taip").Opened;
+        Plain.Opened.Address().ShouldBe("/seimas/balsavimai", "what the list opens with is not in its address");
+        VoteList.Seimas.Read("pajamu", null, null, null).Opened.BroadInterest.ShouldBeNull();
+        VoteList.Seimas.Read(null, "visi", null, null).Opened.BroadInterest.ShouldBeNull();
+        var mine = VoteList.Seimas.Read(null, null, null, null, mine: "taip", broadInterest: "taip").Opened;
         (mine.Mine, mine.BroadInterest, mine.Active, mine.Filtered).ShouldBe((true, null, 0, false), "the member's own votes, marked or not");
-        VoteHistory.Address(mine).ShouldBe("/seimas/balsavimai?mano=taip");
-        VoteHistory.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own words");
+        mine.Address().ShouldBe("/seimas/balsavimai?mano=taip");
+        VoteList.Seimas.Read(null, null, null, null, broadInterest: "true").ShouldBe(Plain, "only the page's own words");
 
-        MpVotePaging.Read(null, null, "uz", null, null).Opened.BroadInterest.ShouldBe(true, "the ballot is no filter");
-        MpVotePaging.Read(null, "etapai", null, null, null).Opened.BroadInterest.ShouldBeNull();
+        VoteList.OfMp("jonas-petraitis").Read(ballot: "uz").Opened.BroadInterest.ShouldBe(true, "the ballot is no filter");
+        VoteList.OfMp("jonas-petraitis").Read(kindSlug: "etapai").Opened.BroadInterest.ShouldBeNull();
     }
 
     [Fact]
     public void Every_vote_or_the_marked_ones_stays_chosen_in_the_address()
     {
-        var every = VoteHistory.Read(null, null, null, "80", broadInterest: "visi").Opened;
+        var every = VoteList.Seimas.Read(null, null, null, "80", broadInterest: "visi").Opened;
         (every.BroadInterest, every.Active, every.Filtered).ShouldBe((false, 0, false));
-        VoteHistory.Address(every).ShouldBe("/seimas/balsavimai?aktualus=visi&rodyti=80");
+        every.Address().ShouldBe("/seimas/balsavimai?aktualus=visi&rodyti=80");
 
-        var found = VoteHistory.Read("pajamu", null, null, null, broadInterest: "taip").Opened;
-        VoteHistory.Address(found).ShouldBe("/seimas/balsavimai?q=pajamu&aktualus=taip");
-        VoteHistory.Address(found with { BroadInterest = false }).ShouldBe("/seimas/balsavimai?q=pajamu", "a search looks in every vote");
+        var found = VoteList.Seimas.Read("pajamu", null, null, null, broadInterest: "taip").Opened;
+        found.Address().ShouldBe("/seimas/balsavimai?q=pajamu&aktualus=taip");
+        (found with { BroadInterest = false }).Address().ShouldBe("/seimas/balsavimai?q=pajamu", "a search looks in every vote");
 
-        MpVotePaging.Address("jonas-petraitis", MpVotePaging.Read(null, null, "uz", null, null, broadInterest: "visi")).ShouldBe("/p/jonas-petraitis/balsavimai?balsas=uz&aktualus=visi");
-        MpVotePaging.Whole("jonas-petraitis").ShouldBe("/p/jonas-petraitis/balsavimai?aktualus=visi");
+        VoteList.OfMp("jonas-petraitis").Read(ballot: "uz", broadInterest: "visi").Address().ShouldBe("/p/jonas-petraitis/balsavimai?balsas=uz&aktualus=visi");
+        VoteList.OfMp("jonas-petraitis").Whole.ShouldBe("/p/jonas-petraitis/balsavimai?aktualus=visi");
     }
 
     [Fact]
@@ -106,8 +108,8 @@ public sealed class VoteHistoryTests
     {
         var votes = Votes(300, 400);
 
-        VoteHistory.Older(Plain.Opened with { Shown = 300 }, votes, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12&aktualus=taip#votes");
-        VoteHistory.Older((Plain with { BroadInterest = false }).Opened with { Shown = 300 }, votes, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12#votes");
+        (Plain.Opened with { Shown = 300 }).Older(votes, HeldAt, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12&aktualus=taip#votes");
+        ((Plain with { BroadInterest = false }).Opened with { Shown = 300 }).Older(votes, HeldAt, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12#votes");
     }
 
     [Fact]
@@ -120,25 +122,25 @@ public sealed class VoteHistoryTests
         }, "Klausimas");
         var votes = new List<VoteListItem> { Vote(5, 2026, 11, 13, 15), late, Vote(3, 2026, 11, 12, 18), Vote(2, 2026, 11, 12, 11), Vote(4, 2026, 3, 17, 10) };
 
-        var days = VoteHistory.Days(votes);
+        var days = VoteList.Days(votes, HeldAt);
 
         days.Select(d => d.Day).ShouldBe([new DateOnly(2026, 11, 13), new DateOnly(2026, 11, 12), new DateOnly(2026, 3, 17)]);
         days[0].Rows.Select(r => r.Vote.Summary.Vote.Id).ShouldBe([5L, 1L]);
         days.SelectMany(d => d.Rows).Select(r => r.Number).ShouldBe([1, 2, 3, 4, 5]);
-        VoteHistory.Days([]).ShouldBeEmpty();
+        VoteList.Days(new List<VoteListItem>(), HeldAt).ShouldBeEmpty();
     }
 
     [Fact]
     public void More_adds_30_landing_on_the_first_row_added_and_keeps_the_rest_of_the_state()
     {
-        var state = VoteHistory.Read("pajamu", "visi", "2026-05-19", null);
+        var state = VoteList.Seimas.Read("pajamu", "visi", "2026-05-19", null);
 
-        VoteHistory.More(state, 30, 95).ShouldBe("/seimas/balsavimai?q=pajamu&kas=visi&iki=2026-05-19&rodyti=80");
-        VoteHistory.More(state with { Shown = 80 }, 80, 95).ShouldBe("/seimas/balsavimai?q=pajamu&kas=visi&iki=2026-05-19&rodyti=130");
-        VoteHistory.More(state with { Shown = 130 }, 95, 95).ShouldBeNull("every vote found is shown");
-        VoteHistory.More(Plain, 30, 30).ShouldBeNull();
-        VoteHistory.More(Plain with { Shown = 285 }, 285, 1000).ShouldBe("/seimas/balsavimai?rodyti=300", "never beyond 300");
-        VoteHistory.More(Plain with { Shown = 300 }, 300, 1000).ShouldBeNull("a page shows at most 300");
+        state.More(30, 95).ShouldBe("/seimas/balsavimai?q=pajamu&kas=visi&iki=2026-05-19&rodyti=80");
+        (state with { Shown = 80 }).More(80, 95).ShouldBe("/seimas/balsavimai?q=pajamu&kas=visi&iki=2026-05-19&rodyti=130");
+        (state with { Shown = 130 }).More(95, 95).ShouldBeNull("every vote found is shown");
+        Plain.More(30, 30).ShouldBeNull();
+        (Plain with { Shown = 285 }).More(285, 1000).ShouldBe("/seimas/balsavimai?rodyti=300", "never beyond 300");
+        (Plain with { Shown = 300 }).More(300, 1000).ShouldBeNull("a page shows at most 300");
     }
 
     [Fact]
@@ -146,11 +148,11 @@ public sealed class VoteHistoryTests
     {
         var votes = Votes(300, 7);
         var lastDay = Display.DayOf(votes[^1].Summary.Vote.HeldAt);
-        var state = VoteHistory.Read("pajamu", "priemimai", null, "300");
+        var state = VoteList.Seimas.Read("pajamu", "priemimai", null, "300");
 
-        VoteHistory.Older(state, votes, 301).ShouldBe($"/seimas/balsavimai?q=pajamu&kas=priemimai&iki={Display.Day(lastDay)}#votes");
-        VoteHistory.Older(state, votes, 300).ShouldBeNull("nothing older");
-        VoteHistory.Older(state with { Shown = 270 }, votes.Take(270).ToList(), 400).ShouldBeNull("more is offered first");
+        state.Older(votes, HeldAt, 301).ShouldBe($"/seimas/balsavimai?q=pajamu&kas=priemimai&iki={Display.Day(lastDay)}#votes");
+        state.Older(votes, HeldAt, 300).ShouldBeNull("nothing older");
+        (state with { Shown = 270 }).Older(votes.Take(270).ToList(), HeldAt, 400).ShouldBeNull("more is offered first");
     }
 
     [Fact]
@@ -158,7 +160,7 @@ public sealed class VoteHistoryTests
     {
         var votes = Votes(300, 400);
 
-        VoteHistory.Older(Plain with { Shown = 300 }, votes, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12#votes");
+        (Plain with { Shown = 300 }).Older(votes, HeldAt, 500).ShouldBe("/seimas/balsavimai?iki=2026-11-12#votes");
     }
 
     [Theory]

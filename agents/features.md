@@ -402,7 +402,7 @@ in one place, the vote's page (`/seimas/balsavimai/{id}#ballots`, design 8.17: `
 Lt2.Web.Client): a name search without case or diacritics, a faction dropdown (with "Be frakcijos"), the ballot, 20 rows
 then 50 more, its state in the address (`q`, `frakcija`, `balsas`, `rodyti`) with no script; a closed bill's page only
 links to it. The history of votes (`/seimas/balsavimai`, design 8.18: `VoteHistoryPage`, its address state in
-`VoteHistory` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
+`VoteList.Seimas` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
 Vilnius day, 30 then 50 more up to 300, with no participants' numbers; its rows share `VotedItemMain` with the start
 page's "Balsuota". Its heading and form scroll away and the days' dates stick at the top (design 8.16.5); an MP's votes
 (`MpVotes`) keep their h1 in the sticky `div.page-head#page-head`, the crumbs above it.
@@ -1058,13 +1058,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
   `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
-  `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteHistoryState`,
-  `MpVoteState`: no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
+  `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteListState`:
+  no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
   (`#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
   `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
   `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
   `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that
-  promises everything uses `AgendaPaging.Whole` or `MpVotePaging.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
+  promises everything uses `AgendaPaging.Whole` or `VoteList.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
   `BroadInterest` of `BillListItemResponse`, `AgendaItemResponse`, `AgendaVoteResponse` and, in the lists of votes, `BillLink`
   (`ParliamentReads.RowWordsAsync`); the bill page's line
   `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`
@@ -1294,7 +1294,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
   and only the requested page becomes rows. With a search or "Mano", the answer's `OtherTotal` is the same search's count in the
   other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
-  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`, design 7.3) are by day,
+  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
   filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,

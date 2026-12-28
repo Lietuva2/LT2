@@ -1,4 +1,4 @@
-namespace Lt2.Web.Components.Appeals;
+namespace Lt2.Web.Client;
 
 /// <summary>Which part of a list of bills or votes is shown, chosen with <c>ListSwitch</c> (design 8.12.5).</summary>
 public enum ListPart
