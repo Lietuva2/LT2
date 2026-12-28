@@ -109,10 +109,10 @@ Read before changing a page, a component or an island. The rules behind it are d
 - **Colours and shapes (design 8.16.3, owner 2026-11-18).** A side is coloured only through `--for` (the light theme's
   link green) and `--against` (its matching red; brighter in the dark theme, `#217740` / `#b4433f`, at least 3:1 on its
   sheet and ground), with `--on-vote` (white) for a word on them; a shape in a side's colour gets no light edge round
-  it (owner, 2026-11-18: brighter dark colours instead), the side buttons and the split bars are light: a 2px outline in the
-  side's colour, the tint only on the chosen button and in the bars (design 8.16.3). The threshold's fill is `--progress`; a mark of the current place (menu, drop-down, tabs) is `--link`.
-  Every token is set for both themes in `design/ui/lt2.css` and copied to `lt2.css`; text keeps 4.5:1 and a control or
-  a bar 3:1 in both. Buttons are straight (no cut); the cut corner is only `.sheet--cut` and `.portrait`. The follow
+  it (owner, 2026-11-18: brighter dark colours instead), the side buttons are light: a 2px outline in the
+  side's colour, the tint only on the chosen one; so are the split bars, tints with no outline (design 8.16.3). The threshold's fill is `--progress`; a mark of the current place (menu, drop-down, tabs) is `--link`.
+  Every token is set for both themes in `design/ui/lt2.css` and copied to `lt2.css`; text keeps 4.5:1 and a control
+  3:1 in both. Buttons are straight (no cut); the cut corner is only `.sheet--cut` and `.portrait`. The follow
   control is `.btn--compact` (drawn 24px tall, a 44px press target from its `::after`; only there). A followed thing's
   page wraps its header and body in `.stack--snug` (header 16px above the first part, the body a `.stack--loose`). A `.bubble` is
   a straight box with radius `--cut-s` and a tail pointing up to the name above it: the element right before a bubble

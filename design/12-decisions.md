@@ -186,7 +186,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   taking, changing or withdrawing a side deletes no mark; marks stay private (2026-11-18; own argument 2026-11-17).
 - A mark moves nothing on the page until it is read again, and the pressed button keeps the focus (2026-11-17).
 - The buttons that take a side are outlined, nothing filled before a choice; the chosen one gets the light tint and the other
-  turns grey. The split bars are light in the same way. No line says how one voted (8.16.3, 8.12.1, 2026-12-28).
+  turns grey. The split bars are light too, with no outline. No line says how one voted (8.16.3, 8.12.1, 2026-12-28).
 - Pressing the side one has takes it back; there is no separate "Atsiimti" for sides (it stays for one's own argument and
   for "Sutinku") (8.7, 8.23.10, 2026-11-18). No line under a pressed side button explaining this; onboarding is to cover
   it (2026-11-19).
