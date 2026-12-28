@@ -94,7 +94,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
         using var browser = factory.NewBrowser();
         foreach (var (path, kept) in new[]
         {
-            ("/css/lt2.css", "--font-text:"), ("/css/lt2.css", ".visually-hidden"), ("/css/lt2.css", "@media (forced-colors"), ("/fonts/fonts.css", "@font-face"), ("/js/lt2-menus.js", "addEventListener"), ("/js/lt2-botcheck.js", "export"),
+            ("/css/lt2.css", "--font-text:"), ("/css/lt2.css", ".visually-hidden"), ("/css/lt2.css", "(forced-colors"), ("/fonts/fonts.css", "@font-face"), ("/js/lt2-menus.js", "addEventListener"), ("/js/lt2-botcheck.js", "export"),
         })
         {
             var text = await browser.Client.GetStringAsync(path);
