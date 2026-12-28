@@ -17,6 +17,7 @@
   <data name="Email.Placeholder" xml:space="preserve"><value>vardas@pavyzdys.test</value></data>
   <data name="SignIn.SendCode" xml:space="preserve"><value>Atsiųsti kodą</value></data>
   <data name="SignIn.Passkey" xml:space="preserve"><value>Prisijungti prieigos raktu</value></data>
+  <data name="SignIn.PasskeyWait" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="SignIn.PasskeyHint" xml:space="preserve"><value>Piršto atspaudu, veidu ar įrenginio PIN kodu – be kodo el. paštu.</value></data>
   <data name="SignIn.OtherAccount" xml:space="preserve"><value>Prisijungėte kaip kitas dalyvis.</value></data>
 <data name="SignIn.OtherAccountNamed" xml:space="preserve"><value>Prisijungėte kaip kitas dalyvis: {0}.</value></data>

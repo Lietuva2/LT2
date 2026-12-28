@@ -51,7 +51,7 @@ public sealed class SummaryAssistant : IAiAssistant
             : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber));
     }
 
-    /// <summary>The bills given to judge for "Aktualus daugeliui" (design 8.13.4), a request each.</summary>
+    /// <summary>The bills given to judge for "Aktualus" (design 8.13.4), a request each.</summary>
     public ConcurrentQueue<BroadInterestSource> Judged { get; } = new();
 
     /// <summary>The reasons of the bills the fake marks, by bill; every other bill is a "no".</summary>

@@ -628,7 +628,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             await (await SupportAsync(member, 4)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "proposal.closed");
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
             html.ShouldContain(">Seimas nepritarė</a>");
-            html.ShouldContain("Pataisą dar galima pateikti iš naujo");
+            html.ShouldContain("Pasiūlymą dar galima pateikti iš naujo");
             html.ShouldContain(">Seimas pritarė: 3 straipsnis</a>");
             html.ShouldContain(">įtrauktas</a>");
             html.ShouldContain(">Projektas svarstytas 2026-11-20</span>");

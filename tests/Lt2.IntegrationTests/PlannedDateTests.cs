@@ -87,7 +87,7 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 header.ShouldContain("id=\"planned\"");
                 header.ShouldNotContain("planned-from");
                 header.ShouldNotContain("planned-agenda");
-                var stages = html[html.IndexOf("id=\"stages\"", StringComparison.Ordinal)..html.IndexOf("id=\"digests\"", StringComparison.Ordinal)];
+                var stages = html[html.IndexOf("id=\"stages\"", StringComparison.Ordinal)..html.IndexOf("</aside>", StringComparison.Ordinal)];
                 stages.IndexOf("</ol>", StringComparison.Ordinal).ShouldBeLessThan(stages.IndexOf("id=\"planned-source\"", StringComparison.Ordinal));
                 stages.IndexOf("id=\"planned-source\"", StringComparison.Ordinal).ShouldBeLessThan(stages.IndexOf("id=\"planned-from\"", StringComparison.Ordinal));
                 stages.ShouldContain("id=\"planned-agenda\"");

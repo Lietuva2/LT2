@@ -209,7 +209,7 @@ public sealed class FollowTemplateTests
             [new ProposalNewsLine("decided", new DateOnly(2026, 11, 17), "rejected", MayReturn: true)], false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
         email.Subject.ShouldBe("Lietuva 2.0: pasiūlymas, kaip keisti XVP-0412");
         email.TextBody.ShouldContain("pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“, kaip keisti projektą XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa:");
-        email.TextBody.ShouldContain("– 2026-11-17 svarstydamas projektą Seimas pasiūlymui nepritarė. Pataisą dar galima pateikti iš naujo");
+        email.TextBody.ShouldContain("– 2026-11-17 svarstydamas projektą Seimas pasiūlymui nepritarė. Pasiūlymą dar galima pateikti iš naujo");
         email.TextBody.ShouldContain("/seimas/XVP-0412?pasiulymai=5#proposals-list");
         email.TextBody.ShouldContain("Pasiūlymo pavadinimą sukūrė DI");
         email.TextBody.ShouldContain("Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.");

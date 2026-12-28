@@ -324,7 +324,7 @@ The profile is `/p/{slug}`.
 - **The full history is filtered** (owner, 2026-12-04) as the history of votes is (8.18), by one GET form above the list:
   the bills' search ("Projekto Nr. arba pavadinimas", a vote found by any of its bills), "Kurie balsavimai" ("Visi
   balsavimai", the default; "Projektų etapų balsavimai"; "Tik balsavimai dėl
-  priėmimo") and "Iki". By its bare address it opens with the votes on bills marked "Aktualus daugeliui" (8.18). Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
+  priėmimo") and "Iki". By its bare address it opens with the votes on bills marked "Aktualus" (8.18). Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
   Prieš · Susilaikė · Nebalsavo", each with its count within the search, the kind and the day; "Nebalsavo" is a vote with
   a result, not by consensus, where the MP did not vote for, against or abstain, so decisions by consensus and votes
   without a result are only under "Visi"; a ballot with none found is named without a link. The address carries the

@@ -37,7 +37,7 @@ speaker or the lawyer, the decisions still to take and the risks. Decisions alre
 
 - 8.32: additional committees' agendas and conclusions.
 - 8.34: ideas for later, none agreed: the two sides as buttons on the notification (Android and computers show them, an iPhone
-  does not); telling about bills marked "Aktualus daugeliui", a vote in which the person's MP voted differently, replies
+  does not); telling about bills marked "Aktualus", a vote in which the person's MP voted differently, replies
   to comments.
 
 ## Where the code does not do what a rule says
@@ -305,8 +305,8 @@ the site and the first notification work (owner, 2026-12-27).
 ## Awaiting a native speaker
 
 - One word for one thing across the site (owner, 2026-12-28): "dalyviai" for the people here, "Komentarai", "Paskelbti",
-  "Organizacijos tikslas: …", "Balsuota dėl pataisos", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
-  are (`ParliamentText` `Bill.Stages*`, `Bill.Together`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
+  "Organizacijos tikslas: …", "Balsuota dėl pasiūlymo", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
+  are (`ParliamentText` `Bill.Stages*`, `Bill.Together*`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
   summaries' lead, "Kuo suvestinės skiriasi?" and "Laiškuose Seimo nariams (suvestinėse)" (`AppealText` `Digests.Lead`,
   `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
   poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`
@@ -454,6 +454,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.12.1, 8.12.2, 8.11.5: the bill's page: "Ko prašote Seimo narių?", "Pakviesti kitus", "Palaukite, puslapis dar kraunamas.", "Iš jų
   paskyros, senesnės nei 30 d.: …", "Iš jų patvirtinti asmenys: …", "Iki suvestinės Seimo nariams trūksta … dalyvių." (`AppealUi`
   `Sides.*`, `Side.Invite`, `Side.Early`, `Threshold.ToGo.*`).
+- 6.2: the passkey button's line while it cannot work yet, "Palaukite, puslapis dar kraunamas." (`UiText` `SignIn.PasskeyWait`).
 - 8.10: the feedback texts.
 - 9.5: the page answered when the site is too busy (503): "Svetainė šiuo metu užimta" and "Puslapių prašoma daugiau, nei
   svetainė spėja parodyti. Pabandykite po kelių sekundžių." (`PageText` `Busy.Title`, `Busy.Text`).
@@ -486,6 +487,8 @@ the site and the first notification work (owner, 2026-12-27).
   rule that nothing is worded as new: "nuo šiol" in `MpMail.extra-confirmed.Body` and
   `Organisation.confirmation-withdrawn.Body`, "dabar" in `Notice.mp-linked.Body`.
 - 8.24.1: the stop page's texts ("Nebegauti laiškų", its sentence, button and confirmation).
+- 8.33.2: "Pasiūlymą dar galima pateikti iš naujo: priimant projektą dėl jo būtų balsuojama, jei jį paremtų bent penktadalis Seimo narių."
+  (`AppealUi` `Proposal.Again`, `EmailTemplates` `Follow.Proposal.MayReturn`).
 - 8.25.1: the public-profile consent text (`UiText` `PublicProfile.Consent`); for a profile on under an earlier text, the
   account page's line "Sutikote su ankstesne šio teksto versija. Perskaitykite galiojančią ir patvirtinkite.", "Skaityti
   galiojantį tekstą", "Galiojantis sutikimo tekstas", "Perskaičiau šį tekstą ir sutinku", "Sutinku" and "Sutikimas su
@@ -494,7 +497,7 @@ the site and the first notification work (owner, 2026-12-27).
   "Sutinku"; for the reader to word.
 - 8.25.9: the party box's sentence (`UiText` `Party.PublicText`), the page's line "Palaikoma partija: …", `Party.Text`.
 - 8.21, 8.12.5: the menu and the lists: "Daugiau", "Kas šiame puslapyje?" (`PageText` `Nav.More`, `Page.What`), the views
-  "Artimiausi", "Svarstomi", "Pataisos", "Baigti", "Siūlomos pataisos", "Ieškoti pataisų", "Pavadinimas ar numeris", "Visi
+  "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti", "Pasiūlymai projektams" and its lead, "Ieškoti pasiūlymų", the bar's name "Apatinis meniu" (`PageText` `Nav.Bar`), the tag "Aktualus", "Pavadinimas ar numeris", "Visi
   svarstomi projektai: …", "Visi baigti svarstyti projektai: …", "Rasta tarp svarstomų projektų: …", "Rasta tarp baigtų
   svarstyti projektų: …" (`AppealText` `List.*`, `ProposalList.*`, `Interest.ToAll*`); a row's "4 argumentai" (`AppealUi` `Row.Arguments.*`).
 - 8.28: the lines' and the steps' texts, "Profilis išsaugotas." (8.28.2, 8.28.3, 8.28.5); "Kur ką

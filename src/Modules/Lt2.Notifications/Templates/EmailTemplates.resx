@@ -495,7 +495,7 @@
   <data name="Follow.Proposal.Part.accepted" xml:space="preserve"><value>{0} Seimas pritarė pasiūlymo daliai: {1}.</value></data>
   <data name="Follow.Proposal.Part.partly" xml:space="preserve"><value>{0} Seimas iš dalies pritarė pasiūlymo daliai: {1}.</value></data>
   <data name="Follow.Proposal.Part.rejected" xml:space="preserve"><value>{0} Seimas nepritarė pasiūlymo daliai: {1}.</value></data>
-  <data name="Follow.Proposal.MayReturn" xml:space="preserve"><value>Pataisą dar galima pateikti iš naujo: priimant projektą dėl jos būtų balsuojama, jei ją paremtų bent penktadalis Seimo narių.</value></data>
+  <data name="Follow.Proposal.MayReturn" xml:space="preserve"><value>Pasiūlymą dar galima pateikti iš naujo: priimant projektą dėl jo būtų balsuojama, jei jį paremtų bent penktadalis Seimo narių.</value></data>
   <data name="Follow.Proposal.Withdrawn" xml:space="preserve"><value>Pasiūlymas atsiimtas.</value></data>
   <data name="Follow.Proposal.FinalVote" xml:space="preserve"><value>{0} Seimas balsavo dėl projekto priėmimo.</value></data>
   <data name="Follow.Proposal.BillRejected" xml:space="preserve"><value>{0} Seimas projektą atmetė.</value></data>

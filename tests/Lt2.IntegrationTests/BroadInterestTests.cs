@@ -14,7 +14,7 @@ using BillListResponse = Lt2.Api.Contracts.Appeals.BillListResponse;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// "Aktualus daugeliui" (design 8.13.4) over HTTP and the job, with a fake provider: described bills are judged once, from their
+/// "Aktualus" (design 8.13.4) over HTTP and the job, with a fake provider: described bills are judged once, from their
 /// public texts only; the marked ones are kept by the filter in the API and on the page and say why; a moderator's decision
 /// replaces the AI's and stays; nothing is judged without a provider or with the setting at 0.
 /// </summary>

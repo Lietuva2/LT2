@@ -139,10 +139,17 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         bar[more..].ShouldContain("<li><a href=\"/statistika\" id=\"bar-statistics\">Statistika</a></li>");
         bar[more..].ShouldContain("href=\"/metodika\"", customMessage: "the footer's pages");
         bar[more..].ShouldNotContain("aria-current");
+        bar[more..].ShouldNotContain("bar__links--", customMessage: "all of them look alike (owner, 2026-12-28)");
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai"))
+            .ShouldContain("<nav class=\"bar\" aria-label=\"Apatinis meniu\"", customMessage: "a name of its own beside the header's menu");
 
         var statistics = await Bar("/statistika");
         statistics.ShouldContain("id=\"bar-more-toggle\" aria-current=\"true\"", customMessage: "the closed \"Daugiau\" says the page is in it");
         statistics.ShouldContain("id=\"bar-statistics\" aria-current=\"page\"");
+
+        var methodology = await Bar("/metodika");
+        methodology.ShouldContain("id=\"bar-more-toggle\" aria-current=\"true\"", customMessage: "a page of the footer is in it as well");
+        Regex.Count(methodology, "aria-current=\"page\"").ShouldBe(1);
     }
 
     [Theory]

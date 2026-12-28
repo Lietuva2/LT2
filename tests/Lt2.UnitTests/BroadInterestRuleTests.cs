@@ -4,7 +4,7 @@ using Lt2.SharedKernel;
 
 namespace Lt2.UnitTests;
 
-/// <summary>Design 8.13.4 as pure functions: which bills the AI judges for "Aktualus daugeliui", and how its answer is read.</summary>
+/// <summary>Design 8.13.4 as pure functions: which bills the AI judges for "Aktualus", and how its answer is read.</summary>
 public sealed class BroadInterestRuleTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);

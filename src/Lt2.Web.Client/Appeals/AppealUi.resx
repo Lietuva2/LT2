@@ -340,9 +340,9 @@
 <data name="Mod.Action.interest" xml:space="preserve"><value>Pažymėti kaip aktualų daugeliui</value></data>
 <data name="Mod.Sentence.appeal.interest" xml:space="preserve"><value>Projektas bus rodomas sąraše pasirinkus „Aktualūs“, o jo puslapyje prie aprašymo bus žyma ir jūsų nurodyta priežastis. DI šio projekto nebevertins.</value></data>
 <data name="Mod.Done.interest" xml:space="preserve"><value>Projektas pažymėtas kaip aktualus daugeliui.</value></data>
-<data name="Mod.Action.uninterest" xml:space="preserve"><value>Nuimti žymą „Aktualus daugeliui“</value></data>
+<data name="Mod.Action.uninterest" xml:space="preserve"><value>Nuimti žymą „Aktualus“</value></data>
 <data name="Mod.Sentence.appeal.uninterest" xml:space="preserve"><value>Projektas nebebus rodomas sąraše pasirinkus „Aktualūs“, o jo puslapyje žymos neliks. DI šio projekto nebevertins.</value></data>
-<data name="Mod.Done.uninterest" xml:space="preserve"><value>Žyma „Aktualus daugeliui“ nuimta.</value></data>
+<data name="Mod.Done.uninterest" xml:space="preserve"><value>Žyma „Aktualus“ nuimta.</value></data>
 <data name="Mod.Action.undescribe" xml:space="preserve"><value>Pašalinti aprašymą</value></data>
 <data name="Mod.Done.confirm" xml:space="preserve"><value>Aprašymas patvirtintas.</value></data>
 <data name="Mod.Done.undescribe" xml:space="preserve"><value>Aprašymas pašalintas.</value></data>
@@ -612,7 +612,7 @@
 <data name="ModOpen.DraftReady" xml:space="preserve"><value>Pavadinimo, aprašymo ir viešo paaiškinimo laukeliai užpildyti. Prieš išsaugodami perskaitykite juodraštį ir prireikus pataisykite.</value></data>
 <data name="ModOpen.FromDraft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
 <data name="Admin.Group.ai" xml:space="preserve"><value>Dirbtinis intelektas</value></data>
-<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas projektų aprašymams (moderatoriaus juodraščiui, automatinėms santraukoms ir aprašymų tikrinimui), žymai „Aktualus daugeliui“ bei Seimo kalbų santraukoms. Jis veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms ir tikrinimui dar reikia, kad būtų galima perskaityti oficialius tekstus.</value></data>
+<data name="Admin.GroupNote.ai" xml:space="preserve"><value>Dirbtinis intelektas naudojamas projektų aprašymams (moderatoriaus juodraščiui, automatinėms santraukoms ir aprašymų tikrinimui), žymai „Aktualus“ bei Seimo kalbų santraukoms. Jis veikia tik kai paslauga prijungta (Ai:Provider ir raktas serverio paslaptyse); santraukoms ir tikrinimui dar reikia, kad būtų galima perskaityti oficialius tekstus.</value></data>
 <data name="Admin.Setting.Ai:SummariesPerDay" xml:space="preserve"><value>DI santraukų per dieną</value></data>
 <data name="Admin.Help.Ai:SummariesPerDay" xml:space="preserve"><value>Daugiausia tiek projektų be aprašymo per dieną DI gali apibendrinti iš oficialaus teksto, ir atskirai tiek posėdžio klausimų kalbų iš stenogramos; santrauka rodoma iš karto su žyma „Sukurta DI · žmonių neperžiūrėta“. 0 išjungia abi. Trečdalis projektų skaičiaus paliekamas tiems, kurių aprašymo paprašė dalyviai arba kuriais jie jau domisi. Mažinkite, jei moderatoriai nespėja perskaityti pranešimų apie klaidas.</value></data>
 <data name="Admin.Unit.Ai:SummariesPerDay" xml:space="preserve"><value>santraukos per dieną</value></data>
@@ -1401,7 +1401,7 @@
   <data name="VoteMod.Closes" xml:space="preserve"><value>Balsavimas priėmimo stadijoje užbaigia kreipimąsi dėl projekto. Sistema tai atliks per artimiausią kasvalandinę patikrą. Po jos balsavimo klasifikacijos pakeisti nebegalėsite.</value></data>
   <data name="VoteMod.Kind" xml:space="preserve"><value>Koks tai balsavimas</value></data>
   <data name="VoteMod.Kind.stage-result" xml:space="preserve"><value>Stadijos balsavimas</value></data>
-  <data name="VoteMod.Kind.amendment" xml:space="preserve"><value>Balsuota dėl pataisos</value></data>
+  <data name="VoteMod.Kind.amendment" xml:space="preserve"><value>Balsuota dėl pasiūlymo</value></data>
   <data name="VoteMod.Kind.procedural" xml:space="preserve"><value>Procedūrinis balsavimas</value></data>
   <data name="VoteMod.Kind.other" xml:space="preserve"><value>Kitas balsavimas</value></data>
   <data name="VoteMod.Stage" xml:space="preserve"><value>Projekto stadija</value></data>
@@ -1550,9 +1550,9 @@
 <data name="Proposals.AllDecided" xml:space="preserve"><value>Seimas svarstė pasiūlymų: {0}</value></data>
 <data name="Proposals.Show" xml:space="preserve"><value>Rodyti pasiūlymus</value></data>
 <data name="Proposals.Hide" xml:space="preserve"><value>Slėpti pasiūlymus</value></data>
-<data name="Proposals.Lead" xml:space="preserve"><value>Šias pataisas pateikė Seimo nariai ir organizacijos. Palaikykite tas, kurioms Seimas turėtų pritarti: galite kelias, kad ir ko prašote dėl viso projekto. Jūsų pasirinkimas nebus viešas.</value></data>
+<data name="Proposals.Lead" xml:space="preserve"><value>Šiuos pasiūlymus pateikė Seimo nariai ir organizacijos. Palaikykite tuos, kuriems Seimas turėtų pritarti: galite kelis, kad ir ko prašote dėl viso projekto. Jūsų pasirinkimas nebus viešas.</value></data>
 <data name="Proposals.What" xml:space="preserve"><value>Kas tai?</value></data>
-<data name="Proposals.What.Answer" xml:space="preserve"><value>Projekto pataisos, užregistruotos Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas. „Įtrauktas“ arba „atmestas“ rašome tik tada, kai tai rodo Seimo balsavimas dėl paties pasiūlymo. Kai nerodo, pasiūlymą galima palaikyti iki galutinio balsavimo dėl projekto.</value></data>
+<data name="Proposals.What.Answer" xml:space="preserve"><value>Siūlomi projekto pakeitimai, užregistruoti Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas. „Įtrauktas“ arba „atmestas“ rašome tik tada, kai tai rodo Seimo balsavimas dėl paties pasiūlymo. Kai nerodo, pasiūlymą galima palaikyti iki galutinio balsavimo dėl projekto.</value></data>
 <data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
 <data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
 <data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
@@ -1580,7 +1580,7 @@
 <data name="Proposal.Opinion.Partly" xml:space="preserve"><value>pritarti iš dalies</value></data>
 <data name="Proposal.Opinion.Rejected" xml:space="preserve"><value>nepritarti</value></data>
 <data name="Proposal.Opinion.Other" xml:space="preserve"><value>kita dalis</value></data>
-<data name="Proposal.Again" xml:space="preserve"><value>Pataisą dar galima pateikti iš naujo: priimant projektą dėl jos būtų balsuojama, jei ją paremtų bent penktadalis Seimo narių.</value></data>
+<data name="Proposal.Again" xml:space="preserve"><value>Pasiūlymą dar galima pateikti iš naujo: priimant projektą dėl jo būtų balsuojama, jei jį paremtų bent penktadalis Seimo narių.</value></data>
 <data name="Proposal.Accepted.Part" xml:space="preserve"><value>Seimas pritarė: {0}</value></data>
 <data name="Proposal.Partly.Part" xml:space="preserve"><value>Seimas iš dalies pritarė: {0}</value></data>
 <data name="Proposal.Rejected.Part" xml:space="preserve"><value>Seimas nepritarė: {0}</value></data>

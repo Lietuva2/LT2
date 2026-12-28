@@ -60,10 +60,10 @@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
             </FilterBox>
         </form>
+        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
     </div>
 
     <div class="sheet stack" id="@_state.List.ListId">
-        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
         @if (votes.Items.Count == 0)
         {
             @if (_state.Filtered)

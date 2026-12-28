@@ -20,6 +20,13 @@ public static class PageAddress
         return uri.AbsolutePath + "?" + string.Join('&', others.Append(Uri.EscapeDataString(name) + "=" + Uri.EscapeDataString(value)));
     }
 
+    /// <summary>Whether <paramref name="address"/> is the page at <paramref name="path"/> (a pure rule; the query and the fragment do not matter).</summary>
+    public static bool IsOf(string address, string path)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        return string.Equals(Uri.UnescapeDataString(new Uri(address).AbsolutePath), Uri.UnescapeDataString(path), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// The address the browser shows, with its "#" part, which no request carries (design 6.8). The browser itself is asked: after
     /// a link followed inside the site a page can render before the navigation manager has heard of the new address. The
@@ -39,15 +46,23 @@ public static class PageAddress
         }
     }
 
-    /// <summary>Replaces the address in the bar, without a navigation or an entry of its own in the history.</summary>
-    public static async Task PutAsync(IJSRuntime js, NavigationManager navigation, string name, string value)
+    /// <summary>
+    /// Replaces the address in the bar, without a navigation or an entry of its own in the history. Only while it is still the
+    /// address of <paramref name="path"/>, the page the change belongs to: an answer that comes after the reader has followed a
+    /// link would otherwise be written into the next page's address, which stands in the bar before that page does.
+    /// </summary>
+    public static async Task PutAsync(IJSRuntime js, NavigationManager navigation, string path, string name, string value)
     {
         ArgumentNullException.ThrowIfNull(js);
         ArgumentNullException.ThrowIfNull(navigation);
         try
         {
             var now = await js.InvokeAsync<string?>("location.toString");
-            await js.InvokeVoidAsync("history.replaceState", null, "", With(string.IsNullOrEmpty(now) ? navigation.Uri : now, name, value));
+            var address = string.IsNullOrEmpty(now) ? navigation.Uri : now;
+            if (IsOf(address, path))
+            {
+                await js.InvokeVoidAsync("history.replaceState", null, "", With(address, name, value));
+            }
         }
         catch (JSException)
         {

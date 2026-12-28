@@ -27,9 +27,9 @@
 @* The bill and the record are one page (design 8.12.1), server-rendered and readable without JavaScript. The header: the
    way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
    "Sekėjai: n" and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
-   what the bill is about (8.13); the voting (BillSides); the decision of a bill closed as rejected or withdrawn; what was said
-   in the sittings; the proposals; MPs' responses and organisations' statements, each only when there is one; the arguments;
-   the voting once more, when something to read stands between; the Seimas votes; the stages with the moderators' panels; the
+   what the bill is about (8.13); the voting (BillSides); the decision of a bill closed as rejected or withdrawn; the stages
+   with the moderators' panels; what was said in the sittings; the proposals; MPs' responses and organisations' statements, each
+   only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
    summaries that held the bill (8.7). On a wide screen .bill-grid places the voting and the stages in the right column beside
    the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
    controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
@@ -186,6 +186,18 @@
                     </section>
                 }
 
+                <aside class="stack bill-grid__aside">
+                    @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17), then
+                       the moderators' panels. *@
+                    @StagesSheet(b, inAside: true)
+
+                    @if (_moderator)
+                    {
+                        <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
+                        <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
+                    }
+                </aside>
+
                 @DebatesSection(b)
                 @ProposalsSection(b)
 
@@ -241,18 +253,6 @@
 
             @if (HasAside)
             {
-                <aside class="stack bill-grid__aside">
-                    @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17), then
-                       the moderators' panels. *@
-                    @StagesSheet(b, inAside: true)
-
-                    @if (_moderator)
-                    {
-                        <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
-                        <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
-                    }
-                </aside>
-
                 <section class="sheet stack stack--tight" aria-labelledby="h-digests" id="digests">
                     <div class="row list-head"><h2 id="h-digests">@A["Digests.OnAppeal.Heading"]</h2></div>
                     @if (_digests.Count == 0)
@@ -606,16 +606,24 @@
             @if (b.Together.Count > 0)
             {
                 @* Design 7.2, 8.12.1 (owner, 2026-12-07): the bills the Seimas considers together with this one, from its own
-                   grouping only (sub-items of one agenda item, a vote on a group of items). *@
-                <div class="stack stack--tight small" id="together">
-                    <p id="together-label">@F.T["Bill.Together"]</p>
-                    <ul class="stack stack--tight" aria-labelledby="together-label">
-                        @foreach (var t in b.Together)
-                        {
-                            <li><a href="/seimas/@Uri.EscapeDataString(t.Number)">@t.Number</a> · @(t.PlainTitle ?? t.Title)</li>
-                        }
-                    </ul>
-                </div>
+                   grouping only (sub-items of one agenda item, a vote on a group of items). A package can hold many, so the
+                   list opens on a press and the line says how many (owner, 2026-12-28); a single one needs no press. *@
+                if (b.Together is [var only])
+                {
+                    <p class="small" id="together">@F.T["Bill.Together"] <a href="/seimas/@Uri.EscapeDataString(only.Number)">@only.Number</a> · @(only.PlainTitle ?? only.Title)</p>
+                }
+                else
+                {
+                    <details class="more stack stack--tight small" id="together">
+                        <summary class="linkish">@F.Together(b.Together.Count)</summary>
+                        <ul class="stack stack--tight">
+                            @foreach (var t in b.Together)
+                            {
+                                <li><a href="/seimas/@Uri.EscapeDataString(t.Number)">@t.Number</a> · @(t.PlainTitle ?? t.Title)</li>
+                            }
+                        </ul>
+                    </details>
+                }
             }
             @if (inAside && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
             {

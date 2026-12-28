@@ -71,7 +71,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   the last two with a `field__hint` under the label (`Mod.Statement.Public.Hint.*`, `Mod.Statement.Staff.Hint`) in the
   textarea's `aria-describedby` (features.md, "Who reads a moderator's explanation"). Icons are `<Icon>` (inline SVG, currentColor). A link to copy is
   `<CopyLink>`; "Atkurti" is `<RestoreForm>`; a queued argument is `<QueueReasonItem>`, a queued statement
-  `<StatementQueueItem>`; the two buttons that take a side are `<SideButtons>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentDialog>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text), which records the consent itself and then calls `OnGiven`, where the host completes the press; the bill page's islands
+  `<StatementQueueItem>`; the two buttons that take a side are `<SideButtons>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentDialog>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text), which records the consent itself and then calls `OnGiven`, where the host completes the press, and tells the page's other parts (`MyBillState.TellConsent`, heard with `ConsentTold`); a side is sent through `SideWrites` (scoped), so both pairs of a bill's page wait for one press; the bill page's islands
   share the caller's answers through `MyBillState`, the timeline's (the front page's, `/darbotvarke`'s and `/projektai`'s) through `MyAgendaState` (its `Changed` event tells
   the others after a member's action; a list row is one island, `MyAgendaItem`, that asks only for its own bill, and the
   state gathers the numbers asked in the same turn into one request, so no island carries the page's list of bills), the rows of `/projektai/pasiulymai` through `MyProposalState`; the proposals' island tells the lines beside the sides' numbers what it read (`MyBillState.TellProposals`). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
@@ -106,7 +106,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   null) and an unchanged text show whole, with no disclosure. The text in force opens its
   history with its own changes. Every history lists the newest first; a short value (a name, a website) stays "A → B".
 - **Styles, scripts and fonts as sent (design 9.5).** Write comments freely in `lt2.css` and `js/`: a Release build takes
-  them out (`src/Minify.targets`, NUglify, comments and whitespace only; a file it cannot read fails the build). A changed
+  them out (`src/Minify.targets`, NUglify: comments and whitespace, and in a style sheet values written shorter, `#ffffff` as `#fff`; a file it cannot read fails the build). A changed
   font file needs a new name, ending in the first eight digits of its SHA-256, in `fonts/fonts.css` too
   (`StaticAssetTests`); its stand-ins there (`"Sofia Sans, Arial"` and the like) keep the text from moving while it loads,
   so use the `--font-*` tokens, never a family's name. The logo that turns is `<TurningLogo />`; `js/lt2-logo.js` decides
@@ -123,7 +123,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   a straight box with radius `--cut-s` and a tail pointing up to the name above it: the element right before a bubble
   is always the author's name line (only `NewMark` beside the name), a stance goes above the name (`.said__side`), marks,
   an MP's faction and dates under the bubble; a bubble with no name above it takes `bubble--nameless` (no tail);
-  an argument's or a statement's takes its side's class (`bubble--for`, `--against`, `--remarks`: an edge, no tail).
+  an argument's or a statement's takes its side's class (`bubble--for`, `--against`, `--remarks`: an edge, on one grey, `--said`).
   Figures in a row (`.pair--keep`, `.totals`, `.analytics-figures`) are a subgrid of five lines at most, top-aligned: a
   figure with more lines needs the span raised.
 - **What an action says is `<Messages Message Info />` (design 8.16.6):** it floats at the bottom of the window (`.toasts`,
@@ -202,7 +202,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number only
-  while shown); on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
+  while shown), which stands on the ground above the list's sheet, never in it; on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
   the line alone.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than
   30 days in brackets, no note, no hint, no "not a representative poll"; those stay on the bill's page, the summaries,

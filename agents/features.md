@@ -115,7 +115,7 @@ without a name or a line. The menu has one level (owner, 2026-12-28): `a.top__li
 height, 0 on a wide screen: whatever is fixed at the bottom of the window stands above it. `MenuSections.CurrentMark` says
 `page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
 `Layout/PageHeading` (their own name and the "i" `#page-what`) with the views, search and filters in `div.stack.list-top`; "Projektai" has the views
-"Artimiausi", "Svarstomi", "Pataisos", "Baigti" (`<ProjectViews>`). The
+"Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
 `js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
 staff account whose session is not a staff session, "Prisijungti darbuotojo prieigos raktu" to `StaffSessionPage` with the
@@ -446,7 +446,7 @@ number less its last ". n", after `SeimasParsers.AgendaNumber`) and `TogetherRul
 in the same sitting) are pure; `ParliamentQueries.BillAsync` reads the numbered items of the bill's sittings in one query
 (`TogetherAsync`) and adds the other bills of its votes (`vote_bill`), so `BillDetail.Together` and
 `BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Kelias Seime" after the
-committee as `#together` under `ParliamentText` `Bill.Together` ("Seime svarstoma kartu su:"). The e-seimas draft
+committee as `#together` (`Formats.Together`: a closed `<details>` naming how many; a single bill in the line itself). The e-seimas draft
 agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 
@@ -611,7 +611,7 @@ the votes' pages and the queue: vote -61461); `DebateWrites.RemoveAsync` marks i
 `Lt2.Web.Client/Parliament/BillDebates` (`#debates`, closed `#debates-closed` with `#debates-show`, read `#debates-details`,
 `#debates-list`, each `#debate-{vote id}`) is opened by `?kalbos=visos` (`BillTextLinks.DebatesParameter`), which it puts in the
 address with `PageAddress.PutAsync` (`Components/PageAddress`: changes one parameter and keeps the others, read from the bar
-itself; the proposals' "Rodyti daugiau" uses it too). Tests: unit `BillDebatesTests`, `PageAddressTests`.
+itself, and only while the bar is still on the page it was asked for, so a late answer never writes on another page; the proposals' "Rodyti daugiau" uses it too). Tests: unit `BillDebatesTests`, `PageAddressTests`.
 
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three
@@ -867,8 +867,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   The pair (`.sides`) carries `aria-busy` while disabled for waiting (`Locked`; `Waiting` in a row, until its first
   read ends), which keeps the buttons in full colour (lt2.css "Waiting", owner 2026-11-18). **An early press** (owner, 2026-12-28):
   prerendered buttons are not disabled but carry `data-early-press`; `js/lt2-early.js` (in `App.razor`, before Blazor) remembers the
-  pressed id and writes `Side.Early` into `.sides__early`; the island asks `lt2Early.take(ids)` on its first render and calls
-  `ChooseAsync` once the member's answer is read, never to withdraw. Tests: `SidePickerTests`, `MyAgendaTests`.
+  pressed id and the bill's number and writes `Side.Early` into `.sides__early`; the island asks `lt2Early.take(number, ids)` on its first render and calls
+  `ChooseAsync` once the member's answer is read, never to withdraw; a press on the chosen button, or another page, forgets it. A side is sent
+  through `Appeals/SideWrites`, which both pairs of a page watch. The buttons' fill means chosen only: no fill on hover or focus (`lt2.css`, "sides").
+  Tests: `SidePickerTests`, `MyAgendaTests`; E2E `EarlyPressTests`.
 - **The arguments a page at a time (design 8.12.1, owner 2026-11-19).** `GET /bills/{n}/record` carries each side's first
   two (`ReasonLimits.First`) and `ReasonTotals`; `GET /bills/{n}/record/reasons?side=&cursor=&limit=` (`GetReasonsEndpoint`,
   `IAppealsModule.ReasonsAsync`, ordered in SQL by the counted marks, then `CreatedAt`, then id; `ReasonLimits.Max` 100)
@@ -1068,7 +1070,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`#description-check-note-{number}`) and in the panel (`#panel-description-check-note`). Audited `description.check.made`.
   Tests: `DescriptionCheckRuleTests`, `DescriptionCheckAnswerTests` (unit), `DescriptionCheckRunTests`,
   `NewestBillTextTests` (integration).
-- **"Aktualus daugeliui" (design 8.13.4, owner 2026-12-22).** `DescriptionSummaryJob` calls `IBroadInterestRun`
+- **"Aktualus" (design 8.13.4, owner 2026-12-22).** `DescriptionSummaryJob` calls `IBroadInterestRun`
   (`Application/BroadInterestRun`) after the summaries: described records with `bill_record.broad_interest` null, twenty a request
   through `IAiAssistant.JudgeBroadInterestAsync` (`Ai/broad-interest.prompt.md`), at most `Ai:BroadInterestPerDay` a Vilnius day (200;
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
@@ -1188,7 +1190,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   page is the head's first row, not the layout's), beside the headline on a phone. "Kas yra riba?" is one hint beside the note under the timeline, as on `/darbotvarke`. A coming bill with an open record offers "Prašau balsuoti" with "už" and "prieš" in its row (owner,
   2026-11-15), on the front page and `/darbotvarke` alike (one `TimelineItem`, owner 2026-11-19): a visitor's are
   `LandingPath.SignInLink` links to the bill's page; a member's row is one island (`MyAgendaItem`: the mark, then the side
-  column; it stands after the main column and the row's grid puts the mark under it, lt2.css "A member's row"), whose side
+  column; it stands after the main column and the row's grid puts the mark under it, lt2.css "A member's row"; "Sekate" is
+  `.mine-tag`, `#home-follows-{place}`, at the end of the tags' line; the side in words, `#home-mine-{place}`, only with `Sideless`, a row without buttons), whose side
   column (`MyAgendaSide`, disabled before it starts) takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
   request, asks the first-time consent in the shared `<PositionConsentDialog>` (also in `SidePicker`), then
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.

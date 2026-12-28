@@ -77,6 +77,7 @@ public sealed class TogetherTests(DatabaseFixture database) : ApiTest(database),
         (await browser.Client.GetStringAsync("/seimas/XVP-9874")).ShouldNotContain("id=\"together\"");
     }
 
+    /// <summary>Owner, 2026-12-28: the list opens on a press and its line says how many; a single bill stands in the line itself.</summary>
     [Fact]
     public async Task The_bills_page_links_the_bills_considered_together()
     {
@@ -84,8 +85,12 @@ public sealed class TogetherTests(DatabaseFixture database) : ApiTest(database),
         var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/XVP-9872"));
 
         page.ShouldContain("id=\"together\"");
-        page.ShouldContain("Seime svarstoma kartu su:");
+        page.ShouldContain("<details class=\"more stack stack--tight small\" id=\"together\">", customMessage: "closed at first");
+        page.ShouldContain(">Seime svarstoma kartu su 2 projektais</summary>");
         page.ShouldContain("href=\"/seimas/XVP-9871\"");
         page.ShouldContain("href=\"/seimas/XVP-9873\"");
+
+        page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/XVP-9875"));
+        page.ShouldContain("<p class=\"small\" id=\"together\">Seime svarstoma kartu su: <a href=\"/seimas/XVP-9871\">XVP-9871</a> · ");
     }
 }

@@ -1,5 +1,6 @@
 @using Lt2.Api.Contracts.Parliament
 @inherits InteractiveBase<AppealUi>
+@implements IDisposable
 @inject IParliamentApi Parliament
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -83,8 +84,25 @@
     private ElementReference _summary;
     private bool _focus;
 
+    /// <summary>The read on its way, for this bill's page only.</summary>
+    private CancellationTokenSource? _read;
+
+    /// <summary>The page is left: what is still on its way belongs to nothing.</summary>
+    public void Dispose()
+    {
+        _read?.Cancel();
+        _read?.Dispose();
+        _read = null;
+    }
+
     protected override void OnParametersSet()
     {
+        if (_number != Number)
+        {
+            // Another bill's page came in place of this one (enhanced navigation can keep the island).
+            Dispose();
+        }
+
         // The page read again in place keeps what the reader opened, unless it brings the debates itself.
         if (Debates is not null || _number != Number)
         {
@@ -105,17 +123,33 @@
             return;
         }
 
+        var number = Number;
+        var reading = _read = new CancellationTokenSource();
+        var token = reading.Token;
         await RunAsync(async () =>
         {
-            var read = await Parliament.GetBillDebatesAsync(Number);
-            if (Succeeded(read))
+            try
             {
-                (_said, _focus) = (read.Value!.Items, true);
+                var read = await Parliament.GetBillDebatesAsync(number, token);
+                if (!token.IsCancellationRequested && Succeeded(read))
+                {
+                    (_said, _focus) = (read.Value!.Items, true);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // The reader has gone on to another page.
             }
         });
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        Dispose();
         if (_said is not null)
         {
-            await PageAddress.PutAsync(JS, Navigation, BillTextLinks.DebatesParameter, BillTextLinks.AllDebates);
+            await PageAddress.PutAsync(JS, Navigation, "/seimas/" + number, BillTextLinks.DebatesParameter, BillTextLinks.AllDebates);
         }
     }
 

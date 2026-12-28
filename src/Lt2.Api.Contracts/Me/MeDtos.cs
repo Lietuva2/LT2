@@ -120,10 +120,25 @@ public static class TermsText
 
     /// <summary>
     /// The acceptance screen with <paramref name="back"/> to return to: a path on this site only (one leading <c>/</c>, no
-    /// <c>//</c>, no backslash); anything else is dropped and the screen goes to the account page.
+    /// <c>//</c>, no backslash); anything else is dropped and the screen goes to the front page. What the path has after its
+    /// <c>#</c> (an organisation's invitation, design 6.8) stays after the <c>#</c> here too, so it is never sent to the server;
+    /// the screen puts it back (<see cref="Next"/>).
     /// </summary>
-    public static string AcceptanceLink(string? back) =>
-        Back(back) is { } path ? $"{AcceptancePage}?{BackParameter}={Uri.EscapeDataString(path)}" : AcceptancePage;
+    public static string AcceptanceLink(string? back)
+    {
+        var parts = (back ?? "").Split('#', 2);
+        return Back(parts[0]) is { } path
+            ? $"{AcceptancePage}?{BackParameter}={Uri.EscapeDataString(path)}{(parts.Length > 1 && parts[1].Length > 0 ? "#" + parts[1] : "")}"
+            : AcceptancePage;
+    }
+
+    /// <summary>Where the acceptance screen goes on to: the page in <paramref name="back"/> with what the screen's own <paramref name="address"/> has after its <c>#</c>, or the front page.</summary>
+    public static string Next(string? back, string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        var hash = address.IndexOf('#', StringComparison.Ordinal);
+        return Back(back) is { } path ? path + (hash < 0 ? "" : address[hash..]) : "/";
+    }
 
     /// <summary>The path to go back to, or null when <paramref name="back"/> is not a plain path on this site.</summary>
     public static string? Back(string? back) =>

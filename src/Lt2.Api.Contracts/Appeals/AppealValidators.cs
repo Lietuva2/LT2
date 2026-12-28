@@ -113,7 +113,7 @@ public sealed class DescriptionCheckRequestValidator : AbstractValidator<Descrip
         RuleFor(x => (string?)x.Statement).Statement(l, required: true).OverridePropertyName("statement");
 }
 
-/// <summary>"Aktualus daugeliui" (design 8.13.4): the statement is required, the reason shown when the bill is marked.</summary>
+/// <summary>"Aktualus" (design 8.13.4): the statement is required, the reason shown when the bill is marked.</summary>
 public sealed class BroadInterestRequestValidator : AbstractValidator<BroadInterestRequest>
 {
     public BroadInterestRequestValidator(IStringLocalizer<ValidationMessages> l) =>

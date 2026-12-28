@@ -64,6 +64,22 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public event Action<BillChange>? Changed;
 
     /// <summary>
+    /// The positions consent was just given in one of the page's dialogs (<c>PositionConsentDialog</c>), or a press learned that it
+    /// is withdrawn: every part of the page asks by it from then on, whether or not the action that followed was saved.
+    /// </summary>
+    public event Action<bool>? ConsentTold;
+
+    public void TellConsent(bool given)
+    {
+        foreach (var (number, answer) in mine.Answered())
+        {
+            mine.Set(number, answer with { HasPositionConsent = given });
+        }
+
+        ConsentTold?.Invoke(given);
+    }
+
+    /// <summary>
     /// The bill's proposals were read again after the caller's own press (design 8.33): what stands beside the sides' numbers
     /// (<c>SideProposalLine</c>) shows the new answer. The bill's number and the answer.
     /// </summary>

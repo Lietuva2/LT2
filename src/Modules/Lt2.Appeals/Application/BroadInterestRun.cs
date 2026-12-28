@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Lt2.Appeals.Application;
 
 /// <summary>
-/// "Aktualus daugeliui" (design 8.13.4): after the summary job, the assistant judges from their descriptions which bills many
+/// "Aktualus" (design 8.13.4): after the summary job, the assistant judges from their descriptions which bills many
 /// people are likely to care about, whoever wrote the description, with its own public prompt
 /// (<c>Ai/broad-interest.prompt.md</c>): twenty bills a request, at most <c>Ai:BroadInterestPerDay</c> a Vilnius day, each bill
 /// once. A moderator's decision is never written over. Audited with the system as the actor: the bill, the model, the answer.

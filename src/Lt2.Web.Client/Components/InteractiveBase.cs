@@ -176,8 +176,8 @@ public abstract class InteractiveBase<TText> : ComponentBase
         if (problem?.Code == "terms.required")
         {
             Message = problem.Detail ?? L["Error.Generic"];
-            // Without the "#" part: a page's secret there (a token, design 6.8) must not go into the acceptance link's query.
-            var here = "/" + TermsNavigation.ToBaseRelativePath(TermsNavigation.Uri).Split('#')[0];
+            // What the page has after its "#" (a token, design 6.8) stays after the "#" of the acceptance link, never in its query.
+            var here = "/" + TermsNavigation.ToBaseRelativePath(TermsNavigation.Uri);
             TermsNavigation.NavigateTo(TermsText.AcceptanceLink(here), forceLoad: true);
             return;
         }

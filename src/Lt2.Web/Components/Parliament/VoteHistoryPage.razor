@@ -49,10 +49,10 @@
             <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
         </FilterBox>
     </form>
+    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
 </div>
 
 <div class="sheet stack" id="@VoteList.Seimas.ListId">
-    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
     @if (_items.Count == 0)
     {
         @if (_state.Filtered)

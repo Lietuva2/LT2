@@ -56,7 +56,7 @@ public sealed record AgendaItemResponse(
     public int? Place { get; init; }
 
     /// <summary>
-    /// Whether the bill is marked "Aktualus daugeliui" (design 8.13.4), which its row shows and the agenda page's
+    /// Whether the bill is marked "Aktualus" (design 8.13.4), which its row shows and the agenda page's
     /// filter keeps. Left out when it is not.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -101,7 +101,7 @@ public sealed record AgendaVoteResponse(
     long VoteId, string Number, string Title, string? Stage, DateTimeOffset HeldAt, bool IsConsensus, VoteTotalsResponse Totals, string? OfficialNote,
     AgendaRecordResponse? Record, string? PlainTitle = null)
 {
-    /// <summary>Whether the bill is marked "Aktualus daugeliui", which its row shows (design 8.13.4); left out when it is not.</summary>
+    /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
 }

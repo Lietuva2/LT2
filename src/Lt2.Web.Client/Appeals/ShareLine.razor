@@ -4,7 +4,8 @@
 @* Inviting others to the bill (design 8.11.5), opened by a member under the side buttons: the link to share and a copy button.
    The link is this page's own address, so a link preview shows the bill (owner, 2026-11-17), with the member's invitation code
    after the "#"; the same whichever side the member took: nothing about a side is in it. A code switched off or used up: the
-   plain address, and one line saying why there is no code. *@
+   plain address, and one line saying why there is no code. A read that fails says so in the link's place; closed and opened
+   again, the line asks again. *@
 @if (Invitation is { } mine)
 {
     <div class="stack stack--tight share" id="@(IdPrefix)share-line">
@@ -15,6 +16,11 @@
         }
     </div>
 }
+else
+{
+    <Preloader Rows="1" Id="@(IdPrefix + "share-reading")" Stopped="_read" />
+}
+<Messages Inline="true" Message="@Message" />
 
 @code {
     /// <summary>The page the link leads to: the bill's page, for example <c>/seimas/XVP-0412</c>.</summary>
@@ -24,5 +30,15 @@
 
     private MyInvitationResponse? Invitation { get; set; }
 
-    protected override async Task OnInitializedAsync() => Invitation = (await MeApi.GetInvitationAsync()).Value;
+    private bool _read;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var read = await StartReadAsync(() => MeApi.GetInvitationAsync());
+        _read = true;
+        if (Succeeded(read))
+        {
+            Invitation = read.Value;
+        }
+    }
 }

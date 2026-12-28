@@ -73,7 +73,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 await FollowersAsync(seimasPersonId, ct));
     }
 
-    /// <summary>What the rows of a list of votes say of their bills: the readable titles and which are marked "Aktualus daugeliui".</summary>
+    /// <summary>What the rows of a list of votes say of their bills: the readable titles and which are marked "Aktualus".</summary>
     private sealed record RowWords(IReadOnlyDictionary<string, string> Titles, IReadOnlySet<string> Marked);
 
     /// <summary>

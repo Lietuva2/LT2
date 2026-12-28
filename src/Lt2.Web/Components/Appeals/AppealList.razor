@@ -57,12 +57,15 @@
             }
         </FilterBox>
     </form>
+    @if (_page is { } shown)
+    {
+        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
+    }
 </div>
 
 @if (_page is { } page)
 {
     <div class="sheet stack" id="appeal-results">
-        <ListSwitch Shown="Part" Marked="_marked" Mine="page.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
         @* The switch says how many bills there are; without it, and for a screen reader, this line does. *@
         <p class="small num @(_marked > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
         @if (_other > 0)

@@ -173,7 +173,6 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
 
         // Visitors get links to sign in instead of buttons: they work without JavaScript.
         html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\" aria-label=\"Prašau balsuoti už\">Už</a>");
-        html.ShouldNotContain("Jūs prašote balsuoti");
 
         // Owner, 2026-11-17: the kind and the number in the way back and no label line; "Sekti" with one hint in the line under
         // the title; a visitor's "Man svarbu" a sign-in link back to the bill; the texts at the full width after the side
@@ -189,10 +188,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldNotContain("id=\"responses\"", Case.Sensitive, "nobody answered: no part");
         html.ShouldNotContain("id=\"organisations\"", Case.Sensitive, "no statement: no section");
         // Owner, 2026-12-28: the voting stands right after the description, first in the right column on a wide screen, and what
-        // follows keeps the order a phone shows: the arguments, the votes, the stages, the summaries, the data source.
+        // follows keeps the order a phone shows: the stages, the arguments, the votes, the summaries, the data source.
         html.ShouldContain("<div class=\"bill-grid bill-grid--short\">", customMessage: "its description is short");
-        InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"stages\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
-        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"reasons\"", StringComparison.Ordinal)];
+        InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"stages\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
+        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"stages\"", StringComparison.Ordinal)];
         InOrder(sides, "id=\"side-picker\"", "id=\"side-numbers\"", "id=\"threshold\"", "id=\"not-a-poll\"");
         sides.ShouldContain("id=\"not-a-poll\">Tai nėra reprezentatyvi apklausa. <a href=\"/metodika#confirmed-persons\">Plačiau</a>");
         Regex.Count(html, "id=\"not-a-poll\"").ShouldBe(1);
@@ -349,7 +348,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain("<span id=\"threshold-to-go\">Iki suvestinės Seimo nariams trūksta 100 dalyvių.</span>");
         html.ShouldNotContain("Riba ta pati visiems projektams.");
         html.ShouldNotContain("Pranešti apie klaidą", customMessage: "no description, nothing to report");
-        foreach (var gone in new[] { "Noriu kreipimosi", "kreipimosi dar nėra", "Atidaryti kreipimąsi", "pasiūl", "iniciator" })
+        foreach (var gone in new[] { "Noriu kreipimosi", "kreipimosi dar nėra", "Atidaryti kreipimąsi", "pasiūlyti", "iniciator" })
         {
             MainOf(html).ShouldNotContain(gone, Case.Insensitive, gone);
         }

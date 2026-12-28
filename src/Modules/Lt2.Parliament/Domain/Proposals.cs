@@ -128,7 +128,7 @@ internal static class ProposalAttemptOutcomes
 }
 
 /// <summary>A proposal as the rule on which are described next sees it (design 8.33.3).</summary>
-/// <param name="BroadInterest">Its bill is marked "Aktualus daugeliui" (design 8.13.4).</param>
+/// <param name="BroadInterest">Its bill is marked "Aktualus" (design 8.13.4).</param>
 internal sealed record ProposalToDescribe(Guid Id, Guid BillId, DateOnly RegisteredOn, DateOnly? PlannedOn, bool BroadInterest = false);
 
 /// <summary>
@@ -154,7 +154,7 @@ internal static partial class ProposalDescriptionRules
     public const string NotEnoughAnswer = "Iš pateikto teksto neaišku, ką pasiūlymas keistų.";
 
     /// <summary>
-    /// The order they are described in: at most <see cref="PerBill"/> of a bill's newest, the bills marked "Aktualus daugeliui"
+    /// The order they are described in: at most <see cref="PerBill"/> of a bill's newest, the bills marked "Aktualus"
     /// first, in each group those planned soonest first, then the newest proposals.
     /// </summary>
     public static IReadOnlyList<ProposalToDescribe> Order(IEnumerable<ProposalToDescribe> open) =>

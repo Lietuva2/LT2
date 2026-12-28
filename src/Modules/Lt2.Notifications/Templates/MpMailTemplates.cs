@@ -144,6 +144,10 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     private const string ForColour = "#1b6034";
     private const string AgainstColour = "#85322f";
 
+    /// <summary>The bar's light colours, the ones the page's <c>SplitBar</c> has in the light theme (owner, 2026-12-28).</summary>
+    private const string ForBarColour = "#a1c3ab";
+    private const string AgainstBarColour = "#d8adaa";
+
     /// <summary>
     /// One bill (appendix A) as text and as a card modelled on the public copy (<c>DigestPage.razor</c>): the number muted
     /// before the title, which links to the bill's page; the stage and planned day as one muted line; the two counts large in the
@@ -446,7 +450,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     /// <summary>"iš jų 300 palaiko pasiūlymą „…“" (design 8.33.2); null when too few to say.</summary>
     private string? SideProposal(Lt2.SharedKernel.SideProposal? p) => p is null ? null : l.Format("Digest.SideProposal", N(p.Supporters), p.Title);
 
-    /// <summary>The proportion bar (the page's <c>SplitBar</c>): a table whose two cells have the shares of the two sides; none when nobody has taken a side.</summary>
+    /// <summary>The proportion bar (the page's <c>SplitBar</c>): a table whose two cells have the shares of the two sides, a thin gap between them; none when nobody has taken a side.</summary>
     private static string Bar(int forCount, int againstCount)
     {
         if (forCount + againstCount == 0)
@@ -459,7 +463,9 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             ? ""
             : $"<td width=\"{share}%\" height=\"8\" style=\"width:{share}%;height:8px;background-color:{colour};font-size:0;line-height:0\">&nbsp;</td>";
         return "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;margin:0 0 10px\"><tr>"
-            + Cell(forShare, ForColour) + Cell(100 - forShare, AgainstColour) + "</tr></table>";
+            + Cell(forShare, ForBarColour)
+            + (forShare is > 0 and < 100 ? "<td width=\"2\" height=\"8\" style=\"width:2px;height:8px;font-size:0;line-height:0\"></td>" : "")
+            + Cell(100 - forShare, AgainstBarColour) + "</tr></table>";
     }
 
     private static string SideHeading(string text, string colour, bool muted) =>

@@ -141,7 +141,7 @@ public sealed record ProposalBillResponse(BillLink Bill, PlannedDateResponse? Pl
 
 /// <param name="Total">How many bills the list has in all.</param>
 /// <param name="AllTotal">How many it has without <c>broadInterest</c>.</param>
-/// <param name="BroadInterestTotal">How many of <paramref name="AllTotal"/> are marked "Aktualus daugeliui" (design 8.13.4).</param>
+/// <param name="BroadInterestTotal">How many of <paramref name="AllTotal"/> are marked "Aktualus" (design 8.13.4).</param>
 public sealed record ProposalBillsResponse(IReadOnlyList<ProposalBillResponse> Items, int Total, string? NextCursor, int AllTotal, int BroadInterestTotal);
 
 /// <summary>The caller's own (design 8.33.2): the proposals they support, and whether they have given the positions consent (6.5).</summary>

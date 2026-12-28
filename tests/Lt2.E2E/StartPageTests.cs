@@ -134,8 +134,9 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(page.Locator($"#home-counts-{place}")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             var shown = Regex.Replace(await page.Locator($"#home-counts-{place}").InnerTextAsync(), @"[\s\u00A0\u202F]", "");
             shown.ShouldStartWith(await LiveForAsync(page, number) + "už·", Case.Sensitive, "the bill's live numbers, the member's side among them");
-            await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate");
-            await Assertions.Expect(row.Locator(".mine .choice--for")).ToBeVisibleAsync();
+            await Assertions.Expect(row.Locator(".mine-tag")).ToHaveTextAsync("Sekate");
+            // Owner, 2026-12-28 (design 8.7): the pressed button says the side; the row has no sentence for it.
+            await Assertions.Expect(row.Locator(".mine")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator($"#my-agenda-{number}")).ToBeVisibleAsync();
             // Owner, 2026-11-19: "Sekate" lighting up is enough: no line says the bill is followed now.
             (await row.InnerTextAsync()).ShouldNotContain("Dabar sekate");
@@ -151,7 +152,8 @@ public sealed partial class StartPageTests : E2ETest
             var (unfollowed, unfollowedBody) = await E2ESteps.ApiAsync(page, "DELETE", $"/api/v1/bills/{number}/follow");
             unfollowed.ShouldBe(204, unfollowedBody);
             await page.ReloadAsync();
-            await Assertions.Expect(row.Locator(".mine .choice--for")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(forButton).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = E2ESteps.Slow });
+            await Assertions.Expect(row.Locator(".mine-tag")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator($"#my-agenda-{number}")).ToHaveCountAsync(0);
             var (refollowed, refollowedBody) = await E2ESteps.ApiAsync(page, "PUT", $"/api/v1/bills/{number}/follow");
             refollowed.ShouldBe(204, refollowedBody);
@@ -177,7 +179,6 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(forButton).ToHaveAttributeAsync("aria-pressed", "false");
             await Assertions.Expect(page.Locator($"#home-{place}-consent")).ToHaveCountAsync(0);
             (await MySideAsync(page, number)).ShouldBe("against");
-            await Assertions.Expect(row.Locator(".mine .choice--against")).ToBeVisibleAsync();
 
             // Pressing the pressed button again takes the side back (owner, 2026-11-18: no "Atsiimti"); the follow stays.
             await Assertions.Expect(againstButton).ToHaveAttributeAsync("title", "Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
@@ -186,7 +187,7 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(againstButton).ToHaveAttributeAsync("aria-pressed", "false", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(row.Locator(".tl-ask button[title]")).ToHaveCountAsync(0);
             (await MySideAsync(page, number)).ShouldBeNull();
-            await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate");
+            await Assertions.Expect(row.Locator(".mine-tag")).ToHaveTextAsync("Sekate");
             await E2ESteps.NoSidewaysScrollAsync(page, "/ after taking a side in a row");
         }
         finally
@@ -233,7 +234,7 @@ public sealed partial class StartPageTests : E2ETest
                 // Owner, 2026-11-19: no share link in the panel (the bill's page keeps it); its one button unfollows (design 8.11.2).
                 await Assertions.Expect(mine.Locator("button")).ToHaveTextAsync(["Nebesekti"]);
                 var row = page.Locator($"#agenda-{place}");
-                await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate", new() { Timeout = E2ESteps.Slow });
+                await Assertions.Expect(row.Locator(".mine-tag")).ToHaveTextAsync("Sekate", new() { Timeout = E2ESteps.Slow });
                 await Assertions.Expect(page.Locator($"#home-for-{place}")).ToHaveAttributeAsync("aria-pressed", "true");
                 (await row.InnerTextAsync()).ShouldNotContain("Argumentai ir pozicijos");
 
@@ -270,7 +271,7 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(plain.Locator("#home-start")).ToHaveCountAsync(0);
             await Assertions.Expect(plain.Locator("#home-coming .tl-item").First).ToBeVisibleAsync();
             await Assertions.Expect(plain.Locator("#my-agenda")).ToHaveCountAsync(0);
-            await Assertions.Expect(plain.Locator(".mine")).ToHaveCountAsync(0);
+            await Assertions.Expect(plain.Locator(".mine, .mine-tag")).ToHaveCountAsync(0);
             (await plain.Locator("main").InnerTextAsync()).ShouldNotContain("Jūs prašote balsuoti");
             await Assertions.Expect(plain.Locator($".sides[aria-busy=true] #home-for-{place}")).ToHaveCSSAsync("opacity", "0.6");
             await Assertions.Expect(plain.Locator($"#home-for-{place}")).ToHaveAttributeAsync("aria-pressed", "false");
@@ -386,7 +387,7 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(forButton).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = E2ESteps.Slow });
             (await MySideAsync(page, number)).ShouldBe("for");
             await Assertions.Expect(page.Locator($"#home-counts-{place}")).ToBeVisibleAsync();
-            await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate");
+            await Assertions.Expect(row.Locator(".mine-tag")).ToHaveTextAsync("Sekate");
             await Assertions.Expect(row.Locator(".tl-item__side a")).ToHaveCountAsync(0);
             (await row.InnerTextAsync()).ShouldNotContain("Paspaudę dar kartą");
             await againstButton.ClickAsync();

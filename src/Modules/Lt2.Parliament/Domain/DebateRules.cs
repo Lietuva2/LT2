@@ -95,7 +95,7 @@ internal static partial class DebateRules
 
     /// <summary>
     /// Whether a ballot at the vote says a speaker's side on the item (design 8.29.3): not at a vote on an amendment or another
-    /// proposal ("Balsuota dėl pataisos"), where "prieš" is against that alone.
+    /// proposal ("Balsuota dėl pasiūlymo"), where "prieš" is against that alone.
     /// </summary>
     public static bool BallotIsSide(VoteKind kind) => kind != VoteKind.Amendment;
 

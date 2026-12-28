@@ -178,7 +178,15 @@
     /// <summary>The passkey button and its hint, under the address on the pages that have both.</summary>
     private RenderFragment PasskeyPart => @<text>
         <button class="btn btn--plain btn--wide" type="button" id="passkey-button" disabled="@Locked" @onclick="SignInWithPasskeyAsync">@L["SignIn.Passkey"]</button>
-        <p class="small">@L["SignIn.PasskeyHint"]</p>
+        @if (RendererInfo.IsInteractive)
+        {
+            <p class="small">@L["SignIn.PasskeyHint"]</p>
+        }
+        else
+        {
+            @* The button is not pressable before the start, which on a phone can take seconds: say why, in the hint's place. *@
+            <p class="small while-starting" id="passkey-wait">@L["SignIn.PasskeyWait"]</p>
+        }
     </text>;
 
     /// <summary>What a registration takes, by name (design 6.2): a trial site without email has no email to open.</summary>
@@ -325,7 +333,7 @@
     /// <paramref name="next"/>; everyone else goes to <paramref name="next"/> directly.
     /// </summary>
     private static string AfterSignIn(MeResponse? me, string next) =>
-        me is { RegistrationComplete: true, TermsRequired: true } ? TermsText.AcceptanceLink(next.Split('#')[0]) : next;
+        me is { RegistrationComplete: true, TermsRequired: true } ? TermsText.AcceptanceLink(next) : next;
 
     /// <summary>
     /// Goes to <paramref name="next"/> with a full load; on the page of <see cref="ReturnTo"/> it reloads that page instead, as a

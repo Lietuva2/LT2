@@ -129,11 +129,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Beside each side's number, on the bill's page and in the summaries, how many of that side support a proposal: "iš jų 500
   palaiko pasiūlymą X" (8.33.2, 2026-12-23). The designer's choices as built, for the owner to review: the one proposal the
   side supports most, from 10 people; descriptions by the server's AI, without which a proposal has no button; the list
-  "Pataisos" under "Projektai".
+  "Pasiūlymai" under "Projektai".
 - A proposal stays open for support until the bill's final vote unless it is surely settled and could not come back, and a settled one
   shows its state; the main committee's opinion on each is read from its conclusions and shown as an opinion (8.33.2, 8.32.3, 2026-12-23); a moderator can have the AI describe one proposal or all of a bill's, decided ones too, within the day's
   number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The AI describes proposals on
-  bills marked "Aktualus daugeliui" first (8.33.3, 2026-12-25). The designer's choice for the owner to review: the
+  bills marked "Aktualus" first (8.33.3, 2026-12-25). The designer's choice for the owner to review: the
   state comes only from the Seimas's own votes, so most settled proposals have none; one refused at Svarstymas counts as not
   settled, since a fifth of the MPs can have it voted on again at Priėmimas.
 - Members are told what became of a proposal they supported: the main committee's opinion, a Seimas vote on it, how the bill ended
@@ -192,7 +192,14 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   taking, changing or withdrawing a side deletes no mark; marks stay private (2026-11-18; own argument 2026-11-17).
 - A mark moves nothing on the page until it is read again, and the pressed button keeps the focus (2026-11-17).
 - The buttons that take a side are outlined, nothing filled before a choice; the chosen one gets the light tint and the other
-  turns grey. The split bars are light too, with no outline. No line says how one voted (8.16.3, 8.12.1, 2026-12-28).
+  turns grey; taken back, the button keeps no fill from the focus or the pointer. The split bars, the small squares beside the sides and
+  the bars in the MPs' emails are one light pair of colours, with a thin gap between the parts and no outline (8.16.3, 2026-12-28).
+- An argument's and an organisation's bubble has one grey fill and the tail whichever side it takes; only its edge has the side's colour
+  (8.16.3, 2026-12-28).
+- "Jūs prašote balsuoti už / prieš" and "Dar nenurodėte, ko prašote" are said in words only in a list's row without the side buttons (a
+  bill voted on or finished) and in "Jūsų projektai"; where the buttons stand the pressed one says it. "Sekate" and the link to
+  what is new stay in every row, "Sekate" in the line of the tags, where the mark "Aktualus" is one word (8.7, 8.12.1, 8.13.4, 2026-12-28).
+- A changed consent text gets a new version and is asked again, even for one changed word (8.25.1, 2026-12-28).
 - Pressing the side one has takes it back; there is no separate "Atsiimti" for sides (it stays for one's own argument and
   for "Sutinku") (8.7, 8.23.10, 2026-11-18). No line under a pressed side button explaining this; onboarding is to cover
   it (2026-11-19).
@@ -386,15 +393,15 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
 - The header reads "Projektai / Įstatymo projektas XVP-0412" with no label line of its own; it stands 16px above the
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
+- On a phone "Kelias Seime" stands right after the voting (and a closed bill's decision), before what was said in the sittings and
+  the proposals; the bills considered together with this one are closed at first, their line saying how many (8.12.1, 2026-12-28).
 - In "Kelias Seime", under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
 - The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the
   stages (2026-11-18).
-- On a narrow screen the side column, the moderators' panels with it, comes after everything else, and it is last in the
-  markup too; "Tai nėra reprezentatyvi apklausa …" stands in "Ko prašo" under the counts and side buttons on every width
-  (2026-11-18).
-- The side buttons do not look greyed out while the page's script starts: full colour, a busy state, still not pressable
-  (8.7, 2026-11-18).
+- "Tai nėra reprezentatyvi apklausa …" stands in the voting sheet under the counts and side buttons on every width (2026-11-18).
+- The side buttons do not look greyed out while the page's script starts: full colour, and a press is kept until it can be
+  completed (8.12.1, 2026-11-18, 2026-12-28).
 - The arguments a page at a time: each side's first two, then more under each side by the one "show more"; a linked
   argument and the one just published stand first in their side (8.16.4, 2026-11-19).
 - Back to a bill's page keeps the reader's place, with nothing stored in the browser (8.15, 8.22.1, 2026-11-17).
@@ -557,8 +564,13 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support),
   `/paskyra/sekimas`, `/paskyra/dalyvavimas` and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
-- The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pataisos", "Baigti"), "Balsavimai", "Seimo nariai",
-  "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen (8.21, 2026-12-28).
+- The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
+  "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
+- What is proposed to change a bill is "pasiūlymas" everywhere: the view "Pasiūlymai", the bill's page, the votes ("Balsuota dėl
+  pasiūlymo"); "pataisa" stays only in an official title and in the Seimas's own wording of a vote (8.33, 2026-12-28).
+- Not done, both looked into on 2026-12-28: an official title shortened by a rule in the lists (of 190 bills without a readable
+  title 74 shared their short title with another and a few named the wrong law, so the readable title written from the description
+  stays the way), and a line "Rodomi 116 …" beside the switch, which already says both numbers (8.12.5, 8.13.1).
 - Each list is headed by its own name, with what it is behind an "i" (8.21, 2026-12-28).
 - The footer, on every page, repeats the menu's sections in the menu's order and words, as plain links (8.7,
   2026-11-19).

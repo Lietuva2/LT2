@@ -151,7 +151,8 @@ code review.
   The secret of those last four links is a typeable one-time code (owner, 2026-11-17: `OneTimeCode` in Lt2.Vocabulary: twelve characters of the invitation alphabet in three groups, stored only as `OneTimeCode.Hash`
   of its one form, one use, the link's lifetime): the email gives it under the link with the page to open, a representative sees
   it beside the copied link, and the page opened without a `#` asks for it (`<CodeEntry>`, which puts it after the page's own `#`).
-  Every request presenting one is limited per client address (`RateLimitPolicies.OneTimeCode`, `RateLimits:OneTimeCode`); an
+  Every request presenting one is limited per client address (`RateLimitPolicies.OneTimeCode`, `RateLimits:OneTimeCode`; an office
+  invitation sent with an address to `/auth/code` under that endpoint's own `CodeRequest`); an
   unknown, malformed, used or expired code gets the link's one answer.
   Two exceptions the design names carry their token in the path, because the one-click stop a mail program sends needs it in
   the address: the MP's mail links (8.19.4) and a member's stop link (8.24.1, `/laiskai/nebegauti/{token}` and

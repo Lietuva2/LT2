@@ -32,13 +32,16 @@
         <SearchBar Id="q" Label="@T["ProposalList.Search"]" Value="@Q" MaxLength="QueryMaxLength" ClearHref="@(Searching ? Link(Order, true, query: "") : null)" ClearId="proposal-clear" />
         <FilterBox Id="proposal-orders" Tools="Sorting" />
     </form>
+    @if (_page is { } shown)
+    {
+        <ListSwitch Shown="@(_marked ? ListPart.Marked : ListPart.All)" Marked="shown.BroadInterestTotal" All="shown.AllTotal" OffersMine="false"
+                    Href="part => Link(Order, part == ListPart.Marked)" />
+    }
 </div>
 
 @if (_page is { } page)
 {
     <div class="sheet stack" id="proposal-results">
-        <ListSwitch Shown="@(_marked ? ListPart.Marked : ListPart.All)" Marked="page.BroadInterestTotal" All="page.AllTotal" OffersMine="false"
-                    Href="part => Link(Order, part == ListPart.Marked)" />
         @if (page.Items.Count == 0)
         {
             <p id="no-proposals">@T[Searching ? "ProposalList.NotFound" : "ProposalList.None"]</p>

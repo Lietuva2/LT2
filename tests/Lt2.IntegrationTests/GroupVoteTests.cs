@@ -141,7 +141,7 @@ public sealed class GroupVoteTests(DatabaseFixture database) : ApiTest(database)
 
             using var browser = NewBrowser();
             var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Voter}/balsavimai?q=XVP-9882&aktualus=taip"));
-            System.Text.RegularExpressions.Regex.Count(page, "data-broad-interest>Aktualus daugeliui: <span class=\"num\">XVP-9882</span>").ShouldBe(2);
+            System.Text.RegularExpressions.Regex.Count(page, "data-broad-interest>Aktualus: <span class=\"num\">XVP-9882</span>").ShouldBe(2);
             (await browser.Client.GetStringAsync($"/p/{Voter}/balsavimai?q=XVP-9881&aktualus=taip")).ShouldNotContain("data-broad-interest");
 
             // The history has a row for each bill, so its tag is the row's own bill's.

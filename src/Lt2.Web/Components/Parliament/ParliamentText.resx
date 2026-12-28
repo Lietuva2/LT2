@@ -37,7 +37,7 @@
   <data name="Stage.consideration" xml:space="preserve"><value>Svarstymas</value></data>
   <data name="Stage.adoption" xml:space="preserve"><value>Priėmimas</value></data>
   <data name="VoteKind.stage-result" xml:space="preserve"><value>Stadijos balsavimas</value></data>
-  <data name="VoteKind.amendment" xml:space="preserve"><value>Balsuota dėl pataisos</value></data>
+  <data name="VoteKind.amendment" xml:space="preserve"><value>Balsuota dėl pasiūlymo</value></data>
   <data name="VoteKind.procedural" xml:space="preserve"><value>Procedūrinis balsavimas</value></data>
   <data name="VoteKind.other" xml:space="preserve"><value>Kitas balsavimas</value></data>
   <data name="Consensus.Tag" xml:space="preserve"><value>Pritarta bendru sutarimu, nebalsuojant</value></data>
@@ -118,7 +118,7 @@
   <data name="Bill.ESeimas" xml:space="preserve"><value>Projektas e. Seime</value></data>
   <data name="Bill.Stages" xml:space="preserve"><value>Kelias Seime</value></data>
   <data name="Bill.Stages.What" xml:space="preserve"><value>Kokios yra stadijos?</value></data>
-  <data name="Bill.Stages.Answer" xml:space="preserve"><value>Pateikimas: Seimas sprendžia, ar projektą svarstyti. Svarstymas: Seimas aptaria komitetų išvadas ir siūlomas pataisas. Priėmimas: Seimas balsuoja galutinai.</value></data>
+  <data name="Bill.Stages.Answer" xml:space="preserve"><value>Pateikimas: Seimas sprendžia, ar projektą svarstyti. Svarstymas: Seimas aptaria komitetų išvadas ir pateiktus pasiūlymus. Priėmimas: Seimas balsuoja galutinai.</value></data>
   <data name="Bill.NotYet" xml:space="preserve"><value>dar nebalsuota</value></data>
   <data name="Bill.NoData" xml:space="preserve"><value>Nėra duomenų</value></data>
   <data name="Bill.Votes" xml:space="preserve"><value>Visi balsavimai dėl projekto</value></data>
@@ -179,7 +179,7 @@
   <data name="Method.Not.1" xml:space="preserve"><value>Profilyje pateikiamos Seimo nario pareigos ir balsavimai. Reitingų, balų, narių tarpusavio palyginimų ir duomenų apie išlaidas neskelbiame.</value></data>
   <data name="Method.Classification" xml:space="preserve"><value>Kaip atpažįstamos projekto stadijos</value></data>
   <data name="Method.Classification.1" xml:space="preserve"><value>Ar balsavimas buvo dėl projekto pateikimo, svarstymo ar priėmimo, nustatoma pagal balsavimo formuluotę. Ko taisyklės negali priskirti, rodoma kaip kitas balsavimas be stadijos.</value></data>
-  <data name="Date.DayMonth" xml:space="preserve"><value>{0} {1} d.</value></data>
+  <data name="Date.DayMonth" xml:space="preserve"><value>{0} {1} d.</value></data>
   <data name="Weekday.Monday" xml:space="preserve"><value>pirmadienis</value></data>
   <data name="Weekday.Tuesday" xml:space="preserve"><value>antradienis</value></data>
   <data name="Weekday.Wednesday" xml:space="preserve"><value>trečiadienis</value></data>
@@ -337,6 +337,9 @@
   <data name="ImportLog.AgendaRemoved" xml:space="preserve"><value>išbraukta: {0}</value></data>
   <data name="ImportLog.AgendaSame" xml:space="preserve"><value>be pokyčių</value></data>
   <data name="Bill.Together" xml:space="preserve"><value>Seime svarstoma kartu su:</value></data>
+  <data name="Bill.Together.One" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektu</value></data>
+  <data name="Bill.Together.Few" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektais</value></data>
+  <data name="Bill.Together.Many" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektų</value></data>
   <data name="Bill.InForceStage" xml:space="preserve"><value>Įsigaliojimas</value></data>
   <data name="Bill.ActName" xml:space="preserve"><value>{0} Nr. {1}</value></data>
   <data name="Bill.ActPublished" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>
