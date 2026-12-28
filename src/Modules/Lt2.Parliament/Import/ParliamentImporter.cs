@@ -38,7 +38,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 15;
+    internal const int ParserVersion = 16;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -228,15 +228,24 @@ internal sealed class ParliamentImporter(
         }
 
         // Agendas and proceedings of the sittings that started, oldest first: an agenda gives its bills their title and link,
-        // so the latest one stands.
+        // so the latest one stands. A day's agendas come before its proceedings: a package moved to the day's other sitting is
+        // found by its place in the agenda it was listed in (GroupBillsAsync).
         var sessionIds = sessions.Select(s => s.Id).ToList();
         var all = await db.Sittings.AsNoTracking().Where(s => sessionIds.Contains(s.SessionId)).ToListAsync(ct);
         var started = all.Where(s => s.StartsAt is not null).OrderBy(s => s.StartsAt).ToList();
-        foreach (var sitting in started)
+        foreach (var day in started.GroupBy(s => VilniusTime.DateOf(s.StartsAt!.Value)))
         {
-            var changing = sitting.StartsAt >= recent;
-            await ImportEachAsync(SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyAgenda(sitting.Id, body, ct), ct);
-            await ImportEachAsync(SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => changing, body => ApplyProceedings(sitting.Id, body, ct), ct);
+            foreach (var sitting in day)
+            {
+                await ImportEachAsync(
+                    SeimasRequest.Agenda(sitting.Id), ImportParts.Sittings, _ => sitting.StartsAt >= recent, body => ApplyAgenda(sitting.Id, body, ct), ct);
+            }
+
+            foreach (var sitting in day)
+            {
+                await ImportEachAsync(
+                    SeimasRequest.Proceedings(sitting.Id), ImportParts.Sittings, _ => sitting.StartsAt >= recent, body => ApplyProceedings(sitting.Id, body, ct), ct);
+            }
         }
 
         // Then the proposed agendas of the next sittings of the open sessions that have not started (design 7.2), on every run:
@@ -987,8 +996,9 @@ internal sealed class ParliamentImporter(
 
     /// <summary>
     /// The bills of each group of items voted on together (design 7.2), in the group's order: the items its <c>nr</c> lists,
-    /// found among the sitting's agenda items by their agenda number (<see cref="SeimasParsers.AgendaNumber"/>), then the items
-    /// of the proceedings that name the group.
+    /// found by their agenda number (<see cref="SeimasParsers.AgendaNumber"/>) among the sitting's agenda items, then among those
+    /// of the day's other sittings (a package moved from the afternoon to the morning keeps its number in the afternoon's
+    /// agenda; register E16), then the items of the proceedings that name the group.
     /// </summary>
     private async Task<Dictionary<long, List<Guid>>> GroupBillsAsync(
         long sittingId, IEnumerable<ParsedItemGroup> groups, Dictionary<long, AgendaItem> items, CancellationToken ct)
@@ -1000,10 +1010,22 @@ internal sealed class ParliamentImporter(
             return result;
         }
 
-        var numbered = await db.AgendaItems.AsNoTracking()
-            .Where(i => i.SittingId == sittingId && i.Number != null && i.BillId != null)
-            .Select(i => new { i.Number, i.BillId })
-            .ToListAsync(ct);
+        var sitting = await db.Sittings.AsNoTracking().Where(s => s.Id == sittingId).Select(s => new { s.StartsAt, s.PlannedStartsAt }).FirstAsync(ct);
+        var ofDay = new List<long> { sittingId };
+        if ((sitting.StartsAt ?? sitting.PlannedStartsAt) is { } at)
+        {
+            var from = VilniusTime.StartOf(VilniusTime.DateOf(at));
+            var to = VilniusTime.StartOf(VilniusTime.DateOf(at).AddDays(1));
+            ofDay.AddRange(await db.Sittings.AsNoTracking()
+                .Where(s => s.Id != sittingId && (s.StartsAt ?? s.PlannedStartsAt) >= from && (s.StartsAt ?? s.PlannedStartsAt) < to)
+                .OrderBy(s => s.StartsAt ?? s.PlannedStartsAt).Select(s => s.Id).ToListAsync(ct));
+        }
+
+        var numbered = (await db.AgendaItems.AsNoTracking()
+                .Where(i => ofDay.Contains(i.SittingId) && i.Number != null && i.BillId != null)
+                .Select(i => new { i.SittingId, i.Number, i.BillId })
+                .ToListAsync(ct))
+            .OrderBy(i => ofDay.IndexOf(i.SittingId));
         var byNumber = numbered.GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().BillId!.Value, StringComparer.Ordinal);
         foreach (var group in list)
