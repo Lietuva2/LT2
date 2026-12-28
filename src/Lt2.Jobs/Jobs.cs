@@ -155,7 +155,7 @@ public sealed class ParliamentImportJob(IParliamentImport import, IBillCards bil
 /// then sittings, then votes.
 /// <para>
 /// A run that cannot start because another import holds the lock, or that the Seimas service fails, fails the job (an
-/// error the dashboard lists under "Failed"); its outcome is the job parameter <see cref="OutcomeParameter"/> either way.
+/// error the dashboard lists under "Failed" for a week); its outcome is the job parameter <see cref="OutcomeParameter"/> either way.
 /// </para>
 /// </summary>
 public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCards billCards, ILogger<ParliamentImportPartsJob> logger)
@@ -182,21 +182,25 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
     [JobDisplayName("Seimas import by hand: MPs (terms, MP list with memberships and contacts, sessions)")]
     [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
+    [FailedJobExpires(days: 7)]
     public Task MembersAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Members, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: sittings (every sitting list, agenda and proceedings)")]
     [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
+    [FailedJobExpires(days: 7)]
     public Task SittingsAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Sittings, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: votes (every per-MP result; run after the MPs are imported)")]
     [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
+    [FailedJobExpires(days: 7)]
     public Task VotesAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.Votes, context, cancellationToken);
 
     [JobDisplayName("Seimas import by hand: everything (MPs, then sittings, then votes)")]
     [Queue(JobQueues.Import)]
     [AutomaticRetry(Attempts = 0)]
+    [FailedJobExpires(days: 7)]
     public Task EverythingAsync(PerformContext? context, CancellationToken cancellationToken) => RunAsync(ImportParts.All, context, cancellationToken);
 
     /// <summary>An instant as Vilnius time, <c>yyyy-MM-dd HH:mm</c>, or "never".</summary>
@@ -224,6 +228,22 @@ public sealed class ParliamentImportPartsJob(IParliamentImport import, IBillCard
                     "Parliament import by hand ({Force}) {Status}: {Requests} requests, {Changes} changes", force, outcome.Status, outcome.Requests, outcome.Changes);
                 break;
         }
+    }
+}
+
+/// <summary>
+/// Jobs an earlier version scheduled and this one no longer has. Hangfire keeps a recurring job in the database until it is
+/// removed, so without this it would go on trying to start a job whose class is gone. A rollback to that version schedules it again.
+/// </summary>
+public static class RetiredJobs
+{
+    /// <summary>The job of the lrs.lt agenda watcher, removed on 2026-12-28.</summary>
+    public const string AgendaWatch = "agenda-watch";
+
+    public static void Remove(IRecurringJobManager jobs)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        jobs.RemoveIfExists(AgendaWatch);
     }
 }
 

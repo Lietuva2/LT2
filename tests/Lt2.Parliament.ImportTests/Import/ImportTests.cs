@@ -183,12 +183,62 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     [Fact]
     public async Task A_vote_on_a_group_moved_to_the_days_other_sitting_is_on_every_bill_of_the_group()
     {
+        await using var import = new ImportHarness(database, MovedPackage());
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync("SELECT b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id WHERE l.vote_id = 99100102 ORDER BY 1"))
+            .ShouldBe(["XVP-0412", "XVP-0618"]);
+        (await database.ScalarAsync<string>("SELECT b.number FROM parliament.vote v JOIN parliament.bill b ON b.id = v.bill_id WHERE v.id = 99100102"))
+            .ShouldBe("XVP-0412", "the group's first item by the agenda's order is the main bill");
+    }
+
+    /// <summary>
+    /// Design 7.2: the day's other agenda finds a moved package's items only while it lists them. Item "2 -  4. 2." goes to
+    /// another bill or is withdrawn after the first import, and the morning's proceedings are applied again.
+    /// </summary>
+    [Theory]
+    [InlineData("XVP-0533", new[] { "XVP-0412", "XVP-0533" })]
+    [InlineData(null, new[] { "XVP-0412" })]
+    public async Task A_vote_on_a_moved_group_is_not_on_a_bill_the_other_sitting_no_longer_lists(string? instead, string[] bills)
+    {
+        var responses = MovedPackage();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        (await VoteBillsAsync()).ShouldBe(["XVP-0412", "XVP-0618"]);
+
+        ReplaceAgenda(responses, 99001102, [("2 -  4. 1.", 99010104, "XVP-0412(2)"), .. instead is null ? [] : new[] { ("2 -  4. 2.", 99010106L, instead) }]);
+        await database.RowsAsync("UPDATE parliament.fetch_state SET parser_version = 0 RETURNING 1");
+        (await import.RunAsync(ImportParts.Sittings)).Status.ShouldBe("succeeded");
+
+        (await database.ScalarAsync<bool>("SELECT listed FROM parliament.agenda_item WHERE id = 99010105")).ShouldBeFalse("the withdrawn item is kept");
+        (await VoteBillsAsync()).ShouldBe(bills);
+    }
+
+    /// <summary>Two other sittings that give one number to different bills: the import does not guess which was voted on.</summary>
+    [Fact]
+    public async Task A_number_two_other_sittings_give_to_different_bills_finds_none()
+    {
+        var responses = MovedPackage(evening: true);
+        ReplaceAgenda(responses, 99001103, ("2 -  4. 2.", 99010106, "XVP-0533"));
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await VoteBillsAsync()).ShouldBe(["XVP-0412"], "the item the proceedings name by its ID stays");
+    }
+
+    private Task<List<string>> VoteBillsAsync() =>
+        database.RowsAsync("SELECT b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id WHERE l.vote_id = 99100102 ORDER BY 1");
+
+    /// <summary>A day whose afternoon package, items "2 -  4. 1." (XVP-0412) and "2 -  4. 2." (XVP-0618), was voted on in the morning.</summary>
+    private static StandInResponses MovedPackage(bool evening = false)
+    {
         var responses = StandInFixture.Responses();
-        responses.Replace("p2b.ad_seimo_posedziai?sesijos_id=99000102", """
+        responses.Replace("p2b.ad_seimo_posedziai?sesijos_id=99000102", $"""
             <?xml version="1.0" encoding="UTF-8"?>
             <SeimoInformacija><SeimoSesija sesijos_id="99000102">
               <SeimoPosėdis posėdžio_id="99001101" numeris="241" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15"/>
               <SeimoPosėdis posėdžio_id="99001102" numeris="242" tipas="Vakarinis" pradžia="2026-09-15 14:00" pabaiga="2026-09-15 16:00"/>
+              {(evening ? "<SeimoPosėdis posėdžio_id=\"99001103\" numeris=\"243\" tipas=\"Vakarinis\" pradžia=\"2026-09-15 17:00\" pabaiga=\"2026-09-15 18:00\"/>" : "")}
             </SeimoSesija></SeimoInformacija>
             """);
         responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001101", """
@@ -201,19 +251,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
               </SeimoPosėdis>
             </SeimoInformacija>
             """);
-        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001102", """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <SeimoInformacija>
-              <SeimoPosėdis posėdžio_id="99001102" numeris="242" tipas="Vakarinis" pradžia="2026-09-15 14:00" pabaiga="2026-09-15 16:00">
-                <DarbotvarkėsKlausimas numeris="2 -  4. 1." pavadinimas="Gyventojų pajamų mokesčio įstatymo pataisa (Nr. XVP-0412(2))" laikas_nuo="14:45">
-                  <KlausimoStadija darbotvarkės_klausimo_id="99010104" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
-                </DarbotvarkėsKlausimas>
-                <DarbotvarkėsKlausimas numeris="2 -  4. 2." pavadinimas="Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)" laikas_nuo="">
-                  <KlausimoStadija darbotvarkės_klausimo_id="99010105" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
-                </DarbotvarkėsKlausimas>
-              </SeimoPosėdis>
-            </SeimoInformacija>
-            """);
+        ReplaceAgenda(responses, 99001102, ("2 -  4. 1.", 99010104, "XVP-0412(2)"), ("2 -  4. 2.", 99010105, "XVP-0618"));
         responses.Replace("p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001101", """
             <posedziai><posedis pos_id="99001101"><posedzio-eiga>
               <darbotvarkes-klausimas svarst_kl_stad_id="99100111" kl_stad_id="99010104" kl_gr_id="99100120">
@@ -230,14 +268,22 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         responses.Replace("p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001102", """
             <posedziai><posedis pos_id="99001102"><posedzio-eiga></posedzio-eiga></posedis></posedziai>
             """);
-        await using var import = new ImportHarness(database, responses);
-        (await import.RunAsync()).Status.ShouldBe("succeeded");
-
-        (await database.RowsAsync("SELECT b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id WHERE l.vote_id = 99100102 ORDER BY 1"))
-            .ShouldBe(["XVP-0412", "XVP-0618"]);
-        (await database.ScalarAsync<string>("SELECT b.number FROM parliament.vote v JOIN parliament.bill b ON b.id = v.bill_id WHERE v.id = 99100102"))
-            .ShouldBe("XVP-0412", "the group's first item by the agenda's order is the main bill");
+        return responses;
     }
+
+    private static void ReplaceAgenda(StandInResponses responses, long sittingId, params (string Number, long Id, string Bill)[] items) =>
+        responses.Replace($"p2b.ad_sp_darbotvarke?posedzio_id={sittingId}", $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="{sittingId}" pradžia="2026-09-15 14:00" pabaiga="2026-09-15 16:00">
+                {string.Concat(items.Select(i => $"""
+                <DarbotvarkėsKlausimas numeris="{i.Number}" pavadinimas="Įstatymo pataisa (Nr. {i.Bill})" laikas_nuo="14:45">
+                  <KlausimoStadija darbotvarkės_klausimo_id="{i.Id}" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+                """))}
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """);
 
     [Fact]
     public async Task Bill_XVP_0412_has_its_stage_votes_and_the_awkward_cases_are_stored_as_the_design_says()

@@ -197,8 +197,9 @@ stands only on the profile, orders no list and is never added up per faction or 
   items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a
   vote only under the group's own discussion, which names no bill and lists its items' agenda numbers ("1 - 5. 1,
   1 - 5. 2"). The import finds the group's bills by those numbers among the sitting's agenda items (white space and a
-  trailing dot aside), then among those of the day's other sittings (a package moved from the afternoon to the morning
-  keeps its numbers in the afternoon's agenda), and from the proceedings' items that carry the group's id. The vote is recorded once and is on
+  trailing dot aside), then among those the agendas of the day's other sittings still list (a package moved from the
+  afternoon to the morning keeps its numbers in the afternoon's agenda; a number two of them give to different bills finds
+  none), and from the proceedings' items that carry the group's id. The vote is recorded once and is on
   each of those bills (`vote_bill`), so each bill shows it among its votes and stages, and it counts for each wherever a
   bill's votes count: the start page's voted days, the history of votes, the follow emails, the closing job, the MPs'
   responses and the analytics. The vote keeps one main bill (`vote.bill_id`): its agenda item's when the vote is also

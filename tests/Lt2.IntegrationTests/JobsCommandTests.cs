@@ -40,6 +40,37 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
         }
     }
 
+    /// <summary>
+    /// The agenda watcher's job as the version before 2026-12-28 left it in the database, its class gone: the worker removes it
+    /// at each start, and no other job.
+    /// </summary>
+    [Fact]
+    public async Task A_job_this_version_no_longer_has_is_removed_from_the_schedule_and_the_others_stay()
+    {
+        var (jobs, kept) = Register();
+        jobs.AddOrUpdate<ParliamentImportJob>(RetiredJobs.AgendaWatch, job => job.RunAsync(null, CancellationToken.None), "20 * * * *");
+        (await Database.ScalarAsync<string>(
+            "UPDATE hangfire.hash SET value = replace(value, 'ParliamentImportJob', 'AgendaWatchJob') WHERE key = @k AND field = 'Job' RETURNING value",
+            ("k", "recurring-job:" + RetiredJobs.AgendaWatch)))!.ShouldContain("Lt2.Jobs.AgendaWatchJob");
+        try
+        {
+            (await RunAsync("jobs", "list")).Output.ShouldContain(RetiredJobs.AgendaWatch + "\t");
+
+            RetiredJobs.Remove(jobs);
+            RetiredJobs.Remove(jobs);
+
+            var output = (await RunAsync("jobs", "list")).Output;
+            output.ShouldNotContain(RetiredJobs.AgendaWatch);
+            output.ShouldContain(kept + "\t");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM hangfire.hash WHERE key = @k", ("k", "recurring-job:" + RetiredJobs.AgendaWatch))).ShouldBe(0);
+        }
+        finally
+        {
+            jobs.RemoveIfExists(RetiredJobs.AgendaWatch);
+            jobs.RemoveIfExists(kept);
+        }
+    }
+
     [Fact]
     public async Task A_trigger_enqueues_the_job_for_the_worker_and_is_audited_by_the_system_with_the_job_id()
     {

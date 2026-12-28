@@ -38,7 +38,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 16;
+    internal const int ParserVersion = 17;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -1006,7 +1006,9 @@ internal sealed class ParliamentImporter(
     /// The bills of each group of items voted on together (design 7.2), in the group's order: the items its <c>nr</c> lists,
     /// found by their agenda number (<see cref="SeimasParsers.AgendaNumber"/>) among the sitting's agenda items, then among those
     /// of the day's other sittings (a package moved from the afternoon to the morning keeps its number in the afternoon's
-    /// agenda; register E16), then the items of the proceedings that name the group.
+    /// agenda; register E16), then the items of the proceedings that name the group. Another sitting's item counts only while
+    /// its agenda lists it: a withdrawn one's number may have gone to another bill. A number that other sittings give to
+    /// different bills finds none.
     /// </summary>
     private async Task<Dictionary<long, List<Guid>>> GroupBillsAsync(
         long sittingId, IEnumerable<ParsedItemGroup> groups, Dictionary<long, AgendaItem> items, CancellationToken ct)
@@ -1026,16 +1028,26 @@ internal sealed class ParliamentImporter(
             var to = VilniusTime.StartOf(VilniusTime.DateOf(at).AddDays(1));
             ofDay.AddRange(await db.Sittings.AsNoTracking()
                 .Where(s => s.Id != sittingId && (s.StartsAt ?? s.PlannedStartsAt) >= from && (s.StartsAt ?? s.PlannedStartsAt) < to)
-                .OrderBy(s => s.StartsAt ?? s.PlannedStartsAt).Select(s => s.Id).ToListAsync(ct));
+                .Select(s => s.Id).ToListAsync(ct));
         }
 
         var numbered = (await db.AgendaItems.AsNoTracking()
-                .Where(i => ofDay.Contains(i.SittingId) && i.Number != null && i.BillId != null)
-                .Select(i => new { i.SittingId, i.Number, i.BillId })
+                .Where(i => ofDay.Contains(i.SittingId) && (i.SittingId == sittingId || i.Listed) && i.Number != null && i.BillId != null)
+                .Select(i => new { i.SittingId, i.Number, i.BillId, i.Listed })
                 .ToListAsync(ct))
-            .OrderBy(i => ofDay.IndexOf(i.SittingId));
-        var byNumber = numbered.GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal)
+            .ToLookup(i => i.SittingId == sittingId);
+        var byNumber = numbered[true].OrderByDescending(i => i.Listed)
+            .GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().BillId!.Value, StringComparer.Ordinal);
+        foreach (var elsewhere in numbered[false].GroupBy(i => SeimasParsers.AgendaNumber(i.Number!), StringComparer.Ordinal))
+        {
+            var ofNumber = elsewhere.Select(i => i.BillId!.Value).Distinct().ToList();
+            if (ofNumber.Count == 1)
+            {
+                byNumber.TryAdd(elsewhere.Key, ofNumber[0]);
+            }
+        }
+
         foreach (var group in list)
         {
             var bills = new List<Guid>();

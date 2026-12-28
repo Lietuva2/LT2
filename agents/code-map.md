@@ -155,7 +155,7 @@ src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of
                            pauses the stream for an hour and suppresses nobody, and a mail server that cannot be reached
                            (SendFailure.Unreachable) gives the row back untried and pauses the stream for two minutes
 src/Lt2.Migrator           creates the database roles, applies migrations (one Initial per module replaced those before 2026-12-28:
-                           SquashedMigrations lets a database that has them all go on) and grants (with the superuser's connection,
+                           SquashedMigrations lets a database that has them all go on and refuses any other old one before the first change) and grants (with the superuser's connection,
                            lt2_app on the worker's Hangfire tables for the dashboard: DatabaseRoles.GrantHangfireToAppAsync); also seeds invitations, grants
                            the first staff role, empties invented parliament data, switches on registration with an MP's
                            official address without an invitation (--official-addresses-without-invitation) or confirming one's identity (--identity-confirmation; only where
