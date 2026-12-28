@@ -135,8 +135,9 @@
                                     <div class="field @ErrorClass("text")">
                                         <label for="@id-edit-text">@L["Comments.Label"]</label>
                                         <textarea class="textarea" id="@id-edit-text" rows="4" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-invalid="@Invalid("text")"
-                                                  aria-describedby="@DescribedBy("text", $"{id}-edit-text", $"{id}-edit-hint")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
-                                        <p class="field__hint num" id="@id-edit-hint">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
+                                                  aria-describedby="@DescribedBy("text", $"{id}-edit-text", $"{id}-edit-hint", $"{id}-edit-left")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
+                                        <p class="field__hint" id="@id-edit-hint">@L["Comments.Hint"]</p>
+                                        <TextLeft Id="@($"{id}-edit-left")" Length="_editText.Length" Max="_maxLength" />
                                     </div>
                                     <ProposalPick Id="@($"{id}-edit-proposal")" Number="@Number" TextId="@($"{id}-edit-text")" @bind-Value="_editProposals" Disabled="Locked" />
                                     <div class="row">
@@ -650,8 +651,9 @@
             <div class="field @ErrorClass("text")">
                 <label for="comment-text-@Key">@L["Comments.Label"]</label>
                 <textarea class="textarea" id="comment-text-@Key" rows="4" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-invalid="@Invalid("text")"
-                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" disabled="@Locked"></textarea>
-                <p class="field__hint num" id="comment-hint-@Key">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
+                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-left-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" disabled="@Locked"></textarea>
+                <p class="field__hint" id="comment-hint-@Key">@L["Comments.Hint"]</p>
+                <TextLeft Id="@($"comment-left-{Key}")" Length="_text.Length" Max="_maxLength" />
                 <TextLayoutHint Id="@($"comment-layout-{Key}")" />
             </div>
             <ProposalPick Id="@($"comment-proposal-{Key}")" Number="@Number" TextId="@($"comment-text-{Key}")" @bind-Value="_proposals" Disabled="Locked" />

@@ -878,8 +878,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   order by marks returns on the next read) and gives the pressed button
   the focus back without scrolling. It is a toggle whose button stays neutral, only the heart (`Icon` `heart`, `.icon__fill`)
   filling in the brand's green while marked (owner, 2026-11-17); a visitor's is a `LandingPath.SignInLink` back to the bill
-  of the same look. One hint under both columns, "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
-  2026-11-17; placed after the buttons 2026-11-30), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
+  of the same look. One hint, the circled "i" beside the first shown "Man svarbu", "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
+  2026-11-17; an icon since 2026-12-28), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
   2026-11-18), "Plačiau" to
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
@@ -1687,7 +1687,7 @@ line with the time (`#comment-…-meta`); only display names are listed, members
 `CommentRuleTests`; "Sutinkančių: n" with none named, hidden by the stylesheet beside the button), and the button reads "Sutinku · n"
 (owner, 2026-11-30). A comment's text is the interface font at body size (`.comment__text`, no `voice`); "Komentuoti" is
 `btn--compact` in `.comments__write` on the thread's rule. "Parašyti argumentą" (`#add-reason`, `btn--plain` as "Komentuoti", full size) stands in `.reasons__head`
-beside "Kodėl" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
+beside "Argumentai" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
 many), hidden hides, a closed bill or a target no longer writable is read-only (`comment.read-only`; a hidden comment cannot
 be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`
 (unit tests in `CommentRuleTests`), applied by `CommentTargets`, the one read of targets (one query per kind) for the threads,

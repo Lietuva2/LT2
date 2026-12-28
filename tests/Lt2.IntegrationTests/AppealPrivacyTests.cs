@@ -205,6 +205,8 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
         // The page really shows all four, so the comparison above was made.
         var page = await stranger.Client.GetStringAsync("/seimas/XVP-0618");
         reasons.ShouldAllBe(r => Block(page, r.Id, texts) != null);
+        var hint = page.IndexOf("id=\"endorse-what\"", StringComparison.Ordinal);
+        Regex.Matches(page, "id=\"reason-[0-9a-f-]{36}\"").Count(m => m.Index < hint).ShouldBe(1, "the hint stands beside the first argument shown, by place alone");
     }
 
     /// <summary>
@@ -383,6 +385,9 @@ public sealed class AppealPrivacyTests(DatabaseFixture database) : ApiTest(datab
             block = block.Replace(text, "TEXT", StringComparison.Ordinal);
         }
 
+        // The one hint of the arguments stands beside the first "Man svarbu" shown, whoever wrote that argument: its place says nothing
+        // of the author (the test below checks that it is the first).
+        block = Regex.Replace(block, """<span class="hint hint--icon"><button[^>]*id="endorse-what".*?</a>\s*</span>\s*</span>\s*""", "", RegexOptions.Singleline);
         return Regex.Replace(Regex.Replace(block, @"\d[\d\s ]*", "N"), "<!--.*?-->", "", RegexOptions.Singleline);
     }
 

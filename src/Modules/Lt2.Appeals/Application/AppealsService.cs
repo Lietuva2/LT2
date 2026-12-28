@@ -314,7 +314,10 @@ internal sealed class AppealsService(
             var bill = await bills.FindAsync(AppealReads.NormaliseBillNumber(billNumber), cancellationToken);
             return bill is null
                 ? Error.NotFound("bill.not-found")
-                : new MyBillRecord(null, [], AppealRules.Left(0, endorsementLimit), [], AppealRules.Left(0, reasonLimit), facts?.HasPositionConsent == true);
+                : new MyBillRecord(null, [], AppealRules.Left(0, endorsementLimit), [], AppealRules.Left(0, reasonLimit), facts?.HasPositionConsent == true)
+                {
+                    HasPublishedReason = await PublishedAnyAsync(db, userId, cancellationToken),
+                };
         }
 
         var side = await db.Positions.AsNoTracking()
@@ -356,8 +359,12 @@ internal sealed class AppealsService(
             Uncounted = uncounted,
             SupportedProposals = await db.ProposalSupports.AsNoTracking()
                 .Where(s => s.RecordId == record.Id && s.UserId == userId).Select(s => s.ProposalId).ToListAsync(cancellationToken),
+            HasPublishedReason = mine.Any(r => r.Status == ReasonStatuses.Published) || await PublishedAnyAsync(db, userId, cancellationToken),
         };
     }
+
+    private static Task<bool> PublishedAnyAsync(AppealsDb db, Guid userId, CancellationToken cancellationToken) =>
+        db.Reasons.AsNoTracking().AnyAsync(r => r.AuthorUserId == userId && r.Status == ReasonStatuses.Published, cancellationToken);
 
     /// <summary>
     /// The moderator's statement of the latest hiding of each given target (design 8.3: the one emailed to its author), for the

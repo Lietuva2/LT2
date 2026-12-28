@@ -114,12 +114,12 @@ public sealed class RecordReasonsTests : BunitContext
         var served = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
 
         served.FindAll(".hint").Count.ShouldBe(1, "one hint beside the list, never one per argument");
-        served.Find("#endorse-what").TextContent.ShouldBe("Kas yra „Man svarbu“?");
+        served.Find("#endorse-what").TextContent.Trim().ShouldBe("Kas yra „Man svarbu“?");
         var answer = served.Find("#endorse-what-panel .hint__answer").TextContent;
         answer.ShouldContain("bet kurios pusės argumentus, išskyrus savo");
         answer.ShouldContain("skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų");
         served.Find("#endorse-what-panel .hint__more").GetAttribute("href").ShouldBe("/metodika#arguments");
-        served.Find(".pair--reasons + #reasons-endorse-what").ShouldNotBeNull("under both columns: after the buttons that raise the question (owner, 2026-11-30)");
+        served.Find($"#said-actions-{First} > #mark-{First} + .hint--icon #endorse-what").ShouldNotBeNull("the circled \"i\" beside the first \"Man svarbu\" (owner, 2026-12-28)");
 
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).FindAll("#endorse-what").Count.ShouldBe(1, "a member keeps it once the island runs");

@@ -251,7 +251,8 @@ public sealed class BillProposalsTests : BunitContext
         var rejected = section.Find($"#proposal-{First} a.tag");
         (rejected.TextContent, rejected.GetAttribute("href")).ShouldBe(("atmestas", "/seimas/balsavimai/-61213"));
         section.FindAll($"#proposal-{Second} .row .tag").Skip(1).Select(t => t.TextContent).ShouldBe(["Seimas pritarė: 3 straipsnis", "Seimas iš dalies pritarė: 5 straipsnis"]);
-        section.Find($"#proposal-considered-{open.Id}").TextContent.ShouldStartWith("Projektas svarstytas 2026-11-20.");
+        section.Find($"#proposal-considered-{open.Id}").TextContent.ShouldBe("Ar šis pasiūlymas įtrauktas į projektą, balsavimų duomenys nerodo.");
+        section.Find($"#proposal-{open.Id} .row #proposal-considered-on-{open.Id}").TextContent.ShouldBe("Projektas svarstytas 2026-11-20", "beside the day, as a decision's tag");
     }
 
     /// <summary>Owner, 2026-12-23: refused at Svarstymas it is still open, and the page says how it can come back; the committee's opinion stands as one.</summary>
