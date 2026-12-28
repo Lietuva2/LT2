@@ -55,6 +55,12 @@
         "resolved": "10.0.13",
         "contentHash": "ubHnmRGy11HvoU/sIjtAWm4JOsqYcgvU+AKsWcebHo4vhi/qozAMMBCeN1URpdjwSdbUBzgD1spXak7oKOql7A=="
       },
+      "NUglify": {
+        "type": "Direct",
+        "requested": "[1.24.3, )",
+        "resolved": "1.24.3",
+        "contentHash": "qCyMkB+2RQuDMKGh7uyZpSmlaRehPHvXPs3E1EfZYUnahGh/bC7012emnN5ofMSthj54DwJ15sQl/1ZTttMzUw=="
+      },
       "Microsoft.AspNetCore.Authorization": {
         "type": "Transitive",
         "resolved": "10.0.16",

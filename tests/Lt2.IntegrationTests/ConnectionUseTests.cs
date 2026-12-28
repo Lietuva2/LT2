@@ -103,19 +103,6 @@ public sealed class ConnectionUseTests(DatabaseFixture database) : ApiTest(datab
         peak.ShouldBeLessThanOrEqualTo(Pool);
     }
 
-    /// <summary>
-    /// The web application serving the WebAssembly files from the build, as the published site serves them from its
-    /// wwwroot (outside Development the test host would not find files that live in other projects' build output).
-    /// </summary>
-    private sealed class StaticFilesFactory(DatabaseFixture database) : Lt2Factory(database)
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseStaticWebAssets();
-        }
-    }
-
     /// <summary>The web application with a small pool under its own name in <c>pg_stat_activity</c>.</summary>
     private sealed class SizedPoolFactory(DatabaseFixture database, int pool, string application) : Lt2Factory(database)
     {

@@ -54,6 +54,8 @@
     <!-- Design 8.22.5: a vote's link-preview image (MIT). -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <!-- Design 9.5: takes the comments out of our stylesheets and scripts at a Release build, never shipped (BSD-2). -->
+    <PackageVersion Include="NUglify" Version="1.24.3" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

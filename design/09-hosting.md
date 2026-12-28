@@ -244,8 +244,10 @@ visitor has gone or the time is up, the render ends at its next read (answered 4
 
 Static files (the WebAssembly runtime, styles, scripts, images) are answered straight after routing, before
 authentication, so a signed-in browser's start (dozens of parallel downloads) never looks up the session in the
-database. Pages and the API still check the session on every request, so an ended session stops working at once. A
-server error is sent with `Cache-Control: no-store`, so no browser or proxy keeps it; Caddy caches nothing (the only copy of
+database. Pages and the API still check the session on every request, so an ended session stops working at once.
+Browsers keep them for a year, as their addresses change with their content: the SDK puts a fingerprint in a style's or a
+script's address, and a font file's own name carries its hash. Our styles and scripts are sent without their comments and
+line breaks, which a Release build takes out (`src/Minify.targets`); no name or statement is rewritten. A server error is sent with `Cache-Control: no-store`, so no browser or proxy keeps it; Caddy caches nothing (the only copy of
 a page is the visitors' copy above, in the web process).
 
 ## 9.6 Email

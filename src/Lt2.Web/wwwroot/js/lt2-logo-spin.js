@@ -3,7 +3,10 @@
  * which allows no inline styles (design 6.4):
  *   1. the shadow root's styles are a constructed stylesheet (adoptedStyleSheets) instead of a <style> element;
  *   2. the flat SVG paths get a class instead of a style="" attribute; the colours come from that stylesheet.
- * Everything else is unchanged. Re-apply these two changes when the original is updated.
+ *   3. the distance fields are computed a few rows at a time before the element is defined (computeFields), so they never
+ *      hold up a tap or a scroll; until then the page shows the still logo inside the element (TurningLogo.razor).
+ * Everything else is unchanged. Re-apply these three changes when the original is updated.
+ * js/lt2-logo.js loads this file, only where the logo stands and turns.
  */
 /*!
  * <lt2-logo-spin> – the Lietuva 2.0 logo turning in 3D.
@@ -242,7 +245,7 @@
   // outlines have hundreds of points, so the edges are kept in short runs
   // with a bounding box, and a run farther away than the nearest edge found
   // so far is skipped; the texture is made on the page's main thread.
-  function fillFigure(F, channel, rings) {
+  function* fillFigure(F, channel, rings) {
     var RUN = 8, edges = [], runs = [];
     rings.forEach(function (p) {
       for (var i = 0, n = p.length; i < n; i += 2) edges.push([p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n]]);
@@ -286,10 +289,11 @@
         }
         F[at] = Math.sqrt(d) * (k % 2 ? -1 : 1);
       }
+      yield;
     }
   }
 
-  function logoField() {
+  function* logoField() {
     var L = new Float32Array(LOGO_TEX.w * LOGO_TEX.h * 4), i = 0;
     for (var r = 0; r < LOGO_TEX.h; r++) {
       var y = LOGO_TEX.y + r + 0.5;
@@ -297,14 +301,28 @@
         var x = LOGO_TEX.x + c + 0.5;
         for (var k = 0; k < 3; k++) L[i + k] = sdPoly(x, y, LOGO[k].pts) - STROKE;
       }
+      yield;
     }
     return L;
   }
   // The four figures in one texture, one per channel.
-  function figureField() {
+  function* figureField() {
     var F = new Float32Array(FIG_TEX.w * FIG_TEX.h * 4);
-    FIGURES.forEach(function (rings, i) { fillFigure(F, i, rings); });
+    for (var i = 0; i < FIGURES.length; i++) yield* fillFigure(F, i, FIGURES[i]);
     return F;
+  }
+
+  // Both fields, computed in slices of a few milliseconds with the page free to answer in between.
+  var fields = null;
+  function computeFields(done) {
+    var work = (function* () { return { logo: yield* logoField(), figures: yield* figureField() }; })();
+    (function slice() {
+      var stop = performance.now() + 8, step;
+      do { step = work.next(); } while (!step.done && performance.now() < stop);
+      if (!step.done) { setTimeout(slice, 0); return; }
+      fields = step.value;
+      done();
+    })();
   }
 
   function hexToVec(h) {
@@ -434,8 +452,8 @@
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
-    texture(gl, 0, LOGO_TEX.w, LOGO_TEX.h, logoField());
-    texture(gl, 1, FIG_TEX.w, FIG_TEX.h, figureField());
+    texture(gl, 0, LOGO_TEX.w, LOGO_TEX.h, fields.logo);
+    texture(gl, 1, FIG_TEX.w, FIG_TEX.h, fields.figures);
     var u = {};
     ['uLogo', 'uFig', 'uRes', 'uHalf', 'uAng', 'uSide', 'uDist', 'uCol0', 'uCol1', 'uCol2'].forEach(function (n) {
       u[n] = gl.getUniformLocation(prog, n);
@@ -642,5 +660,5 @@
     }
   }
 
-  customElements.define('lt2-logo-spin', LogoSpin);
+  computeFields(function () { customElements.define('lt2-logo-spin', LogoSpin); });
 })();

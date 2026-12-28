@@ -1,0 +1,88 @@
+<Project>
+  <!--
+    Design 9.5: a Release build serves our stylesheets and scripts without their comments and line breaks (NUglify); the
+    sources keep them, and a Debug build serves the sources. Only comments and whitespace go: no name is shortened and no
+    statement rewritten, so what a browser runs is what was reviewed. The small copies are written under obj/ and take the
+    sources' places among the static web assets, so fingerprints, compression and caching are the SDK's, as for any other
+    file. A file NUglify cannot read fails the build. Imported by Lt2.Web and Lt2.Web.Client.
+  -->
+  <ItemGroup>
+    <PackageReference Include="NUglify" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <UsingTask TaskName="MinifyFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Targets ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Reference Include="$(PkgNUglify)/lib/netstandard2.0/NUglify.dll" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="NUglify" />
+      <Using Namespace="NUglify.Css" />
+      <Using Namespace="NUglify.JavaScript" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        for (var i = 0; i < Sources.Length; i++)
+        {
+            var source = Sources[i].GetMetadata("FullPath");
+            var target = Targets[i].GetMetadata("FullPath");
+            var text = File.ReadAllText(source);
+            var result = source.EndsWith(".css", System.StringComparison.OrdinalIgnoreCase)
+                ? Uglify.Css(text, source, new CssSettings { CommentMode = CssComment.None })
+                : Uglify.Js(text, source, new CodeSettings
+                {
+                    MinifyCode = false, LocalRenaming = LocalRenaming.KeepAll, PreserveFunctionNames = true, PreserveImportantComments = false,
+                });
+            foreach (var error in result.Errors)
+            {
+                Log.LogError(null, error.ErrorCode, null, source, error.StartLine, error.StartColumn, 0, 0, error.Message);
+            }
+
+            if (!result.HasErrors)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.WriteAllText(target, result.Code);
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="FindMinifiedAssets" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <MinifyAssetsFolder>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)minified/</MinifyAssetsFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <MinifySource Include="wwwroot/**/*.css;wwwroot/**/*.js" />
+      <MinifiedAsset Include="@(MinifySource->'$(MinifyAssetsFolder)%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="MinifyAssets" DependsOnTargets="FindMinifiedAssets" Condition="'$(Configuration)' == 'Release'"
+          Inputs="@(MinifySource);$(MSBuildThisFileFullPath)" Outputs="@(MinifiedAsset)">
+    <MinifyFiles Sources="@(MinifySource)" Targets="@(MinifiedAsset)" />
+  </Target>
+
+  <Target Name="UseMinifiedAssets" DependsOnTargets="ResolveStaticWebAssetsConfiguration;MinifyAssets" BeforeTargets="ResolveProjectStaticWebAssets"
+          Condition="'$(Configuration)' == 'Release' And '$(NoBuild)' != 'true'">
+    <ItemGroup>
+      <Content Remove="@(MinifySource)" />
+      <FileWrites Include="@(MinifiedAsset)" />
+    </ItemGroup>
+    <DefineStaticWebAssets
+      CandidateAssets="@(MinifiedAsset->'%(FullPath)')"
+      FingerprintCandidates="$(StaticWebAssetsFingerprintContent)"
+      FingerprintPatterns="@(StaticWebAssetFingerprintPattern)"
+      SourceType="Computed"
+      SourceId="$(PackageId)"
+      ContentRoot="$(MinifyAssetsFolder)"
+      BasePath="$(StaticWebAssetBasePath)"
+      AssetMergeSource="$(StaticWebAssetMergeTarget)">
+      <Output TaskParameter="Assets" ItemName="StaticWebAsset" />
+      <Output TaskParameter="Assets" ItemName="_MinifiedStaticWebAsset" />
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints CandidateAssets="@(_MinifiedStaticWebAsset)" ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
+  </Target>
+</Project>

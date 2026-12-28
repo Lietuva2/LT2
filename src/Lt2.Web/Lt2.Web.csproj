@@ -35,4 +35,5 @@
     <Using Include="Microsoft.AspNetCore.Http.HttpResults" />
     <Using Include="Lt2.Vocabulary" />
   </ItemGroup>
+  <Import Project="../Minify.targets" />
 </Project>

@@ -56,6 +56,12 @@
           "Microsoft.OpenApi": "[2.13.0, 3.0.0)"
         }
       },
+      "NUglify": {
+        "type": "Direct",
+        "requested": "[1.24.3, )",
+        "resolved": "1.24.3",
+        "contentHash": "qCyMkB+2RQuDMKGh7uyZpSmlaRehPHvXPs3E1EfZYUnahGh/bC7012emnN5ofMSthj54DwJ15sQl/1ZTttMzUw=="
+      },
       "SkiaSharp": {
         "type": "Direct",
         "requested": "[4.159.0, )",

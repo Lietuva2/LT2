@@ -63,4 +63,7 @@ second stack for a team of one or two.
 UI components: no component library. MudBlazor and similar need interactivity for most controls, which defeats static
 rendering. The visual language (`--slate`, `--leaf`, `--brand`, the chips, the result card) is a small set of Razor
 components and one stylesheet (`wwwroot/css/lt2.css`); the interface prototype is in `design/ui/`. The seat map and
-charts are SVG rendered by Razor, with no chart library; `lt2-logo-spin.js` animates the logo.
+charts are SVG rendered by Razor, with no chart library; `lt2-logo-spin.js` animates the logo. The page itself carries the still logo, which is what a phone or
+tablet, a reader who prefers reduced motion and a browser without JavaScript keep; elsewhere the turning one takes its place
+once the page has loaded and the browser is idle, and its script is fetched only then. While our fonts load, a font of the
+device stands in at their width and line height (`fonts/fonts.css`), so the text does not move when they arrive.
