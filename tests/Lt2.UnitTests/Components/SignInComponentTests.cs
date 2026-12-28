@@ -1273,7 +1273,7 @@ public sealed class SignInComponentTests : BunitContext
 
         page.FindAll("button").Single(b => b.TextContent == Text("SignIn.Passkey")).Click();
 
-        page.WaitForAssertion(() => page.Find("#other-account-note").TextContent.ShouldBe("Prisijungėte kaip kitas narys: Rūta Mockutė."));
+        page.WaitForAssertion(() => page.Find("#other-account-note").TextContent.ShouldBe("Prisijungėte kaip kitas dalyvis: Rūta Mockutė."));
         navigation.History.ShouldBeEmpty("nothing goes on before the person has read it");
         page.Find("#other-account-continue").TextContent.ShouldBe(Text("SignIn.Continue"));
         page.Find("#other-account-continue").Click();

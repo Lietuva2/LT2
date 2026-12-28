@@ -50,7 +50,7 @@ internal static class FollowRules
 
     /// <summary>
     /// The link to a member's text on the bill's page (design 8.25.5) that lands on it (8.23.6): an argument shown even beyond the
-    /// first two of its side, a comment with its "Aptarimas" open through it (<see cref="BillTextLinks"/>).
+    /// first two of its side, a comment with its "Komentarai" open through it (<see cref="BillTextLinks"/>).
     /// </summary>
     public static string TextPath(string billNumber, string kind, Guid id) =>
         kind == MemberTextKinds.Comment ? BillTextLinks.ToComment(billNumber, id) : BillTextLinks.ToReason(billNumber, id);

@@ -70,7 +70,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         stageResults.ShouldBeGreaterThan(0);
         await Assertions.Expect(page.Locator("#votes-shown")).ToHaveTextAsync(new Regex($"^Rodoma {stageResults} iš \\d+$"));
         var stageTotal = await ShownTotalAsync(page);
-        (await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync()).ShouldNotContain("Dėl pasiūlymo", "the default is the stage results");
+        (await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync()).ShouldNotContain("Balsuota dėl pataisos", "the default is the stage results");
 
         // "Visi balsavimai": the amendment and the procedural votes join, with their kind.
         await E2ESteps.OpenFiltersAsync(page, "votes-filters");
@@ -85,7 +85,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?*iki=2026-05-19*");
         var kinds = await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync();
-        kinds.ShouldContain("Dėl pasiūlymo");
+        kinds.ShouldContain("Balsuota dėl pataisos");
         kinds.ShouldContain("Procedūrinis balsavimas");
         await form.GetByLabel("Iki").FillAsync(string.Empty);
 

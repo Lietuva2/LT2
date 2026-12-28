@@ -1,12 +1,12 @@
 @using Lt2.Api.Contracts.Appeals
 @inject IStringLocalizer<AppealUi> L
 
-@* The one note under both sides' numbers on the bill's page (design 6.6): how many are confirmed persons or, while neither side
-   has enough of them to say, how many accounts are older than 30 days. The older accounts are said only when they are not all
-   of them: the same numbers twice read as a correction. In the summaries each side has its own (SideNote). *@
-@if (Line is { } line)
+@* The one note under both sides' numbers on the bill's page (design 6.6): how many are confirmed persons. While neither side has
+   enough of them to say, how many accounts are older than 30 days is said behind the "i" beside "Dalyviai" instead
+   (BillSides). In the summaries each side has its own (SideNote). *@
+@if (SideNotes.OfConfirmed(Counts.ForConfirmed, Counts.AgainstConfirmed))
 {
-    <p class="small num" id="@Id">@line</p>
+    <p class="small num" id="@Id">@L.Format("Sides.ConfirmedOf", Parts(L, Counts.ForConfirmed, Counts.AgainstConfirmed))</p>
 }
 
 @code {
@@ -14,17 +14,10 @@
 
     [Parameter] public string? Id { get; set; }
 
-    private string? Line =>
-        SideNotes.OfConfirmed(Counts.ForConfirmed, Counts.AgainstConfirmed)
-            ? L.Format("Sides.ConfirmedOf", Parts(Counts.ForConfirmed, Counts.AgainstConfirmed))
-            : Counts.ForOlderThan30Days == Counts.For && Counts.AgainstOlderThan30Days == Counts.Against
-                ? null
-                : L.Format("Sides.OlderOf", Parts(Counts.ForOlderThan30Days, Counts.AgainstOlderThan30Days));
-
     /// <summary>"1 592 už · 304 prieš"; a side with too few confirmed persons to say is left out.</summary>
-    private string Parts(int? forSide, int? againstSide) => string.Join(" · ", new[]
+    internal static string Parts(IStringLocalizer<AppealUi> l, int? forSide, int? againstSide) => string.Join(" · ", new[]
     {
-        forSide is { } f ? $"{Display.Number(f)} {L["Agenda.For"]}" : null,
-        againstSide is { } a ? $"{Display.Number(a)} {L["Agenda.Against"]}" : null,
+        forSide is { } f ? $"{Display.Number(f)} {l["Agenda.For"]}" : null,
+        againstSide is { } a ? $"{Display.Number(a)} {l["Agenda.Against"]}" : null,
     }.Where(part => part is not null));
 }

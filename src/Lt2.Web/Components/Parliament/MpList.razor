@@ -1,6 +1,7 @@
 @page "/seimo-nariai"
 @using Lt2.Api.Contracts.Parliament
 @using Lt2.Api.Contracts.Meta
+@using Lt2.Web.Client.Parliament
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
@@ -49,7 +50,17 @@
 }
 else
 {
-    @foreach (var (heading, group) in new[] { ("Mps.Sitting", _mps.Where(m => m.Sitting).ToList()), ("Mps.Former", _mps.Where(m => !m.Sitting).ToList()) })
+    @if (_letters.Count > 0)
+    {
+        @* Design 7.3: the letters that have a sitting MP; each lands on its group under the list's heading row. *@
+        <nav class="mp-letters" id="mp-letters" aria-label="@F.T["Mps.Letters"]">
+            @foreach (var letter in _letters)
+            {
+                <a href="/seimo-nariai#@letter.Id">@letter.Letter</a>
+            }
+        </nav>
+    }
+    @foreach (var (heading, group, letters) in new[] { ("Mps.Sitting", _mps.Where(m => m.Sitting).ToList(), _letters), ("Mps.Former", _mps.Where(m => !m.Sitting).ToList(), []) })
     {
         if (group.Count == 0)
         {
@@ -59,26 +70,17 @@ else
         @* Design 8.16.5: each group's heading row stays at the top of the screen while its sheet scrolls past. *@
         <section class="sheet stack" aria-label="@F.T[heading]">
             <div class="row list-head"><h2>@F.T[heading]</h2></div>
-            <ul class="rows">
-                @foreach (var mp in group)
-                {
-                    <li>
-                        <div class="rows__main">
-                            <a href="/p/@mp.Slug">@mp.LastName @mp.FirstName</a>
-                            @if (mp.NominatingParty is { } party)
-                            {
-                                <span class="small">@F.T["Mp.Party"]: @party</span>
-                            }
-                        </div>
-                        <div class="rows__side">
-                            @if (mp.Faction is { } faction)
-                            {
-                                <a class="tag tag--ink" href="/frakcijos/@faction.Slug">@faction.Name</a>
-                            }
-                        </div>
-                    </li>
-                }
-            </ul>
+            @if (letters.Count == 0)
+            {
+                @Names(group)
+            }
+            @foreach (var letter in letters)
+            {
+                <section class="mp-letter" id="@letter.Id" aria-labelledby="@(letter.Id)-title">
+                    <h3 id="@(letter.Id)-title">@letter.Letter</h3>
+                    @Names(letter.Mps)
+                </section>
+            }
         </section>
     }
 }
@@ -106,6 +108,7 @@ else
 @code {
     private TermResponse? _term;
     private List<MpListItem> _mps = [];
+    private IReadOnlyList<MpLetterGroup> _letters = [];
     private IReadOnlyList<BodyListItem> _factions = [];
     private IReadOnlyList<BodyListItem> _committees = [];
     private DateTimeOffset? _updatedAt;
@@ -116,7 +119,7 @@ else
 
     [SupplyParameterFromQuery(Name = "komitetas")] public string? Committee { get; set; }
 
-    [SupplyParameterFromQuery(Name = Lt2.Web.Client.Parliament.MineOnly.Parameter)] public string? Mine { get; set; }
+    [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? Mine { get; set; }
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
 
@@ -134,7 +137,7 @@ else
         _factions = (await Api.GetFactionsAsync()).Value ?? [];
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
-        _mine = Mine == Lt2.Web.Client.Parliament.MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        _mine = Mine == MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
         if (_mine && (await Api.GetMpsAsync(Faction, Committee, Q, null, mine: true)).Value is null)
         {
             // Refused (no member's session): the list without the filter.
@@ -155,5 +158,28 @@ else
             cursor = page.NextCursor;
         }
         while (cursor is not null);
+
+        // Only the whole list has the letters: their links lead to the page without its filters.
+        if (!Filtered && _mps.Count(m => m.Sitting) >= MpLetterRules.LettersFrom)
+        {
+            _letters = MpLetterRules.Groups(_mps.Where(m => m.Sitting));
+        }
     }
+
+    /// <summary>The names, in two columns where there is room, read down each; a whole row leads to the MP's profile.</summary>
+    private RenderFragment Names(IReadOnlyList<MpListItem> mps) => __builder =>
+    {
+        <ul class="mp-names">
+            @foreach (var mp in mps)
+            {
+                <li>
+                    <a href="/p/@mp.Slug">@mp.LastName @mp.FirstName</a>
+                    @if (mp.Faction is { } faction)
+                    {
+                        <span class="small">@faction.Name</span>
+                    }
+                </li>
+            }
+        </ul>
+    };
 }

@@ -40,7 +40,7 @@ internal sealed class NoticeSetting
     /// <summary>MPs answered on a bill the person follows (design 8.20.1, "Seimo narių atsakymai").</summary>
     public bool Responses { get; set; } = true;
 
-    /// <summary>A member the person follows published an argument (design 8.25.5, "Kai sekamas narys paskelbia").</summary>
+    /// <summary>A member the person follows published an argument (design 8.25.5, "Kai sekamas dalyvis paskelbia").</summary>
     public bool Members { get; set; } = true;
 
     /// <summary>How often the emails come (design 8.24): one of <see cref="Rhythm.Frequencies"/>; no row means "Iš karto".</summary>

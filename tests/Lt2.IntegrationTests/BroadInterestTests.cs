@@ -121,7 +121,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("id=\"broad-interest\"");
         page.ShouldContain(Reason);
-        page.ShouldContain("Įvertino DI");
+        page.ShouldContain("Įvertino dirbtinis intelektas");
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.TaxBill)).ShouldNotContain("id=\"broad-interest\"");
     }
 

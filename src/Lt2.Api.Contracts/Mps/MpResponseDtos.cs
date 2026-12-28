@@ -80,7 +80,7 @@ public sealed record MpResponseResponse(
     IReadOnlyList<MpResponseVersionResponse> Earlier,
     MpResponseVoteResponse? Vote)
 {
-    /// <summary>How many comments the response shows on the bill's page ("Aptarimas (n)", design 8.23.6, 8.23.14).</summary>
+    /// <summary>How many comments the response shows on the bill's page ("Komentarai (n)", design 8.23.6, 8.23.14).</summary>
     public int Comments { get; init; }
 }
 

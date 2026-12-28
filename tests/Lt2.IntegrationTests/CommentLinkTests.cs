@@ -9,7 +9,7 @@ namespace Lt2.IntegrationTests;
 /// <summary>
 /// Design 8.23.6, 8.12.1 (the designer's proposal of 2026-11-17): a link to a comment (<c>?komentaras=</c>) or an argument
 /// (<c>?argumentas=</c>) lands on it in the served HTML, without script: the argument shown even beyond the first two of its
-/// side, its "Aptarimas" rendered open with the comments through the linked one on the thread's own pages (10, then 20 a
+/// side, its "Komentarai" rendered open with the comments through the linked one on the thread's own pages (10, then 20 a
 /// step), the linked one
 /// marked; a hidden, unknown or garbled one changes nothing and reveals nothing.
 /// </summary>
@@ -88,7 +88,7 @@ public sealed partial class CommentLinkTests(DatabaseFixture database) : ApiTest
             html.ShouldContain($"id=\"{BillTextLinks.ReasonElement(reason)}\"", Case.Sensitive, "the argument is shown though it is the third of its side");
             html.IndexOf($"id=\"{BillTextLinks.ReasonElement(reason)}\"", StringComparison.Ordinal)
                 .ShouldBeLessThan(html.IndexOf("Antras argumentas už", StringComparison.Ordinal), "owner, 2026-11-19: first in its side's column");
-            ThreadOpen(html, reason).ShouldBeTrue("its \"Aptarimas\" is rendered open");
+            ThreadOpen(html, reason).ShouldBeTrue("its \"Komentarai\" is rendered open");
             for (var i = 0; i < comments.Count; i++)
             {
                 if (i < 30)

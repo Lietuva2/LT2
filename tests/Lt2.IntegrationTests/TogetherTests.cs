@@ -84,7 +84,7 @@ public sealed class TogetherTests(DatabaseFixture database) : ApiTest(database),
         var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/XVP-9872"));
 
         page.ShouldContain("id=\"together\"");
-        page.ShouldContain("Seimo darbotvarkėje kartu su:");
+        page.ShouldContain("Seime svarstoma kartu su:");
         page.ShouldContain("href=\"/seimas/XVP-9871\"");
         page.ShouldContain("href=\"/seimas/XVP-9873\"");
     }

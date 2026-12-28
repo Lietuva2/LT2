@@ -178,7 +178,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(a.GetByText("Argumentas atsiimtas.")).ToBeVisibleAsync();
         await Assertions.Expect(own).ToHaveCountAsync(0);
 
-        // The demonstration bill, signed in: "Man svarbu", "Aptarimas" and "⋯" on one line under each argument.
+        // The demonstration bill, signed in: "Man svarbu", "Komentarai" and "⋯" on one line under each argument.
         await b.GotoAsync($"{Base}/seimas/XVP-0412");
         await Assertions.Expect(b.Locator("#reasons-against .menu__item").First).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await ActionsOnOneLineAsync(b);
@@ -349,7 +349,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         var r = reader.Page;
         await PasskeyTests.RegisterAsync(r, "Klaidą Radusi Skaitytoja");
         await r.GotoAsync($"{Base}/seimas/{Bill}");
-        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta DI · žmonių neperžiūrėta", new() { Timeout = 10_000 });
+        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta", new() { Timeout = 10_000 });
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("rel", "external noopener");
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("target", "_blank");
         await Assertions.Expect(r.Locator("#description-made")).ToContainTextAsync("Parengta");
@@ -381,7 +381,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
         // The page now says people have read it.
         await r.ReloadAsync();
-        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta DI · taisė žmonės");
+        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
 
         // Decided by the owner on 2026-11-14: a second report is shown in the "Moderavimas" panel on the bill's page, as the
         // queue shows it, and the moderator corrects the description there with the official text's address.
@@ -435,7 +435,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         // A visitor's view: the corrected text, still "Sukurta DI · taisė žmonės", and the official text it was made from.
         await r.ReloadAsync();
         await Assertions.Expect(r.Locator("#about")).ToContainTextAsync(corrected);
-        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta DI · taisė žmonės");
+        await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
         var from = r.Locator("#description-from");
         await Assertions.Expect(from).ToHaveTextAsync("Oficialus tekstas, iš kurio parengta");
         await Assertions.Expect(from).ToHaveAttributeAsync("href", official);
@@ -486,7 +486,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         // Reporting without JavaScript and without a session: the disclosure opens and says how.
         await page.Locator("#about").GetByText("Pranešti apie klaidą", new() { Exact = true }).ClickAsync();
         // Beside the description (design 8.13); the arguments' own disclosures stay closed.
-        await Assertions.Expect(page.Locator("#about").GetByText("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 naudotojai:")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#about").GetByText("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 dalyviai:")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#about a[href='mailto:moderatoriai@lt2.localhost']")).ToBeVisibleAsync();
         await E2ESteps.NoSidewaysScrollAsync(page);
         await page.ScreenshotAsync(new() { Path = Shot("bill-no-javascript-390.png"), FullPage = true });
@@ -587,7 +587,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await item.Locator("input[id^='restrict-lifted-']").CheckAsync();
         await item.Locator("textarea[id^='restrict-statement-']").FillAsync("Bandymas: rašymas apribojamas, kol bus atšauktas.");
         await item.GetByRole(AriaRole.Button, new() { Name = "Riboti rašymą", Exact = true }).ClickAsync();
-        await Assertions.Expect(mod.GetByText("Rašymas apribotas; naudotojui išsiųstas laiškas.")).ToBeVisibleAsync();
+        await Assertions.Expect(mod.GetByText("Rašymas apribotas; dalyviui išsiųstas laiškas.")).ToBeVisibleAsync();
         // Design 8.3: the restrictions are the tab "Apribojimai", opened in place; the address keeps it.
         await mod.Locator("#tab-apribojimai").ClickAsync();
         await Assertions.Expect(mod).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("skiltis=apribojimai"));
@@ -756,7 +756,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     }
 
     /// <summary>
-    /// Under each argument one action row (design 8.16.1): "Man svarbu", "Aptarimas" and "⋯" on one line, one height of at
+    /// Under each argument one action row (design 8.16.1): "Man svarbu", "Komentarai" and "⋯" on one line, one height of at
     /// least 44 px, inside their column, under the name; the first one's text on the name's left edge (its padding stands outside).
     /// </summary>
     internal static async Task ActionsOnOneLineAsync(IPage page)

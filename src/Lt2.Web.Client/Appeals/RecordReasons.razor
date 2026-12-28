@@ -187,7 +187,7 @@
                              tabindex="@(_written == reason.Id || _focusable.Contains(reason.Id) ? "-1" : null)" @ref="_said[reason.Id]">
                             @* The name first, then the text, then the action row (owner, 2026-11-17: as statements, responses and
                                comments read). The row is one line that never wraps (design 8.16.1): "Man svarbu · n",
-                               "Aptarimas (n)" and "⋯" with the rarer actions; a chosen action opens directly under the row, an
+                               "Komentarai (n)" and "⋯" with the rarer actions; a chosen action opens directly under the row, an
                                open discussion below that, both at the row's width. The name line also carries the argument's
                                place in its column, where "Rodyti daugiau argumentų" lands without script. *@
                             <div class="said__by" id="@ReasonPaging.PositionAnchor(side, i + 1)">
@@ -229,7 +229,7 @@
                                        "Man svarbu" can be marked and what counts. The MP's own account, which has no mark, gets none. *@
                                     <Hint Id="endorse-what" Icon="true" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" />
                                 }
-                                @* Design 8.23.6: "Aptarimas" under the argument; prerendered with the island for the arguments the
+                                @* Design 8.23.6: "Komentarai" under the argument; prerendered with the island for the arguments the
                                    server renders, read when first opened for those a later page brought. *@
                                 <CommentThread Kind="@CommentKinds.Reason" TargetId="reason.Id" Number="@Number" Thread="@Threads?.GetValueOrDefault(reason.Id)" Count="reason.Comments"
                                                Open="@(AskedFor(reason.Id) is not null)" Asked="@AskedFor(reason.Id)" Marked="@CommentPaging.Marked(reason.Id, Linked)" PagePath="@PagePath" Contact="@Contact" Moderator="Moderator" />
@@ -487,7 +487,7 @@
 
     /// <summary>
     /// A link to one comment (<c>?komentaras=</c>), resolved by the page on the server (design 8.23.6): the argument it stands
-    /// under is shown and its "Aptarimas" rendered open through the linked comment, marked. A parameter, so the island gets the
+    /// under is shown and its "Komentarai" rendered open through the linked comment, marked. A parameter, so the island gets the
     /// same state in the browser and does not close the thread when it starts. Null when the address names none, or one not shown.
     /// </summary>
     [Parameter] public CommentPlaceResponse? Linked { get; set; }
@@ -637,8 +637,8 @@
 
     /// <summary>
     /// The comments of the arguments the server renders (design 8.12.1, 8.23.6): the first page of each side, or as many as the
-    /// address asks for (so "Aptarimas" opens without script there too), and a pinned one; each the first ten or as many as the
-    /// address asks for. Arguments a later page brings in the browser read theirs when their "Aptarimas" is first opened.
+    /// address asks for (so "Komentarai" opens without script there too), and a pinned one; each the first ten or as many as the
+    /// address asks for. Arguments a later page brings in the browser read theirs when their "Komentarai" is first opened.
     /// </summary>
     private async Task<Dictionary<Guid, CommentThreadResponse>> ThreadsAsync(IEnumerable<Guid>? only = null)
     {
@@ -980,7 +980,7 @@
     /// <summary>The form asks about a too short argument (owner, 2026-11-17), in place, before publishing it.</summary>
     private bool _tooShort;
 
-    /// <summary>The person chose "Vis tiek skelbti": the argument goes as it is, and waits for a moderator.</summary>
+    /// <summary>The person chose "Vis tiek paskelbti": the argument goes as it is, and waits for a moderator.</summary>
     private bool _shortConfirmed;
 
     private ElementReference _textArea;
@@ -999,7 +999,7 @@
         }
     }
 
-    /// <summary>"Vis tiek skelbti": published as it is; pre-screening flags it and a moderator decides.</summary>
+    /// <summary>"Vis tiek paskelbti": published as it is; pre-screening flags it and a moderator decides.</summary>
     private Task PublishAnywayAsync()
     {
         _shortConfirmed = true;

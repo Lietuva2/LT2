@@ -275,8 +275,11 @@ stands only on the profile, orders no list and is never added up per faction or 
   their page, days, the agenda items speeches were given on with bill and stage and no link, as their text comes only
   with the stenogram, and for other changes the kind of record changed, such as "posėdžių duomenys", so a change repeated
   on every run shows what it touches), and "ir dar N" for the rest; a kind naming more than three things is a disclosure (8.15), so a sitting
-  day's runs can be scanned. Runs in a row that succeeded and brought nothing are one line
-  ("12:00–13:45 · tikrinta kartų: 8, pokyčių nebuvo"; `ImportLogRules.Lines`, pure). Links lead to the nearest earlier and
+  day's runs can be scanned. **What says the same is one line a day**, whatever stands between (`ImportLogRules.Lines`, pure): the
+  runs that succeeded and brought nothing ("00:00–23:45 · tikrinta kartų: 80, pokyčių nebuvo"); the runs that failed for
+  one reason and brought nothing ("00:45–23:45 Nepavyko · kartų: 24" with the reason); one day's agenda read again
+  without a change ("07:25–22:25 Įvesta iš e-seimas · kartų: 16"). The last two list every time under a closed "Rodyti
+  visus", a failed run there with its requests and the reason's detail. Lines stand newest first by the last time of each. Links lead to the nearest earlier and
   later days with runs. **Why a run failed** (owner, 2026-12-21) is a line under it, "Kodėl: …" (`ImportRunProblems`,
   pure, from the run's stored error): the open data gave no usable answer (with the request and what came back, such as
   "p2b.ad_seimo_nariai: HTTP 403"), an answer could not be read (with the parser's note), some answers could not be read
@@ -292,8 +295,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   bills' descriptions written, changed or removed (8.13, with their source label), and the debates' summaries saved
   (8.29, by the item's latest vote, with its source label). They are read from what those actions already keep
   (`agenda_entry`, `committee_entry`, the Appeals module's revisions of a description, `debate.written_at`; a debate saved twice shows its
-  last save); what was entered between two runs that brought something is one block, "Įvesta iš e-seimas", with the quiet
-  runs among them counted in its head. The time in every page's source line ("atnaujinta …"), the methodology's "Iš kur
+  last save); what else was entered between two runs that brought something or failed is one block, "Įvesta iš e-seimas". The time in every page's source line ("atnaujinta …"), the methodology's "Iš kur
   duomenys" and the footer's "Seimo duomenys" (8.21) link to it. The notes are kept like the runs; nothing deletes them.
 
 ## 7.3 What a profile shows
@@ -342,7 +344,11 @@ The profile is `/p/{slug}`.
 
 Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and committee, and a signed-in member's "Tik
 mano", `mano=taip`, the MPs they follow, rendered by the server for them, 8.16.1; the filters beyond the search under
-"Filtrai", 8.12.5), faction and committee pages
+"Filtrai", 8.12.5; under them, on the whole list, a row of the letters last names begin with, each leading to its group;
+a faction, a search or another list of fewer than 30 sitting MPs is one list without letters; a row is the name with the
+faction in small print, in two columns where there is room, and the whole row leads to the profile; the MPs who left
+this term stand in a sheet of their own; `MpLetterRules`, pure: "Ą" stands under "A", "Y" under "I", while "Č", "Š" and
+"Ž" are letters of their own), faction and committee pages
 (`/frakcijos/{slug}`, `/komitetai/{slug}`), a vote page with the seat map rendered as SVG on the server
 (`/seimas/balsavimai/{id}`), a bill page with its stages and votes (`/seimas/{number}`), and a public methodology page
 (`/metodika`) that states each formula above in plain language.

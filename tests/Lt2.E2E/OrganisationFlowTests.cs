@@ -92,7 +92,7 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
             var mine = section.Locator("article.statement").Filter(new() { HasText = name });
             await Assertions.Expect(mine).ToBeVisibleAsync(new() { Timeout = 30_000 });
             await Assertions.Expect(mine).ToContainTextAsync("Patvirtinta per el. pašto adresą @" + host);
-            await Assertions.Expect(mine).ToContainTextAsync("Siekiame 9 000 dalyvių · dabar");
+            await Assertions.Expect(mine).ToContainTextAsync("Organizacijos tikslas: 9 000 dalyvių · dabar");
             await Assertions.Expect(mine.Locator("a[rel='nofollow noopener ugc']")).ToHaveTextAsync(host);
             await Assertions.Expect(section.Locator("#organisations-not-counted")).ToContainTextAsync("neįtraukiamos");
             await Assertions.Expect(section.Locator("#organisations-for")).ToContainTextAsync("Pavyzdinė mokesčių aiškumo asociacija");

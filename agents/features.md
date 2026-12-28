@@ -12,7 +12,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **Reasons to come** | The agenda page (`/darbotvarke`) and the front page built on it, following bills and MPs with emails, the AI draft of a description (Claude API, off until configured), the share line (design 8.11). |
 | **Profiles** | The account area as four screens; public profiles by the member's choice, "Apie mane", the name's card, following a member, follower numbers on every followed thing's own page (design 8.21, 8.25, 8.11.2); the supported party on the public page by its own box and consent (8.25.9); "Rėmėjas" by choice once a pledge received money (8.25.10). |
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
-| **Comments** | "Aptarimas" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
+| **Comments** | "Komentarai" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
 | **Pledges** | One campaign with a goal, optional milestones; payments through Paysera only (no bank details); members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
 
@@ -428,8 +428,8 @@ alternative; the agenda numbers a package's bills as sub-items of one item ("1 -
 number less its last ". n", after `SeimasParsers.AgendaNumber`) and `TogetherRules.Together` (other bills with the same key
 in the same sitting) are pure; `ParliamentQueries.BillAsync` reads the numbered items of the bill's sittings in one query
 (`TogetherAsync`) and adds the other bills of its votes (`vote_bill`), so `BillDetail.Together` and
-`BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Stadijos Seime" after the
-committee as `#together` under `ParliamentText` `Bill.Together` ("Seimo darbotvarkėje kartu su:"). The e-seimas draft
+`BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Kelias Seime" after the
+committee as `#together` under `ParliamentText` `Bill.Together` ("Seime svarstoma kartu su:"). The e-seimas draft
 agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 
@@ -496,7 +496,7 @@ portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, 
 in force, TAR's note, repealed, e-tar.lt link), tied to no bill. `ParliamentQueries.BillAsync` works out the bill's act
 (`ActAsync`: no query for a bill without an adoption-stage result, else two) with the pure `LegalActMatch` (title key, then
 the amended act, each unique among the day's acts and bills) and returns it as `BillDetail.Act`, `BillResponse.Act`
-(`BillActResponse`). `BillPage` shows it in "Stadijos Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
+(`BillActResponse`). `BillPage` shows it in "Kelias Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
 kind and number linking to e-tar.lt, "Įsigalioja"/"Įsigaliojo"/"Negalioja nuo" against today in Vilnius, outlined while
 ahead) and under the cards `#act` ("Paskelbta TAR", `<details>` "Kitos įsigaliojimo datos", hint and source;
 `ParliamentText` `Bill.Act*`, `Bill.InForceStage`). Tests: unit
@@ -523,8 +523,7 @@ as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgenda
 `ImportAsync` counts `import_run.changed_answers` (migration `ImportChanges`). Read: `IParliamentQueries.ImportLogAsync`
 (a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
 (readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
-`Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding by the pure
-`Lt2.Web.Client/Parliament/ImportLogRules.cs`; `SourceLine` and the methodology link to it. Why a run failed: pure
+`Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding what says the same into one line by the pure `Lt2.Web.Client/Parliament/ImportLogRules.cs` (`ImportLogLineKind`); `SourceLine` and the methodology link to it. Why a run failed: pure
 `Domain/ImportRunProblems.Of(status, error)` (`ImportProblems`; the importer writes errors in its forms:
 `UnavailablePrefix`, `UnreadablePrefix`, `SomeUnreadableError`, `Abandoned`; anything else is `internal`, no text) →
 `ImportLogRun.Problem/ProblemDetail`, shown as "Kodėl: …" (`ImportLog.Problem.*`). The day's `reading_problem` rows →
@@ -888,7 +887,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   arguments, statements or debates. The e-seimas link stands once: in `#description-source` or under `#no-description`
   while the page has a side column; only the full-width `StagesSheet(inAside: false)` (hidden record, finished bill nobody
   took part in) carries "Projektas e. Seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
-  when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Aptarimas"
+  when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Komentarai"
   opens in its side's column (no stacking of the sides); a chosen action of "⋯" opens under the row, above an open
   discussion (`.act > .act__panel` before `.discuss__panel` by `order`).
 - Reasons and marks per person per bill are settings (`Appeals:ReasonsPerPerson`, `Appeals:EndorsementsPerPerson`);
@@ -1511,7 +1510,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a
-  side an optional goal "Siekiame {N} dalyvių · dabar {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
+  side an optional goal "Organizacijos tikslas: {N} dalyvių · dabar {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
   the arguments, shown only with a statement or for a representative (owner, 2026-11-17: `OrganisationPositions.Shown`). Never
   counted: counts, thresholds, lists, statistics and which bills summaries hold are the same with and without them (the
   agenda and the front page name them beside a bill, never with a number); a summary names them under a bill (below).
@@ -1650,7 +1649,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
 **Feedback.** A balloon on every page (and `/atsiliepimai`) lets members write to the team; an item is linked to the
 account only when the member allows a reply, otherwise nothing leads back; staff reply through the outbox; not public.
 
-**Comments, "Aptarimas" (design 8.23, built 2026-11-16).** One service in Appeals (`CommentsService`, `CommentRules`; tables
+**Comments, "Komentarai" (design 8.23, built 2026-11-16).** One service in Appeals (`CommentsService`, `CommentRules`; tables
 `appeals.comment`, withheld from `lt2_readonly`, and `appeals.comment_agreement`, readable) for comments under an argument, a
 statement and a response, one level, oldest first, public at once, never counted or sent to MPs. The voice is the server's:
 a representative under its organisation's own statement writes as the organisation, the MP's account or office under that
@@ -1674,7 +1673,7 @@ many), hidden hides, a closed bill or a target no longer writable is read-only (
 be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`
 (unit tests in `CommentRuleTests`), applied by `CommentTargets`, the one read of targets (one query per kind) for the threads,
 a comment's place, the moderators' queue, the bill's news, members' public texts and the argument author's notice. Member controls render only once the island runs, so the served HTML is the same for every
-member and visitor. An open "Aptarimas" stays in its side's column (owner, 2026-11-17). The thread is `Lt2.Web.Client/Comments/CommentThread` (inside the arguments' and statements' islands, its own island
+member and visitor. An open "Komentarai" stays in its side's column (owner, 2026-11-17). The thread is `Lt2.Web.Client/Comments/CommentThread` (inside the arguments' and statements' islands, its own island
 under responses), the caller's answer `CommentState` (browser only), reports target `comment`, moderators' list
 `CommentModerationView`/`CommentQueueItem`, actions also on the bill's page. The author's notice is one kind of the rhythm,
 `CommentNotices` (Notifications; each line links to the first new comment it reports with `BillTextLinks.ToComment`;
@@ -1685,7 +1684,7 @@ A link to a comment or an argument (design 8.23.6, the designer's proposal of 20
 `?argumentas={id}#reason-{id}`. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404
 `comment.not-found` for hidden and unknown) and hands `Linked` to `RecordReasons`, `OrganisationPositions` and
 `BillResponses` as a parameter (so an island starts in the same state): the target is shown even beyond its side's first
-page (first in its side's column) or the responses' paging, its "Aptarimas" open through the linked one on the thread's own pages, 10 then +20 (`BillTextLinks.ShownThrough`,
+page (first in its side's column) or the responses' paging, its "Komentarai" open through the linked one on the thread's own pages, 10 then +20 (`BillTextLinks.ShownThrough`,
 `CommentPaging.Asked(…, linked)`), the comment marked `comment--linked` (an argument `said--linked`); anything not shown
 changes nothing. The thread's API pages by `limit` and `cursor` (`CommentRules.Limit`, the first page at least ten, a later one 20 when not asked; the answer's
 `NextCursor`); "Rodyti daugiau komentarų" is `<ShowMore>` (`#comments-more-{target}`, `#comments-shown-{target}`): by the

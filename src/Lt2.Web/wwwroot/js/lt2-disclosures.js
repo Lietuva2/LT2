@@ -1,5 +1,5 @@
 /*
- * Design 8.15: a re-render must not close what the person opened. A <details class="more"> (and an action row's "Aptarimas",
+ * Design 8.15: a re-render must not close what the person opened. A <details class="more"> (and an action row's "Komentarai",
  * <details class="discuss">, design 8.16.1, and the bill page's proposals, <details class="props">, 8.33.1) works without script, so a
  * person may open one on the prerendered page before its island has started; when WebAssembly starts, Blazor replaces the
  * prerendered markup and the new <details> comes up closed. This remembers which disclosures the person opened or closed

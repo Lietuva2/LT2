@@ -171,7 +171,7 @@ public sealed class AiDraftTests(DatabaseFixture database) : ApiTest(database)
 
         using var visitor = Ai.NewBrowser();
         (await visitor.RecordAsync(AppealSteps.SecondBill)).DescriptionSource.ShouldBe("ai-draft");
-        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta DI · taisė žmonės");
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
 
         // A later correction without a draft keeps the label for the description's whole life.
         using (var corrected = await browser.SendAsync(

@@ -5,7 +5,7 @@ namespace Lt2.Web.Client.Comments;
 /// <summary>
 /// Who agreed with a comment, as the line under it says (design 8.23.10, owner 2026-11-30): members with a display name by
 /// name, oldest agreement first, the first two on the line and all of them behind "ir dar n"; members without one only
-/// counted, never listed as "Lietuva 2.0 naudotojas" one after another.
+/// counted, never listed as "Lietuva 2.0 dalyvis" one after another.
 /// </summary>
 /// <param name="Total">Everyone who agreed.</param>
 /// <param name="Named">Those with a display name, oldest agreement first.</param>

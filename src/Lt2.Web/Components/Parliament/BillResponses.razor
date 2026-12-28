@@ -35,7 +35,7 @@ else if (_view is { Items.Count: > 0 } view)
                                     Mark="@(item.Response.Status == ResponseStatuses.Published ? Mark(item.Response.Id) : null)">
                         @if (_threads.GetValueOrDefault(item.Response.Id) is { } thread)
                         {
-                            @* Design 8.23.6: "Aptarimas" under a shown response (a withdrawn one read-only), an island of its own here. *@
+                            @* Design 8.23.6: "Komentarai" under a shown response (a withdrawn one read-only), an island of its own here. *@
                             <CommentThread Kind="@CommentKinds.Response" TargetId="item.Response.Id" Number="@Number" Thread="thread" Count="thread.Count"
                                            Open="@(CommentPaging.Asked(CommentsShown, item.Response.Id, Linked) is not null)" Asked="@CommentPaging.Asked(CommentsShown, item.Response.Id, Linked)"
                                            Marked="@CommentPaging.Marked(item.Response.Id, Linked)" PagePath="@PagePath" Contact="@Contact" Moderator="Moderator"

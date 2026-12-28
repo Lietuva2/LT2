@@ -158,7 +158,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             held.Item.Reasons.Select(r => r.Text).ShouldBe([Unseen, AppealSteps.AgainstReason]);
             using var recordPage = await stranger.Client.GetAsync("/seimas/XVP-0618");
             var recordHtml = WebUtility.HtmlDecode(await recordPage.Content.ReadAsStringAsync());
-            recordHtml.ShouldContain("Suvestinėse Seimo nariams");
+            recordHtml.ShouldContain("Laiškuose Seimo nariams (suvestinėse)");
             recordHtml.ShouldNotContain("Šis projektas dar nebuvo nė vienoje suvestinėje.");
             recordHtml.ShouldContain($"href=\"{DigestRoutes.PageAt(monday, weekly.Id, "XVP-0618")}\"");
             html.ShouldContain($"id=\"{DigestRoutes.ItemAnchor(weekly.Id, "XVP-0618")}\"", customMessage: "the item keeps its id");

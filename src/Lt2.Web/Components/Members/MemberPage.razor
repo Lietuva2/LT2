@@ -90,7 +90,7 @@ else if (_profile is { } p)
                                     <span class="small"><span class="choice choice--@a.Side">@L["Member.ArgumentFor." + a.Side]</span> · <span class="num">@Display.Day(a.PublishedAt)</span></span>
                                 }
                                 <span class="voice">@Lt2.Vocabulary.TextExcerpt.Of(a.Text).Shown@(Lt2.Vocabulary.TextExcerpt.Of(a.Text).Rest is null ? "" : " …")</span>
-                                @* Design 8.23.6: a link that lands on the text, the comment's "Aptarimas" open through it. *@
+                                @* Design 8.23.6: a link that lands on the text, the comment's "Komentarai" open through it. *@
                                 <a class="small" href="@(comment ? Lt2.Vocabulary.BillTextLinks.ToComment(a.Bill.Number, a.Id) : Lt2.Vocabulary.BillTextLinks.ToReason(a.Bill.Number, a.Id))">@L["Member.ReadOnBill"]</a>
                             </li>
                         }

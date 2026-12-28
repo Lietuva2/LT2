@@ -73,7 +73,7 @@
     </div>
     @if (ChildContent is not null)
     {
-        @* The action row (design 8.16.1): "Aptarimas (n)" and "⋯" on the bill's page, as under every text. *@
+        @* The action row (design 8.16.1): "Komentarai (n)" and "⋯" on the bill's page, as under every text. *@
         <div class="act" id="@(IdPrefix)actions">@ChildContent</div>
     }
     @if (Response.Status == ResponseStatuses.Published && Response.Vote is { } vote)

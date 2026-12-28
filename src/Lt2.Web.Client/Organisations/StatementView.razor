@@ -2,7 +2,7 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* One organisation's statement (design 8.14.3): the organisation and its label, the stance, the text, the link with its host
-   visible (never fetched by the server; nofollow, ugc), and with a goal "Siekiame {N} dalyvių · dabar {n}". All statements
+   visible (never fetched by the server; nofollow, ugc), and with a goal "Organizacijos tikslas: {N} dalyvių · dabar {n}". All statements
    look alike: same size, no highlighting (8.14.8). Never who wrote it.
    The line right above the bubble is always the organisation's name, where the bubble's tail points (owner, 2026-11-18;
    design 8.16.3): the stance stands above the name as a small line, the label ("Patvirtinta", with its hint) under the
@@ -60,7 +60,7 @@
     </div>
     @if (Actions is not null)
     {
-        @* The action row (design 8.16.1): "Aptarimas (n)" and "⋯" on the bill's page, as under every text. *@
+        @* The action row (design 8.16.1): "Komentarai (n)" and "⋯" on the bill's page, as under every text. *@
         <div class="act" id="@(IdPrefix)statement-actions-@Statement.Id">@Actions</div>
     }
 </article>
@@ -95,7 +95,7 @@
     /// <summary>As an argument's (owner, 2026-12-28): the fill and the edge say the side, not who speaks.</summary>
     private string SideBubble => "bubble bubble--" + Statement.Stance;
 
-    /// <summary>"Siekiame {N} dalyvių · dabar {n}"; without the count (a moderator's screen) only the goal.</summary>
+    /// <summary>"Organizacijos tikslas: {N} dalyvių · dabar {n}"; without the count (a moderator's screen) only the goal.</summary>
     private string Goal(int goal) => Statement.Progress is { } now
         ? L.Format(OrganisationWords.GoalKey(goal), Display.Number(goal), Display.Number(now))
         : L.Format(OrganisationWords.GoalKey(goal) + "Only", Display.Number(goal));

@@ -20,8 +20,8 @@
   <data name="SignIn.NoAccount" xml:space="preserve"><value>Neturite paskyros?</value></data>
   <data name="SignIn.ToRegister" xml:space="preserve"><value>Registruokitės.</value></data>
   <data name="SignIn.ToRegisterInvited" xml:space="preserve"><value>Registruokitės su kvietimo kodu.</value></data>
-  <data name="SignIn.OtherAccount" xml:space="preserve"><value>Prisijungėte kaip kitas narys.</value></data>
-<data name="SignIn.OtherAccountNamed" xml:space="preserve"><value>Prisijungėte kaip kitas narys: {0}.</value></data>
+  <data name="SignIn.OtherAccount" xml:space="preserve"><value>Prisijungėte kaip kitas dalyvis.</value></data>
+<data name="SignIn.OtherAccountNamed" xml:space="preserve"><value>Prisijungėte kaip kitas dalyvis: {0}.</value></data>
 <data name="SignIn.Continue" xml:space="preserve"><value>Tęsti</value></data>
   <data name="Register.Label" xml:space="preserve"><value>Registracija</value></data>
   <data name="Register.Title" xml:space="preserve"><value>Nauja paskyra</value></data>
@@ -85,7 +85,7 @@
   <data name="Level.email" xml:space="preserve"><value>El. paštas patvirtintas</value></data>
   <data name="Level.person" xml:space="preserve"><value>Tapatybė patvirtinta</value></data>
   <data name="Level.none" xml:space="preserve"><value>El. paštas dar nepatvirtintas</value></data>
-  <data name="Role.member" xml:space="preserve"><value>Narys</value></data>
+  <data name="Role.member" xml:space="preserve"><value>Dalyvis</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>Moderatorius</value></data>
   <data name="Role.administrator" xml:space="preserve"><value>Administratorius</value></data>
   <data name="Lock.Text" xml:space="preserve"><value>Atstovaujate organizacijai, todėl prieigos raktus keisti galite tik prisijungę prieigos raktu.</value></data>
@@ -293,8 +293,8 @@
   <data name="StaffKey.Text" xml:space="preserve"><value>Darbuotojo funkcijoms reikia darbuotojo prieigos rakto. Patvirtinkite juo savo tapatybę šioje sesijoje. Atsijungti nereikia.</value></data>
   <data name="StaffKey.Submit" xml:space="preserve"><value>Patvirtinti prieigos raktu</value></data>
   <data name="Name.Title" xml:space="preserve"><value>Vardas</value></data>
-  <data name="Name.Hint" xml:space="preserve"><value>Šis vardas viešai rodomas prie jūsų argumentų, taip pat ir anksčiau parašytų. Ne daugiau kaip 60 ženklų. Palikus tuščią, rodoma „Lietuva 2.0 naudotojas“.</value></data>
-  <data name="Name.Removed" xml:space="preserve"><value>Vardo neliko: prie jūsų argumentų rodoma „Lietuva 2.0 naudotojas“.</value></data>
+  <data name="Name.Hint" xml:space="preserve"><value>Šis vardas viešai rodomas prie jūsų argumentų, taip pat ir anksčiau parašytų. Ne daugiau kaip 60 ženklų. Palikus tuščią, rodoma „Lietuva 2.0 dalyvis“.</value></data>
+  <data name="Name.Removed" xml:space="preserve"><value>Vardo neliko: prie jūsų argumentų rodoma „Lietuva 2.0 dalyvis“.</value></data>
   <data name="Parts.Label" xml:space="preserve"><value>Paskyros dalys</value></data>
   <data name="Parts.Profile" xml:space="preserve"><value>Profilis</value></data>
   <data name="Parts.Follows" xml:space="preserve"><value>Sekimas ir laiškai</value></data>
@@ -311,9 +311,9 @@
   <data name="PublicProfile.AboutHint" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite. Ženklų: {0} iš {1}.</value></data>
   <data name="PublicProfile.AboutHintNoLimit" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite.</value></data>
   <data name="PublicProfile.Switch" xml:space="preserve"><value>Viešas profilis</value></data>
-  <data name="PublicProfile.Consent" xml:space="preserve"><value>Jūsų profilio puslapyje bus jūsų vardas, „Apie mane“ ir viskas, ką viešai parašėte (argumentai ir komentarai), surinkta į vieną vietą su nuorodomis; prie visų jūsų argumentų, komentarų ir „Sutinku“ bus nuoroda į jį. Puslapį gali rodyti paieškos sistemos. Kiti nariai galės jus sekti ir gaus laišką, kai paskelbsite argumentą ar komentarą; puslapyje bus rodomas sekėjų skaičius, bet ne tai, kas jus seka (to nesužinosite ir jūs). Išjungus profilį, puslapis dingsta iš karto, bet paieškos sistemų kopijos išnyksta tik joms vėl apsilankius. Išsaugodami įjungtą profilį sutinkate su tuo.</value></data>
+  <data name="PublicProfile.Consent" xml:space="preserve"><value>Jūsų profilio puslapyje bus jūsų vardas, „Apie mane“ ir viskas, ką viešai parašėte (argumentai ir komentarai), surinkta į vieną vietą su nuorodomis; prie visų jūsų argumentų, komentarų ir „Sutinku“ bus nuoroda į jį. Puslapį gali rodyti paieškos sistemos. Kiti dalyviai galės jus sekti ir gaus laišką, kai paskelbsite argumentą ar komentarą; puslapyje bus rodomas sekėjų skaičius, bet ne tai, kas jus seka (to nesužinosite ir jūs). Išjungus profilį, puslapis dingsta iš karto, bet paieškos sistemų kopijos išnyksta tik joms vėl apsilankius. Išsaugodami įjungtą profilį sutinkate su tuo.</value></data>
   <data name="PublicProfile.NameNeeded" xml:space="preserve"><value>Kad galėtumėte įjungti viešą profilį, pirmiausia įrašykite vardą.</value></data>
-  <data name="PublicProfile.OffText" xml:space="preserve"><value>Išsaugojus pakeitimą, viešas profilis iš karto bus išjungtas. Jo puslapis ir nuorodos prie argumentų, komentarų bei žymų „Sutinku“ išnyks, o nariai jūsų nebeseks. Profilio adresas nebebus naudojamas.</value></data>
+  <data name="PublicProfile.OffText" xml:space="preserve"><value>Išsaugojus pakeitimą, viešas profilis iš karto bus išjungtas. Jo puslapis ir nuorodos prie argumentų, komentarų bei žymų „Sutinku“ išnyks, o dalyviai jūsų nebeseks. Profilio adresas nebebus naudojamas.</value></data>
   <data name="Profile.Save" xml:space="preserve"><value>Išsaugoti</value></data>
   <data name="Profile.SaveAndGo" xml:space="preserve"><value>Išsaugoti ir tęsti</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
@@ -366,7 +366,7 @@
 <data name="SeatMap.Choice.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="SeatMap.Choice.abstain" xml:space="preserve"><value>Susilaikė</value></data>
 <data name="SeatMap.Choice.did-not-vote" xml:space="preserve"><value>Nebalsavo</value></data>
-<data name="Majority.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu</value></data>
+<data name="Majority.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu, nebalsuojant</value></data>
 <data name="Majority.for" xml:space="preserve"><value>Dauguma už</value></data>
 <data name="Majority.against" xml:space="preserve"><value>Dauguma prieš</value></data>
 <data name="Majority.none" xml:space="preserve"><value>Nėra daugumos</value></data>

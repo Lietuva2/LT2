@@ -155,7 +155,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.Count(html, "<h1[ >]").ShouldBe(1);
         html.ShouldNotContain("atidarė", customMessage: "nothing says who was first");
         html.ShouldNotContain("Rūta Mockutė", customMessage: "the first participant's name is nowhere but beside an argument they wrote");
-        html.ShouldContain("Iš jų paskyros, senesnės nei 30 d.: 0 už · 1 prieš");
+        html.ShouldContain("Iš jų paskyros, senesnės nei 30 d.: 0 už · 1 prieš.");
         html.ShouldContain(AppealSteps.Description);
         html.ShouldContain("Parašė moderatorius");
         html.ShouldContain(AppealSteps.AgainstReason, customMessage: "the arguments are prerendered, readable without JavaScript");
@@ -167,7 +167,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         ShouldSpeakOfUsersNotThePublic(html);
 
         // Before its first summary the record says so, and the public answer behind it is empty.
-        html.ShouldContain("Suvestinėse Seimo nariams");
+        html.ShouldContain("Laiškuose Seimo nariams (suvestinėse)");
         html.ShouldContain("Šis projektas dar nebuvo nė vienoje suvestinėje.");
         (await stranger.GetJsonAsync<List<Lt2.Api.Contracts.Digests.RecordDigestResponse>>(Lt2.Api.Contracts.Digests.DigestRoutes.OfRecordOn(AppealSteps.ThirdBill))).ShouldBeEmpty();
 
@@ -277,7 +277,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.Count(html, "<details class=\"more report-visitor\">").ShouldBe(3, "two arguments and the description");
         html.ShouldContain("<summary class=\"linkish small\">Pranešti apie klaidą</summary>", customMessage: "design 8.13: beside the description");
         Regex.Count(html, "<summary class=\"menu__item\">Pranešti</summary>").ShouldBe(2);
-        html.ShouldContain("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 naudotojai:");
+        html.ShouldContain("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 dalyviai:");
         html.ShouldContain("<a href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">prisijunkite</a>");
         html.ShouldContain("<a href=\"mailto:moderatoriai@lt2.test\">moderatoriai@lt2.test</a>");
         html.ShouldNotContain("id=\"report-appeal\"");
@@ -589,7 +589,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         status.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain(Flagged);
         // Each action is its own control (design 8.3); the fields open only when one is chosen.
-        html.ShouldContain(">Skelbti</button>", customMessage: "a waiting argument is offered for publication");
+        html.ShouldContain(">Paskelbti</button>", customMessage: "a waiting argument is offered for publication");
         html.ShouldNotContain(">Grąžinti autoriui</button>");
         html.ShouldNotContain("Prašomi kreipimaisi");
         html.ShouldNotContain("id=\"statement-", customMessage: "no statement field before an action is chosen");

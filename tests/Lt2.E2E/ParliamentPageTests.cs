@@ -13,14 +13,14 @@ public sealed class ParliamentPageTests : E2ETest
 {
     private static readonly (string Name, string Path, string Heading)[] Pages =
     [
-        ("mps", "/seimo-nariai", "Seimas"),
+        ("mps", "/seimo-nariai", "Seimo nariai"),
         ("profile", "/p/jonas-petraitis", "Jonas Petraitis"),
         ("profile-votes", "/p/jonas-petraitis/balsavimai", "Jonas Petraitis: balsavimai"),
         ("former", "/p/tadas-alksninis", "Tadas Alksninis"),
         ("faction", "/frakcijos/regionu-aljanso-frakcija", "Regionų aljanso frakcija"),
         ("committee", "/komitetai/biudzeto-ir-finansu-komitetas", "Biudžeto ir finansų komitetas"),
         ("bill", "/seimas/XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa"),
-        ("votes", "/seimas/balsavimai", "Seimas"),
+        ("votes", "/seimas/balsavimai", "Balsavimai"),
         ("vote", "/seimas/balsavimai/99100002", "Gyventojų pajamų mokesčio įstatymo pataisa"),
         // The vote page leads with the bill's readable title when it has one (XVP-0533 has the demonstration's).
         ("vote-consensus", "/seimas/balsavimai/99100003", "Savivaldybės galės pačios nustatyti vietinių rinkliavų dydį"),
@@ -101,13 +101,19 @@ public sealed class ParliamentPageTests : E2ETest
             await page.ScreenshotAsync(new() { Path = Path.Combine("output", "pages", $"{name}-nojs.png"), FullPage = true });
         }
 
-        // The MP list filters are a plain GET form.
+        // Design 7.3: a letter leads to its names, under the list's heading row; a filtered list has no letters.
         await page.GotoAsync(SignUpTests.BaseUrl + "/seimo-nariai");
+        await page.Locator("#mp-letters").GetByRole(AriaRole.Link, new() { Name = "Š", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("#letter-s-caron h3")).ToBeInViewportAsync();
+        await Assertions.Expect(page.Locator("#letter-s-caron .mp-names a").First).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^Š"));
+
+        // The MP list filters are a plain GET form.
         var apply = await E2ESteps.OpenFiltersAsync(page, "mp-filters");
         await page.GetByLabel("Frakcija").SelectOptionAsync(new SelectOptionValue { Label = "Pilietinės sąjungos frakcija" });
         await apply.ClickAsync();
         await AtAsync(page, @"/seimo-nariai\?.*frakcija=pilietines-sajungos-frakcija");
         await Assertions.Expect(page.GetByRole(AriaRole.Status)).ToHaveTextAsync("Rasta: 28");
+        await Assertions.Expect(page.Locator("#mp-letters")).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Jonaitienė Ona" })).ToBeVisibleAsync();
 
         // A link from the list to a profile and on to a vote, all without scripts.
@@ -182,7 +188,7 @@ public sealed class ParliamentPageTests : E2ETest
         await using var session = await Session.StartAsync(1280, 800, ColorScheme.Light, javaScript: true);
         var page = session.Page;
 
-        foreach (var path in new[] { "/p/jonas-petraitis", "/seimo-nariai" })
+        foreach (var path in new[] { "/p/jonas-petraitis" })
         {
             await page.GotoAsync(SignUpTests.BaseUrl + path);
             var tags = page.Locator("a.tag");

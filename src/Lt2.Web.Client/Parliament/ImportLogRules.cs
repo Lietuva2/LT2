@@ -2,17 +2,31 @@ using Lt2.Api.Contracts.Meta;
 
 namespace Lt2.Web.Client.Parliament;
 
-/// <summary>
-/// One line of the import log's day (design 7.2, "What each run brought"), newest first: a run that brought something or did not
-/// succeed, shown whole (<see cref="Run"/>); runs in a row that succeeded and brought nothing, folded into one line
-/// (<see cref="Quiet"/>); or what was entered from e-seimas between two runs, one block (<see cref="Entries"/>, with the quiet runs
-/// among them in <see cref="Quiet"/>).
-/// </summary>
-public sealed record ImportLogLine(ImportLogRunResponse? Run, IReadOnlyList<ImportLogRunResponse> Quiet, IReadOnlyList<ImportLogEntryResponse> Entries)
+/// <summary>What a line of the import log's day stands for.</summary>
+public enum ImportLogLineKind
 {
-    public DateTimeOffset From => Entries.Count > 0 ? Entries[^1].At : Quiet[^1].StartedAt;
+    /// <summary>One run, shown whole.</summary>
+    Run,
 
-    public DateTimeOffset To => Entries.Count > 0 ? Entries[0].At : Quiet[0].StartedAt;
+    /// <summary>The day's runs that failed for the same reason and brought nothing.</summary>
+    FailedAlike,
+
+    /// <summary>The day's runs that succeeded and brought nothing.</summary>
+    Quiet,
+
+    /// <summary>What was entered from e-seimas between two runs that were not quiet.</summary>
+    Entered,
+
+    /// <summary>One agenda read again and again that day without a change.</summary>
+    SameAgenda,
+}
+
+/// <summary>One line of the import log's day (design 7.2, "What each run brought"): its runs or its entries, newest first.</summary>
+public sealed record ImportLogLine(ImportLogLineKind Kind, IReadOnlyList<ImportLogRunResponse> Runs, IReadOnlyList<ImportLogEntryResponse> Entries)
+{
+    public DateTimeOffset From => Entries.Count > 0 ? Entries[^1].At : Runs[^1].StartedAt;
+
+    public DateTimeOffset To => Entries.Count > 0 ? Entries[0].At : Runs[0].StartedAt;
 }
 
 /// <summary>Design 7.2, "What each run brought": how the public log shows a day's runs and entries. Pure.</summary>
@@ -28,66 +42,34 @@ public static class ImportLogRules
     public static bool IsQuiet(ImportLogRunResponse run) =>
         run.Status == ImportStatuses.Succeeded && run.Brought.Count == 0 && (run.ChangedAnswers is not null || run.Changes == 0);
 
-    /// <summary>The day's lines in time order, newest first: every run that is not quiet on its own, each stretch of quiet runs
-    /// as one, and the entries between two runs that are not quiet as one block (a quiet run does not split a block).</summary>
+    /// <summary>The day's lines, newest first by the last of each. What says the same is one line whatever stands between: the
+    /// quiet runs, the runs that failed for one reason, the readings of one agenda that changed nothing. Every other run is
+    /// its own line, and the other entries between two runs that were not quiet are one block.</summary>
     public static IReadOnlyList<ImportLogLine> Lines(IReadOnlyList<ImportLogRunResponse> runs, IReadOnlyList<ImportLogEntryResponse>? entries = null)
     {
         ArgumentNullException.ThrowIfNull(runs);
-        var events = runs.Select(r => (At: r.StartedAt, Run: (ImportLogRunResponse?)r, Entry: (ImportLogEntryResponse?)null))
-            .Concat((entries ?? []).Select(e => (At: e.At, Run: (ImportLogRunResponse?)null, Entry: (ImportLogEntryResponse?)e)))
-            .OrderByDescending(e => e.At)
-            .ToList();
+        var newest = runs.OrderByDescending(r => r.StartedAt).ToList();
         var lines = new List<ImportLogLine>();
-        var quiet = new List<ImportLogRunResponse>();
-        var block = new List<ImportLogEntryResponse>();
-        var blockQuiet = new List<ImportLogRunResponse>();
-        void FlushQuiet()
+        if (newest.Where(IsQuiet).ToList() is { Count: > 0 } quiet)
         {
-            if (quiet.Count > 0)
-            {
-                lines.Add(new ImportLogLine(null, quiet, []));
-                quiet = [];
-            }
+            lines.Add(new ImportLogLine(ImportLogLineKind.Quiet, quiet, []));
         }
 
-        void FlushBlock()
-        {
-            if (block.Count > 0)
-            {
-                // Quiet runs older than the block's first entry follow it as a line of their own.
-                var oldest = block[^1].At;
-                lines.Add(new ImportLogLine(null, blockQuiet.Where(r => r.StartedAt >= oldest).ToList(), block));
-                quiet = blockQuiet.Where(r => r.StartedAt < oldest).ToList();
-                block = [];
-                blockQuiet = [];
-            }
-        }
+        var loud = newest.Where(r => !IsQuiet(r)).ToList();
+        var failed = loud.Where(r => r.Status == ImportStatuses.Failed && r.Brought.Count == 0)
+            .GroupBy(r => (r.Problem, r.Interrupted)).Where(g => g.Count() > 1).ToList();
+        lines.AddRange(failed.Select(g => new ImportLogLine(ImportLogLineKind.FailedAlike, [.. g], [])));
+        lines.AddRange(loud.Except(failed.SelectMany(g => g), ReferenceEqualityComparer.Instance).Cast<ImportLogRunResponse>()
+            .Select(r => new ImportLogLine(ImportLogLineKind.Run, [r], [])));
 
-        foreach (var e in events)
-        {
-            if (e.Entry is { } entry)
-            {
-                if (block.Count == 0)
-                {
-                    FlushQuiet();
-                }
-
-                block.Add(entry);
-            }
-            else if (IsQuiet(e.Run!))
-            {
-                (block.Count == 0 ? quiet : blockQuiet).Add(e.Run!);
-            }
-            else
-            {
-                FlushBlock();
-                FlushQuiet();
-                lines.Add(new ImportLogLine(e.Run, [], []));
-            }
-        }
-
-        FlushBlock();
-        FlushQuiet();
-        return lines;
+        var entered = (entries ?? []).OrderByDescending(e => e.At).ToList();
+        var agendas = entered.Where(e => e.Agenda is { Added: 0, Changed: 0, Removed: 0 })
+            .GroupBy(e => (e.Kind, e.Day, e.Committee?.Slug, e.Agenda!.Rows)).Where(g => g.Count() > 1).ToList();
+        lines.AddRange(agendas.Select(g => new ImportLogLine(ImportLogLineKind.SameAgenda, [], [.. g])));
+        // Entries with the same number of runs that were not quiet after them stand between the same two.
+        lines.AddRange(entered.Except(agendas.SelectMany(g => g), ReferenceEqualityComparer.Instance).Cast<ImportLogEntryResponse>()
+            .GroupBy(e => loud.Count(r => r.StartedAt > e.At))
+            .Select(g => new ImportLogLine(ImportLogLineKind.Entered, [], [.. g])));
+        return [.. lines.OrderByDescending(l => l.To)];
     }
 }
