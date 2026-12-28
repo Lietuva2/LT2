@@ -4,20 +4,13 @@
 @implements IDisposable
 @inject MyAgendaState State
 @inject IAppealsApi Appeals
-@inject IMeApi MeApi
 @inject IDigestsApi Digests
 
 @* A member's side column in a row of the timeline, on the front page and the agenda page alike (design 8.7, "Taking a side
    in the row"; 8.11.1, owner 2026-11-19), for a bill whose record is open. Under the bill's numbers a coming bill offers
-   "Prašau balsuoti" with "už" and "prieš": one press saves the side with the same request and rules as the bill's page;
-   the pressed button shows the member's side and, pressed again, takes it back (owner, 2026-11-18: no "Atsiimti"); the
-   other one changes it; aria-pressed says the state and the pressed button's title how to take it back, with no line
-   under the buttons (owner, 2026-11-19: a later onboarding is to explain it). Beside the buttons no line says nobody took
-   part yet, and no link leads to the
-   arguments: the title is the way to the bill (owner, 2026-11-19: "minimise non-essential texts"); a row without buttons
-   (a vote's, the MP's own account) keeps "nobody yet". The first side ever asks
-   for the positions consent across the row's whole width (PositionConsentForm, the bill page's form); nothing is saved
-   before it. A first side also follows the bill (design 8.11.2, on the server); "Sekate" then shows in the row's mark and
+   "Prašau balsuoti" with "už" and "prieš", the bill page's own buttons (SideButtons), with no line under them. Beside the buttons no line says nobody took
+   part yet, and no link leads to the arguments: the title is the way to the bill (owner, 2026-11-19: "minimise non-essential texts"); a row without buttons
+   (a vote's, the MP's own account) keeps "nobody yet". A first side also follows the bill (design 8.11.2, on the server); "Sekate" then shows in the row's mark and
    the panel, which read the shared answer again (MyAgendaState.Changed), and no line under the buttons says so (owner,
    2026-11-19: "No need, if the label 'Sekate' lights up anyway"). After the member's own action the row shows the
    bill's live numbers from its public answer, not the page's copy that may be a minute old; so does it once on start when
@@ -25,8 +18,7 @@
    votes (Voted) offers no sides, only the numbers; nor does a row for an MP's own account (design 8.5.4,
    known from the browser's answer), which keeps the numbers only.
 
-   Part of the row's island (MyAgendaItem), rendered straight into the row (the side column and, while asked, the consent
-   as the row's last part; in a vote's row the numbers are a block of the island's side column, under the Seimas's result). While the server
+   Part of the row's island (MyAgendaItem), rendered straight into the row (the side column; in a vote's row the numbers are a block of the island's side column, under the Seimas's result). While the server
    prerenders and before the island has started the numbers are the page's and the buttons are disabled: the same HTML
    for every member, nothing of the member's own in it. *@
 <div class="@(Voted ? "tl-block" : "tl-item__side")" id="home-side-@Place">
@@ -44,36 +36,17 @@
     {
         <div class="tl-ask">
             <span class="small">@L["Agenda.Ask"]</span>
-            <div class="tl-ask__sides sides" aria-busy="@(Waiting ? "true" : null)">
-                @foreach (var side in Sides.All)
-                {
-                    var chosen = _mine?.Side == side;
-                    <button type="button" class="btn btn--@side cta" id="home-@side-@Place" aria-pressed="@(chosen ? "true" : "false")"
-                            aria-label="@L.Format("Agenda.Ask." + side, Number)" title="@(chosen ? L["Side.PressAgain"].Value : null)"
-                            disabled="@(Locked || _answer is null)"
-                            @onclick="e => ChooseAsync(side, e)">@if (chosen)
-                        {
-                            <span class="sides__check" aria-hidden="true">✓</span>
-                        }@L[side == Sides.For ? "Agenda.For" : "Agenda.Against"]</button>
-                }
-            </div>
+            <SideButtons Number="@Number" Row="true" Class="tl-ask__sides" ButtonClass="cta" IdPrefix="@($"home-{Place}-")" ButtonId="@(side => $"home-{side}-{Place}")"
+                         Mine="@_mine?.Side" HasConsent="@_answer?.HasPositionConsent" Waiting="@(_answer is null && _reading)"
+                         OnChanged="AfterChangeAsync" OnConsent="State.SetConsent" />
         </div>
-        <Messages Inline="true" Message="@Message" />
     }
 </div>
-@if (_consentFor is { } wanted)
-{
-    <div class="tl-item__consent" id="home-consent-@Place">
-        <PositionConsentForm Side="@wanted" Locked="Locked" IdPrefix="@($"home-{Place}-")"
-                             OnConfirm="() => ConsentAndTakeAsync(wanted)" OnCancel="() => _consentFor = null" />
-    </div>
-}
 
 @code {
     private MyAgendaAnswer? _answer;
     private MyBillResponse? _mine;
     private AgendaRecordResponse? _live;
-    private string? _consentFor;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
@@ -96,13 +69,6 @@
 
     /// <summary>The member's answer is being read: from the server's render until the island's first read ends.</summary>
     private bool _reading = true;
-
-    /// <summary>
-    /// Before the island has started and read the member's answer, and while a press is sent, the buttons are disabled but
-    /// keep their colour (owner, 2026-11-18; lt2.css, "Waiting"). An answer that could not be read leaves them disabled
-    /// and dimmed, not waiting.
-    /// </summary>
-    private bool Waiting => Locked || (_answer is null && _reading);
 
     /// <summary>
     /// The row offers the sides (a coming bill, not the MP's own account): no "nobody yet" beside them (owner, 2026-11-19).
@@ -147,85 +113,6 @@
         await ReadAsync();
         StateHasChanged();
     });
-
-    /// <summary>
-    /// A press on a side's button (design 8.7, owner 2026-11-18): the side one has is taken back, the other taken or changed.
-    /// Disabled while a request runs; the second click of a double click does nothing (<see cref="SidePresses"/>).
-    /// </summary>
-    private Task ChooseAsync(string side, MouseEventArgs press)
-    {
-        if (Busy || SidePresses.Ignored(press.Detail))
-        {
-            return Task.CompletedTask;
-        }
-
-        return RunAsync(async () =>
-        {
-            if (_mine?.Side == side)
-            {
-                await WithdrawAsync(side);
-                return;
-            }
-
-            if (_answer is { HasPositionConsent: false })
-            {
-                _consentFor = side;
-                return;
-            }
-
-            await TakeAsync(side);
-        });
-    }
-
-    private Task ConsentAndTakeAsync(string side) => RunAsync(async () =>
-    {
-        var consent = await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version });
-        if (!consent.IsSuccess)
-        {
-            Show(consent.Problem);
-            return;
-        }
-
-        State.SetConsent(true);
-        _consentFor = null;
-        await TakeAsync(side);
-    });
-
-    private async Task TakeAsync(string side)
-    {
-        var result = await Appeals.TakePositionAsync(Number, new PositionRequest { Side = side });
-        if (result.Problem?.Code == "consent.required")
-        {
-            // The consent was withdrawn since the page was read: ask for it here, as for a first side.
-            State.SetConsent(false);
-            await ReadAsync();
-            _consentFor = side;
-            return;
-        }
-
-        if (!result.IsSuccess)
-        {
-            Show(result.Problem);
-            return;
-        }
-
-        // A first side also follows the bill (design 8.11.2): the row's mark shows "Sekate" once the shared answer is read
-        // again, and nothing else says so (owner, 2026-11-19: no "Dabar sekate šį projektą.").
-        await AfterChangeAsync();
-    }
-
-    /// <summary>Takes the side back, naming it: nothing changes on the server when the member no longer has it.</summary>
-    private async Task WithdrawAsync(string side)
-    {
-        var result = await Appeals.ClearPositionAsync(Number, new PositionRequest { Side = side });
-        if (!result.IsSuccess)
-        {
-            Show(result.Problem);
-            return;
-        }
-
-        await AfterChangeAsync();
-    }
 
     /// <summary>The bill's live numbers from its public answer, and the member's own answer read again for every island.</summary>
     private async Task AfterChangeAsync()

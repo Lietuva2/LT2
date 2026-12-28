@@ -6,7 +6,6 @@
 @implements IDisposable
 @inject ICommentsApi CommentsApi
 @inject IAppealsApi Appeals
-@inject IMeApi MeApi
 @inject MyBillState State
 @inject MyAccountState Account
 @inject NavigationManager Navigation
@@ -116,11 +115,6 @@
                                     <button class="mark act__item num" type="button" id="similar-mark-@reason.Id" aria-pressed="@(endorsed ? "true" : "false")" disabled="@(Locked || !MayEndorse(reason, endorsed))"
                                             title="@EndorseHint(reason, endorsed)" @onclick="() => ToggleEndorsementAsync(reason, endorsed)"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></button>
                                 </div>
-                                @if (_consentForMark == reason.Id)
-                                {
-                                    <PositionConsentForm Side="@reason.Side" ForMark="true" Locked="Locked" IdPrefix="@($"similar-mark-{reason.Id}-")"
-                                                         OnConfirm="() => ConsentAndEndorseAsync(reason)" OnCancel="() => _consentForMark = null" />
-                                }
                             </div>
                         }
                     </div>
@@ -258,15 +252,6 @@
                                         <VisitorReport Contact="@Contact" InMenu="true" />
                                     }
                                 </MoreMenu>
-                                @if (_consentForMark == reason.Id)
-                                {
-                                    @* Design 6.5 (owner, 2026-11-18): a first "Man svarbu" without the positions consent asks for it in
-                                       place, with the side buttons' form; nothing is saved before it is given. *@
-                                    <div class="act__panel" id="mark-consent-@reason.Id">
-                                        <PositionConsentForm Side="@reason.Side" ForMark="true" Locked="Locked" IdPrefix="@($"mark-{reason.Id}-")"
-                                                             OnConfirm="() => ConsentAndEndorseAsync(reason)" OnCancel="() => _consentForMark = null" />
-                                    </div>
-                                }
                                 @if (UncountedNote(reason) is { } note)
                                 {
                                     @* Owner, 2026-11-18: the person's own mark that does not count now, from their never-cached answer;
@@ -329,6 +314,11 @@
         <p class="small" id="reasons-endorse-what"><Hint Id="endorse-what" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" /></p>
     }
     <Messages Message="@Message" Info="@Info" />
+    @if (_consentForMark is { } marked)
+    {
+        @* Design 6.5: a first "Man svarbu" asks for the positions consent, in the side buttons' dialog. *@
+        <PositionConsentDialog ForMark="true" IdPrefix="@($"mark-{marked}-")" OnGiven="() => ConsentGivenAsync(marked)" OnCancel="() => _consentForMark = null" />
+    }
 </section>
 
 @code {
@@ -1040,14 +1030,14 @@
             ? mine.Side is { } side ? L["Reasons.Uncounted.Other." + side].Value : L["Reasons.Uncounted.NoSide." + reason.Side].Value
             : null;
 
-    /// <summary>The argument whose "Man svarbu" asks for the positions consent below its row (design 6.5, owner 2026-11-18).</summary>
+    /// <summary>The argument whose "Man svarbu" asks for the positions consent (design 6.5).</summary>
     private Guid? _consentForMark;
 
     private Task ToggleEndorsementAsync(ReasonResponse reason, bool endorsed) => RunAsync(async () =>
     {
         if (!endorsed && Mine is { HasPositionConsent: false })
         {
-            // A mark is about a political question, as a side is (owner, 2026-11-18): the consent first, in place.
+            // A mark is about a political question, as a side is (owner, 2026-11-18): the consent first.
             _consentForMark = reason.Id;
             _reporting = null;
             return;
@@ -1056,17 +1046,11 @@
         await EndorseAsync(reason.Id, endorsed);
     });
 
-    /// <summary>"Sutinku ir pažymėti": the consent, then the mark; the other islands (the side buttons) learn the consent was given.</summary>
-    private Task ConsentAndEndorseAsync(ReasonResponse reason) => RunAsync(async () =>
+    /// <summary>The consent is given: the mark follows, and the other islands (the side buttons) learn of the consent.</summary>
+    private Task ConsentGivenAsync(Guid reasonId) => RunAsync(async () =>
     {
-        var consent = await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version });
-        if (!Succeeded(consent))
-        {
-            return;
-        }
-
         _consentForMark = null;
-        await EndorseAsync(reason.Id, endorsed: false);
+        await EndorseAsync(reasonId, endorsed: false);
         State.Announce(Number, this);
     });
 
@@ -1077,7 +1061,7 @@
         var result = endorsed ? await Appeals.RemoveEndorsementAsync(reasonId) : await Appeals.EndorseAsync(reasonId);
         if (result.Problem?.Code == "consent.required")
         {
-            // The consent was withdrawn since the page was read: ask for it again, in place.
+            // The consent was withdrawn since the page was read: ask for it again.
             _consentForMark = reasonId;
             await ReloadAsync();
             return;

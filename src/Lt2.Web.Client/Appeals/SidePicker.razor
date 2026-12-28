@@ -1,8 +1,6 @@
 @using Lt2.Api.Contracts.Appeals
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
-@inject IAppealsApi Appeals
-@inject IMeApi MeApi
 @inject NavigationManager Navigation
 @inject MyBillState State
 @inject MyAccountState Account
@@ -14,7 +12,7 @@
 <div class="stack stack--tight" id="side-picker">
     @if (!_signedIn)
     {
-        <div class="pair">
+        <div class="pair sides">
             <a class="btn btn--for btn--wide" href="@SignInHref">@L["Side.for"]</a>
             <a class="btn btn--against btn--wide" href="@SignInHref">@L["Side.against"]</a>
         </div>
@@ -24,40 +22,16 @@
     {
         <p class="small" id="side-mp-account">@L["Side.MpAccount"] <a href="@($"/seimas/{Uri.EscapeDataString(Number)}#responses")">@L["Side.MpAccount.Respond"]</a></p>
     }
-    else if (_consentFor is { } wanted)
-    {
-        <PositionConsentForm Side="@wanted" Locked="Locked" OnConfirm="() => ConsentAndTakeAsync(wanted)" OnCancel="() => _consentFor = null" />
-    }
     else
     {
-        @* Owner, 2026-11-18: the pressed button takes the side back when pressed again (no "Atsiimti"); the other one changes
-           it. aria-pressed says the state and the line under the buttons, which the pressed one is described by, whose side
-           it is; how to take it back is only the pressed button's title (owner, 2026-11-19: the line saying so went; a later
-           onboarding is to explain it).
-           Until the island has started, and while a press is sent, the pair is busy: the buttons stay disabled but keep their
-           colour (owner, 2026-11-18; lt2.css, "Waiting"). *@
-        <div class="pair sides" aria-busy="@(Locked ? "true" : null)">
-            @foreach (var side in Sides.All)
-            {
-                var chosen = Mine?.Side == side;
-                <button type="button" class="btn btn--@side btn--wide" id="side-@side" aria-pressed="@(chosen ? "true" : "false")"
-                        aria-describedby="@(chosen ? "my-side" : null)" title="@(chosen ? L["Side.PressAgain"].Value : null)"
-                        disabled="@(Locked || Mine is null)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
-                {
-                    <span class="sides__check" aria-hidden="true">✓</span>
-                }@L["Side." + side]</button>
-            }
-        </div>
-        @if (Mine?.Side is { } mySide)
+        @* aria-pressed says the state; how to take the side back is only the pressed button's title (owner, 2026-11-19: the line
+           saying so went; a later onboarding is to explain it). *@
+        <SideButtons Number="@Number" Mine="@Mine?.Side" HasConsent="@Mine?.HasPositionConsent" OnChanged="ChangedAsync" OnConsent="ConsentIs" />
+        @if (Mine?.Side is null)
         {
-            <p class="small" id="my-side">@L["Side.Yours." + mySide]</p>
-        }
-        else
-        {
-            <p class="small">@L["Side.Private"]</p>
+            <p class="small" id="side-private">@L["Side.Private"]</p>
         }
     }
-    <Messages Message="@Message" Info="@Info" />
 </div>
 
 @code {
@@ -66,7 +40,6 @@
 
     private bool _signedIn;
     private bool _mpAccount;
-    private string? _consentFor;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
@@ -115,88 +88,8 @@
         });
     }
 
-    /// <summary>
-    /// A press on a side's button (owner, 2026-11-18): on the side one has, it takes the side back; on the other, it takes or
-    /// changes it. The buttons are disabled while a request runs, and the second click of a double click
-    /// (<see cref="SidePresses.Ignored"/>) does nothing, so a side just taken is not taken back by the same gesture.
-    /// </summary>
-    private Task ChooseAsync(string side, MouseEventArgs press)
-    {
-        if (Busy || SidePresses.Ignored(press.Detail))
-        {
-            return Task.CompletedTask;
-        }
-
-        return RunAsync(async () =>
-        {
-            if (Mine?.Side == side)
-            {
-                await WithdrawAsync(side);
-                return;
-            }
-
-            if (Mine is { HasPositionConsent: false })
-            {
-                _consentFor = side;
-                return;
-            }
-
-            await TakeAsync(side);
-        });
-    }
-
-    private Task ConsentAndTakeAsync(string side) => RunAsync(async () =>
-    {
-        var consent = await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version });
-        if (!consent.IsSuccess)
-        {
-            Show(consent.Problem);
-            return;
-        }
-
-        _consentFor = null;
-        await TakeAsync(side);
-    });
-
-    private async Task TakeAsync(string side)
-    {
-        if (Mine?.Side == side)
-        {
-            return;
-        }
-
-        var result = await Appeals.TakePositionAsync(Number, new PositionRequest { Side = side });
-        if (result.Problem?.Code == "consent.required")
-        {
-            // The consent was withdrawn since the page was read: ask for it again.
-            _consentFor = side;
-            return;
-        }
-
-        if (!result.IsSuccess)
-        {
-            Show(result.Problem);
-            return;
-        }
-
-        await ChangedAsync();
-    }
-
-    /// <summary>
-    /// Takes the side back, naming it: the server changes nothing when the person no longer has it (another tab changed it,
-    /// a request arriving late). The person's "Man svarbu" marks stay and stop counting.
-    /// </summary>
-    private async Task WithdrawAsync(string side)
-    {
-        var result = await Appeals.ClearPositionAsync(Number, new PositionRequest { Side = side });
-        if (!result.IsSuccess)
-        {
-            Show(result.Problem);
-            return;
-        }
-
-        await ChangedAsync();
-    }
+    /// <summary>The consent was just given, or withdrawn since the page was read: the buttons ask by it.</summary>
+    private void ConsentIs(bool given) => Mine = Mine is null ? null : Mine with { HasPositionConsent = given };
 
     /// <summary>
     /// Without reloading the page (owner, 2026-11-17): the other islands read their part again, the counts and the threshold

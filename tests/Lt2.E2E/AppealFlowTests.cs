@@ -121,7 +121,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(b.Locator("#consent-title")).ToBeVisibleAsync();
         await b.Locator("#consent-check").CheckAsync();
         await b.GetByRole(AriaRole.Button, new() { Name = "Sutinku ir prašau balsuoti už" }).ClickAsync();
-        await Assertions.Expect(b.Locator("#my-side")).ToContainTextAsync("Jūs prašote balsuoti už. Tai matote tik jūs.", new() { Timeout = 30_000 });
+        await Assertions.Expect(b.Locator("#side-for")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = 30_000 });
         await Assertions.Expect(b.Locator("#count-for .figure__num")).ToHaveTextAsync(Number(forBefore + 1));
         await Assertions.Expect(b.Locator("#count-against .figure__num")).ToHaveTextAsync(Number(againstBefore), new() { Timeout = 5_000 });
         await Assertions.Expect(b.Locator("#nobody-yet")).ToHaveCountAsync(0);
@@ -150,7 +150,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await againstButton.ClickAsync();
         await a.Locator("#consent-check").CheckAsync();
         await a.GetByRole(AriaRole.Button, new() { Name = "Sutinku ir prašau balsuoti prieš" }).ClickAsync();
-        await Assertions.Expect(a.Locator("#my-side")).ToContainTextAsync("Jūs prašote balsuoti prieš.", new() { Timeout = 30_000 });
+        await Assertions.Expect(a.Locator("#side-against")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = 30_000 });
         var addMore = a.Locator("#add-reason");
         await Assertions.Expect(addMore).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await addMore.ClickAsync();

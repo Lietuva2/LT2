@@ -59,6 +59,7 @@ public sealed class MyAgendaTests : BunitContext
 
     public MyAgendaTests()
     {
+        JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddLocalization();
         Services.AddLt2Validators();
         Services.AddLt2ClientComponents();
@@ -610,7 +611,7 @@ public sealed class MyAgendaTests : BunitContext
     }
 
     [Fact]
-    public void A_first_side_asks_for_the_consent_in_the_row_and_saves_nothing_before_it()
+    public void A_first_side_asks_for_the_consent_and_saves_nothing_before_it()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _bills.OnEach("GetAsync", Answer(consent: false), Answer(consent: true, new MyBillResponse(Other, "against", true)));
@@ -618,17 +619,16 @@ public sealed class MyAgendaTests : BunitContext
 
         side.Find("#home-against-2026-11-19-XVP-0618").Click();
 
-        var consent = side.Find("#home-consent-2026-11-19-XVP-0618");
-        consent.ClassList.ShouldContain("tl-item__consent", customMessage: "across the row's whole width");
+        var consent = side.Find("#home-2026-11-19-XVP-0618-consent");
         consent.QuerySelector("#home-2026-11-19-XVP-0618-consent-title")!.TextContent.ShouldBe(Text("Consent.Title"));
-        consent.TextContent.ShouldContain(Text("Consent.Text"));
+        consent.TextContent.ShouldContain(Text("Consent.Short"));
         side.Find("#home-2026-11-19-XVP-0618-consent-submit").HasAttribute("disabled").ShouldBeTrue("not before the box is checked");
         _appeals.Calls.ShouldBeEmpty("nothing is saved before the consent");
         _me.Calls.ShouldNotContain("GivePositionConsentAsync");
 
         // "Atšaukti" leaves the row as it was.
         side.Find("#home-2026-11-19-XVP-0618-consent-cancel").Click();
-        side.FindAll("#home-consent-2026-11-19-XVP-0618").ShouldBeEmpty();
+        side.FindAll("#home-2026-11-19-XVP-0618-consent").ShouldBeEmpty();
         side.FindAll(".tl-ask button").Select(b => b.GetAttribute("aria-pressed")).ShouldBe(["false", "false"]);
         _appeals.Calls.ShouldBeEmpty();
 
@@ -641,11 +641,11 @@ public sealed class MyAgendaTests : BunitContext
         ((PositionConsentRequest)_me.Arguments[_me.Calls.IndexOf("GivePositionConsentAsync")][0]!).TextVersion.ShouldBe(PositionConsentText.Version);
         _appeals.Calls.ShouldBe(["TakePositionAsync", "GetRecordAsync"]);
         side.WaitForAssertion(() => side.Find("#home-against-2026-11-19-XVP-0618").GetAttribute("aria-pressed").ShouldBe("true"));
-        side.FindAll("#home-consent-2026-11-19-XVP-0618").ShouldBeEmpty();
+        side.FindAll("#home-2026-11-19-XVP-0618-consent").ShouldBeEmpty();
     }
 
     [Fact]
-    public void A_side_the_server_refuses_for_a_missing_consent_asks_for_it_in_the_row()
+    public void A_side_the_server_refuses_for_a_missing_consent_asks_for_it_again()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _appeals.On("TakePositionAsync", ApiResult.Fail(new ApiProblem { Status = 409, Code = "consent.required", Detail = "Reikia sutikimo." }));
@@ -653,7 +653,7 @@ public sealed class MyAgendaTests : BunitContext
 
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
 
-        side.Find("#home-consent-2026-11-19-XVP-0618").ShouldNotBeNull("the consent was withdrawn elsewhere: asked again");
+        side.Find("#home-2026-11-19-XVP-0618-consent").ShouldNotBeNull("the consent was withdrawn elsewhere: asked again");
         side.FindAll("[role=alert]").ShouldBeEmpty();
         _appeals.Calls.ShouldBe(["TakePositionAsync"]);
     }

@@ -137,18 +137,18 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(page.Locator("#home-title")).ToHaveTextAsync("Sveiki prisijungę");
             await Assertions.Expect(page.Locator("#home-start")).ToBeVisibleAsync();
 
-            // The first side ever: the consent is asked in the row, across its width; nothing is saved before it.
+            // The first side ever: the consent is asked in a dialog; nothing is saved before it.
             await forButton.ClickAsync();
-            var consent = page.Locator($"#home-consent-{place}");
+            var consent = page.Locator($"#home-{place}-consent");
             await Assertions.Expect(consent).ToBeVisibleAsync();
             await Assertions.Expect(consent).ToContainTextAsync("Prieš išsaugant jūsų pasirinkimą");
             (await MySideAsync(page, number)).ShouldBeNull("nothing saved before the consent");
-            var consentBox = await consent.BoundingBoxAsync();
-            var rowBox = await row.BoundingBoxAsync();
-            ((double)consentBox!.Width).ShouldBeGreaterThan(rowBox!.Width * 0.9, "across the row's whole width");
-            await page.Locator($"#home-{place}-consent-cancel").ClickAsync();
+            // Design 6.5: the dialog keeps the focus, Escape closes it and gives the focus back to the pressed button.
+            await Assertions.Expect(page.Locator($"#home-{place}-consent-title")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(consent).ToHaveCountAsync(0);
-            (await MySideAsync(page, number)).ShouldBeNull("\"Atšaukti\" leaves the row as it was");
+            await Assertions.Expect(forButton).ToBeFocusedAsync();
+            (await MySideAsync(page, number)).ShouldBeNull("closing it leaves the row as it was");
             await Assertions.Expect(forButton).ToHaveAttributeAsync("aria-pressed", "false");
 
             await forButton.ClickAsync();
@@ -207,7 +207,7 @@ public sealed partial class StartPageTests : E2ETest
             await againstButton.ClickAsync();
             await Assertions.Expect(againstButton).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(forButton).ToHaveAttributeAsync("aria-pressed", "false");
-            await Assertions.Expect(page.Locator($"#home-consent-{place}")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator($"#home-{place}-consent")).ToHaveCountAsync(0);
             (await MySideAsync(page, number)).ShouldBe("against");
             await Assertions.Expect(row.Locator(".mine .choice--against")).ToBeVisibleAsync();
 
@@ -243,7 +243,7 @@ public sealed partial class StartPageTests : E2ETest
         var place = (await first.GetAttributeAsync("id"))!["agenda-".Length..];
         var other = page.Locator(AskRows).Nth(1);
         var otherPlace = (await other.GetAttributeAsync("id"))!["agenda-".Length..];
-        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-27" })).Status.ShouldBeOneOf(204, 200);
+        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-28" })).Status.ShouldBeOneOf(204, 200);
         (await E2ESteps.ApiAsync(page, "PUT", $"/api/v1/bills/{number}/record/position", new { side = "for" })).Status.ShouldBe(204);
         try
         {
@@ -282,7 +282,7 @@ public sealed partial class StartPageTests : E2ETest
                 }
 
                 await OpenTheConsentInARowAsync(page, otherPlace);
-                await E2ESteps.NoSidewaysScrollAsync(page, $"/ for a member at {width}, with the consent open in a row");
+                await E2ESteps.NoSidewaysScrollAsync(page, $"/ for a member at {width}, with the consent open");
                 Directory.CreateDirectory(Shots);
                 await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, $"member-{width}.png"), FullPage = true });
             }
@@ -371,7 +371,7 @@ public sealed partial class StartPageTests : E2ETest
     }
 
     /// <summary>
-    /// For the owner's screenshots, one more row shows the consent open: the answer is made to say the consent is missing
+    /// For the owner's screenshots, the consent is shown open: the answer is made to say the consent is missing
     /// (only in this browser, only for this look; it also shows the new member's start, design 8.28.3), so pressing "prieš"
     /// there asks for it; nothing is saved.
     /// </summary>
@@ -389,7 +389,7 @@ public sealed partial class StartPageTests : E2ETest
             await page.ReloadAsync();
             await Assertions.Expect(page.Locator("#home-start")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             await page.Locator($"#home-against-{place}").ClickAsync();
-            await Assertions.Expect(page.Locator($"#home-consent-{place}")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator($"#home-{place}-consent")).ToBeVisibleAsync();
         }
         finally
         {
@@ -423,9 +423,9 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(page.Locator("#my-agenda")).ToHaveCountAsync(0, new() { Timeout = 1000 });
             await Assertions.Expect(page.Locator("#home-title")).ToHaveCountAsync(0);
 
-            // The first side ever: the consent in the row; then the side, changed, and taken back by pressing it again.
+            // The first side ever: the consent; then the side, changed, and taken back by pressing it again.
             await forButton.ClickAsync();
-            await Assertions.Expect(page.Locator($"#home-consent-{place}")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator($"#home-{place}-consent")).ToBeVisibleAsync();
             (await MySideAsync(page, number)).ShouldBeNull("nothing saved before the consent");
             await page.Locator($"#home-{place}-consent-check").CheckAsync();
             await page.Locator($"#home-{place}-consent-submit").ClickAsync();
@@ -465,7 +465,7 @@ public sealed partial class StartPageTests : E2ETest
             await addedFor.ClickAsync();
             await Assertions.Expect(addedFor).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = E2ESteps.Slow });
             (await MySideAsync(page, addedNumber)).ShouldBe("for", "the consent is given: one press");
-            await Assertions.Expect(page.Locator($"#home-consent-{addedPlace}")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator($"#home-{addedPlace}-consent")).ToHaveCountAsync(0);
             await addedFor.ClickAsync();
             await Assertions.Expect(addedFor).ToHaveAttributeAsync("aria-pressed", "false", new() { Timeout = E2ESteps.Slow });
             (await MySideAsync(page, addedNumber)).ShouldBeNull();
@@ -505,7 +505,7 @@ public sealed partial class StartPageTests : E2ETest
         var row = first.Page.Locator(AskRows).First;
         await Assertions.Expect(row).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         var number = (await row.Locator("a.tl-item__title").GetAttributeAsync("href"))!["/seimas/".Length..];
-        (await E2ESteps.ApiAsync(first.Page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-27" })).Status.ShouldBeOneOf(204, 200);
+        (await E2ESteps.ApiAsync(first.Page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-28" })).Status.ShouldBeOneOf(204, 200);
         (await E2ESteps.ApiAsync(first.Page, "PUT", $"/api/v1/bills/{number}/record/position", new { side = "for" })).Status.ShouldBe(204);
         try
         {

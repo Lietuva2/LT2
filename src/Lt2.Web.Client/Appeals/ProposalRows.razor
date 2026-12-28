@@ -2,7 +2,6 @@
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject IProposalsApi Proposals
-@inject IMeApi MeApi
 @inject NavigationManager Navigation
 @inject MyBillState State
 @inject MyProposalState MyProposals
@@ -92,16 +91,13 @@
                     }
                 }
             </div>
-            @if (_consentFor == p.Id)
-            {
-                <div class="tl-item__consent">
-                    <PositionConsentForm Side="" ForProposal="true" Locked="Locked" IdPrefix="@($"proposal-{p.Id}-")"
-                                         OnConfirm="() => ConsentAndSupportAsync(p)" OnCancel="() => _consentFor = null" />
-                </div>
-            }
         </li>
     }
 </ul>
+@if (Items.FirstOrDefault(p => p.Id == _consentFor) is { } wanted)
+{
+    <PositionConsentDialog ForProposal="true" IdPrefix="@($"proposal-{wanted.Id}-")" OnGiven="() => ConsentGivenAsync(wanted)" OnCancel="() => _consentFor = null" />
+}
 <Messages Message="@Message" Info="@Info" />
 
 @code {
@@ -265,14 +261,8 @@
         });
     }
 
-    private Task ConsentAndSupportAsync(BillProposalResponse proposal) => RunAsync(async () =>
+    private Task ConsentGivenAsync(BillProposalResponse proposal) => RunAsync(async () =>
     {
-        var consent = await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version });
-        if (!Succeeded(consent))
-        {
-            return;
-        }
-
         _consentFor = null;
         _hasConsent = true;
         await SetAsync(proposal, support: true);
@@ -295,7 +285,7 @@
         var result = support ? await Proposals.SupportAsync(BillNumber, proposal.Id) : await Proposals.WithdrawAsync(BillNumber, proposal.Id);
         if (result.Problem?.Code == "consent.required")
         {
-            // The consent was withdrawn since the page was read: ask for it again, in place.
+            // The consent was withdrawn since the page was read: ask for it again.
             (_hasConsent, _consentFor) = (false, proposal.Id);
             return;
         }

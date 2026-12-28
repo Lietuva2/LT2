@@ -303,6 +303,7 @@ the site and the first notification work (owner, 2026-12-27).
 
 ## Awaiting a native speaker
 
+- 6.5: the consent dialog's three sentences and "Visas sutikimo tekstas" (`AppealUi` `Consent.Short`, `Consent.More`).
 - 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
   `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), what speaking for an organisation needs and a lost passkey (`UiText` `Representing.*`, `Lock.*`; `AppealUi` `Org.Manage.Required*`, `Acc.Identity.PasskeyCode*`; `EmailTemplates` `Organisation.representatives-from.*`, `Notice.passkey-replaced.*`; `ProblemText` `representative.*`, `setting.*identity*`), the numbers "iš jų patvirtintų asmenų: {0}" and
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
@@ -491,7 +492,9 @@ them all once, before going live.
   read together with the rule that writing an argument needs no consent (8.2): an argument is the author's own
   deliberate publication, public with name and chosen side, and withdrawable. The consent covers "Man svarbu" marks as
   well as sides: is a private mark on an argument, given on either side, special-category data as a side is (the design
-  treats it so)? Is a permit from the State Data Protection Inspectorate needed?
+  treats it so)? Is a permit from the State Data Protection Inspectorate needed? The dialog's three sentences (`AppealUi`
+  `Consent.Short`) leave to the whole text, one press away, that these are special-category data, that marks and supported
+  proposals are covered too, and that withdrawing deletes them: is that enough for explicit consent?
 - **8.34 Phone notifications.** Apple, Google and Mozilla get the device's address and an encrypted message: are they the site's
   processors or the person's own providers, and what does the notice have to say of a transfer outside the EU? Is turning
   them on enough consent for a bill's title on a locked screen (following a bill is not a side on it)?

@@ -140,10 +140,10 @@ public sealed class ExplanatoryTextTests : E2ETest
         if (await consent.CountAsync() > 0)
         {
             await consent.CheckAsync();
-            await page.Locator("[aria-labelledby=consent-title] button.btn--for").ClickAsync();
+            await page.Locator("#consent-submit").ClickAsync();
         }
 
-        await Assertions.Expect(page.Locator("#my-side")).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        await Assertions.Expect(page.Locator("#side-for[aria-pressed=true]")).ToBeVisibleAsync(new() { Timeout = 60_000 });
 
         foreach (var (width, height) in new[] { (1280, 900), (390, 844) })
         {
@@ -177,7 +177,7 @@ public sealed class ExplanatoryTextTests : E2ETest
         var withdraw = page.Locator("#side-for[aria-pressed=true]");
         await Assertions.Expect(withdraw).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await withdraw.ClickAsync();
-        await Assertions.Expect(page.Locator("#my-side")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await Assertions.Expect(page.Locator("#side-for[aria-pressed=true]")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
 
         async Task ShootAsync(IPage at, string path, string file)
         {

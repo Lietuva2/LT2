@@ -214,11 +214,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         using var _o = other;
 
         var (_, mine) = await PageAsync(member, "/seimas/XVP-0618");
-        mine.ShouldContain("Jūs prašote balsuoti už. Tai matote tik jūs.");
         mine.ShouldContain("id=\"side-for\" aria-pressed=\"true\"");
 
         var (_, theirs) = await PageAsync(other, "/seimas/XVP-0618");
-        theirs.ShouldNotContain("Jūs prašote balsuoti");
+        mine.ShouldNotContain("id=\"side-private\"");
         theirs.ShouldNotContain("aria-pressed=\"true\"");
         theirs.ShouldContain("Jūsų pasirinkimas nėra viešas.");
     }

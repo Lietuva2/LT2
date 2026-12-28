@@ -14,8 +14,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - Administrators set and lift writing restrictions as moderators do (6.3, 2026-11-13).
 - The positions consent covers a person's side on bills, the arguments they mark "Man svarbu" and the proposals they
-  support; its text is version 2026-12-23. A consent to an earlier text is not the one in force: the person is asked again before a new side or
+  support; its text is version 2026-12-28. A consent to an earlier text is not the one in force: the person is asked again before a new side or
   mark, and nothing of theirs is deleted (6.5, 2026-11-18).
+- It is asked in one dialog with a short text, the whole text one press away, everywhere a first side, mark or support is
+  pressed; on the account page the dialog opens with the whole text (6.5, 8.16.8, 2026-12-28).
 - The account page shows the positions consent and its withdrawal for any consent not withdrawn, whatever text it was
   given to ("show any live consent"); a consent to an older text has one line more, with the text in force to read and
   accept there (6.5, 2026-11-19).
@@ -183,6 +185,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   only while its giver asks for the argument's side; the figure, the order and the summaries use only counted marks;
   taking, changing or withdrawing a side deletes no mark; marks stay private (2026-11-18; own argument 2026-11-17).
 - A mark moves nothing on the page until it is read again, and the pressed button keeps the focus (2026-11-17).
+- The buttons that take a side are outlined, nothing filled before a choice; the chosen one gets the light tint and the other
+  turns grey. The split bars are light too, with no outline. No line says how one voted (8.16.3, 8.12.1, 2026-12-28).
 - Pressing the side one has takes it back; there is no separate "Atsiimti" for sides (it stays for one's own argument and
   for "Sutinku") (8.7, 8.23.10, 2026-11-18). No line under a pressed side button explaining this; onboarding is to cover
   it (2026-11-19).
@@ -381,8 +385,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - On a narrow screen the side column, the moderators' panels with it, comes after everything else, and it is last in the
   markup too; "Tai nėra reprezentatyvi apklausa …" stands in "Ko prašo" under the counts and side buttons on every width
   (2026-11-18).
-- The side buttons do not look greyed out while the page's script starts: full colour, a busy state, still not pressable;
-  on hover only the fill darkens (8.7, 2026-11-18).
+- The side buttons do not look greyed out while the page's script starts: full colour, a busy state, still not pressable
+  (8.7, 2026-11-18).
 - The arguments a page at a time: each side's first two, then more under each side by the one "show more"; a linked
   argument and the one just published stand first in their side (8.16.4, 2026-11-19).
 - Back to a bill's page keeps the reader's place, with nothing stored in the browser (8.15, 8.22.1, 2026-11-17).
