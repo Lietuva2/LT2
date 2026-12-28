@@ -110,18 +110,41 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
         (await ParameterAsync(id, ParliamentImportPartsJob.OutcomeParameter)).ShouldBe("\"skipped: 0 requests, 0 changes\"");
     }
 
-    [Fact]
-    public async Task A_manual_job_whose_import_the_service_failed_fails_with_the_reason()
+    /// <summary>Design 6.3: a failed import by hand is listed as failed, not tried again, and forgotten after a week, as the scheduled one.</summary>
+    [Theory]
+    [InlineData("Members")]
+    [InlineData("Sittings")]
+    [InlineData("Votes")]
+    [InlineData("All")]
+    public async Task A_manual_job_whose_import_the_service_failed_fails_with_the_reason_and_is_forgotten_after_a_week(string part)
     {
         var import = new FakeImport { Outcome = new ImportOutcome(Guid.NewGuid(), "failed", 4, 0, false, "The Seimas service did not answer") };
         var logs = new Logs<ParliamentImportPartsJob>();
 
-        await PerformAsync<ParliamentImportPartsJob>(
-            j => j.VotesAsync(null, CancellationToken.None),
-            async context => (await Should.ThrowAsync<InvalidOperationException>(
-                () => new ParliamentImportPartsJob(import, _cards, logs).VotesAsync(context, CancellationToken.None))).Message.ShouldContain("The Seimas service did not answer"));
+        System.Linq.Expressions.Expression<Func<ParliamentImportPartsJob, Task>> stored = part switch
+        {
+            "Members" => j => j.MembersAsync(null, CancellationToken.None),
+            "Sittings" => j => j.SittingsAsync(null, CancellationToken.None),
+            "Votes" => j => j.VotesAsync(null, CancellationToken.None),
+            _ => j => j.EverythingAsync(null, CancellationToken.None),
+        };
+        InvalidOperationException? failure = null;
 
-        logs.Lines.ShouldBe(["Error: Parliament import by hand (Votes) failed: The Seimas service did not answer"]);
+        var id = await PerformAsync(stored, async context =>
+        {
+            var job = new ParliamentImportPartsJob(import, _cards, logs);
+            failure = await Should.ThrowAsync<InvalidOperationException>(() => part switch
+            {
+                "Members" => job.MembersAsync(context, CancellationToken.None),
+                "Sittings" => job.SittingsAsync(context, CancellationToken.None),
+                "Votes" => job.VotesAsync(context, CancellationToken.None),
+                _ => job.EverythingAsync(context, CancellationToken.None),
+            });
+        });
+
+        failure!.Message.ShouldContain("The Seimas service did not answer");
+        logs.Lines.ShouldBe([$"Error: Parliament import by hand ({part}) failed: The Seimas service did not answer"]);
+        (await FailedForAWeekAsync(id, failure)).ShouldBe("Failed|true");
     }
 
     /// <summary>
@@ -141,10 +164,7 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
 
         failure!.Message.ShouldContain("The Seimas service did not answer");
         logs.Lines.ShouldBe(["Error: Parliament import failed: The Seimas service did not answer"]);
-        Factory.Services.GetRequiredService<IBackgroundJobClient>().ChangeState(id, new Hangfire.States.FailedState(failure)).ShouldBeTrue();
-        (await Database.ScalarAsync<string>(
-            "SELECT concat_ws('|', statename, (expireat BETWEEN now() + interval '6 days 23 hours' AND now() + interval '7 days 1 hour')::text) FROM hangfire.job WHERE id = @id",
-            ("id", long.Parse(id, System.Globalization.CultureInfo.InvariantCulture)))).ShouldBe("Failed|true");
+        (await FailedForAWeekAsync(id, failure)).ShouldBe("Failed|true");
     }
 
     [Fact]
@@ -225,6 +245,15 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
         var context = new PerformContext(storage, connection, new BackgroundJob(id, Job.FromExpression(stored), DateTime.UtcNow), new JobCancellationToken(false));
         await perform(context);
         return id;
+    }
+
+    /// <summary>Fails the stored job as the worker would; returns its state and whether it expires about seven days from now.</summary>
+    private async Task<string?> FailedForAWeekAsync(string id, Exception failure)
+    {
+        Factory.Services.GetRequiredService<IBackgroundJobClient>().ChangeState(id, new FailedState(failure)).ShouldBeTrue();
+        return await Database.ScalarAsync<string>(
+            "SELECT concat_ws('|', statename, (expireat BETWEEN now() + interval '6 days 23 hours' AND now() + interval '7 days 1 hour')::text) FROM hangfire.job WHERE id = @id",
+            ("id", long.Parse(id, System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     private Task<string?> ParameterAsync(string jobId, string name) =>
