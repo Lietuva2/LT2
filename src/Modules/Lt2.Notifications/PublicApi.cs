@@ -45,10 +45,13 @@ public interface IPushNotices
 
     /// <summary>
     /// Turns notifications on in the browser that made this subscription, and sends it a first one; the same browser again only
-    /// keeps its keys current, and one that told another account tells this one alone. <c>push.not-offered</c>,
+    /// keeps its keys current, and one that told another account tells this one alone. A browser whose push service gave it another
+    /// address names the device it was (<paramref name="replaces"/>): one of the person's own is replaced, with what waits for it and
+    /// the day it was added, and nothing is said. <c>push.not-offered</c>,
     /// <c>push.browser-unsupported</c> (a push service not on the list), <c>push.subscription-invalid</c>, <c>member.required</c>.
     /// </summary>
-    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> AddAsync(Guid userId, string? endpoint, string? p256dh, string? auth, CancellationToken cancellationToken);
+    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> AddAsync(
+        Guid userId, string? endpoint, string? p256dh, string? auth, string? replaces, CancellationToken cancellationToken);
 
     /// <summary>Forgets one of the person's devices, with what waits to go to it; one that is not theirs changes nothing.</summary>
     Task RemoveAsync(Guid userId, string id, CancellationToken cancellationToken);
@@ -62,6 +65,9 @@ public interface IOutboxRetry
 {
     /// <summary>Each message that gave up is due at once with no attempts counted; returns how many.</summary>
     Task<int> RetryFailedAsync(CancellationToken cancellationToken);
+
+    /// <summary>How many messages have given up and would be due again.</summary>
+    Task<int> CountFailedAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Whether emails go (design 9.4), for the web host's <c>/health/email</c>, which an outside monitor reads.</summary>

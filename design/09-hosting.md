@@ -103,14 +103,15 @@ expand-then-contract so the old and new versions can run side by side.
   answers whether they go, and a monitoring service outside our server asks every few minutes and tells the owner through
   its own channels. The same service watches `/health/ready`, which covers a server or a site that is down. `/health/email`
   is open to anyone, like the other two; it answers 200 with `ok`, or 503 with the words below, separated by spaces: no
-  number, time or address. It is no part of readiness: the site serves its pages while emails wait.
+  number, time or address. It is no part of readiness: the site serves its pages while emails wait. An answer is kept for
+  10 seconds, so however often the address is asked, the outbox is read at most that often.
 
   | Word | What has stopped | When |
   |---|---|---|
   | `worker` | The worker is not looking for due emails, so nothing goes | Its pulse (`notify.pulse`, `outbox`, written every 30 seconds) is 5 minutes old, or there is none |
   | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10. Codes that ran out unsent in the last 24 hours keep it on until one goes |
   | `notices`, `mp`, `alerts` | The members' and the team's notices; the MPs' emails; the alerts below | Emails are due and none has gone on that stream for 30 minutes, so a long batch that is going is no alert; a stream at its daily ceiling (8.19.3) waits on purpose, and counts only when one email has waited 24 hours |
-  | `failed` | Emails that gave up after their retries | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
+  | `failed` | Emails that gave up after their retries; an address refused for good is not one (8.19.6) | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
   | `unknown` | The outbox could not be read | The database did not answer |
 
   Why a stream has stopped is in the worker's log (8.19.6: refused, or the mail server not reached). The limits are
@@ -123,13 +124,13 @@ expand-then-contract so the old and new versions can run side by side.
   | `emails-stopped` | `/health/email` would name anything but `worker`: a silent worker sends no alert either, so only the outside monitor can tell of it |
   | `bounces` | In 24 hours at least 3 MPs' addresses were refused by their mail server, and that is at least 5 % of the emails to MPs. Plain SMTP tells only of a refusal at once, not of a later bounce (8.19.6) |
   | `import-late` | The last import that succeeded ended more than 6 hours ago, or none has in 6 hours of trying |
-  | `agenda-failing` | The agenda watcher or the reader of the draft agenda documents (8.4) failed 3 runs in a row; one that is switched off is not looked at |
+  | `agenda-failing` | The agenda watcher or the reader of the draft agenda documents (8.4) failed 3 runs in a row; while both are switched off nothing is looked at, and the page says "Netikrinama: ši dalis išjungta" |
   | `backup-missed` | The backup script last said `jobs backup-done` more than 26 hours ago; before the first time nothing is expected |
   | `certificate` | The certificate the site serves at its own address ends in less than 10 days; Caddy renews it a month before. Read at most once an hour, over a connection to the site's own address and nowhere else, refused once the date is seen; not on a local address |
   | `registrations` | At least 50 registrations in 24 hours, and at least 3 times the usual day of the 14 days before |
 
   Who chose an alert gets an email when an alert is raised, one a day while it stays raised, and one when it is over: 30 minutes
-  after the readings turned good, so what comes and goes is one alert. What cannot be looked at (`unknown`) neither raises
+  after the readings turned good, or what is watched was switched off, so what comes and goes is one alert. What cannot be looked at (`unknown`) neither raises
   an alert nor ends one. A later email about an alert takes the place of an earlier one still waiting. The emails hold what
   was seen, in one sentence, and what to look at: never a person. The limits are constants (`AlertRules`,
   `ImportAlertRules`, `RegistrationAlertRules`); what is chosen is which alerts one gets.
@@ -220,7 +221,7 @@ HTML for **10 seconds** and answers other visitors from it (ASP.NET Core's outpu
   (a side, an argument, the description, a planned date, a mark on an argument or a comment) that bill's page and history
   and the front page; any other write (a comment, a statement, a response, a moderator's action, a profile or an account)
   every copy. Sign-in, the bot check and a write that changes no page for anyone else (`ChangesNoPage`: noting that a member
-  opened a bill, finishing a registration, asking for similar arguments) evict nothing. What else shows the change (the lists of bills, a member's or an
+  opened a bill, finishing a registration, asking for similar arguments, a staff member's choice of alerts) evict nothing. What else shows the change (the lists of bills, a member's or an
   organisation's page after a bill's write) and what the worker changes (imports, the summary and closing jobs, the
   members' emails' effects) shows within 15 seconds: the 10 of the copy and the 5 of the reads it was made from. A visitor's page that started rendering before a write and ends
   after it may be kept with the older numbers, for those seconds at most.

@@ -258,10 +258,10 @@ internal sealed class ImportHarness : IAsyncDisposable
     }
 
     /// <summary>A run as the scheduled job starts it, or, with <paramref name="force"/>, as an administrator's manual job does.</summary>
-    public async Task<ImportOutcome> RunAsync(ImportParts force = ImportParts.None)
+    public async Task<ImportOutcome> RunAsync(ImportParts force = ImportParts.None, CancellationToken cancellationToken = default)
     {
         await using var scope = _services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IParliamentImport>().RunAsync(force, CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<IParliamentImport>().RunAsync(force, cancellationToken);
     }
 
     public async Task<bool> IsDueAsync() => (await DueAsync()).IsDue;

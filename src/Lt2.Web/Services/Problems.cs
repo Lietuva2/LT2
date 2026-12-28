@@ -152,21 +152,71 @@ internal sealed class DatabaseHealthCheck(Npgsql.NpgsqlDataSource dataSource) : 
 
 /// <summary>
 /// Whether emails go (design 9.4), for an outside monitor: an alert about email cannot be an email of ours. Not part of readiness: the
-/// site serves its pages while emails wait.
+/// site serves its pages while emails wait. The address is open to anyone, so an answer is kept a few seconds
+/// (<see cref="KeepSetting"/>) and asking often reads the outbox no more often than that; the site's own alert reads it afresh.
 /// </summary>
-internal sealed class EmailHealthCheck(Lt2.Notifications.IOutboxHealth outbox) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
+internal sealed class EmailHealthCheck(Lt2.Notifications.IOutboxHealth outbox, IConfiguration configuration, TimeProvider clock)
+    : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck, IDisposable
 {
     public const string Name = "email";
+
+    /// <summary>How many seconds an answer is kept (design 9.4; 10 unless set, 0 keeps none); an option of the host.</summary>
+    public const string KeepSetting = "EmailHealth:KeepSeconds";
+
+    private readonly TimeSpan _keepFor = TimeSpan.FromSeconds(configuration.GetValue(KeepSetting, 10));
+    private readonly SemaphoreSlim _reading = new(1, 1);
+    private volatile Answer? _last;
 
     public async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(
         Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
-        var stopped = await outbox.StoppedAsync(cancellationToken);
-        return stopped.Count == 0
-            ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(EmailAlertCodes.Ok)
-            : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy(string.Join(' ', stopped));
+        if (Kept() is { } kept)
+        {
+            return kept.Result;
+        }
+
+        // One reads, the others wait for its answer; a failed read is kept too, so a database that is down is not asked by each.
+        await _reading.WaitAsync(cancellationToken);
+        try
+        {
+            if (Kept() is { } meanwhile)
+            {
+                return meanwhile.Result;
+            }
+
+            var result = await ReadAsync(cancellationToken);
+            _last = new Answer(result, clock.GetTimestamp());
+            return result;
+        }
+        finally
+        {
+            _reading.Release();
+        }
     }
+
+    public void Dispose() => _reading.Dispose();
+
+    private Answer? Kept() => _last is { } last && clock.GetElapsedTime(last.At) < _keepFor ? last : null;
+
+    private async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> ReadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var stopped = await outbox.StoppedAsync(cancellationToken);
+            return stopped.Count == 0
+                ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(EmailAlertCodes.Ok)
+                : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy(string.Join(' ', stopped));
+        }
+#pragma warning disable CA1031 // Whatever stopped the read, the answer is the same: unknown.
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            return Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy(exception: ex);
+        }
+    }
+
+    private sealed record Answer(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult Result, long At);
 
     /// <summary>The words alone, as plain text; of an outbox that could not be read only that, never the error's text.</summary>
     public static Task WriteAsync(HttpContext http, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)

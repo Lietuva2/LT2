@@ -719,6 +719,8 @@
 <data name="Org.Close" xml:space="preserve"><value>Uždaryti organizaciją</value></data>
 <data name="Org.leave.Confirm" xml:space="preserve"><value>Nebeatstovausite šiai organizacijai. Grįžti galėsite tik su kito atstovo kvietimu.</value></data>
 <data name="Org.leave.Yes" xml:space="preserve"><value>Taip, nebeatstovauti</value></data>
+<data name="Org.remove.Confirm" xml:space="preserve"><value>{0} nebeatstovaus šiai organizacijai. Grįžti galės tik su kito atstovo kvietimu.</value></data>
+<data name="Org.remove.Yes" xml:space="preserve"><value>Taip, pašalinti</value></data>
 <data name="Org.close.Confirm" xml:space="preserve"><value>Esate paskutinis atstovas. Uždarius organizaciją, jos pozicijos dėl dar svarstomų projektų bus atsiimtos, o puslapyje bus parašyta, kad ji uždaryta. To atšaukti negalima.</value></data>
 <data name="Org.close.Yes" xml:space="preserve"><value>Taip, uždaryti</value></data>
 <data name="Org.Edit.Open" xml:space="preserve"><value>Keisti organizacijos duomenis</value></data>
@@ -1042,6 +1044,7 @@
   <data name="Alerts.Raised" xml:space="preserve"><value>Įspėjama nuo {0}</value></data>
   <data name="Alerts.State.clear" xml:space="preserve"><value>Viskas gerai</value></data>
   <data name="Alerts.State.unknown" xml:space="preserve"><value>Duomenų nėra</value></data>
+  <data name="Alerts.State.off" xml:space="preserve"><value>Netikrinama: ši dalis išjungta</value></data>
   <data name="Alerts.Nobody" xml:space="preserve"><value>Šio įspėjimo niekas negauna</value></data>
   <data name="Alerts.Checked" xml:space="preserve"><value>Paskutinį kartą tikrinta {0}.</value></data>
   <data name="Alerts.Outside" xml:space="preserve"><value>Jei neveikia visa svetainė ar laiškų siuntimas, šie įspėjimai gali neišeiti. Tokiu atveju praneša tik išorinė stebėjimo paslauga, tikrinanti adresus /health/ready ir /health/email.</value></data>

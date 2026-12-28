@@ -94,6 +94,7 @@ internal static class WebHost
         services.AddSingleton<IpHasher>();
         services.AddPageLoad(configuration);
         services.AddVisitorCache(configuration);
+        services.AddSingleton<EmailHealthCheck>();
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
             .AddCheck<EmailHealthCheck>(EmailHealthCheck.Name, tags: [EmailHealthCheck.Name]);
 

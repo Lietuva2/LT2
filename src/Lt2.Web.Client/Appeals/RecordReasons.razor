@@ -199,8 +199,9 @@
                             <LongText Text="@reason.Text" BubbleClass="bubble bubble--people voice" Id="@($"reason-more-{reason.Id}")" />
                             <NamedProposalLine Number="@Number" Proposals="reason.Proposals" Id="@($"reason-about-{reason.Id}")" />
                             <div class="act" id="said-actions-@reason.Id">
-                                @if (_mpAccount)
+                                @if (_mpAccount || (!_signedIn && record.Status != BillRecordStatuses.Open))
                                 {
+                                    @* The number alone where no mark can be given: to an MP's own account, and on a closed record to a visitor, whom signing in would not help. *@
                                     <span class="mark act__item num" id="mark-@reason.Id"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></span>
                                 }
                                 else if (_signedIn)

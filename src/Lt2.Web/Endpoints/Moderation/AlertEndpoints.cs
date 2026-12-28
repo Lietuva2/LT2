@@ -25,11 +25,13 @@ internal static class AlertEndpoints
                 ModeratorEndpoint.ActAsync(context, person => alerts.ChooseAsync(request.Kinds, person, ct)))
             .WithName("ChooseAlerts").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
             .WithValidation<ChooseAlertsRequest>()
+            .WithMetadata(ChangesNoPage.Instance)
             .Produces(StatusCodes.Status204NoContent);
 
         api.MapPost(ApiEndpoints.Relative(AlertRoutes.Test), (HttpContext context, IAlertChoices alerts, CancellationToken ct) =>
                 ModeratorEndpoint.ActAsync(context, person => alerts.TestAsync(person.UserId, ct)))
             .WithName("TestAlerts").WithTags("Moderation").RequireAuthorization(Policies.Moderator)
+            .WithMetadata(ChangesNoPage.Instance)
             .Produces(StatusCodes.Status204NoContent);
     }
 }

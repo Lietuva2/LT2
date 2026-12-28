@@ -51,6 +51,20 @@ internal sealed class PushDispatcher(
             return 0;
         }
 
+        // Written by day and put off into the night: these wait for the morning, untried (design 8.34.1).
+        foreach (var night in batch.Select(m => (m.Id, At: PushRules.MayGoAt(m.CreatedAt, now))).Where(m => m.At > now).GroupBy(m => m.At, m => m.Id))
+        {
+            var waiting = night.ToList();
+            await db.PushMessages.Where(m => waiting.Contains(m.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.DueAt, night.Key).SetProperty(m => m.Attempts, m => m.Attempts - 1), cancellationToken);
+            batch.RemoveAll(m => waiting.Contains(m.Id));
+        }
+
+        if (batch.Count == 0)
+        {
+            return 0;
+        }
+
         var ids = batch.Select(m => m.DeviceId).Distinct().ToList();
         var devices = await db.PushDevices.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, StringComparer.Ordinal, cancellationToken);
         var answers = new PushOutcome[batch.Count];
@@ -59,11 +73,13 @@ internal sealed class PushDispatcher(
 
         var gone = Devices(PushOutcome.DeviceGone);
         await db.PushDevices.Where(d => gone.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
+        gone.AddRange(await RefusedAsync(db, Devices(PushOutcome.Sent), Devices(PushOutcome.Refused), now, cancellationToken));
         var done = batch.Where((_, i) => answers[i] is PushOutcome.Sent or PushOutcome.Refused).Select(m => m.Id).ToList();
         await db.PushMessages.Where(m => done.Contains(m.Id)).ExecuteDeleteAsync(cancellationToken);
-        foreach (var later in batch.Where((_, i) => answers[i] == PushOutcome.Retry).GroupBy(m => m.Attempts))
+        var after = clock.GetUtcNow();
+        foreach (var later in batch.Where((_, i) => answers[i] == PushOutcome.Retry).GroupBy(m => PushRules.MayGoAt(m.CreatedAt, after + PushRules.RetryAfter(m.Attempts))))
         {
-            var due = clock.GetUtcNow() + PushRules.RetryAfter(later.Key);
+            var due = later.Key;
             var waiting = later.Select(m => m.Id).ToList();
             await db.PushMessages.Where(m => waiting.Contains(m.Id)).ExecuteUpdateAsync(s => s.SetProperty(m => m.DueAt, due), cancellationToken);
         }
@@ -74,6 +90,27 @@ internal sealed class PushDispatcher(
         return batch.Count;
 
         List<string> Devices(PushOutcome outcome) => batch.Where((_, i) => answers[i] == outcome).Select(m => m.DeviceId).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// Notes since when a device's push service has refused everything, forgets it once that has lasted
+    /// <see cref="PushRules.RefusedFor"/> (its messages go with it), and clears the note when one was taken; returns the forgotten.
+    /// </summary>
+    private static async Task<List<string>> RefusedAsync(NotificationsDb db, List<string> taken, List<string> refused, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await db.PushDevices.Where(d => taken.Contains(d.Id) && d.RefusedSince != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.RefusedSince, (DateTimeOffset?)null), cancellationToken);
+        if (refused.Except(taken).ToList() is not { Count: > 0 } devices)
+        {
+            return [];
+        }
+
+        await db.PushDevices.Where(d => devices.Contains(d.Id) && d.RefusedSince == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.RefusedSince, now), cancellationToken);
+        var since = now - PushRules.RefusedFor;
+        var over = await db.PushDevices.Where(d => devices.Contains(d.Id) && d.RefusedSince <= since).Select(d => d.Id).ToListAsync(cancellationToken);
+        await db.PushDevices.Where(d => over.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
+        return over;
     }
 
     private async Task<PushOutcome> SendAsync(PushDevice device, PushMessage message, CancellationToken cancellationToken)

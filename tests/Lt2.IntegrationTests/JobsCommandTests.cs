@@ -29,6 +29,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
 
             code.ShouldBe(JobsCommand.Done);
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            lines[^1].ShouldMatch(@"^Emails that gave up: \d+ \(");
             lines.Single(l => l.StartsWith(manual + "\t", StringComparison.Ordinal)).ShouldStartWith(manual + "\tby hand\tnext -\tlast -");
             lines.Single(l => l.StartsWith(scheduled + "\t", StringComparison.Ordinal)).ShouldMatch(@"\t\*/15 \* \* \* \*\tnext \d{4}-\d{2}-\d{2} \d{2}:\d{2}\tlast -$");
         }
@@ -87,6 +88,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
             ("id", expired));
         try
         {
+            (await RunAsync("jobs", "list")).Output.ShouldContain($"Emails that gave up: {others.Length + 1} (", customMessage: "a code past its time is not one to send again");
             var (code, output) = await RunAsync("jobs", "outbox-retry");
 
             code.ShouldBe(JobsCommand.Done, output);

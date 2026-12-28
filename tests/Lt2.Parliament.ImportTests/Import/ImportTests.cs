@@ -424,6 +424,38 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task After_a_run_cut_off_with_its_process_the_next_one_makes_the_statistics_though_nothing_changed_since()
+    {
+        await using var import = new ImportHarness(database);
+        await import.RunAsync();
+        var expected = await database.RowsAsync("SELECT * FROM parliament.mp_stat ORDER BY 1, 2");
+
+        // What the stopped run had stored, without the statistics it would have made at its end.
+        await database.ScalarAsync<int>("WITH d AS (DELETE FROM parliament.mp_stat RETURNING 1) SELECT count(*)::int FROM d");
+        (await import.RunAsync()).Changes.ShouldBe(0);
+        (await CountAsync("mp_stat")).ShouldBe(0, "a run that changes nothing leaves the statistics");
+        await database.ScalarAsync<int>("WITH u AS (UPDATE parliament.import_run SET status = 'running', finished_at = NULL WHERE id = (SELECT id FROM parliament.import_run ORDER BY started_at DESC LIMIT 1) RETURNING 1) SELECT count(*)::int FROM u");
+        (await import.RunAsync()).Changes.ShouldBe(0);
+        (await database.RowsAsync("SELECT * FROM parliament.mp_stat ORDER BY 1, 2")).Count.ShouldBe(expected.Count);
+    }
+
+    [Fact]
+    public async Task A_run_told_to_stop_is_marked_as_cut_off_not_as_a_fault()
+    {
+        using var stop = new CancellationTokenSource();
+        await using var import = new ImportHarness(database);
+        import.StandIn.FailWhen = _ =>
+        {
+            stop.Cancel();
+            throw new OperationCanceledException(stop.Token);
+        };
+
+        await Should.ThrowAsync<OperationCanceledException>(() => import.RunAsync(cancellationToken: stop.Token));
+
+        (await database.RowsAsync("SELECT status, error, finished_at IS NOT NULL FROM parliament.import_run")).ShouldBe(["failed | abandoned | True"]);
+    }
+
+    [Fact]
     public async Task A_vote_result_missing_when_first_asked_is_asked_for_again_later_however_old_the_vote()
     {
         var responses = StandInFixture.Responses();

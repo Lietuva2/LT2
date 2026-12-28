@@ -316,6 +316,8 @@ the site and the first notification work (owner, 2026-12-27).
   `Reasons.Waiting`, `Reasons.WithdrawWaiting`).
 - 8.14.14: an organisation's invitation: "Kad galėtumėte priimti kvietimą, prisijunkite arba registruokitės." and, beside the link one
   makes, "Kolegai reikės Lietuva 2.0 paskyros: ją galima susikurti atidarius nuorodą." (`AppealUi` `Org.Invite.SignInFirst`, `Org.Invite.Made`).
+- 8.20.2: the sign-in code's email from a known browser (`EmailTemplates` `SignInCode.SameBrowser`). 8.14.14: the question before a representative
+  is removed (`AppealUi` `Org.remove.Confirm`, `Org.remove.Yes`).
 - 8.33: the proposals' copy: the bill page's section and its rows with what the Seimas decided and the main committee's opinion, the search of the list, the line beside a side's number, the moderators' form and "Parengti su DI"
   and the proposal on a vote's page (`ParliamentText` `Vote.Proposal*`), mentioning proposals in an argument or a comment
   (`AppealUi` `Named.*`, `Mentions.*`, `Digest.ReasonProposal*`, `EmailTemplates` `Digest.ReasonProposal*`)

@@ -12,7 +12,7 @@ internal enum SendFailure
     /// <summary>
     /// The receiving server refused the recipient's mailbox for good (5.1.x but 5.1.7 and 5.1.8, 5.2.x, or a plain 5xx to RCPT TO).
     /// The only failure that can put a recipient on the suppression list, and only while the run of such refusals is short
-    /// (<see cref="SmtpRefusals.Suppresses"/>).
+    /// (<see cref="SmtpRefusals.IsDeadMailbox"/>).
     /// </summary>
     Mailbox,
 
@@ -44,17 +44,18 @@ internal static partial class SmtpRefusals
     internal static readonly TimeSpan UnreachablePause = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// How many mailbox refusals in a row on the MP stream (design 8.19.6, owner 2026-12-14) are taken as dead mailboxes. At the
+    /// How many mailbox refusals in a row on a stream (design 8.19.6, owner 2026-12-14) are taken as dead mailboxes. At the
     /// fifth, with no send between, the cause is more likely ours (the provider, our sender's standing) than five dead mailboxes:
-    /// the stream pauses for <see cref="StreamPause"/> and nobody is suppressed until a send succeeds.
+    /// the message is retried, nobody is suppressed, and the MPs' stream pauses for <see cref="StreamPause"/>, until a send succeeds.
     /// </summary>
     internal const int MailboxRunLimit = 5;
 
     /// <summary>
-    /// Whether a mailbox refusal suppresses its address, given how many mailbox refusals in a row the stream has had with this
-    /// one counted (reset by any successful send): the first four do, the fifth and later do not (design 8.19.6).
+    /// Whether a mailbox refusal is taken as a dead mailbox, given how many mailbox refusals in a row the stream has had with this
+    /// one counted (reset by any successful send): the first four are, the fifth and later are not (design 8.19.6). A message to
+    /// a dead mailbox is not tried again, and an MP's address goes on the suppression list.
     /// </summary>
-    public static bool Suppresses(int refusalsInRow) => refusalsInRow < MailboxRunLimit;
+    public static bool IsDeadMailbox(int refusalsInRow) => refusalsInRow < MailboxRunLimit;
 
     public static SendFailure Classify(Exception error)
     {

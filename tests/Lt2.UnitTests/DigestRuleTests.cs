@@ -308,9 +308,9 @@ public sealed class DigestRuleTests
 
     private static NextSummaryFacts Facts(
         DateTimeOffset now, DateOnly[] sittings, DateOnly[]? weeklyMade = null, DateOnly[]? beforeVoteMade = null,
-        DateOnly[]? covered = null, int? last = null, bool weekly = true, bool beforeVote = true) =>
+        DateOnly[]? covered = null, DateOnly[]? committee = null, int? last = null, bool weekly = true, bool beforeVote = true) =>
         new(now, weekly ? Seven : null, beforeVote ? Noon : null, sittings.ToHashSet(), (weeklyMade ?? []).ToHashSet(),
-            (beforeVoteMade ?? []).ToHashSet(), (covered ?? []).ToHashSet(), last, 0.10m);
+            (beforeVoteMade ?? []).ToHashSet(), (covered ?? []).ToHashSet(), (committee ?? []).ToHashSet(), last, 0.10m);
 
     private static PlannedDate Planned(DateOnly day, string? stage = "adoption") => new("XVP-0412", day, stage, null, false);
 
@@ -346,6 +346,19 @@ public sealed class DigestRuleTests
             .ShouldBeNull("not planned and not changed notably: no summary holds it");
         DigestRules.NextSendingDay(Candidate("XVP-0412", participants: 111), Facts(wednesday, [Monday.AddDays(8)], last: 100))
             .ShouldBe(Monday.AddDays(7), "changed by 10 % or more: the coming weekly summary");
+    }
+
+    /// <summary>Design 8.32.5: the weekly summary holds a bill its main committee considers that week, so its page names that day.</summary>
+    [Fact]
+    public void A_bill_that_barely_changed_is_in_the_weekly_summary_of_the_week_its_committee_considers_it()
+    {
+        var wednesday = Vilnius(Monday.AddDays(2), 10);
+        var bill = Candidate("XVP-0412", participants: 105);
+        DateOnly[] sittings = [Monday.AddDays(8), Monday.AddDays(15)];
+        DigestRules.NextSendingDay(bill, Facts(wednesday, sittings, committee: [Monday.AddDays(14)], last: 100)).ShouldBe(Monday.AddDays(14));
+        DigestRules.NextSendingDay(bill, Facts(wednesday, [Monday.AddDays(8)], committee: [Monday.AddDays(14)], last: 100))
+            .ShouldBeNull("no sitting is known that week, so no weekly summary yet");
+        DigestRules.NextSendingDay(bill, Facts(wednesday, sittings, weeklyMade: [Monday.AddDays(14)], committee: [Monday.AddDays(14)], last: 100)).ShouldBeNull();
     }
 
     [Fact]

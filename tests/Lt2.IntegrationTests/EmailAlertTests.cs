@@ -142,6 +142,59 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
         await ShouldAnswerAsync(null);
     }
 
+    /// <summary>Design 9.4: the address is open to anyone, so however often it is asked the outbox is read once in a few seconds.</summary>
+    [Fact]
+    public async Task An_answer_is_kept_a_few_seconds_a_failed_read_included()
+    {
+        var clock = new Clock();
+        var outbox = new Outbox();
+        using var check = new Lt2.Web.Services.EmailHealthCheck(outbox, new ConfigurationBuilder().Build(), clock);
+        async Task<string> AnswerAsync()
+        {
+            var result = await check.CheckHealthAsync(new(), TestContext.Current.CancellationToken);
+            return result.Exception is null ? result.Description! : "unknown";
+        }
+
+        (await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => AnswerAsync()))).ShouldAllBe(a => a == "ok");
+        outbox.Stopped = ["codes"];
+        clock.Now += TimeSpan.FromSeconds(9);
+        (await AnswerAsync()).ShouldBe("ok");
+        outbox.Reads.ShouldBe(1);
+        clock.Now += TimeSpan.FromSeconds(1);
+        (await AnswerAsync()).ShouldBe("codes");
+
+        outbox.Stopped = null;
+        clock.Now += TimeSpan.FromSeconds(10);
+        (await AnswerAsync()).ShouldBe("unknown");
+        (await AnswerAsync()).ShouldBe("unknown");
+        outbox.Reads.ShouldBe(3);
+    }
+
+    private sealed class Outbox : Lt2.Notifications.IOutboxHealth
+    {
+        public string[]? Stopped { get; set; } = [];
+
+        public int Reads { get; private set; }
+
+        public async Task<IReadOnlyList<string>> StoppedAsync(CancellationToken cancellationToken)
+        {
+            Reads++;
+            await Task.Yield();
+            return Stopped ?? throw new NpgsqlException("The database did not answer.");
+        }
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+
+        public override long GetTimestamp() => Now.UtcTicks;
+    }
+
     /// <summary>The answer's status and whole body: <paramref name="words"/>, or "ok" when null.</summary>
     private async Task ShouldAnswerAsync(string? words)
     {

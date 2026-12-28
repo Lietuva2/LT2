@@ -1,12 +1,14 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Follows;
 
 namespace Lt2.ArchitectureTests;
 
 /// <summary>
 /// Design 8.34: the scripts of phone notifications are the site's own, write to no storage and load nothing from elsewhere; the
-/// service worker answers no page's request; the manifest and its pictures are shipped; the key is a secret of the web and the
-/// worker, made by the secrets script and never a value in the repository.
+/// service worker answers no page's request and asks the site only for what a new address of its browser needs; the manifest and its
+/// pictures are shipped; the key is a secret of the web and the worker, made by the secrets script and never a value in the repository.
 /// </summary>
 public sealed class PushScriptTests
 {
@@ -20,20 +22,25 @@ public sealed class PushScriptTests
     private static string Worker() => Script("Lt2.Web", "wwwroot", "push-worker.js");
 
     [Fact]
-    public void They_write_to_no_storage_load_nothing_and_send_nothing()
+    public void They_write_to_no_storage_and_load_nothing()
     {
         foreach (var script in new[] { Page(), Worker() })
         {
             script.ShouldNotContain("://");
-            Regex.IsMatch(script, @"\b(localStorage|sessionStorage|document\.cookie|indexedDB|caches|fetch|importScripts|XMLHttpRequest|WebSocket|sendBeacon|eval|new Function)\b").ShouldBeFalse();
+            Regex.IsMatch(script, @"\b(localStorage|sessionStorage|document\.cookie|indexedDB|caches|importScripts|XMLHttpRequest|WebSocket|sendBeacon|eval|new Function)\b").ShouldBeFalse();
             Regex.IsMatch(script, @"\bimport\s*\(").ShouldBeFalse();
         }
     }
 
     [Fact]
-    public void The_service_worker_only_shows_notifications_and_opens_their_page()
+    public void The_service_worker_only_shows_notifications_opens_their_page_and_tells_the_site_its_new_address()
     {
-        Regex.Matches(Worker(), @"addEventListener\(""(\w+)""").Select(m => m.Groups[1].Value).ShouldBe(["push", "notificationclick"]);
+        Regex.Matches(Worker(), @"addEventListener\(""(\w+)""").Select(m => m.Groups[1].Value).ShouldBe(["push", "notificationclick", "pushsubscriptionchange"]);
+        Regex.Count(Page(), @"\bfetch\b").ShouldBe(0);
+        Regex.Count(Worker(), @"\bfetch\b").ShouldBe(3);
+        Regex.Matches(Worker(), @"\bfetch\(""([^""]+)""").Select(m => m.Groups[1].Value)
+            .ShouldBe([PhoneNoticeRoutes.Mine, ApiRoutes.Auth.Antiforgery, PhoneNoticeRoutes.Devices]);
+        Worker().ShouldContain($"\"{ApiHeaders.Antiforgery}\": token");
         Worker().ShouldContain("page.origin === self.location.origin");
     }
 

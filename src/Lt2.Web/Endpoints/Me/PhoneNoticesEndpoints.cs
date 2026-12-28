@@ -33,7 +33,7 @@ internal static class PhoneNoticesEndpoints
 
     private static async Task<IResult> AddAsync(PhoneDeviceRequest request, ClaimsPrincipal user, IPushNotices push, ErrorMapper errors, CancellationToken ct)
     {
-        var result = await push.AddAsync(user.UserId()!.Value, request.Endpoint, request.P256dh, request.Auth, ct);
+        var result = await push.AddAsync(user.UserId()!.Value, request.Endpoint, request.P256dh, request.Auth, request.Replaces, ct);
         return result.IsSuccess ? TypedResults.NoContent() : errors.ToResult(result.Error!);
     }
 

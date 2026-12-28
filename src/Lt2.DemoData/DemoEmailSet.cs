@@ -63,6 +63,7 @@ public static class DemoEmailSet
 
         // Codes stream.
         Add(MessageKinds.SignInCodeEmail, "sign-in-code", to => new SignInCodeEmail(to, "482915", 10));
+        Add(MessageKinds.SignInCodeEmail, "sign-in-code-same-browser", to => new SignInCodeEmail(to, "391674", 10, SameBrowser: true));
         Add(MessageKinds.SignInCodeEmail, "sign-in-code-email-change", to => new SignInCodeEmail(to, "730416", 10, SignInCodePurposes.EmailChange));
         Add(MessageKinds.EmailChangeCodeEmail, "email-change-code", to => new EmailChangeCodeEmail(to, "615208", 10));
         Add(MessageKinds.EmailChangeTakenEmail, "email-change-taken", to => new EmailChangeTakenEmail(to));

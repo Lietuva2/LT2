@@ -199,13 +199,26 @@ internal static class DigestRules
             .ThenBy(c => c.BillNumber, StringComparer.Ordinal)
             .ToList();
 
+    /// <summary>The Mondays whose weekly summary is still to be made, as far as the Seimas's sittings are known (<see cref="NextSendingDay"/>).</summary>
+    public static IEnumerable<DateOnly> WeeksToCome(DateOnly today, IReadOnlySet<DateOnly> sittingDays, IReadOnlySet<DateOnly> weeklyMade)
+    {
+        for (var monday = WeeklySendingDay(today); monday <= today.AddDays(SittingsKnownDays); monday = monday.AddDays(7))
+        {
+            if (!weeklyMade.Contains(monday) && sittingDays.Any(d => d >= monday && d < monday.AddDays(7)))
+            {
+                yield return monday;
+            }
+        }
+    }
+
     /// <summary>
     /// The day the next summary that would hold a record goes (design 8.12.2, owner 2026-11-18: the bill's page says it once
     /// the threshold is reached), by the rules of 8.4 as they stand now, for a record no prepared summary holds yet: the
     /// weekly summary of the first week from now that has a known sitting and is not prepared yet, when the record is planned
-    /// that week or changed notably since its last summary; the before-vote summary of the first of its planned sittings at a voted stage,
+    /// that week, has a committee day in it as the main committee's, or changed notably since its last summary; the before-vote summary of the first of its planned sittings at a voted stage,
     /// unless that week's Monday summary holds it (one already made, or one still to come, which holds every eligible record
-    /// planned that week); whichever goes first. Null when the record is not eligible or no such summary is known yet (the
+    /// planned that week); whichever goes first. The summary before a committee's sitting (8.32.5) is named only once it is
+    /// prepared. Null when the record is not eligible or no such summary is known yet (the
     /// Seimas's sittings are known about 10 days ahead; a time setting may be off). Moderators may still hold the bill or
     /// decline the summary, and the agenda may move, so the day is a plan.
     /// </summary>
@@ -224,20 +237,7 @@ internal static class DigestRules
         if (facts.WeeklyAt is not null)
         {
             var notably = ChangedNotably(candidate.For + candidate.Against, facts.ParticipantsAtLastSummary, facts.NotableShare);
-            for (var monday = firstMonday; monday <= today.AddDays(SittingsKnownDays); monday = monday.AddDays(7))
-            {
-                var week = monday;
-                if (facts.WeeklyMade.Contains(week) || !facts.SittingDays.Any(d => d >= week && d < week.AddDays(7)))
-                {
-                    continue;
-                }
-
-                if (notably || PlannedInWeek(candidate, week))
-                {
-                    weekly = week;
-                    break;
-                }
-            }
+            weekly = WeeksToCome(today, facts.SittingDays, facts.WeeklyMade).Where(w => notably || PlannedInWeek(candidate, w) || facts.CommitteeWeeks.Contains(w)).Select(w => (DateOnly?)w).FirstOrDefault();
         }
 
         DateOnly? beforeVote = null;
@@ -285,7 +285,8 @@ internal enum DigestPreparation
 /// What <see cref="DigestRules.NextSendingDay"/> reads besides the record: the time now, the time settings ("off" as null),
 /// the sitting days known from today; the Mondays whose weekly summary is made (any status) and
 /// the sittings whose before-vote summary is made; the sittings that week's Monday summary already holds the record
-/// for; its participants in its last counting summary (none: never in one); and <c>Digest:NotableChange</c>.
+/// for; the Mondays of the weeks its main committee has it on a sitting's agenda; its participants in its last counting summary
+/// (none: never in one); and <c>Digest:NotableChange</c>.
 /// </summary>
 internal sealed record NextSummaryFacts(
     DateTimeOffset Now,
@@ -295,5 +296,6 @@ internal sealed record NextSummaryFacts(
     IReadOnlySet<DateOnly> WeeklyMade,
     IReadOnlySet<DateOnly> BeforeVoteMade,
     IReadOnlySet<DateOnly> CoveredByMonday,
+    IReadOnlySet<DateOnly> CommitteeWeeks,
     int? ParticipantsAtLastSummary,
     decimal NotableShare);

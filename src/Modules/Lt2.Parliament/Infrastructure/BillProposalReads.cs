@@ -29,6 +29,18 @@ internal sealed class BillProposalReads(
         return (await FactsAsync(db, p => db.Bills.Any(b => b.Id == p.BillId && list.Contains(b.Number)), cancellationToken)).Select(f => f.Facts).ToList();
     }
 
+    public async Task<IReadOnlyList<ProposalFacts>> OfIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var list = ids.ToList();
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return (await FactsAsync(db, p => list.Contains(p.Id), cancellationToken)).Select(f => f.Facts).ToList();
+    }
+
     public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> TitlesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)

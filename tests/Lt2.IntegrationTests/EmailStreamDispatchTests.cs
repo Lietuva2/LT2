@@ -261,6 +261,57 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
     }
 
     /// <summary>
+    /// Design 6.8: a member's address that does not exist ends its email at once, not as one that gave up, so a handful of them raise
+    /// no alert (9.4). The fifth in a row with no send between looks like our own fault: it is retried as any failed attempt.
+    /// </summary>
+    [Fact]
+    public async Task A_members_address_refused_for_good_ends_its_email_and_the_fifth_in_a_row_is_retried()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        const string Mine = "payload->>'to' LIKE 'nera%@streams.pavyzdys.test'";
+        try
+        {
+            var transport = new RecordingTransport
+            {
+                Refuse = m => m.To.StartsWith("nera", StringComparison.Ordinal)
+                    ? new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, (SmtpStatusCode)550, new MimeKit.MailboxAddress("", m.To), "550 5.1.1 User unknown")
+                    : null,
+            };
+            await using var provider = WorkerServices(transport);
+            async Task DispatchAsync(string to)
+            {
+                await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(to));
+                await DrainAsync(provider);
+            }
+
+            for (var i = 1; i <= 4; i++)
+            {
+                await DispatchAsync($"nera{i}@streams.pavyzdys.test");
+            }
+
+            transport.Tried.ShouldBe(4, "none is tried again");
+            (await database.ScalarAsync<long>($"SELECT count(*) FROM notify.outbox WHERE {Mine}")).ShouldBe(0);
+            await DispatchAsync("yra@streams.pavyzdys.test");
+            for (var i = 5; i <= 9; i++)
+            {
+                await DispatchAsync($"nera{i}@streams.pavyzdys.test");
+            }
+
+            (await database.ScalarAsync<string>($"SELECT string_agg(concat_ws('|', payload->>'to', attempts, (failed_at IS NULL)::text), ',') FROM notify.outbox WHERE {Mine}"))
+                .ShouldBe("nera9@streams.pavyzdys.test|1|true", "the send in between ended the first run");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.suppression WHERE id <> ALL(@known)", ("known", _knownSuppressions))).ShouldBe(0, "a member's address is not suppressed");
+            await DispatchAsync("yra2@streams.pavyzdys.test");
+            transport.Sent.Count.ShouldBe(2, "the stream does not pause");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
     /// Design 8.19.6 (owner, 2026-12-14): five mailbox refusals in a row on the MP stream are more likely our fault than five dead
     /// mailboxes. The first four suppress their addresses; the fifth suppresses nobody, is retried as a failed attempt and pauses
     /// the stream; so does every later one until a send succeeds, which ends the run, across batches and workers.

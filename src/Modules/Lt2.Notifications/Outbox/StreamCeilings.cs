@@ -48,7 +48,7 @@ internal sealed class StreamSend
 
 /// <summary>
 /// A row of <c>notify.mailbox_refusal_run</c> (design 8.19.6): how many mailbox refusals in a row a stream has had since its last
-/// successful send, so the dispatcher sees the run across batches, calls and restarts (<see cref="Transports.SmtpRefusals.Suppresses"/>).
+/// successful send, so the dispatcher sees the run across batches, calls and restarts (<see cref="Transports.SmtpRefusals.IsDeadMailbox"/>).
 /// No address.
 /// </summary>
 internal sealed class MailboxRefusalRun

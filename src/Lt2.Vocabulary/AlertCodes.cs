@@ -39,6 +39,9 @@ public static class AlertStates
 
     /// <summary>It could not be checked, or there is nothing to check yet.</summary>
     public const string Unknown = "unknown";
+
+    /// <summary>What the alert watches is switched off, so there is nothing to go wrong.</summary>
+    public const string Off = "off";
 }
 
 /// <summary>What an alert's email says (design 9.4).</summary>

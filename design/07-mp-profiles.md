@@ -62,7 +62,9 @@ stands only on the profile, orders no list and is never added up per faction or 
   (a bill's title and link are the latest agenda's), then the day's approved agenda is applied (8.4), then the results
   newest vote first, so a sitting day's results come early in the run. An answer identical to the one stored is only
   marked as fetched again. The first run on an empty database reads the whole term; a run that broke off is resumed by
-  the next one. Statistics are recomputed after each run that changed anything.
+  the next one. Statistics are recomputed after each run that changed anything, and after one that follows a run that broke off.
+  A failed run is a failed job on "Foniniai darbai" (6.3), forgotten there after 7 days; one stopped with the worker
+  is "Nutrūko", not a fault.
 - **An answer that cannot be applied as it stands.** One the parsers cannot read stops the run when the rest depends on
   it (the terms, the MPs, the sessions, a session's sittings); a sitting's agenda or proceedings, or a vote's result, is
   left unparsed and passed over, the run goes on with the next and is marked failed at its end, and the next run asks for

@@ -147,6 +147,47 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
         "SELECT count(*) FROM notify.outbox WHERE kind = 'email.pledge-reminder' AND payload->>'reference' = @r", ("r", reference));
 
     /// <summary>
+    /// Design 8.30.2, 8.30.5: a member who pledged pays on the campaign's page while it is open, while it awaits its outcome and after a
+    /// reached closing, and changes the pledge only while it is open; after an unreached closing nobody is offered to pay or to support.
+    /// </summary>
+    [Theory]
+    [InlineData("reached")]
+    [InlineData("not-reached")]
+    public async Task A_members_page_offers_to_pay_a_pledge_until_the_campaign_closes_unreached(string outcome)
+    {
+        var admin = await AdministratorAsync();
+        await NoOpenCampaignAsync();
+        try
+        {
+            var id = await OpenAsync(admin.Browser, Campaign());
+            var (member, _) = await Paysera.MemberAsync("Mokanti Narė");
+            using var _m = member;
+            (await member.PostAsync(PledgeRoutes.Pledge, new PledgeRequest { Amount = 20, Kind = "once" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            async Task ShouldShowAsync(string when, int pay, int mine, int change, bool gift)
+            {
+                Paysera.Services.GetRequiredService<PledgeCampaignMemo>().Clear(); // changed in the table and through the other host
+                var page = await member.Client.GetStringAsync(PledgeRoutes.Page);
+                Regex.Count(page, "id=\"pledge-pay-online-form\"").ShouldBe(pay, when);
+                Regex.Count(page, "id=\"pledge-mine\"").ShouldBe(mine, when);
+                Regex.Count(page, "id=\"pledge-pay-change\"").ShouldBe(change, when);
+                page.Contains("id=\"pledge-gift-form\"", StringComparison.Ordinal).ShouldBe(gift, when);
+            }
+
+            await ShouldShowAsync("open", 1, 1, 1, gift: true);
+            await Database.ExecuteAsync("UPDATE identity.pledge_campaign SET last_day = current_date - 2 WHERE id = @c", ("c", id));
+            await ShouldShowAsync("awaiting", 1, 1, 0, gift: true);
+            (await admin.Browser.PostAsync(PledgeRoutes.AdminCloseOf(id), new PledgeCloseRequest { Outcome = outcome })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var reached = outcome == "reached";
+            await ShouldShowAsync(outcome, reached ? 1 : 0, reached ? 1 : 0, 0, gift: reached);
+        }
+        finally
+        {
+            await NoOpenCampaignAsync();
+            await Database.ExecuteAsync("DELETE FROM identity.pledge_campaign WHERE title = 'Serveris metams'");
+        }
+    }
+
+    /// <summary>
     /// Design 8.30.1 (owner, 2026-12-05): once pledges and what came in make the goal, an administrator asks the unpaid to pay
     /// while the campaign stays open, at most once in 14 days each; from then the campaign closes only reached, a new pledge's
     /// confirmation asks for the payment, and a monthly pledge gets its month's ask a calendar month after the last.

@@ -80,6 +80,29 @@ internal static class PushRules
         return time >= From && time < Until;
     }
 
+    /// <summary>
+    /// When a notification written at <paramref name="createdAt"/> that could be tried at <paramref name="at"/> may go: then, or, when
+    /// a late worker or a busy push service has put it off past <see cref="Until"/>, at the next <see cref="From"/>. One written
+    /// outside the hours answers a person's own press (the first one on a device) and never waits.
+    /// </summary>
+    public static DateTimeOffset MayGoAt(DateTimeOffset createdAt, DateTimeOffset at)
+    {
+        if (InHours(at) || !InHours(createdAt))
+        {
+            return at;
+        }
+
+        var local = TimeZoneInfo.ConvertTime(at, VilniusTime.Zone).DateTime;
+        var morning = DateOnly.FromDateTime(local).AddDays(TimeOnly.FromDateTime(local) < From ? 0 : 1).ToDateTime(From);
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(morning, VilniusTime.Zone), TimeSpan.Zero);
+    }
+
+    /// <summary>
+    /// How long a push service may refuse everything for a device before it is forgotten: long enough for a fault of our own (the
+    /// key, a message's form) to be put right first.
+    /// </summary>
+    public static readonly TimeSpan RefusedFor = TimeSpan.FromDays(7);
+
     /// <summary>A device is told only what the job first saw after notifications were turned on there.</summary>
     public static bool Tells(DateTimeOffset addedAt, DateTimeOffset firstSeen) => addedAt <= firstSeen;
 

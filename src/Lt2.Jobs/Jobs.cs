@@ -117,7 +117,8 @@ public sealed class ParliamentImportJob(IParliamentImport import, IBillCards bil
 
     [JobDisplayName("Seimas import (scheduled: runs only when due)")]
     [Queue(JobQueues.Import)]
-    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+    [AutomaticRetry(Attempts = 0)]
+    [FailedJobExpires(days: 7)]
     public async Task RunAsync(PerformContext? context, CancellationToken cancellationToken)
     {
         var due = await import.DueAsync(cancellationToken);
@@ -140,6 +141,7 @@ public sealed class ParliamentImportJob(IParliamentImport import, IBillCards bil
         {
             // Logged as an error for the alerting in design 9.4; not retried at once (the next period retries).
             logger.LogError("Parliament import failed: {Error}", outcome.Error);
+            throw new InvalidOperationException($"The Seimas import failed ({outcome.Error}). What was fetched is kept; the next run tries again.");
         }
     }
 }

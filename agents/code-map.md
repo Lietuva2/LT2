@@ -19,7 +19,7 @@ src/Lt2.Web                host: API endpoints in Endpoints/<Module>/ (one per f
                            storage through the web host's own pool, no Hangfire server; Endpoints/SecurityTxt.cs: /.well-known/security.txt,
                            only when Site:SecurityContact is set (design 6.7)
 src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, aggregates, summaries, follows, AI summaries,
-                           clean-ups): the worker runs them, the web host only loads their types so the dashboard can
+                           clean-ups; FailedJobExpires.cs: a failed import leaves the dashboard after 7 days): the worker runs them, the web host only loads their types so the dashboard can
                            enqueue a recurring job; each takes a CancellationToken (the import's jobs also Hangfire's
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
                            jobs (design 7.2), registered with Cron.Never(); BillCardsJob (`bill-cards`): the bills'

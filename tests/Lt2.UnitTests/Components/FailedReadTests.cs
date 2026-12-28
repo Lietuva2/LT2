@@ -388,6 +388,9 @@ public sealed class FailedReadTests : BunitContext
         var part = Render<OrganisationManage>(p => p.Add(c => c.Slug, "pavyzdine-asociacija").Add(c => c.Status, OrganisationStatuses.Active));
 
         part.Find($"#remove-{removed.Id}").Click();
+        part.Find($"#remove-ask-{removed.Id}").TextContent.ShouldStartWith("Tomas");
+        _organisations.Calls.ShouldNotContain("RemoveRepresentativeAsync", "a press asks first");
+        part.Find($"#remove-confirm-{removed.Id}").Click();
 
         part.WaitForAssertion(() => part.Find("[role=alert] p").TextContent.ShouldBe(Said(failure)));
         part.FindAll($"#representative-{removed.Id}").ShouldBeEmpty();
