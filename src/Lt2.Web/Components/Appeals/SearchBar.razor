@@ -1,11 +1,12 @@
 @inject IStringLocalizer<Lt2.Web.Components.PageText> P
 
-@* A list's search (owner, 2026-12-05): its label, the field and "Ieškoti" beside it, which applies the whole form (the
-   filters under "Filtrai" too), and "Išvalyti" once anything is set. Enter in the field presses "Ieškoti". *@
+@* A list's search (owner, 2026-12-05): the field and "Ieškoti" beside it, which applies the whole form (the filters under
+   "Filtrai" too), and "Išvalyti" once anything is set. What to type stands in the empty field, not above it, and is the
+   field's name for a screen reader (owner, 2026-12-28). Enter in the field presses "Ieškoti". *@
 <div class="field search-bar">
-    <label for="@Id">@Label</label>
+    <label class="visually-hidden" for="@Id">@Label</label>
     <div class="search-bar__row">
-        <input class="input" id="@Id" name="q" type="search" value="@Value" maxlength="@MaxLength" autocomplete="off" />
+        <input class="input" id="@Id" name="q" type="search" value="@Value" maxlength="@MaxLength" placeholder="@Label" autocomplete="off" />
         <button class="btn" type="submit" id="@(Id + "-search")">@P["Search.Button"]</button>
         @if (ClearHref is not null)
         {

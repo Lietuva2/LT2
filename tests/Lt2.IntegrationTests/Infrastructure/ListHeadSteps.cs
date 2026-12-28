@@ -46,21 +46,18 @@ public static partial class ListHeadSteps
     }
 
     /// <summary>
-    /// The head of the five pages that are the tabs of "Seimas" (design 8.21): the heading "Seimas" and the sticky
-    /// <c>main &gt; .page-head</c> that holds the tab row alone, from the heading to the head's closing tag. Nothing else
-    /// stands in it: not the page's own heading, the lead, the views of "Projektai" or the filters.
+    /// A list's head (design 8.21): the one heading, the page's own name, with the "i" beside it that says what the page is; no
+    /// lead on the ground. Returns the head from the heading to the end of the "i".
     /// </summary>
-    public static string SeimasHead(string html)
+    public static string Heading(string html, string name)
     {
-        var start = html.IndexOf("<h1 class=\"seimas-title\">", StringComparison.Ordinal);
-        start.ShouldBeGreaterThan(0, "the page has the heading \"Seimas\"");
-        var end = html.IndexOf("</div>", start, StringComparison.Ordinal) + "</div>".Length;
-        var head = html[start..end];
-        head.ShouldMatch("^<h1 class=\"seimas-title\">Seimas</h1>\\s*<div class=\"page-head\" id=\"page-head\"><nav class=\"row tabs project-tabs\"");
-        head.ShouldEndWith("</nav></div>");
-        head.ShouldNotContain("class=\"lead\"");
-        head.ShouldNotContain("<form");
-        return head;
+        Regex.Count(html, "<h1[ >]").ShouldBe(1, "one heading");
+        var start = html.IndexOf($"<div class=\"page-title\"><h1>{name}</h1>", StringComparison.Ordinal);
+        start.ShouldBeGreaterThan(0, $"the page is headed \"{name}\"");
+        var end = html.IndexOf("class=\"stack list-top\"", start, StringComparison.Ordinal);
+        end.ShouldBeGreaterThan(start, "the views, the search and the filters follow");
+        html.ShouldNotContain("project-tabs");
+        return html[start..end];
     }
 
     /// <summary>The first tag after a sheet's opening tag, with only white space before it.</summary>

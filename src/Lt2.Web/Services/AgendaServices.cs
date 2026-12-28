@@ -12,12 +12,11 @@ namespace Lt2.Web.Services;
 
 /// <summary>
 /// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, the
-/// planned bills' stage results of their own days, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5), with the
-/// Notifications module's summary days for the bills whose threshold is reached (<see cref="RowSummaries"/>, design 8.12.2). It
+/// planned bills' stage results of their own days, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5). It
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
 internal sealed class AgendaReads(
-    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations, RowSummaries summaries,
+    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations,
     ICommitteeReads committees, TimeProvider clock)
 {
     public async Task<AgendaResponse> ReadAsync(CancellationToken ct)
@@ -42,16 +41,12 @@ internal sealed class AgendaReads(
         var states = await appeals.BillStatesAsync(numbers.Concat(committeeNumbers).Distinct().ToList(), ct);
         string? PlainOf(string number) => states.GetValueOrDefault(number)?.PlainTitle;
 
-        // Design 8.12.2 (owner, 2026-11-21): a reached bill's row names its summary's day, read once for every row.
-        var summaryOf = await summaries.OfAsync(states.Values.Select(s => (s.RecordId, s.Status, s.Threshold.Reached)), ct);
-        AgendaRecordResponse? Record(BillRecordState? state) => RecordOf(state, summaryOf);
-
         var plannedNumbers = planned.Select(p => p.BillNumber).Distinct().ToList();
 
         // Design 8.32.4: each planned bill's next committee day.
         var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct);
-        var committeeDays = CommitteeRows.Map(committeeSittings, states, summaryOf, shown);
+        var committeeDays = CommitteeRows.Map(committeeSittings, states, shown);
         var read = await parliament.AgendaReadAsync(ct);
         // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
         // for every row (none to read without a planned item).
@@ -77,7 +72,7 @@ internal sealed class AgendaReads(
                             // Owner, 2026-12-01: once the Seimas voted on the bill that day, the row's stage is the one it voted on.
                             var result = seimas.GetValueOrDefault((p.BillNumber, p.Date));
                             return new AgendaItemResponse(
-                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, Record(state),
+                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, RecordOf(state),
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
                             {
                                 Place = p.Position,
@@ -101,7 +96,7 @@ internal sealed class AgendaReads(
         var votes = recent
             .Select(v => new AgendaVoteResponse(
                 v.Vote.Id, v.Vote.Bill!.Number, v.Vote.Bill.Title, v.Vote.Stage, v.Vote.HeldAt, v.Vote.IsConsensus, v.Totals.ToResponse(), v.OfficialNote,
-                Record(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number))
+                RecordOf(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number))
             {
                 BroadInterest = states.GetValueOrDefault(v.Vote.Bill.Number)?.BroadInterest == true,
             })
@@ -134,15 +129,8 @@ internal sealed class AgendaReads(
             ? []
             : shown.Select(o => new AgendaOrganisationResponse(o.Slug, o.Name, new OrganisationLabelResponse(o.Label.ConfirmedBy, o.Label.Domain), o.Stance)).ToList();
 
-    /// <summary>A row's numbers (<see cref="Numbers"/>) with its summary's day when its threshold is reached (design 8.12.2).</summary>
-    internal static AgendaRecordResponse? RecordOf(BillRecordState? state, IReadOnlyDictionary<Guid, RecordSummaryResponse> summaryOf)
-    {
-        var numbers = Numbers(state);
-        return numbers is { Id: { } id } && summaryOf.TryGetValue(id, out var summary) ? numbers with { Summary = summary } : numbers;
-    }
-
     /// <summary>A bill the catalogue knows has numbers (zeros while nobody took part); one it does not know has none.</summary>
-    private static AgendaRecordResponse? Numbers(BillRecordState? state) =>
+    internal static AgendaRecordResponse? RecordOf(BillRecordState? state) =>
         state is null ? null : new AgendaRecordResponse(state.RecordId, state.Status, AppealMapping.Map(state.Counts), AppealMapping.Map(state.Threshold));
 }
 

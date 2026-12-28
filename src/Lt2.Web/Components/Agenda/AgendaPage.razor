@@ -11,7 +11,7 @@
 
 @* The agenda (design 8.11.1): public, server-rendered, readable without JavaScript. What the Seimas plans to consider, by
    day, earliest first, from the lrs.lt agenda (10–12 days ahead, changes often: "Planuojama …", never a countdown); the
-   votes already held are the tab "Balsavimai" (the vote history). The rows are the front page's
+   votes already held are under "Balsavimai" (the vote history). The rows are the front page's
    (TimelineItem; owner, 2026-11-19: they look the same, one component): a coming bill offers "Prašau balsuoti" in its row, a visitor's sides lead to signing in
    and back to the bill, a member's mark and side column are islands filled in the browser from their own answer
    (MyAgendaState), so the server renders the same page for every member and nothing per person is in it. Without the
@@ -20,12 +20,10 @@
 <PageTitle>@T["Agenda.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@T["Agenda.Title"]" Description="@T["Preview.Agenda"]" />
 
-@* Design 8.21, 8.16.5: the head of the tab "Projektai" (the heading "Seimas", then the tab row, the only part that stays at
-   the top of the screen); the views of the tab and the lead scroll away. *@
-<SeimasHead Current="SeimasTab.Projects" />
-<div class="stack page-head__rest">
+@* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai" and the order. *@
+<PageHeading Title="@A["List.Title"]" Hint="@T["Agenda.Lead"]" />
+<div class="stack list-top">
     <ProjectViews Current="ProjectView.Agenda" />
-    <p class="lead">@T["Agenda.Lead"]</p>
     <AuthorizeView>
         <Authorized>
             <Lt2.Web.Client.Components.NeedsScript />
@@ -42,7 +40,7 @@
 <ListSwitch Shown="_part" Marked="_marked" Mine="_mine" All="_all" Href="part => List(part)" />
 </div>
 
-@* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays under the tab row while the sheet scrolls past,
+@* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays at the top of the screen while the sheet scrolls past,
    as the committees' sheet's "Komitetų posėdžiai" does, so the reader sees whose sitting a day is (owner, 2026-12-04).
    Nothing stands under it: what the numbers are is said on the bill's page and the methodology (owner, 2026-11-21). *@
 <section class="sheet stack" aria-labelledby="h-coming" id="agenda-coming">
@@ -146,24 +144,13 @@
 }
 
 @code {
-    /// <summary>"Rikiuoti: pagal aktyvumą · pagal Seimo darbotvarkę", plain links for the whole page.</summary>
+    /// <summary>"Rikiuoti: pagal aktyvumą" or "pagal Seimo darbotvarkę", for the whole page.</summary>
     private RenderFragment Orders => __builder =>
     {
-        <span id="sort">
-            @T["Agenda.Sort"]@(" ")
-            @if (BySeimas)
-            {
-                <a href="@AgendaPaging.Address(Kept(AgendaPaging.Agenda), _planned, NoVoted)" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</a>
-                @(" · ")
-                <b aria-current="true" id="sort-seimo">@T["Agenda.Sort.Seimas"]</b>
-            }
-            else
-            {
-                <b aria-current="true" id="sort-aktyvumas">@T["Agenda.Sort.Activity"]</b>
-                @(" · ")
-                <a href="@AgendaPaging.Address(Kept(AgendaPaging.AgendaBySeimas), _planned, NoVoted)" id="sort-seimo">@T["Agenda.Sort.Seimas"]</a>
-            }
-        </span>
+        <SortBox Label="@T["Agenda.Sort"]" Current="@(BySeimas ? "seimo" : "aktyvumas")" Options="@([
+            new("aktyvumas", T["Agenda.Sort.Activity"], AgendaPaging.Address(Kept(AgendaPaging.Agenda), _planned, NoVoted)),
+            new("seimo", T["Agenda.Sort.Seimas"], AgendaPaging.Address(Kept(AgendaPaging.AgendaBySeimas), _planned, NoVoted)),
+        ])" />
     };
 
     private AgendaResponse? _agenda;

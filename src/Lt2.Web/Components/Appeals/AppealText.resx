@@ -176,8 +176,8 @@
 <data name="Interest.MineNone" xml:space="preserve"><value>Čia dar nėra jūsų sekamų projektų.</value></data>
 <data name="Interest.MineNone.Votes" xml:space="preserve"><value>Balsavimų dėl jūsų sekamų projektų čia dar nėra.</value></data>
 <data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>
-<data name="Interest.ToAll" xml:space="preserve"><value>Visi aktyvūs projektai: {0} →</value></data>
-<data name="Interest.ToAll.Closed" xml:space="preserve"><value>Visi uždaryti projektai: {0} →</value></data>
+<data name="Interest.ToAll" xml:space="preserve"><value>Visi svarstomi projektai: {0} →</value></data>
+<data name="Interest.ToAll.Closed" xml:space="preserve"><value>Visi baigti svarstyti projektai: {0} →</value></data>
 <data name="Interest.ToAll.Votes" xml:space="preserve"><value>Visi balsavimai: {0} →</value></data>
 <data name="Interest.ToAll.Planned" xml:space="preserve"><value>Visi Seimo posėdžių projektai: {0} →</value></data>
 <data name="Interest.ToAll.Committees" xml:space="preserve"><value>Visi komitetų posėdžių projektai: {0} →</value></data>
@@ -187,14 +187,15 @@
 <data name="List.InCommittee" xml:space="preserve"><value>Svarstomi komitete per 14 dienų</value></data>
 <data name="List.Committee" xml:space="preserve"><value>Komitetas</value></data>
 <data name="List.AllCommittees" xml:space="preserve"><value>Visi komitetai</value></data>
-<data name="List.Search" xml:space="preserve"><value>Projekto Nr. arba pavadinimas</value></data>
+<data name="List.Search" xml:space="preserve"><value>Pavadinimas ar numeris</value></data>
 <data name="List.SearchButton" xml:space="preserve"><value>Rodyti</value></data>
 <data name="List.Sort.aktyvumas" xml:space="preserve"><value>pagal aktyvumą</value></data>
 <data name="List.Sort.data" xml:space="preserve"><value>pagal planuojamą datą</value></data>
-<data name="List.Tab.Active" xml:space="preserve"><value>Aktyvūs</value></data>
-<data name="List.OtherActive" xml:space="preserve"><value>Rasta tarp aktyvių projektų: {0} →</value></data>
-<data name="List.OtherClosed" xml:space="preserve"><value>Rasta tarp uždarytų projektų: {0} →</value></data>
-<data name="List.Tab.Closed" xml:space="preserve"><value>Uždaryti</value></data>
+<data name="List.Tab.Agenda" xml:space="preserve"><value>Artimiausi</value></data>
+<data name="List.Tab.Active" xml:space="preserve"><value>Svarstomi</value></data>
+<data name="List.OtherActive" xml:space="preserve"><value>Rasta tarp svarstomų projektų: {0} →</value></data>
+<data name="List.OtherClosed" xml:space="preserve"><value>Rasta tarp baigtų svarstyti projektų: {0} →</value></data>
+<data name="List.Tab.Closed" xml:space="preserve"><value>Baigti</value></data>
 <data name="List.Tabs" xml:space="preserve"><value>Projektų sąrašai</value></data>
   <data name="What.None" xml:space="preserve"><value>Šio projekto aprašymo dar nėra.</value></data>
 <data name="What.Source.ai-draft" xml:space="preserve"><value>Sukurta DI · taisė žmonės</value></data>
@@ -310,12 +311,12 @@
   <data name="Method.Digests.ReviewValue" xml:space="preserve"><value>kiekviena suvestinė paruošiama {0} val. anksčiau; kol ji nebuvo išsiųsta, moderatoriai gali paslėpti argumentą (jo vietą užima kitas tos pusės argumentas), sulaikyti projekto siuntimą arba suvestinės nesiųsti. Skaičiai – tokie, kokie yra išsiunčiant.</value></data>
   <data name="List.Sort.naujausia" xml:space="preserve"><value>pagal naujausią veiklą</value></data>
   <data name="List.LastActivity" xml:space="preserve"><value>Paskutinė veikla {0}</value></data>
-<data name="List.Tab.Proposals" xml:space="preserve"><value>Pasiūlymai</value></data>
-<data name="ProposalList.Title" xml:space="preserve"><value>Pasiūlymai projektams</value></data>
+<data name="List.Tab.Proposals" xml:space="preserve"><value>Pataisos</value></data>
+<data name="ProposalList.Title" xml:space="preserve"><value>Siūlomos pataisos</value></data>
 <data name="ProposalList.Lead" xml:space="preserve"><value>Pataisos, kurias Seimo nariai ir organizacijos pateikė svarstomiems projektams. Palaikykite tas, kurioms Seimas turėtų pritarti.</value></data>
 <data name="ProposalList.Found" xml:space="preserve"><value>Projektų su pasiūlymais: {0}</value></data>
 <data name="ProposalList.None" xml:space="preserve"><value>Aprašytų svarstomų pasiūlymų nėra.</value></data>
-<data name="ProposalList.Search" xml:space="preserve"><value>Ieškoti pasiūlymų</value></data>
+<data name="ProposalList.Search" xml:space="preserve"><value>Ieškoti pataisų</value></data>
 <data name="ProposalList.NotFound" xml:space="preserve"><value>Pagal šią paiešką pasiūlymų nerasta.</value></data>
 <data name="ProposalList.All" xml:space="preserve"><value>Visi projekto pasiūlymai: {0}</value></data>
 <data name="ProposalList.Sort.palaikymas" xml:space="preserve"><value>pagal palaikymą</value></data>

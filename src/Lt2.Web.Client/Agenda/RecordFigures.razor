@@ -1,96 +1,37 @@
 @using Lt2.Api.Contracts.Agenda
-@using Lt2.Api.Contracts.Digests
 @inject IStringLocalizer<AppealUi> L
 
-@* A bill's public numbers in a row of the timeline (design 8.7, 8.11.1): both sides, one number each (owner, 2026-11-21: a
-   list carries no count for accounts older than 30 days; the bill's page does), the bar and the threshold; a bill nobody
-   took part in says so, unless the row offers the sides (owner, 2026-11-19: "minimise non-essential texts"; the buttons
-   stand there instead) or the member's own answer has a side (the page's agenda is up to a minute old, so a member who has
-   just taken a side must not read that nobody has); a closed one always says "Niekas nedalyvavo". A line breaks only after
-   a "·", never inside a part ("The row lines up"). The bills' list adds one more part, "argumentų N" (owner, 2026-11-23:
-   next to the participants; only when there are any), after the threshold's or the summary's. The block stands under the word "Dalyviai" (owner, 2026-11-23: each
-   block of numbers in a row says whose they are; the Seimas's result stands under "Seimas"), and is left out altogether
-   where it would hold nothing. Nothing under the list explains the numbers: the bill's page and the methodology do. Plain markup, no island of its own: the server renders it in every row, and the member's island of a
-   row (MyAgendaSide) renders the same component, with the bill's live numbers after the member's own action. *@
-@if (Record.Counts.For + Record.Counts.Against > 0 || !HideNobody)
+@* A bill's public numbers in a row of the timeline (design 8.7, 8.11.1): both sides on one line and, in the bills' list, the number of
+   arguments, then the bar. Nothing at all while nobody took part (owner, 2026-12-28). How many took part, the threshold and the summary are on
+   the bill's page. A line breaks only after a "·". Where the Seimas's result stands in the same column the block carries the
+   word "Dalyviai", so each block says whose numbers it has (owner, 2026-11-23). Plain markup, no island of its own: the server
+   renders it in every row, and the member's part of a row (MyAgendaSide) renders the same component, with the bill's live
+   numbers after the member's own action. *@
+@if (Record.Counts.For + Record.Counts.Against > 0)
 {
     <div class="tl-block">
-        <span class="label">@L["Row.Participants"]</span>
-        @if (Record.Counts.For + Record.Counts.Against == 0)
+        @if (Labelled)
         {
-            <span class="small" id="@(Id is null ? null : "home-nobody-" + Id)">@L[Record.Status == BillRecordStatuses.Closed ? "Agenda.NobodyClosed" : "Agenda.Nobody"]</span>
+            <span class="label">@L["Row.Participants"]</span>
         }
-        else
-        {
-            <span class="small num" id="@(Id is null ? null : "home-counts-" + Id)">
-                <span class="nowrap"><span class="choice choice--for">@L["Agenda.For"]</span> @Display.Number(Record.Counts.For) ·</span>
-                <span class="nowrap"><span class="choice choice--against">@L["Agenda.Against"]</span> @Display.Number(Record.Counts.Against)</span>
-            </span>
-            <SplitBar For="Record.Counts.For" Against="Record.Counts.Against" Abstain="0" Small="true" />
-            @* Once the threshold is reached the line no longer measures towards it (design 8.12.2, owner 2026-11-18: as the bill's page
-               drops its ruler): the participants and, without the threshold's number, the summary's day (owner, 2026-11-21: the one
-               planned that would hold the bill, else the last one really sent; no trial variants), else "riba pasiekta". *@
-            <span class="small num">@if (Record.Threshold.Reached)
-                {
-                    <span class="nowrap"><b>@Display.Number(Record.Threshold.Participants)</b> @L["Agenda.Participants." + NumberForms.Of(Record.Threshold.Participants)] ·</span>@ArgumentsPart@(" ")<span class="nowrap">@StatusPart</span>
-                }
-                else if (Record.Arguments is > 0)
-                {
-                    @* The two counts stand together, the threshold after them (owner, 2026-11-23). *@
-                    <span class="nowrap"><b>@Display.Number(Record.Threshold.Participants)</b> @L["Agenda.Participants." + NumberForms.Of(Record.Threshold.Participants)] ·</span>@ArgumentsPart@(" ")<span class="nowrap">@L.Format("Threshold.Limit", Display.Number(Record.Threshold.Value))</span>
-                }
-                else
-                {
-                    <span class="nowrap"><b>@Display.Number(Record.Threshold.Participants)</b> @L.Format("Threshold.Progress." + NumberForms.Of(Record.Threshold.Participants), Display.Number(Record.Threshold.Value))</span>
-                }</span>
-        }
+        <span class="small num" id="@(Id is null ? null : "home-counts-" + Id)">
+            <span class="nowrap"><b>@Display.Number(Record.Counts.For)</b> @L["Agenda.For"] ·</span>
+            <span class="nowrap"><b>@Display.Number(Record.Counts.Against)</b> @L["Agenda.Against"]@(Record.Arguments is > 0 ? " ·" : null)</span>
+            @if (Record.Arguments is { } arguments and > 0)
+            {
+                @(" ")<span class="nowrap">@L.Format("Row.Arguments." + NumberForms.Of(arguments), Display.Number(arguments))</span>
+            }
+        </span>
+        <SplitBar For="Record.Counts.For" Against="Record.Counts.Against" Abstain="0" Small="true" />
     </div>
 }
 
 @code {
     [Parameter, EditorRequired] public AgendaRecordResponse Record { get; set; } = default!;
 
-    /// <summary>
-    /// Leaves out "Niekas nenurodė, ko prašo": the row offers the sides, or the member's own answer says they have one.
-    /// </summary>
-    [Parameter] public bool HideNobody { get; set; }
+    /// <summary>The Seimas's result stands above the numbers: the block says whose they are.</summary>
+    [Parameter] public bool Labelled { get; set; }
 
-    /// <summary>
-    /// The number of arguments (list rows only), straight after the participants and before the threshold or the summary, as a
-    /// part that ends in " ·" (owner, 2026-11-23: the two counts on one line, the longer text after them).
-    /// </summary>
-    private RenderFragment ArgumentsPart => __builder =>
-    {
-        if (Record.Arguments is { } arguments and > 0)
-        {
-            @(" ")<span class="nowrap">@L.Format("Agenda.Arguments", Display.Number(arguments)) ·</span>
-        }
-    };
-
-    /// <summary>The bill's number, for the link of a summary already sent to the summary's page, open on this bill's item; none: no link.</summary>
-    [Parameter] public string? BillNumber { get; set; }
-
-    /// <summary>
-    /// What a bill whose threshold is reached says in place of the threshold: the summary planned or sent, or "riba pasiekta". A summary
-    /// already sent has a public page (design 8.19), so its text is a link to it, opened on this bill (owner, 2026-11-23); a planned one
-    /// has none yet and stays plain text.
-    /// </summary>
-    private RenderFragment StatusPart => __builder =>
-    {
-        if (Record.Summary is not { } summary)
-        {
-            @L["Agenda.Reached"].Value
-        }
-        else if (summary.Kind == RowSummaryKinds.Sent && !string.IsNullOrEmpty(BillNumber))
-        {
-            <a href="@DigestRoutes.PageAt(summary.Day, Guid.Empty, BillNumber)">@L.Format("Agenda.Summary." + summary.Kind, Display.Day(summary.Day))</a>
-        }
-        else
-        {
-            @L.Format("Agenda.Summary." + summary.Kind, Display.Day(summary.Day))
-        }
-    };
-
-    /// <summary>The row's place (see MyAgendaSide), for the ids of the line "nobody yet" and the counts; none when not given.</summary>
+    /// <summary>The row's place (see MyAgendaSide), for the counts' id; none when not given.</summary>
     [Parameter] public string? Id { get; set; }
 }

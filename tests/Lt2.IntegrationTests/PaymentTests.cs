@@ -390,7 +390,14 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             }
 
             (await member.GetJsonAsync<PledgeCampaignResponse>(PledgeRoutes.Campaign)).Gave.ShouldBeFalse("not paid yet");
-            (await member.Client.GetStringAsync("/")).ShouldContain("id=\"pledge-strip\"");
+            // Owner, 2026-12-28 (design 8.30.3): one line above every page; on the visitor's front page the bar with its sums, after the head.
+            const string line = "<section class=\"pledge-strip pledge-strip--line\"";
+            (await member.Client.GetStringAsync("/")).ShouldContain(line);
+            (await visitor.Client.GetStringAsync("/darbotvarke")).ShouldContain(line);
+            var front = await visitor.Client.GetStringAsync("/");
+            front.ShouldNotContain("pledge-strip--line");
+            Regex.Count(front, "id=\"pledge-strip\"").ShouldBe(1);
+            front.IndexOf("id=\"pledge-strip\"", StringComparison.Ordinal).ShouldBeGreaterThan(front.IndexOf("<h1", StringComparison.Ordinal));
             var gift = host.Paysera.OrderOf(1500);
             host.Paysera.Paid[gift] = 1500;
             (await WebhookAsync(host.CreateClient(), gift)).ShouldBe(HttpStatusCode.OK);

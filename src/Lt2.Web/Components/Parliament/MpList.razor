@@ -9,15 +9,9 @@
 <PageTitle>@F.T["Mps.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@F.T["Mps.Title"]" />
 
-@* Design 8.21, 8.16.5: the list is the tab "Seimo nariai" of "Seimas": the heading "Seimas" and the tab row (the part that stays
-   at the top); the lead, the search and the count scroll away. *@
-<SeimasHead Current="SeimasTab.Mps" />
-<section class="stack page-head__rest" aria-label="@F.T["Mps.Title"]">
-    @if (_term is not null)
-    {
-        <p class="lead">@F.T.Format("Mps.Lead", _term.Name)</p>
-    }
-
+@* Design 8.21, 8.16.5: the page's name with the term and where the profiles come from behind an "i", then the search. *@
+<PageHeading Title="@F.T["Mps.Title"]" Hint="@(_term is null ? null : F.T.Format("Mps.Lead", _term.Name))" />
+<section class="stack list-top" aria-label="@F.T["Mps.Search"]">
     <form class="list-filters" method="get" action="/seimo-nariai" data-enhance role="search" id="mp-search">
         <Lt2.Web.Components.Appeals.SearchBar Id="q" Label="@F.T["Mps.Search"]" Value="@Q" ClearHref="@(Filtered ? "/seimo-nariai" : null)" ClearId="mps-clear" ClearText="@F.T["Mps.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@

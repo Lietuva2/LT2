@@ -58,6 +58,7 @@
                 <p class="small">@T[_byInvitation ? "Home.HaveCode" : "Home.NoAccount"] <a href="/prisijungti?registruotis=true" id="home-register">@T["Home.Register"]</a> · @T["Home.HaveAccount"] <a href="/prisijungti" id="home-sign-in-link">@T["Home.SignIn"]</a></p>
             </div>
         </div>
+        <PledgeStrip Full="true" />
         <HowItWorks Sending="@_sending" />
     </NotAuthorized>
 </AuthorizeView>

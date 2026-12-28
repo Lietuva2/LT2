@@ -277,12 +277,6 @@ public sealed record BillListItemResponse(
     /// </summary>
     public IReadOnlyList<Agenda.AgendaOrganisationResponse> Organisations { get; init; } = [];
 
-    /// <summary>
-    /// For a bill whose threshold is reached, the summary the row names in place of "riba pasiekta" (design 8.12.2): the one
-    /// planned that would hold it, else the last one really sent that held it; null otherwise.
-    /// </summary>
-    public Digests.RecordSummaryResponse? Summary { get; init; }
-
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
 

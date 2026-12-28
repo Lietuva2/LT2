@@ -494,7 +494,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await page.GotoAsync($"{Base}/projektai?aktualus=visi");
         await Assertions.Expect(page.Locator("#appeals a.tl-item__title[href='/seimas/XVP-0412']")).ToBeVisibleAsync();
         await page.GotoAsync($"{Base}/projektai?rikiuoti=data&aktualus=visi");
-        await Assertions.Expect(page.Locator("#sort-data")).ToHaveTextAsync("pagal planuojamą datą");
+        await Assertions.Expect(page.Locator("#sort-toggle")).ToHaveTextAsync("Rikiuoti: pagal planuojamą datą");
     }
 
     [E2ETheory]

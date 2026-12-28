@@ -108,7 +108,7 @@ public sealed class FrontPageFreshnessTests(DatabaseFixture database) : IAsyncDi
             var html = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/darbotvarke"));
             Cached().ShouldNotBeSameAs(first, "the agenda page reads the copy again too");
             For(Cached()).ShouldBe(before + 1);
-            html.ShouldMatch($"id=\"home-counts-[0-9-]+{Bill}\"[^>]*>\\s*<span class=\"nowrap\"><span class=\"choice choice--for\">už</span> {before + 1} ");
+            html.ShouldMatch($"id=\"home-counts-[0-9-]+{Bill}\"[^>]*>\\s*<span class=\"nowrap\"><b>{before + 1}</b> už");
         }
         finally
         {

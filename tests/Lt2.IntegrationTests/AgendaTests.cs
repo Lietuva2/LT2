@@ -57,11 +57,10 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             ForgetAgenda();
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
             html.ShouldContain("<title>Seimo darbotvarkė · Lietuva 2.0</title>");
-            html.ShouldContain("<h1 class=\"seimas-title\">Seimas</h1>");
-            html.ShouldContain("<b aria-current=\"page\" id=\"view-agenda\">Darbotvarkė</b>");
-            html.ShouldContain("<a href=\"/projektai\" id=\"tab-active\">Aktyvūs</a>");
-            html.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Uždaryti</a>");
-            html.ShouldContain("<p class=\"lead\">Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</p>");
+            ListHeadSteps.Heading(html, "Projektai").ShouldContain("Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.");
+            html.ShouldContain("<b aria-current=\"page\" id=\"view-agenda\">Artimiausi</b>");
+            html.ShouldContain("<a href=\"/projektai\" id=\"tab-active\">Svarstomi</a>");
+            html.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Baigti</a>");
             html.ShouldContain("Planuojama ");
             html.ShouldMatch("id=\"agenda-\\d{4}-\\d{2}-\\d{2}-" + AppealSteps.SecondBill + "\"");
 
@@ -77,7 +76,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             Row(html, today.AddDays(7), AppealSteps.ThirdBill).ShouldContain($"id=\"home-counts-{today.AddDays(7):yyyy-MM-dd}-{AppealSteps.ThirdBill}\"");
             // Owner, 2026-11-21: a list's row shows one number a side, without the count for accounts older than 30 days.
             Row(html, today.AddDays(7), AppealSteps.ThirdBill).ShouldMatch(
-                "id=\"home-counts-[0-9-]+" + AppealSteps.ThirdBill + "\">\\s*<span class=\"nowrap\"><span class=\"choice choice--for\">už</span> 1 ·</span>\\s*<span class=\"nowrap\"><span class=\"choice choice--against\">prieš</span> 0</span>\\s*</span>");
+                "id=\"home-counts-[0-9-]+" + AppealSteps.ThirdBill + "\">\\s*<span class=\"nowrap\"><b>1</b> už ·</span>\\s*<span class=\"nowrap\"><b>0</b> prieš</span>\\s*</span>");
             html.ShouldNotContain("Dar niekas nenurodė");
             html.ShouldNotContain("Kreipimosi prašo");
             html.ShouldNotContain("/kreipimasis\"");
@@ -92,7 +91,6 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             html.ShouldNotContain("id=\"agenda-no-recent\"");
             html.ShouldNotContain("agenda-votes-older");
             html.ShouldNotContain("Ankstesni balsavimai");
-            html.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"tab-seimas-votes\">Balsavimai</a>");
             html.ShouldNotContain("Tai nėra reprezentatyvi apklausa");
             html.ShouldNotContain("id=\"not-a-poll\"");
             html.ShouldNotContain("id=\"agenda-older-note\"");
@@ -684,19 +682,6 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         }
     }
 
-    [Fact]
-    public async Task The_first_menu_item_Seimas_opens_the_agenda()
-    {
-        // Design 8.21: "Seimas" is first; its dropdown's first tab, "Projektai", is /darbotvarke (owner, 2026-11-17); where the
-        // device can hover, the item itself is a link to it (owner, 2026-11-19).
-        using var visitor = NewBrowser();
-        var html = await visitor.Client.GetStringAsync("/statistika");
-        var nav = html[html.IndexOf("top__nav", StringComparison.Ordinal)..];
-        nav.IndexOf("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\">Seimas</a>", StringComparison.Ordinal).ShouldBeGreaterThan(0);
-        nav.IndexOf("id=\"nav-projects\"", StringComparison.Ordinal).ShouldBeLessThan(nav.IndexOf("id=\"nav-tab-bills\"", StringComparison.Ordinal));
-        nav.IndexOf("id=\"nav-tab-bills\"", StringComparison.Ordinal).ShouldBeLessThan(nav.IndexOf("href=\"/statistika\"", StringComparison.Ordinal));
-    }
-
     /// <summary>
     /// Owner, 2026-12-01: on a sitting day a planned row shows the Seimas's stage result on the bill once it is voted that day,
     /// first in the side column under "Seimas" as a voted row does, above the sides to take, on the front page and the agenda
@@ -853,11 +838,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
         var (initiator, _) = await Factory.MemberAsync();
         using var _i = initiator;
-        // Over its threshold, so the rows' summary days are read (other tests' bills on the agenda may be too): that read is
-        // the Notifications module's and reads the records it needs itself, once for every row.
-        var admin = (await AdministratorAsync()).Browser;
-        await admin.SetSettingAsync("Digest:ThresholdMinimum", 1);
-        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for", threshold: 1);
+        await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
         await Database.FreeBillAsync(AppealSteps.SecondBill);
         var today = ReasonsToComeSteps.VilniusToday();
         await Database.PlanAsync(AppealSteps.SecondBill, today.AddDays(5), "adoption");
@@ -881,12 +862,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             response.Dispose();
             var commands = all.Where(s => !s.Contains("FROM config.setting AS s", StringComparison.Ordinal)).ToList();
             var sql = string.Join("\n----\n", commands);
-            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(2, sql + "\n\nthe rows' states once, the summary days' rules once");
+            commands.Count(c => c.Contains("FROM appeals.bill_record", StringComparison.Ordinal)).ShouldBe(1, sql + "\n\nthe rows' states once");
             commands.Count.ShouldBeLessThanOrEqualTo(AgendaAnswerCommands, sql);
         }
         finally
         {
-            await admin.ResetSettingAsync("Digest:ThresholdMinimum");
             await Database.ExecuteAsync(
                 "DELETE FROM parliament.committee_item WHERE entry_id IN (SELECT id FROM parliament.committee_entry WHERE body = 'agenda-count'); DELETE FROM parliament.committee_entry WHERE body = 'agenda-count'");
             await Database.UnplanAsync(AppealSteps.SecondBill);
@@ -900,10 +880,8 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     /// for the planned bills' next committee days and the committees' entered days; one more, owner 2026-12-04, for each day's
     /// own agenda document). With a committee's day entered, as the test has, each of the two committee reads takes four
     /// commands (items, term, committees, sittings) where it takes one with none, so 24; its rows' states come with the agenda's.
-    /// With a row over its threshold, as the test has, the rows' summary days add 15 (the Notifications module's planning
-    /// rules, read once for every row), so 39.
     /// </summary>
-    private const int AgendaAnswerCommands = 39;
+    private const int AgendaAnswerCommands = 24;
 
     /// <summary>The agenda page reads the front page's copy, kept a minute (owner, 2026-11-18): read afresh.</summary>
     private void ForgetAgenda() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);

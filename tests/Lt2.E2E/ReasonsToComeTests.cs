@@ -27,10 +27,10 @@ public sealed partial class ReasonsToComeTests : E2ETest
                 .ShouldBeLessThanOrEqualTo(0, $"{path}: no horizontal scrolling at 390 px");
         }
 
-        // Design 8.21, 8.16.5: the agenda is the view "Darbotvarkė" of the tab "Projektai" under the heading "Seimas".
+        // Design 8.21: the agenda is the view "Artimiausi" of "Projektai", the page's heading.
         await page.GotoAsync(Base + "/darbotvarke");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Seimas", Level = 1 })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Projektų sąrašai" })).ToContainTextAsync("Darbotvarkė");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Projektai", Level = 1 })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Projektų sąrašai" })).ToContainTextAsync("Artimiausi");
         await Assertions.Expect(page.Locator("#agenda-coming")).ToContainTextAsync("Planuojama");
         // Owner, 2026-11-21: no "not a representative poll" under the lists; the bill's page has it.
         await Assertions.Expect(page.Locator("#not-a-poll")).ToHaveCountAsync(0);

@@ -1,0 +1,18 @@
+@inject IStringLocalizer<PageText> T
+
+@* Design 8.21, 8.16.5: a list page is headed by its own name, the menu item's. What the page is stands behind a small "i"
+   beside the name, so the list starts high on the screen (owner, 2026-12-28). *@
+<div class="page-title">
+    <h1>@Title</h1>
+    @if (Hint is not null)
+    {
+        <Lt2.Web.Client.Components.Hint Id="page-what" Icon="true" Text="@T["Page.What"]" Answer="@Hint" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>What the page is, in a sentence or two; none, no "i".</summary>
+    [Parameter] public string? Hint { get; set; }
+}

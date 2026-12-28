@@ -165,7 +165,7 @@ public sealed partial class StartPageTests : E2ETest
             // (design 8.11.2), and the mark under the title and the panel show it without a reload.
             await Assertions.Expect(page.Locator($"#home-counts-{place}")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             var shown = Regex.Replace(await page.Locator($"#home-counts-{place}").InnerTextAsync(), @"[\s\u00A0\u202F]", "");
-            shown.ShouldStartWith("už" + await LiveForAsync(page, number) + "·", Case.Sensitive, "the bill's live numbers, the member's side among them");
+            shown.ShouldStartWith(await LiveForAsync(page, number) + "už·", Case.Sensitive, "the bill's live numbers, the member's side among them");
             await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate");
             await Assertions.Expect(row.Locator(".mine .choice--for")).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator($"#my-agenda-{number}")).ToBeVisibleAsync();
@@ -200,7 +200,7 @@ public sealed partial class StartPageTests : E2ETest
             // 2026-11-18, has thousands): compared without the spaces.
             await Assertions.Expect(page.Locator($"#home-counts-{place}")).ToBeVisibleAsync();
             Regex.Replace(await page.Locator($"#home-counts-{place}").InnerTextAsync(), @"[\s\u00A0\u202F]", "")
-                .ShouldStartWith("už" + live.ToString(System.Globalization.CultureInfo.InvariantCulture) + "·", Case.Sensitive);
+                .ShouldStartWith(live.ToString(System.Globalization.CultureInfo.InvariantCulture) + "už·", Case.Sensitive);
             (await ServerCountAsync(page, place, number)).ShouldBe(live, "the server's page after a side, without waiting for the minute");
 
             // The other button changes it, with one press: no consent again.
@@ -271,8 +271,8 @@ public sealed partial class StartPageTests : E2ETest
                 await SidesFitSideBySideAsync(row);
                 await RowLinesUpAsync(row, $"a member's row at {width}");
 
-                // The page's agenda may be a minute old and still say nobody took a side: never beside the member's own side.
-                await Assertions.Expect(row.Locator($"#home-nobody-{place}")).ToHaveCountAsync(0);
+                // The page's agenda may be a minute old and still hold no numbers: the live ones come with the member's own side.
+                await Assertions.Expect(row.Locator($"#home-counts-{place}")).ToBeVisibleAsync();
                 (await page.EvaluateAsync<bool>("() => document.querySelector('#my-agenda').compareDocumentPosition(document.querySelector('#home-coming')) & Node.DOCUMENT_POSITION_FOLLOWING"))
                     .ShouldBeTrue("the member's own bills come first");
                 if (width == 1280)
@@ -569,8 +569,8 @@ public sealed partial class StartPageTests : E2ETest
     }
 
     /// <summary>
-    /// Design 8.7, "The row lines up": every organisation's name starts at the same place, its stance before it; the two side
-    /// buttons are exactly as wide as the bar; each part of a line of numbers stays on one line.
+    /// Design 8.7, "The row lines up": every organisation's name starts at the same place, its stance before it; "Prašau
+    /// balsuoti" with its two buttons is exactly as wide as the bar; each part of a line of numbers stays on one line.
     /// </summary>
     private static async Task RowLinesUpAsync(ILocator row, string where)
     {
@@ -588,7 +588,7 @@ public sealed partial class StartPageTests : E2ETest
             ((double)(lefts.Max() - lefts.Min())).ShouldBeLessThanOrEqualTo(1, $"every organisation's name starts at the same place: {where}");
         }
 
-        var sides = (await row.Locator(".tl-ask__sides").BoundingBoxAsync())!;
+        var sides = (await row.Locator(".tl-ask").BoundingBoxAsync())!;
         var bar = (await row.Locator(".splitbar").First.BoundingBoxAsync())!;
         ((double)Math.Abs(sides.X + sides.Width - (bar.X + bar.Width))).ShouldBeLessThanOrEqualTo(1, $"the buttons end where the bar ends: {where}");
         ((double)Math.Abs(sides.X - bar.X)).ShouldBeLessThanOrEqualTo(1, $"the buttons start where the bar starts: {where}");
@@ -624,7 +624,7 @@ public sealed partial class StartPageTests : E2ETest
     /// </summary>
     private static async Task<int?> ServerCountAsync(IPage page, string place, string number)
     {
-        var pattern = new Regex("id=\"home-counts-" + Regex.Escape(place) + "\"[^>]*>\\s*<span class=\"nowrap\"><span class=\"choice choice--for\">[^<]*</span>\\s*([\\d\\u00A0 ]+?)\\s*·");
+        var pattern = new Regex("id=\"home-counts-" + Regex.Escape(place) + "\"[^>]*>\\s*<span class=\"nowrap\"><b>([\\d\\u00A0 ]+?)</b>");
         int? last = null;
         var until = DateTime.UtcNow.AddSeconds(10);
         var live = await LiveForAsync(page, number);

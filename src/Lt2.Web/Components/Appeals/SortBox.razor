@@ -1,0 +1,37 @@
+@* A list's order (design 8.12.5; owner, 2026-12-28): "Rikiuoti: pagal aktyvumą ⌄" in the look of "Filtrai", closed, on one line with
+   it. Opened, the orders stand in a small panel under it as plain links that act on press. The browser's own disclosure, no
+   script needed; js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). *@
+<details class="sort-box" id="@Id" data-nav-menu>
+    <summary class="filters__toggle" id="@(Id + "-toggle")">@Label @Options.First(o => o.Key == Current).Name</summary>
+    <ul class="sort-box__list">
+        @foreach (var option in Options)
+        {
+            <li>
+                @if (option.Key == Current)
+                {
+                    <b aria-current="true" id="@($"{Id}-{option.Key}")">@option.Name</b>
+                }
+                else
+                {
+                    <a href="@option.Href" id="@($"{Id}-{option.Key}")">@option.Name</a>
+                }
+            </li>
+        }
+    </ul>
+</details>
+
+@code {
+    /// <summary>The control's id; an order's link is <c>{Id}-{Key}</c>.</summary>
+    [Parameter] public string Id { get; set; } = "sort";
+
+    /// <summary>"Rikiuoti:".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The key of the order shown.</summary>
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<SortOption> Options { get; set; } = [];
+
+    /// <summary>One order: its key in the ids, its name after "Rikiuoti:" and the list's address in it.</summary>
+    public sealed record SortOption(string Key, string Name, string Href);
+}
