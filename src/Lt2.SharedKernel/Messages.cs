@@ -550,7 +550,8 @@ public static class ModerationNotices
 /// Null for signing in and registering; <see cref="SignInCodePurposes.EmailChange"/> when a member asked for it on the account page to
 /// prove the address in use before changing it (design 6.2): the same code, other words.
 /// </param>
-public sealed record SignInCodeEmail(string To, string Code, int ValidMinutes, string? Purpose = null);
+/// <param name="SameBrowser">Whether only the browser that asked for the code can use it: a known one (design 8.20.2).</param>
+public sealed record SignInCodeEmail(string To, string Code, int ValidMinutes, string? Purpose = null, bool SameBrowser = false);
 
 /// <summary>Why a member asked for a code to the account's own address, when not to sign in (design 6.2).</summary>
 public static class SignInCodePurposes

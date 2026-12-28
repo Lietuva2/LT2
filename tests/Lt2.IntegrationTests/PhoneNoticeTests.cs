@@ -366,6 +366,108 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         await Database.ExecuteAsync("DELETE FROM notify.push_device");
     }
 
+    /// <summary>Design 8.34.1: what a late worker or a busy push service puts off past ten in the evening goes at eight.</summary>
+    [Fact]
+    public async Task What_was_written_by_day_is_not_sent_at_night_and_waits_untried_for_the_morning()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        await Database.ExecuteAsync(
+            "UPDATE notify.push_message SET created_at = @c, due_at = @c, expires_at = @c + interval '1 day' WHERE device_id = @d",
+            ("c", At(21, 55).UtcDateTime), ("d", phone.Id));
+        var service = new PushServiceStandIn(_ => HttpStatusCode.ServiceUnavailable);
+        var clock = new Clock { Now = At(21, 58) };
+        await using var worker = Worker(service, PrivateKey, clock);
+        var dispatcher = worker.GetRequiredService<IPushDispatcher>();
+        Task<string?> WaitsAsync() => Database.ScalarAsync<string>(
+            "SELECT concat_ws('|', to_char(due_at AT TIME ZONE 'Europe/Vilnius', 'HH24:MI'), attempts) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id));
+
+        (await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await WaitsAsync()).ShouldBe("21:59|1", "a minute later is still in hours");
+        clock.Now = At(21, 59);
+        (await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await WaitsAsync()).ShouldBe("08:00|2", "five minutes later is not");
+
+        // A worker that stood still in the evening finds it due at night.
+        await Database.ExecuteAsync("UPDATE notify.push_message SET due_at = @t WHERE device_id = @d", ("t", At(21, 59).UtcDateTime), ("d", phone.Id));
+        clock.Now = At(23);
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+        service.Sent.Count.ShouldBe(2);
+        (await WaitsAsync()).ShouldBe("08:00|2");
+        clock.Now = At(8, day: 2);
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+        service.Sent.Count.ShouldBe(3);
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    /// <summary>Design 8.34.4: a device whose service refuses everything for a week is forgotten; one it took meanwhile is not.</summary>
+    [Fact]
+    public async Task A_device_refused_for_a_week_is_forgotten()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        var answer = HttpStatusCode.Forbidden;
+        var clock = new Clock { Now = At(12) };
+        await using var worker = Worker(new PushServiceStandIn(_ => answer), PrivateKey, clock);
+        async Task<string?> SendAsync(DateTimeOffset at)
+        {
+            clock.Now = at;
+            await Database.ExecuteAsync("DELETE FROM notify.push_message");
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO notify.push_message (id, device_id, payload, created_at, due_at, expires_at, attempts)
+                SELECT gen_random_uuid(), id, '{}', @t, @t, @t + interval '1 day', 0 FROM notify.push_device
+                """,
+                ("t", at.UtcDateTime));
+            await worker.GetRequiredService<IPushDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken);
+            return await Database.ScalarAsync<string>(
+                "SELECT string_agg(coalesce(to_char(refused_since AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'taken'), ',') FROM notify.push_device");
+        }
+
+        var first = Monday.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        (await SendAsync(At(12))).ShouldBe(first);
+        (await SendAsync(At(12, day: 7))).ShouldBe(first, "six days");
+        answer = HttpStatusCode.Created;
+        (await SendAsync(At(13, day: 7))).ShouldBe("taken");
+        answer = HttpStatusCode.Forbidden;
+        (await SendAsync(At(12, day: 9))).ShouldNotBeNull();
+        (await SendAsync(At(12, day: 16))).ShouldBeNull("a week of refusals");
+        (await MineAsync(member)).Devices.ShouldBeEmpty();
+    }
+
+    /// <summary>Design 8.34.3: a browser its push service gave another address stays the device it was, and nothing is said.</summary>
+    [Fact]
+    public async Task A_browser_with_a_new_address_replaces_the_device_it_was_and_nobody_elses()
+    {
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var (other, _) = await Site.MemberAsync(consent: false);
+        using var _o = other;
+        Phone was = new(), theirs = new(), now = new();
+        await TurnOnAsync(member, was);
+        await TurnOnAsync(other, theirs);
+        await Database.ExecuteAsync("UPDATE notify.push_device SET added_at = added_at - interval '30 days' WHERE id = @d", ("d", was.Id));
+        var added = (await MineAsync(member)).Devices.Single().AddedAt;
+
+        (await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, now.Request with { Replaces = was.Id })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var device = (await MineAsync(member)).Devices.ShouldHaveSingleItem();
+        (device.Id, device.AddedAt).ShouldBe((now.Id, added));
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", now.Id)))
+            .ShouldBe(1, "what waited goes to the new address, and no second welcome");
+
+        var stranger = new Phone();
+        (await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, stranger.Request with { Replaces = theirs.Id })).StatusCode
+            .ShouldBe(HttpStatusCode.NoContent);
+        (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(theirs.Id, "another account's device stays");
+        (await MineAsync(member)).Devices.Count.ShouldBe(2);
+    }
+
     [Fact]
     public async Task The_push_services_are_on_the_allowlist_only_where_the_site_has_its_key()
     {
@@ -389,7 +491,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         (await visitor.Client.GetStringAsync("/")).ShouldContain("""<link rel="manifest" href="/manifest.webmanifest">""");
     }
 
-    private ServiceProvider Worker(PushServiceStandIn service, string key)
+    private ServiceProvider Worker(PushServiceStandIn service, string key, TimeProvider? clock = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -397,13 +499,20 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(clock ?? TimeProvider.System);
         services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddOutboundAllowlist(configuration);
         services.AddHttpClient("push").ConfigurePrimaryHttpMessageHandler(() => service);
         return services.BuildServiceProvider();
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class PushFactory(DatabaseFixture database, string key) : Lt2Factory(database)

@@ -92,9 +92,17 @@
                         <div class="rows__side">
                             @if (!rep.IsMe && Status != OrganisationStatuses.Closed && !step)
                             {
-                                <button class="btn btn--plain" type="button" id="remove-@rep.Id" disabled="@Locked" @onclick="() => RemoveAsync(rep.Id)">@L["Org.Reps.Remove"]</button>
+                                <button class="btn btn--plain" type="button" id="remove-@rep.Id" disabled="@Locked" @onclick="() => _removing = _removing == rep.Id ? null : rep.Id">@L["Org.Reps.Remove"]</button>
                             }
                         </div>
+                        @if (_removing == rep.Id)
+                        {
+                            <div class="row rows__ask" role="group">
+                                <p class="small" id="remove-ask-@rep.Id">@L.Format("Org.remove.Confirm", rep.DisplayName ?? L["Reasons.Anonymous"])</p>
+                                <button class="btn btn--against" type="button" id="remove-confirm-@rep.Id" disabled="@Locked" @onclick="() => RemoveAsync(rep.Id)">@L["Org.remove.Yes"]</button>
+                                <button class="btn btn--plain" type="button" disabled="@Locked" @onclick="() => _removing = null">@L["Cancel"]</button>
+                            </div>
+                        }
                     </li>
                 }
             </ul>
@@ -172,6 +180,9 @@
     private string? _address;
     private string? _code;
     private string? _confirming;
+
+    /// <summary>The representative whose removal is being asked about.</summary>
+    private Guid? _removing;
     private InviteCreatedResponse? _invite;
 
     [Parameter, EditorRequired] public string Slug { get; set; } = "";
@@ -265,6 +276,7 @@
         }
 
         // Removed whether or not the list can be read again.
+        _removing = null;
         Info = L["Org.Reps.Removed"];
         Management = Management is { } known ? known with { Representatives = known.Representatives.Where(r => r.Id != id).ToList() } : null;
         var management = await Organisations.GetManagementAsync(Slug);

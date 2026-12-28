@@ -9,7 +9,7 @@ namespace Lt2.Jobs;
 /// <summary>
 /// Design 6.3: the recurring jobs from the command line of the worker's container, for whoever can already run commands
 /// there (and so reach the database and its secrets): <c>dotnet Lt2.Worker.dll jobs list</c> lists them as the dashboard
-/// does, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server),
+/// does and says how many emails gave up, <c>jobs trigger {id}</c> is the dashboard's "Trigger now" (the job is enqueued for the worker's Hangfire server),
 /// <c>jobs outbox-retry</c> makes the emails that gave up after their retries due again (<see cref="IOutboxRetry"/>), and
 /// <c>jobs backup-done</c> is the backup script's word that a backup was made and copied away (design 9.4, <see cref="IPulses"/>).
 /// No web address serves it, so the dashboard keeps its rule (an administrator in a staff-passkey session); a trigger is
@@ -63,6 +63,7 @@ public static class JobsCommand
                     await output.WriteLineAsync(line);
                 }
 
+                await output.WriteLineAsync($"Emails that gave up: {await outbox.CountFailedAsync(cancellationToken)} (jobs outbox-retry makes them due again).");
                 return Done;
             case ["trigger", var id]:
                 var known = RecurringJobs(storage).Select(j => j.Id).ToList();

@@ -163,17 +163,16 @@ internal sealed class ProposalNotices(
 
         var ids = supported.Select(s => s.ProposalId).ToHashSet();
         var numbers = supported.Select(s => s.BillNumber).Distinct().ToList();
-        var facts = await proposals.OfBillsAsync(numbers, cancellationToken);
+        var facts = await proposals.OfIdsAsync(ids, cancellationToken);
         var votes = (await Bills.StageResultsAsync(numbers, since, cancellationToken)).ToLookup(v => v.BillNumber, StringComparer.OrdinalIgnoreCase);
         var closed = (await closures.ClosedAsync(since, run.Now, cancellationToken)).ToLookup(c => c.BillNumber, StringComparer.OrdinalIgnoreCase);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await FollowEvents.RecordNewAsync(
             db,
             Kind,
-            facts.Where(p => ids.Contains(p.Id))
-                .SelectMany(p => ProposalNewsRules.Of(p, FinalVote(votes[p.BillNumber]), closed[p.BillNumber].LastOrDefault())
-                    .Where(n => ProposalNewsRules.IsRecent(n, run.Now))
-                    .Select(n => (p.BillNumber, n.Key, ProposalNewsRules.IsSendable(n, run.Now))))
+            facts.SelectMany(p => ProposalNewsRules.Of(p, FinalVote(votes[p.BillNumber]), closed[p.BillNumber].LastOrDefault())
+                        .Where(n => ProposalNewsRules.IsRecent(n, run.Now))
+                        .Select(n => (p.BillNumber, n.Key, ProposalNewsRules.IsSendable(n, run.Now))))
                 .ToList(),
             run.Now,
             cancellationToken);
@@ -182,13 +181,12 @@ internal sealed class ProposalNotices(
     protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
-        var listed = (await pass.Run.ManyAsync<string, List<ProposalFacts>>("proposals", numbers, async missing =>
-                (await proposals.OfBillsAsync(missing, cancellationToken)).GroupBy(p => p.BillNumber).ToDictionary(g => g.Key, g => g.ToList())))
-            .Values.SelectMany(p => p).ToDictionary(p => p.Id);
+        var ids = events.Select(e => ProposalNewsRules.ProposalOf(e.Key)).Distinct().ToList();
+        var listed = await pass.Run.ManyAsync<Guid, ProposalFacts>("proposals", ids, async missing =>
+            (await proposals.OfIdsAsync(missing, cancellationToken)).ToDictionary(p => p.Id));
         var votes = await StageVotesAsync(pass, numbers, cancellationToken);
         var closed = (await pass.Run.OnceAsync("closed", () => closures.ClosedAsync(pass.Now - FollowRules.EventLookBack, pass.Now.AddSeconds(1), cancellationToken)))
             .ToLookup(c => c.BillNumber, StringComparer.OrdinalIgnoreCase);
-        var ids = events.Select(e => ProposalNewsRules.ProposalOf(e.Key)).Distinct().ToList();
         var supporters = await pass.Run.ManyAsync<Guid, List<ProposalSupporter>>("proposal-supporters", ids, async missing =>
             (await supports.SupportersAsync(missing, cancellationToken)).GroupBy(s => s.ProposalId).ToDictionary(g => g.Key, g => g.ToList()));
         await pass.KnowAsync(supporters.Values.SelectMany(s => s).Select(s => s.UserId), cancellationToken);

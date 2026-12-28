@@ -123,8 +123,9 @@ internal sealed class ParliamentImporter(
             return new ImportOutcome(null, ImportStatuses.Failed, 0, 0, true, error);
         }
 
-        // A run still "running" while this one holds the lock was cut off (the process died): it did not succeed.
-        await db.ImportRuns.Where(r => r.Status == ImportStatuses.Running)
+        // A run still "running" while this one holds the lock was cut off (the process died): it did not succeed, and what it
+        // stored is not in the statistics yet.
+        var cutOff = await db.ImportRuns.Where(r => r.Status == ImportStatuses.Running)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(r => r.Status, ImportStatuses.Failed).SetProperty(r => r.Error, ImportRunProblems.Abandoned).SetProperty(r => r.FinishedAt, clock.GetUtcNow()),
                 cancellationToken);
@@ -171,6 +172,13 @@ internal sealed class ParliamentImporter(
             _run.Error = ex is SeimasFormatException ? ImportRunProblems.UnreadablePrefix + ex.Message : ex.Message;
             logger.LogError(ex, "Parliament import {RunId} failed after {Requests} requests", _run.Id, _run.Requests);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The worker is stopping (a deploy): cut off as a process that died is, no problem of the Seimas's or of ours.
+            _run.Status = ImportStatuses.Failed;
+            _run.Error = ImportRunProblems.Abandoned;
+            throw;
+        }
         catch (Exception ex)
         {
             // Anything else (the database, a bug) is not ours to swallow, but the run must not stay "running".
@@ -180,7 +188,7 @@ internal sealed class ParliamentImporter(
         }
         finally
         {
-            if (_run.Changes > 0)
+            if (_run.Changes > 0 || cutOff > 0)
             {
                 db.ChangeTracker.Clear();
                 await statistics.RecomputeAsync(settings.TermId, CancellationToken.None);

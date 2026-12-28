@@ -40,6 +40,18 @@ public sealed class NotificationTests
         Template().Render(new SignInCodeEmail("ruta@pavyzdys.test", "000000", 10)).TextBody
             .ShouldContain("tinka tik naujausias kodas");
 
+    /// <summary>Design 8.20.2: a known browser's code is accepted from it alone.</summary>
+    [Fact]
+    public void The_sign_in_code_email_says_in_which_browser_the_code_works()
+    {
+        var any = Template().Render(new SignInCodeEmail("ruta@pavyzdys.test", "000000", 10)).TextBody;
+        any.ShouldContain("bet kurioje naršyklėje");
+        var same = Template().Render(new SignInCodeEmail("ruta@pavyzdys.test", "000000", 10, SameBrowser: true)).TextBody;
+        same.ShouldContain("toje pačioje naršyklėje");
+        same.ShouldNotContain("bet kurioje");
+        same.ShouldContain("tinka tik naujausias kodas");
+    }
+
     private static AccountNoticeTemplate NoticeTemplate()
     {
         var factory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);

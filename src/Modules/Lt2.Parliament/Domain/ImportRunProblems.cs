@@ -15,7 +15,7 @@ internal static partial class ImportRunProblems
     /// <summary>The start of a run's error when an answer could not be read (<c>SeimasFormatException</c>).</summary>
     public const string UnreadablePrefix = "Seimas answer could not be read: ";
 
-    /// <summary>The error of a run that was cut off (the process stopped): interrupted, no problem of its own.</summary>
+    /// <summary>The error of a run that was cut off (the process stopped, or was told to): interrupted, no problem of its own.</summary>
     public const string Abandoned = "abandoned";
 
     /// <summary>The most of a detail shown.</summary>

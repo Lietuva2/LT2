@@ -646,7 +646,9 @@ internal sealed class OutboxDispatcher(
     {
         Sent,
         Failed,
-        Suppressed,
+
+        /// <summary>The address refused for good (design 8.19.6): the message is gone, an MP's address suppressed.</summary>
+        MailboxRefused,
         SenderRefused,
 
         /// <summary>A mailbox refusal at the end of a run too long to be dead mailboxes (design 8.19.6): nobody suppressed, the stream pauses.</summary>
@@ -715,21 +717,25 @@ internal sealed class OutboxDispatcher(
             return Outcome.Unreachable;
         }
 
-        if (MpMail.MpMailKinds.All.Contains(row.Kind) && kind == SendFailure.Mailbox && stream is not null)
+        if (kind == SendFailure.Mailbox && stream is not null)
         {
-            // Design 8.19.3, 8.19.6: the receiving server refused this MP email for good. While the stream's run of such refusals
-            // is short the address goes on the suppression list (as a keyed hash only) and the delivery is marked bounced; nothing
-            // is retried. At the fifth in a row with no send between, the cause is more likely ours: nobody is suppressed, the
-            // message is retried with backoff as a failed attempt, and the stream pauses.
+            // Design 6.8, 8.19.3, 8.19.6: the receiving server refused this address for good. While the stream's run of such refusals
+            // is short the message ends here, with no retries and not as one that gave up; an MP's address also goes on the
+            // suppression list (as a keyed hash only) and the delivery is marked bounced. At the fifth in a row with no send between,
+            // the cause is more likely ours: the message is retried with backoff as a failed attempt, nobody is suppressed, and the
+            // MPs' stream pauses.
+            var toMps = MpMail.MpMailKinds.All.Contains(row.Kind);
             var run = 0;
             await FinishAsync(
                 row,
                 async (c, t) =>
                 {
                     run = await CountRefusalAsync(c, t, stream, cancellationToken);
-                    if (SmtpRefusals.Suppresses(run))
+                    if (SmtpRefusals.IsDeadMailbox(run))
                     {
-                        await SuppressAsync(c, t, row, cancellationToken);
+                        await (toMps
+                            ? SuppressAsync(c, t, row, cancellationToken)
+                            : ExecuteAsync(c, t, "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease", row.Id, p => p.Parameters.AddWithValue("lease", lease), cancellationToken));
                     }
                     else
                     {
@@ -737,21 +743,41 @@ internal sealed class OutboxDispatcher(
                     }
                 },
                 cancellationToken);
-            if (run > 0 && !SmtpRefusals.Suppresses(run))
+            if (run == 0 || SmtpRefusals.IsDeadMailbox(run))
             {
-                logger.LogWarning(
-                    "Email stream {Stream} paused for {Minutes} minutes: {Refusals} mailbox refusals in a row ({Error}); message {MessageId} suppresses nobody and is retried",
-                    stream, (int)SmtpRefusals.StreamPause.TotalMinutes, run, error, row.Id);
-                return Outcome.RefusalRun;
+                logger.LogWarning("Outbox message {MessageId} of kind {Kind} refused for good ({Error}); it is not tried again", row.Id, row.Kind, error);
+                return Outcome.MailboxRefused;
             }
 
-            logger.LogWarning("Outbox message {MessageId} of kind {Kind} refused for good ({Error}); the address is suppressed", row.Id, row.Kind, error);
-            return Outcome.Suppressed;
+            LogFailed(row, attempts, giveUp, error);
+            if (!toMps)
+            {
+                return Outcome.Failed;
+            }
+
+            logger.LogWarning(
+                "Email stream {Stream} paused for {Minutes} minutes: {Refusals} mailbox refusals in a row ({Error}); message {MessageId} suppresses nobody",
+                stream, (int)SmtpRefusals.StreamPause.TotalMinutes, run, error, row.Id);
+            return Outcome.RefusalRun;
+        }
+
+        LogFailed(row, attempts, giveUp, error);
+        await FinishAsync(row, (c, t) => FailedAsync(c, t, row, lease, attempts, giveUp, error, cancellationToken), cancellationToken);
+        return Outcome.Failed;
+    }
+
+    /// <summary>One line per failed attempt; the last one is an error, so an email that gave up shows in the log even when it is the only one.</summary>
+    private void LogFailed(ClaimedRow row, int attempts, bool giveUp, string error)
+    {
+        if (giveUp)
+        {
+            logger.LogError(
+                "Outbox message {MessageId} of kind {Kind} gave up after {Attempts} attempts: {Error}; jobs outbox-retry makes it due again",
+                row.Id, row.Kind, attempts, error);
+            return;
         }
 
         logger.LogWarning("Outbox message {MessageId} of kind {Kind} failed (attempt {Attempt}): {Error}", row.Id, row.Kind, attempts, error);
-        await FinishAsync(row, (c, t) => FailedAsync(c, t, row, lease, attempts, giveUp, error, cancellationToken), cancellationToken);
-        return Outcome.Failed;
     }
 
     private static async Task<int> ExecuteAsync(

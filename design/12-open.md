@@ -303,6 +303,8 @@ the site and the first notification work (owner, 2026-12-27).
 
 ## Awaiting a native speaker
 
+- 8.20.2: the sign-in code's email from a known browser (`EmailTemplates` `SignInCode.SameBrowser`). 8.14.14: the question before a representative
+  is removed (`AppealUi` `Org.remove.Confirm`, `Org.remove.Yes`).
 - 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
   `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), what speaking for an organisation needs and a lost passkey (`UiText` `Representing.*`, `Lock.*`; `AppealUi` `Org.Manage.Required*`, `Acc.Identity.PasskeyCode*`; `EmailTemplates` `Organisation.representatives-from.*`, `Notice.passkey-replaced.*`; `ProblemText` `representative.*`, `setting.*identity*`), the numbers "iš jų patvirtintų asmenų: {0}" and
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,

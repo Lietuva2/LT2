@@ -180,7 +180,7 @@ public sealed class EmailStreamTests
     [InlineData(6, false)]
     [InlineData(40, false)]
     public void Four_mailbox_refusals_in_a_row_suppress_their_addresses_and_the_fifth_and_later_suppress_nobody(int refusalsInRow, bool suppresses) =>
-        SmtpRefusals.Suppresses(refusalsInRow).ShouldBe(suppresses);
+        SmtpRefusals.IsDeadMailbox(refusalsInRow).ShouldBe(suppresses);
 
     [Fact]
     public void A_stream_pauses_for_an_hour_after_its_sender_is_refused() => SmtpRefusals.StreamPause.ShouldBe(TimeSpan.FromHours(1));

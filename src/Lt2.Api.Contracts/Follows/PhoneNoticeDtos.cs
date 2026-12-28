@@ -20,6 +20,12 @@ public sealed record PhoneDeviceRequest
     public string P256dh { get; init; } = "";
 
     public string Auth { get; init; } = "";
+
+    /// <summary>
+    /// The <see cref="PhoneDeviceResponse.Id"/> this browser had before its push service gave it another address: that device is
+    /// replaced and no first notification is sent. Null when the person turns notifications on.
+    /// </summary>
+    public string? Replaces { get; init; }
 }
 
 public static class PhoneNoticeRoutes

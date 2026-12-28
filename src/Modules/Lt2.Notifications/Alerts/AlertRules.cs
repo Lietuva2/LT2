@@ -66,7 +66,7 @@ internal static class AlertRules
 
     /// <summary>
     /// Takes a reading into the alert and says which email it calls for, one of <see cref="AlertSteps"/>, or null for none. A
-    /// reading that could not be made leaves a raised alert raised.
+    /// reading that could not be made leaves a raised alert raised; one of something switched off ends it as a good one does.
     /// </summary>
     public static string? Take(Alert alert, string state, string? detail, DateTimeOffset now)
     {
@@ -104,7 +104,7 @@ internal static class AlertRules
                 return null;
             }
 
-            (alert.State, alert.Since) = (AlertStates.Clear, alert.GoodSince.Value);
+            (alert.State, alert.Since) = (state, alert.GoodSince.Value);
             (alert.Detail, alert.ToldAt, alert.GoodSince) = (null, null, null);
             return AlertSteps.Over;
         }

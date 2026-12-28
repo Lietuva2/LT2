@@ -63,6 +63,17 @@ public sealed class AlertRuleTests
         (alert.State, alert.Detail, alert.CheckedAt).ShouldBe(("raised", "A.", Now.AddHours(5)));
     }
 
+    [Fact]
+    public void What_is_switched_off_ends_an_alert_as_a_good_reading_does()
+    {
+        var alert = new Alert();
+        AlertRules.Take(alert, "raised", "A.", Now).ShouldBe("raised");
+        AlertRules.Take(alert, "off", null, Now.AddMinutes(5)).ShouldBeNull();
+        AlertRules.Take(alert, "off", null, Now.AddMinutes(35)).ShouldBe("over");
+        (alert.State, alert.Since, alert.Detail).ShouldBe(("off", Now.AddMinutes(5), null));
+        AlertRules.Take(alert, "off", null, Now.AddMinutes(40)).ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(2, 2, false)] // two bad addresses say nothing of the sending
     [InlineData(3, 137, false)] // 2.1 % of 140

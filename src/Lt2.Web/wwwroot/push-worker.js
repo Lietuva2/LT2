@@ -1,5 +1,6 @@
 // The site's one service worker (design 8.34), registered only when a member turns phone notifications on. It shows what the site
-// sent and opens its page on a press. It answers no page's requests and keeps no copy of any page: nothing here works offline.
+// sent, opens its page on a press, and tells the site this browser's new address when its push service gives it one. It answers no
+// page's requests and keeps no copy of any page: nothing here works offline.
 self.addEventListener("push", (event) => {
   let told;
   try {
@@ -26,3 +27,29 @@ self.addEventListener("notificationclick", (event) => {
     return same ? same.focus() : self.clients.openWindow(address);
   })());
 });
+
+// The push service ended this browser's subscription or gave it another: without this the notifications would stop unnoticed. The
+// site is told while the person is signed in here; otherwise they turn notifications on again. Nothing is shown.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    const asked = await fetch("/api/v1/me/phone-notices", { cache: "no-store" });
+    const key = asked.ok ? (await asked.json()).publicKey : null;
+    if (!key) return;
+    const manager = self.registration.pushManager;
+    const current = event.newSubscription ?? await manager.getSubscription() ?? await manager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const { endpoint, keys } = current.toJSON();
+    const replaces = event.oldSubscription ? await idOf(event.oldSubscription.endpoint) : null;
+    const { token } = await (await fetch("/api/v1/auth/antiforgery", { cache: "no-store" })).json();
+    await fetch("/api/v1/me/phone-notices/devices", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
+      body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth, replaces }),
+    });
+  })());
+});
+
+// The device's id as the server knows it (PushRules.DeviceId): the SHA-256 of the subscription's address, hex.
+const idOf = async (address) => {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(address));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+};

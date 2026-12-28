@@ -996,6 +996,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("p256dh");
 
+                    b.Property<DateTimeOffset?>("RefusedSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refused_since");
+
                     b.Property<string>("Service")
                         .IsRequired()
                         .HasMaxLength(16)

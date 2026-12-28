@@ -50,6 +50,11 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
             """,
             ("e", email));
 
+    /// <summary>Whether the newest code's email says that only the browser that asked can use it.</summary>
+    private async Task<bool> SameBrowserSaidAsync(string email) =>
+        await Database.ScalarAsync<bool>(
+            "SELECT coalesce((payload->>'sameBrowser')::boolean, false) FROM notify.outbox WHERE kind = 'email.sign-in-code' AND recipient = @e ORDER BY created_at DESC, id DESC LIMIT 1", ("e", email));
+
     private static string Wrong(string code) => code == "000000" ? "111111" : "000000";
 
     [Fact]
@@ -59,6 +64,9 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         var email = await UsualBrowserAsync(usual);
         await UseUpSharedLimitsAsync(email);
         var sent = await Factory.CodesSentAsync(email);
+
+        // Its first code, before any browser was known, said that it works anywhere.
+        (await SameBrowserSaidAsync(email)).ShouldBeFalse();
 
         // A stranger's browser gets nothing more, and the answer does not say so.
         using var stranger = NewBrowser();
@@ -72,6 +80,7 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         }
 
         (await Factory.CodesSentAsync(email)).ShouldBe(sent + 5, "five codes an hour for the known browser");
+        (await SameBrowserSaidAsync(email)).ShouldBeTrue("its email says to use the same browser");
         await usual.SignInWithCodeAsync(email);
         (await usual.MeAsync()).Email.ShouldBe(email);
     }

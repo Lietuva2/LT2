@@ -124,6 +124,29 @@ public sealed class ParliamentImportJobTests(DatabaseFixture database) : ApiTest
         logs.Lines.ShouldBe(["Error: Parliament import by hand (Votes) failed: The Seimas service did not answer"]);
     }
 
+    /// <summary>
+    /// Design 7.2: a failed scheduled run is a failed job, so <c>jobs list</c> and the dashboard say so; it is not tried again at once,
+    /// and Hangfire forgets it after a week.
+    /// </summary>
+    [Fact]
+    public async Task The_scheduled_import_whose_run_failed_fails_and_its_job_is_forgotten_after_a_week()
+    {
+        var import = new FakeImport { Outcome = new ImportOutcome(Guid.NewGuid(), "failed", 4, 0, false, "The Seimas service did not answer") };
+        var logs = new Logs<ParliamentImportJob>();
+        InvalidOperationException? failure = null;
+
+        var id = await PerformAsync<ParliamentImportJob>(
+            job => job.RunAsync(null, CancellationToken.None),
+            async context => failure = await Should.ThrowAsync<InvalidOperationException>(() => new ParliamentImportJob(import, _cards, logs).RunAsync(context, CancellationToken.None)));
+
+        failure!.Message.ShouldContain("The Seimas service did not answer");
+        logs.Lines.ShouldBe(["Error: Parliament import failed: The Seimas service did not answer"]);
+        Factory.Services.GetRequiredService<IBackgroundJobClient>().ChangeState(id, new Hangfire.States.FailedState(failure)).ShouldBeTrue();
+        (await Database.ScalarAsync<string>(
+            "SELECT concat_ws('|', statename, (expireat BETWEEN now() + interval '6 days 23 hours' AND now() + interval '7 days 1 hour')::text) FROM hangfire.job WHERE id = @id",
+            ("id", long.Parse(id, System.Globalization.CultureInfo.InvariantCulture)))).ShouldBe("Failed|true");
+    }
+
     [Fact]
     public async Task The_scheduled_import_refreshes_the_search_copy_of_the_bills_only_when_its_run_changed_something()
     {

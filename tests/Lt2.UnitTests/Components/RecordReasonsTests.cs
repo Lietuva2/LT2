@@ -219,6 +219,18 @@ public sealed class RecordReasonsTests : BunitContext
         mark.TextContent.Trim().ShouldBe("Man svarbu · 3");
     }
 
+    /// <summary>Design 8.12: signing in would not let a visitor mark anything on a closed bill, so there is only the number.</summary>
+    [Fact]
+    public void On_a_closed_bill_a_visitors_man_svarbu_is_the_number_alone()
+    {
+        _auth.SetNotAuthorized();
+        _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(ReasonFakes.Record(Bill, Reason(First, 3)) with { Status = "closed" }));
+        var mark = Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).Find($"#mark-{First}");
+
+        mark.TagName.ShouldBe("SPAN");
+        mark.TextContent.Trim().ShouldBe("Man svarbu · 3");
+    }
+
     /// <summary>
     /// Owner, 2026-11-17: a moderator in a staff-passkey session gets only the moderators' actions in "⋯", no "Pranešti"; before
     /// the island runs the served markup is the same as any member's.

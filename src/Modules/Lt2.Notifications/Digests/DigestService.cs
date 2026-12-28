@@ -465,6 +465,18 @@ internal sealed class DigestService(
         var beforeVoteAt = DigestRules.TimeOf(await settings.GetAsync(SettingKeys.DigestBeforeVote, cancellationToken));
         var notable = await settings.GetAsync(SettingKeys.DigestNotableChange, cancellationToken);
 
+        // The weeks each record's main committee has it on a sitting's agenda, asked only of those nothing else puts in every week.
+        var inCommittee = new List<(string BillNumber, DateOnly Week)>();
+        var waiting = eligible.Where(c => !DigestRules.ChangedNotably(c.For + c.Against, lastCounts.TryGetValue(c.RecordId, out var last) ? last : null, notable))
+            .Select(c => c.BillNumber).ToList();
+        if (weeklyAt is not null && waiting.Count > 0)
+        {
+            foreach (var week in DigestRules.WeeksToCome(today, sittings, weeklyMade))
+            {
+                inCommittee.AddRange((await mps.CommitteePlansAsync(waiting, week, week.AddDays(6), cancellationToken)).Keys.Select(b => (b, week)));
+            }
+        }
+
         foreach (var candidate in eligible)
         {
             var covered = mondays.Where(m => m.RecordId == candidate.RecordId && m.RunDate == DigestRules.WeekStart(m.Sitting)).Select(m => m.Sitting).ToHashSet();
@@ -476,6 +488,7 @@ internal sealed class DigestService(
                 weeklyMade,
                 beforeVoteMade,
                 covered,
+                inCommittee.Where(c => c.BillNumber == candidate.BillNumber).Select(c => c.Week).ToHashSet(),
                 lastCounts.TryGetValue(candidate.RecordId, out var last) ? last : null,
                 notable));
             if (day is { } d)

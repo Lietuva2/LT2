@@ -25,6 +25,9 @@ internal sealed class PushDevice
     public string Service { get; set; } = "";
 
     public DateTimeOffset AddedAt { get; set; }
+
+    /// <summary>Since when its push service has refused every notification; null while it takes them (<see cref="PushRules.RefusedFor"/>).</summary>
+    public DateTimeOffset? RefusedSince { get; set; }
 }
 
 /// <summary>

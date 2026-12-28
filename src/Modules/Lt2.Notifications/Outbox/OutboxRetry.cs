@@ -9,13 +9,22 @@ namespace Lt2.Notifications.Outbox;
 /// </summary>
 internal sealed class OutboxRetry(NpgsqlDataSource dataSource, TimeProvider clock) : IOutboxRetry
 {
+    private const string GaveUp = "failed_at IS NOT NULL AND (useful_until IS NULL OR useful_until > @now)";
+
+    public async Task<int> CountFailedAsync(CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand($"SELECT count(*) FROM notify.outbox WHERE {GaveUp}");
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
+        return (int)(long)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     public async Task<int> RetryFailedAsync(CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
-            """
+            $"""
             WITH retried AS (
                 UPDATE notify.outbox SET failed_at = NULL, attempts = 0, due_at = @now, claimed_until = NULL
-                WHERE failed_at IS NOT NULL AND (useful_until IS NULL OR useful_until > @now)
+                WHERE {GaveUp}
                 RETURNING kind, payload),
             waiting AS (
                 UPDATE notify.digest_delivery d

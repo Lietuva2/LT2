@@ -98,7 +98,7 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
         });
         await db.SaveChangesAsync(cancellationToken);
 
-        var email = new SignInCodeEmail(address!, code, (int)SignInCodeRules.Lifetime.TotalMinutes, purpose);
+        var email = new SignInCodeEmail(address!, code, (int)SignInCodeRules.Lifetime.TotalMinutes, purpose, SameBrowser: browser is not null);
         await outbox.EnqueueAsync(
             OutboxMessage.Create(MessageKinds.SignInCodeEmail, email) with { ReplaceKey = replaceKey, UsefulUntil = now + SignInCodeRules.Lifetime },
             transaction.GetDbTransaction(),

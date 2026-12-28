@@ -65,6 +65,8 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         // the shared reads of a member's page (SharedReadsTests).
         builder.UseSetting("VisitorCache:Seconds", "0");
         builder.UseSetting("SharedReads:Seconds", "0");
+        // Design 9.4: nor /health/email's last answer (EmailHealthCheckTests).
+        builder.UseSetting(Lt2.Web.Services.EmailHealthCheck.KeepSetting, "0");
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, ClientAddressStartupFilter>());
     }
 

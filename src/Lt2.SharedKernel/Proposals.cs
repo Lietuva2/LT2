@@ -74,6 +74,9 @@ public interface IBillProposals
     /// <summary>Every proposal of the given bills, the newest first; a bill without one, or unknown, has none.</summary>
     Task<IReadOnlyList<ProposalFacts>> OfBillsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 
+    /// <summary>The given proposals, the newest first, without reading the other ones of their bills; an unknown one is missing.</summary>
+    Task<IReadOnlyList<ProposalFacts>> OfIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>
     /// The titles of the given proposals (design 8.33.7), whether or not they are still considered; one the source no longer lists,
     /// one without a description and an unknown one are missing. One cheap read: nothing is worked out about their state.

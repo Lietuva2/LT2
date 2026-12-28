@@ -31,7 +31,10 @@ internal static class OutboxAlertRules
     /// <summary>How long one email of another stream may wait whatever goes meanwhile: the daily ceiling's own window.</summary>
     public static readonly TimeSpan LongestWait = StreamCeilings.Window;
 
-    /// <summary>How many emails that gave up in <see cref="FailedWindow"/> are more than a few bad addresses.</summary>
+    /// <summary>
+    /// How many emails that gave up in <see cref="FailedWindow"/> are more than chance. An address refused for good is not among
+    /// them, unless such refusals come in an unbroken run (<see cref="Transports.SmtpRefusals.IsDeadMailbox"/>).
+    /// </summary>
     public const int FailedLimit = 5;
 
     public static readonly TimeSpan FailedWindow = TimeSpan.FromHours(24);

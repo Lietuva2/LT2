@@ -174,7 +174,17 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         (await StateAsync("agenda-failing")).ShouldBe("clear");
         await pulses.ForgetAsync(PulseNames.AgendaWatch, TestContext.Current.CancellationToken);
         await pulses.ForgetAsync(PulseNames.AgendaDocuments, TestContext.Current.CancellationToken);
-        (await StateAsync("agenda-failing")).ShouldBe("unknown", "both switched off");
+        (await StateAsync("agenda-failing")).ShouldBe("off", "both switched off");
+    }
+
+    /// <summary>Design 9.5: they show on no public page, so they end no visitor's copy of one.</summary>
+    [Fact]
+    public void Choosing_alerts_and_a_test_email_change_no_page()
+    {
+        var endpoints = Factory.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .Where(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName is "ChooseAlerts" or "TestAlerts").ToList();
+        endpoints.Count.ShouldBe(2);
+        endpoints.ShouldAllBe(e => e.Metadata.GetMetadata<Lt2.Web.Services.ChangesNoPage>() != null);
     }
 
     private ServiceProvider Worker(Clock clock, Action<IServiceCollection>? change = null)

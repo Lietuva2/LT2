@@ -24,7 +24,7 @@ Policy-based, with resource handlers where ownership matters.
 
 The same jobs are reached from the worker's container, for whoever can already run commands there (and so reach the
 database and its secrets): `dotnet Lt2.Worker.dll jobs list` lists them with their schedule ("by hand" for one that never
-fires), next and last run, and `jobs trigger {id}` is "Trigger now", enqueued for the worker and audited
+fires), next and last run, and on the last line how many emails gave up, and `jobs trigger {id}` is "Trigger now", enqueued for the worker and audited
 (`jobs.command-trigger`, by the system, the job's id as the target, no details); `jobs outbox-retry` makes the emails
 that gave up after their retries (6.8) due again at once, with no attempts counted, and is audited
 (`jobs.command-outbox-retry`, by the system, target `outbox`, how many as the details); `jobs backup-done` is the backup script's word that a backup was made (9.4),
@@ -55,7 +55,8 @@ floor; 8.4).
   forms (trigger, retry, delete) pass the `Origin` check and ASP.NET Core antiforgery with the token Hangfire puts in the
   page, and each is audited as `jobs.dashboard-action` without details (its poll of the counters is a read and is not).
   Its pages are `no-store` and `noindex`. Jobs take only a cancellation token as an argument, so Hangfire stores no
-  person's data with them; a failed run shows the exception's type, message and stack.
+  person's data with them; a failed run shows the exception's type, message and stack. A failed import is listed there as
+  failed for 7 days and is not run again: the next scheduled run resumes it (7.2).
 - Every state-changing API call needs the antiforgery token header and passes an `Origin` check; CORS is off. The
   exceptions are the one-click stops (8.19.4, 8.24.1) and Paysera's webhook (8.30.5): Paysera's server cannot send
   either, so the webhook counts nothing until its HMAC-SHA256 signature matches and the order, read back from Paysera,
@@ -237,8 +238,9 @@ stand for an independent test, and nothing we publish calls it one.
   callers inside the server: the explicit consent for party support, the display name's length and a moderation
   statement's presence and length are checked by the module that stores them.
 - **The outbox forgets.** Deleting an account, and purging an unfinished registration, delete the outbox rows
-  addressed to that person that were not sent. Rows that failed are deleted after 30 days; until then `jobs outbox-retry`
-  (6.3) can make them due again. An error stored or logged
+  addressed to that person that were not sent. An email whose address its mail server refuses for good (8.19.6) goes at
+  once: it is not a failure to try again. One that gives up after its retries is an error in the worker's log; such rows are
+  deleted after 30 days; until then `jobs outbox-retry` (6.3) can make them due again. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
 - **A code past its time is not sent.** An emailed code (signing in, changing the address, confirming an organisation, a
   pledge) carries the time it stops working. One still waiting then (the mail service was down) is given up: it is never

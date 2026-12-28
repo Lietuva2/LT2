@@ -59,17 +59,16 @@
         {
             <p class="note" role="status" id="pledge-info">@info</p>
         }
-        @if (campaign.State == CampaignStates.Open)
+        @if (campaign.State == CampaignStates.Open && _reference is { } confirmedReference)
         {
-            @if (_reference is { } confirmedReference)
-            {
-                @PayNow(campaign, confirmedReference, 0)
-            }
-            @if (_member && campaign.Mine is { } mine)
-            {
-                <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
-                @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow, change: true)
-            }
+            @PayNow(campaign, confirmedReference, 0)
+        }
+        @* The member's own pledge can be paid as long as a reminder's link pays it (design 8.30.5): also while the campaign awaits
+           its outcome and after it closed reached. It is changed only while open. *@
+        @if (_member && campaign.Mine is { } mine && campaign.Outcome != CampaignOutcomes.NotReached)
+        {
+            <p id="pledge-mine"><b>@T.Format("Form.Mine", What(mine.Amount, mine.Kind, mine.Months))</b></p>
+            @PayNow(campaign, mine.Reference, mine.Paid, mine.PayNow, change: campaign.State == CampaignStates.Open)
         }
         <PledgeBar Campaign="campaign" />
         <p id="pledge-goal">
@@ -181,16 +180,15 @@
         @* Design 8.30.2 (owner, 2026-12-14): a pledge can be withdrawn until it is paid in full, also while the campaign awaits its
            outcome and after it closed reached; the reminders and the monthly asks link here. *@
         <div class="sheet stack stack--tight" id="pledge-withdraw-sheet">
-            @if (_member && campaign.Mine is { } kept)
+            @if (_member)
             {
-                <p id="pledge-mine"><b>@T.Format("Form.Mine", What(kept.Amount, kept.Kind, kept.Months))</b></p>
                 @MemberWithdrawStep(campaign)
             }
             else if (_codeCampaign is null && _codeFor is { } address)
             {
                 @CodeStep(address)
             }
-            else if (!_member)
+            else
             {
                 <details class="more stack stack--tight" id="pledge-visitor-change" open="@(_errorAt == "withdraw")">
                     <summary class="linkish">@T["Form.WithdrawOpen"]</summary>
@@ -263,10 +261,11 @@
         </noscript>
     }
 
-    @if (campaign.PaysOnline)
+    @if (campaign.PaysOnline && (campaign.Outcome != CampaignOutcomes.NotReached || _giftPosted))
     {
-        @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, always shown (owner, 2026-12-02), through
-           Paysera only (8.30.5; owner, 2026-12-05: no bank transfer). *@
+        @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, shown (owner, 2026-12-02) but after an
+           unreached closing, when nothing is taken, through Paysera only (8.30.5; owner, 2026-12-05: no bank transfer). A gift
+           posted from a page shown before that closing has the form on the page to reach it, with the refusal. *@
         @GiftCard()
     }
 }
@@ -290,6 +289,9 @@
 
     /// <summary>A member's withdrawal was posted and not handled yet.</summary>
     private bool _withdrawPosted;
+
+    /// <summary>A gift was posted.</summary>
+    private bool _giftPosted;
 
     /// <summary>The earlier campaign the code withdraws a pledge from, so its form shows in that section.</summary>
     private Guid? _codeCampaign;
@@ -360,6 +362,7 @@
         PayMine ??= new PayForm();
         PayCode ??= new PayForm();
         PayPlain ??= new PayForm();
+        _giftPosted = Gift is not null;
         Gift ??= new PayForm();
         Supporter ??= new SupporterForm();
 

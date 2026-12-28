@@ -22,7 +22,8 @@ internal sealed class PushService(
             .Select(d => new PushDeviceInfo(d.Id, d.Service, d.AddedAt)).ToListAsync(cancellationToken);
     }
 
-    public async Task<Result<Unit>> AddAsync(Guid userId, string? endpoint, string? p256dh, string? auth, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> AddAsync(
+        Guid userId, string? endpoint, string? p256dh, string? auth, string? replaces, CancellationToken cancellationToken)
     {
         if (keys.PublicKey is null)
         {
@@ -59,7 +60,9 @@ internal sealed class PushService(
             // The same browser again: its keys as they are now, nothing said twice.
             same.P256dh = publicKey!;
             same.Auth = secret!;
+            same.RefusedSince = null;
             await db.SaveChangesAsync(cancellationToken);
+            await db.PushDevices.Where(d => d.Id == replaces && d.Id != id && d.UserId == userId).ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Ok();
         }
@@ -71,6 +74,20 @@ internal sealed class PushService(
             db.ChangeTracker.Clear();
         }
 
+        var now = clock.GetUtcNow();
+        var device = new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = now };
+        if (replaces is not null && await db.PushDevices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == replaces && d.UserId == userId, cancellationToken) is { } was)
+        {
+            // The same browser under another address: the same device to the person, so nothing is said and nothing waiting is lost.
+            device.AddedAt = was.AddedAt;
+            db.PushDevices.Add(device);
+            await db.SaveChangesAsync(cancellationToken);
+            await db.PushMessages.Where(m => m.DeviceId == was.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.DeviceId, id), cancellationToken);
+            await db.PushDevices.Where(d => d.Id == was.Id).ExecuteDeleteAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Ok();
+        }
+
         var over = await db.PushDevices.Where(d => d.UserId == userId).OrderByDescending(d => d.AddedAt).ThenBy(d => d.Id)
             .Skip(PushRules.MaxDevices - 1).Select(d => d.Id).ToListAsync(cancellationToken);
         if (over.Count > 0)
@@ -78,8 +95,7 @@ internal sealed class PushService(
             await db.PushDevices.Where(d => over.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        var now = clock.GetUtcNow();
-        db.PushDevices.Add(new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = now });
+        db.PushDevices.Add(device);
         db.PushMessages.Add(MessageFor(id, notes.Welcome(), keys.Site, now));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
