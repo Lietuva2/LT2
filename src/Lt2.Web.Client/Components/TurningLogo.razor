@@ -1,0 +1,5 @@
+@inject IStringLocalizer<UiText> T
+@* The logo that turns (js/lt2-logo-spin.js), two turns a loop. The still logo inside it is what every page shows first, and all
+   that a phone, a reader who prefers reduced motion and a browser without JavaScript get; js/lt2-logo.js decides and starts
+   the turning, whose own drawing then takes the still one's place, at the same size. *@
+<lt2-logo-spin period="28" role="img" label="@T["Logo.Label"]" aria-label="@T["Logo.Label"]"><Logo ViewBox="18 34 624 494" /></lt2-logo-spin>

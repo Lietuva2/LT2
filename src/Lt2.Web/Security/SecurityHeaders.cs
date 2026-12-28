@@ -64,6 +64,14 @@ internal static class SecurityHeaders
                     headers.CacheControl = "no-store";
                 }
 
+                // Design 9.5: a font file's name changes with its content (fonts/fonts.css), so a browser keeps it for a year.
+                if (context.Response.StatusCode < StatusCodes.Status400BadRequest
+                    && context.Request.Path.StartsWithSegments("/fonts", StringComparison.OrdinalIgnoreCase, out var font)
+                    && font.Value!.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
+                {
+                    headers.CacheControl = "public, max-age=31536000, immutable";
+                }
+
                 // API answers are not stored anywhere unless an endpoint has said it is public (the parliament
                 // reads of design 7.4 set "public, max-age=60" with an ETag); personal answers never set it.
                 if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)

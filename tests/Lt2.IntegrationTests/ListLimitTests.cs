@@ -95,6 +95,25 @@ public sealed partial class ListLimitTests(DatabaseFixture database) : ApiTest(d
         one.NextCursor.ShouldNotBeNull();
         (await visitor.GetJsonAsync<MpVotesResponse>(ParliamentRoutes.MpVotesBySlug(Slug) + "?limit=x")).Items.Count.ShouldBe(Math.Min(all.Items.Count, MpVoteLimits.Default));
 
+        // Every number beside a filter is what that filter lists: the ballots, and "Aktualūs" with "Visi" within the ballot chosen.
+        all.Items.Count.ShouldBe(all.Total, "the whole list fits one answer");
+        foreach (var choice in new[] { null, BallotChoices.For, BallotChoices.Against, BallotChoices.Abstain, BallotChoices.DidNotVote })
+        {
+            var chosen = await visitor.GetJsonAsync<MpVotesResponse>(ParliamentRoutes.MpVotesBySlug(Slug) + "?limit=300" + (choice is null ? "" : "&choice=" + choice));
+            chosen.Counts.ShouldBe(all.Counts, "the ballots' numbers stay whichever is chosen");
+            var count = choice switch
+            {
+                BallotChoices.For => all.Counts.For,
+                BallotChoices.Against => all.Counts.Against,
+                BallotChoices.Abstain => all.Counts.Abstain,
+                BallotChoices.DidNotVote => all.Counts.DidNotVote,
+                _ => all.Counts.All,
+            };
+            (chosen.Items.Count, chosen.Total, chosen.AllTotal).ShouldBe((count, count, count), choice ?? "all");
+            chosen.Items.ShouldAllBe(i => choice == null || i.Choice == choice);
+            chosen.BroadInterestTotal.ShouldBe(chosen.Items.Count(i => i.Vote.Bill is { BroadInterest: true }), choice ?? "all");
+        }
+
         var html = await PageAsync($"/p/{Slug}/balsavimai");
         var day = Lt2.Web.Client.Display.DayOf(all.Items[0].Vote.HeldAt);
         html.ShouldContain($"<section class=\"tl-day tl-past\"");

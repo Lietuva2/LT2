@@ -27,4 +27,5 @@
          their constructors and broke every call from the browser; keep the whole (small) contracts assembly. -->
     <TrimmerRootAssembly Include="Lt2.Api.Contracts" />
   </ItemGroup>
+  <Import Project="../Minify.targets" />
 </Project>

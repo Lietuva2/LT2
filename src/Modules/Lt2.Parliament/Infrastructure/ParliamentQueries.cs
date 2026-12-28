@@ -218,48 +218,54 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         // "Aktualūs (n) · Visi (m)" (design 8.18): the votes on a marked bill, and every vote, both within the ballot chosen. One
         // bill of a group must be both found by the search and marked, not one found and another marked.
         var marked = filter.BillNumbers is { } searched ? filter.Marked.Intersect(searched, StringComparer.Ordinal).ToList() : filter.Marked;
-        var ofInterest = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))));
-        var beside = filter.MarkedOnly ? votes : ofInterest;
-        if (filter.MarkedOnly)
-        {
-            votes = ofInterest;
-        }
 
-        // The MP's ballot: only a vote with a result, not by consensus, has one; no row of the MP's counts as not voting.
+        // The MP's ballot: only a vote with a result, not by consensus, has one; no row of the MP's counts as not voting. Every
+        // number the page shows comes from one read of the list: how many of its votes there are by ballot and by mark.
         var personId = person.Id;
-        IQueryable<Vote> With(BallotChoice choice) => Cast(votes, choice);
-        IQueryable<Vote> Cast(IQueryable<Vote> of, BallotChoice choice) => choice == BallotChoice.DidNotVote
-            ? of.Where(v => v.HasResult && !v.IsConsensus).Where(v => !db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId
-                && (b.Choice == BallotChoice.For || b.Choice == BallotChoice.Against || b.Choice == BallotChoice.Abstain)))
-            : of.Where(v => v.HasResult && !v.IsConsensus).Where(v => db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice == choice));
+        var tallies = await (
+            from vote in votes
+            join ballot in db.Ballots.Where(b => b.PersonId == personId) on vote.Id equals ballot.VoteId into own
+            from ballot in own.DefaultIfEmpty()
+            select new
+            {
+                Choice = vote.HasResult && !vote.IsConsensus ? (BallotChoice?)ballot!.Choice ?? BallotChoice.DidNotVote : (BallotChoice?)null,
+                Marked = db.VoteBills.Any(l => l.VoteId == vote.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))),
+            } into row
+            group row by row into g
+            select new { g.Key.Choice, g.Key.Marked, Count = g.Count() }).ToListAsync(cancellationToken);
+        int Count(BallotChoice? choice, bool markedOnly) =>
+            tallies.Where(t => (choice is null || t.Choice == choice) && (t.Marked || !markedOnly)).Sum(t => t.Count);
 
         var counts = new MpVoteTally(
-            await votes.CountAsync(cancellationToken),
-            await With(BallotChoice.For).CountAsync(cancellationToken),
-            await With(BallotChoice.Against).CountAsync(cancellationToken),
-            await With(BallotChoice.Abstain).CountAsync(cancellationToken),
-            await With(BallotChoice.DidNotVote).CountAsync(cancellationToken));
-        var (chosen, total) = filter.Choice switch
+            Count(null, filter.MarkedOnly), Count(BallotChoice.For, filter.MarkedOnly), Count(BallotChoice.Against, filter.MarkedOnly),
+            Count(BallotChoice.Abstain, filter.MarkedOnly), Count(BallotChoice.DidNotVote, filter.MarkedOnly));
+        BallotChoice? chosen = filter.Choice switch
         {
-            BallotChoices.For => (With(BallotChoice.For), counts.For),
-            BallotChoices.Against => (With(BallotChoice.Against), counts.Against),
-            BallotChoices.Abstain => (With(BallotChoice.Abstain), counts.Abstain),
-            BallotChoices.DidNotVote => (With(BallotChoice.DidNotVote), counts.DidNotVote),
-            _ => (votes, counts.All),
+            BallotChoices.For => BallotChoice.For,
+            BallotChoices.Against => BallotChoice.Against,
+            BallotChoices.Abstain => BallotChoice.Abstain,
+            BallotChoices.DidNotVote => BallotChoice.DidNotVote,
+            _ => null,
         };
-        var besideTotal = await (filter.Choice switch
+        var lists = new MarkedVotes(Count(chosen, markedOnly: false), Count(chosen, markedOnly: true));
+        var total = Count(chosen, filter.MarkedOnly);
+
+        if (filter.MarkedOnly)
         {
-            BallotChoices.For => Cast(beside, BallotChoice.For),
-            BallotChoices.Against => Cast(beside, BallotChoice.Against),
-            BallotChoices.Abstain => Cast(beside, BallotChoice.Abstain),
-            BallotChoices.DidNotVote => Cast(beside, BallotChoice.DidNotVote),
-            _ => beside,
-        }).CountAsync(cancellationToken);
-        var lists = filter.MarkedOnly ? new MarkedVotes(besideTotal, total) : new MarkedVotes(total, besideTotal);
+            votes = votes.Where(v => db.VoteBills.Any(l => l.VoteId == v.Id && db.Bills.Any(b => b.Id == l.BillId && marked.Contains(b.Number))));
+        }
+
+        if (chosen is { } choice)
+        {
+            votes = votes.Where(v => v.HasResult && !v.IsConsensus);
+            votes = choice == BallotChoice.DidNotVote
+                ? votes.Where(v => !db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice != BallotChoice.DidNotVote))
+                : votes.Where(v => db.Ballots.Any(b => b.VoteId == v.Id && b.PersonId == personId && b.Choice == choice));
+        }
 
         var offset = Offset(filter.Cursor);
         var limit = Math.Clamp(filter.Limit, 1, 300);
-        var page = await chosen.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).Skip(offset).Take(limit).ToListAsync(cancellationToken);
+        var page = await votes.OrderByDescending(v => v.HeldAt).ThenByDescending(v => v.Id).Skip(offset).Take(limit).ToListAsync(cancellationToken);
         var next = offset + limit < total ? (offset + limit).ToString(CultureInfo.InvariantCulture) : null;
         return new MpVotePage(await RowsOfAsync(db, person, page, cancellationToken), total, counts, next, lists);
     }

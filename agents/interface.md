@@ -106,6 +106,12 @@ Read before changing a page, a component or an island. The rules behind it are d
   "Rodyti tekstą prieš pakeitimą" (`details.more`; the text after it is already on the page). The oldest version (`Old`
   null) and an unchanged text show whole, with no disclosure. The text in force opens its
   history with its own changes. Every history lists the newest first; a short value (a name, a website) stays "A → B".
+- **Styles, scripts and fonts as sent (design 9.5).** Write comments freely in `lt2.css` and `js/`: a Release build takes
+  them out (`src/Minify.targets`, NUglify, comments and whitespace only; a file it cannot read fails the build). A changed
+  font file needs a new name, ending in the first eight digits of its SHA-256, in `fonts/fonts.css` too
+  (`StaticAssetTests`); its stand-ins there (`"Sofia Sans, Arial"` and the like) keep the text from moving while it loads,
+  so use the `--font-*` tokens, never a family's name. The logo that turns is `<TurningLogo />`; `js/lt2-logo.js` decides
+  whether it does (never on a touch device).
 - **Colours and shapes (design 8.16.3, owner 2026-11-18).** A side is coloured only through `--for` (the light theme's
   link green) and `--against` (its matching red; brighter in the dark theme, `#217740` / `#b4433f`, at least 3:1 on its
   sheet and ground), with `--on-vote` (white) for a word on them; a shape in a side's colour gets no light edge round

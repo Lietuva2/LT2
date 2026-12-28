@@ -7,6 +7,7 @@ subsets and writes src/Lt2.Web/Previews/Fonts/*.ttf. Run it again only when the 
     pip install fonttools brotli
     python tools/make_preview_fonts.py
 """
+import glob
 import os
 import tempfile
 from fontTools.ttLib import TTFont
@@ -37,7 +38,9 @@ def main():
             parts = []
             for subset in ("latin", "latin-ext"):
                 part = os.path.join(tmp, f"{family}-{subset}-{weight}.ttf")
-                static(os.path.join(WEB, f"{family}-{subset}.woff2"), weight, part)
+                # A web font's name carries its content's hash: sofia-sans-latin.2176b732.woff2.
+                (source,) = glob.glob(os.path.join(WEB, f"{family}-{subset}.*.woff2"))
+                static(source, weight, part)
                 parts.append(part)
             merged = Merger().merge(parts)
             merged.save(os.path.join(OUT, name))

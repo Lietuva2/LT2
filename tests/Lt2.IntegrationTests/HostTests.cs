@@ -76,9 +76,53 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
 
         var css = await browser.Client.GetStringAsync("/fonts/fonts.css");
         css.ShouldNotContain("//fonts.");
-        using var font = await browser.Client.GetAsync("/fonts/sofia-sans-latin.woff2");
+        var name = System.Text.RegularExpressions.Regex.Match(css, "sofia-sans-latin\\.[0-9a-f]{8}\\.woff2").Value;
+        using var font = await browser.Client.GetAsync("/fonts/" + name);
         font.StatusCode.ShouldBe(HttpStatusCode.OK);
         font.Content.Headers.ContentType!.MediaType.ShouldBe("font/woff2");
+        font.Headers.CacheControl!.ToString().ShouldBe("public, max-age=31536000, immutable", "its name changes with its content (design 9.5)");
+        using var none = await browser.Client.GetAsync("/fonts/sofia-sans-latin.00000000.woff2");
+        none.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        none.Headers.CacheControl?.MaxAge.ShouldBeNull();
+    }
+
+    /// <summary>Design 9.5: a Release build serves our stylesheets and scripts without comments (src/Minify.targets), a Debug build as written.</summary>
+    [Fact]
+    public async Task A_release_build_serves_styles_and_scripts_without_their_comments()
+    {
+        await using var factory = new StaticFilesFactory(Database);
+        using var browser = factory.NewBrowser();
+        foreach (var (path, kept) in new[]
+        {
+            ("/css/lt2.css", "--font-text:"), ("/fonts/fonts.css", "@font-face"), ("/js/lt2-menus.js", "addEventListener"), ("/js/lt2-botcheck.js", "export"),
+        })
+        {
+            var text = await browser.Client.GetStringAsync(path);
+            text.ShouldContain(kept, customMessage: path);
+#if DEBUG
+            text.ShouldContain("\n", customMessage: path);
+#else
+            text.ShouldNotContain("/*", customMessage: path);
+            text.Trim().ShouldNotContain("\n", customMessage: path);
+#endif
+        }
+    }
+
+    /// <summary>
+    /// The still logo is in the page itself, so it shows without script; the script that turns it is only named, and fetched
+    /// by js/lt2-logo.js where it turns (design 3).
+    /// </summary>
+    [Theory]
+    [InlineData("/", true)]
+    [InlineData("/prisijungti", true)]
+    [InlineData("/metodika", false)]
+    public async Task The_turning_logo_is_served_as_the_still_one_and_its_script_is_no_script_of_the_page(string path, bool logo)
+    {
+        using var browser = NewBrowser();
+        var html = await browser.Client.GetStringAsync(path);
+        System.Text.RegularExpressions.Regex.IsMatch(html, "<lt2-logo-spin [^>]*role=\"img\"[^>]*><svg viewBox=\"18 34 624 494\"").ShouldBe(logo);
+        html.ShouldMatch("<script src=\"js/lt2-logo\\.[a-z0-9]+\\.js\" data-spin=\"js/lt2-logo-spin\\.[a-z0-9]+\\.js\" defer");
+        html.ShouldNotContain("src=\"js/lt2-logo-spin");
     }
 
     [Fact]

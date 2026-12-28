@@ -31,6 +31,34 @@ public sealed partial class StaticAssetTests
         }
     }
 
+    /// <summary>Design 9.5: browsers keep a font file for a year, so its name must change with its content.</summary>
+    [Fact]
+    public void Every_font_files_name_carries_its_contents_hash()
+    {
+        var files = new DirectoryInfo(Path.Combine(WebRoot.FullName, "fonts")).GetFiles("*.woff2");
+        files.ShouldNotBeEmpty();
+        foreach (var file in files)
+        {
+            var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file.FullName)))[..8];
+            file.Name.ShouldEndWith($".{hash}.woff2");
+        }
+    }
+
+    /// <summary>Each family of ours is followed by its stand-ins, fonts of the device at our font's width, so nothing moves when it arrives.</summary>
+    [Theory]
+    [InlineData("--font-text", "Sofia Sans", "Sofia Sans, Arial", "Sofia Sans, Roboto")]
+    [InlineData("--font-display", "Sofia Sans Extra Condensed", "Sofia Sans Extra Condensed, Arial", "Sofia Sans Extra Condensed, Roboto")]
+    [InlineData("--font-voice", "Brygada 1918", "Brygada 1918, Times", "Brygada 1918, Noto")]
+    public void Every_font_has_stand_ins_of_its_own_width_while_it_loads(string token, string family, string first, string second)
+    {
+        File.ReadAllText(Path.Combine(WebRoot.FullName, "css", "lt2.css")).ShouldContain($"{token}: \"{family}\", \"{first}\", \"{second}\", ");
+        var css = File.ReadAllText(Path.Combine(WebRoot.FullName, "fonts", "fonts.css"));
+        foreach (var name in new[] { first, second })
+        {
+            css.ShouldMatch($"font-family: \"{name}\";[^}}]*src: local\\([^}}]*size-adjust: ");
+        }
+    }
+
     [Theory]
     [InlineData("OFL-sofia-sans.txt")]
     [InlineData("OFL-sofia-sans-extra-condensed.txt")]

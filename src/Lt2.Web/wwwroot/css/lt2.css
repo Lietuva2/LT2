@@ -76,10 +76,10 @@
   --badge-6-bg: #e8e1d6; --badge-6-ink: #4a3f2f;
   --badge-7-bg: #e3e3e3; --badge-7-ink: #383838;
 
-  /* Type */
-  --font-text: "Sofia Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
-  --font-voice: "Brygada 1918", "Palatino Linotype", Palatino, Georgia, serif;
+  /* Type. The second and third name of each stand in while our font loads, at its width (fonts/fonts.css). */
+  --font-text: "Sofia Sans", "Sofia Sans, Arial", "Sofia Sans, Roboto", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "Sofia Sans Extra Condensed, Arial", "Sofia Sans Extra Condensed, Roboto", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-voice: "Brygada 1918", "Brygada 1918, Times", "Brygada 1918, Noto", "Palatino Linotype", Palatino, Georgia, serif;
 
   --fs-0: 0.8125rem;                      /* 13  labels, footnotes */
   --fs-1: 0.9375rem;                      /* 15  secondary text */
@@ -291,6 +291,8 @@ lt2-logo-spin {
   --lt2-slate: var(--slate); --lt2-leaf: var(--leaf); --lt2-brand: var(--brand);
   display: block; max-width: 100%;
 }
+/* The still logo inside it, until the turning one is drawn. */
+lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
 
 /* ---------- Bubbles: who is speaking ---------- */
 

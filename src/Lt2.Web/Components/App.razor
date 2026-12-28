@@ -22,7 +22,8 @@
     <div id="blazor-error-ui" role="alert">
         @T["Error.Ui"] <a href="" class="reload">@T["Error.Reload"]</a>
     </div>
-    <script src="@Assets["js/lt2-logo-spin.js"]" defer></script>
+    @* The turning logo's script (12 KB) is fetched only where it turns. *@
+    <script src="@Assets["js/lt2-logo.js"]" data-spin="@Assets["js/lt2-logo-spin.js"]" defer></script>
     <script src="@Assets["js/lt2-feedback.js"]" defer></script>
     <script src="@Assets["js/lt2-account.js"]" defer></script>
     @* Before Blazor starts: a link's invitation code leaves the address bar before anything reads the address (design 8.11.5). *@
