@@ -306,7 +306,7 @@ the site and the first notification work (owner, 2026-12-27).
 
 - One word for one thing across the site (owner, 2026-12-28): "dalyviai" for the people here, "Komentarai", "Paskelbti",
   "Organizacijos tikslas: …", "Balsuota dėl pasiūlymo", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
-  are (`ParliamentText` `Bill.Stages*`, `Bill.Together`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
+  are (`ParliamentText` `Bill.Stages*`, `Bill.Together*`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
   summaries' lead, "Kuo suvestinės skiriasi?" and "Laiškuose Seimo nariams (suvestinėse)" (`AppealText` `Digests.Lead`,
   `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
   poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`

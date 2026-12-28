@@ -12,22 +12,31 @@ document.addEventListener("focusin", (event) => {
   if (form) prepare(form.dataset.botcheck);
 });
 
+// A form that has sent its proof makes another before it can be sent again.
+const release = (form) => {
+  delete form.dataset.botcheckDone;
+  form.removeAttribute("aria-busy");
+};
+
 document.addEventListener(
   "submit",
   async (event) => {
     const form = formOf(event.target);
     const field = form?.querySelector("[data-botcheck-field]");
-    if (!form || !field || form.dataset.botcheckDone === "true") return;
+    if (!form || !field) return;
 
     // Before Blazor or the browser sends it: solve, fill the field, then send the form as it is.
     event.preventDefault();
     event.stopImmediatePropagation();
-    // Pressed again while the proof is being solved: one press, one request.
+    // Pressed again while the proof is being solved or the form is on its way (form.submit() below raises no submit event, so
+    // this is always another press): one press, one request.
     if (form.getAttribute("aria-busy") === "true") return;
     form.setAttribute("aria-busy", "true");
     field.value = (await take(form.dataset.botcheck)) ?? "";
     form.dataset.botcheckDone = "true";
     form.submit();
+    // The answer replaces the page. Still here after this long, the person stopped the page or lost the connection.
+    setTimeout(() => release(form), 20_000);
   },
   true,
 );
@@ -35,10 +44,7 @@ document.addEventListener(
 // Back to a page the browser kept as it was: its form has sent its proof, so it makes another.
 addEventListener("pageshow", (event) => {
   if (!event.persisted) return;
-  for (const form of document.querySelectorAll("form[data-botcheck-done]")) {
-    delete form.dataset.botcheckDone;
-    form.removeAttribute("aria-busy");
-  }
+  for (const form of document.querySelectorAll("form[data-botcheck-done]")) release(form);
 });
 
 // Design 8.30.5: an email's link to pay a pledge carries its code after the # (never in the address sent to the server); the

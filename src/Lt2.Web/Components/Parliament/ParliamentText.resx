@@ -337,6 +337,9 @@
   <data name="ImportLog.AgendaRemoved" xml:space="preserve"><value>išbraukta: {0}</value></data>
   <data name="ImportLog.AgendaSame" xml:space="preserve"><value>be pokyčių</value></data>
   <data name="Bill.Together" xml:space="preserve"><value>Seime svarstoma kartu su:</value></data>
+  <data name="Bill.Together.One" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektu</value></data>
+  <data name="Bill.Together.Few" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektais</value></data>
+  <data name="Bill.Together.Many" xml:space="preserve"><value>Seime svarstoma kartu su {0} projektų</value></data>
   <data name="Bill.InForceStage" xml:space="preserve"><value>Įsigaliojimas</value></data>
   <data name="Bill.ActName" xml:space="preserve"><value>{0} Nr. {1}</value></data>
   <data name="Bill.ActPublished" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>

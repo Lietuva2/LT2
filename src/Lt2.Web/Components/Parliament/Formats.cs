@@ -47,6 +47,10 @@ internal sealed class Formats(IStringLocalizer<ParliamentText> t)
     public string OtherBills(int n) =>
         t.Format(LithuanianCounts.Pick(n, "Vote.OtherBills.One", "Vote.OtherBills.Few", "Vote.OtherBills.Many"), Display.Number(n));
 
+    /// <summary>"Seime svarstoma kartu su 7 projektais": the closed line over the bills considered with this one.</summary>
+    public string Together(int n) =>
+        t.Format(LithuanianCounts.Pick(n, "Bill.Together.One", "Bill.Together.Few", "Bill.Together.Many"), Display.Number(n));
+
     public string Position(string code) => t[$"Position.{code}"];
 
     public string Counts(int @for, int against, int abstain) =>

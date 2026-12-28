@@ -194,6 +194,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The buttons that take a side are outlined, nothing filled before a choice; the chosen one gets the light tint and the other
   turns grey; taken back, the button keeps no fill from the focus or the pointer. The split bars, the small squares beside the sides and
   the bars in the MPs' emails are one light pair of colours, with a thin gap between the parts and no outline (8.16.3, 2026-12-28).
+- An argument's and an organisation's bubble has one grey fill and the tail whichever side it takes; only its edge has the side's colour
+  (8.16.3, 2026-12-28).
 - "Jūs prašote balsuoti už / prieš" and "Dar nenurodėte, ko prašote" are said in words only in a list's row without the side buttons (a
   bill voted on or finished) and in "Jūsų projektai"; where the buttons stand the pressed one says it. "Sekate" and the link to
   what is new stay in every row, "Sekate" in the line of the tags, where the mark "Aktualus" is one word (8.7, 8.12.1, 8.13.4, 2026-12-28).
@@ -391,6 +393,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
 - The header reads "Projektai / Įstatymo projektas XVP-0412" with no label line of its own; it stands 16px above the
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
+- On a phone "Kelias Seime" stands right after the voting (and a closed bill's decision), before what was said in the sittings and
+  the proposals; the bills considered together with this one are closed at first, their line saying how many (8.12.1, 2026-12-28).
 - In "Kelias Seime", under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
 - The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the

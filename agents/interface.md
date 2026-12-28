@@ -123,7 +123,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   a straight box with radius `--cut-s` and a tail pointing up to the name above it: the element right before a bubble
   is always the author's name line (only `NewMark` beside the name), a stance goes above the name (`.said__side`), marks,
   an MP's faction and dates under the bubble; a bubble with no name above it takes `bubble--nameless` (no tail);
-  an argument's or a statement's takes its side's class (`bubble--for`, `--against`, `--remarks`: an edge, no tail).
+  an argument's or a statement's takes its side's class (`bubble--for`, `--against`, `--remarks`: an edge, on one grey, `--said`).
   Figures in a row (`.pair--keep`, `.totals`, `.analytics-figures`) are a subgrid of five lines at most, top-aligned: a
   figure with more lines needs the span raised.
 - **What an action says is `<Messages Message Info />` (design 8.16.6):** it floats at the bottom of the window (`.toasts`,

@@ -136,7 +136,7 @@ public sealed partial class StartPageTests : E2ETest
             shown.ShouldStartWith(await LiveForAsync(page, number) + "už·", Case.Sensitive, "the bill's live numbers, the member's side among them");
             await Assertions.Expect(row.Locator(".mine-tag")).ToHaveTextAsync("Sekate");
             // Owner, 2026-12-28 (design 8.7): the pressed button says the side; the row has no sentence for it.
-            await Assertions.Expect(row.Locator(".choice")).ToHaveCountAsync(0);
+            await Assertions.Expect(row.Locator(".mine")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator($"#my-agenda-{number}")).ToBeVisibleAsync();
             // Owner, 2026-11-19: "Sekate" lighting up is enough: no line says the bill is followed now.
             (await row.InnerTextAsync()).ShouldNotContain("Dabar sekate");

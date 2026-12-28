@@ -442,7 +442,7 @@ number less its last ". n", after `SeimasParsers.AgendaNumber`) and `TogetherRul
 in the same sitting) are pure; `ParliamentQueries.BillAsync` reads the numbered items of the bill's sittings in one query
 (`TogetherAsync`) and adds the other bills of its votes (`vote_bill`), so `BillDetail.Together` and
 `BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Kelias Seime" after the
-committee as `#together` under `ParliamentText` `Bill.Together` ("Seime svarstoma kartu su:"). The e-seimas draft
+committee as `#together` (`Formats.Together`: a closed `<details>` naming how many; a single bill in the line itself). The e-seimas draft
 agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 

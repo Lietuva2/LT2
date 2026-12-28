@@ -188,10 +188,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldNotContain("id=\"responses\"", Case.Sensitive, "nobody answered: no part");
         html.ShouldNotContain("id=\"organisations\"", Case.Sensitive, "no statement: no section");
         // Owner, 2026-12-28: the voting stands right after the description, first in the right column on a wide screen, and what
-        // follows keeps the order a phone shows: the arguments, the votes, the stages, the summaries, the data source.
+        // follows keeps the order a phone shows: the stages, the arguments, the votes, the summaries, the data source.
         html.ShouldContain("<div class=\"bill-grid bill-grid--short\">", customMessage: "its description is short");
-        InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"stages\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
-        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"reasons\"", StringComparison.Ordinal)];
+        InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"stages\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
+        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"stages\"", StringComparison.Ordinal)];
         InOrder(sides, "id=\"side-picker\"", "id=\"side-numbers\"", "id=\"threshold\"", "id=\"not-a-poll\"");
         sides.ShouldContain("id=\"not-a-poll\">Tai nėra reprezentatyvi apklausa. <a href=\"/metodika#confirmed-persons\">Plačiau</a>");
         Regex.Count(html, "id=\"not-a-poll\"").ShouldBe(1);
