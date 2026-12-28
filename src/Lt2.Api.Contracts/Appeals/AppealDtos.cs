@@ -338,6 +338,9 @@ public sealed record MyBillRecordResponse(
 
     /// <summary>The bill's proposals the caller supports (design 8.33.2). Never in any public answer.</summary>
     public IReadOnlyList<Guid> SupportedProposals { get; init; } = [];
+
+    /// <summary>The caller has a published argument on some bill: the form no longer says that their name stands beside it.</summary>
+    public bool HasPublishedReason { get; init; }
 }
 
 /// <summary>

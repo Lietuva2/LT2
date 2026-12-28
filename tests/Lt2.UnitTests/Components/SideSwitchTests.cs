@@ -44,9 +44,9 @@ public sealed class SideSwitchTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
-    private IRenderedComponent<RecordReasons> OpenWritingBox(string? ownSide, int reasonMaxLength = 2000)
+    private IRenderedComponent<RecordReasons> OpenWritingBox(string? ownSide, int reasonMaxLength = 2000, bool published = false)
     {
-        _api.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(ownSide, [], null, [], null, true)));
+        _api.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(ownSide, [], null, [], null, true) { HasPublishedReason = published }));
         _api.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, reasonMaxLength, 0, 0, 1500)));
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
         reasons.Find("#add-reason").Click();
@@ -81,11 +81,17 @@ public sealed class SideSwitchTests : BunitContext
     }
 
     [Fact]
-    public void The_text_field_and_its_counter_follow_the_length_setting()
+    public void The_text_field_follows_the_length_setting_and_what_is_left_is_said_only_near_its_end()
     {
         var box = OpenWritingBox("for", reasonMaxLength: 2000);
         box.Find("#reason-text").GetAttribute("maxlength").ShouldBe("2000");
-        box.Find("#reason-hint").TextContent.ShouldContain("Ženklų: 0 iš 2 000");
+        box.Find("#reason-hint").TextContent.ShouldBeEmpty("no counter from the first letter (owner, 2026-12-28)");
+        box.Find("#reason-text").Input(new string('a', 1799));
+        box.Find("#reason-hint").TextContent.ShouldBeEmpty();
+        box.Find("#reason-text").Input(new string('a', 1800));
+        box.Find("#reason-hint").TextContent.ShouldBe("Liko ženklų: 200");
+        box.Find("#reason-text").Input(new string('a', 2000));
+        box.Find("#reason-hint").TextContent.ShouldBe("Liko ženklų: 0");
     }
 
     [Fact]
@@ -93,8 +99,18 @@ public sealed class SideSwitchTests : BunitContext
     {
         var box = OpenWritingBox("for", reasonMaxLength: 0);
         box.Find("#reason-text").GetAttribute("maxlength").ShouldBe(MemberTextLimits.Ceiling.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        box.Find("#reason-hint").TextContent.ShouldNotContain("ženklų");
-        box.Find("#reason-hint").TextContent.ShouldContain("bus matyti jūsų vardas", Case.Sensitive, "what becomes public stays inline");
+        box.Find("#reason-text").Input(new string('a', 5000));
+        box.Find("#reason-hint").TextContent.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Until_the_first_published_argument_the_form_says_that_the_name_stands_beside_it(bool published)
+    {
+        var box = OpenWritingBox("for", published: published);
+        box.FindAll("#reason-named").Select(p => p.TextContent.Contains("bus matyti jūsų vardas", StringComparison.Ordinal)).ShouldBe(published ? [] : [true]);
+        box.Find("#reason-text").GetAttribute("aria-describedby").ShouldNotBeNull().Split(' ').Contains("reason-named").ShouldBe(!published);
     }
 
     [Fact]

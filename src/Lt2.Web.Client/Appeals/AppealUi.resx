@@ -23,7 +23,7 @@
 <data name="Consent.Submit.against" xml:space="preserve"><value>Sutinku ir prašau balsuoti prieš</value></data>
 <data name="Consent.Title.account" xml:space="preserve"><value>Galiojantis sutikimo tekstas</value></data>
 <data name="Consent.Submit.account" xml:space="preserve"><value>Sutinku</value></data>
-<data name="Reasons.Title" xml:space="preserve"><value>Kodėl</value></data>
+<data name="Reasons.Title" xml:space="preserve"><value>Argumentai</value></data>
 <data name="Reasons.for" xml:space="preserve"><value>Už</value></data>
 <data name="Reasons.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="Reasons.None" xml:space="preserve"><value>Argumentų dar nėra.</value></data>
@@ -32,14 +32,15 @@
 <data name="Reasons.Anonymous" xml:space="preserve"><value>Lietuva 2.0 naudotojas</value></data>
 <data name="Reasons.More" xml:space="preserve"><value>Rodyti daugiau argumentų</value></data>
 <data name="Reasons.Write" xml:space="preserve"><value>Parašyti argumentą</value></data>
-<data name="Reasons.WriteTitle" xml:space="preserve"><value>Jūsų argumentas</value></data>
-<data name="Reasons.SideLegend" xml:space="preserve"><value>Argumentas</value></data>
+<data name="Reasons.WriteTitle" xml:space="preserve"><value>Parašyti argumentą</value></data>
+<data name="Reasons.SideLegend" xml:space="preserve"><value>Kuriai pusei skirtas argumentas?</value></data>
 <data name="Reasons.Switch.for" xml:space="preserve"><value>Už</value></data>
 <data name="Reasons.Switch.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="Reasons.ChooseSide" xml:space="preserve"><value>Pasirinkite, ar argumentas už, ar prieš.</value></data>
-<data name="Reasons.Label" xml:space="preserve"><value>Tekstas</value></data>
-<data name="Reasons.Hint" xml:space="preserve"><value>Rašykite paprastu tekstu. Ženklų: {0} iš {1}. Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data>
-<data name="Reasons.HintNoLimit" xml:space="preserve"><value>Rašykite paprastu tekstu. Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data><data name="Reasons.Submit" xml:space="preserve"><value>Paskelbti</value></data>
+<data name="Reasons.Label" xml:space="preserve"><value>Jūsų argumentas</value></data>
+<data name="Reasons.Named" xml:space="preserve"><value>Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data>
+<data name="Text.Left" xml:space="preserve"><value>Liko ženklų: {0}</value></data>
+<data name="Reasons.Submit" xml:space="preserve"><value>Paskelbti</value></data>
 <data name="Reasons.PublishAnyway" xml:space="preserve"><value>Vis tiek paskelbti savo argumentą</value></data>
 <data name="Reasons.SimilarTitle" xml:space="preserve"><value>Jau yra panašių argumentų</value></data>
   <data name="Reasons.SimilarText" xml:space="preserve"><value>Gal kas nors jau išsakė jūsų mintį? Prie to argumento galite pažymėti „Man svarbu“ arba paskelbti savo argumentą.</value></data>
@@ -270,6 +271,7 @@
 <data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
 <data name="Debate.RepliedBy" xml:space="preserve"><value>Atsakė</value></data>
 <data name="Debate.RepliesElsewhere" xml:space="preserve"><value>Atsakymai į klausimus rodomi po klausimais.</value></data>
+<data name="Debate.ShowAll" xml:space="preserve"><value>Rodyti visas kalbas ({0})</value></data>
 <data name="Debate.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
 <data name="Debate.Motive.for" xml:space="preserve"><value>Motyvai už</value></data>
 <data name="Debate.Motive.against" xml:space="preserve"><value>Motyvai prieš</value></data>
@@ -1215,8 +1217,7 @@
   <data name="Comments.Voice.organisation" xml:space="preserve"><value>Komentaras iš karto bus paskelbtas viešai organizacijos vardu. Jūsų vardas nebus rodomas.</value></data>
   <data name="Comments.Voice.mp" xml:space="preserve"><value>Komentaras iš karto bus paskelbtas viešai Seimo nario vardu. Prie jo bus žyma „Seimo narys arba jo biuras“.</value></data>
   <data name="Comments.Label" xml:space="preserve"><value>Komentaras</value></data>
-  <data name="Comments.Hint" xml:space="preserve"><value>Ženklų: {0} iš {1}. Adresus, prasidedančius https://, skaitytojai galės atverti spustelėję.</value></data>
-  <data name="Comments.HintNoLimit" xml:space="preserve"><value>Adresus, prasidedančius https://, skaitytojai galės atverti spustelėję.</value></data>
+  <data name="Comments.Hint" xml:space="preserve"><value>Adresus, prasidedančius https://, skaitytojai galės atverti spustelėję.</value></data>
   <data name="Comments.Submit" xml:space="preserve"><value>Skelbti</value></data>
   <data name="Comments.Published" xml:space="preserve"><value>Komentaras paskelbtas.</value></data>
   <data name="Comments.Mod.Action.hide" xml:space="preserve"><value>Paslėpti</value></data>
@@ -1586,7 +1587,8 @@
 <data name="Proposal.Partly.Part" xml:space="preserve"><value>Seimas iš dalies pritarė: {0}</value></data>
 <data name="Proposal.Rejected.Part" xml:space="preserve"><value>Seimas nepritarė: {0}</value></data>
 <data name="Proposal.Vote" xml:space="preserve"><value>Seimo balsavimas {0}</value></data>
-<data name="Proposal.Considered" xml:space="preserve"><value>Projektas svarstytas {0}. Ar šis pasiūlymas į jį įtrauktas, balsavimų duomenys nerodo.</value></data>
+<data name="Proposal.ConsideredOn" xml:space="preserve"><value>Projektas svarstytas {0}</value></data>
+<data name="Proposal.Considered" xml:space="preserve"><value>Ar šis pasiūlymas įtrauktas į projektą, balsavimų duomenys nerodo.</value></data>
 <data name="Proposal.NoDescription" xml:space="preserve"><value>Trumpo aprašymo nėra, todėl palaikyti šio pasiūlymo negalima.</value></data>
 <data name="Proposal.Support" xml:space="preserve"><value>{0} palaiko</value></data>
 <data name="Proposal.Support.Against" xml:space="preserve"><value>{0} palaiko, iš jų {1} prašo balsuoti prieš projektą</value></data>

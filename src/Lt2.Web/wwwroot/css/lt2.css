@@ -350,6 +350,13 @@ lt2-logo-spin {
 }
 .bubble > * { max-width: none; }
 .bubble--people { --b-bg: var(--leaf-tint); --b-ink: var(--ink); }
+/* On a side: the colour says which one, not who speaks (owner, 2026-12-28), as an edge beside a fill light enough to read on;
+   "against" and an organisation's remarks are neutral. The edge takes the tail's place, and a square corner joins it. */
+.bubble--for, .bubble--against, .bubble--remarks { --b-edge: var(--against); --b-bg: var(--sheet-2); border-inline-start: 4px solid var(--b-edge); border-start-start-radius: 0; border-end-start-radius: 0; }
+.bubble--for { --b-edge: var(--for); --b-bg: var(--leaf-tint); }
+.bubble--remarks { --b-edge: var(--abstain); }
+.sheet--quiet :is(.bubble--against, .bubble--remarks) { --b-bg: var(--sheet); }
+.bubble:is(.bubble--for, .bubble--against, .bubble--remarks)::before { content: none; }
 .bubble--mp { --b-bg: var(--brand-deep); --b-ink: #ffffff; }
 .bubble--mp a { color: #ffffff; }
 .said { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -921,10 +928,11 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .long-text > .long-text__more { margin-top: var(--sp-2); }
 .long-text__more > summary { font-family: var(--font-text); }
 .long-text__more[open] { margin-top: 0; }
-.long-text__more[open] > summary { order: 1; }
-.long-text__more > summary > .long-text__opened,
-.long-text__more[open] > summary > .long-text__closed { display: none; }
-.long-text__more[open] > summary > .long-text__opened { display: inline; }
+/* Opened, its summary stands after what it opened, in other words; so does "Rodyti visas kalbas" of a debate (.debate-all). */
+:is(.long-text__more, .debate-all)[open] > summary { order: 1; }
+:is(.long-text__more, .debate-all) > summary > .long-text__opened,
+:is(.long-text__more, .debate-all)[open] > summary > .long-text__closed { display: none; }
+:is(.long-text__more, .debate-all)[open] > summary > .long-text__opened { display: inline; }
 .long-text:has(.long-text__more[open]) .long-text__cut { display: none; }
 /* A typed text's lists (design 8.2, "A text's layout"): TypedText, numbers as typed (li value). */
 .typed-list { list-style: disc; padding-inline-start: 1.4em; max-width: var(--measure); }
@@ -991,7 +999,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .live { display: contents; }
 
 /* What an action says floats at the bottom of the window (design 8.16.6, Messages.razor): one note at a time, centred, at a
-   readable width, clear of the feedback button in the corner at every width; the region lets the pointer through where it
+   readable width, clear of the feedback button in the corner; the region lets the pointer through where it
    is empty. Its own colours (.note, .note--quiet) with a shadow and a line, so it stands off the page in both themes. */
 .toasts {
   position: fixed; inset-block-end: 0.75rem; inset-inline: 4.25rem; z-index: 25;
@@ -1011,9 +1019,9 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .toast__mark { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin-block-start: 0.125rem; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .toast__close svg { inline-size: 1.125rem; block-size: 1.125rem; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; fill: none; }
 .toast__close:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-/* On a phone the note takes the width left of the feedback button. */
+/* On a phone, which has no feedback button, the note takes the window's width. */
 @media (max-width: 40rem) {
-  .toasts { inset-inline: 0.75rem 4.25rem; align-items: stretch; }
+  .toasts { inset-inline: 0.75rem; align-items: stretch; }
   .toast { inline-size: auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1044,7 +1052,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 
 /* Feedback balloon (design 8.10): a disclosure, so it opens and closes without JavaScript. The button floats in the
-   bottom corner at every width; the page ends with room for it, so nothing at the end of a page lies under it (while
+   bottom corner, except on a phone, where it lay over the text (owner, 2026-12-28): there the footer's link leads to the form. The page ends with room for it, so nothing at the end of a page lies under it (while
    scrolling it passes over the page like any floating button). The open panel lies over the page at a readable width,
    never wider or taller than the window, and scrolls inside itself; the button turns into a close mark while it is
    open, and with script the panel also has its own close button (lt2-feedback.js). */
@@ -1068,6 +1076,10 @@ body { padding-block-end: 4.5rem; }
 .feedback__close { flex: none; background: none; border: 0; padding: 0.25rem 0; font: inherit; font-size: var(--fs-1); color: var(--ink); text-decoration: underline; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .feedback[open] .feedback__panel { animation: feedback-slide 0.18s ease-out; }
+}
+@media (max-width: 40rem) {
+  body { padding-block-end: 0; }
+  .feedback { display: none; }
 }
 @keyframes feedback-slide { from { transform: translateY(0.75rem); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -1175,6 +1187,9 @@ body { padding-block-end: 4.5rem; }
 @container (max-width: 20rem) {
   .discuss__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* The first "Man svarbu" has the "i" beside it: its box lies in its neighbours' padding, so the row stays one line on a phone. */
+.act > .hint--icon { margin-inline: -0.5rem; }
+.act > .hint--icon ~ .act__more { margin-inline-start: -0.25rem; }
 .act__more:hover { color: var(--ink); background: var(--slate-tint); }
 /* The <details> is an ordinary flex item holding only its summary: no display: contents, which browsers treat differently
    on <details>. */
@@ -1240,7 +1255,6 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Organisations' statements (design 8.14.3, 8.14.14): all alike, no highlighting; their own voice beside the people's arguments.
    A stance of remarks has a neutral mark; a user's link and the one-time link wrap instead of widening the page. */
-.bubble--org { --b-bg: var(--brand-tint); --b-ink: var(--ink); }
 .choice--remarks::before { background: none; box-shadow: inset 0 0 0 2px var(--abstain); }
 .statement__who { gap: var(--sp-2) var(--sp-3); }
 .statement__name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
@@ -1448,6 +1462,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .history-title + .history-description, .history-url, .history-statement { margin-block-start: var(--sp-3); }
 .history-url a { overflow-wrap: anywhere; }
 .tl-item__side { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; min-width: 0; }
+/* A proposal's support beside its button where there is room for a few words, else under it. */
+.support { gap: var(--sp-2) var(--sp-3); }
+.support > .small { flex: 1 1 8rem; }
 .tl-item__side .splitbar, .tl-item__main .splitbar { width: 100%; }
 /* A block of numbers in the side column under the word that says whose they are ("Seimas", "Dalyviai"; owner, 2026-11-23);
    the blocks stand a little further apart than the lines of one. */

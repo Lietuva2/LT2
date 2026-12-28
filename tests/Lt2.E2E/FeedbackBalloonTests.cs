@@ -4,8 +4,8 @@ namespace Lt2.E2E;
 
 /// <summary>
 /// Design 8.10: the feedback balloon floats in the bottom corner of every page; the open panel lies over the page at a
-/// readable width, inside the window, scrolling inside itself. Checked at 1280, 1024, 768 and 390 px, as a visitor and
-/// as a member, with and without JavaScript; plus a staff reply that arrives in Mailpit.
+/// readable width, inside the window, scrolling inside itself. Checked at 1280, 1024 and 768 px, as a visitor and
+/// as a member, with and without JavaScript; on a phone the footer's link in its place; plus a staff reply that arrives in Mailpit.
 /// </summary>
 public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture moderator) : E2ETest, IClassFixture<AppealFlowTests.ModeratorFixture>
 {
@@ -116,11 +116,23 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
         await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))");
     }
 
+    [E2EFact]
+    public async Task On_a_phone_no_balloon_lies_over_the_text_and_the_footers_link_leads_to_the_form()
+    {
+        var browser = await E2ERun.BrowserAsync();
+        await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new ViewportSize { Width = 390, Height = 844 } });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{Base}/seimas/XVP-0412");
+        await Assertions.Expect(page.Locator("#feedback")).ToBeHiddenAsync();
+        await page.Locator("#foot-feedback").ClickAsync();
+        await page.WaitForURLAsync("**/atsiliepimai");
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Nepavyksta prisijungti? Parašykite mums:");
+    }
+
     [E2ETheory]
     [InlineData(1280, 800)]
     [InlineData(1024, 768)]
     [InlineData(768, 1024)]
-    [InlineData(390, 844)]
     public async Task A_visitor_opens_the_balloon_over_the_page_and_closes_it_with_escape_and_the_close_button(int width, int height)
     {
         var browser = await E2ERun.BrowserAsync();
@@ -183,7 +195,6 @@ public sealed class FeedbackBalloonTests(AppealFlowTests.ModeratorFixture modera
     [InlineData(1280, 800)]
     [InlineData(1024, 768)]
     [InlineData(768, 1024)]
-    [InlineData(390, 844)]
     public async Task A_member_sends_feedback_from_the_balloon_with_and_without_javascript(int width, int height)
     {
         // Feedback sent without allowing a reply is not linked to the account (design: nothing leads back), so it stays when

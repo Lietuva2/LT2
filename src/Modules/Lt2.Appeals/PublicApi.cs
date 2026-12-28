@@ -280,6 +280,12 @@ public sealed record MyBillRecord(
 
     /// <summary>The bill's proposals the person supports (design 8.33.2); only in this never-cached answer.</summary>
     public IReadOnlyList<Guid> SupportedProposals { get; init; } = [];
+
+    /// <summary>
+    /// The person has an argument published on some bill: they have seen their name stand beside it, so the form no longer says
+    /// so (owner, 2026-12-28).
+    /// </summary>
+    public bool HasPublishedReason { get; init; }
 }
 
 /// <summary>

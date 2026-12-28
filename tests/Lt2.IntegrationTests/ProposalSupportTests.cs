@@ -631,7 +631,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             html.ShouldContain("Pataisą dar galima pateikti iš naujo");
             html.ShouldContain(">Seimas pritarė: 3 straipsnis</a>");
             html.ShouldContain(">įtrauktas</a>");
-            html.ShouldContain("Projektas svarstytas 2026-11-20.");
+            html.ShouldContain(">Projektas svarstytas 2026-11-20</span>");
 
             // Design 8.18: the page of each of those votes names the proposal in place of the bill's description.
             Task<VoteResponse> VoteOfAsync(long id) => visitor.GetJsonAsync<VoteResponse>(ParliamentRoutes.VoteById(id));

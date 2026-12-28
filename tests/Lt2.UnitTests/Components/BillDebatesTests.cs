@@ -120,4 +120,20 @@ public sealed class BillDebatesTests : BunitContext
         section.FindAll("article.debate").Count.ShouldBe(2);
         _parliament.Calls.ShouldBeEmpty();
     }
+
+    /// <summary>Owner, 2026-12-28: a long debate does not bury the votes; a column that would hide one speech shows them all.</summary>
+    [Theory]
+    [InlineData(3, 3, null)]
+    [InlineData(4, 2, "Rodyti visas kalbas (4)")]
+    [InlineData(17, 2, "Rodyti visas kalbas (17)")]
+    public void Of_a_long_column_the_first_two_speeches_show_and_the_rest_are_one_click_away(int speakers, int shown, string? words)
+    {
+        var debate = Debate(-2, "consideration", 17, "Pritarta", Enumerable.Range(1, speakers)
+            .Select(n => Speaker($"mp:{n}", $"Seimo narys {n}", "for", $"Sakė {n}.")).ToArray()).Debate;
+        var drawn = Render<DebateSpeakers>(p => p.Add(c => c.Debate, debate).Add(c => c.Id, "debate"));
+
+        drawn.FindAll("article").Count.ShouldBe(speakers, "all are in the page, so a link to a speaker and a search in the page find them");
+        drawn.FindAll("details.more article").Count.ShouldBe(speakers - shown);
+        drawn.FindAll("#debate-for-all > summary .long-text__closed").Select(e => e.TextContent).SingleOrDefault().ShouldBe(words);
+    }
 }

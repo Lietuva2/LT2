@@ -4,7 +4,9 @@
 
 @* A debate's speakers (design 8.29.3), the same on its vote's page and on the bill's (8.29.5): the columns "Už" and "Prieš" as
    the bill's arguments, a side nobody spoke on left out, then, apart from them, "Pranešėjai ir kiti". Plain markup, drawn by the
-   server on the vote's page and in the browser when the bill's section is opened there. *@
+   server on the vote's page and in the browser when the bill's section is opened there. Of a long column the first speeches show
+   and the rest are one click away (owner, 2026-12-28), so the MPs' votes come sooner; a link to a speaker opens it, which the
+   browser does by itself. *@
 @if (Kind == VoteKinds.Amendment)
 {
     <p class="small" id="@(Id + "-whole-item")">@L["Debate.WholeItem"]</p>
@@ -17,12 +19,7 @@
         {
             <div class="stack" id="@($"{Id}-{side}")">
                 @Heading(@<span class="@ChoiceMarks.Class(side)">@T["SeatMap.Choice." + side]</span>)
-                <div class="@(sides.Length > 1 ? "stack" : "pair pair--reasons")">
-                    @foreach (var s in Column(side))
-                    {
-                        <DebateCard Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />
-                    }
-                </div>
+                @Cards(Column(side), side, sides.Length > 1 ? "stack" : "pair pair--reasons")
             </div>
         }
     </div>
@@ -31,12 +28,7 @@
 {
     <div class="stack @(Sides.Length > 0 ? "debate__others" : null)" id="@(Id + "-other")">
         @Heading(@<text>@L["Debate.Others"]</text>)
-        <div class="pair pair--reasons">
-            @foreach (var s in others)
-            {
-                <DebateCard Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />
-            }
-        </div>
+        @Cards(others, DebateColumns.Other, "pair pair--reasons")
     </div>
 }
 
@@ -54,6 +46,37 @@
 
     private RenderFragment Heading(RenderFragment words) =>
         UnderHeading ? @<h4>@words</h4> : @<h3>@words</h3>;
+
+    /// <summary>How many of a long column's speeches show at once.</summary>
+    internal const int First = 2;
+
+    /// <summary>Whether a column of so many is cut: hiding a single speech would save nothing.</summary>
+    internal static bool Cut(int speakers) => speakers > First + 1;
+
+    private RenderFragment Cards(List<DebateSpeakerResponse> speakers, string column, string arrangement) =>
+        @<text>
+            <div class="@arrangement">
+                @foreach (var s in Cut(speakers.Count) ? speakers.Take(First) : speakers)
+                {
+                    @Card(s)
+                }
+            </div>
+            @if (Cut(speakers.Count))
+            {
+                <details class="more stack debate-all" id="@($"{Id}-{column}-all")">
+                    <summary class="linkish"><span class="long-text__closed">@L.Format("Debate.ShowAll", Display.Number(speakers.Count))</span><span class="long-text__opened">@T["Text.ShowLess"]</span></summary>
+                    <div class="@arrangement">
+                        @foreach (var s in speakers.Skip(First))
+                        {
+                            @Card(s)
+                        }
+                    </div>
+                </details>
+            }
+        </text>;
+
+    private RenderFragment Card(DebateSpeakerResponse s) =>
+        @<DebateCard @key="s.Key" Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />;
 
     private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
 

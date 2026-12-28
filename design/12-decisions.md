@@ -309,7 +309,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.10 Feedback
 
-- Feedback from members: a balloon on every page and `/atsiliepimai`; linked to the account only if the member allows a
+- Feedback from members: a balloon on every page (none on a phone, where the footer's link leads to the form; 2026-12-28) and `/atsiliepimai`; linked to the account only if the member allows a
   reply; staff list, note and reply; one notice a day to the team; kept 12 months (2026-11-13).
 
 ## 8.11 Reasons to come
