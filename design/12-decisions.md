@@ -85,7 +85,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   account's passkey) or a staff session: any passkey of the signed-in account, the staff passkey for staff; another
   account's passkey is refused (8.5.4, 2026-11-17).
 - A sign-in never silently switches the account: signing in where another account is signed in ends that session and the
-  page says "Prisijungėte kaip kitas narys: {vardas}." (2026-11-17).
+  page says "Prisijungėte kaip kitas dalyvis: {vardas}." (2026-11-17).
 
 ## 7. MP profiles
 
@@ -112,7 +112,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   form (7.2, 2026-11-25).
 - The proposals made to bills are imported from data.gov.lt (dataset 2611) and shown on the bill's page with who made
   them: "we have to use what exists" rather than ask the Seimas Chancellery for more (7.2, 8.12.1, 2026-12-14). The
-  designer's choices as built, for the owner to review: in "Stadijos Seime", five newest first with "Rodyti daugiau";
+  designer's choices as built, for the owner to review: in "Kelias Seime", five newest first with "Rodyti daugiau";
   MPs matched by name and linked to their profiles; proposals from outside the Seimas named by the sending organisation;
   read every six hours. The MP's profile lists the bills the MP made proposals to, one row per bill, without a total or
   anything that ranks MPs (7.3, owner, 2026-12-15: "a plain list").
@@ -383,7 +383,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
 - The header reads "Projektai / Įstatymo projektas XVP-0412" with no label line of its own; it stands 16px above the
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
-- In "Stadijos Seime", under the stages and their planned date one small line with "Iš kur ši data?"
+- In "Kelias Seime", under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
 - The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the
   stages (2026-11-18).
@@ -516,7 +516,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   MPs' list, a vote's ballots, a profile's lists and the rest). On a list page whose list's sheet has no heading of its
   own (an MP's votes and bills, `/organizacijos`) the page's title stays instead
   (8.16.5; owner, 2026-11-21); the menu's five lists have a heading that scrolls away (2026-12-28). The statistics' comparison keeps its heading, shortened to "„Už“ dalis: Seimas ir Lietuva
-  2.0 naudotojai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).
+  2.0 dalyviai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).
 - `/projektai`'s "Planuojami per 14 dienų" is a box under the search form's "Filtrai", applied with the form, not a link on a
   line of its own; no date range filter, since planned dates reach about two weeks ahead (8.12.5; owner, 2026-11-21).
 
@@ -577,7 +577,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   moderates a comment on the bill's page too (2026-11-16).
 - Pre-screening refuses a comment only for an email address, a Lithuanian phone number (trunk prefix `0` or the old `8`)
   or a personal code; a link is allowed and shown as a link, with no link cards (8.23.3, 2026-11-16; phone 2026-11-17).
-- The part is "Aptarimas (n)", an item a *komentaras*, one level with no replies to replies, oldest first, never by
+- The part is "Komentarai (n)", an item a *komentaras*, one level with no replies to replies, oldest first, never by
   popularity; the discussion follows its target (withdrawn goes, hidden hides, read-only on a closed bill); hiding with a
   statement as for arguments; switched off, no new comments and the written ones stay readable; a merged argument's
   comments are deleted; no ceiling per person per text by default (`Comments:PerPersonPerTarget` 0) (2026-11-16).
@@ -596,7 +596,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - "Parašyti argumentą" is an outlined button (as "Komentuoti", larger) right after the arguments' heading, its form opening there; "Kas yra „Man
   svarbu“?" stands under both columns, after the buttons it explains; "Man svarbu" and "Sutinku" have no ground of their
   own in the row (8.12.1, 8.16.1, 2026-11-30).
-- An opened "Aptarimas" stays in its side's column and nothing else moves; the word "Aptarimas" shows at desktop widths,
+- An opened "Komentarai" stays in its side's column and nothing else moves; the word "Komentarai" shows at desktop widths,
   closed and open alike (8.16.1, 8.23.6, 2026-11-17).
 
 - A comment in an organisation's name stays when its writer's account is deleted, unless the deletion closes the

@@ -47,7 +47,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             SELECT v.id, (SELECT agenda_item_id FROM parliament.vote WHERE id = 99100101), CASE WHEN v.kind = 'Procedural' THEN NULL ELSE (SELECT id FROM parliament.bill WHERE number = @number) END,
                    v.held_at, v.wording, NULL, v.kind, v.stage, false, true, 60, 40, 5, 105, 141
             FROM (VALUES (@midnight, timestamptz '2001-12-30 22:30:00+00', 'Pritarti po svarstymo', 'StageResult', 'Consideration'),
-                         (@amendment, timestamptz '2001-12-31 09:00:00+00', 'Dėl pasiūlymo Nr. 3', 'Amendment', NULL),
+                         (@amendment, timestamptz '2001-12-31 09:00:00+00', 'Balsuota dėl pataisos Nr. 3', 'Amendment', NULL),
                          (@procedural, timestamptz '2001-12-31 09:00:00+00', 'Dėl darbotvarkės papildymo', 'Procedural', NULL)) AS v(id, held_at, wording, kind, stage);
             INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE bill_id IS NOT NULL ON CONFLICT DO NOTHING;
             """,
@@ -329,8 +329,8 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         list.ShouldContain("Rodoma 30 iš 333");
 
         var amendment = RowOf(list, Amendment);
-        amendment.ShouldContain("<span class=\"tag\">Dėl pasiūlymo</span>");
-        amendment.ShouldContain("<span class=\"small\">Dėl pasiūlymo Nr. 3</span>");
+        amendment.ShouldContain("<span class=\"tag\">Balsuota dėl pataisos</span>");
+        amendment.ShouldContain("<span class=\"small\">Balsuota dėl pataisos Nr. 3</span>");
         amendment.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{Amendment}\">{BillTitle}</a>");
 
         var billPage = await OkAsync($"/seimas/{Bill}");
@@ -343,7 +343,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         billAmendment.ShouldContain(VilniusVoteDate);
         RowOf(billVotes, Midnight).ShouldContain(VilniusVoteDate, customMessage: "the vote just after midnight is dated in Vilnius");
         amendment.ShouldNotContain("<time", customMessage: "the Seimas history dates the group");
-        billAmendment.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{Amendment}\">Dėl pasiūlymo Nr. 3</a>");
+        billAmendment.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{Amendment}\">Balsuota dėl pataisos Nr. 3</a>");
         const string ResultColumn = "<div class=\"tl-item__side\">";
         billAmendment[billAmendment.IndexOf(ResultColumn, StringComparison.Ordinal)..]
             .ShouldBe(amendment[amendment.IndexOf(ResultColumn, StringComparison.Ordinal)..]);
@@ -435,7 +435,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     [InlineData("Nepritarta – dėl Seimo nario pasiūlymo dėl 2 straipsnio", "Nepritarta", "Dėl Seimo nario pasiūlymo dėl 2 straipsnio")]
     [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", "Sprendimas nepriimtas", "Dėl šio įstatymo priėmimo")]
     [InlineData("Pritarti po svarstymo", null, "Pritarti po svarstymo")]
-    [InlineData("Dėl pasiūlymo Nr. 3 – kitas", null, "Dėl pasiūlymo Nr. 3 – kitas")]
+    [InlineData("Balsuota dėl pataisos Nr. 3 – kitas", null, "Balsuota dėl pataisos Nr. 3 – kitas")]
     public void A_wording_is_split_into_the_Seimas_outcome_and_the_motion(string wording, string? outcome, string motion) =>
         Lt2.Web.Components.Parliament.VotePage.Motion(wording).ShouldBe((outcome, motion));
 

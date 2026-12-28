@@ -161,7 +161,7 @@ public sealed class GatheredEmailTests
         };
         var text = Templates().Render(email).TextBody;
         var answers = text.IndexOf("Seimo narių atsakymai:", StringComparison.Ordinal);
-        var members = text.IndexOf("Ką paskelbė sekami nariai:", StringComparison.Ordinal);
+        var members = text.IndexOf("Ką paskelbė sekami dalyviai:", StringComparison.Ordinal);
         var comments = text.IndexOf("Nauji komentarai po jūsų argumentais:", StringComparison.Ordinal);
         members.ShouldBeGreaterThan(answers);
         comments.ShouldBeGreaterThan(members);

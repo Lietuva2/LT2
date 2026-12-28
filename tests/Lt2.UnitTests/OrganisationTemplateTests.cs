@@ -86,6 +86,6 @@ public sealed class OrganisationTemplateTests
         resources.GetString("Report.Ground.impersonation", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Apsimeta kita organizacija");
         resources.GetString("Org.MyList.Title", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Mano organizacijos");
         resources.GetString("Org.Field.Lobbyist", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Esame registruoti lobistai");
-        resources.GetString("Org.Goal.Many", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Siekiame {0} dalyvių · dabar {1}");
+        resources.GetString("Org.Goal.Many", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Organizacijos tikslas: {0} dalyvių · dabar {1}");
     }
 }

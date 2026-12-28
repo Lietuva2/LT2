@@ -77,7 +77,7 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 System.Text.RegularExpressions.Regex.IsMatch(html, @"(?i)\b(liko|po)\s+\d+\s*(d\.|dien|val)").ShouldBeFalse("never a countdown");
 
                 // Design 8.4, 8.15 (owner, 2026-11-16): where the date comes from, near it; the agenda page it is published
-                // on, never the bill's e-seimas document; the planned stage in "Stadijos Seime", the side column's first sheet.
+                // on, never the bill's e-seimas document; the planned stage in "Kelias Seime", the side column's first sheet.
                 var hint = AppealPageTests.HintOf(html, "planned-from");
                 hint.Trigger.ShouldBe("Iš kur ši data?");
                 hint.Answer.ShouldBe("Tai Seimo posėdžio data iš darbotvarkės projekto, kurį lrs.lt skelbia maždaug 10–12 dienų į priekį. Tokios datos dažnai keičiasi.");
@@ -89,7 +89,7 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 System.Text.RegularExpressions.Regex.IsMatch(html, "id=\"stage-adoption\">\\s*<span class=\"label\">Priėmimas</span>\\s*<span class=\"small num\" id=\"stage-planned\">Planuojama ")
                     .ShouldBeTrue("the planned stage shows the date");
 
-                // Owner, 2026-11-18 (option A): the date's source left the header for "Stadijos Seime", right under the
+                // Owner, 2026-11-18 (option A): the date's source left the header for "Kelias Seime", right under the
                 // stages and their date; the header keeps the stage and "Planuojama …" tags. The header stands one step
                 // above the page's first part (.stack--snug).
                 var header = html[html.IndexOf("id=\"bill-planned\"", StringComparison.Ordinal)..];

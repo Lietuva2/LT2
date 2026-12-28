@@ -21,7 +21,7 @@ Tema: Lietuva 2.0 suvestinė Seimo nariams, 2026-09-21
 
 Laba diena,
 
-projektų šioje suvestinėje: 2. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 naudotojai.
+projektų šioje suvestinėje: 2. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 dalyviai.
 
 XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa
 Priėmimas · planuojama rugsėjo 24 d.
@@ -48,7 +48,7 @@ Priėmimas · planuojama rugsėjo 24 d.
 
 XVP-1811 · …
 
-Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.
+Tai nėra reprezentatyvi apklausa: skaičiai rodo Lietuva 2.0 dalyvių nuomonę, o jie dalyvauja savo noru.
 Ta pati suvestinė viešai: https://lietuva2.lt/suvestines/2026-09-21
 
 Lietuva 2.0

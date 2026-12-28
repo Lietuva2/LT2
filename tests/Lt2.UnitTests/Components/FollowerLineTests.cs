@@ -65,7 +65,7 @@ public sealed class FollowerLineTests : BunitContext
     [InlineData("bill", "Gausite laišką, kai projektas bus įtrauktas į darbotvarkę ir kai Seimas dėl jo balsuos.")]
     [InlineData("mp", "Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.")]
     [InlineData("organisation", "Gausite laišką, kai organizacija paskelbs poziciją dėl projekto.")]
-    [InlineData("member", "Gausite laišką, kai narys paskelbs argumentą ar komentarą.")]
+    [InlineData("member", "Gausite laišką, kai dalyvis paskelbs argumentą ar komentarą.")]
     public void One_compact_line_with_the_follow_hint_for_each_kind(string kind, string what)
     {
         Services.AddLt2ClientComponents();
@@ -86,7 +86,7 @@ public sealed class FollowerLineTests : BunitContext
         line.Find($"#follow-what-{kind}").ClassList.ShouldContain("hint__trigger--icon", "the circled \"i\" beside \"Sekti\" (owner, 2026-11-23)");
         line.Find($"#follow-what-{kind} .visually-hidden").TextContent.ShouldBe("Kas yra sekimas?");
         line.Find($"#follow-what-{kind}-panel .hint__answer").TextContent.ShouldBe(
-            what + " Kas ką seka, niekas kitas nemato. „Sekėjai“ – tiek Lietuva 2.0 narių paprašė šių laiškų; tai ne palaikymas ir ne reprezentatyvi apklausa.");
+            what + " Kas ką seka, niekas kitas nemato. „Sekėjai“ – tiek Lietuva 2.0 dalyvių paprašė šių laiškų; tai ne palaikymas ir ne reprezentatyvi apklausa.");
         line.Find($"#follow-what-{kind}-panel a").GetAttribute("href").ShouldBe("/metodika#following");
         line.FindAll("#followers-hint").ShouldBeEmpty("one hint on the line");
     }

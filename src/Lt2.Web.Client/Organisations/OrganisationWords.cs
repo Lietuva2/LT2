@@ -31,7 +31,7 @@ public static class OrganisationWords
 
     /// <summary>
     /// The genitive after a number (Lithuanian): singular after a number ending in 1 but not 11 ("21 dalyvio"), plural
-    /// otherwise ("1 000 dalyvių", "11 dalyvių"). The goal line uses it: "Siekiame {N} dalyvių".
+    /// otherwise ("1 000 dalyvių", "11 dalyvių"). The goal line uses it: "Organizacijos tikslas: {N} dalyvių".
     /// </summary>
     public static bool GenitiveSingular(int n) => NumberForms.Of(n) == NumberForm.One;
 

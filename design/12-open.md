@@ -303,6 +303,13 @@ the site and the first notification work (owner, 2026-12-27).
 
 ## Awaiting a native speaker
 
+- One word for one thing across the site (owner, 2026-12-28): "dalyviai" for the people here, "Komentarai", "Paskelbti",
+  "Organizacijos tikslas: …", "Balsuota dėl pataisos", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
+  are (`ParliamentText` `Bill.Stages*`, `Bill.Together`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
+  summaries' lead, "Kuo suvestinės skiriasi?" and "Laiškuose Seimo nariams (suvestinėse)" (`AppealText` `Digests.Lead`,
+  `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
+  poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`
+  `Mps.Letters`).
 - 6.5: the consent dialog's three sentences and "Visas sutikimo tekstas" (`AppealUi` `Consent.Short`, `Consent.More`).
 - 8.2, 8.29.3, 8.33: the argument's form, "Liko ženklų: {0}", "Rodyti visas kalbas ({0})" and what is said of a proposal the bill's
   consideration may have taken in (`AppealUi` `Reasons.Title`, `Reasons.WriteTitle`, `Reasons.SideLegend`, `Reasons.Label`,
@@ -457,7 +464,7 @@ the site and the first notification work (owner, 2026-12-27).
   dauguma?" (`ParliamentText`, `AnalyticsText`).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts.
-- 8.23.1: the terms "Aptarimas" and "komentaras".
+- 8.23.1: the terms "Komentarai" and "komentaras".
 - 8.4, 8.24, 8.19.4 (looking at every email in Mailpit, 2026-11-20): wording moved, none added. The gathered email's
   parts (`Gathered.*.Line`) no longer end a line with a bare address: the address goes on its own indented line under
   the label that the single email uses ("Projektas: …", "Balsavimo rezultatai: …", "Šaltinis: …"), so a followed
@@ -579,7 +586,7 @@ them all once, before going live.
 | Someone who knows a person's address uses up its daily codes | A known browser (8.20.2) keeps its own five codes an hour and ten a day, counted separately, and a code only it can use; a passkey is not affected. What stays possible: keeping a person from signing in by code from a browser they have never signed in with, and keeping a new address from finishing its registration (a pending account has no known browser). Nothing leaks either way. |
 | A leak of positions | Minimised data, no position in logs or admin screens, encrypted backups, impact assessment, our own security check, incident runbook. |
 | Moderation load for a volunteer team | One record per bill and moderation after the fact (nothing waits for approval but flagged or reported arguments, 8.12.3); plain-text members' texts whose length is one setting (`Texts:MaxLength`, 2 000 characters for arguments, statements and responses; lowering it needs no deploy, 5.6, 8.2); rule-based pre-screening; hourly rate limits per account; limits per person per bill ready to switch on (off, 8.2). Comments: never in the moderators' list unless reported; pre-screening refuses a comment with personal data instead of holding it; no replies to replies; "Sutinku" carries no text; an hourly limit of their own and a ceiling per person per text ready to switch on; a switch per kind that stops new comments at once. What stays: insults, spam and spam links in comments (links are allowed, 8.23.3) reach a moderator only by a report. |
-| MPs see "Aptarimas" under their answers as a place of abuse: a pile-on under an answer, the expectation that the MP answers every comment, offices less willing to answer at all (8.23.2) | The switch for responses (`Comments:OnResponses`, decided again before real MPs are on the site); the MP's account and office comment only as the MP under its own response, never pressed to; no email to the MP about comments; nothing counts or lists comments an MP left unanswered; reports and moderation on the page; writing restrictions. |
+| MPs see "Komentarai" under their answers as a place of abuse: a pile-on under an answer, the expectation that the MP answers every comment, offices less willing to answer at all (8.23.2) | The switch for responses (`Comments:OnResponses`, decided again before real MPs are on the site); the MP's account and office comment only as the MP under its own response, never pressed to; no email to the MP about comments; nothing counts or lists comments an MP left unanswered; reports and moderation on the page; writing restrictions. |
 | One person's arguments and comments gathered into a picture of their political views (8.25) | A public profile only by the member's choice, said in the form before saving, indexing included; the address retired (410) when the profile goes off; no page, id or link for anyone else; nothing on a profile about sides, "Man svarbu", what the person follows, counts of their texts or rankings. What stays: a member who chose a profile can be collected by anyone who visits it. |
 | A followed member watched and pressed (8.25.5) | The profile switch is the consent to being followed and ends every follow at once; only the number of followers shows, nobody (the person included) is told who follows; harassment in comments answered by reports, hiding and the writing restriction. What stays: one particular follower cannot be blocked without showing followers. |
 | The product drifts from "people tell MPs" towards a social network (8.25, 8.11.2) | A number of followers on every thing that can be followed, members included, stands only on the thing's own page and no person or organisation is ranked, sorted or listed by it (bills may be ordered by it); who follows is invisible to all but the follower; summaries carry no follower number. What stays: a visible count invites collecting followers, which is what a social network rewards. |

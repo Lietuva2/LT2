@@ -735,7 +735,7 @@ public sealed class ModerationActionsTests : BunitContext
         actions.Find($"#action-{action}-{Item}").Click();
 
         actions.Find($"label[for=statement-{Item}]").TextContent.ShouldBe(label);
-        actions.Find($"#statement-hint-{Item}").TextContent.ShouldBe("Rodomas keitimų istorijoje. Jį el. paštu gaus ir apie aprašymą pranešę nariai.");
+        actions.Find($"#statement-hint-{Item}").TextContent.ShouldBe("Rodomas keitimų istorijoje. Jį el. paštu gaus ir apie aprašymą pranešę dalyviai.");
         actions.Find($"#statement-layout-{Item}").ClassList.ShouldContain("field__hint");
         var box = actions.Find($"#statement-{Item}");
         box.GetAttribute("rows").ShouldBe("5");

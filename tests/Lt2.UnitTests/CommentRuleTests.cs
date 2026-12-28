@@ -272,7 +272,7 @@ public sealed class CommentRuleTests
         many.ShouldContain("nes šie argumentai – jūsų");
 
         var member = template.Member(new FollowMemberEmail("ona@pavyzdys.test", "Eglė Beržinytė", "XVP-0412", "Pataisa", "/seimas/XVP-0412#reason-x", "/nariai/egle-berzinyte-abcdefgh23", "/paskyra/sekimas#followed-items", MemberTextKinds.Comment, new DateOnly(2026, 11, 15)));
-        member.TextBody.ShouldContain("Parašė jūsų sekamas narys: Eglė Beržinytė.");
+        member.TextBody.ShouldContain("Parašė jūsų sekamas dalyvis: Eglė Beržinytė.");
         member.TextBody.ShouldContain("Paskelbta 2026-11-15.");
         member.TextBody.ShouldNotContain("narys Eglė", Case.Sensitive);
     }

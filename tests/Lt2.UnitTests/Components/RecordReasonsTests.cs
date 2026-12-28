@@ -148,7 +148,7 @@ public sealed class RecordReasonsTests : BunitContext
 
     /// <summary>
     /// Design 8.16.1 (the designer's proposal of 2026-11-17): under every argument one action row, "Man svarbu · n",
-    /// "Aptarimas" and "⋯"; "⋯" is the browser's popover with the rarer actions (the author's "Atsiimti" only on their own),
+    /// "Komentarai" and "⋯"; "⋯" is the browser's popover with the rarer actions (the author's "Atsiimti" only on their own),
     /// each closing the menu, and a chosen one opens below the row; the items are disabled until the island runs.
     /// </summary>
     [Fact]
@@ -160,7 +160,7 @@ public sealed class RecordReasonsTests : BunitContext
         foreach (var id in new[] { First, Second })
         {
             var row = reasons.Find($"#said-actions-{id}");
-            row.Children.Select(e => e.ClassName?.Split(' ')[0]).Where(c => c is "mark" or "discuss" or "act__item").ShouldBe(["mark", "discuss", "act__item"], "Man svarbu, Aptarimas, then ⋯");
+            row.Children.Select(e => e.ClassName?.Split(' ')[0]).Where(c => c is "mark" or "discuss" or "act__item").ShouldBe(["mark", "discuss", "act__item"], "Man svarbu, Komentarai, then ⋯");
             var more = reasons.Find($"#more-reason-{id}");
             more.GetAttribute("popovertarget").ShouldBe($"more-reason-{id}-menu");
             more.GetAttribute("aria-label").ShouldBe("Daugiau veiksmų");
@@ -523,7 +523,7 @@ public sealed class RecordReasonsTests : BunitContext
 
     /// <summary>
     /// Owner, 2026-11-17: a too short argument is asked about in place before it is published: "Papildyti" goes back to the text,
-    /// "Vis tiek skelbti" publishes it (the server flags it and it waits for a moderator).
+    /// "Vis tiek paskelbti" publishes it (the server flags it and it waits for a moderator).
     /// </summary>
     [Fact]
     public void A_too_short_argument_is_asked_about_first_and_published_only_when_the_person_says_so()

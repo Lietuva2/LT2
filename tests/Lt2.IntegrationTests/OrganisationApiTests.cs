@@ -502,13 +502,20 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         shown.Label.ShouldBe(new OrganisationLabelResponse(null, null));
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("Organizacijų pozicijos");
-        page.ShouldContain("Siekiame 21 dalyvio · dabar 1");
+        page.ShouldContain("Organizacijos tikslas: 21 dalyvio · dabar 1");
         page.ShouldContain("rel=\"nofollow noopener ugc\"");
 
         // A changed statement keeps every earlier version, public on the profile.
         await member.PublishStatementAsync(AppealSteps.SecondBill, created.Slug, "against", "Persigalvojome: prašome balsuoti prieš.");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET plain_title = 'Trumpas bandomasis pavadinimas' WHERE bill_number = @n", ("n", AppealSteps.SecondBill));
         var profile = await visitor.ProfileAsync(created.Slug);
+        var titled = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug));
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET plain_title = NULL WHERE bill_number = @n", ("n", AppealSteps.SecondBill));
         var onProfile = profile.Statements.Single();
+        // Design 8.13.1: the readable title is the heading's link, the official one under it in fine print.
+        onProfile.Bill.PlainTitle.ShouldBe("Trumpas bandomasis pavadinimas");
+        titled.ShouldContain($"<span class=\"num\">{AppealSteps.SecondBill}</span> · Trumpas bandomasis pavadinimas</a></h3>");
+        titled.ShouldContain($"<span class=\"fine tl-item__official\">{onProfile.Bill.Title}</span>");
         onProfile.Statement.Stance.ShouldBe("against");
         onProfile.Statement.EditedAt.ShouldNotBeNull();
         onProfile.Earlier.ShouldHaveSingleItem().Text.ShouldBe("Prašome balsuoti už.\nAntra pastraipa.");

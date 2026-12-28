@@ -114,7 +114,7 @@
                         <p class="fine" id="description-source">
                             @if (a.DescriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
                             {
-                                <span class="tag" id="ai-label">@A["What.Source." + a.DescriptionSource]</span>
+                                <span class="tag" id="ai-label">@A["What.Source.Full." + a.DescriptionSource]</span>
                             }
                             else
                             {
@@ -190,7 +190,7 @@
                 @ProposalsSection(b)
 
                 @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
-                   opened "Aptarimas" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
+                   opened "Komentarai" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
                    everyone), then organisations' statements (8.14.14; never counted), each only when there is something to show, then
                    the members' arguments, always (they hold "Parašyti argumentą"). *@
                 @* Design 8.11.8: what is new since the reader's last visit, on the ground above the texts; empty in the served HTML. *@
@@ -462,7 +462,7 @@
             : null;
 
     /// <summary>
-    /// "Stadijos Seime" (design 8.12.1): each stage's result from the open data, "dar nebalsuota", or "Nėra duomenų"
+    /// "Kelias Seime" (design 8.12.1): each stage's result from the open data, "dar nebalsuota", or "Nėra duomenų"
     /// for a stage whose vote the open data lacks (<see cref="BillStageRules.IsMissing"/>), filled as a stage behind the bill;
     /// the stage a planned date is for shows "Planuojama {date}" instead, and the date's source ("Iš kur ši data?") stands
     /// under the stages (owner, 2026-11-18). One sheet: in the side column (a heading of the column's level) or, without one, full-width;
@@ -470,14 +470,17 @@
     /// </summary>
     private RenderFragment StagesSheet(BillResponse b, bool inAside) =>
         @<section class="sheet stack @(inAside ? "stack--tight" : "")" aria-labelledby="h-stages" id="stages">
-            @if (inAside)
-            {
-                <h3 id="h-stages">@F.T["Bill.Stages"]</h3>
-            }
-            else
-            {
-                <h2 id="h-stages">@F.T["Bill.Stages"]</h2>
-            }
+            <div class="row hint-head">
+                @if (inAside)
+                {
+                    <h3 id="h-stages">@F.T["Bill.Stages"]</h3>
+                }
+                else
+                {
+                    <h2 id="h-stages">@F.T["Bill.Stages"]</h2>
+                }
+                <Hint Id="stages-what" Icon="true" Text="@F.T["Bill.Stages.What"]" Answer="@F.T["Bill.Stages.Answer"]" />
+            </div>
             @{
                 var voted = VotedStages(b);
             }

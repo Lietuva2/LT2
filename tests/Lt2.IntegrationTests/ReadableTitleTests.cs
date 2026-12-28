@@ -274,7 +274,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             Regex.Count(page, "Parašė moderatorius").ShouldBe(1);
 
             // An AI's title, and one a moderator checked: the label stands once, beside the description, not under the heading too.
-            foreach (var (value, label) in new[] { ("ai", "Sukurta DI · žmonių neperžiūrėta"), ("ai-draft", "Sukurta DI · taisė žmonės") })
+            foreach (var (value, label) in new[] { ("ai", "Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta"), ("ai-draft", "Sukurta dirbtinio intelekto (DI) · taisė žmonės") })
             {
                 await Database.ExecuteAsync("UPDATE appeals.bill_record SET description_source = @s WHERE bill_number = @n", ("s", value), ("n", Bill));
                 var labelled = await PageAsync(visitor, "/seimas/" + Bill);

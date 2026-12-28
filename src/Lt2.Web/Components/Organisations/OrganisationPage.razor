@@ -129,7 +129,12 @@
                             @foreach (var s in p.Statements)
                             {
                                 <div class="stack stack--tight" id="profile-statement-@s.Statement.Id">
-                                    <h3><a href="/seimas/@Uri.EscapeDataString(s.Bill.Number)"><span class="num">@s.Bill.Number</span> · @s.Bill.Title</a></h3>
+                                    <h3><a href="/seimas/@Uri.EscapeDataString(s.Bill.Number)"><span class="num">@s.Bill.Number</span> · @(s.Bill.PlainTitle ?? s.Bill.Title)</a></h3>
+                                    @if (s.Bill.PlainTitle is not null)
+                                    {
+                                        @* Design 8.13.1: the official title in fine print under the readable one, as in the lists. *@
+                                        <span class="fine tl-item__official">@s.Bill.Title</span>
+                                    }
                                     <StatementView Statement="s.Statement" Name="@p.Name" />
                                     @if (!s.BillOpen)
                                     {

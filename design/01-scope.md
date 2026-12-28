@@ -51,7 +51,7 @@ possible.
 - **An MP's inbox** is the summary email and the list "Projektai, dėl kurių į jus kreipiamasi" (8.5.7).
 - **No public response rate** of MPs is shown.
 - **No personal feed:** email notices and the member's own pages are enough.
-- **Comments, not threads** (8.23): "Aptarimas" holds one level of remarks under an argument, a statement or a response,
+- **Comments, not threads** (8.23): "Komentarai" holds one level of remarks under an argument, a statement or a response,
   shown at once, in the moderators' list only when reported, each with "Sutinku", each kind with a switch that stops new
   ones. There are no replies to replies. Comments are never counted and never sent to MPs.
 - **No petitions and no MPs' draft bills.**

@@ -182,7 +182,7 @@ else
     /// <summary>The lead and the note that the summaries are dry runs, under the heading of the list and of a date's page.</summary>
     private RenderFragment RunsIntro => __builder =>
     {
-        <p class="lead">@T["Digests.Lead"]</p>
+        <p class="lead">@T["Digests.Lead"] <Hint Id="digest-kinds" Icon="true" Text="@T["Digests.Kinds"]" Answer="@T["Digests.KindsAnswer"]" More="/metodika#digest-rules" /></p>
         @if (_rules?.Sending is null or "off")
         {
             <p class="note" id="dry-run">@T["Digests.DryRun"]</p>

@@ -31,24 +31,22 @@ public sealed class SideNoteTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
+    /// <summary>Under the numbers only the confirmed persons; the accounts' age is behind the "i" beside "Dalyviai" (design 6.6).</summary>
     [Theory]
-    [InlineData(null, null, "Iš jų paskyros, senesnės nei 30 d.: 6 150 už · 3 900 prieš", true)]
+    [InlineData(null, null, null, true)]
     [InlineData(1240, 860, "Iš jų patvirtinti asmenys: 1 240 už · 860 prieš", false)]
     [InlineData(1240, null, "Iš jų patvirtinti asmenys: 1 240 už", false)]
     [InlineData(null, 860, "Iš jų patvirtinti asmenys: 860 prieš", false)]
-    public void The_confirmed_persons_replace_the_30_day_counts_of_both_sides(int? ofFor, int? ofAgainst, string note, bool saysOlder)
+    public void The_confirmed_persons_replace_the_30_day_counts_of_both_sides(int? ofFor, int? ofAgainst, string? note, bool saysOlder)
     {
         var figures = Render<BillSides>(p => p.Add(c => c.Number, "XVP-0412").Add(c => c.Status, "open").Add(c => c.Threshold, new ThresholdResponse(100, "default", null, 11080, true, false)).Add(c => c.Surge, new SurgeResponse(40, 24))
             .Add(c => c.Counts, new SideCountsResponse(6800, 6150, 4280, 3900) { ForConfirmed = ofFor, AgainstConfirmed = ofAgainst }));
 
-        Note(figures).ShouldBe(note);
+        figures.FindAll("#sides-note").Select(n => Plain(n.TextContent)).ShouldBe(note is null ? [] : [note]);
+        Plain(figures.Find("#participants-what-panel").TextContent)
+            .Contains("Iš jų paskyros, senesnės nei 30 d.: 6 150 už · 3 900 prieš.", StringComparison.Ordinal).ShouldBe(saysOlder);
         figures.Find("#surge-note").TextContent.Contains("senesnes nei 30 dienų", StringComparison.Ordinal).ShouldBe(saysOlder);
     }
 
-    /// <summary>The same numbers twice would read as a correction.</summary>
-    [Fact]
-    public void Accounts_all_older_than_30_days_are_not_counted_a_second_time() =>
-        Render<SidesNote>(p => p.Add(c => c.Counts, new SideCountsResponse(12, 12, 3, 3))).Markup.Trim().ShouldBeEmpty();
-
-    private static string Note(IRenderedComponent<BillSides> figures) => figures.Find("#sides-note").TextContent.Replace('\u00a0', ' ');
+    private static string Plain(string text) => text.Replace('\u00a0', ' ');
 }

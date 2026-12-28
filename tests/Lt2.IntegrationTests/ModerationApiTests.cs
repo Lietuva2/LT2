@@ -88,7 +88,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         page.ShouldContain("Neteisėtas turinys.");
         page.ShouldNotContain("id=\"side-picker\"");
 
-        // Owner, 2026-11-18: no "Apie ką projektas" here, so the full-width "Stadijos Seime" keeps the e-seimas link.
+        // Owner, 2026-11-18: no "Apie ką projektas" here, so the full-width "Kelias Seime" keeps the e-seimas link.
         var eSeimas = (await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(AppealSteps.ThirdBill))).ESeimasUrl.ShouldNotBeNull();
         page.ShouldNotContain("id=\"about\"");
         page[page.IndexOf("id=\"stages\"", StringComparison.Ordinal)..].ShouldContain($"<a href=\"{eSeimas}\" target=\"_blank\" rel=\"external noopener\">Projektas e. Seime</a>");
@@ -925,7 +925,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
 
         using var stranger = NewBrowser();
         (await stranger.RecordAsync(AppealSteps.SecondBill)).DescriptionSource.ShouldBe("ai");
-        WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta DI · žmonių neperžiūrėta");
+        WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta");
 
         using (var confirmed = await moderator.PostAsync(AppealRoutes.ConfirmDescriptionOf(AppealSteps.SecondBill), new ModerationRequest { Statement = "Perskaityta: tikslu." }))
         {
@@ -934,7 +934,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
 
         var afterConfirm = await stranger.RecordAsync(AppealSteps.SecondBill);
         (afterConfirm.Description, afterConfirm.DescriptionSource).ShouldBe((Text, "ai-draft"));
-        WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta DI · taisė žmonės");
+        WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill)).ShouldContain("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
 
         // An address alone with the mark keeps a moderator's description a moderator's.
         var route = AppealRoutes.BillDescriptionOf(AppealSteps.ThirdBill);

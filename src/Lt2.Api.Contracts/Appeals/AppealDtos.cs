@@ -120,7 +120,7 @@ public sealed record NamedProposalResponse(Guid Id, string Title, IReadOnlyList<
 /// </summary>
 public sealed record ReasonResponse(Guid Id, string Side, string Text, string? AuthorName, int Endorsements, string Status, DateTimeOffset CreatedAt, string? AuthorProfileId = null)
 {
-    /// <summary>How many comments the argument shows ("Aptarimas (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
+    /// <summary>How many comments the argument shows ("Komentarai (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
     public int Comments { get; init; }
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>

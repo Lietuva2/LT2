@@ -49,7 +49,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   same page carries the page's path (`/metodika#following`, never a bare `#following`): the pages carry `<base href="/">`, so
   a bare fragment leads to the front page; `NavigationTests` (integration) walks the served pages and fails on one. Under every member's text (argument, statement, MP's response, comment) the
   actions are one action row (design 8.16.1, the designer's proposal of 2026-11-17): `<div class="act">` holding the toggles
-  ("Man svarbu", `CommentThread`'s "Aptarimas" summary, "Sutinku" as `.act__item`) and `<MoreMenu>` ("⋯", the browser's
+  ("Man svarbu", `CommentThread`'s "Komentarai" summary, "Sutinku" as `.act__item`) and `<MoreMenu>` ("⋯", the browser's
   popover, placed by `js/lt2-menus.js`) whose `button.menu__item`s close it (`popovertargetaction="hide"`) and open their form
   below the row as `div.act__panel`. In a menu, `VisitorReport` takes `InMenu` and styles its native disclosure as a
   `.menu__item`, so visitors can read the reporting instructions without script. The host sets `HasItems` from the

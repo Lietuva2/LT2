@@ -7,7 +7,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Lt2.Api.Contracts.Comments;
 
-// Design 8.23: comments ("Aptarimas") under arguments, organisations' statements and MPs' responses. Codes: kind reason |
+// Design 8.23: comments ("Komentarai") under arguments, organisations' statements and MPs' responses. Codes: kind reason |
 // statement | response; voice person | organisation | mp; status published | hidden. No answer carries an account's id, and
 // nothing ties a comment or a "Sutinku" to a side. The caller's own answer (MyCommentsResponse) is never cached and read in
 // the browser only.
@@ -117,13 +117,13 @@ public sealed record CommentPlaceResponse(Guid CommentId, string Kind, Guid Targ
 
 /// <summary>
 /// The name a comment is shown under (design 8.23.2). <c>person</c>: <see cref="Name"/> is the display name, or null
-/// ("Lietuva 2.0 naudotojas"); <c>organisation</c>: the organisation's name, profile and label; <c>mp</c>: the MP. Never
+/// ("Lietuva 2.0 dalyvis"); <c>organisation</c>: the organisation's name, profile and label; <c>mp</c>: the MP. Never
 /// the person behind an organisation's or an MP's comment. <c>ProfileId</c>: for a person with a public profile (design
 /// 8.25.4), the name links to <c>/nariai/{id}</c> with its card; null for everyone else and for the other voices.
 /// </summary>
 public sealed record CommentAuthorResponse(string Voice, string? Name, string? OrganisationSlug, OrganisationLabelResponse? Label, MpResponderResponse? Mp, string? ProfileId = null);
 
-/// <summary>One who agreed (design 8.23.10): the display name (null: "Lietuva 2.0 naudotojas") and the public profile id when they have one.</summary>
+/// <summary>One who agreed (design 8.23.10): the display name (null: "Lietuva 2.0 dalyvis") and the public profile id when they have one.</summary>
 public sealed record CommentAgreerResponse(string? Name, string? ProfileId = null);
 
 /// <summary>A shown comment: its name, time, text and who agreed (oldest first).</summary>

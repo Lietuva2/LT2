@@ -25,7 +25,7 @@
   <data name="MayReplyHint" xml:space="preserve"><value>Jei pažymėsite šį laukelį, atsiliepimas bus susietas su jūsų paskyra ir komanda galės atsakyti el. paštu. Komanda jūsų adreso nematys. Nepažymėjus laukelio, atsiliepimas su paskyra nesiejamas.</value></data>
 <data name="Send" xml:space="preserve"><value>Siųsti</value></data>
 <data name="Sent" xml:space="preserve"><value>Ačiū! Atsiliepimą gavome.</value></data>
-<data name="Visitor" xml:space="preserve"><value>Atsiliepimus svetainėje gali palikti prisijungę Lietuva 2.0 naudotojai.</value></data>
+<data name="Visitor" xml:space="preserve"><value>Atsiliepimus svetainėje gali palikti prisijungę Lietuva 2.0 dalyviai.</value></data>
 <data name="CannotSignIn" xml:space="preserve"><value>Nepavyksta prisijungti? Parašykite mums:</value></data>
 <data name="Issues" xml:space="preserve"><value>Apie klaidą ar siūlomą patobulinimą taip pat galite parašyti projekto „GitHub“ puslapyje.</value></data>
 <data name="IssuesLink" xml:space="preserve"><value>„Lietuva 2.0“ darbai platformoje „GitHub“</value></data>

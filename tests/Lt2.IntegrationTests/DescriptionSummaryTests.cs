@@ -769,7 +769,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             using var visitor = Summaries.NewBrowser();
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
             page.ShouldContain(SummaryAssistant.Summary(AppealSteps.SecondBill));
-            page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
+            page.ShouldContain("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta");
             page.ShouldContain($"href=\"{FakeBillTexts.Note(AppealSteps.SecondBill).Address}\"");
             page.ShouldContain("id=\"description-made\"");
             page.ShouldContain("Pranešti apie klaidą");
@@ -779,7 +779,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             var (member, _) = await Summaries.MemberAsync("Giedrė Slapta");
             using var _m = member;
             var mine = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
-            mine.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
+            mine.ShouldContain("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta");
             mine.ShouldContain("id=\"report-appeal\"");
             mine.ShouldNotContain("id=\"moderation-panel\"");
             mine.ShouldNotContain("Patvirtinti aprašymą");

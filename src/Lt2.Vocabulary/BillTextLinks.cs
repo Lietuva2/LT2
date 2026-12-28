@@ -8,7 +8,7 @@ namespace Lt2.Vocabulary;
 /// A link that lands on one comment or one argument on its bill's page (design 8.23.6, 8.12.1; the designer's proposal of
 /// 2026-11-17 awaiting the owner): the page's address carries <c>?komentaras={id}</c> or <c>?argumentas={id}</c>, which the
 /// server resolves when it renders the page (the argument shown even beyond the first two of its side, the comment's
-/// "Aptarimas" open with the comments through the linked one), and the fragment is the element's own id, so the browser
+/// "Komentarai" open with the comments through the linked one), and the fragment is the element's own id, so the browser
 /// scrolls to it without script.
 /// </summary>
 public static class BillTextLinks

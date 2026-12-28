@@ -99,7 +99,7 @@ public interface IInventedMembersNotice
     Task<bool> HoldsInventedMembersAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>How many members there are (design 8.26.1, "Registruoti naudotojai"): one number for everybody, nobody in it.</summary>
+/// <summary>How many members there are (design 8.26.1, "Registruoti dalyviai"): one number for everybody, nobody in it.</summary>
 /// <param name="Members">Accounts whose registration is completed; one still waiting for completion is not counted.</param>
 /// <param name="JoinedSince">Of those, the ones that completed it at or after the moment asked for.</param>
 public sealed record MemberCounts(int Members, int JoinedSince);

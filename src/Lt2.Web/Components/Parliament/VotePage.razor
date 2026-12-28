@@ -97,7 +97,7 @@
                             <p class="small"><Lt2.Web.Client.Appeals.ProposalMakersLine Authors="proposal.Authors" Institution="@proposal.Institution" /> · <time class="num" datetime="@Display.Day(proposal.RegisteredOn)">@Display.Day(proposal.RegisteredOn)</time> · <Lt2.Web.Client.Components.OfficialLink Href="@proposal.Url">@F.T["Vote.Proposal.Document"]</Lt2.Web.Client.Components.OfficialLink></p>
                             @if (proposal.Source == DescriptionSources.Ai)
                             {
-                                <p class="fine"><span class="tag">@A["What.Source.ai"]</span></p>
+                                <p class="fine"><span class="tag">@A["What.Source.Full.ai"]</span></p>
                             }
                             <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
                         </div>
@@ -110,7 +110,7 @@
                             <Lt2.Web.Client.Components.TypedText Text="@about" />
                             @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
                             {
-                                <p class="fine"><span class="tag">@A["What.Source." + _descriptionSource]</span></p>
+                                <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
                             }
                         </div>
                     }
