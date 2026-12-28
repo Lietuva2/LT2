@@ -307,20 +307,25 @@ public interface IPledgeApi
 
     Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<PledgeCampaignCreatedResponse>> OpenAsync(PledgeCampaignRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<PledgeCampaignCreatedResponse>> OpenAsync(PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPledgeApi>();
 
-    Task<ApiResult> EditAsync(Guid id, PledgeCampaignRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> EditAsync(Guid id, PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPledgeApi>();
 
-    Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPledgeApi>();
 
     /// <summary>Adds an entry to "Gauta be pažado" (administrators).</summary>
-    Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPledgeApi>();
 
     /// <summary>
     /// Emails the ask to pay, with the code and the Paysera link, to every pledge not paid in full (administrators; at most once
     /// in 14 days each), once the goal is reached while open, or after a reached closing (design 8.30.1).
     /// </summary>
-    Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPledgeApi>();
 
     /// <summary>Starts a payment through Paysera (anyone); answers the address of Paysera's page.</summary>
     Task<ApiResult<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken cancellationToken = default);

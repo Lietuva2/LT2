@@ -201,12 +201,6 @@ internal sealed class ServerDigestsApi(DigestReads reads, ErrorMapper errors) : 
     public async Task<ApiResult<DigestModerationResponse>> GetModerationAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
 
-    public Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IDigestsApi>();
-
-    public Task<ApiResult<DigestRunResponse>> CancelAsync(Guid runId, CancelDigestRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IDigestsApi>();
-
     public async Task<ApiResult<IReadOnlyList<DigestRunResponse>>> GetDigestsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.DigestsAsync(cancellationToken));
 

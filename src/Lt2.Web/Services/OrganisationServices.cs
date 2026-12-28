@@ -241,9 +241,6 @@ internal sealed class ServerOrganisationsApi(OrganisationReads reads, ErrorMappe
     public async Task<ApiResult<OrganisationInvitationResponse>> GetInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.InvitationAsync(slug, replace: false, cancellationToken));
 
-    public Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
     public async Task<ApiResult<OrganisationListResponse>> GetOrganisationsAsync(string? search = null, bool mine = false, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ListAsync(search, mine, cancellationToken));
 
@@ -253,50 +250,14 @@ internal sealed class ServerOrganisationsApi(OrganisationReads reads, ErrorMappe
     public async Task<ApiResult<BillStatementsResponse>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken));
 
-    public Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> ChangeAsync(string slug, OrganisationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
     public async Task<ApiResult<IReadOnlyList<MyOrganisationResponse>>> GetMineAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));
 
     public async Task<ApiResult<OrganisationManagementResponse>> GetManagementAsync(string slug, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ManagementAsync(slug, cancellationToken));
 
-    public Task<ApiResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> ConfirmAsync(string slug, ConfirmationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult<InviteCreatedResponse>> CreateInviteAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult<InviteResponse>> GetInviteAsync(string token, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult<InviteAcceptedResponse>> AcceptInviteAsync(string token, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> RemoveRepresentativeAsync(string slug, Guid representativeId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> LeaveAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> CloseAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
     public async Task<ApiResult<IReadOnlyList<MyBillOrganisationResponse>>> GetMineOnBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineOnBillAsync(number, cancellationToken));
-
-    public Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
-
-    public Task<ApiResult> WithdrawStatementAsync(string number, string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationsApi>();
 }
 
 /// <summary>Server-side <see cref="IOrganisationModerationApi"/>, for the prerendered moderation pages: <see cref="OrganisationReads"/>, which applies the policy.</summary>
@@ -311,42 +272,6 @@ internal sealed class ServerOrganisationModerationApi(OrganisationReads reads, E
     public async Task<ApiResult<HiddenOrganisationsResponse>> GetHiddenAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.HiddenAsync(cancellationToken));
 
-    public Task<ApiResult> KeepAsync(Guid organisationId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> BlockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> UnblockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> ConfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> UnconfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> KeepOutOfSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> ReturnToSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> PublishStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> KeepStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> HideStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
-    public Task<ApiResult> RestoreStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
-
     public async Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid statementId, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.StatementWriterAsync(statementId, cancellationToken));
-
-    public Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IOrganisationModerationApi>();
 }

@@ -223,22 +223,4 @@ internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors
 
     public async Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));
-
-    public Task<ApiResult<ProposalSupportResponse>> SupportAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
-
-    public Task<ApiResult<ProposalSupportResponse>> WithdrawAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
-
-    public Task<ApiResult> DescribeAsync(Guid id, ProposalDescriptionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
-
-    public Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
-
-    public Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
-
-    public Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProposalsApi>();
 }

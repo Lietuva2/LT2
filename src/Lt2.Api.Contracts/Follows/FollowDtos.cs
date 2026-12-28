@@ -129,30 +129,40 @@ public interface IFollowsApi
     /// </summary>
     Task<ApiResult<FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default);
+    Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
     /// <summary>Stops following every bill the caller follows that the Seimas has finished (design 8.11.2); the others stay.</summary>
-    Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> UnfollowMpAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnfollowMpAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> FollowOrganisationAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> FollowOrganisationAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> UnfollowOrganisationAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnfollowOrganisationAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
     /// <summary>Design 8.25.5: <c>member.not-found</c> for a profile that is not public.</summary>
-    Task<ApiResult> FollowMemberAsync(string profileId, CancellationToken cancellationToken = default);
+    Task<ApiResult> FollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
-    Task<ApiResult> UnfollowMemberAsync(string profileId, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnfollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 
     /// <summary>How many follow a bill (public; design 8.11.2).</summary>
     Task<ApiResult<Me.FollowersResponse>> GetBillFollowersAsync(string number, CancellationToken cancellationToken = default);
 
     Task<ApiResult<NoticeSettingsResponse>> GetNoticesAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> SetNoticesAsync(NoticeSettingsRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> SetNoticesAsync(NoticeSettingsRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
 }

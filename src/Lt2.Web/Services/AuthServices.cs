@@ -138,25 +138,10 @@ internal sealed class ServerAuthApi(AuthReads reads, AuthWrites writes, IHttpCon
             : errors.ToApiResult(await writes.RequestCodeAsync(request, http!.User, cancellationToken));
     }
 
-    public Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
-
     /// <summary>The sign-out form (design 8.21).</summary>
     public async Task<ApiResult> SignOutAsync(CancellationToken cancellationToken = default)
     {
         await writes.SignOutAsync(accessor.HttpContext?.User);
         return ApiResult.Ok();
     }
-
-    public Task<ApiResult<string>> GetPasskeyCreationOptionsAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
-
-    public Task<ApiResult> AddPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
-
-    public Task<ApiResult<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
-
-    public Task<ApiResult<SignInResponse>> SignInWithPasskeyAsync(PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
 }

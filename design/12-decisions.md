@@ -9,6 +9,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-11-19).
 
 - Product code on `master`; the concept website and the discovery notes stay on `docs` (2026-11-12).
+- A new page or form that only the server renders calls its module's interface directly and gets no API endpoint; the
+  existing ones stay as they are (section 3, 2026-12-28).
 
 ## 6. Security and data protection
 

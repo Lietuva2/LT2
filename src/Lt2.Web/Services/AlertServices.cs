@@ -31,10 +31,4 @@ internal sealed class ServerAlertsApi(AlertReads reads, ErrorMapper errors) : IA
 {
     public async Task<ApiResult<AlertsResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.GetAsync(cancellationToken));
-
-    public Task<ApiResult> ChooseAsync(ChooseAlertsRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAlertsApi>();
-
-    public Task<ApiResult> TestAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAlertsApi>();
 }

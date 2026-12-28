@@ -46,7 +46,9 @@ public interface IAlertsApi
 {
     Task<ApiResult<AlertsResponse>> GetAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> ChooseAsync(ChooseAlertsRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ChooseAsync(ChooseAlertsRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IAlertsApi>();
 
-    Task<ApiResult> TestAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult> TestAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IAlertsApi>();
 }

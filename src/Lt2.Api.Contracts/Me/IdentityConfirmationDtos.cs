@@ -117,17 +117,21 @@ public interface IIdentityConfirmationApi
     /// The provider's page to go to; refused with <c>identity.unavailable</c>, <c>identity.confirmed-already</c>, <c>identity.limit</c>, and
     /// for a passkey with <c>identity.nothing-to-prove</c> or <c>identity.confirm-first</c>.
     /// </summary>
-    Task<ApiResult<IdentityStartResponse>> StartAsync(IdentityStartRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<IdentityStartResponse>> StartAsync(IdentityStartRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IIdentityConfirmationApi>();
 
     /// <summary>
     /// The provider's answer, in the session that started: <c>identity.attempt-invalid</c>, <c>identity.not-confirmed</c>,
     /// <c>identity.underage</c> or <c>identity.other-account</c> when it confirms nobody here;
     /// <c>identity.other-person</c> when a passkey was to be replaced and somebody else came back.
     /// </summary>
-    Task<ApiResult<IdentityCompleteResponse>> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<IdentityCompleteResponse>> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IIdentityConfirmationApi>();
 
     /// <summary>The administrator's code: this session may replace the passkey for ten minutes; <c>identity.passkey-code-invalid</c> otherwise.</summary>
-    Task<ApiResult> UsePasskeyCodeAsync(IdentityPasskeyCodeRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> UsePasskeyCodeAsync(IdentityPasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IIdentityConfirmationApi>();
 
-    Task<ApiResult> RemoveAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IIdentityConfirmationApi>();
 }

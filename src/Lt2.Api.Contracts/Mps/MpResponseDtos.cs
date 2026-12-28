@@ -169,9 +169,11 @@ public interface IMpResponsesApi
     /// <summary>The linked account's own response on a bill and whether it may write.</summary>
     Task<ApiResult<MyMpResponseResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpResponsesApi>();
 
-    Task<ApiResult> WithdrawAsync(string number, CancellationToken cancellationToken = default);
+    Task<ApiResult> WithdrawAsync(string number, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpResponsesApi>();
 
     /// <summary>Design 8.5.7: the bills in summaries now, with the MP's responses.</summary>
     Task<ApiResult<MpBillsResponse>> GetMyBillsAsync(CancellationToken cancellationToken = default);
@@ -182,9 +184,12 @@ public interface IMpResponseModerationApi
 {
     Task<ApiResult<MpResponseModerationResponse>> GetAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpResponseModerationApi>();
 
-    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpResponseModerationApi>();
 
-    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpResponseModerationApi>();
 }

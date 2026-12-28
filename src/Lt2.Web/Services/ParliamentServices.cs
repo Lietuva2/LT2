@@ -448,12 +448,6 @@ internal sealed class ServerDebateModerationApi(DebateReads reads, ErrorMapper e
     public async Task<ApiResult<DebateModerationResponse>> GetDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.StateAsync(voteId, cancellationToken));
 
-    public Task<ApiResult> SaveDebateAsync(long voteId, DebateSaveRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
-
-    public Task<ApiResult> RemoveDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IDebateModerationApi>();
-
     public async Task<ApiResult<DebateQueueResponse>> QueueAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.QueueAsync(cancellationToken));
 }
@@ -520,12 +514,6 @@ internal sealed class ServerVoteModerationApi(VoteClassificationReads reads, Err
 {
     public async Task<ApiResult<VoteClassificationResponse>> GetClassificationAsync(long voteId, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.StateAsync(voteId, cancellationToken));
-
-    public Task<ApiResult> CorrectClassificationAsync(long voteId, VoteClassificationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IVoteModerationApi>();
-
-    public Task<ApiResult> ResetClassificationAsync(long voteId, VoteClassificationResetRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IVoteModerationApi>();
 }
 
 /// <summary>

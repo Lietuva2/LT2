@@ -88,5 +88,6 @@ public interface IMyBillsApi
     Task<ApiResult<MyBillsResponse>> GetAsync(MyBillsQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>The caller opened the bill's page (design 8.11.8): sent once per page, only from the browser.</summary>
-    Task<ApiResult<BillSeenResponse>> SeenAsync(string number, CancellationToken cancellationToken = default);
+    Task<ApiResult<BillSeenResponse>> SeenAsync(string number, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMyBillsApi>();
 }

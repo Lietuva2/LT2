@@ -268,47 +268,11 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
     public async Task<ApiResult<MyBillRecordResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(number, cancellationToken));
 
-    public Task<ApiResult> TakePositionAsync(string number, PositionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> ClearPositionAsync(string number, PositionRequest? request = null, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult<IReadOnlyList<ReasonResponse>>> FindSimilarAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult<ReasonCreatedResponse>> WriteReasonAsync(string number, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult<ReasonCreatedResponse>> EditReasonAsync(Guid reasonId, ReasonRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> EndorseAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
     public async Task<ApiResult<DescriptionAskResponse>> GetDescriptionAskAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.DescriptionAskAsync(number, cancellationToken));
 
-    public Task<ApiResult> AskDescriptionAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> WithdrawDescriptionAskAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> RemoveEndorsementAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> WithdrawReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
     public async Task<ApiResult<MyRestrictionResponse>> GetMyRestrictionAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MyRestrictionAsync(cancellationToken));
-
-    public Task<ApiResult> ReportAsync(ReportRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
-
-    public Task<ApiResult> FlagDateAsync(string number, FlagRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAppealsApi>();
 }
 
 /// <summary>
@@ -388,14 +352,8 @@ internal sealed class ServerModerationApi(ModerationReads reads, ErrorMapper err
     public async Task<ApiResult<AuthorViewResponse>> GetAuthorOfReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.AuthorOfReasonAsync(reasonId, cancellationToken));
 
-    public Task<ApiResult<RestrictionCreatedResponse>> RestrictAuthorOfReasonAsync(Guid reasonId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
     public async Task<ApiResult<IReadOnlyList<RestrictionResponse>>> GetRestrictionsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RestrictionsAsync(cancellationToken));
-
-    public Task<ApiResult> LiftRestrictionAsync(Guid restrictionId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<ModerationQueueResponse>> GetQueueAsync(string? list = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.QueueAsync(list, cancellationToken));
@@ -409,77 +367,14 @@ internal sealed class ServerModerationApi(ModerationReads reads, ErrorMapper err
     public async Task<ApiResult<DescriptionChecksResponse>> GetDescriptionChecksAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.DescriptionChecksAsync(cancellationToken));
 
-    public Task<ApiResult> KeepRecordAsync(Guid recordId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
     public async Task<ApiResult<HiddenItemsResponse>> GetHiddenAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.HiddenAsync(cancellationToken));
-
-    public Task<ApiResult> RestoreRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> RestoreReasonAsync(Guid reasonId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> HideRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> CloseRecordAsync(Guid recordId, CloseRecordRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> ReopenRecordAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
 
     public async Task<ApiResult<ModerationBillResponse>> GetBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillAsync(number, cancellationToken));
 
-    public Task<ApiResult<BillRecordIdResponse>> EnsureRecordAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> WriteDescriptionAsync(string number, ModeratorDescriptionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> ConfirmDescriptionAsync(string number, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> RemoveDescriptionAsync(string number, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> SetBroadInterestAsync(string number, BroadInterestRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> SetThresholdAsync(Guid recordId, ModeratorThresholdRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> PublishReasonAsync(Guid reasonId, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> HideReasonAsync(Guid reasonId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> MergeReasonAsync(Guid reasonId, MergeReasonRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> SetPlannedAsync(Guid recordId, ModeratorPlannedRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> HoldAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> ReleaseAsync(Guid recordId, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
-    public Task<ApiResult> UrgentAsync(Guid recordId, Lt2.Api.Contracts.Digests.UrgentDigestRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
-
     public async Task<ApiResult<AiStatusResponse>> GetAiAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.AiAsync());
-
-    public Task<ApiResult<DescriptionDraftResponse>> DraftDescriptionAsync(string number, DescriptionDraftRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IModerationApi>();
 }
 
 /// <summary>
@@ -543,46 +438,12 @@ internal sealed class ServerAdminApi(AdminReads reads, ErrorMapper errors) : IAd
     public async Task<ApiResult<IReadOnlyList<SettingResponse>>> GetSettingsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.SettingsAsync(cancellationToken));
 
-    public Task<ApiResult<SettingResponse>> UpdateSettingAsync(string key, UpdateSettingRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
     public async Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> GetInvitationStatsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.InvitationStatsAsync(null, null, cancellationToken));
-
-    /// <summary>Sent only by the browser, after the page's look-up form: a <c>POST</c>, so it runs over HTTP like a write.</summary>
-    public Task<ApiResult<Lt2.Api.Contracts.Me.InvitationStatsResponse>> FindInvitationAsync(Lt2.Api.Contracts.Me.InvitationFindRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> SwitchInvitationAsync(Guid invitationId, bool on, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
 
     public async Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Mps.AdminMpLinkResponse>>> GetMpLinksAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpLinksAsync(cancellationToken));
 
-    public Task<ApiResult> EndMpLinkAsync(string slug, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> LockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> UnlockAccountAsync(Lt2.Api.Contracts.Admin.AccountLockRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> ConfirmIdentityAsync(Lt2.Api.Contracts.Admin.ConfirmIdentityRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> RemoveIdentityAsync(Lt2.Api.Contracts.Admin.RemoveIdentityRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult<Lt2.Api.Contracts.Admin.PasskeyCodeResponse>> CreatePasskeyCodeAsync(Lt2.Api.Contracts.Admin.PasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
-    public Task<ApiResult> LockAuthorAsync(Lt2.Api.Contracts.Admin.AuthorLockRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
-
     public async Task<ApiResult<IReadOnlyList<Lt2.Api.Contracts.Admin.LockedAccountResponse>>> GetLockedAccountsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.LockedAccountsAsync(cancellationToken));
-
-    public Task<ApiResult> UnlockAccountByIdAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAdminApi>();
 }

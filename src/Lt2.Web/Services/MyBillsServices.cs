@@ -98,10 +98,6 @@ internal sealed class ServerMyBillsApi(MyBillsReads reads, FluentValidation.IVal
             ? errors.ToApiResult(await reads.ReadAsync(query.Numbers, cancellationToken))
             : ApiResult<MyBillsResponse>.Fail(errors.ValidationProblem(MyBillsQueryRefusal.Of(checkedQuery)));
     }
-
-    /// <summary>Never sent while the server prerenders (design 8.11.8): the browser tells the server the page was opened.</summary>
-    public Task<ApiResult<BillSeenResponse>> SeenAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMyBillsApi>();
 }
 
 /// <summary>The query's refusal as <c>GET /me/bills</c> names it: every error is about the one query parameter.</summary>

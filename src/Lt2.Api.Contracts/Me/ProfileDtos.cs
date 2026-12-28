@@ -185,25 +185,31 @@ public interface IProfilesApi
     /// Design 8.25.1: accepts the public-profile consent text in force (<c>profile.consent-outdated</c> for another version,
     /// <c>profile.not-public</c> while the profile is off); nothing else changes.
     /// </summary>
-    Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 
     Task<ApiResult<MyProfileResponse>> GetMineAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<MyProfileResponse>> SaveAsync(ProfileRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MyProfileResponse>> SaveAsync(ProfileRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 
     Task<ApiResult<MemberProfileResponse>> GetMemberAsync(string id, CancellationToken cancellationToken = default);
 
     Task<ApiResult<MemberTextsResponse>> GetTextsAsync(string id, int shown, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 
     Task<ApiResult<IReadOnlyList<ProfileModerationResponse>>> GetModerationAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 
-    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 
-    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProfilesApi>();
 }
 
 /// <summary>

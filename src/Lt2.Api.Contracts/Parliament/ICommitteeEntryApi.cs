@@ -11,11 +11,14 @@ public interface ICommitteeEntryApi
     Task<ApiResult<CommitteeWorkResponse>> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary>What saving a committee's day would do; stores nothing.</summary>
-    Task<ApiResult<CommitteeEntryResponse>> PreviewAsync(CommitteeEntryPreviewRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<CommitteeEntryResponse>> PreviewAsync(CommitteeEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommitteeEntryApi>();
 
     /// <summary>PUT: the committee day's whole list, read again and applied.</summary>
-    Task<ApiResult<CommitteeEntryResponse>> SaveAsync(string committee, DateOnly day, CommitteeEntryRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<CommitteeEntryResponse>> SaveAsync(string committee, DateOnly day, CommitteeEntryRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommitteeEntryApi>();
 
     /// <summary>PUT: a conclusion, replacing one of the same bill, committee and day.</summary>
-    Task<ApiResult<CommitteeConclusionResponse>> SaveConclusionAsync(CommitteeConclusionRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<CommitteeConclusionResponse>> SaveConclusionAsync(CommitteeConclusionRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommitteeEntryApi>();
 }

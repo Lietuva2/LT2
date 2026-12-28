@@ -104,13 +104,4 @@ internal sealed class ServerCommitteeEntryApi(CommitteeEntryWrites writes, Error
 {
     public async Task<ApiResult<CommitteeWorkResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await writes.GetAsync(cancellationToken));
-
-    public Task<ApiResult<CommitteeEntryResponse>> PreviewAsync(CommitteeEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommitteeEntryApi>();
-
-    public Task<ApiResult<CommitteeEntryResponse>> SaveAsync(string committee, DateOnly day, CommitteeEntryRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommitteeEntryApi>();
-
-    public Task<ApiResult<CommitteeConclusionResponse>> SaveConclusionAsync(CommitteeConclusionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommitteeEntryApi>();
 }

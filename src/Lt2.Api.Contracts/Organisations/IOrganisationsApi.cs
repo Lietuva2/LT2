@@ -113,9 +113,11 @@ public interface IOrganisationsApi
     /// <summary>"Organizacijų pozicijos" on a bill: public, the same for everyone.</summary>
     Task<ApiResult<BillStatementsResponse>> GetOnBillAsync(string number, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<OrganisationCreatedResponse>> RegisterAsync(OrganisationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> ChangeAsync(string slug, OrganisationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ChangeAsync(string slug, OrganisationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
     /// <summary>"Mano organizacijos".</summary>
     Task<ApiResult<IReadOnlyList<MyOrganisationResponse>>> GetMineAsync(CancellationToken cancellationToken = default);
@@ -123,28 +125,38 @@ public interface IOrganisationsApi
     /// <summary>The caller's own answer for the profile's management controls.</summary>
     Task<ApiResult<OrganisationManagementResponse>> GetManagementAsync(string slug, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> SendCodeAsync(string slug, ConfirmationCodeRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> ConfirmAsync(string slug, ConfirmationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ConfirmAsync(string slug, ConfirmationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult<InviteCreatedResponse>> CreateInviteAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult<InviteCreatedResponse>> CreateInviteAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult<InviteResponse>> GetInviteAsync(string token, CancellationToken cancellationToken = default);
+    Task<ApiResult<InviteResponse>> GetInviteAsync(string token, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult<InviteAcceptedResponse>> AcceptInviteAsync(string token, CancellationToken cancellationToken = default);
+    Task<ApiResult<InviteAcceptedResponse>> AcceptInviteAsync(string token, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> RemoveRepresentativeAsync(string slug, Guid representativeId, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveRepresentativeAsync(string slug, Guid representativeId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> LeaveAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> LeaveAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> CloseAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> CloseAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
     /// <summary>The caller's organisations and their statements on one bill: the caller's own answer, never cached.</summary>
     Task<ApiResult<IReadOnlyList<MyBillOrganisationResponse>>> GetMineOnBillAsync(string number, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<StatementSavedResponse>> SaveStatementAsync(string number, string slug, OrganisationStatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
-    Task<ApiResult> WithdrawStatementAsync(string number, string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> WithdrawStatementAsync(string number, string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 
     /// <summary>
     /// The organisation's invitation code with its links and one number (design 8.14.14, stage B): the caller's own answer,
@@ -153,7 +165,8 @@ public interface IOrganisationsApi
     Task<ApiResult<OrganisationInvitationResponse>> GetInvitationAsync(string slug, CancellationToken cancellationToken = default);
 
     /// <summary>A new code; the old one stops working; the number carries over.</summary>
-    Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult<OrganisationInvitationResponse>> ReplaceInvitationAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationsApi>();
 }
 
 /// <summary>Moderation of organisations and their statements (design 8.14.14). Needs an active moderator role.</summary>
@@ -165,36 +178,48 @@ public interface IOrganisationModerationApi
 
     Task<ApiResult<HiddenOrganisationsResponse>> GetHiddenAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> KeepAsync(Guid organisationId, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepAsync(Guid organisationId, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> BlockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> BlockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> UnblockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnblockAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
     /// <summary>Confirms by hand; the statement is the required note of what was checked.</summary>
-    Task<ApiResult> ConfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ConfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> UnconfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnconfirmAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
     /// <summary>"Neįtraukti į suvestines" (design 8.14.9): no summary to MPs names the organisation; on the site it stays as it was.</summary>
-    Task<ApiResult> KeepOutOfSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepOutOfSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
     /// <summary>"Vėl įtraukti į suvestines".</summary>
-    Task<ApiResult> ReturnToSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ReturnToSummariesAsync(Guid organisationId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> PublishStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> PublishStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
     /// <summary>Design 6.9: "Palikti" on a statement that still waited when the bill closed; it stays unpublished.</summary>
-    Task<ApiResult> KeepStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepStatementAsync(Guid statementId, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> HideStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> HideStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
-    Task<ApiResult> RestoreStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> RestoreStatementAsync(Guid statementId, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 
     /// <summary>The statement's writer as a moderator sees them before restricting (design 8.3).</summary>
     Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid statementId, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid statementId, RestrictionRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IOrganisationModerationApi>();
 }
 
 public sealed class OrganisationRequestValidator : AbstractValidator<OrganisationRequest>

@@ -157,25 +157,32 @@ public sealed class MpOfficeAcceptanceRequestValidator : AbstractValidator<MpOff
 public interface IMpApi
 {
     /// <summary>"Perimti profilį": the link goes to the official address, which is the account's own.</summary>
-    Task<ApiResult> ClaimAsync(string slug, CancellationToken cancellationToken = default);
+    Task<ApiResult> ClaimAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
     /// <summary>Finishes the take-over with the link's token and a new passkey; the session becomes a passkey session.</summary>
-    Task<ApiResult<MpLinkResponse>> TakeOverAsync(MpTakeoverRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpLinkResponse>> TakeOverAsync(MpTakeoverRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
     /// <summary>
     /// The take-over link sent with a registration signs its pending account in (design 8.5.2); the answer says whether the
     /// browser was signed in to another account, as any sign-in's does.
     /// </summary>
-    Task<ApiResult<Auth.SignInResponse>> SignInWithRegistrationLinkAsync(MpRegistrationSignInRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<Auth.SignInResponse>> SignInWithRegistrationLinkAsync(MpRegistrationSignInRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
     /// <summary>Gives the profile up (the MP's account) or leaves the office (an office member).</summary>
-    Task<ApiResult> EndAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult> EndAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
     Task<ApiResult<MpOfficeResponse>> GetOfficeAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<MpOfficeInvitationResponse>> InviteOfficeMemberAsync(MpOfficeInvitationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpOfficeInvitationResponse>> InviteOfficeMemberAsync(MpOfficeInvitationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
-    Task<ApiResult> RemoveOfficeMemberAsync(Guid memberId, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveOfficeMemberAsync(Guid memberId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 
-    Task<ApiResult<MpLinkResponse>> AcceptOfficeInvitationAsync(MpOfficeAcceptanceRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpLinkResponse>> AcceptOfficeInvitationAsync(MpOfficeAcceptanceRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpApi>();
 }

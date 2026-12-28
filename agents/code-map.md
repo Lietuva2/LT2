@@ -3,8 +3,7 @@
 Read when you need to find your way around the solution. [AGENTS.md](../AGENTS.md) has the rules; the design is in [design/](../design/README.md).
 
 ```
-design/                    the agreed design, one file per section (README.md is the index); ui/ the interface
-                           prototype (tokens, sample pages)
+design/                    the agreed design, one file per section (README.md is the index)
 agents/                    working notes read on demand: this map, interface, features, security, testing, Seimas data
 src/Lt2.Web                host: API endpoints in Endpoints/<Module>/ (one per file), Blazor server rendering,
                            auth, security middleware (forwarding headers believed only from ReverseProxy:Address,
@@ -255,4 +254,4 @@ tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check c
   `ErrorMapper.ToResult(Result<T>)` otherwise; `AccountAnswers` for the account's 204, 202 and WebAuthn JSON), keeping its policy, rate limit and validator on the route. The server
   client (`Server<Area>Api`) calls the same handler and returns `ErrorMapper.ToApiResult(Result<T>)`; it adds only what a
   page needs around it, said in its summary (`ServerAgendaApi`: the front page's kept copy; `ServerMetaApi`: a failed read is
-  no notice; `ServerProfilesApi`: the own profile read once per request; `ServerMyBillsApi`: the endpoint's query validator), and its writes throw `ServerWrites.BrowserOnly` unless a server-rendered form sends them.
+  no notice; `ServerProfilesApi`: the own profile read once per request; `ServerMyBillsApi`: the endpoint's query validator), and the writes it does not implement are refused by the interface (`BrowserOnly.Write`), so it implements only those a server-rendered form sends.

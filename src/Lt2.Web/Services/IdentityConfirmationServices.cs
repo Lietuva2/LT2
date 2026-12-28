@@ -67,16 +67,4 @@ internal sealed class ServerIdentityConfirmationApi(IdentityConfirmations identi
 {
     public async Task<ApiResult<IdentityConfirmationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await identity.MineAsync(accessor.HttpContext?.User ?? new ClaimsPrincipal(), cancellationToken));
-
-    public Task<ApiResult<IdentityStartResponse>> StartAsync(IdentityStartRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IIdentityConfirmationApi>();
-
-    public Task<ApiResult<IdentityCompleteResponse>> CompleteAsync(IdentityCompleteRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IIdentityConfirmationApi>();
-
-    public Task<ApiResult> UsePasskeyCodeAsync(IdentityPasskeyCodeRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IIdentityConfirmationApi>();
-
-    public Task<ApiResult> RemoveAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IIdentityConfirmationApi>();
 }

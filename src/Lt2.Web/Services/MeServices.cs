@@ -241,59 +241,11 @@ internal sealed class ServerMeApi(MeReads reads, IHttpContextAccessor accessor, 
     public async Task<ApiResult<IReadOnlyList<SessionResponse>>> GetSessionsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.SessionsAsync(User, cancellationToken));
 
-    public Task<ApiResult> EndSessionAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
     public async Task<ApiResult<IReadOnlyList<KnownBrowserResponse>>> GetKnownBrowsersAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.KnownBrowsersAsync(User, cancellationToken));
 
-    public Task<ApiResult> ForgetKnownBrowserAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> CompleteRegistrationAsync(CompleteRegistrationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> ActivateRoleAsync(RoleActivationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> ConfirmPasskeyAsync(Lt2.Api.Contracts.Auth.PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> StartStaffSessionAsync(Lt2.Api.Contracts.Auth.PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> StartPasskeySessionAsync(Lt2.Api.Contracts.Auth.PasskeyCredentialRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> SendEmailProofCodeAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> ChangeEmailAsync(EmailChangeRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult<EmailChangedResponse>> ConfirmEmailChangeAsync(EmailConfirmRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> RestoreEmailAsync(EmailRestoreRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> GivePositionConsentAsync(PositionConsentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> AcceptTermsAsync(TermsAcceptanceRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> WithdrawPositionConsentAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
-    public Task<ApiResult> DeleteAccountAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
-
     public async Task<ApiResult<MyInvitationResponse>> GetInvitationAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.InvitationAsync(User, cancellationToken));
-
-    public Task<ApiResult<MyInvitationResponse>> ReplaceInvitationAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMeApi>();
 
     private ClaimsPrincipal User => accessor.HttpContext?.User ?? new ClaimsPrincipal();
 }

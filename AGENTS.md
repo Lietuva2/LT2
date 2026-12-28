@@ -106,9 +106,11 @@ measurements, timing) is deleted, not patched again.
   in `agents/code-map.md`; a new one is added there.
 - **The API is complete.** The UI uses only `/api/v1`, through client interfaces in `Lt2.Api.Contracts`: HTTP in the
   browser; on the server the clients only read, in-process. A write runs on the server only for a server-rendered form
-  (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; every other server write throws
-  (`ServerWrites`, `ServerWriteTests`). An operation's logic is one host handler that its endpoint and its server client
+  (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; the interface itself refuses every other server
+  write (`BrowserOnly`, `ServerWriteTests`). An operation's logic is one host handler that its endpoint and its server client
   both call (`agents/code-map.md`, "One handler per operation"). Every operation has an integration test over HTTP.
+  **The exception, for new pages** (owner, 2026-12-28): what only a server-rendered page or form needs, with no island and
+  no client in the browser, calls the module's interface directly and gets no endpoint, contract or client.
 - **Public pages work without JavaScript** and are server-rendered; only signed-in features use WebAssembly. An action
   never reloads the page. UI conventions: `agents/interface.md`.
 - **Counted rules are pure functions** with unit tests named as the rule (statistics, thresholds, eligibility, `GroupRules`).

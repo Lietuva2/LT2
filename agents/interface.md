@@ -33,7 +33,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `ClientServices.AddLt2HttpApiClients`, because the browser builds the island from those, not from the server's
   implementations: a missing one prerenders fine, never starts, and shows as "No root component exists with SSR component ID N"
   in the console when the page is left; `ClientServicesTests` fails on it, `BrowsingConsoleTests` walks Back and Forward). On
-  the server those clients only read: a write there throws (`ServerWrites.BrowserOnly`), so an island writes only from the
+  the server those clients only read: a write there throws (`BrowserOnly`, the interface's default), so an island writes only from the
   browser (an event, or a lifecycle method behind `RendererInfo.IsInteractive`). A new server-rendered form that writes
   (`[SupplyParameterFromForm]`, as the feedback form and the MP mail pages) goes on `ServerWriteTests`' list, calls its
   endpoint's handler and applies its checks through `ServerWrites.RefusalAsync` (policy, validator), and its page carries
@@ -116,7 +116,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   sheet and ground), with `--on-vote` (white) for a word on them; a shape in a side's colour gets no light edge round
   it (owner, 2026-11-18: brighter dark colours instead), the side buttons are light: a 2px outline in the
   side's colour, the tint only on the chosen one; so are the split bars, tints with no outline (design 8.16.3). The threshold's fill is `--progress`; a mark of the current place (menu, drop-down, tabs) is `--link`.
-  Every token is set for both themes in `design/ui/lt2.css` and copied to `lt2.css`; text keeps 4.5:1 and a control
+  Every token is set for both themes in `lt2.css`; text keeps 4.5:1 and a control
   3:1 in both. Buttons are straight (no cut); the cut corner is only `.sheet--cut` and `.portrait`. The follow
   control is `.btn--compact` (drawn 24px tall, a 44px press target from its `::after`; only there). A followed thing's
   page wraps its header and body in `.stack--snug` (header 16px above the first part, the body a `.stack--loose`). A `.bubble` is
