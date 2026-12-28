@@ -45,7 +45,8 @@ internal interface IMemberNoticeKind
 /// <param name="UserId">The member; never written anywhere with the event.</param>
 /// <param name="Seen">When the job first saw the event: it decides whose choice it belongs to.</param>
 /// <param name="Write">The email alone, for the member's address and stop link.</param>
-internal sealed record DueNotice(Guid UserId, DateTimeOffset Seen, Func<NoticeAddress, OutboxMessage> Write);
+/// <param name="DeviceId">On the phone pass, the one device it is for (<see cref="NoticePass.ReadersOf"/>); null for whichever of theirs it holds for.</param>
+internal sealed record DueNotice(Guid UserId, DateTimeOffset Seen, Func<NoticeAddress, OutboxMessage> Write, string? DeviceId = null);
 
 /// <summary>
 /// Whom a notice is written for: the member's address and the account's stop link token (design 8.24.1), which every email of
@@ -135,6 +136,15 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
             ? run.Phones[userId].Any(p => PushRules.Tells(p.AddedAt, seen))
             : switchOn(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
     }
+
+    /// <summary>
+    /// For whom a kind that puts several events into one notice makes it: the person once (a null device), or on the phone pass
+    /// each of their devices, since a device is told only the events first seen after it was turned on (design 8.34.1).
+    /// </summary>
+    public IReadOnlyList<(string? DeviceId, Func<DateTimeOffset, bool> Tells)> ReadersOf(Guid userId, Func<NoticeSetting, bool> switchOn) =>
+        which == Pass.Phone
+            ? [.. run.Phones[userId].Select(p => ((string?)p.DeviceId, (Func<DateTimeOffset, bool>)(seen => PushRules.Tells(p.AddedAt, seen))))]
+            : [(null, seen => Tells(userId, seen, switchOn))];
 
     private RhythmChoice Choice(Guid userId) => Setting(userId) is { } s
         ? new RhythmChoice(s.Frequency, s.FrequencySince, s.PreviousFrequency, s.PreviousSince)

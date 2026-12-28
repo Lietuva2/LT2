@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Lt2.Audit;
+using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
 using Lt2.Notifications.MpMail;
@@ -843,6 +844,87 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
     }
 
     /// <summary>
+    /// Design 6.8, 8.33.8: what is taken out of the outbox, or moved to a changed address, while the batch that claimed it is going out
+    /// is taken out or moved in what is sent too.
+    /// </summary>
+    [Fact]
+    public async Task What_leaves_the_outbox_or_moves_while_its_batch_is_going_out_is_not_sent_as_it_was()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            const string first = "pirmas@streams.pavyzdys.test", alone = "vienas@streams.pavyzdys.test", gathered = "kartu@streams.pavyzdys.test";
+            const string old = "senas@streams.pavyzdys.test", next = "naujas@streams.pavyzdys.test";
+            static ProposalNewsEmail News(string to) =>
+                new(to, "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas šeimos verslui", false, [new ProposalNewsLine("withdrawn")], false, "/seimas/XVP-0412#pasiulymai", "/paskyra");
+            static GatheredNotice Part<T>(string kind, T payload) => new(kind, JsonSerializer.SerializeToElement(payload, JsonSerializerOptions.Web));
+            var transport = new RecordingTransport();
+            await using var provider = WorkerServices(transport);
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(first), DateTimeOffset.UtcNow.AddMinutes(-9));
+            await EnqueueAsync(provider, MessageKinds.ProposalNewsEmail, News(alone), DateTimeOffset.UtcNow.AddMinutes(-8));
+            await EnqueueAsync(
+                provider, MessageKinds.GatheredNoticesEmail,
+                new GatheredNoticesEmail(gathered, "immediate", [Part(MessageKinds.FollowPlannedEmail, Planned(gathered)), Part(MessageKinds.ProposalNewsEmail, News(gathered))], "/paskyra"),
+                DateTimeOffset.UtcNow.AddMinutes(-7));
+            await EnqueueAsync(provider, MessageKinds.FollowPlannedEmail, Planned(old), DateTimeOffset.UtcNow.AddMinutes(-6));
+            var changed = 0;
+            transport.During = async _ =>
+            {
+                if (Interlocked.Exchange(ref changed, 1) == 0)
+                {
+                    await using var connection = await provider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+                    await using var transaction = await connection.BeginTransactionAsync();
+                    var outbox = provider.GetRequiredService<IOutbox>();
+                    await outbox.ForgetKindAsync(alone, MessageKinds.ProposalNewsEmail, transaction);
+                    await outbox.ForgetKindAsync(gathered, MessageKinds.ProposalNewsEmail, transaction);
+                    await outbox.MoveNoticesAsync(old, next, transaction);
+                    await transaction.CommitAsync();
+                }
+            };
+
+            await DrainAsync(provider);
+
+            transport.Sent.Select(m => m.To).ShouldBe([first, gathered, next]);
+            transport.Sent[1].TextBody.ShouldContain("XVP-0412");
+            transport.Sent[1].TextBody.ShouldNotContain("Mažesnis tarifas");
+            (await database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE recipient LIKE '%@streams.pavyzdys.test'")).ShouldBe(0);
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>Design 9.4: a code between two tries keeps the moment it was first due, which the alert on codes counts from.</summary>
+    [Fact]
+    public async Task A_code_that_fails_keeps_since_when_it_waits_through_its_retries()
+    {
+        await ResetAsync();
+        var parked = await ParkOthersAsync();
+        try
+        {
+            var transport = new RecordingTransport { Refuse = _ => new InvalidOperationException("Refused for now.") };
+            await using var provider = WorkerServices(transport);
+            var due = DateTimeOffset.UtcNow.AddMinutes(-1);
+            await EnqueueCodeAsync(provider, "laukia@streams.pavyzdys.test", "111111", "laukia", due);
+            Task<string?> StateAsync() => database.ScalarAsync<string>(
+                "SELECT concat_ws('|', attempts, waiting_since = created_at, due_at > now()) FROM notify.outbox WHERE recipient = 'laukia@streams.pavyzdys.test'");
+            await DrainAsync(provider);
+            (await StateAsync()).ShouldBe("1|t|t");
+            await database.ExecuteAsync("UPDATE notify.outbox SET due_at = now() WHERE recipient = 'laukia@streams.pavyzdys.test'");
+            await DrainAsync(provider);
+            (await StateAsync()).ShouldBe("2|t|t");
+        }
+        finally
+        {
+            await ResetAsync();
+            await UnparkAsync(parked);
+        }
+    }
+
+    /// <summary>
     /// Design 6.8: a code whose time is over before it could go (the mail service was down) is given up, not sent, and forgotten a
     /// day later; one still good goes, and one that runs out while its batch is going out does not.
     /// </summary>
@@ -1168,6 +1250,7 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
+        services.AddIdentityDirectory();
         if (transport is not null)
         {
             services.AddSingleton<IEmailTransport>(transport);

@@ -1,5 +1,10 @@
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
+using Lt2.Notifications.Infrastructure;
+using Lt2.SharedKernel.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -27,7 +32,7 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
 
                 foreach (var (schema, initial, _) in SquashedMigrations.Modules)
                 {
-                    (await HistoryAsync(connection, schema)).ShouldBe([initial], $"{schema}, {run}");
+                    (await HistoryAsync(connection, schema)).ShouldBe(schema == "notify" ? NotifyMigrations() : [initial], $"{schema}, {run}");
                 }
 
                 (await ScalarAsync(connection, "SELECT count(*) FROM identity.invitation")).ShouldBe(1L, run);
@@ -120,6 +125,12 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
                 })
                 .Build();
             await MigrationRunner.RunAsync(configuration, ["--seed-invitation", "SENA-2026:5"], TestContext.Current.CancellationToken);
+            await using (var notify = Notify(InOwn(database.MigratorConnectionString)))
+            {
+                // The tables as the old migrations left them: without what came after Initial.
+                await notify.GetService<IMigrator>().MigrateAsync(NotifyMigrations()[0], TestContext.Current.CancellationToken);
+            }
+
             await using var connection = new NpgsqlConnection(InOwn(database.AdminConnectionString));
             await connection.OpenAsync(TestContext.Current.CancellationToken);
             await test(configuration, connection);
@@ -128,6 +139,20 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         {
             await database.ExecuteAsync($"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
         }
+    }
+
+    private static NotificationsDb Notify(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<NotificationsDb>();
+        options.UseLt2Npgsql(connectionString, "notify");
+        return new NotificationsDb(options.Options);
+    }
+
+    /// <summary>The one module with migrations after its <c>Initial</c>: a module that gets one is taken back to its Initial above too.</summary>
+    private static List<string> NotifyMigrations()
+    {
+        using var notify = Notify("Host=localhost");
+        return [.. notify.Database.GetMigrations()];
     }
 
     /// <summary>What a refused run must leave alone: the histories, the roles with their passwords, the owner, the schemas and every grant.</summary>

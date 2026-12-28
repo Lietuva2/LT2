@@ -42,6 +42,9 @@ public sealed class PushScriptTests
             .ShouldBe([PhoneNoticeRoutes.Mine, ApiRoutes.Auth.Antiforgery, PhoneNoticeRoutes.Devices]);
         Worker().ShouldContain($"\"{ApiHeaders.Antiforgery}\": token");
         Worker().ShouldContain("page.origin === self.location.origin");
+
+        // Without its old address the site cannot tell whether the device was removed meanwhile (design 8.34.3), so it is not told.
+        Worker().ShouldMatch(@"""pushsubscriptionchange"", \(event\) => \{\s*if \(!event\.oldSubscription\) return;");
     }
 
     [Fact]

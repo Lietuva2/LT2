@@ -4,6 +4,7 @@ using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Digests;
 using Lt2.Audit;
+using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
 using Lt2.SharedKernel;
@@ -884,6 +885,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
+        services.AddIdentityDirectory();
         services.AddSingleton(transport);
         await using var worker = services.BuildServiceProvider();
         var dispatcher = worker.GetRequiredService<INotificationsDispatcher>();

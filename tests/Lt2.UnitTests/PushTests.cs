@@ -68,17 +68,17 @@ public sealed class PushTests
     public void Notifications_go_from_eight_to_ten_in_the_evening_Vilnius_time(string at, bool sent) =>
         PushRules.InHours(DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(sent);
 
-    /// <summary>One written by day waits for eight in the morning when its try falls at night; Vilnius is UTC+2 in winter, UTC+3 in summer.</summary>
+    /// <summary>News waits for eight in the morning when its try falls at night, whenever it was written; Vilnius is UTC+2 in winter, UTC+3 in summer.</summary>
     [Theory]
-    [InlineData("2026-12-01T19:50:00Z", "2026-12-01T19:55:00Z", "2026-12-01T19:55:00Z")]
-    [InlineData("2026-12-01T19:50:00Z", "2026-12-01T20:20:00Z", "2026-12-02T06:00:00Z")]
-    [InlineData("2026-12-01T19:50:00Z", "2026-12-02T03:00:00Z", "2026-12-02T06:00:00Z")]
-    [InlineData("2026-03-28T19:50:00Z", "2026-03-28T21:00:00Z", "2026-03-29T05:00:00Z")] // the clocks go forward that night
-    [InlineData("2026-12-01T21:00:00Z", "2026-12-01T21:01:00Z", "2026-12-01T21:01:00Z")] // written at night: the answer to a person's press
-    public void One_put_off_into_the_night_waits_for_the_morning(string written, string tried, string goes)
+    [InlineData(false, "2026-12-01T19:55:00Z", "2026-12-01T19:55:00Z")]
+    [InlineData(false, "2026-12-01T20:00:00Z", "2026-12-02T06:00:00Z")]
+    [InlineData(false, "2026-12-02T03:00:00Z", "2026-12-02T06:00:00Z")]
+    [InlineData(false, "2026-03-28T21:00:00Z", "2026-03-29T05:00:00Z")] // the clocks go forward that night
+    [InlineData(true, "2026-12-01T21:01:00Z", "2026-12-01T21:01:00Z")] // a device's first one: the answer to a person's press
+    public void News_that_would_go_at_night_waits_for_the_morning_and_a_welcome_does_not(bool welcome, string tried, string goes)
     {
         static DateTimeOffset At(string at) => DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
-        PushRules.MayGoAt(At(written), At(tried)).ShouldBe(At(goes));
+        PushRules.MayGoAt(welcome, At(tried)).ShouldBe(At(goes));
     }
 
     [Fact]

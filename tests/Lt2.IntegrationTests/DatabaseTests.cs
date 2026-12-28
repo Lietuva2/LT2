@@ -1,4 +1,5 @@
 using Lt2.Audit;
+using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
 using Lt2.Notifications;
@@ -198,6 +199,7 @@ public sealed class DatabaseTests(DatabaseFixture database)
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
+        services.AddIdentityDirectory();
         services.AddSingleton<IEmailTransport>(transport);
         return services.BuildServiceProvider();
     }

@@ -252,6 +252,9 @@ internal sealed class EmailChangeHandlers(
                 return InvalidCode;
             }
 
+            // What was waiting to tell the member about the bills they follow goes to the new address (design 6.2).
+            await outbox.MoveNoticesAsync(oldEmail, change.Email, transaction.GetDbTransaction(), cancellationToken);
+
             // Codes sent to the old address stop working, and so does any other code of a change.
             await EndCodesAsync(user.Id, now, cancellationToken);
 
@@ -334,6 +337,9 @@ internal sealed class EmailChangeHandlers(
                 await transaction.RollbackAsync(cancellationToken);
                 return RestoreInvalid;
             }
+
+            // The notices still waiting come back with the address.
+            await outbox.MoveNoticesAsync(replaced, restore.Email, transaction.GetDbTransaction(), cancellationToken);
 
             // The account's other links back stop working, and so do its open codes; every session ends.
             await db.EmailRestores

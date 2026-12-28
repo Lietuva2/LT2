@@ -9,6 +9,27 @@ namespace Lt2.Notifications.Outbox;
 /// <summary>Inserts and forgets outbox rows on the caller's connection and transaction, so they commit with the change.</summary>
 internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
 {
+    /// <summary>
+    /// Held to its commit by the delivery that writes the members' notices (<c>NoticeDelivery</c>) and by whoever takes such notices
+    /// out of the outbox or moves them. A delivery reads who gets what well before it writes the emails: without the lock, a consent
+    /// withdrawn between the two would find nothing to take out, and the email would be written after it.
+    /// </summary>
+    internal const string DeliveryLockSql = "SELECT pg_advisory_xact_lock(hashtextextended('lt2.follows.delivery', 0))";
+
+    /// <summary>
+    /// The emails that go after the account's address when it changes (design 6.2): what the member follows or supports, alone and
+    /// gathered, and what a staff member is told of the site's own work. What tells the address itself something (codes, security notices) stays.
+    /// </summary>
+    internal static readonly string[] KindsFollowingTheAddress =
+    [
+        MessageKinds.FollowPlannedEmail, MessageKinds.FollowCommitteeEmail, MessageKinds.FollowVotedEmail, MessageKinds.FollowClosedEmail,
+        MessageKinds.FollowStatementEmail, MessageKinds.FollowResponsesEmail, MessageKinds.FollowMemberEmail, MessageKinds.CommentNoticeEmail,
+        MessageKinds.ProposalNewsEmail, MessageKinds.GatheredNoticesEmail, .. OutboxDispatcher.StaffKinds,
+    ];
+
+    /// <summary>The <c>last_error</c> of a code's row emptied because a newer code took its place (<see cref="WithdrawAsync"/>).</summary>
+    internal const string Replaced = "Replaced";
+
     public async Task EnqueueAsync(OutboxMessage message, DbTransaction transaction, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -95,6 +116,8 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             return 0;
         }
 
+        await HoldDeliveryAsync(npgsql, cancellationToken);
+
         // The row's recipient, written with it (RecipientOf); addresses are compared without case.
         await using var command = new NpgsqlCommand(
             "DELETE FROM notify.outbox WHERE recipient = ANY(@addresses)",
@@ -109,7 +132,28 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         ArgumentException.ThrowIfNullOrEmpty(replaceKey);
         var npgsql = OpenTransaction(transaction);
 
-        // A claimed row goes too: the dispatcher looks for it once more just before it starts it (OutboxDispatcher.StillThereAsync).
+        // A code that was due and did not go is still evidence that codes do not go (design 9.4): its row stays for the alert's day,
+        // as one that expired, without the address, the code or the account's key. Whoever asks again never ends the alert.
+        await using (var late = new NpgsqlCommand(
+            """
+            UPDATE notify.outbox
+            SET payload = '{}', recipient = NULL, about_members = '{}', replace_key = NULL, claimed_until = NULL,
+                useful_until = least(coalesce(useful_until, @now), @now),
+                last_error = CASE WHEN failed_at IS NULL THEN @replaced ELSE last_error END,
+                failed_at = coalesce(failed_at, @now)
+            WHERE replace_key = @replaceKey AND kind = ANY(@codes) AND (due_at <= @now OR waiting_since IS NOT NULL OR failed_at IS NOT NULL)
+            """,
+            npgsql.Connection,
+            npgsql))
+        {
+            late.Parameters.AddWithValue("replaceKey", replaceKey);
+            late.Parameters.AddWithValue("replaced", Replaced);
+            late.Parameters.AddWithValue("codes", OutboxDispatcher.FirstKinds);
+            late.Parameters.AddWithValue("now", clock.GetUtcNow());
+            await late.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // A claimed row goes too: the dispatcher reads it once more just before it starts it (OutboxDispatcher.CurrentAsync).
         await using var command = new NpgsqlCommand("DELETE FROM notify.outbox WHERE replace_key = @replaceKey", npgsql.Connection, npgsql);
         command.Parameters.AddWithValue("replaceKey", replaceKey);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -120,6 +164,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         ArgumentNullException.ThrowIfNull(address);
         var npgsql = OpenTransaction(transaction);
         var recipient = address.Trim().ToLowerInvariant();
+        await HoldDeliveryAsync(npgsql, cancellationToken);
         await using (var alone = new NpgsqlCommand("DELETE FROM notify.outbox WHERE recipient = @recipient AND kind = @kind", npgsql.Connection, npgsql))
         {
             alone.Parameters.AddWithValue("recipient", recipient);
@@ -141,6 +186,43 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         }
     }
 
+    public async Task MoveNoticesAsync(string from, string to, DbTransaction transaction, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        var npgsql = OpenTransaction(transaction);
+        await HoldDeliveryAsync(npgsql, cancellationToken);
+
+        // Each thing in a gathered email is the email it would be alone, with the address in it.
+        await using var command = new NpgsqlCommand(
+            """
+            UPDATE notify.outbox
+            SET recipient = @newRecipient,
+                payload = jsonb_set(
+                    CASE WHEN kind = @gathered
+                        THEN jsonb_set(payload, '{notices}', (
+                            SELECT coalesce(jsonb_agg(jsonb_set(n.notice, '{payload,to}', to_jsonb(@to)) ORDER BY n.place), '[]')
+                            FROM jsonb_array_elements(payload->'notices') WITH ORDINALITY AS n(notice, place)))
+                        ELSE payload END,
+                    '{to}', to_jsonb(@to))
+            WHERE recipient = @recipient AND kind = ANY(@kinds)
+            """,
+            npgsql.Connection,
+            npgsql);
+        command.Parameters.AddWithValue("recipient", from.Trim().ToLowerInvariant());
+        command.Parameters.AddWithValue("newRecipient", to.Trim().ToLowerInvariant());
+        command.Parameters.AddWithValue("to", NpgsqlDbType.Text, to);
+        command.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
+        command.Parameters.AddWithValue("kinds", KindsFollowingTheAddress);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task HoldDeliveryAsync(NpgsqlTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(DeliveryLockSql, transaction.Connection, transaction);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Takes every waiting message about the member's profile out of the outbox (design 8.25.1), in the caller's transaction: a
     /// message about it alone is deleted, and its things are taken out of a gathered email, which is deleted when nothing is
@@ -150,6 +232,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
     {
         ArgumentNullException.ThrowIfNull(transaction);
         var connection = transaction.Connection ?? throw new ArgumentException("The outbox needs an open PostgreSQL transaction.", nameof(transaction));
+        await HoldDeliveryAsync(transaction, cancellationToken);
         await using (var alone = new NpgsqlCommand("DELETE FROM notify.outbox WHERE kind <> @gathered AND about_members @> ARRAY[@profile]", connection, transaction))
         {
             alone.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);

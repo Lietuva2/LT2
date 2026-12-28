@@ -1163,6 +1163,8 @@
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
   <data name="Phone.Lead" xml:space="preserve"><value>Apie projektus, kuriuos sekate, pranešame ir telefone: kada juos planuojama svarstyti, kuo baigėsi balsavimas ir ką atsakė Seimo nariai. Paspaudus pranešimą atsiveria projekto arba balsavimo puslapis. Pranešimus siunčiame nuo 8 iki 22 val.; laiškų nustatymai jiems negalioja.</value></data>
+  <data name="Phone.Unread" xml:space="preserve"><value>Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti.</value></data>
+  <data name="Phone.Again" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>
   <data name="Phone.On" xml:space="preserve"><value>Šiame įrenginyje pranešimai įjungti.</value></data>
   <data name="Phone.Disable" xml:space="preserve"><value>Išjungti</value></data>

@@ -913,6 +913,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("useful_until");
 
+                    b.Property<DateTimeOffset?>("WaitingSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("waiting_since");
+
                     b.HasKey("Id")
                         .HasName("pk_outbox");
 
@@ -1051,6 +1055,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("payload");
+
+                    b.Property<bool>("Welcome")
+                        .HasColumnType("boolean")
+                        .HasColumnName("welcome");
 
                     b.HasKey("Id")
                         .HasName("pk_push_message");

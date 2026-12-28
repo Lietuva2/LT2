@@ -66,7 +66,7 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            (Http/: hosts from Outbound:AllowedHosts plus AddOutboundHost; redirects followed only within
                            it; ClientAddressKey, the key of every per-address rate limit); no clock of its own (TimeProvider is used). The write ports, each taking the caller's
                            DbTransaction (AGENTS.md "Modules"; owner, then caller): IOutbox (Notifications; any module:
-                           EnqueueAsync, EnqueueManyAsync, ForgetAsync), IAuditLog.WriteAsync (Audit; any module, the
+                           EnqueueAsync, EnqueueManyAsync, ForgetAsync; Identity, when an address changes: MoveNoticesAsync), IAuditLog.WriteAsync (Audit; any module, the
                            transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account
                            taken over), IAccountData.EraseAsync (Appeals, Notifications; Identity: account deleted),
                            IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd

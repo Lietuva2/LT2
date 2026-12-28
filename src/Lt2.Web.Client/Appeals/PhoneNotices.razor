@@ -2,9 +2,11 @@
 @inherits InteractiveBase<AppealUi>
 @inject IPhoneNoticesApi Phones
 @inject PhoneBrowser Browser
+@inject TimeProvider Clock
 
 @* Design 8.34: notifications on the phone (or computer) this page is open on, about the bills the person follows; and the
-   person's other devices, each with "Pašalinti". Nothing where the site has no key for it. What the browser can do is known only
+   person's other devices, each with "Pašalinti". Nothing where the site has no key for it; when the site could not be asked, the
+   sheet says so and offers to ask again. What the browser can do is known only
    in the browser, so the server shows the lead and a disabled button. *@
 @if (Current is { PublicKey: { } key } current)
 {
@@ -64,15 +66,30 @@
         <Messages Message="@Message" Info="@Info" />
     </section>
 }
+else if (_unread)
+{
+    <section class="sheet stack" aria-labelledby="phone-notices-title" id="phone-notices">
+        <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
+        <p>@L["Phone.Unread"]</p>
+        <p><button type="button" class="btn btn--plain" id="phone-again" disabled="@Locked" @onclick="() => RunAsync(StartAsync)">@L["Phone.Again"]</button></p>
+        <Messages Message="@Message" Info="@Info" />
+    </section>
+}
 
 @code {
     private PhoneState? _browser;
 
+    // The read failed in the browser, so whether the site offers notifications and where they are on is not known.
+    private bool _unread;
+
     [PersistentState(AllowUpdates = true)] public PhoneNoticesResponse? Current { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => StartAsync();
+
+    private async Task StartAsync()
     {
         Current ??= (await StartReadAsync(() => Phones.GetAsync())).Value;
+        _unread = RendererInfo.IsInteractive && Current is null;
         if (RendererInfo.IsInteractive && Current?.PublicKey is { } key)
         {
             _browser = await Browser.StateAsync(key);
@@ -91,7 +108,8 @@
             case PhoneOutcomes.On:
                 if (Succeeded(await Phones.AddDeviceAsync(new PhoneDeviceRequest { Endpoint = enabled.Endpoint ?? "", P256dh = enabled.P256dh ?? "", Auth = enabled.Auth ?? "" })))
                 {
-                    await ReadAsync(new PhoneState(PhoneSupport.Ready, enabled.DeviceId));
+                    await ChangedAsync(new PhoneState(PhoneSupport.Ready, enabled.DeviceId), devices =>
+                        [.. devices.Where(d => d.Id != enabled.DeviceId), new PhoneDeviceResponse(enabled.DeviceId ?? "", "", Clock.GetUtcNow())]);
                     Info = L["Phone.Enabled"];
                 }
                 else
@@ -119,7 +137,7 @@
         if (id is null || Succeeded(await Phones.RemoveDeviceAsync(id)))
         {
             await Browser.DisableAsync();
-            await ReadAsync(new PhoneState(PhoneSupport.Ready, null));
+            await ChangedAsync(new PhoneState(PhoneSupport.Ready, null), devices => [.. devices.Where(d => d.Id != id)]);
             Info = L["Phone.Disabled"];
         }
     });
@@ -128,18 +146,23 @@
     {
         if (Succeeded(await Phones.RemoveDeviceAsync(id)))
         {
-            await ReadAsync(_browser);
+            await ChangedAsync(_browser, devices => [.. devices.Where(d => d.Id != id)]);
             Info = L["Phone.Removed"];
         }
     });
 
-    private async Task ReadAsync(PhoneState? browser)
+    // The site has made the change, so the sheet shows it whatever comes of reading the list again (another device may have changed too).
+    private async Task ChangedAsync(PhoneState? browser, Func<IReadOnlyList<PhoneDeviceResponse>, IReadOnlyList<PhoneDeviceResponse>> change)
     {
-        if ((await Phones.GetAsync()).Value is { } now)
-        {
-            Current = now;
-        }
-
         _browser = browser;
+        Current = Current! with { Devices = change(Current.Devices) };
+        try
+        {
+            Current = (await Phones.GetAsync()).Value ?? Current;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            // What the change made of the list stands.
+        }
     }
 }

@@ -104,7 +104,8 @@ public static class NotificationsModule
     {
         services.AddLocalization();
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.Section)).ValidateOnStart();
-        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.Section));
+        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.Section))
+            .Configure(o => o.MailCaught = configuration.GetValue<bool>("Email:Caught"));
         services.AddOptions<MpStreamOptions>().Bind(configuration.GetSection(MpStreamOptions.Section));
         services.AddOptions<NoticesStreamOptions>().Bind(configuration.GetSection(NoticesStreamOptions.Section));
         services.AddOptions<AlertsStreamOptions>().Bind(configuration.GetSection(AlertsStreamOptions.Section));

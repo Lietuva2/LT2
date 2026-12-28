@@ -109,7 +109,7 @@ expand-then-contract so the old and new versions can run side by side.
   | Word | What has stopped | When |
   |---|---|---|
   | `worker` | The worker is not looking for due emails, so nothing goes | Its pulse (`notify.pulse`, `outbox`, written every 30 seconds) is 5 minutes old, or there is none |
-  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10. Codes that ran out unsent in the last 24 hours keep it on until one goes |
+  | `codes` | Sign-in codes and account security emails | One has been due for 3 minutes, whatever the reason, a reached ceiling included: a code is good for 10. A code between two failed tries has waited since it was first due. Codes that ran out, or were replaced by a newer one, unsent in the last 24 hours keep it on until one goes |
   | `notices`, `mp`, `alerts` | The members' and the team's notices; the MPs' emails; the alerts below | Emails are due and none has gone on that stream for 30 minutes, so a long batch that is going is no alert; a stream at its daily ceiling (8.19.3) waits on purpose, and counts only when one email has waited 24 hours |
   | `failed` | Emails that gave up after their retries; an address refused for good is not one (8.19.6) | Five or more in the last 24 hours; it ends when they are due again (`jobs outbox-retry`, 6.3) or a day later |
   | `unknown` | The outbox could not be read | The database did not answer |
@@ -137,8 +137,9 @@ expand-then-contract so the old and new versions can run side by side.
 - **The staff's page "Įspėjimai"** (`/moderavimas/ispejimai`, linked from "Moderavimas" and from the settings; the moderators'
   policy, 6.3): every alert with a tick box for oneself, saved at once, when it is raised, what it says now, and "Šio įspėjimo
   niekas negauna" where nobody chose it; never who did. A button sends a test email to oneself. The emails go to the
-  account's own address, read when they are written, so a changed address needs nothing here, and only while the account
-  holds an activated moderator's or administrator's role: a choice made in a role taken away sends nothing. An alert no
+  account's own address, and only while the account
+  holds an activated moderator's or administrator's role, looked at when they are written and again when they are sent (so with
+  the test email and the email about a summary to look through, 8.19): a choice made in a role taken away sends nothing. An alert no
   longer chosen and not yet sent is withdrawn. A changed choice is audited; the choice is in the person's export and goes
   with the account.
 - **The alerts are an email stream of their own** (`alerts`, 8.19.3, 9.6), with no daily ceiling. Until it has its own SMTP

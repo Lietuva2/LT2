@@ -43,6 +43,9 @@ internal sealed class PushMessage
     /// <summary>The message as the browser gets it (<see cref="PushNote.Json"/>), before encryption: the Seimas and the bill only.</summary>
     public string Payload { get; set; } = "";
 
+    /// <summary>The first notification on a device: the answer to the person's own press, so it goes at any hour (<see cref="PushRules.MayGoAt"/>).</summary>
+    public bool Welcome { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>When it may be tried next; moved on when a worker takes it, so another worker or a restart does not send it at the same time.</summary>

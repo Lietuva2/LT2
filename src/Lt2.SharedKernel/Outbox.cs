@@ -55,7 +55,8 @@ public interface IOutbox
     /// <summary>
     /// Takes back every message with this <see cref="OutboxMessage.ReplaceKey"/> that was not sent, in the caller's transaction:
     /// called where a code stops working because a new one replaces it, before the new one's message is written, so the
-    /// replaced code never arrives after it (design 6.8). A message being sent at that moment still goes, ahead of the new one.
+    /// replaced code never arrives after it (design 6.8). Of a code that was already due an empty row stays for a day, for the alert
+    /// that codes do not go (design 9.4). A message being sent at that moment still goes, ahead of the new one.
     /// </summary>
     Task WithdrawAsync(string replaceKey, DbTransaction transaction, CancellationToken cancellationToken = default);
 
@@ -64,4 +65,11 @@ public interface IOutbox
     /// email, in the caller's transaction (design 8.33.8: a withdrawn consent takes the emails about supported proposals with it).
     /// </summary>
     Task ForgetKindAsync(string address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The emails about what a member follows or supports, and to staff about the site's work, that were not sent go to
+    /// <paramref name="to"/> in place of <paramref name="from"/>, in the caller's transaction: called where the account's address
+    /// changes or is put back (design 6.2), so none reaches a mailbox that is no longer the member's.
+    /// </summary>
+    Task MoveNoticesAsync(string from, string to, DbTransaction transaction, CancellationToken cancellationToken = default);
 }

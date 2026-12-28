@@ -29,16 +29,18 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 // The push service ended this browser's subscription or gave it another: without this the notifications would stop unnoticed. The
-// site is told while the person is signed in here; otherwise they turn notifications on again. Nothing is shown.
+// site is told while the person is signed in here; otherwise they turn notifications on again. Nothing is shown. The site takes the
+// new address only for a device it still has, so the event must say which address this browser had.
 self.addEventListener("pushsubscriptionchange", (event) => {
+  if (!event.oldSubscription) return;
   event.waitUntil((async () => {
+    const replaces = await idOf(event.oldSubscription.endpoint);
     const asked = await fetch("/api/v1/me/phone-notices", { cache: "no-store" });
     const key = asked.ok ? (await asked.json()).publicKey : null;
     if (!key) return;
     const manager = self.registration.pushManager;
     const current = event.newSubscription ?? await manager.getSubscription() ?? await manager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const { endpoint, keys } = current.toJSON();
-    const replaces = event.oldSubscription ? await idOf(event.oldSubscription.endpoint) : null;
     const { token } = await (await fetch("/api/v1/auth/antiforgery", { cache: "no-store" })).json();
     await fetch("/api/v1/me/phone-notices/devices", {
       method: "PUT",

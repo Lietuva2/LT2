@@ -16,9 +16,10 @@ namespace Lt2.Notifications.Outbox;
 /// send the same message; the batch's rows are then sent several at once (<see cref="OutboxOptions.Senders"/>), each rendered with
 /// its kind's template and sent outside any transaction, over connections kept from batch to batch while messages are due and
 /// closed when none are; each is then finished in its own short transaction: deleted on success, rescheduled with backoff on failure, given back untried when the mail server could not be reached. A row that could not be finished, or whose worker stopped, comes due again when its lease runs out: delivery is at
-/// least once, and a duplicate is possible only for that one row. Codes go first (design 6.8), so bulk mail cannot hold one past
+/// least once, and a duplicate is possible only for that one row. Just before a row is started it is read again (<see cref="CurrentAsync"/>),
+/// so what was taken out of the outbox after the claim is not sent. Codes go first (design 6.8), so bulk mail cannot hold one past
 /// its lifetime: they are claimed first, and a code that comes due while a batch is going out stops the batch after the messages
-/// being sent, the rest given back untried. A code replaced by a newer one is not sent once that is known. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
+/// being sent, the rest given back untried. A stream (design 8.19.3) that has sent its daily ceiling, whose sender or account
 /// the mail server refused, or whose mail server could not be reached, is left out of the batch for a while: its messages wait
 /// untouched while the other streams go on.
 /// </summary>
@@ -52,6 +53,12 @@ internal sealed class OutboxDispatcher(
 
     /// <summary>How often the worker writes that it is looking for due emails: well inside <see cref="OutboxAlertRules.WorkerSilence"/>.</summary>
     internal static readonly TimeSpan PulseEvery = TimeSpan.FromSeconds(30);
+
+    /// <summary>The emails about the site's own work, sent only to who holds a staff role when they go (design 8.19.2, 9.4).</summary>
+    internal static readonly string[] StaffKinds = [MessageKinds.AlertEmail, MessageKinds.AlertTestEmail, MessageKinds.DigestReviewEmail];
+
+    /// <summary>The end of every demonstration address (never a real one).</summary>
+    private const string DemoDomain = "@pavyzdys.test";
 
     private readonly Dictionary<string, IEmailRenderer> _renderers = renderers.ToDictionary(h => h.Kind, StringComparer.Ordinal);
 
@@ -148,13 +155,6 @@ internal sealed class OutboxDispatcher(
                     continue;
                 }
 
-                if (row.Replaceable && !await StillThereAsync(row, claimed.Lease, cancellationToken))
-                {
-                    // A newer code replaced this one after the claim, or it expired (design 6.8): it is not sent.
-                    untried = null;
-                    continue;
-                }
-
                 if (!first && stream != EmailStreams.Codes && await CodesWaitingAsync(claimed, cancellationToken))
                 {
                     // A code came due while this batch was going out: the rest goes back untried and the next claim takes the code first.
@@ -164,10 +164,17 @@ internal sealed class OutboxDispatcher(
 
                 // A connection of the run so far, if this worker has one free.
                 mail ??= _held.TryTake(out var held) ? held : await transport.ConnectAsync(cancellationToken);
+                if (await CurrentAsync(row, claimed.Lease, cancellationToken) is not { } current)
+                {
+                    // Taken out of the outbox after the claim, or a code that expired (design 6.8): it is not sent.
+                    untried = null;
+                    continue;
+                }
+
                 first = false;
                 untried = null;
                 batch.Count();
-                var outcome = await SendAsync(mail, row, claimed.Lease, stream, cancellationToken);
+                var outcome = await SendAsync(mail, current, claimed.Lease, stream, cancellationToken);
                 if (outcome is (Outcome.SenderRefused or Outcome.RefusalRun or Outcome.Unreachable) && stream is not null)
                 {
                     // Not the recipient's fault, or (a run of mailbox refusals) likely not: the stream stops for a while.
@@ -243,17 +250,59 @@ internal sealed class OutboxDispatcher(
     }
 
     /// <summary>
-    /// Whether a claimed row that a newer message can replace (<see cref="IOutbox.WithdrawAsync"/>) is still in the outbox. Asked
-    /// just before it is started; one replaced after that goes ahead of the newer one, which waits for the next claim. One whose
-    /// time ran out since the claim is not started either: it is given up once its lease runs out (<see cref="GiveUpUselessAsync"/>).
+    /// A claimed row as it is now, asked just before it is started; null when it is not to be sent. Since the claim a newer code may
+    /// have replaced it, or an account, a consent or a profile may have taken it, or a part of a gathered email, out of the outbox
+    /// (<see cref="IOutbox"/>), or its address may have changed. One whose time ran out is not started either: it is given up once
+    /// its lease runs out (<see cref="GiveUpUselessAsync"/>). A staff email to somebody no longer staff is deleted. What changes
+    /// after this read finds the email already being sent.
     /// </summary>
-    private async Task<bool> StillThereAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
+    private async Task<ClaimedRow?> CurrentAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand("SELECT EXISTS (SELECT 1 FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND (useful_until IS NULL OR useful_until > @now))");
-        command.Parameters.AddWithValue("id", row.Id);
-        command.Parameters.AddWithValue("now", clock.GetUtcNow());
-        command.Parameters.AddWithValue("lease", lease);
-        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+        string payload;
+        string? recipient;
+        await using (var command = dataSource.CreateCommand(
+            "SELECT payload::text, recipient FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND (useful_until IS NULL OR useful_until > @now)"))
+        {
+            command.Parameters.AddWithValue("id", row.Id);
+            command.Parameters.AddWithValue("now", clock.GetUtcNow());
+            command.Parameters.AddWithValue("lease", lease);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            payload = reader.GetString(0);
+            recipient = await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1);
+        }
+
+        if (StaffKinds.Contains(row.Kind) && !await IsStaffAsync(recipient, cancellationToken))
+        {
+            await FinishAsync(
+                row,
+                (c, t) => ExecuteAsync(c, t, "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease", row.Id, p => p.Parameters.AddWithValue("lease", lease), cancellationToken),
+                cancellationToken);
+            logger.LogInformation("Outbox message {MessageId} of kind {Kind} not sent: its address is no longer a staff member's", row.Id, row.Kind);
+            return null;
+        }
+
+        return row with { Payload = payload };
+    }
+
+    /// <summary>
+    /// Whether the address is that of an account whose moderator's or administrator's role is active now. A demonstration email
+    /// (<c>--demo-emails</c>) has no account: it goes where every email is caught.
+    /// </summary>
+    private async Task<bool> IsStaffAsync(string? recipient, CancellationToken cancellationToken)
+    {
+        if (options.Value.MailCaught && recipient?.EndsWith(DemoDomain, StringComparison.Ordinal) == true)
+        {
+            return true;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        var staff = await scope.ServiceProvider.GetRequiredService<IStaffAddresses>().AddressesByAccountAsync(cancellationToken);
+        return staff.Values.Any(a => string.Equals(a.Trim(), recipient, StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task<int> PurgeFailedAsync(CancellationToken cancellationToken)
@@ -299,7 +348,7 @@ internal sealed class OutboxDispatcher(
         var rows = new List<ClaimedRow>();
         await using (var select = new NpgsqlCommand(
             """
-            SELECT id, kind, payload::text, attempts, replace_key IS NOT NULL
+            SELECT id, kind, payload::text, attempts
             FROM notify.outbox
             WHERE failed_at IS NULL AND due_at <= @now AND (claimed_until IS NULL OR claimed_until <= @now) AND kind <> ALL(@held)
             ORDER BY kind = ANY(@first) DESC, due_at
@@ -316,7 +365,7 @@ internal sealed class OutboxDispatcher(
             await using var reader = await select.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                var row = new ClaimedRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), reader.GetBoolean(4));
+                var row = new ClaimedRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3));
                 if (StreamOf(row.Kind) is { } stream)
                 {
                     if (remaining[stream] <= 0)
@@ -587,7 +636,7 @@ internal sealed class OutboxDispatcher(
             transaction,
             """
             UPDATE notify.outbox
-            SET attempts = @attempts, last_attempt_at = @now, last_error = @error,
+            SET attempts = @attempts, last_attempt_at = @now, last_error = @error, waiting_since = coalesce(waiting_since, greatest(due_at, created_at)),
                 due_at = @due, failed_at = CASE WHEN @giveUp THEN @now ELSE NULL END, claimed_until = NULL
             WHERE id = @id AND claimed_until = @lease
             """,
@@ -794,8 +843,8 @@ internal sealed class OutboxDispatcher(
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    /// <summary>A row a claim took: what the send and the finish need, and whether a newer message can replace it.</summary>
-    internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts, bool Replaceable);
+    /// <summary>A row a claim took: what the send and the finish need.</summary>
+    internal sealed record ClaimedRow(Guid Id, string Kind, string Payload, int Attempts);
 
     /// <summary>
     /// A claimed batch, in the order to send it; its lease, until when a row of it may still be started, and whether the codes

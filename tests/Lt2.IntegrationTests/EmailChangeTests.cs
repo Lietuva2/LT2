@@ -581,6 +581,48 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
         await again.DeleteAccountAsync();
     }
 
+    /// <summary>Design 6.2: what waits to tell the member goes to the address the account has when it goes; what tells the address itself stays.</summary>
+    [Fact]
+    public async Task Notices_that_wait_go_after_the_address_and_back_with_it()
+    {
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
+        using var _b = browser;
+        using var _k = key;
+        var next = TestData.Email();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts)
+            SELECT gen_random_uuid(), kind, payload, lower(@to), now(), now() + interval '30 days', 0 FROM (VALUES
+                ('email.follow-planned', jsonb_build_object('to', @to::text, 'billNumber', 'XVP-0412')),
+                ('email.gathered-notices', jsonb_build_object('to', @to::text, 'notices', jsonb_build_array(
+                    jsonb_build_object('kind', 'email.follow-voted', 'payload', jsonb_build_object('to', @to::text, 'billNumber', 'XVP-0412')),
+                    jsonb_build_object('kind', 'email.proposal-news', 'payload', jsonb_build_object('to', @to::text, 'billNumber', 'XVP-0533'))))),
+                ('email.account-locked', jsonb_build_object('to', @to::text))) AS waiting(kind, payload)
+            """,
+            ("to", email));
+        Task<string?> WaitingAsync(string to) => Database.ScalarAsync<string>(
+            """
+            SELECT string_agg(concat_ws('|', kind, payload->>'to' = @to, payload->'notices'->0->'payload'->>'billNumber', payload->'notices'->0->'payload'->>'to' = @to, payload->'notices'->1->'payload'->>'to' = @to), ', ' ORDER BY kind)
+            FROM notify.outbox WHERE recipient = lower(@to) AND kind IN ('email.follow-planned', 'email.gathered-notices', 'email.account-locked')
+            """,
+            ("to", to));
+        const string notices = "email.follow-planned|t, email.gathered-notices|t|XVP-0412|t|t";
+
+        await ChangeAsync(browser, next);
+        (await WaitingAsync(next)).ShouldBe(notices);
+        (await WaitingAsync(email)).ShouldBe("email.account-locked|t");
+
+        using var visitor = NewBrowser();
+        using (var restored = await visitor.PostAsync(ApiRoutes.Me.EmailRestore, new EmailRestoreRequest { Token = await RestoreTokenAsync(email) }))
+        {
+            restored.StatusCode.ShouldBe(HttpStatusCode.NoContent, await restored.Content.ReadAsStringAsync());
+        }
+
+        (await WaitingAsync(next)).ShouldBeNull();
+        (await WaitingAsync(email)).ShouldBe("email.account-locked|t, " + notices);
+        await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE recipient = lower(@to)", ("to", email));
+    }
+
     /// <summary>
     /// A member signed in with a passkey that proves an address change (design 6.2, owner 2026-12-14): the passkey was added in a code
     /// session, so it is made eight days old here.

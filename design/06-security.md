@@ -247,6 +247,10 @@ stand for an independent test, and nothing we publish calls it one.
   once: it is not a failure to try again. One that gives up after its retries is an error in the worker's log; such rows are
   deleted after 30 days; until then `jobs outbox-retry` (6.3) can make them due again. An error stored or logged
   for a failed email holds the error's type and the server's status code, never its text, which can quote the address.
+- **What is taken back is not sent.** The follow job reads who gets what well before it writes the emails, so whoever takes
+  a person's notices out of the outbox or moves them (a deleted account, a withdrawn consent, a profile switched off, a
+  changed address) waits for a run that is writing (one lock) and then takes what it wrote. The dispatcher reads every row
+  once more just before it starts it, and sends what the outbox holds then. Only an email already being sent still goes.
 - **A code past its time is not sent.** An emailed code (signing in, changing the address, confirming an organisation, a
   pledge) carries the time it stops working. One still waiting then (the mail service was down) is given up: it is never
   sent, `jobs outbox-retry` leaves it, and its row is deleted a day later. It is looked at when a batch is claimed and once
@@ -258,7 +262,9 @@ stand for an independent test, and nothing we publish calls it one.
   delay a code by more than the time one email takes to send (the streams also have their own sender address and
   SMTP account; this is the order within the queue).
 - **A replaced code is not sent after its replacement.** Where a new code replaces an earlier one (signing in, changing the
-  address, confirming an organisation, a pledge), the earlier one's email is taken out of the outbox in the same transaction,
+  address, confirming an organisation, a pledge), the earlier one's email is taken out of the outbox in the same transaction
+  (one that was already due and had not gone leaves a row without the address and the code for a day: the alert on codes
+  counts it, 9.4),
   under one lock for everything the new code replaces (an account's address changes, whatever addresses they name),
   and the dispatcher looks once more just before it starts a code's email. One already being sent goes ahead of the new one,
   which waits for the next claim. This order is the one worker's: the site runs one. A known browser's code and another
@@ -268,7 +274,7 @@ stand for an independent test, and nothing we publish calls it one.
   to no other worker), sends the rows four at a time, each with no transaction open, and finishes each in its own short transaction (deleted
   and counted, or rescheduled). A row whose finish failed, or whose worker stopped, comes due again when its lease runs
   out, so a duplicate is possible only for that one row; a row not started within 10 minutes of the claim goes back
-  untried. Deleting an account never waits for a send.
+  untried. Deleting an account never waits for a send, only for a run of the follow job that is writing.
 - **Redirects stay inside the allowlist.** An outbound request does not follow a redirect to a host that is not on
   the allowlist (6.4).
 - **Codes and tokens are not sent in addresses.** A link the site makes carries its secret after the `#`: the

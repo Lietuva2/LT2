@@ -19,6 +19,12 @@ internal enum PushOutcome
 
     /// <summary>The service is busy or unreachable: tried again later.</summary>
     Retry,
+
+    /// <summary>Not tried: outside the hours of <see cref="PushRules.InHours"/>, so it waits for the morning.</summary>
+    Night,
+
+    /// <summary>Not tried: the device is no longer the person's, or the person is locked or no longer a member.</summary>
+    Dropped,
 }
 
 /// <summary>Design 8.34 as pure functions: where a notification may go, when, and what a push service's answer means.</summary>
@@ -81,13 +87,13 @@ internal static class PushRules
     }
 
     /// <summary>
-    /// When a notification written at <paramref name="createdAt"/> that could be tried at <paramref name="at"/> may go: then, or, when
-    /// a late worker or a busy push service has put it off past <see cref="Until"/>, at the next <see cref="From"/>. One written
-    /// outside the hours answers a person's own press (the first one on a device) and never waits.
+    /// When a notification that could be tried at <paramref name="at"/> may go: then, or, when a long run, a late worker or a busy push
+    /// service has put it off past <see cref="Until"/>, at the next <see cref="From"/>. A device's first one
+    /// (<paramref name="welcome"/>) answers the person's own press and never waits.
     /// </summary>
-    public static DateTimeOffset MayGoAt(DateTimeOffset createdAt, DateTimeOffset at)
+    public static DateTimeOffset MayGoAt(bool welcome, DateTimeOffset at)
     {
-        if (InHours(at) || !InHours(createdAt))
+        if (welcome || InHours(at))
         {
             return at;
         }
