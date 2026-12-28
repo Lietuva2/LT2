@@ -23,7 +23,8 @@ Read before touching the Parliament module's client or import. The design is [07
   group ("Klausimų grupė") stands only under the group's discussion (`kl_gr_id`, no `kl_stad_id`, no bill; `nr` lists the
   items' agenda numbers, "1 -  5. 1, 1 -  5. 2"; register E14-E16): `SeimasParsers.Proceedings` keeps the vote's group
   (`ParsedVoteReference.GroupId`, `ParsedItemGroup`), and `ParliamentImporter.GroupBillsAsync` finds the group's bills among
-  the sitting's agenda items by `SeimasParsers.AgendaNumber` (the agenda writes "1 -  5. 1.") and from the proceedings'
+  the agenda items of the sitting, then of the day's other sittings (a moved package; the walk reads a day's agendas before its
+  proceedings), by `SeimasParsers.AgendaNumber` (the agenda writes "1 -  5. 1.") and from the proceedings'
   items with the same `kl_gr_id`. The vote is on each bill (`parliament.vote_bill`); `vote.bill_id` is its main bill, its
   agenda item's when it is also listed under one of the group's items (that direct link wins as its item), otherwise the
   group's first. Every reader of a bill's votes goes through `vote_bill`, never `vote.bill_id`.

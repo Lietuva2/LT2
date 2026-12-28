@@ -176,6 +176,69 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         (await database.SnapshotAsync()).ShouldBe(first);
     }
 
+    /// <summary>
+    /// Design 7.2: a package listed for the afternoon and voted on in the morning ("2 -  4. 1, 2 -  4. 2" in the morning's
+    /// proceedings) is found in the afternoon's agenda, on the first import too, whatever items the morning's own agenda holds.
+    /// </summary>
+    [Fact]
+    public async Task A_vote_on_a_group_moved_to_the_days_other_sitting_is_on_every_bill_of_the_group()
+    {
+        var responses = StandInFixture.Responses();
+        responses.Replace("p2b.ad_seimo_posedziai?sesijos_id=99000102", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija><SeimoSesija sesijos_id="99000102">
+              <SeimoPosėdis posėdžio_id="99001101" numeris="241" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15"/>
+              <SeimoPosėdis posėdžio_id="99001102" numeris="242" tipas="Vakarinis" pradžia="2026-09-15 14:00" pabaiga="2026-09-15 16:00"/>
+            </SeimoSesija></SeimoInformacija>
+            """);
+        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001101", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="99001101" numeris="241" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15">
+                <DarbotvarkėsKlausimas numeris="1 -  4. 1." pavadinimas="Kito įstatymo pataisa (Nr. XVP-0533)" laikas_nuo="10:10">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010103" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """);
+        responses.Replace("p2b.ad_sp_darbotvarke?posedzio_id=99001102", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="99001102" numeris="242" tipas="Vakarinis" pradžia="2026-09-15 14:00" pabaiga="2026-09-15 16:00">
+                <DarbotvarkėsKlausimas numeris="2 -  4. 1." pavadinimas="Gyventojų pajamų mokesčio įstatymo pataisa (Nr. XVP-0412(2))" laikas_nuo="14:45">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010104" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+                <DarbotvarkėsKlausimas numeris="2 -  4. 2." pavadinimas="Atliekų tvarkymo įstatymo pataisa (Nr. XVP-0618)" laikas_nuo="">
+                  <KlausimoStadija darbotvarkės_klausimo_id="99010105" pavadinimas="Pateikimas" dokumento_nuoroda=""/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """);
+        responses.Replace("p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001101", """
+            <posedziai><posedis pos_id="99001101"><posedzio-eiga>
+              <darbotvarkes-klausimas svarst_kl_stad_id="99100111" kl_stad_id="99010104" kl_gr_id="99100120">
+                <nr>2 -  4. 1</nr><pavadinimas>Gyventojų pajamų mokesčio įstatymo pataisa (Nr. XVP-0412(2))</pavadinimas><stadija>Pateikimas</stadija>
+              </darbotvarkes-klausimas>
+              <darbotvarkes-klausimas svarst_kl_stad_id="99100110" kl_gr_id="99100120">
+                <nr>2 -  4. 1, 2 -  4. 2</nr><pavadinimas>Klausimų grupė</pavadinimas><stadija>Pateikimas</stadija>
+                <balsavimai>
+                  <balsavimas bals_id="99100102"><nuo>2026-09-15 11:46:11</nuo><aprasas>Pritarta – dėl pritarimo po pateikimo</aprasas></balsavimas>
+                </balsavimai>
+              </darbotvarkes-klausimas>
+            </posedzio-eiga></posedis></posedziai>
+            """);
+        responses.Replace("p2b.ad_seimo_posedzio_eiga_full?posedzio_id=99001102", """
+            <posedziai><posedis pos_id="99001102"><posedzio-eiga></posedzio-eiga></posedis></posedziai>
+            """);
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync("SELECT b.number FROM parliament.vote_bill l JOIN parliament.bill b ON b.id = l.bill_id WHERE l.vote_id = 99100102 ORDER BY 1"))
+            .ShouldBe(["XVP-0412", "XVP-0618"]);
+        (await database.ScalarAsync<string>("SELECT b.number FROM parliament.vote v JOIN parliament.bill b ON b.id = v.bill_id WHERE v.id = 99100102"))
+            .ShouldBe("XVP-0412", "the group's first item by the agenda's order is the main bill");
+    }
+
     [Fact]
     public async Task Bill_XVP_0412_has_its_stage_votes_and_the_awkward_cases_are_stored_as_the_design_says()
     {
